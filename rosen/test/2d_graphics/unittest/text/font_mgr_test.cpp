@@ -127,6 +127,85 @@ HWTEST_F(FontMgrTest, CreateStyleSet001, TestSize.Level1)
     FontStyleSet* fontStyleSet = FontMgr->CreateStyleSet(0);
     ASSERT_TRUE(fontStyleSet != nullptr);
 }
+/**
+ * @tc.name:CheckFontValidity001
+ * @tc.desc: Test CheckFontValidity
+ * @tc.type: FUNC
+ * @tc.require: I91F9L
+ */
+HWTEST_F(FontMgrTest, CheckFontValidity001, TestSize.Level1)
+{
+    std::shared_ptr<FontMgr> fontMgr = FontMgr::CreateDefaultFontMgr();
+    ASSERT_TRUE(fontMgr != nullptr);
+
+    std::vector<std::string> fullnameVec;
+    int ret = fontMgr->CheckFontValidity(nullptr, fullnameVec);
+    ASSERT_TRUE(ret != 0);
+}
+/**
+ * @tc.name:CheckFontValidity002
+ * @tc.desc: Test CheckFontValidity
+ * @tc.type: FUNC
+ * @tc.require: I91F9L
+ */
+HWTEST_F(FontMgrTest, CheckFontValidity002, TestSize.Level1)
+{
+    std::shared_ptr<FontMgr> fontMgr = FontMgr::CreateDefaultFontMgr();
+    ASSERT_TRUE(fontMgr != nullptr);
+
+    // Checks if the font file is valid and returns an array with a fullname
+    std::vector<std::string> fullnameVec;
+    std::string fontPath = "/system/fonts/HarmonyOS_Sans.ttf";
+    std::ifstream testFile(fontPath);
+    if (testFile.is_open()) {
+        testFile.close();
+        int ret = fontMgr->CheckFontValidity(fontPath.c_str(), fullnameVec);
+        ASSERT_TRUE(ret == 0 && fullnameVec.size() == 1);
+    }
+}
+/**
+ * @tc.name:CheckFontValidity003
+ * @tc.desc: Test CheckFontValidity
+ * @tc.type: FUNC
+ * @tc.require: I91F9L
+ */
+HWTEST_F(FontMgrTest, CheckFontValidity003, TestSize.Level1)
+{
+    std::shared_ptr<FontMgr> fontMgr = FontMgr::CreateDefaultFontMgr();
+    ASSERT_TRUE(fontMgr != nullptr);
+
+    // Checks if the font file is valid and returns an array with 5 fullnames
+    std::vector<std::string> fullnameVec;
+    std::string fontPath = "/system/fonts/NotoSerifCJK-Regular.ttc";
+    std::ifstream testFile(fontPath);
+    if (testFile.is_open()) {
+        testFile.close();
+        int ret = fontMgr->CheckFontValidity(fontPath.c_str(), fullnameVec);
+        ASSERT_TRUE(ret == 0 && fullnameVec.size() == 5);
+    }
+}
+/**
+ * @tc.name:CheckFontValidity004
+ * @tc.desc: Test CheckFontValidity
+ * @tc.type: FUNC
+ * @tc.require: I91F9L
+ */
+HWTEST_F(FontMgrTest, CheckFontValidity004, TestSize.Level1)
+{
+    std::shared_ptr<FontMgr> fontMgr = FontMgr::CreateDefaultFontMgr();
+    ASSERT_TRUE(fontMgr != nullptr);
+
+    // Checks if the font file is invalid and returns an error code
+    std::vector<std::string> fullnameVec;
+    std::string fontPath = "/system/fonts/error_path.ttf";
+    std::ifstream testfile(fontPath);
+    if (testfile.is_open()) {
+        testfile.close();
+    } else {
+        int ret = fontMgr->CheckFontValidity(fontPath.c_str(), fullnameVec);
+        ASSERT_TRUE(ret == 1);
+    }
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
