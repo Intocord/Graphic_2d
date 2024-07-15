@@ -35,6 +35,12 @@ std::shared_ptr<FontMgrImpl> SkiaFontMgr::CreateDefaultFontMgr()
     return std::make_shared<SkiaFontMgr>(SkFontMgr::RefDefault());
 }
 
+std::shared_ptr<FontMgrImpl> SkiaFontMgr::CreateInstallFontMgr()
+{
+    sk_sp<txt::InstallFontManager> installFontManager = sk_make_sp<txt::InstallFontManager>();
+    return std::make_shared<SkiaFontMgr>(installFontManager);
+}
+
 #ifndef USE_TEXGINE
 std::shared_ptr<FontMgrImpl> SkiaFontMgr::CreateDynamicFontMgr()
 {
@@ -153,6 +159,25 @@ FontStyleSet* SkiaFontMgr::CreateStyleSet(int index) const
     return new FontStyleSet(fontStyleSetImpl);
 }
 
+int SkiaFontMgr::GetFontFullname(const int fontFd, std::vector<std::string>& fullnameVec) const
+{
+    if (skFontMgr_ == nullptr) {
+        return ERROR_TYPE_OTHER;
+    }
+    return skFontMgr_->GetFontFullname(fontFd, fullnameVec);
+}
+
+int SkiaFontMgr::ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec)
+{
+    if (skFontMgr_ == nullptr) {
+        return ERROR_TYPE_OTHER;
+    }
+#ifdef OHOS_SUPPORT
+    return skFontMgr_->ParseInstallFontConfig(configPath, fontPathVec);
+#else
+    return ERROR_TYPE_OTHER;
+#endif
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

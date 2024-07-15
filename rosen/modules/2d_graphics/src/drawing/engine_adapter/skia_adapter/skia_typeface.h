@@ -26,7 +26,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class SkiaTypeface : public TypefaceImpl {
+class DRAWING_API SkiaTypeface : public TypefaceImpl {
 public:
     static inline constexpr AdapterType TYPE = AdapterType::SKIA_ADAPTER;
 

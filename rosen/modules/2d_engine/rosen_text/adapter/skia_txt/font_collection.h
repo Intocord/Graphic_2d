@@ -50,6 +50,7 @@ public:
 private:
     std::shared_ptr<txt::FontCollection> fontCollection_ = nullptr;
     std::shared_ptr<Drawing::FontMgr> dfmanager_ = nullptr;
+    std::shared_ptr<Drawing::FontMgr> installFontManager_ = nullptr;
     std::unordered_map<uint32_t, std::shared_ptr<Drawing::Typeface>> typefaces_;
     std::mutex mutex_;
 };
