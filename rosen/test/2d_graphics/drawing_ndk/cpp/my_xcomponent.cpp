@@ -20,7 +20,6 @@
 #include <memory>
 #include <native_drawing/drawing_font_collection.h>
 #include <native_drawing/drawing_text_typography.h>
-#include <native_buffer/native_buffer.h>
 #include <sstream>
 #include <string>
 #include <sys/types.h>
@@ -134,7 +133,7 @@ void MyXComponent::InitScreenCanvas()
         return;
     }
     // 这里的nativeWindow是从上一步骤中的回调函数中获得的
-    int32_t usage = NATIVEBUFFER_USAGE_CPU_READ | NATIVEBUFFER_USAGE_CPU_WRITE | NATIVEBUFFER_USAGE_MEM_DMA;
+     int32_t usage = NATIVEBUFFER_USAGE_CPU_READ | NATIVEBUFFER_USAGE_CPU_WRITE | NATIVEBUFFER_USAGE_MEM_DMA;
     int ret = OH_NativeWindow_NativeWindowHandleOpt(nativeWindow_, SET_USAGE, usage);
     if (ret != 0) {
         DRAWING_LOGE("failed to OH_NativeWindow_NativeWindowHandleOpt");
@@ -414,7 +413,7 @@ napi_value MyXComponent::NapiGetTime(napi_env env, napi_callback_info info)
     if (render != nullptr) {
         DRAWING_LOGE("DrawingTest render->GetTime");
         napi_value value = nullptr;
-        (void)napi_create_int32(env, render->GetTime(), &value);
+        (void)napi_create_uint32(env, render->GetTime(), &value);
         return value;
     } else {
         DRAWING_LOGE("DrawingTest render is nullptr");

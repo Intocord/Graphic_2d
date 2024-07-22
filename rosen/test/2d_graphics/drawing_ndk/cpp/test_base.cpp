@@ -65,6 +65,7 @@ uint32_t TestBase::GetTime()
     return usedTime_;
 }
 
+
 void TestBase::ClipCanvasToDrawSize(OH_Drawing_Canvas *canvas)
 {
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, bitmapWidth_, bitmapHeight_);
