@@ -18,6 +18,7 @@
 #include "modules/skparagraph/include/ParagraphStyle.h"
 #include "modules/skparagraph/include/TextStyle.h"
 #include "paragraph_impl.h"
+#include "paragraph_line_fetcher_impl.h"
 #include "txt/paragraph_style.h"
 #include "utils/txt_log.h"
 
@@ -147,6 +148,13 @@ std::unique_ptr<Paragraph> ParagraphBuilderImpl::Build()
     auto ret = std::make_unique<ParagraphImpl>(builder_->Build(), std::move(paints_));
     builder_->Reset();
     return ret;
+}
+
+std::unique_ptr<ParagraphLineFetcher> ParagraphBuilderImpl::BuildLineFetcher()
+{
+    auto fetcherImpl = std::make_unique<ParagraphLineFetcherImpl>(builder_->buildLineFetcher(), std::move(paints_));
+    builder_->Reset();
+    return fetcherImpl;
 }
 
 skt::ParagraphPainter::PaintID ParagraphBuilderImpl::AllocPaintID(const PaintRecord& paint)

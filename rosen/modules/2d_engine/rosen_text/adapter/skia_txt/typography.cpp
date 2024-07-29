@@ -417,6 +417,27 @@ void Typography::UpdateColor(size_t from, size_t to, const Drawing::Color& color
     }
     paragraph_->UpdateColor(from, to, color);
 }
+
+LineTypography::LineTypography(std::unique_ptr<SPText::ParagraphLineFetcher> lineFetcher)
+    : lineFetcher_(std::move(lineFetcher))
+{
+}
+
+size_t LineTypography::GetLineBreak(size_t startIndex, double width) const
+{
+    return lineFetcher_->GetLineBreak(startIndex, width);
+}
+
+std::unique_ptr<TextLineBase> LineTypography::CreateLine(size_t startIndex, size_t count)
+{
+    return std::make_unique<TextLineBaseImpl>(lineFetcher_->CreateLine(startIndex, count));
+}
+
+std::unique_ptr<OHOS::Rosen::Typography> LineTypography::GetTempTypography()
+{
+    return std::make_unique<Typography>(lineFetcher_->GetTempParagraph());
+}
+
 } // namespace AdapterTxt
 } // namespace Rosen
 } // namespace OHOS

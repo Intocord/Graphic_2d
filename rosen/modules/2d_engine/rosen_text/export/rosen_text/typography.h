@@ -161,6 +161,17 @@ public:
     virtual std::unique_ptr<Typography> CloneSelf() = 0;
     virtual void UpdateColor(size_t from, size_t to, const Drawing::Color& color) = 0;
     virtual double GetLongestLineWithIndent() const = 0;
+    virtual void* GetParagraph() = 0;
+};
+
+class LineTypography {
+public:
+    virtual ~LineTypography() = default;
+    virtual size_t GetLineBreak(size_t startIndex, double width) const = 0;
+    virtual std::unique_ptr<TextLineBase> CreateLine(size_t startIndex, size_t count) = 0;
+    virtual std::unique_ptr<Typography> GetTempTypography() = 0;
+    virtual void* GetLineFetcher() const = 0;
+    virtual size_t GetUnicodeSize() const = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

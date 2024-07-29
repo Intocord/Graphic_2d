@@ -18,6 +18,7 @@
 
 #include "rosen_text/typography.h"
 #include "txt/paragraph.h"
+#include "txt/paragraph_line_fetcher.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -73,11 +74,25 @@ public:
     std::vector<std::unique_ptr<TextLineBase>> GetTextLines() const override;
     std::unique_ptr<OHOS::Rosen::Typography> CloneSelf() override;
     void UpdateColor(size_t from, size_t to, const Drawing::Color& color) override;
+    void* GetParagraph() override { return reinterpret_cast<void*>(paragraph_.get()); }
 private:
     std::unique_ptr<SPText::Paragraph> paragraph_ = nullptr;
     std::vector<TextStyle> lineMetricsStyles_;
     std::optional<std::vector<LineMetrics>> lineMetrics_;
 };
+
+class LineTypography : public ::OHOS::Rosen::LineTypography {
+public:
+    explicit LineTypography(std::unique_ptr<SPText::ParagraphLineFetcher> lineFetcher);
+    size_t GetLineBreak(size_t startIndex, double width) const override;
+    std::unique_ptr<TextLineBase> CreateLine(size_t startIndex, size_t count) override;
+    std::unique_ptr<OHOS::Rosen::Typography> GetTempTypography() override;
+    void* GetLineFetcher() const override { return reinterpret_cast<void* >(lineFetcher_.get());};
+    size_t GetUnicodeSize() const override { return lineFetcher_->GetUnicodeSize();};
+private:
+    std::unique_ptr<SPText::ParagraphLineFetcher> lineFetcher_ = nullptr;
+};
+
 } // namespace AdapterTxt
 } // namespace Rosen
 } // namespace OHOS
