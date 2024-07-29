@@ -25,6 +25,13 @@
 
 namespace OHOS {
 namespace Rosen {
+struct TextTab {
+    TextTab() = default;
+    TextTab(TextAlign alignment, float location) : alignment(alignment), location(location) {};
+    TextTab& operator=(const TextTab&) = default;
+    TextAlign alignment;
+    float location;
+};
 struct TypographyStyle {
     const static inline std::u16string ELLIPSIS = u"\u2026";
 
@@ -106,6 +113,7 @@ struct TypographyStyle {
     bool customTextStyle = false;
     TextHeightBehavior textHeightBehavior = TextHeightBehavior::ALL;
     bool hintingIsOn = false;
+    TextTab tab;
 };
 } // namespace Rosen
 } // namespace OHOS

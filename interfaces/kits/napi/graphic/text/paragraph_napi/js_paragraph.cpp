@@ -654,7 +654,7 @@ napi_value JsParagraph::OnGetFontMetricsByTextStyle(napi_env env, napi_callback_
     TextStyle textStyle;
     if (!GetTextStyleFromJS(env, argv[0], textStyle)) {
         TEXT_LOGE("JsParagraph::OnGetLineWidth Argv is invalid");
-        return NapiGetUndefined(env);
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
     OHOS::Rosen::Drawing::FontMetrics fontmetrics = paragraph_->GetFontMetrics(textStyle);
