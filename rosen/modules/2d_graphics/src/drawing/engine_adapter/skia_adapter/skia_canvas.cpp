@@ -361,6 +361,7 @@ void SkiaCanvas::DrawCircle(const Point& centerPt, scalar radius, const Paint& p
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    LOGE("===lx=== SkiaCanvas::DrawCircle");
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
     DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
