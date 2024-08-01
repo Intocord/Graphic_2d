@@ -165,6 +165,14 @@ typedef struct OH_Drawing_PathEffect OH_Drawing_PathEffect;
 typedef struct OH_Drawing_Rect OH_Drawing_Rect;
 
 /**
+ * @brief Defines a array of rect, which is used to store multiple <b>OH_Drawing_Rect</b> object.
+ *
+ * @since 13
+ * @version 1.0
+ */
+typedef struct OH_Drawing_Rect_Array OH_Drawing_Rect_Array;
+
+/**
  * @brief Defines a roundRect, which is used to describe the round rectangle.
  *
  * @since 11
