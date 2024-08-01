@@ -379,6 +379,67 @@ HWTEST_F(NativeFontTest, NativeFontTest_FontMeasureText014, TestSize.Level1)
 
     OH_Drawing_FontDestroy(font);
 }
+
+/*
+ * @tc.name: NativeFontTest_FontCreatePathForGlyph001
+ * @tc.desc: test for FontCreatePathForGlyph.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(NativeFontTest, NativeFontTest_FontCreatePathForGlyph001, TestSize.Level1)
+{
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    EXPECT_NE(font, nullptr);
+    OH_Drawing_FontSetTextSize(font, 50);
+    const char* str = "hello world";
+
+    uint32_t count = OH_Drawing_FontCountText(font, str, strlen(str), OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8);
+    EXPECT_EQ(strlen(str), count);
+
+    uint16_t glyphs[count];
+    OH_Drawing_FontTextToGlyphs(font, str, strlen(str), OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8,
+                    glyphs, count);
+
+    for (int i = 0; i < count; i++) {
+        OH_Drawing_Path *path = OH_Drawing_FontCreatePathForGlyph(font, glyphs[i]);
+        EXPECT_NE(path, nullptr);
+        if (path != nullptr) {
+            OH_Drawing_PathDestroy(path);
+        }
+    }
+
+    OH_Drawing_FontDestroy(font);
+}
+
+/*
+ * @tc.name: NativeFontTest_FontCreatePathForGlyph002
+ * @tc.desc: test for FontCreatePathForGlyph.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(NativeFontTest, NativeFontTest_FontCreatePathForGlyph002, TestSize.Level1)
+{
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    EXPECT_NE(font, nullptr);
+    OH_Drawing_FontSetTextSize(font, 50);
+    const char* str = "hello world";
+
+    uint32_t count = OH_Drawing_FontCountText(font, str, strlen(str), OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8);
+    EXPECT_EQ(strlen(str), count);
+
+    uint16_t glyphs[count];
+    OH_Drawing_FontTextToGlyphs(font, str, strlen(str), OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8,
+                    glyphs, count);
+
+    OH_Drawing_Path *path = OH_Drawing_FontCreatePathForGlyph(nullptr, glyphs[0]);
+    EXPECT_EQ(path, nullptr);
+
+    if (path == nullptr) {
+        EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    }
+
+    OH_Drawing_FontDestroy(font);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
