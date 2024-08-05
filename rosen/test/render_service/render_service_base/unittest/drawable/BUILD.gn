@@ -54,8 +54,7 @@ ohos_unittest("RSRenderServiceBaseRSDrawableTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/graphics_effect:libgraphics_effect",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
-    "../../../../../modules/render_service_base:render_service_base_src",
+    "../../../../../modules/render_service_base:librender_service_base",
     "//third_party/googletest:gtest_main",
   ]
 
