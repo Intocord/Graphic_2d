@@ -460,4 +460,15 @@ HWTEST_F(ParagraphTest, ParagraphTest034, TestSize.Level1)
     EXPECT_EQ(paragraph_ != nullptr, true);
     EXPECT_EQ(paragraph_->CloneSelf() != nullptr, true);
 }
+
+/*
+ * @tc.name: ParagraphTest035
+ * @tc.desc: test for GetLongestLineWithIndent
+ * @tc.type: FUNC
+ */
+HWTEST_F(ParagraphTest, ParagraphTest035, TestSize.Level1)
+{
+    EXPECT_EQ(paragraph_ != nullptr, true);
+    EXPECT_EQ(paragraph_->GetLongestLineWithIndent() != nullptr, true);
+}
 } // namespace txt
