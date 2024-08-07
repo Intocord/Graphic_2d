@@ -148,6 +148,11 @@ RSRenderThread::RSRenderThread()
 RSRenderThread::~RSRenderThread()
 {
     Stop();
+    if (renderContext_ != nullptr) {
+        ROSEN_LOGD("Destroy renderContext!!");
+        delete renderContext_;
+        renderContext_ = nullptr;
+    }
 }
 
 void RSRenderThread::Start()
@@ -222,7 +227,7 @@ int32_t RSRenderThread::GetTid()
 
 void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
-#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
+#if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
         renderContext_ = new RenderContext();
         ROSEN_LOGD("Create RenderContext");
@@ -237,9 +242,9 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
         }
 #endif
 #ifdef RS_ENABLE_VK
-        if (RSSystemProperties::IsUseVulkan()) {
-            renderContext_->SetUpGpuContext(nullptr);
-        }
+    if (RSSystemProperties::IsUseVulkan()) {
+        renderContext_->SetUpGpuContext(nullptr);
+    }
 #endif
 #endif
     }

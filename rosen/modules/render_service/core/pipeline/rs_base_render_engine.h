@@ -85,6 +85,10 @@ public:
     {
         return targetSurface_;
     }
+    const std::unique_ptr<RSSurfaceFrame>& GetFrame() const
+    {
+        return surfaceFrame_;
+    }
     std::unique_ptr<RSPaintFilterCanvas> GetCanvas()
     {
         return std::make_unique<RSPaintFilterCanvas>(surfaceFrame_->GetSurface().get());
