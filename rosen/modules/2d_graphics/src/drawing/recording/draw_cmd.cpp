@@ -347,8 +347,10 @@ DrawWithPaintOpItem::DrawWithPaintOpItem(const DrawCmdList& cmdList, const Paint
 void DrawWithPaintOpItem::Dump(std::string& out)
 {
     DrawOpItem::Dump(out);
-    out += " paint:";
+    out += "[";
+    out += "paint";
     paint_.Dump(out);
+    out += "]";
 }
 
 /* DrawPointOpItem */
@@ -1406,15 +1408,18 @@ std::shared_ptr<DrawImageRectOpItem> DrawTextBlobOpItem::GenerateCachedOpItem(Ca
 void DrawTextBlobOpItem::Dump(std::string& out)
 {
     DrawWithPaintOpItem::Dump(out);
-    out += "[scalarX:" + std::to_string(x_) + " scalarY:" + std::to_string(y_);
-    out += " UniqueID:" + std::to_string(textBlob_->UniqueID());
-    auto bounds = textBlob_->Bounds();
-    if (bounds) {
-        out += " bounds:";
-        bounds->Dump(out);
-        out += " isEmoji:" + std::to_string(textBlob_->IsEmoji());
-    } else {
-        out += " bounds:nullptr";
+    out.pop_back();
+    out += " scalarX:" + std::to_string(x_) + " scalarY:" + std::to_string(y_);
+    if (textBlob_) {
+        out += " TextBlob[";
+        out += "UniqueID:" + std::to_string(textBlob_->UniqueID());
+        auto bounds = textBlob_->Bounds();
+        if (bounds) {
+            out += " Bounds";
+            bounds->Dump(out);
+        }
+        out += " isEmoji:" + std::to_string(textBlob_->IsEmoji() ? "true" : "false");
+        out += "]";
     }
     out += "]";
 }
@@ -1511,13 +1516,15 @@ void DrawSymbolOpItem::MergeDrawingPath(
 void DrawSymbolOpItem::Dump(std::string& out)
 {
     DrawWithPaintOpItem::Dump(out);
-    out += "[symbolId:" + std::to_string(symbol_.symbolId);
-    out += " DrawingType:" + std::to_string((int)symbol_.path_.GetDrawingType());
+    out.pop_back();
+    out += " symbol[symbolId:" + std::to_string(symbol_.symbolId);
+    out += " DrawingType:" + std::to_string(static_cast<int>(symbol_.path_.GetDrawingType()));
     auto rect = symbol_.path_.GetBounds();
-    out += " path_:";
+    out += " path";
     rect.Dump(out);
     out += " symbolGlyphId:" + std::to_string(symbol_.symbolInfo_.symbolGlyphId);
-    out += " Point:";
+    out += "]";
+    out += " locate";
     locate_.Dump(out);
     out += "]";
 }

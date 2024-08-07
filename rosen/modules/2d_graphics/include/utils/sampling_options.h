@@ -123,11 +123,11 @@ inline bool operator!=(const SamplingOptions& a, const SamplingOptions& b)
 
 inline void SamplingOptions::Dump(std::string& out)
 {
-    out += "[useCubic:" + std::to_string(GetUseCubic());
+    out += "[useCubic:" + std::to_string(GetUseCubic() ? "true" : "false");
     out += " CubicCoffB:" + std::to_string(GetCubicCoffB());
     out += " CubicCoffC:" + std::to_string(GetCubicCoffC());
-    out += " FilterMode:" + std::to_string((int)GetFilterMode());
-    out += " MipmapMode:" + std::to_string((int)GetMipmapMode()) + "]";
+    out += " FilterMode:" + std::to_string(static_cast<int>(GetFilterMode()));
+    out += " MipmapMode:" + std::to_string(static_cast<int>(GetMipmapMode())) + "]";
 }
 
 } // namespace Drawing

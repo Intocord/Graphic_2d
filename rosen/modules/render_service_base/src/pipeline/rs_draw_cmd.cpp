@@ -547,10 +547,10 @@ void DrawPixelMapWithParmOpItem::SetNodeId(NodeId id)
 void DrawPixelMapWithParmOpItem::Dump(std::string& out)
 {
     DrawWithPaintOpItem::Dump(out);
+    out.pop_back();
+    out += " sampling";
     sampling_.Dump(out);
-    if (!objectHandle_) {
-        out += " [objectHandle:nullptr]";
-    }
+    out += "]";
 }
 
 /* DrawPixelMapRectOpItem */
@@ -606,10 +606,10 @@ void DrawPixelMapRectOpItem::SetNodeId(NodeId id)
 void DrawPixelMapRectOpItem::Dump(std::string& out)
 {
     DrawWithPaintOpItem::Dump(out);
+    out.pop_back();
+    out += " sampling";
     sampling_.Dump(out);
-    if (!objectHandle_) {
-        out += " [objectHandle:nullptr]";
-    }
+    out += "]";
 }
 
 /* DrawFuncOpItem */
@@ -856,15 +856,12 @@ bool DrawSurfaceBufferOpItem::CreateEglTextureId()
 void DrawSurfaceBufferOpItem::Dump(std::string& out)
 {
     DrawWithPaintOpItem::Dump(out);
-    out += "[Width:" + std::to_string(surfaceBufferInfo_.width_);
-    out += " Height:" + std::to_string(surfaceBufferInfo_.height_);
+    out.pop_back();
+    out += " surfaceBufferInfo[width:" + std::to_string(surfaceBufferInfo_.width_);
+    out += " height:" + std::to_string(surfaceBufferInfo_.height_);
     out += " offSetX:" + std::to_string(surfaceBufferInfo_.offSetX_);
     out += " offSetY:" + std::to_string(surfaceBufferInfo_.offSetY_);
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
-    if (!nativeWindowBuffer_) {
-        out += " nativeWindowBuffer:nullptr";
-    }
-#endif
+    out += "]";
 #ifdef RS_ENABLE_GL
     out += " texId:" + std::to_string(texId_);
 #endif
