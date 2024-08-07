@@ -44,6 +44,7 @@ if (defined(is_arkui_x) && is_arkui_x) {
       "$graphic_2d_root/rosen/modules/2d_graphics/include",
       "$graphic_2d_root/rosen/modules/2d_graphics/src",
       "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export/rosen_text",
+      "$graphic_2d_root/rosen/modules/texgine/src/font_descriptor/include",
     ]
   }
 } else {
@@ -56,6 +57,7 @@ if (defined(is_arkui_x) && is_arkui_x) {
       "$graphic_2d_root/rosen/modules/2d_graphics/include",
       "$graphic_2d_root/rosen/modules/2d_graphics/src",
       "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export/rosen_text",
+      "$graphic_2d_root/rosen/modules/texgine/src/font_descriptor/include",
     ]
   }
 }
@@ -64,6 +66,8 @@ ohos_source_set("libtexgine_source") {
   if (is_ok) {
     sources = [
       "src/font_config.cpp",
+      "src/font_descriptor/src/font_descriptor_cache.cpp",
+      "src/font_descriptor/src/font_descriptor_mgr.cpp",
       "src/font_parser.cpp",
       "src/opentype_parser/cmap_table_parser.cpp",
       "src/opentype_parser/name_table_parser.cpp",
