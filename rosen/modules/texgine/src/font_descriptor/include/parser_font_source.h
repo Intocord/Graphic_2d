@@ -30,12 +30,22 @@ public:
     ParserFontSource();
     ~ParserFontSource();
     void ParserSystemFonts();
+    void ParserStylishFonts();
+    void ParserInstallFonts();
     void MatchFromFontDescriptor(FontDescriptorPtr desc, std::set<FontDescriptorPtr>& result);
     void ClearFontFileCache();
     void Dump();
+    void GetFontDescriptorByName(const std::string& fullName, FontDescriptorPtr& result);
+    void GetSystemFontList(const int32_t& systemFontType, std::set<std::string>& fontList);
 
 private:
     void FontDescriptorScatter(FontDescriptorPtr desc);
+    void HandleInstallFontFile(const std::string& path);
+    void CreateInstallFullNameMap(FontDescriptorPtr desc);
+    void CreateStylishFullNameMap(FontDescriptorPtr desc);
+    std::set<std::string> GetInstallFontList();
+    std::set<std::string> GetStylishFontList();
+    std::set<std::string> GetGenericFontList();
     bool HandleMapIntersection(std::set<FontDescriptorPtr>& finishRet, const std::string& name,
         std::unordered_map<std::string, std::set<FontDescriptorPtr>>& map);
     bool FilterBoldCache(int weight, std::set<FontDescriptorPtr>& finishRet);
@@ -66,6 +76,9 @@ private:
     std::set<FontDescriptorPtr> italicCache_;
     std::set<FontDescriptorPtr> monoSpaceCache_;
     std::set<FontDescriptorPtr> symbolicCache_;
+
+    std::unordered_map<std::string, std::set<FontDescriptorPtr>> installFullNameMap_;
+    std::unordered_map<std::string, std::set<FontDescriptorPtr>> stylishFullNameMap_;
 };
 } // namespace OHOS::Rosen
 
