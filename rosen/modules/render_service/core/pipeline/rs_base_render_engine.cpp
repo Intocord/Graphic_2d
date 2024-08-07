@@ -60,18 +60,6 @@ void RSBaseRenderEngine::Init(bool independentContext)
 #if defined(NEW_RENDER_CONTEXT)
     RenderType renderType = RenderType::RASTER;
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
-    if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::OPENGL) {
-        renderType = RenderType::GLES;
-    } else if (RSSystemProperties::IsUseVulkan()) {
-        renderType = RenderType::VULKAN;
-    }
-#endif
-    renderContext_ = RenderContextBaseFactory::CreateRenderContext(renderType);
-    renderContext_->Init();
-    drawingContext_ = std::make_shared<Rosen::DrawingContext>(renderContext_->GetRenderType());
-    drawingContext_->SetUpDrawingContext();
-#else
-#if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
     renderContext_ = std::make_shared<RenderContext>();
 #ifdef RS_ENABLE_GL
     if (!RSSystemProperties::IsUseVulkan()) {
@@ -94,7 +82,6 @@ void RSBaseRenderEngine::Init(bool independentContext)
     renderContext_->SetUpGpuContext();
 #endif
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
-#endif
 #if defined(RS_ENABLE_EGLIMAGE)
 #if defined(NEW_RENDER_CONTEXT)
     std::shared_ptr<RSRenderSurfaceFrame> frame = renderContext_->GetRSRenderSurfaceFrame();
@@ -403,7 +390,6 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surfa
     if (rsSurface == nullptr) {
         rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
     }
-#endif
     RS_OPTIONAL_TRACE_END();
     return RequestFrame(rsSurface, config, forceCPU, useAFBC, frameContextConfig);
 }
@@ -446,7 +432,6 @@ std::shared_ptr<RSSurfaceOhos> RSBaseRenderEngine::MakeRSSurface(const sptr<Surf
     if (rsSurface == nullptr) {
         rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
     }
-#endif
     return rsSurface;
 }
 

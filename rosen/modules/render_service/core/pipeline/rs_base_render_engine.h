@@ -113,12 +113,10 @@ public:
     {
         return targetSurface_;
     }
-#ifndef NEW_RENDER_CONTEXT
     const std::unique_ptr<RSSurfaceFrame>& GetFrame() const
     {
         return surfaceFrame_;
     }
-#endif
     std::unique_ptr<RSPaintFilterCanvas> GetCanvas()
     {
 #ifdef NEW_RENDER_CONTEXT
