@@ -285,7 +285,7 @@ std::string DrawOpItem::GetOpDesc()
     return typeOpDes[GetType()];
 }
 
-void DrawOpItem::Dump(std::string& out)
+void DrawOpItem::Dump(std::string& out) const
 {
     out += typeOpDes[GetType()];
 }
@@ -695,6 +695,8 @@ void DrawShadowStyleOpItem::Playback(Canvas* canvas, const Rect* rect)
         *path_, planeParams_, devLightPos_, lightRadius_, ambientColor_, spotColor_, flag_, isLimitElevation_);
 }
 
+void DrawShadowStyleOpItem::Dump(std::string& out) const {}
+
 /* DrawShadowOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawShadow, DrawOpItem::SHADOW_OPITEM, DrawShadowOpItem::Unmarshalling);
 
@@ -727,6 +729,8 @@ void DrawShadowOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawShadow(*path_, planeParams_, devLightPos_, lightRadius_,
                        ambientColor_, spotColor_, flag_);
 }
+
+void DrawShadowOpItem::Dump(std::string& out) const {}
 
 /* DrawRegionOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawRegion, DrawOpItem::REGION_OPITEM, DrawRegionOpItem::Unmarshalling);
@@ -813,6 +817,8 @@ void DrawColorOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawColor(color_, mode_);
 }
 
+void DrawColorOpItem::Dump(std::string& out) const {}
+
 /* DrawImageNineOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawImageNine, DrawOpItem::IMAGE_NINE_OPITEM, DrawImageNineOpItem::Unmarshalling);
 
@@ -855,6 +861,8 @@ void DrawImageNineOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawImageNine(image_.get(), center_, dst_, filter_, brushPtr);
 }
 
+void DrawImageNineOpItem::Dump(std::string& out) const {}
+
 /* DrawImageLatticeOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawImageLattice, DrawOpItem::IMAGE_LATTICE_OPITEM, DrawImageLatticeOpItem::Unmarshalling);
 
@@ -894,6 +902,8 @@ void DrawImageLatticeOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->AttachPaint(paint_);
     canvas->DrawImageLattice(image_.get(), lattice_, dst_, filter_);
 }
+
+void DrawImageLatticeOpItem::Dump(std::string& out) const {}
 
 /* DrawAtlasOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawAtlas, DrawOpItem::ATLAS_OPITEM, DrawAtlasOpItem::Unmarshalling);
@@ -1095,6 +1105,8 @@ void DrawPictureOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->DrawPicture(*picture_);
 }
+
+void DrawPictureOpItem::Dump(std::string& out) const {}
 
 /* DrawTextBlobOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawTextBlob, DrawOpItem::TEXT_BLOB_OPITEM, DrawTextBlobOpItem::Unmarshalling);
@@ -1506,6 +1518,8 @@ void ClipRectOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->ClipRect(rect_, clipOp_, doAntiAlias_);
 }
 
+void ClipRectOpItem::Dump(std::string& out) const {}
+
 /* ClipIRectOpItem */
 REGISTER_UNMARSHALLING_FUNC(ClipIRect, DrawOpItem::CLIP_IRECT_OPITEM, ClipIRectOpItem::Unmarshalling);
 
@@ -1526,6 +1540,8 @@ void ClipIRectOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->ClipIRect(rect_, clipOp_);
 }
+
+void ClipIRectOpItem::Dump(std::string& out) const {}
 
 /* ClipRoundRectOpItem */
 REGISTER_UNMARSHALLING_FUNC(ClipRoundRect, DrawOpItem::CLIP_ROUND_RECT_OPITEM, ClipRoundRectOpItem::Unmarshalling);
@@ -1548,6 +1564,8 @@ void ClipRoundRectOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->ClipRoundRect(rrect_, clipOp_, doAntiAlias_);
 }
+
+void ClipRoundRectOpItem::Dump(std::string& out) const {}
 
 /* ClipPathOpItem */
 REGISTER_UNMARSHALLING_FUNC(ClipPath, DrawOpItem::CLIP_PATH_OPITEM, ClipPathOpItem::Unmarshalling);
@@ -1607,6 +1625,8 @@ void ClipRegionOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->ClipRegion(*region_, clipOp_);
 }
 
+void ClipRegionOpItem::Dump(std::string& out) const {}
+
 /* SetMatrixOpItem */
 REGISTER_UNMARSHALLING_FUNC(SetMatrix, DrawOpItem::SET_MATRIX_OPITEM, SetMatrixOpItem::Unmarshalling);
 
@@ -1632,6 +1652,8 @@ void SetMatrixOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->SetMatrix(matrix_);
 }
 
+void SetMatrixOpItem::Dump(std::string& out) const {}
+
 /* ResetMatrixOpItem */
 REGISTER_UNMARSHALLING_FUNC(ResetMatrix, DrawOpItem::RESET_MATRIX_OPITEM, ResetMatrixOpItem::Unmarshalling);
 
@@ -1651,6 +1673,8 @@ void ResetMatrixOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->ResetMatrix();
 }
+
+void ResetMatrixOpItem::Dump(std::string& out) const {}
 
 /* ConcatMatrixOpItem */
 REGISTER_UNMARSHALLING_FUNC(ConcatMatrix, DrawOpItem::CONCAT_MATRIX_OPITEM, ConcatMatrixOpItem::Unmarshalling);
@@ -1677,6 +1701,8 @@ void ConcatMatrixOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->ConcatMatrix(matrix_);
 }
 
+void ConcatMatrixOpItem::Dump(std::string& out) const {}
+
 /* TranslateOpItem */
 REGISTER_UNMARSHALLING_FUNC(Translate, DrawOpItem::TRANSLATE_OPITEM, TranslateOpItem::Unmarshalling);
 
@@ -1697,6 +1723,8 @@ void TranslateOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->Translate(dx_, dy_);
 }
+
+void TranslateOpItem::Dump(std::string& out) const {}
 
 /* ScaleOpItem */
 REGISTER_UNMARSHALLING_FUNC(Scale, DrawOpItem::SCALE_OPITEM, ScaleOpItem::Unmarshalling);
@@ -1719,6 +1747,8 @@ void ScaleOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->Scale(sx_, sy_);
 }
 
+void ScaleOpItem::Dump(std::string& out) const {}
+
 /* RotateOpItem */
 REGISTER_UNMARSHALLING_FUNC(Rotate, DrawOpItem::ROTATE_OPITEM, RotateOpItem::Unmarshalling);
 
@@ -1739,6 +1769,8 @@ void RotateOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->Rotate(deg_, sx_, sy_);
 }
+
+void RotateOpItem::Dump(std::string& out) const {}
 
 /* ShearOpItem */
 REGISTER_UNMARSHALLING_FUNC(Shear, DrawOpItem::SHEAR_OPITEM, ShearOpItem::Unmarshalling);
@@ -1761,6 +1793,8 @@ void ShearOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->Shear(sx_, sy_);
 }
 
+void ShearOpItem::Dump(std::string& out) const {}
+
 /* FlushOpItem */
 REGISTER_UNMARSHALLING_FUNC(Flush, DrawOpItem::FLUSH_OPITEM, FlushOpItem::Unmarshalling);
 
@@ -1780,6 +1814,8 @@ void FlushOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->Flush();
 }
+
+void FlushOpItem::Dump(std::string& out) const {}
 
 /* ClearOpItem */
 REGISTER_UNMARSHALLING_FUNC(Clear, DrawOpItem::CLEAR_OPITEM, ClearOpItem::Unmarshalling);
@@ -1802,6 +1838,8 @@ void ClearOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->Clear(color_);
 }
 
+void ClearOpItem::Dump(std::string& out) const {}
+
 /* SaveOpItem */
 REGISTER_UNMARSHALLING_FUNC(Save, DrawOpItem::SAVE_OPITEM, SaveOpItem::Unmarshalling);
 
@@ -1821,6 +1859,8 @@ void SaveOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->Save();
 }
+
+void SaveOpItem::Dump(std::string& out) const {}
 
 /* SaveLayerOpItem */
 REGISTER_UNMARSHALLING_FUNC(SaveLayer, DrawOpItem::SAVE_LAYER_OPITEM, SaveLayerOpItem::Unmarshalling);
@@ -1859,6 +1899,8 @@ void SaveLayerOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->SaveLayer(slo);
 }
 
+void SaveLayerOpItem::Dump(std::string& out) const {}
+
 /* RestoreOpItem */
 REGISTER_UNMARSHALLING_FUNC(Restore, DrawOpItem::RESTORE_OPITEM, RestoreOpItem::Unmarshalling);
 
@@ -1879,6 +1921,8 @@ void RestoreOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->Restore();
 }
 
+void RestoreOpItem::Dump(std::string& out) const {}
+
 /* DiscardOpItem */
 REGISTER_UNMARSHALLING_FUNC(Discard, DrawOpItem::DISCARD_OPITEM, DiscardOpItem::Unmarshalling);
 
@@ -1898,6 +1942,8 @@ void DiscardOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->Discard();
 }
+
+void DiscardOpItem::Dump(std::string& out) const {}
 
 /* ClipAdaptiveRoundRectOpItem */
 REGISTER_UNMARSHALLING_FUNC(
@@ -1926,6 +1972,8 @@ void ClipAdaptiveRoundRectOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->ClipRoundRect(*rect, radiusData_, true);
 }
+
+void ClipAdaptiveRoundRectOpItem::Dump(std::string& out) const {}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
