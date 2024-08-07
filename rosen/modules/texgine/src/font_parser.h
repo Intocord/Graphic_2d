@@ -100,6 +100,11 @@ public:
         const std::string locale = SIMPLIFIED_CHINESE);
     
     std::vector<std::shared_ptr<FontDescriptor>> GetSystemFonts(const std::string locale = SIMPLIFIED_CHINESE);
+    bool ParserFontDescriptorFromPath(const std::string& path, FontDescriptor& desc,
+         const std::string locale = SIMPLIFIED_CHINESE);
+    bool ParserFontDescriptorFromPath(const std::string& path,
+        std::vector<std::shared_ptr<FontDescriptor>>& descriptors,
+        const std::string locale = SIMPLIFIED_CHINESE);
 
 private:
     static void GetStringFromNameId(NameId nameId, unsigned int languageId, const std::string& nameString,
