@@ -99,7 +99,8 @@
           "libpng",
           "ffrt",
           "libxml2",
-          "skia"
+          "skia",
+          "drivers_interface_lcd_extra"
         ],
         "third_party": [
           "flutter",
