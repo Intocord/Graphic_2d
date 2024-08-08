@@ -520,7 +520,6 @@ void ConvertNumberToColor(napi_env env, napi_value jsValue, int32_t* argb, size_
         int32_t result = (value >> offset) & 0xffu;
         *curChannel = result;
     }
-    return true;
 }
 
 napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
