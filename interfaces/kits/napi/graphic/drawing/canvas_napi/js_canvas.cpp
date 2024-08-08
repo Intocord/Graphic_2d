@@ -548,22 +548,17 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
     int32_t ambientColor[ARGC_FOUR] = {0};
     int32_t spotColor[ARGC_FOUR] = {0};
 
-    napi_valuetype valueType;
-    napi_typeof(env, argv[ARGC_FOUR], &valueType);
-    if (valueType == napi_number) {
+    napi_valuetype argvFourType, argvFiveType;
+    napi_typeof(env, argv[ARGC_FOUR], &argvFourType);
+    napi_typeof(env, argv[ARGC_FIVE], &argvFiveType);
+
+    if (argvFourType == napi_number && argvFiveType == napi_number) {
         ConvertNumberToColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR);
-    } else {
-        if (!ConvertFromJsColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR)) {
-            ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_FOUR] is invalid.");
-            return nullptr;
-        }
-    }
-    napi_typeof(env, argv[ARGC_FIVE], &valueType);
-    if (valueType == napi_number) {
         ConvertNumberToColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR);
     } else {
-        if (!ConvertFromJsColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR)) {
-            ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_FIVE] is invalid.");
+        if (!ConvertFromJsColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR & 
+            !ConvertFromJsColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR))) {
+            ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_FOUR] or argv[ARGC_FIVE] is invalid.");
             return nullptr;
         }
     }
