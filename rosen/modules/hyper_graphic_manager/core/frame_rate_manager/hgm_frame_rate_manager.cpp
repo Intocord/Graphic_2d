@@ -21,18 +21,17 @@
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_thread_handler.h"
-#include "pipeline/rs_uni_render_judgement.h"
+#include "frame_rate_report.h"
 #include "hgm_config_callback_manager.h"
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
 #include "hgm_log.h"
+#include "hgm_screen_info.h"
+#include "hisysevent.h"
 #include "parameters.h"
+#include "pipeline/rs_uni_render_judgement.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
-#include "frame_rate_report.h"
-#include "hgm_config_callback_manager.h"
-#include "hisysevent.h"
-#include "v1_0/ihwdisplay_interfaces.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -67,41 +66,6 @@ namespace {
         "VOTER_VIDEO",
         "VOTER_IDLE"
     };
-    using IHwdisplayInterfaces = HDI::Hwdisplay::V1_0::IHwdisplayInterfaces;
-    static std::unordered_map<int, std::string> panelMap_;
-}
-
-void InitPanelTypeMap()
-{
-    // initial get each pair of (panel id and panel type), this's not gonna change
-    sptr<IHwdisplayInterfaces> hwDisplay = IHwdisplayInterfaces::Get();
-    if (hwDisplay != nullptr) {
-        std::string panelInfo;
-        int32_t displayGetFpsRet;
-        hwDisplay->DisplayGetFps(0, displayGetFpsRet, panelInfo);
-
-        std::string panel_id_pre = ";panel_id:";
-        std::string panel_type_pre = ";panel_type:";
-        std::string panel_separator = ";";
-
-        size_t pos = 0;
-        while ((pos = panelInfo.find(panel_id_pre, pos)) != std::string::npos) {
-            pos += panel_id_pre.length();
-            int pid = atoi(panelInfo.substr(pos).c_str());
-
-            pos = panelInfo.find(panel_type_pre, pos);
-            if (pos != std::string::npos) {
-                pos += panel_type_pre.length();
-                panelMap_[pid] = panelInfo.substr(pos, panelInfo.find(panel_separator, pos) - pos);
-            } else {
-                panelMap_[pid] = "LTPO_default";
-            }
-            HGM_LOGI("HgmFrameRateManager::Init PanelId:%{public}d, PanelType:%{public}s",
-                pid, panelMap_[pid].c_str());
-        }
-    } else {
-        HGM_LOGI("HgmFrameRateManager::Init IHwdisplayFactory is nullptr");
-    }
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -113,12 +77,12 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     multiAppStrategy_.UpdateXmlConfigCache();
     UpdateEnergyConsumptionConfig();
 
-    InitPanelTypeMap();
+    OHOS::Rosen::HgmScreenInfo::InitPanelTypeMap();
 
     // hgm warning: get non active screenId in non-folding devices（from sceneboard）
     auto screenList = hgmCore.GetScreenIds();
     curScreenId_ = screenList.empty() ? 0 : screenList.front();
-    isLtpo_ = (GetScreenType(curScreenId_) == "LTPO");
+    isLtpo_ = (OHOS::Rosen::HgmScreenInfo::GetScreenType(curScreenId_) == "LTPO");
     std::string curScreenName = "screen" + std::to_string(curScreenId_) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
     auto configData = hgmCore.GetPolicyConfigData();
     if (configData != nullptr) {
@@ -926,7 +890,7 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
         return;
     }
     HGM_LOGI("HandleScreenPowerStatus curScreen:%{public}d", static_cast<int>(curScreenId_));
-    isLtpo_ = (GetScreenType(curScreenId_) == "LTPO");
+    isLtpo_ = (OHOS::Rosen::HgmScreenInfo::GetScreenType(curScreenId_) == "LTPO");
     std::string curScreenName = "screen" + std::to_string(curScreenId_) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
 
     auto configData = hgmCore.GetPolicyConfigData();
@@ -1278,32 +1242,6 @@ void HgmFrameRateManager::UpdateVoteRule()
         auto dstPos = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
         voters_.insert(dstPos, "VOTER_SCENE");
     }
-}
-
-std::string HgmFrameRateManager::GetScreenType(ScreenId screenId)
-{
-    // hgm warning: use GetDisplaySupportedModes instead
-    sptr<IHwdisplayInterfaces> hwDisplay = IHwdisplayInterfaces::Get();
-    int cur_pid = -1;
-    std::string cur_panel_type = (screenId == 0) ? "LTPO" : "LTPS";
-
-    if (hwDisplay != nullptr) {
-        std::string panelInfo;
-        int32_t displayGetFpsRet;
-        hwDisplay->DisplayGetFps(0, displayGetFpsRet, panelInfo);
-
-        // get current panel id
-        std::string cur_panel_id_pre = "current_panel_id:";
-        size_t pos = panelInfo.find(cur_panel_id_pre);
-        if (pos != std::string::npos) {
-            cur_pid = atoi(panelInfo.substr(pos + cur_panel_id_pre.length()).c_str());
-            cur_panel_type = (panelMap_[cur_pid].find("LTPO") != std::string::npos) ? "LTPO" : "LTPS";
-        }
-    }
-    HGM_LOGI("HgmFrameRateManager::GetScreenType Current: ScreenId:%{public}lu, PanelId:%{public}d, PanelType:"\
-        "%{public}s, isHwD:%{public}d, pmap_size:%{public}lu", screenId, cur_pid, cur_panel_type.c_str(),
-        hwDisplay != nullptr, panelMap_.size());
-    return cur_panel_type;
 }
 
 void HgmFrameRateManager::CleanVote(pid_t pid)
