@@ -2207,5 +2207,4 @@ HWTEST_F(RSScreenManagerTest, GetVirtualScreenBlackList003, TestSize.Level1)
     ASSERT_TRUE(std::set<NodeId>(blackList_.begin(), blackList_.end()) ==
                 std::set<NodeId>(screenBlackList.begin(), screenBlackList.end()));
 }
-
 } // namespace OHOS::Rosen
