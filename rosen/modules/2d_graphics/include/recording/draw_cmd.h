@@ -107,7 +107,7 @@ public:
     virtual void Playback(Canvas* canvas, const Rect* rect) = 0;
 
     virtual void SetNodeId(NodeId id) {}
-    virtual void Dump(std::string& out);
+    virtual void Dump(std::string& out) const;
 
     std::string GetOpDesc();
 
@@ -156,7 +156,7 @@ public:
     ~DrawWithPaintOpItem() override = default;
     void Marshalling(DrawCmdList& cmdList) override {}
     void Playback(Canvas* canvas, const Rect* rect) override {}
-    void Dump(std::string& out) override;
+    void Dump(std::string& out) const override;
 protected:
     Paint paint_;
 };
@@ -839,7 +839,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
-    void Dump(std::string& out) override;
+    void Dump(std::string& out) const override;
 
     std::shared_ptr<DrawImageRectOpItem> GenerateCachedOpItem(Canvas* canvas);
 protected:
@@ -871,7 +871,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
-    void Dump(std::string& out) override;
+    void Dump(std::string& out) const override;
 
 private:
     static void MergeDrawingPath(

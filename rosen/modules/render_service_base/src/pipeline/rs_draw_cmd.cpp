@@ -544,7 +544,7 @@ void DrawPixelMapWithParmOpItem::SetNodeId(NodeId id)
     objectHandle_->SetNodeId(id);
 }
 
-void DrawPixelMapWithParmOpItem::Dump(std::string& out)
+void DrawPixelMapWithParmOpItem::Dump(std::string& out) const
 {
     DrawWithPaintOpItem::Dump(out);
     out.pop_back();
@@ -603,7 +603,7 @@ void DrawPixelMapRectOpItem::SetNodeId(NodeId id)
     objectHandle_->SetNodeId(id);
 }
 
-void DrawPixelMapRectOpItem::Dump(std::string& out)
+void DrawPixelMapRectOpItem::Dump(std::string& out) const
 {
     DrawWithPaintOpItem::Dump(out);
     out.pop_back();
@@ -853,7 +853,7 @@ bool DrawSurfaceBufferOpItem::CreateEglTextureId()
     return true;
 }
 
-void DrawSurfaceBufferOpItem::Dump(std::string& out)
+void DrawSurfaceBufferOpItem::Dump(std::string& out) const
 {
     DrawWithPaintOpItem::Dump(out);
     out.pop_back();

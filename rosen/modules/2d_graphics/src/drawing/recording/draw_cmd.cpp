@@ -285,7 +285,7 @@ std::string DrawOpItem::GetOpDesc()
     return typeOpDes[GetType()];
 }
 
-void DrawOpItem::Dump(std::string& out)
+void DrawOpItem::Dump(std::string& out) const
 {
     out += typeOpDes[GetType()];
 }
@@ -344,7 +344,7 @@ DrawWithPaintOpItem::DrawWithPaintOpItem(const DrawCmdList& cmdList, const Paint
     GeneratePaintFromHandle(paintHandle, cmdList, paint_);
 }
 
-void DrawWithPaintOpItem::Dump(std::string& out)
+void DrawWithPaintOpItem::Dump(std::string& out) const
 {
     DrawOpItem::Dump(out);
     out += "[";
@@ -1405,7 +1405,7 @@ std::shared_ptr<DrawImageRectOpItem> DrawTextBlobOpItem::GenerateCachedOpItem(Ca
         SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, fakePaint);
 }
 
-void DrawTextBlobOpItem::Dump(std::string& out)
+void DrawTextBlobOpItem::Dump(std::string& out) const
 {
     DrawWithPaintOpItem::Dump(out);
     out.pop_back();
@@ -1418,7 +1418,7 @@ void DrawTextBlobOpItem::Dump(std::string& out)
             out += " Bounds";
             bounds->Dump(out);
         }
-        out += " isEmoji:" + std::to_string(textBlob_->IsEmoji() ? "true" : "false");
+        out += " isEmoji:" + std::string(textBlob_->IsEmoji() ? "true" : "false");
         out += "]";
     }
     out += "]";
@@ -1513,7 +1513,7 @@ void DrawSymbolOpItem::MergeDrawingPath(
     }
 }
 
-void DrawSymbolOpItem::Dump(std::string& out)
+void DrawSymbolOpItem::Dump(std::string& out) const
 {
     DrawWithPaintOpItem::Dump(out);
     out.pop_back();

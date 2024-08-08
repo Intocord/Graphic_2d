@@ -18,8 +18,6 @@
 
 #include "utils/drawing_macros.h"
 
-#include <string>
-
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -65,7 +63,6 @@ public:
     friend inline bool operator==(const SamplingOptions& a, const SamplingOptions& b);
     friend inline bool operator!=(const SamplingOptions& a, const SamplingOptions& b);
 
-    inline void Dump(std::string& out);
 private:
     bool useCubic;
     CubicResampler cubic;
@@ -120,16 +117,6 @@ inline bool operator!=(const SamplingOptions& a, const SamplingOptions& b)
 {
     return !(a == b);
 }
-
-inline void SamplingOptions::Dump(std::string& out)
-{
-    out += "[useCubic:" + std::to_string(GetUseCubic() ? "true" : "false");
-    out += " CubicCoffB:" + std::to_string(GetCubicCoffB());
-    out += " CubicCoffC:" + std::to_string(GetCubicCoffC());
-    out += " FilterMode:" + std::to_string(static_cast<int>(GetFilterMode()));
-    out += " MipmapMode:" + std::to_string(static_cast<int>(GetMipmapMode())) + "]";
-}
-
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
