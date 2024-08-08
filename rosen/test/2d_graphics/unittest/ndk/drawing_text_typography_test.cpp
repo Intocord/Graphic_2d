@@ -2479,6 +2479,141 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest107, TestSize.Level
 }
 
 /*
+ * @tc.name: OH_Drawing_TypographyTest108
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest108, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor* descArr = OH_Drawing_MatchFontDescriptors(nullptr, nullptr);
+    EXPECT_EQ(descArr, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest109
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest109, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor desc;
+    size_t num = 0;
+    OH_Drawing_FontDescriptor* descArr = OH_Drawing_MatchFontDescriptors(&desc, &num);
+    EXPECT_NE(descArr, nullptr);
+    EXPECT_NE(num, 0);
+    OH_Drawing_DestroyFontDescriptors(descArr, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest110
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest110, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor desc;
+    desc.weight = -1;
+    size_t num = 0;
+    OH_Drawing_FontDescriptor* descArr = OH_Drawing_MatchFontDescriptors(&desc, &num);
+    EXPECT_EQ(descArr, nullptr);
+    EXPECT_EQ(num, 0);
+    OH_Drawing_DestroyFontDescriptors(descArr, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest111
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest111, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor desc;
+    char* fontFamily = strdup("HarmonyOS Sans");
+    desc.fontFamily = fontFamily;
+    size_t num = 0;
+    OH_Drawing_FontDescriptor* descArr = OH_Drawing_MatchFontDescriptors(&desc, &num);
+    EXPECT_NE(descArr, nullptr);
+    EXPECT_EQ(num, 1);
+    EXPECT_STREQ(descArr[0].fontFamily, fontFamily);
+    OH_Drawing_DestroyFontDescriptors(descArr, num);
+    free(fontFamily);
+
+    fontFamily = strdup("HarmonyOS Sans Condensed");
+    desc.fontFamily = fontFamily;
+    descArr = OH_Drawing_MatchFontDescriptors(&desc, &num);
+    EXPECT_NE(descArr, nullptr);
+    EXPECT_EQ(num, 1);
+    EXPECT_STREQ(descArr[0].fontFamily, fontFamily);
+    OH_Drawing_DestroyFontDescriptors(descArr, num);
+    free(fontFamily);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest112
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor desc;
+    char* fontFamily = strdup("HarmonyOS Sans");
+    desc.fontFamily = fontFamily;
+    desc.weight = 400;
+    desc.italic = 0;
+
+    size_t num = 0;
+    OH_Drawing_FontDescriptor* descArr = OH_Drawing_MatchFontDescriptors(&desc, &num);
+    EXPECT_NE(descArr, nullptr);
+    EXPECT_EQ(num, 1);
+    EXPECT_STREQ(descArr[0].fontFamily, fontFamily);
+    EXPECT_EQ(descArr[0].weight, 400);
+    EXPECT_EQ(descArr[0].italic, 0);
+    EXPECT_EQ(descArr[0].typeStyle, 0);
+    OH_Drawing_DestroyFontDescriptors(descArr, num);
+    free(fontFamily);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest113
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor desc1;
+    char* fontFamily = strdup("HarmonyOS Sans");
+    desc1.fontFamily = fontFamily;
+    desc1.weight = 400;
+    desc1.italic = 0;
+    desc1.typeStyle = ITALIC;
+
+    size_t num = 0;
+    OH_Drawing_FontDescriptor* descArr1 = OH_Drawing_MatchFontDescriptors(&desc1, &num);
+    EXPECT_EQ(descArr1, nullptr);
+    EXPECT_EQ(num, 0);
+    free(fontFamily);
+
+    OH_Drawing_FontDescriptor desc2;
+    desc2.typeStyle = BOLD;
+    OH_Drawing_FontDescriptor* descArr2 = OH_Drawing_MatchFontDescriptors(&desc2, &num);
+    EXPECT_NE(descArr2, nullptr);
+    EXPECT_NE(num, 0);
+    for (size_t i = 0; i < num; ++i) {
+        EXPECT_STRNE(descArr2[i].path, nullptr);
+        EXPECT_STRNE(descArr2[i].postScriptName, nullptr);
+        EXPECT_STRNE(descArr2[i].fullName, nullptr);
+        EXPECT_STRNE(descArr2[i].fontFamily, nullptr);
+        EXPECT_STRNE(descArr2[i].fontSubfamily, nullptr);
+        EXPECT_GT(descArr2[i].weight, 400);
+        EXPECT_GT(descArr2[i].width, 0);
+        EXPECT_EQ(descArr2[i].italic, 0);
+        EXPECT_EQ(descArr2[i].size, 0);
+        EXPECT_EQ(descArr2[i].typeStyle, BOLD);
+    }
+    OH_Drawing_DestroyFontDescriptors(descArr2, num);
+}
+
+/*
  * @tc.name: OH_Drawing_AddTextStyleDecorationTest
  * @tc.desc: test for add multiple text decoration
  * @tc.type: FUNC
