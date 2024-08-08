@@ -387,11 +387,13 @@ void RSUIDirector::ProcessMessages(std::shared_ptr<RSTransactionData> cmds)
     }
     auto msgId = ++messageId;
     RS_TRACE_NAME_FMT("RSUIDirector::ProcessMessages messageId [%lu]", msgId);
+    ROSEN_LOGI("ProcessMessages: post messageId [%{public}" PRIu32 "]", msgId);
     auto counter = std::make_shared<std::atomic_size_t>(m.size());
     for (auto &[instanceId, commands] : m) {
         PostTask(
             [cmds = std::make_shared<std::vector<std::unique_ptr<RSCommand>>>(std::move(commands)), counter, msgId] {
                 RS_TRACE_NAME_FMT("RSUIDirector::ProcessMessages PostTask messageId [%lu]", msgId);
+                ROSEN_LOGI("ProcessMessages: do messageId [%{public}" PRIu32 "]", msgId);
                 for (auto &cmd : *cmds) {
                     RSContext context; // RSCommand->process() needs it
                     cmd->Process(context);

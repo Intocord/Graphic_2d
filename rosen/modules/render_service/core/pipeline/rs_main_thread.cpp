@@ -2757,6 +2757,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     uint32_t animatingNodeSize = context_->animatingNodeList_.size();
     bool needPrintAnimationDFX = false;
     std::set<pid_t> animationPids;
+    std::unordered_map<pid_t, uint32_t> animationSizePids;
     if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
         auto screenManager = CreateOrGetScreenManager();
         needPrintAnimationDFX = screenManager != nullptr && screenManager->IsAllScreensPowerOff();
@@ -2765,7 +2766,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     EraseIf(context_->animatingNodeList_,
         [this, timestamp, period, isDisplaySyncEnabled, isRateDeciderEnabled, &totalAnimationSize,
         &curWinAnim, &needRequestNextVsync, &isCalculateAnimationValue, &needPrintAnimationDFX,
-        &animationPids](const auto& iter) -> bool {
+        &animationPids, &animationSizePids](const auto& iter) -> bool {
         auto node = iter.second.lock();
         if (node == nullptr) {
             RS_LOGD("RSMainThread::Animate removing expired animating node");
@@ -2777,6 +2778,15 @@ void RSMainThread::Animate(uint64_t timestamp)
             return false;
         }
         totalAnimationSize += node->animationManager_.GetAnimationsSize();
+        if (node->animationManager_.GetAnimationsSize() > 0) {
+            auto animationPid = node->animationManager_.GetAnimationPid();
+            auto it = animationSizePids.find(animationPid);
+            if (it != animationSizePids.end()) {
+                it->second += node->animationManager_.GetAnimationsSize();
+            } else {
+                animationSizePids.emplace(animationPid, node->animationManager_.GetAnimationsSize());
+            }
+        }
         auto frameRateGetFunc = [this](const RSPropertyUnit unit, float velocity) -> int32_t {
             return frameRateMgr_->GetExpectedFrameRate(unit, velocity);
         };
@@ -2811,6 +2821,13 @@ void RSMainThread::Animate(uint64_t timestamp)
             pidList += "[" + std::to_string(pid) + "]";
         }
         RS_TRACE_NAME_FMT("Animate from pid %s", pidList.c_str());
+    }
+    if (!animationSizePids.empty()) {
+        std::string pidAnimationSize;
+        for (const auto& [pid, animationSize] : animationSizePids) {
+            pidAnimationSize += "[" + std::to_string(pid) + "," + std::to_string(animationSize) + "]";
+        }
+        RS_LOGI("Animation [pid, animationSize] is : %{public}s", pidAnimationSize.c_str());
     }
 
     RS_TRACE_NAME_FMT("Animate [nodeSize, totalAnimationSize] is [%lu, %lu]", animatingNodeSize, totalAnimationSize);
