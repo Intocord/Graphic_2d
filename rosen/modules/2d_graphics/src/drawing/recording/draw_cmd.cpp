@@ -285,7 +285,7 @@ std::string DrawOpItem::GetOpDesc()
     return typeOpDes[GetType()];
 }
 
-void DrawOpItem::Dump(std::string& out)
+void DrawOpItem::Dump(std::string& out) const
 {
     out += typeOpDes[GetType()];
 }
@@ -342,6 +342,15 @@ DrawWithPaintOpItem::DrawWithPaintOpItem(const DrawCmdList& cmdList, const Paint
     : DrawOpItem(type)
 {
     GeneratePaintFromHandle(paintHandle, cmdList, paint_);
+}
+
+void DrawWithPaintOpItem::Dump(std::string& out) const
+{
+    DrawOpItem::Dump(out);
+    out += "[";
+    out += "paint";
+    paint_.Dump(out);
+    out += "]";
 }
 
 /* DrawPointOpItem */
@@ -1396,6 +1405,25 @@ std::shared_ptr<DrawImageRectOpItem> DrawTextBlobOpItem::GenerateCachedOpItem(Ca
         SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, fakePaint);
 }
 
+void DrawTextBlobOpItem::Dump(std::string& out) const
+{
+    DrawWithPaintOpItem::Dump(out);
+    out.pop_back();
+    out += " scalarX:" + std::to_string(x_) + " scalarY:" + std::to_string(y_);
+    if (textBlob_) {
+        out += " TextBlob[";
+        out += "UniqueID:" + std::to_string(textBlob_->UniqueID());
+        auto bounds = textBlob_->Bounds();
+        if (bounds) {
+            out += " Bounds";
+            bounds->Dump(out);
+        }
+        out += " isEmoji:" + std::string(textBlob_->IsEmoji() ? "true" : "false");
+        out += "]";
+    }
+    out += "]";
+}
+
 /* DrawSymbolOpItem */
 REGISTER_UNMARSHALLING_FUNC(DrawSymbol, DrawOpItem::SYMBOL_OPITEM, DrawSymbolOpItem::Unmarshalling);
 
@@ -1483,6 +1511,22 @@ void DrawSymbolOpItem::MergeDrawingPath(
         }
         multPath.AddPath(pathTemp);
     }
+}
+
+void DrawSymbolOpItem::Dump(std::string& out) const
+{
+    DrawWithPaintOpItem::Dump(out);
+    out.pop_back();
+    out += " symbol[symbolId:" + std::to_string(symbol_.symbolId);
+    out += " DrawingType:" + std::to_string(static_cast<int>(symbol_.path_.GetDrawingType()));
+    auto rect = symbol_.path_.GetBounds();
+    out += " path";
+    rect.Dump(out);
+    out += " symbolGlyphId:" + std::to_string(symbol_.symbolInfo_.symbolGlyphId);
+    out += "]";
+    out += " locate";
+    locate_.Dump(out);
+    out += "]";
 }
 
 /* ClipRectOpItem */
