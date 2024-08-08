@@ -510,7 +510,7 @@ napi_value JsCanvas::DrawShadow(napi_env env, napi_callback_info info)
     return (me != nullptr) ? me->OnDrawShadow(env, info) : nullptr;
 }
 
-bool ConvertNumberToColor(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
+void ConvertNumberToColor(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
 {
     uint32_t value = 0;
     napi_get_value_uint32(env, jsValue, &value);
