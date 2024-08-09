@@ -243,9 +243,38 @@ bool Utils::Set(void* data, size_t size, int32_t value, size_t count)
 std::string Utils::GetRealPath(const std::string& path)
 {
     std::string realPath;
-    if (!PathToRealPath(path, realPath)) {
-        HRPE("PathToRealPath fails on %s !", path.data());
-        realPath.clear();
+
+    if (path.empty()) {
+        return realPath;
+    }
+
+    std::string fileName = GetFileName(path);
+    std::string fileDir = GetDirectory(path);
+    if (fileDir.empty()) {
+        // check fileName alone
+        if (!PathToRealPath(fileName, realPath)) {
+            if (errno == ENOENT) {
+                // mentioned file does not exist, put here workaround to let 'Utils::FileOpen()' to create it
+                realPath = fileName;
+            } else {
+                HRPE("GetRealPath fails on file %s ! error = %s", fileName.data(), strerror(errno)); // NOLINT
+                realPath.clear();
+            }
+        }
+    } else {
+        if (!PathToRealPath(fileDir, realPath)) {
+            HRPE("GetRealPath fails on folder %s ! error = %s", fileDir.data(), strerror(errno)); // NOLINT
+            realPath.clear();
+        } else {
+            // here we have proper folder name in 'realPath'
+            realPath += "/" + fileName;
+            std::string tmpFullPath;
+            bool res = PathToRealPath(realPath, tmpFullPath);
+            if (!res && (errno != ENOENT) && (errno != 0)) {
+                HRPE("GetRealPath fails on full path %s ! error = %s", realPath.data(), strerror(errno)); // NOLINT
+                realPath.clear();
+            }
+        }
     }
     return realPath;
 }
@@ -269,6 +298,8 @@ std::string Utils::GetFileName(const std::string& path)
     const size_t lastSlashIdx = path.rfind('/');
     if (std::string::npos != lastSlashIdx) {
         filename = path.substr(lastSlashIdx + 1);
+    } else {
+        filename = path; // if string didn't contain slash, then it's a filename
     }
     return filename;
 #endif
@@ -449,6 +480,7 @@ FILE* Utils::FileOpen(const std::string& path, const std::string& options)
         HRPE("FileOpen: '%s' is invalid!", path.data()); // NOLINT
         return nullptr;
     }
+    bool fileExists = !(errno == ENOENT);
 
     if (ShouldFileBeCreated(options) && !FileExists(realPath)) {
         auto file = open(realPath.data(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
@@ -457,11 +489,16 @@ FILE* Utils::FileOpen(const std::string& path, const std::string& options)
             return nullptr;
         }
         close(file);
+    } else if (!fileExists) {
+        // getRealPath detected that file doesn't exist and it shall not be created due to provided options
+        HRPE("FileOpen: not requested to create file '%{public}s'", realPath.data());
+        return nullptr;
     }
 
     auto file = fopen(realPath.data(), options.data());
     if (!IsFileValid(file)) {
         HRPE("FileOpen: Cannot open '%s' with options '%s'!", realPath.data(), options.data()); // NOLINT
+        return nullptr;
     }
     return file;
 }
