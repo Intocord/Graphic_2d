@@ -215,6 +215,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
+    void Dump(std::string& out) const override;
 private:
     std::shared_ptr<ExtendDrawFuncObj> objectHandle_;
 };

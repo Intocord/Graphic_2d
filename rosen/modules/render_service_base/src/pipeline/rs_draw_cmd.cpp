@@ -638,6 +638,8 @@ void DrawFuncOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
 }
 
+void DrawFuncOpItem::Dump(std::string& out) const {}
+
 #ifdef ROSEN_OHOS
 /* DrawSurfaceBufferOpItem */
 REGISTER_UNMARSHALLING_FUNC(
