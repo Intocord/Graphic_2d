@@ -190,6 +190,11 @@ constexpr size_t ARGC_EIGHT = 8;
 constexpr size_t ARGC_NINE = 9;
 constexpr int NUMBER_TWO = 2;
 extern const char* const JSPROPERTY[4];
+const uint32_t ALPHA_SHIFT = 24;
+const uint32_t RED_SHIFT = 6;
+const uint32_t GREEN_SHIFT = 8;
+const uint32_t BLUE_SHIFT = 0;
+const uint3 CHANNEL_MASK = 0xffu;
 
 enum class DrawingErrorCode : int32_t {
     OK = 0,
@@ -469,18 +474,11 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 
 inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& color)
 {
-    const uint32_t ALPHA_SHIFT = 24;
-    const uint32_t RED_SHIFT = 6;
-    const uint32_t GREEN_SHIFT = 8;
-    const uint32_t BLUE_SHIFT = 0;
-    const uint3 CHANNEL_MASK = 0xffu;
-
-    return CreateJsNumber(env, 
-        ( ( color.GetAlpha()   & CHANNEL_MASK ) << ALPHA_SHIFT  ) | 
-        ( ( color.GetRed()     & CHANNEL_MASK ) << RED_SHIFT    ) | 
-        ( ( color.GetGreen()   & CHANNEL_MASK ) << GREEN_SHIFT  ) | 
-        ( ( color.GetBlue()    & CHANNEL_MASK ) << BLUE_SHIFT   )
-    );
+    uint32_t alpha = color.GetAlpha() & CHANNEL_MASK;
+    uint32_t red = color.GetRed() & CHANNEL_MASK;
+    uint32_t green = color.GetGreen() & CHANNEL_MASK;
+    uint32_t blue = color.GetBlue() & CHANNEL_MASK;
+    return CreateJsNumber(env, (alpha << ALPHA_SHIFT) | (red << RED_SHIFT) | (green << GREEN_SHIFT) | (blue << BLUE_SHIFT));
 }
 
 napi_value NapiThrowError(napi_env env, DrawingErrorCode err, const std::string& message);
