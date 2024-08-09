@@ -146,6 +146,20 @@ bool GetLatticeRectTypes(napi_env env, napi_value rectTypesArray, uint32_t count
     }
     return true;
 }
+constexpr int AlphaShift = 24;  // Alpha shift
+constexpr int ChannelShift = 8; // Each color channel is 8 bits
+bool ConvertFromJsColorWithNumber(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
+{
+    uint32_t tempColorValue = 0;
+    if (napi_get_value_uint32(env, jsValue, &tempColorValue) != napi_ok) {
+        return false;
+    }
+    for (size_t idx = 0; idx < size; idx++) {
+        int32_t* curChannel = argb + idx;
+        *curChannel=(tempColorValue>>(AlphaShift - idx * ChannelShift)) & 0xFF;
+    }
+    return true;
+}
 
 bool GetLatticeColors(napi_env env, napi_value colorsArray, uint32_t count, std::vector<Color>& latticeColors)
 {
@@ -162,7 +176,13 @@ bool GetLatticeColors(napi_env env, napi_value colorsArray, uint32_t count, std:
             napi_get_element(env, colorsArray, i, &tempColor);
             Drawing::Color drawingColor;
             int32_t argb[ARGC_FOUR] = {0};
-            if (!ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
+            napi_valuetype valueType;
+            napi_typeof(env, tempColor, &valueType);
+            bool exitFlag = false;
+            if (!exitFlag && valueType == napi_number && ConvertFromJsColorWithNumber(env, tempColor, argb, ARGC_FOUR)) {
+                exitFlag = true;
+            }
+            if (!exitFlag && !ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
                 ROSEN_LOGE("JsLattice::CreateImageLattice colors is invalid");
                 return false;
             }
