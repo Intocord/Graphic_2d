@@ -499,7 +499,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             uniParam->SetBlackList(currentBlackList_);
             uniParam->SetWhiteList(screenInfo.whiteList);
-            RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw Mirror screen.");
+            uniParam->SetSecurityExemption(params->GetSecurityExemption());
             DrawMirrorScreen(*params, processor);
             lastBlackList_ = currentBlackList_;
         } else {
@@ -817,7 +817,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     curCanvas_->SetDisableFilterCache(true);
     auto mirroedDisplayParams = static_cast<RSDisplayRenderParams*>(mirroredParams.get());
     auto hasSecSurface = mirroedDisplayParams->GetDisplayHasSecSurface();
-    if (hasSecSurface[mirroredParams->GetScreenId()]) {
+    if (!(uniParam.GetSecurityExemption()) && hasSecSurface[mirroredParams->GetScreenId()]) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
         SetCanvasBlack(*virtualProcesser);
@@ -875,6 +875,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     uniParam.SetStartVisit(false);
     uniParam.SetBlackList({});
     uniParam.SetWhiteList({});
+    uniParam.SetSecurityExemption(false);
 }
 
 void RSDisplayRenderNodeDrawable::DrawMirrorCopy(

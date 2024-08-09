@@ -178,6 +178,7 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->brightnessRatio_ = brightnessRatio_;
     targetDisplayParams->zOrder_ = zOrder_;
     targetDisplayParams->isMouseDirty_ = isMouseDirty_;
+    targetDisplayParams->isSecurityExemption_ = isSecurityExemption_;
     RSRenderParams::OnSync(target);
 }
 
