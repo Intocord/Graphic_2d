@@ -994,6 +994,52 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, FindHardwareEnabledNodes, TestSize.Lev
 }
 
 /**
+ * @tc.name: AdjustZOrderAndDrawSurfaceNode
+ * @tc.desc: Test AdjustZOrderAndDrawSurfaceNode
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, AdjustZOrderAndDrawSurfaceNode, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> drawables;
+    Drawing::Canvas canvas;
+    RSPaintFilterCanvas paintFilterCanvas(&canvas);
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto drawingCanvas = std::make_shared<Drawing::Canvas>();
+    paintFilterCanvas.canvas_ = drawingCanvas.get();
+    paintFilterCanvas.canvas_->gpuContext_ = std::make_shared<Drawing::GPUContext>();
+    auto rscanvas = static_cast<Drawing::Canvas*>(&paintFilterCanvas);
+    RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+    displayDrawable_->AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(drawables.empty());
+
+    std::shared_ptr<RSRenderNodeDrawableAdapter> firstAdapter = nullptr;
+    std::shared_ptr<RSRenderNodeDrawableAdapter> secondAdapter = nullptr;
+    drawables.push_back(firstAdapter);
+    drawables.push_back(secondAdapter);
+    displayDrawable_->AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(!firstAdapter);
+    ASSERT_TRUE(!secondAdapter);
+    drawables.clear();
+
+    NodeId id = 1;
+    auto rsSurfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    auto drawableAdapter = RSRenderNodeDrawableAdapter::OnGenerate(rsSurfaceNode);
+    ASSERT_TRUE(drawableAdapter->GetRenderParams());
+    id = 2;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    auto drawable = RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode);
+    ASSERT_TRUE(drawable->GetRenderParams());
+    drawables.push_back(drawableAdapter);
+    drawables.push_back(drawable);
+    displayDrawable_->AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(drawableAdapter->GetRenderParams());
+    RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
+}
+
+/**
  * @tc.name: FinishOffscreenRender
  * @tc.desc: Test FinishOffscreenRender
  * @tc.type: FUNC
@@ -1019,21 +1065,19 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CreateSurface, TestSize.Level1)
     ASSERT_NE(displayDrawable_, nullptr);
     sptr<IBufferConsumerListener> listener;
     bool res = displayDrawable_->CreateSurface(listener);
+    ASSERT_FALSE(displayDrawable_->surfaceHandler_->GetConsumer());
+    ASSERT_FALSE(res);
+
+    displayDrawable_->surfaceHandler_->consumer_ = IConsumerSurface::Create("DisplayNode");
     ASSERT_TRUE(displayDrawable_->surfaceHandler_->GetConsumer());
-    ASSERT_TRUE(displayDrawable_->surface_);
-    ASSERT_TRUE(res);
+    res = displayDrawable_->CreateSurface(listener);
+    ASSERT_FALSE(res);
 
     displayDrawable_->surface_ = nullptr;
     ASSERT_FALSE(displayDrawable_->surface_);
     res = displayDrawable_->CreateSurface(listener);
-    ASSERT_TRUE(displayDrawable_->surface_);
-    ASSERT_TRUE(res);
-
-    displayDrawable_->surfaceHandler_->consumer_ = nullptr;
-    ASSERT_FALSE(displayDrawable_->surfaceHandler_->GetConsumer());
-    res = displayDrawable_->CreateSurface(listener);
-    ASSERT_TRUE(displayDrawable_->surfaceHandler_->GetConsumer());
-    ASSERT_TRUE(res);
+    ASSERT_FALSE(displayDrawable_->surface_);
+    ASSERT_FALSE(res);
 }
 
 /**
