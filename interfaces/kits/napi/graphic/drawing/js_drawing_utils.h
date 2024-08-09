@@ -476,7 +476,10 @@ inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& colo
     const uint3 CHANNEL_MASK = 0xffu;
 
     return CreateJsNumber(env, 
-        ((color.GetAlpha() & 0xffu) << 24) | ((color.GetRed() & 0xffu) << 16) | ((color.GetGreen() & 0xffu) << 8) | ((color.GetBlue() & 0xffu) << 0)
+        (color.GetAlpha()   & CHANNEL_MASK) << ALPHA_SHIFT | 
+        (color.GetRed()     & CHANNEL_MASK) << RED_SHIFT | 
+        (color.GetGreen()   & CHANNEL_MASK) << GREEN_SHIFT | 
+        (color.GetBlue()    & CHANNEL_MASK) << BLUE_SHIFT
     );
 }
 
