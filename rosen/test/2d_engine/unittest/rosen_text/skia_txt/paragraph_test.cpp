@@ -483,7 +483,7 @@ HWTEST_F(ParagraphTest, ParagraphTest036, TestSize.Level1)
     skStyle.setColor(SK_ColorRED);
     skStyle.setDecorationColor(SK_ColorBlack);
     skStyle.setDecorationThicknessMultiplier(2.0f);
-    skStyle.setFontFamilies({ SkString("sans-serif") });
+    skStyle.setFontFamilies({ SkString("sans-serif")});
     skStyle.setFontSize(12.0f);
     skStyle.setHeight(1.5f);
     SPText::TextStyle txt = Paragraph_->SkStyleToTextStyle(skStyle);
