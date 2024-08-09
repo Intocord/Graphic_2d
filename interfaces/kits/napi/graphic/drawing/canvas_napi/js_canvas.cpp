@@ -538,8 +538,11 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
     napi_typeof(env, argv[ARGC_FIVE], &argvFiveType);
 
     if (argvFourType == napi_number && argvFiveType == napi_number) {
-        ConvertFromJsColorWithNumber(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR);
-        ConvertFromJsColorWithNumber(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR);
+        if (!ConvertFromJsColorWithNumber(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR) ||
+         !ConvertFromJsColorWithNumber(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR)) {
+            ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_FOUR] or argv[ARGC_FIVE] is invalid.");
+            return nullptr;
+         }
     } else {
         if (!ConvertFromJsColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR) ||
          !ConvertFromJsColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR)) {
