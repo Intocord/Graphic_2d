@@ -194,6 +194,7 @@ constexpr size_t A_SHIFT = 24;
 constexpr size_t R_SHIFT = 16;
 constexpr size_t G_SHIFT = 8;
 constexpr size_t B_SHIFT = 0;
+constexpr size_t CHANNEL_MASK = 0xffu;
 
 enum class DrawingErrorCode : int32_t {
     OK = 0,
@@ -473,7 +474,6 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 
 inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& color)
 {
-    const uint CHANNEL_MASK = 0xffu;
     uint32_t alpha = color.GetAlpha() & CHANNEL_MASK;
     uint32_t red = color.GetRed() & CHANNEL_MASK;
     uint32_t green = color.GetGreen() & CHANNEL_MASK;
