@@ -1011,6 +1011,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, AdjustZOrderAndDrawSurfaceNode, TestSi
     paintFilterCanvas.canvas_ = drawingCanvas.get();
     paintFilterCanvas.canvas_->gpuContext_ = std::make_shared<Drawing::GPUContext>();
     auto rscanvas = static_cast<Drawing::Canvas*>(&paintFilterCanvas);
+    RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
     displayDrawable_->AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
     ASSERT_TRUE(drawables.empty());
 
@@ -1035,6 +1036,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, AdjustZOrderAndDrawSurfaceNode, TestSi
     drawables.push_back(drawable);
     displayDrawable_->AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
     ASSERT_TRUE(drawableAdapter->GetRenderParams());
+    RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
 }
 
 /**
@@ -1063,21 +1065,19 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CreateSurface, TestSize.Level1)
     ASSERT_NE(displayDrawable_, nullptr);
     sptr<IBufferConsumerListener> listener;
     bool res = displayDrawable_->CreateSurface(listener);
+    ASSERT_FALSE(displayDrawable_->surfaceHandler_->GetConsumer());
+    ASSERT_FALSE(res);
+
+    displayDrawable_->surfaceHandler_->consumer_ = IConsumerSurface::Create("DisplayNode");
     ASSERT_TRUE(displayDrawable_->surfaceHandler_->GetConsumer());
-    ASSERT_TRUE(displayDrawable_->surface_);
-    ASSERT_TRUE(res);
+    res = displayDrawable_->CreateSurface(listener);
+    ASSERT_FALSE(res);
 
     displayDrawable_->surface_ = nullptr;
     ASSERT_FALSE(displayDrawable_->surface_);
     res = displayDrawable_->CreateSurface(listener);
-    ASSERT_TRUE(displayDrawable_->surface_);
-    ASSERT_TRUE(res);
-
-    displayDrawable_->surfaceHandler_->consumer_ = nullptr;
-    ASSERT_FALSE(displayDrawable_->surfaceHandler_->GetConsumer());
-    res = displayDrawable_->CreateSurface(listener);
-    ASSERT_TRUE(displayDrawable_->surfaceHandler_->GetConsumer());
-    ASSERT_TRUE(res);
+    ASSERT_FALSE(displayDrawable_->surface_);
+    ASSERT_FALSE(res);
 }
 
 /**

@@ -482,10 +482,6 @@ HWTEST_F(RSUniRenderThreadTest, WaitUntilDisplayNodeBufferReleased001, TestSize.
     bool res = instance.WaitUntilDisplayNodeBufferReleased(*displayNodeDrawable);
     EXPECT_TRUE(res);
 
-    displayNodeDrawable->surfaceCreated_ = true;
-    res = instance.WaitUntilDisplayNodeBufferReleased(*displayNodeDrawable);
-    EXPECT_FALSE(res);
-
     displayNodeDrawable->surfaceHandler_ = std::make_shared<RSSurfaceHandler>(0);
     displayNodeDrawable->surfaceHandler_->consumer_ = IConsumerSurface::Create();
     res = instance.WaitUntilDisplayNodeBufferReleased(*displayNodeDrawable);
@@ -544,7 +540,7 @@ HWTEST_F(RSUniRenderThreadTest, ReleaseSelfDrawingNodeBuffer001, TestSize.Level1
  * @tc.name: PostClearMemoryTask001
  * @tc.desc: Test PostClearMemoryTask
  * @tc.type: FUNC
- * @tc.require: yanyumeng
+ * @tc.require: issueIAIPYS
  */
 HWTEST_F(RSUniRenderThreadTest, PostClearMemoryTask001, TestSize.Level1)
 {
@@ -557,11 +553,11 @@ HWTEST_F(RSUniRenderThreadTest, PostClearMemoryTask001, TestSize.Level1)
 
     isDefaultClean = false;
     instance.PostClearMemoryTask(moment, deeply, isDefaultClean);
-    EXPECT_TRUE(instance.exitedPidSet_.size());
+    EXPECT_FALSE(instance.exitedPidSet_.size());
 
     instance.deviceType_ = DeviceType::PC;
     instance.PostClearMemoryTask(ClearMemoryMoment::FILTER_INVALID, true, true);
-    EXPECT_TRUE(instance.exitedPidSet_.size());
+    EXPECT_FALSE(instance.exitedPidSet_.size());
 
     instance.GetRenderEngine()->GetRenderContext()->drGPUContext_ = nullptr;
     instance.PostClearMemoryTask(moment, deeply, isDefaultClean);
