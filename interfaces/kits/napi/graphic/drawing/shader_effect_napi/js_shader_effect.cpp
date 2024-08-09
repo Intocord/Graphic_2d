@@ -448,7 +448,7 @@ napi_value JsShaderEffect::CreateConicalGradient(napi_env env, napi_callback_inf
     return JsShaderEffect::Create(env, twoPointConicalGradient);
 }
 
-napi_value JsShaderEffect::Create(napi_env env, const std::shared_ptr<ShaderEffect> shaderEffect)
+napi_value JsShaderEffect::Create(napi_env env, const std::shared_ptr<ShaderEffect> gradient)
 {
     napi_value objValue = nullptr;
     napi_create_object(env, &objValue);
