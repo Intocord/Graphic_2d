@@ -49,6 +49,9 @@ public:
         std::numeric_limits<float>::max(),
         std::numeric_limits<float>::min(),
     };
+    constexpr static NodeId PIDA_NODE_ID = 55980603736065;
+    constexpr static AnimationId PIDA_ANIMATION_ID = 55980603736066;
+    constexpr static AnimationId PIDB_ANIMATION_ID = 12326556149703;
     static void SetUpTestCase();
     static void TearDownTestCase();
     void SetUp() override;
@@ -141,6 +144,98 @@ HWTEST_F(RSRenderNodeTest2, FallbackAnimationsToRoot, TestSize.Level1)
     node.animationManager_.animations_.clear();
     node.FallbackAnimationsToRoot();
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: FallbackAnimationsToRoot2
+ * @tc.desc: Test that when fallbackAnimationOnStroy_ is equal to false,
+ * the A process animation under the A process node should not fall back and
+ * the B process animation under the A process node should fall back
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderNodeTest2, FallbackAnimationsToRoot2, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderNodeTest2 FallbackAnimationsToRoot2 start";
+    auto contextTest = std::make_shared<RSContext>();
+    RSRenderNode nodeForPidA(PIDA_NODE_ID, contextTest);
+
+    auto animationForPidA = std::make_shared<RSRenderAnimation>();
+    animationForPidA->SetAnimationId(PIDA_ANIMATION_ID);
+    nodeForPidA.animationManager_.AddAnimation(animationForPidA);
+
+    auto animationForPidB = std::make_shared<RSRenderAnimation>();
+    animationForPidB->SetAnimationId(PIDB_ANIMATION_ID);
+    nodeForPidA.animationManager_.AddAnimation(animationForPidB);
+
+    nodeForPidA.fallbackAnimationOnDestroy_ = false;
+    nodeForPidA.FallbackAnimationsToRoot();
+
+    auto contextPtr = nodeForPidA.context_.lock();
+    if (!contextPtr) {
+        GTEST_LOG_(ERROR) << "FallbackAnimationsToRoot2 contextPtr is null";
+        return;
+    }
+    auto fallBackNode = contextPtr->GetNodeMap().GetAnimationFallbackNode();
+    if (!fallBackNode) {
+        GTEST_LOG_(ERROR) << "FallbackAnimationsToRoot2 fallBackNode is null";
+        return;
+    }
+
+    auto fallbackAnimations = fallBackNode->animationManager_.animations_;
+    auto itA = fallbackAnimations.find(PIDA_ANIMATION_ID);
+    bool resultA = (itA == fallbackAnimations.end());
+    ASSERT_TRUE(resultA);
+
+    auto itB = fallbackAnimations.find(PIDB_ANIMATION_ID);
+    bool resultB = (itB != fallbackAnimations.end());
+    ASSERT_TRUE(resultB);
+    GTEST_LOG_(INFO) << "RSRenderNodeTest2 FallbackAnimationsToRoot2 end";
+}
+
+/**
+ * @tc.name: FallbackAnimationsToRoot3
+ * @tc.desc: Test that when fallbackAnimationOnStroy_ is equal to true,
+ * the A process animation under the A process node should fall back and
+ * the B process animation under the A process node should fall back
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderNodeTest2, FallbackAnimationsToRoot3, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderNodeTest2 FallbackAnimationsToRoot3 start";
+    auto contextTest = std::make_shared<RSContext>();
+    RSRenderNode nodeForPidA(PIDA_NODE_ID, contextTest);
+
+    auto animationForPidA = std::make_shared<RSRenderAnimation>();
+    animationForPidA->SetAnimationId(PIDA_ANIMATION_ID);
+    nodeForPidA.animationManager_.AddAnimation(animationForPidA);
+
+    auto animationForPidB = std::make_shared<RSRenderAnimation>();
+    animationForPidB->SetAnimationId(PIDB_ANIMATION_ID);
+    nodeForPidA.animationManager_.AddAnimation(animationForPidB);
+
+    nodeForPidA.fallbackAnimationOnDestroy_ = true;
+    nodeForPidA.FallbackAnimationsToRoot();
+
+    auto contextPtr = nodeForPidA.context_.lock();
+    if (!contextPtr) {
+        GTEST_LOG_(ERROR) << "FallbackAnimationsToRoot3 contextPtr is null";
+        return;
+    }
+    auto fallBackNode = contextPtr->GetNodeMap().GetAnimationFallbackNode();
+    if (!fallBackNode) {
+        GTEST_LOG_(ERROR) << "FallbackAnimationsToRoot3 fallBackNode is null";
+        return;
+    }
+
+    auto fallbackAnimations = fallBackNode->animationManager_.animations_;
+    auto itA = fallbackAnimations.find(PIDA_ANIMATION_ID);
+    bool resultA = (itA != fallbackAnimations.end());
+    ASSERT_TRUE(resultA);
+
+    auto itB = fallbackAnimations.find(PIDB_ANIMATION_ID);
+    bool resultB = (itB != fallbackAnimations.end());
+    ASSERT_TRUE(resultB);
+    GTEST_LOG_(INFO) << "RSRenderNodeTest2 FallbackAnimationsToRoot3 end";
 }
 
 /**

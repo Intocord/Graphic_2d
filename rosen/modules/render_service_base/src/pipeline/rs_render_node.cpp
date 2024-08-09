@@ -1080,9 +1080,7 @@ RSRenderNode::~RSRenderNode()
     if (appPid_ != 0) {
         RSSingleFrameComposer::AddOrRemoveAppPidToMap(false, appPid_);
     }
-    if (fallbackAnimationOnDestroy_) {
-        FallbackAnimationsToRoot();
-    }
+    FallbackAnimationsToRoot();
     if (clearCacheSurfaceFunc_ && (cacheSurface_ || cacheCompletedSurface_)) {
         clearCacheSurfaceFunc_(std::move(cacheSurface_), std::move(cacheCompletedSurface_), cacheSurfaceThreadIndex_,
             completedSurfaceThreadIndex_);
@@ -1113,7 +1111,14 @@ void RSRenderNode::FallbackAnimationsToRoot()
     }
     context->RegisterAnimatingRenderNode(target);
 
-    for (auto& [unused, animation] : animationManager_.animations_) {
+    for (auto& [animationId, animation] : animationManager_.animations_) {
+        if (!fallbackAnimationOnDestroy_) {
+            if (ExtractPid(animationId) == ExtractPid(id_)) {
+                continue;
+            }
+            ROSEN_LOGW("Pid is diffrent force fallback: nodeId %{public}" PRIu64 " animationId %{public}" PRIu64 "",
+            id_, animationId);
+        }
         animation->Detach(true);
         // avoid infinite loop for fallback animation
         animation->SetRepeatCount(1);
