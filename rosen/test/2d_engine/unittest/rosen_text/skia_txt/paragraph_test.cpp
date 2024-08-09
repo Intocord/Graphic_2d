@@ -13,10 +13,11 @@
  * limitations under the License.
  */
 
-#include "gtest/gtest.h"
 #include "font_collection.h"
+#include "gtest/gtest.h"
 #include "paragraph_builder.h"
 #include "paragraph_style.h"
+#include "text_style.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -25,6 +26,7 @@ using namespace OHOS::Rosen::Drawing;
 using namespace OHOS::Rosen::SPText;
 
 namespace txt {
+namespace skt = skia::textlayout;
 class ParagraphTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -50,8 +52,7 @@ void ParagraphTest::SetUpTestCase()
     std::u16string text(u"text");
     paragraphBuilder->AddText(text);
     // 50 just for test
-    PlaceholderRun placeholderRun(50, 50, PlaceholderAlignment::BASELINE,
-        SPText::TextBaseline::ALPHABETIC, 0.0);
+    PlaceholderRun placeholderRun(50, 50, PlaceholderAlignment::BASELINE, SPText::TextBaseline::ALPHABETIC, 0.0);
     paragraphBuilder->AddPlaceholder(placeholderRun);
     paragraph_ = paragraphBuilder->Build();
     if (!paragraph_) {
@@ -62,9 +63,7 @@ void ParagraphTest::SetUpTestCase()
     paragraph_->Layout(50);
 }
 
-void ParagraphTest::TearDownTestCase()
-{
-}
+void ParagraphTest::TearDownTestCase() {}
 
 bool ParagraphTest::AnimationFunc(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
@@ -459,5 +458,47 @@ HWTEST_F(ParagraphTest, ParagraphTest034, TestSize.Level1)
 {
     EXPECT_EQ(paragraph_ != nullptr, true);
     EXPECT_EQ(paragraph_->CloneSelf() != nullptr, true);
+}
+
+/*
+ * @tc.name: ParagraphTest035
+ * @tc.desc: test for GetLongestLineWithIndent
+ * @tc.type: FUNC
+ */
+HWTEST_F(ParagraphTest, ParagraphTest035, TestSize.Level1)
+{
+    EXPECT_EQ(paragraph_ != nullptr, true);
+    EXPECT_EQ(paragraph_->GetLongestLineWithIndent() > 0, true);
+}
+
+/*
+ * @tc.name: ParagraphTest036
+ * @tc.desc: test for SkStyleToTextStyle
+ * @tc.type: FUNC
+ */
+HWTEST_F(ParagraphTest, ParagraphTest036, TestSize.Level1)
+{
+    EXPECT_EQ(paragraph_ != nullptr, true);
+    skt::TextStyle skStyle;
+    skStyle.setColor(SK_ColorRED);
+    skStyle.setDecorationColor(SK_ColorBlack);
+    skStyle.setDecorationThicknessMultiplier(2.0f);
+    skStyle.setFontFamilies({ SkString("sans-serif")});
+    skStyle.setFontSize(12.0f);
+    skStyle.setHeight(1.5f);
+    SPText::TextStyle txt = Paragraph_->SkStyleToTextStyle(skStyle);
+}
+
+/*
+ * @tc.name: ParagraphTest037
+ * @tc.desc: test for UpdateColor
+ * @tc.type: FUNC
+ */
+HWTEST_F(ParagraphTest, ParagraphTest037, TestSize.Level1)
+{
+    EXPECT_EQ(paragraph_ != nullptr, true);
+    RSColor color(255, 0, 0, 255);
+    std::u16string text(u"text");
+    paragraph_->UpdateColor(0, text.length(), color);
 }
 } // namespace txt
