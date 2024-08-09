@@ -182,7 +182,7 @@ export class CanvasCreateLattice extends TestBase {
     let colorArray :Array<number>=[0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444];
     let color : common2D.Color = { alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 };
     let colorArray1 :Array<common2D.Color>=[color,color,color]
-    let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray1);
+    let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray);
   }
 
   public OnTestFunction(canvas: drawing.Canvas) {
@@ -192,7 +192,7 @@ export class CanvasCreateLattice extends TestBase {
       let colorArray :Array<number>=[0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444];
       let color : common2D.Color = { alpha: 0xFF, red: 0x55, green: 0xFF, blue: 0x44 };
       let colorArray1 :Array<common2D.Color>=[color,color,color,color,color,color,color,color,color,color,color,color,color,color,color,color]
-      let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray1);
+      let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray);
     }
   }
 }
