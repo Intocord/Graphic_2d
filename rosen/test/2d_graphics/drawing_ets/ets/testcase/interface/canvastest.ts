@@ -172,6 +172,76 @@ export class CanvasDrawLine extends TestBase {
   }
 }
 
+export class CanvasCreateLattice extends TestBase {
+  public constructor(){
+    super();
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let xDivs : Array<number> = [1, 2, 4];
+    let yDivs : Array<number> = [1, 2, 4];
+    let colorArray :Array<number>=[0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444];
+    let color : common2D.Color = { alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 };
+    let colorArray1 :Array<common2D.Color>=[color,color,color]
+    let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray1);
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    {
+      let xDivs : Array<number> = [1, 2, 4];
+      let yDivs : Array<number> = [1, 2, 4];
+      let colorArray :Array<number>=[0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444,0x999999,0x444444,0x999999,0xffffff,0x444444,0x999999,0xffffff,0x444444];
+      let color : common2D.Color = { alpha: 0xFF, red: 0x55, green: 0xFF, blue: 0x44 };
+      let colorArray1 :Array<common2D.Color>=[color,color,color,color,color,color,color,color,color,color,color,color,color,color,color,color]
+      let lattice = drawing.Lattice.createImageLattice(xDivs, yDivs, 3, 3,null,null,colorArray1);
+    }
+  }
+}
+
+export class CanvasDrawShadow extends TestBase {
+  public constructor(){
+    super();
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    const path = new drawing.Path();
+    path.addCircle(100, 200, 100, drawing.PathDirection.CLOCKWISE);
+    let pen = new drawing.Pen();
+    pen.setAntiAlias(true);
+    let pen_color : common2D.Color = { alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0x00 };
+    pen.setColor(pen_color);
+    pen.setStrokeWidth(10.0);
+    canvas.attachPen(pen);
+    let brush = new drawing.Brush();
+    let brush_color : common2D.Color = { alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 };
+    brush.setColor(brush_color);
+    canvas.attachBrush(brush);
+    let point1 : common2D.Point3d = {x: 100, y: 80, z:80};
+    let point2 : common2D.Point3d = {x: 200, y: 10, z:40};
+    let shadowFlag : drawing.ShadowFlag = drawing.ShadowFlag.ALL;
+    canvas.drawShadow(path, point1, point2, 30, 0xFF0000FF, 0xFFFF0000, shadowFlag);
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    {
+      const path = new drawing.Path();
+      path.addCircle(100, 200, 100, drawing.PathDirection.CLOCKWISE);
+      let pen = new drawing.Pen();
+      pen.setAntiAlias(true);
+      let pen_color : common2D.Color = { alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0x00 };
+      pen.setColor(pen_color);
+      pen.setStrokeWidth(10.0);
+      canvas.attachPen(pen);
+      let brush = new drawing.Brush();
+      let brush_color : common2D.Color = { alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 };
+      brush.setColor(brush_color);
+      canvas.attachBrush(brush);
+      let point1 : common2D.Point3d = {x: 100, y: 80, z:80};
+      let point2 : common2D.Point3d = {x: 200, y: 10, z:40};
+      let shadowFlag : drawing.ShadowFlag = drawing.ShadowFlag.ALL;
+      canvas.drawShadow(path, point1, point2, 30, 0xFF0044FF, 0xFFFF0000, shadowFlag);
+    }
+  }
+}
+
 export class CanvasDrawPath extends TestBase {
 
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE){
