@@ -147,6 +147,17 @@ bool GetLatticeRectTypes(napi_env env, napi_value rectTypesArray, uint32_t count
     return true;
 }
 
+bool ConvertFromJsColorWithNumber(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
+{
+    uint32_t tempColorValue = 0;
+    if(napi_get_value_uint32(env, jsValue, &tempColorValue) != napi_ok) return false;
+    for (size_t idx = 0; idx < size; idx++) {
+        int32_t* curChannel = argb + idx;
+        *curChannel=(tempColorValue>>(24-idx*8))&0xFF;
+    }
+    return true;
+}
+
 bool GetLatticeColors(napi_env env, napi_value colorsArray, uint32_t count, std::vector<Color>& latticeColors)
 {
     uint32_t colorsSize = 0;
@@ -164,21 +175,15 @@ bool GetLatticeColors(napi_env env, napi_value colorsArray, uint32_t count, std:
             int32_t argb[ARGC_FOUR] = {0};
             napi_valuetype valueType;
             napi_typeof(env, tempColor, &valueType);
-            if (valueType == napi_number) {
-                uint32_t tempColorValue = 0;
-                napi_get_value_uint32(env, tempColor, &tempColorValue);
-                argb[ARGC_ZERO]=((tempColorValue>>24)&0xffu);
-                argb[ARGC_ONE]=((tempColorValue>>16)&0xffu);
-                argb[ARGC_TWO]=((tempColorValue>>8)&0xffu);
-                argb[ARGC_THREE]=((tempColorValue)&0xffu);
-            }else{
-                if (!ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
-                    ROSEN_LOGE("JsLattice::CreateImageLattice colors is invalid");
-                    return false;
-                }
+            bool exitFlag=false;
+            if (!exitFlag && valueType == napi_number && ConvertFromJsColorWithNumber(env, tempColor, argb, ARGC_FOUR)) {
+                exitFlag=true;
             }
-            drawingColor = Color::ColorQuadSetARGB(
-                argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+            if (!exitFlag && !ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
+                ROSEN_LOGE("JsLattice::CreateImageLattice colors is invalid");
+                return false;
+            }
+            drawingColor = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
             latticeColors.push_back(drawingColor);
         }
     }
