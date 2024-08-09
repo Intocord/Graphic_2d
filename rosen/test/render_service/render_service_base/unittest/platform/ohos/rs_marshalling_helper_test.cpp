@@ -32,6 +32,10 @@
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "platform/common/rs_log.h"
+#include "recording/cmd_list_helper.h"
+#include "recording/record_cmd.h"
+#include "recording/recording_canvas.h"
+#include "recording/draw_cmd_list.h"
 #include "render/rs_blur_filter.h"
 #include "render/rs_filter.h"
 #include "render/rs_gradient_blur_para.h"
@@ -1505,5 +1509,88 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest040, TestSize.Level1)
     std::string args = "1";
     EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, first, args));
 }
+
+/**
+ * @tc.name: UnmarshallingTest041
+ * @tc.desc: Verify function Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require: issuesI9O78C
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest041, TestSize.Level1)
+{
+    // 1. construct recordCmd1
+    Drawing::RecordingCanvas recordingCanvas(10, 15);
+    recordingCanvas.DrawRect(Drawing::Rect{10, 11, 12, 13});
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList1 = recordingCanvas.GetDrawCmdList();
+    Drawing::Rect cullRect = Drawing::Rect{1, 2, 3, 4};
+    auto recordCmd1 = std::make_shared<Drawing::RecordCmd>(drawCmdList1, cullRect);
+    // 2. marshalling recordCmd1 to parcel
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, recordCmd1));
+    // 3. unmarshalling recordCmd2 from parcel
+    std::shared_ptr<Drawing::RecordCmd> recordCmd2 = nullptr;
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, recordCmd2));
+    EXPECT_NE(recordCmd2, nullptr);
+    std::cout << "l: " << recordCmd2->GetCullRect().GetLeft() << ", top: " << recordCmd2->GetCullRect().GetTop()
+        << ", right: " << recordCmd2->GetCullRect().GetRight() << ", bottom: " << recordCmd2->GetCullRect().GetBottom()<< std::endl;
+    // 4. compare recordCmd1 and recordCmd2
+    EXPECT_TRUE(recordCmd2->GetCullRect() == cullRect);
+
+    auto drawCmdList2 = recordCmd2->GetDrawCmdList();
+    EXPECT_TRUE(drawCmdList1->GetWidth() == drawCmdList2->GetWidth());
+    EXPECT_TRUE(drawCmdList1->GetHeight() == drawCmdList2->GetHeight());
+    Drawing::CmdListData data1 = drawCmdList1->GetData();
+    Drawing::CmdListData data2 = drawCmdList2->GetData();
+    EXPECT_TRUE(memcmp(data1.first, data2.first, data1.second) == 0);
+    // only drawrectOp exist
+    EXPECT_EQ(drawCmdList2->GetOpItemSize(), 1);
+}
+
+/**
+ * @tc.name: UnmarshallingTest042
+ * @tc.desc: Verify function Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require: issuesI9O78C
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest042, TestSize.Level1)
+{
+    // 1. construct drawCmdList1
+    Drawing::RecordingCanvas recordingCanvas(100, 150);
+    recordingCanvas.DrawRect(Drawing::Rect{10, 11, 12, 13});
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList1 = recordingCanvas.GetDrawCmdList();
+    // 2. construct recordCmd2
+    Drawing::RecordingCanvas recordingCanvas2(10, 15);
+    recordingCanvas2.DrawRect(Drawing::Rect{1, 2, 3, 4});
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList2 = recordingCanvas2.GetDrawCmdList();
+    Drawing::Rect cullRect = Drawing::Rect{5, 6, 7, 8};
+    auto recordCmd2 = std::make_shared<Drawing::RecordCmd>(drawCmdList2, cullRect);
+    // 3. add recordCmd2 to drawCmdList1
+    auto recordCmdHandle1 = Drawing::CmdListHelper::AddRecordCmdToCmdList(*drawCmdList1, recordCmd2);
+    EXPECT_EQ(recordCmdHandle1.offset, 0);
+    // 4. marshalling drawCmdList1 to parcel
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawCmdList1));
+    // 5. unmarshalling drawCmdList3 from parcel
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList3 = nullptr;
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, drawCmdList3));
+    EXPECT_NE(drawCmdList3, nullptr);
+
+    // 6. compare drawCmdList1 and drawCmdList3
+    EXPECT_EQ(drawCmdList3->GetOpItemSize(), 1);
+    EXPECT_TRUE(drawCmdList1->GetWidth() == drawCmdList3->GetWidth());
+    EXPECT_TRUE(drawCmdList1->GetHeight() == drawCmdList3->GetHeight());
+    Drawing::CmdListData data1 = drawCmdList1->GetData();
+    Drawing::CmdListData data3 = drawCmdList3->GetData();
+    EXPECT_TRUE(memcmp(data1.first, data3.first, data1.second) == 0);
+    auto recordCmd3 = Drawing::CmdListHelper::GetRecordCmdFromCmdList(*drawCmdList3, recordCmdHandle1);
+    EXPECT_TRUE(recordCmd3->GetCullRect() == cullRect);
+    auto recordDrawCmdList = recordCmd3->GetDrawCmdList();
+    EXPECT_EQ(drawCmdList2->GetWidth(), recordDrawCmdList->GetWidth());
+    EXPECT_EQ(drawCmdList2->GetHeight(), recordDrawCmdList->GetHeight());
+    Drawing::CmdListData data2 = drawCmdList2->GetData();
+    Drawing::CmdListData recordData = recordDrawCmdList->GetData();
+    EXPECT_TRUE(memcmp(data2.first, recordData.first, data2.second) == 0);
+}
+
 } // namespace Rosen
 } // namespace OHOS

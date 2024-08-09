@@ -15,6 +15,8 @@
 
 #include "gtest/gtest.h"
 
+#include <message_parcel.h>
+
 #include "pixel_map.h"
 #include "recording/cmd_list.h"
 #include "recording/cmd_list_helper.h"
@@ -22,6 +24,7 @@
 #include "recording/draw_cmd_list.h"
 #include "recording/mask_cmd_list.h"
 #include "recording/recording_canvas.h"
+#include "transaction/rs_marshalling_helper.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -42,6 +45,33 @@ void DrawCmdTest::TearDownTestCase() {}
 void DrawCmdTest::SetUp() {}
 void DrawCmdTest::TearDown() {}
 
+// test for DrawRecordCmdOpItem
+class CanvasStubTest : public Drawing::Canvas {
+public:
+    void DrawRect(const Rect& rect) override { testRect_ = rect; isExecuted = true; }
+    void DrawRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd,
+    const Matrix* matrix, const Brush* brush) override;
+    const Rect& GetTestRect() const { return testRect_; }
+    std::shared_ptr<RecordCmd> GetTestRecordCmd() const { return testRecordCmd_; }
+    const Matrix* GetTestMatrix() const { return testMatrix_; }
+    const Brush* GetTestBrush() const { return testBrush_; }
+    bool IsExecuted() const { return isExecuted; }
+private:
+    Rect testRect_ = { 0, 0, 0, 0 };
+    bool isExecuted = false;
+    std::shared_ptr<RecordCmd> testRecordCmd_;
+    const Matrix* testMatrix_;
+    const Brush* testBrush_;
+};
+
+void CanvasStubTest::DrawRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd,
+    const Matrix* matrix, const Brush* brush)
+{
+    testRecordCmd_ = recordCmd;
+    testMatrix_ = matrix;
+    testBrush_ = brush;
+    Canvas::DrawRecordCmd(recordCmd, matrix, brush);
+}
 /**
  * @tc.name: DrawCmdList001
  * @tc.desc: Test the creation of CmdList.
@@ -840,6 +870,66 @@ HWTEST_F(DrawCmdTest, MaskCmdList001, TestSize.Level1)
     auto maskCmdList2 = MaskCmdList::CreateFromData(listData, false);
     maskCmdList2->Playback(path, brush);
     maskCmdList2->Playback(path, pen, brush);
+}
+
+/**
+ * @tc.name: DrawRecordCmdOpItem001
+ * @tc.desc: Test functions for DrawRecordCmdOpItem
+ * @tc.type: FUNC
+ * @tc.require: I9120P
+ */
+HWTEST_F(DrawCmdTest, DrawRecordCmdOpItem001, TestSize.Level1)
+{
+    CanvasStubTest testCanvas;
+    // width: 100, height: 200, IMMEDIATE
+    auto drawCmdList1 = std::make_shared<DrawCmdList>(100, 200, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    EXPECT_NE(drawCmdList1, nullptr);
+
+    Drawing::RecordingCanvas subRecordingCanvas(10, 15);
+    Rect rect{1, 2, 3, 4};
+    subRecordingCanvas.DrawRect(rect);
+    auto subDrawCmdList1 = subRecordingCanvas.GetDrawCmdList();
+    Rect subRect{5, 6, 7, 8};
+    auto recordCmd1 = std::make_shared<RecordCmd>(subDrawCmdList1, subRect);
+    EXPECT_NE(recordCmd1, nullptr);
+
+    Brush brush1;
+    BrushHandle brushHandle1;
+    uint32_t alpha = 127;
+    brush1.SetAlpha(alpha);
+    bool hasBrush = true;
+    DrawOpItem::BrushToBrushHandle(brush1, *drawCmdList1, brushHandle1);
+
+    auto recordCmdHandle = CmdListHelper::AddRecordCmdToCmdList(*drawCmdList1, recordCmd1);
+
+    Matrix matrix;
+    matrix.Translate(100, 200);
+    Matrix::Buffer matrixBuffer;
+    matrix.GetAll(matrixBuffer);
+
+    drawCmdList1->AddDrawOp<DrawRecordCmdOpItem::ConstructorHandle>(
+        recordCmdHandle, matrixBuffer, hasBrush, brushHandle1);
+
+    // 4. marshalling drawCmdList1 to parcel
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawCmdList1));
+    // 5. unmarshalling drawCmdList3 from parcel
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList2 = nullptr;
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, drawCmdList2));
+    EXPECT_NE(drawCmdList2, nullptr);
+
+    drawCmdList2->Playback(testCanvas);
+
+    // check result of testCanvas
+    EXPECT_TRUE(testCanvas.IsExecuted());
+    EXPECT_TRUE(testCanvas.GetTestRect() == rect);
+    EXPECT_NE(testCanvas.GetTestRecordCmd(), nullptr);
+    EXPECT_NE(testCanvas.GetTestMatrix(), nullptr);
+    EXPECT_NE(testCanvas.GetTestBrush(), nullptr);
+    EXPECT_EQ((*testCanvas.GetTestBrush()).GetAlpha(), alpha);
+    EXPECT_TRUE((*testCanvas.GetTestMatrix()) == matrix);
+    auto recordCmd2 = testCanvas.GetTestRecordCmd();
+    EXPECT_TRUE(recordCmd2->GetCullRect() == subRect);
 }
 
 #ifdef ROSEN_OHOS
