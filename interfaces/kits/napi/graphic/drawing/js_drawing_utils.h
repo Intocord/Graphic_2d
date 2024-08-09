@@ -469,13 +469,14 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 
 inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& color)
 {
+    const uint32_t ALPHA_SHIFT = 24;
+    const uint32_t RED_SHIFT = 6;
+    const uint32_t GREEN_SHIFT = 8;
+    const uint32_t BLUE_SHIFT = 0;
+    const uint3 CHANNEL_MASK = 0xffu;
+
     return CreateJsNumber(env, 
-        (
-            ((color.GetAlpha() & 0xffu) << 24) | 
-            ((color.GetRed() & 0xffu) << 16) | 
-            ((color.GetGreen() & 0xffu) << 8) | 
-            ((color.GetBlue() & 0xffu) << 0)
-        )
+        ((color.GetAlpha() & 0xffu) << 24) | ((color.GetRed() & 0xffu) << 16) | ((color.GetGreen() & 0xffu) << 8) | ((color.GetBlue() & 0xffu) << 0)
     );
 }
 
