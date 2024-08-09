@@ -162,7 +162,14 @@ bool GetLatticeColors(napi_env env, napi_value colorsArray, uint32_t count, std:
             napi_get_element(env, colorsArray, i, &tempColor);
             Drawing::Color drawingColor;
             int32_t argb[ARGC_FOUR] = {0};
-            if (!ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
+            napi_valuetype valueType;
+            napi_typeof(env, tempColor, &valueType);
+            bool exitFlag = false;
+            if (!exitFlag && valueType == napi_number &&
+                ConvertFromJsColorWithNumber(env, tempColor, argb, ARGC_FOUR)) {
+                exitFlag = true;
+            }
+            if (!exitFlag && !ConvertFromJsColor(env, tempColor, argb, ARGC_FOUR)) {
                 ROSEN_LOGE("JsLattice::CreateImageLattice colors is invalid");
                 return false;
             }

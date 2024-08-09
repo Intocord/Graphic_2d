@@ -510,19 +510,6 @@ napi_value JsCanvas::DrawShadow(napi_env env, napi_callback_info info)
     return (me != nullptr) ? me->OnDrawShadow(env, info) : nullptr;
 }
 
-bool ConvertNumberToColor(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
-{
-    uint32_t value = 0;
-    napi_get_value_uint32(env, jsValue, &value);
-    for (size_t idx = 0; idx < size; idx++) {
-        int32_t* curChannel = argb + idx;
-        size_t offset = 24 - idx * 8;
-        int32_t result = (value >> offset) & 0xffu;
-        *curChannel = result;
-    }
-    return true;
-}
-
 napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
 {
     if (m_canvas == nullptr) {
@@ -551,8 +538,8 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
     napi_typeof(env, argv[ARGC_FIVE], &argvFiveType);
 
     if (argvFourType == napi_number && argvFiveType == napi_number) {
-        ConvertNumberToColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR);
-        ConvertNumberToColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR);
+        ConvertFromJsColorWithNumber(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR);
+        ConvertFromJsColorWithNumber(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR);
     } else {
         if (!ConvertFromJsColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR) ||
          !ConvertFromJsColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR)) {
