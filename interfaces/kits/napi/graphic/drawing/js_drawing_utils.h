@@ -188,7 +188,7 @@ constexpr size_t ARGC_SIX = 6;
 constexpr size_t ARGC_SEVEN = 7;
 constexpr size_t ARGC_EIGHT = 8;
 constexpr size_t ARGC_NINE = 9;
-constexpr int NUMBER_TWO = 2;
+constexpr int NUMBER_TWO = 2;i
 extern const char* const JSPROPERTY[4];
 constexpr size_t A_SHIFT = 24;
 constexpr size_t R_SHIFT = 16;
@@ -473,7 +473,7 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 
 inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& color)
 {
-    const uint3 CHANNEL_MASK = 0xffu;
+    const uint CHANNEL_MASK = 0xffu;
     uint32_t alpha = color.GetAlpha() & CHANNEL_MASK;
     uint32_t red = color.GetRed() & CHANNEL_MASK;
     uint32_t green = color.GetGreen() & CHANNEL_MASK;
