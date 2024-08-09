@@ -467,6 +467,18 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
     return objValue;
 }
 
+inline napi_value GetHexColorAndConvertToJsValue(napi_env env, const Color& color)
+{
+    return CreateJsNumber(env, 
+        (
+            ((color.GetAlpha() & 0xffu) << 24) | 
+            ((color.GetRed() & 0xffu) << 16) | 
+            ((color.GetGreen() & 0xffu) << 8) | 
+            ((color.GetBlue() & 0xffu) << 0)
+        )
+    );
+}
+
 napi_value NapiThrowError(napi_env env, DrawingErrorCode err, const std::string& message);
 } // namespace Drawing
 } // namespace OHOS::Rosen
