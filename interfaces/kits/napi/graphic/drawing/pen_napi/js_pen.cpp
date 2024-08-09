@@ -699,7 +699,6 @@ napi_value JsPen::GetColor(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsPen::GetColor pen is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-
     Color color = pen->GetColor();
     return GetColorAndConvertToJsValue(env, color);
 }
@@ -712,7 +711,6 @@ napi_value JsPen::GetHexColor(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsPen::GetColor pen is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-
     Color color = pen->GetColor();
     return GetHexColorAndConvertToJsValue(env, color);
 }
