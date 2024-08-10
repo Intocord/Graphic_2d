@@ -27,11 +27,6 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 namespace {
-    int32_t width = 720;
-    int32_t height = 1080;
-    int32_t phyWidth = 685;
-    int32_t phyHeight = 1218;
-    ScreenSize screenSize = {width, height, phyWidth, phyHeight};
     const std::string otherSurface = "Other_SF";
     const std::string settingStrategyName = "99";
     constexpr uint64_t  currTime = 200000000;
@@ -106,6 +101,7 @@ void HgmFrameRateMgrTest::InitHgmFrameRateManager(HgmFrameRateManager &frameRate
     screenSetting.strategy = settingStrategyName;
     frameRateMgr.multiAppStrategy_.SetStrategyConfigs(strategyConfigs);
     frameRateMgr.multiAppStrategy_.SetScreenSetting(screenSetting);
+    frameRateMgr.ReportHiSysEvent( { .extInfo = "ON" });
 }
 
 /**
@@ -210,7 +206,6 @@ HWTEST_F(HgmFrameRateMgrTest, HgmSetTouchUpFPS002, Function | SmallTest | Level1
 HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
 {
     int64_t offset = 0;
-    int64_t touchCnt = 1;
     int32_t testThreadNum = 100;
     std::string pkg0 = "com.pkg.other:0:-1";
     std::string pkg1 = "com.ss.hm.ugc.aweme:1001:10067";
@@ -257,12 +252,133 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
 }
 
 /**
- * @tc.name: HgmOneShotTimerTest
- * @tc.desc: Verify the result of HgmOneShotTimerTest
+ * @tc.name: CleanPidCallbackTest
+ * @tc.desc: Verify the result of CleanPidCallbackTest
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest, Function | SmallTest | Level2)
+HWTEST_F(HgmFrameRateMgrTest, CleanPidCallbackTest, Function | SmallTest | Level2)
+{
+    std::unique_ptr<HgmFrameRateManager> mgr = std::make_unique<HgmFrameRateManager>();
+    int32_t defaultPid = 0;
+    int32_t gamePid = 10024;
+    uint32_t undefinedCallbackType = 0xff;
+    std::string defaultScreenStrategyId = "LTPO-DEFAULT";
+    std::string invalidScreenStrategyId = "DEFAULT-INVALID";
+
+    mgr->CleanVote(defaultPid);
+    mgr->cleanPidCallback_[gamePid].insert(CleanPidCallbackType::TOUCH_EVENT);
+    mgr->cleanPidCallback_[gamePid].insert(CleanPidCallbackType::GAMES);
+    mgr->cleanPidCallback_[gamePid].insert(static_cast<CleanPidCallbackType>(undefinedCallbackType));
+    mgr->CleanVote(gamePid);
+
+    ASSERT_EQ(mgr->sceneStack_.empty(), true);
+    mgr->sceneStack_.push_back(std::make_pair("sceneName", 0));
+    ASSERT_EQ(mgr->sceneStack_.empty(), false);
+
+    std::string savedScreenStrategyId = mgr->curScreenStrategyId_;
+    ASSERT_EQ(savedScreenStrategyId, defaultScreenStrategyId);
+    mgr->curScreenStrategyId_ = invalidScreenStrategyId;
+    mgr->UpdateVoteRule();
+}
+
+/**
+ * @tc.name: HandleEventTest
+ * @tc.desc: Verify the result of HandleEventTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, HandleEventTest, Function | SmallTest | Level2)
+{
+    std::unique_ptr<HgmFrameRateManager> mgr = std::make_unique<HgmFrameRateManager>();
+    auto &hgm = HgmCore::Instance();
+    hgm.mPolicyConfigData_ = nullptr;
+    mgr->UpdateVoteRule();
+    mgr->curScreenStrategyId_ = savedScreenStrategyId;
+
+    mgr->DeliverRefreshRateVote({"VOTER_GAMES", 120, 90, 0}, true);
+    mgr->GetPendingRefreshRate();
+    mgr->ResetPendingRefreshRate();
+
+    mgr->UniProcessDataForLtps(false);
+    uint32_t savedPendingScreenRefreshRate = hgm.pendingScreenRefreshRate_;
+    uint32_t savedCurrRefreshRate = mgr->currRefreshRate_;
+    hgm.pendingScreenRefreshRate_ = 60;
+    mgr->currRefreshRate_ = 60;
+    ASSERT_EQ(mgr->currRefreshRate_, hgm.GetPendingScreenRefreshRate());
+    mgr->SetForceUpdateCallback([](bool idleTimerExpired, bool forceUpdate) {});
+    mgr->UniProcessDataForLtps(false);
+    mgr->SetForceUpdateCallback(nullptr);
+    mgr->UniProcessDataForLtps(false);
+
+    hgm.pendingScreenRefreshRate_ = 90;
+    ASSERT_NE(mgr->currRefreshRate_, hgm.GetPendingScreenRefreshRate());
+
+    mgr->UniProcessDataForLtps(true);
+    mgr->SetForceUpdateCallback([](bool idleTimerExpired, bool forceUpdate) {});
+    mgr->UniProcessDataForLtps(false);
+    mgr->SetForceUpdateCallback(nullptr);
+    mgr->UniProcessDataForLtps(false);
+    mgr->UniProcessDataForLtps(true);
+    mgr->GetExpectedFrameRate(static_cast<RSPropertyUnit>(0xff), 100.f);
+    hgm.mPolicyConfigData_ = nullptr;
+    ASSERT_EQ(nullptr, hgm.GetPolicyConfigData());
+    mgr->GetPreferredFps("translate", 100.f);
+
+    EventInfo eventInfo = { .eventName = "VOTER_GAMES", .eventStatus = false,
+        .description = "com.huawei.hmos.settings:0:-1",
+    };
+    mgr->HandleRefreshRateEvent(0, eventInfo);
+    mgr->HandleGamesEvent(0, eventInfo);
+    eventInfo.eventStatus = true;
+    mgr->HandleGamesEvent(0, eventInfo);
+    eventInfo.description = "com.huawei.hmos.settings:1:-1";
+    mgr->HandleGamesEvent(0, eventInfo);
+    mgr->HandleGamesEvent(1, eventInfo);
+    mgr->HandleIdleEvent(true);
+    mgr->HandleIdleEvent(false);
+}
+
+/**
+ * @tc.name: HgmOneShotTimerTest001
+ * @tc.desc: Verify the result of HgmOneShotTimerTest001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest001, Function | SmallTest | Level2)
+{
+    std::unique_ptr<HgmFrameRateManager> mgr = std::make_unique<HgmFrameRateManager>();
+    ScreenId id = 1;
+    int32_t interval = 200; // 200ms means waiting time
+
+    PART("CaseDescription") {
+        STEP("1. set force update callback, the callback is nullptr") {
+            mgr->SetForceUpdateCallback(nullptr);
+        }
+        STEP("2. insert and start screenTimer") {
+            mgr->StartScreenTimer(id, interval, nullptr, nullptr);
+            auto timer = mgr->GetScreenTimer(id);
+            STEP_ASSERT_NE(timer, nullptr);
+        }
+        STEP("3. reset screenTimer") {
+            mgr->ResetScreenTimer(id);
+            mgr->ResetScreenTimer(id + 1);
+            auto timer = mgr->GetScreenTimer(id);
+            timer->Dump();
+            STEP_ASSERT_NE(timer, nullptr);
+            mgr->StopScreenTimer(id);
+            mgr->StopScreenTimer(id + 1);
+        }
+    }
+}
+
+/**
+ * @tc.name: HgmOneShotTimerTest002
+ * @tc.desc: Verify the result of HgmOneShotTimerTest002
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest002, Function | SmallTest | Level2)
 {
     auto timer = HgmOneShotTimer("HgmOneShotTimer", std::chrono::milliseconds(20), nullptr, nullptr);
     timer.Start();
@@ -272,12 +388,12 @@ HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest, Function | SmallTest | Level2
 }
 
 /**
- * @tc.name: HgmSimpleTimerTest
- * @tc.desc: Verify the result of HgmSimpleTimerTest
+ * @tc.name: HgmOneShotTimerTest003
+ * @tc.desc: Verify the result of HgmOneShotTimerTest003
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmFrameRateMgrTest, HgmSimpleTimerTest, Function | SmallTest | Level2)
+HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest003, Function | SmallTest | Level2)
 {
     auto timer = HgmSimpleTimer("HgmSimpleTimer", std::chrono::milliseconds(20), nullptr, nullptr);
     timer.Start();
