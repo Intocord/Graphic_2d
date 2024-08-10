@@ -102,6 +102,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::SetDrawTextAsBitmap(true);
     RSSystemProperties::GetDrawTextAsBitmap();
     RSSystemProperties::SetCacheEnabledForRotation(true);
+    RSSystemProperties::SetDefaultDeviceRotationOffset(270);
     RSSystemProperties::GetCacheEnabledForRotation();
     RSSystemProperties::GetPrepareParallelRenderingEnabled();
     RSSystemProperties::GetParallelRenderingEnabled();
@@ -173,6 +174,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::GetGpuApiType();
     RSSystemProperties::IsUseVulkan();
     RSSystemProperties::GetRSNodeLimit();
+    RSSystemProperties::GetDefaultDeviceRotationOffset();
     return true;
 }
 } // namespace Rosen

@@ -896,6 +896,26 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetCacheEnabledForRotation, TestSiz
 }
 
 /**
+ * @tc.name: SetDefaultDeviceRotationOffset Test
+ * @tc.desc: SetDefaultDeviceRotationOffset Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9KXXE
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetDefaultDeviceRotationOffset, TestSize.Level1)
+{
+    std::vector<std::string> packageList;
+    proxy->NotifyPackageEvent(1, packageList);
+    EventInfo eventInfo;
+    proxy->NotifyRefreshRateEvent(eventInfo);
+    int32_t touchStatus = 1;
+    int32_t touchCnt = 0;
+    proxy->NotifyTouchEvent(touchStatus, touchCnt);
+    proxy->NotifyDynamicModeEvent(true);
+    proxy->SetDefaultDeviceRotationOffset(90);
+    ASSERT_EQ(proxy->transactionDataIndex_, 0);
+}
+
+/**
  * @tc.name: RunOnRemoteDiedCallback Test
  * @tc.desc: RunOnRemoteDiedCallback Test
  * @tc.type:FUNC
