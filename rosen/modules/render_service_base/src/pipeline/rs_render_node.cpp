@@ -1106,6 +1106,11 @@ void RSRenderNode::FallbackAnimationsToRoot()
         return;
     }
 
+    if (!fallbackAnimationOnDestroy_) {
+        ROSEN_LOGI("node[%{public}" PRIu64 "] fallbackAnimationOnDestroy_ is fasle", GetId());
+        return;
+    }
+
     auto context = GetContext().lock();
     if (!context) {
         ROSEN_LOGE("Invalid context");
