@@ -483,8 +483,8 @@ HWTEST_F(ParagraphTest, ParagraphTest036, TestSize.Level1)
 {
     EXPECT_EQ(paragraph_ != nullptr, true);
     skt::TextStyle skStyle;
-    skStyle.setColor(SK_ColorRED);
-    skStyle.setDecorationColor(SK_ColorBlack);
+    skStyle.setColor(0xFF0000FF); // used for testing. Set the color to blue.
+    skStyle.setDecorationColor(0xFF000000); // used for testing. Set the color to black.
     skStyle.setDecorationThicknessMultiplier(2.0f);
     skStyle.setFontFamilies({ SkString("sans-serif")});
     skStyle.setFontSize(12.0f);
