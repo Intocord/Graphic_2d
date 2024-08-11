@@ -100,7 +100,7 @@ public:
         const Drawing::Rect& dst);
     ~RSExtendImageBaseObj() override = default;
     void Playback(Drawing::Canvas& canvas, const Drawing::Rect& rect,
-        const Drawing::SamplingOptions& sampling) override;
+        const Drawing::SamplingOptions& sampling, Drawing::SrcRectConstraint constraint) override;
     bool Marshalling(Parcel &parcel) const;
     static RSExtendImageBaseObj *Unmarshalling(Parcel &parcel);
     void SetNodeId(NodeId id) override;
@@ -177,17 +177,18 @@ class DrawPixelMapRectOpItem : public DrawWithPaintOpItem {
 public:
     struct ConstructorHandle : public OpItem {
         ConstructorHandle(const OpDataHandle& objectHandle, const SamplingOptions& sampling,
-            const PaintHandle& paintHandle)
+            SrcRectConstraint constraint, const PaintHandle& paintHandle)
             : OpItem(DrawOpItem::PIXELMAP_RECT_OPITEM), objectHandle(objectHandle), sampling(sampling),
-              paintHandle(paintHandle) {}
+              constraint(constraint), paintHandle(paintHandle) {}
         ~ConstructorHandle() override = default;
         OpDataHandle objectHandle;
         SamplingOptions sampling;
+        SrcRectConstraint constraint;
         PaintHandle paintHandle;
     };
     DrawPixelMapRectOpItem(const DrawCmdList& cmdList, ConstructorHandle* handle);
     DrawPixelMapRectOpItem(const std::shared_ptr<Media::PixelMap>& pixelMap, const Rect& src, const Rect& dst,
-        const SamplingOptions& sampling, const Paint& paint);
+        const SamplingOptions& sampling, SrcRectConstraint constraint, const Paint& paint);
     ~DrawPixelMapRectOpItem() override = default;
 
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
@@ -196,6 +197,7 @@ public:
     void SetNodeId(NodeId id) override;
 private:
     SamplingOptions sampling_;
+    SrcRectConstraint constraint_;
     std::shared_ptr<ExtendImageBaseObj> objectHandle_;
 };
 

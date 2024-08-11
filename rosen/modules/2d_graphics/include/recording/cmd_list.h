@@ -49,7 +49,7 @@ class DRAWING_API ExtendImageBaseObj {
 public:
     virtual ~ExtendImageBaseObj() = default;
     virtual void Playback(Canvas& canvas, const Rect& rect,
-        const SamplingOptions& sampling) = 0;
+        const SamplingOptions& sampling, SrcRectConstraint constraint) = 0;
     virtual void SetNodeId(NodeId id) {};
 };
 

@@ -1983,13 +1983,9 @@ napi_value JsCanvas::OnDrawImageRect(napi_env env, napi_callback_info info)
 
     PixelMapNapi* pixelMapNapi = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, pixelMapNapi); // arg #0: pixelmap/image
-    if (pixelMapNapi->GetPixelNapiInner() == nullptr) {
+    std::shared_ptr<Media::PixelMap> pixelMap = pixelMapNapi->GetPixelNapiInner();
+    if (pixelMap == nullptr) {
         ROSEN_LOGE("JsCanvas::OnDrawImageRect pixelmap GetPixelNapiInner is nullptr");
-        return nullptr;
-    }
-    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMapNapi->GetPixelNapiInner());
-    if (image == nullptr) {
-        ROSEN_LOGE("JsCanvas::OnDrawImageRect image is nullptr");
         return nullptr;
     }
 
@@ -2002,6 +1998,18 @@ napi_value JsCanvas::OnDrawImageRect(napi_env env, napi_callback_info info)
 
     if (argc == ARGC_TWO) { // without (optional) arg #2: samplingOptions
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+            ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+            Drawing::Rect srcRect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight());
+            canvas_->DrawPixelMapRect(pixelMap, srcRect, dstRect, Drawing::SamplingOptions(),
+                SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
+            return nullptr;
+        }
+        std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMap);
+        if (image == nullptr) {
+            ROSEN_LOGE("JsCanvas::OnDrawImage image is nullptr");
+            return nullptr;
+        }
         m_canvas->DrawImageRect(*image, dstRect, Drawing::SamplingOptions());
     } else {
         JsSamplingOptions* jsSamplingOptions = nullptr;
@@ -2012,6 +2020,18 @@ napi_value JsCanvas::OnDrawImageRect(napi_env env, napi_callback_info info)
             return nullptr;
         }
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+            ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+            Drawing::Rect srcRect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight());
+            canvas_->DrawPixelMapRect(pixelMap, srcRect, dstRect, *samplingOptions.get(),
+                SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
+            return nullptr;
+        }
+        std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMap);
+        if (image == nullptr) {
+            ROSEN_LOGE("JsCanvas::OnDrawImage image is nullptr");
+            return nullptr;
+        }
         m_canvas->DrawImageRect(*image, dstRect, *samplingOptions.get());
     }
 #endif
@@ -2025,6 +2045,42 @@ napi_value JsCanvas::DrawImageRectWithSrc(napi_env env, napi_callback_info info)
 }
 
 #ifdef ROSEN_OHOS
+static napi_value OnDrawingImageRectWithSrc(napi_env env, napi_value* argv, size_t argc, ExtendRecordingCanvas& canvas,
+    std::shared_ptr<PixelMap> pixelMap, const Rect& srcRect, const Rect& dstRect)
+{
+    if (argc == ARGC_THREE) { // without optional arg #3 (samplingOptions) and arg #4 (constraint):
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        canvas.DrawPixelMapRect(pixelMap, srcRect, dstRect, Drawing::SamplingOptions());
+    } else if (argc == ARGC_FOUR) { // without optional arg #4 (constraint):
+        JsSamplingOptions* jsSamplingOptions = nullptr;
+        GET_UNWRAP_PARAM(ARGC_THREE, jsSamplingOptions);
+        std::shared_ptr<SamplingOptions> samplingOptions = jsSamplingOptions->GetSamplingOptions();
+        if (samplingOptions == nullptr) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect samplingOptions parameter.");
+        }
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        canvas.DrawPixelMapRect(pixelMap, srcRect, dstRect, *samplingOptions.get());
+    } else if (argc == ARGC_FIVE) {  // with optional arg #3 (samplingOptions) and arg #4 (constraint):
+        JsSamplingOptions* jsSamplingOptions = nullptr;
+        GET_UNWRAP_PARAM(ARGC_THREE, jsSamplingOptions);
+        std::shared_ptr<SamplingOptions> samplingOptions = jsSamplingOptions->GetSamplingOptions();
+        if (samplingOptions == nullptr) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect samplingOptions parameter.");
+        }
+        int32_t constraint = 0;
+        GET_ENUM_PARAM(ARGC_FOUR,
+            constraint,
+            static_cast<int32_t>(SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT),
+            static_cast<int32_t>(SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT));
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        canvas.DrawPixelMapRect(pixelMap, srcRect, dstRect,
+            *samplingOptions.get(), static_cast<SrcRectConstraint>(constraint));
+    } else { // argc > 5:
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "More than 5 parameters are not supported");
+    }
+    return nullptr;
+}
+
 static napi_value OnDrawingImageRectWithSrc(napi_env env, napi_value* argv, size_t argc, Canvas& canvas,
                                             const Image& image, const Rect& srcRect, const Rect& dstRect)
 {
@@ -2080,11 +2136,7 @@ napi_value JsCanvas::OnDrawImageRectWithSrc(napi_env env, napi_callback_info inf
         ROSEN_LOGE("JsCanvas::OnDrawImageRectWithSrc pixelmap GetPixelNapiInner is nullptr");
         return nullptr;
     }
-    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMapNapi->GetPixelNapiInner());
-    if (image == nullptr) {
-        ROSEN_LOGE("JsCanvas::OnDrawImageRectWithSrc image is nullptr");
-        return nullptr;
-    }
+    std::shared_ptr<Media::PixelMap> pixelMap = pixelMapNapi->GetPixelNapiInner();
 
     double ltrb[ARGC_FOUR] = {0};
     if (!ConvertFromJsRect(env, argv[ARGC_ONE], ltrb, ARGC_FOUR)) { // arg #1: srcRect
@@ -2099,7 +2151,17 @@ napi_value JsCanvas::OnDrawImageRectWithSrc(napi_env env, napi_callback_info inf
     }
     Drawing::Rect dstRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
 
-    return OnDrawingImageRectWithSrc(env, argv, argc, *m_canvas, *image, srcRect, dstRect);
+    if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+        return OnDrawingImageRectWithSrc(env, argv, argc, *canvas_, pixelMap, srcRect, dstRect);
+    } else {
+        std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMapNapi->GetPixelNapiInner());
+        if (image == nullptr) {
+            ROSEN_LOGE("JsCanvas::OnDrawImageRectWithSrc image is nullptr");
+            return nullptr;
+        }
+        return OnDrawingImageRectWithSrc(env, argv, argc, *m_canvas, *image, srcRect, dstRect);
+    }
 #else
     return nullptr;
 #endif

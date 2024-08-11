@@ -101,6 +101,8 @@ private:
     napi_value OnGetEdging(napi_env env, napi_callback_info info);
     napi_value OnTextToGlyphs(napi_env env, napi_callback_info info);
 
+    static bool CreateConstructor(napi_env env);
+    static napi_property_descriptor properties_[];
     static thread_local napi_ref constructor_;
     std::shared_ptr<Font> m_font = nullptr;
 };
