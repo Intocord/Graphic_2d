@@ -64,7 +64,7 @@ void ParagraphTest::SetUpTestCase()
     paragraph_->Layout(50);
 }
 
-void ParagraphTest::TearDownTestCase() 
+void ParagraphTest::TearDownTestCase()
 {
 }
 
@@ -489,7 +489,7 @@ HWTEST_F(ParagraphTest, ParagraphTest036, TestSize.Level1)
     skStyle.setFontFamilies({ SkString("sans-serif")});
     skStyle.setFontSize(12.0f);
     skStyle.setHeight(1.5f);
-    SPText::TextStyle txt = Paragraph_->SkStyleToTextStyle(skStyle);
+    SPText::TextStyle txt = paragraph_->SkStyleToTextStyle(skStyle);
 }
 
 /*
