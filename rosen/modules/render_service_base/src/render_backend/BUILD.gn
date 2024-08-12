@@ -21,7 +21,6 @@ config("export_config") {
     "$graphic_2d_root/rosen/modules/render_service_base/include",
     "$graphic_2d_root/rosen/modules/render_service_base/src",
   ]
-  defines = [ "NEW_RENDER_CONTEXT" ]
 }
 
 ohos_static_library("librender_backend") {
