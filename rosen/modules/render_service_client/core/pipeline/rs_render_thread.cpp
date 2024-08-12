@@ -265,7 +265,6 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
 #endif
     }
 #endif
-#endif
 }
 
 void RSRenderThread::RenderLoop()
