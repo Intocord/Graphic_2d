@@ -20,9 +20,8 @@
 #include "native_engine/native_engine.h"
 #include "native_engine/native_value.h"
 #include "utils/point.h"
-
+#include "utils/text_log.h"
 #include "draw/color.h"
-#include "log_wrapper.h"
 #include "text_style.h"
 #include "typography.h"
 #include "typography_create.h"
