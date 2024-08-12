@@ -47,8 +47,6 @@ export class PenBrushGetHexColor extends TestBase {
     canvas.attachBrush(brush);
 
     for (let i = 0; i < this.testCount_; i++) {
-      // it costs about 4 seconds when this.testCount_==1e5 (on rk3568)
-      // namely about 0.04 ms for each loop
       pen.getHexColor();
       brush.getHexColor();
     }
