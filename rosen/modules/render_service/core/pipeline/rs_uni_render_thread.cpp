@@ -596,12 +596,8 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
             SkGraphics::PurgeAllCaches();
             gpuContext->FreeGpuResources();
             gpuContext->PurgeUnlockedResources(true);
-#ifdef NEW_RENDER_CONTEXT
-            MemoryHandler::ClearShader();
-#else
             std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
             rendercontext->CleanAllShaderCache();
-#endif
             gpuContext->FlushAndSubmit(true);
         } else if (type == "cpu") {
             gpuContext->Flush();
@@ -620,12 +616,8 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
             gpuContext->PurgeUnlockedResources(false);
             gpuContext->FlushAndSubmit(true);
         } else if (type == "shader") {
-#ifdef NEW_RENDER_CONTEXT
-            MemoryHandler::ClearShader();
-#else
             std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
             rendercontext->CleanAllShaderCache();
-#endif
         } else if (type == "flushcache") {
             int ret = mallopt(M_FLUSH_THREAD_CACHE, 0);
             dumpString.append("flushcache " + std::to_string(ret) + "\n");

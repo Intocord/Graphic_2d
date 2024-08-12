@@ -87,15 +87,9 @@ bool RSSurfaceCaptureTask::Run(sptr<RSISurfaceCaptureCallback> callback)
         grContext = RSBackgroundThread::Instance().GetShareGPUContext().get();
 #endif
     } else {
-#if defined(NEW_RENDER_CONTEXT)
-        auto drawingContext = RSMainThread::Instance()->GetRenderEngine()->GetDrawingContext();
-        grContext = drawingContext != nullptr ? drawingContext->GetDrawingContext() : nullptr;
-    }
-#else
         auto renderContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext();
         grContext = renderContext != nullptr ? renderContext->GetDrGPUContext() : nullptr;
     }
-#endif
     RSTagTracker tagTracker(grContext, node->GetId(), RSTagTracker::TAGTYPE::TAG_CAPTURE);
 #endif
     auto surface = CreateSurface(pixelmap);
@@ -403,15 +397,6 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTask::CreateSurface(const std:
     } else {
 #if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
         if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-#if defined(NEW_RENDER_CONTEXT)
-            auto drawingContext = RSMainThread::Instance()->GetRenderEngine()->GetDrawingContext();
-            if (drawingContext == nullptr) {
-                RS_LOGE("RSSurfaceCaptureTask::CreateSurface: renderContext is nullptr");
-                return nullptr;
-            }
-            drawingContext->SetUpDrawingContext();
-            return Drawing::Surface::MakeRenderTarget(drawingContext->GetDrawingContext, fasle, info);
-#else
             auto renderContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext();
             if (renderContext == nullptr) {
                 RS_LOGE("RSSurfaceCaptureTask::CreateSurface: renderContext is nullptr");
@@ -419,7 +404,6 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTask::CreateSurface(const std:
             }
             renderContext->SetUpGpuContext(nullptr);
             return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
-#endif
         }
 #endif
 #ifdef RS_ENABLE_VK
