@@ -38,7 +38,10 @@ template("drawing_ndk_source_set") {
     if (use_texgine) {
       defines += [ "USE_TEXGINE" ]
     } else if (use_skia_txt) {
-      defines += [ "USE_SKIA_TXT" ]
+      defines += [
+        "USE_SKIA_TXT",
+        "SK_BUILD_FOR_OHOS",
+      ]
     }
 
     sanitize = {
