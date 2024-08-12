@@ -36,6 +36,7 @@
 #include <string>
 #include <unicode/brkiter.h>
 #include <shared_mutex>
+#include "object_mgr.h"
 
 #ifndef USE_GRAPHIC_TEXT_GINE
 using namespace rosen;
