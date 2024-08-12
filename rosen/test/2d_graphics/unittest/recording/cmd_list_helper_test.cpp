@@ -247,7 +247,7 @@ HWTEST_F(CmdListHelperTest, ImageBaseObj, TestSize.Level1)
         ~ImageBaseObj() override {};
         
         void Playback(Canvas& canvas, const Rect& rect,
-            const SamplingOptions& sampling) override {};
+            const SamplingOptions& sampling, SrcRectConstraint constraint) override {};
     };
     std::shared_ptr<ExtendImageBaseObj> object = std::make_shared<ImageBaseObj>();
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
