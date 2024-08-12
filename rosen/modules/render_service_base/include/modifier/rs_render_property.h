@@ -36,6 +36,9 @@ enum PropertyUpdateType : int8_t {
     UPDATE_TYPE_FORCE_OVERWRITE, // overwrite and cancel all previous animations
 };
 
+template<typename T> struct is_shared_ptr : std::false_type {};
+template<typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+
 class RSB_EXPORT RSRenderPropertyBase : public std::enable_shared_from_this<RSRenderPropertyBase> {
 public:
     RSRenderPropertyBase() = default;
@@ -175,7 +178,9 @@ private:
 template<typename T>
 class RSB_EXPORT_TMP RSRenderProperty : public RSRenderPropertyBase {
 public:
-    RSRenderProperty() : RSRenderPropertyBase(0) {}
+    RSRenderProperty() : RSRenderPropertyBase(0) {
+        stagingValue_ = init<T>();
+    }
     RSRenderProperty(const T& value, const PropertyId& id) : RSRenderPropertyBase(id), stagingValue_(value) {}
     RSRenderProperty(const T& value, const PropertyId& id, const RSRenderPropertyType type)
         : RSRenderPropertyBase(id), stagingValue_(value)
@@ -223,6 +228,21 @@ protected:
     }
 
     friend class RSMarshallingHelper;
+
+private:
+    template <class V = T>
+    typename std::enable_if<is_shared_ptr<V>::value, V>::type
+    init()
+    {
+        return std::make_shared<typename V::element_type>();
+    }
+
+    template <class V = T>
+    typename std::enable_if<!is_shared_ptr<V>::value, V>::type
+    init()
+    {
+        return V();
+    }
 };
 
 template<typename T>

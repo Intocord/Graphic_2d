@@ -35,6 +35,14 @@ public:
     void TearDown() override;
     static inline NodeId id;
     static inline std::weak_ptr<RSContext> context = {};
+
+    template <typename T>
+    void CheckDefaultAnimatableModifier()
+    {
+        auto property = std::make_shared<RSRenderProperty<std::shared_ptr<T>>>();
+        auto mod = std::make_shared<RSEnvForegroundColorRenderModifier>(property);
+        EXPECT_NE(std::static_pointer_cast<RSRenderProperty<std::shared_ptr<T>>>(mod->GetProperty())->Get(), nullptr);
+    }
 };
 
 void RSBaseRenderNodeTest::SetUpTestCase() {}
@@ -1073,6 +1081,59 @@ HWTEST_F(RSBaseRenderNodeTest, DumpDrawCmdModifiers, TestSize.Level1)
     node->renderContent_->drawCmdModifiers_ = map;
     node->DumpDrawCmdModifiers(out);
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: DumpModifiers
+ * @tc.desc: test results of DumpModifiers
+ * @tc.type:FUNC
+ * @tc.require: issueIAJS8B
+ */
+HWTEST_F(RSBaseRenderNodeTest, DumpModifiers, TestSize.Level1)
+{
+    auto node = std::make_shared<RSBaseRenderNode>(id, context);
+    PropertyId id {0};
+    for (auto& [modType, modName] : RS_MODIFIER_TYPE_TO_STRING) {
+        if (modType != RSModifierType::INVALID &&
+            modType != RSModifierType::GEOMETRYTRANS &&
+            modType != RSModifierType::ENV_FOREGROUND_COLOR &&
+            modType != RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY) {
+            auto mod = std::make_shared<RSDrawCmdListRenderModifier>(nullptr);
+            mod->SetType(modType);
+            node->modifiers_.emplace(id++, mod);
+        }
+    }
+
+    //check initialization of property value
+    CheckDefaultAnimatableModifier<RSFilter>();
+    CheckDefaultAnimatableModifier<RSShader>();
+    CheckDefaultAnimatableModifier<RSImage>();
+    CheckDefaultAnimatableModifier<RSPath>();
+    CheckDefaultAnimatableModifier<RSLinearGradientBlurPara>();
+    CheckDefaultAnimatableModifier<MotionBlurParam>();
+    CheckDefaultAnimatableModifier<RSMagnifierParams>();
+    CheckDefaultAnimatableModifier<ParticleNoiseFields>();
+    CheckDefaultAnimatableModifier<RSMask>();
+    auto drawCmdProperty = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
+    auto mod = std::make_shared<RSDrawCmdListRenderModifier>(drawCmdProperty);
+    EXPECT_NE(std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(mod->GetProperty())->Get(), nullptr);
+    mod->SetType(RSModifierType::INVALID);
+    node->modifiers_.emplace(id++, mod);
+
+    auto modGeometry = std::make_shared<RSGeometryTransRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modGeometry);
+
+    auto modColor = std::make_shared<RSEnvForegroundColorRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modColor);
+
+    auto modColorStrategy = std::make_shared<RSEnvForegroundColorStrategyRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modColorStrategy);
+
+    std::string out;
+    node->DumpModifiers(out);
+    for (auto& [modType, modName] : RS_MODIFIER_TYPE_TO_STRING) {
+        ASSERT_NE(std::string::npos, out.find(modName)) << "Failed to find output for " << modName;
+    }
 }
 
 /**
