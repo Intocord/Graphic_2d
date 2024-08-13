@@ -692,6 +692,52 @@ HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: MapAndUpdateChildrenRect003
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect003, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+
+    surfaceNode->shouldPaint_ = true;
+    auto& properties = nodeTest->GetMutableRenderProperties();
+    properties.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    properties.SetClipToFrame(true);
+    surfaceNode->selfDrawRect_ = {0, 0, 1000, 1100};
+    surfaceNode->childrenRect_ = {0, 0, 1000, 1000};
+    surfaceNode->selfDrawRect_ = {0, 0, 1000, 800};
+    surfaceNode->parent_ = nodeTest;
+    surfaceNode->MapAndUpdateChildrenRect();
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: MapAndUpdateChildrenRect004
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect004, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+
+    surfaceNode->shouldPaint_ = true;
+    auto& properties = nodeTest->GetMutableRenderProperties();
+    properties.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    properties.SetClipToFrame(false);
+    surfaceNode->selfDrawRect_ = {0, 0, 1000, 1100};
+    surfaceNode->childrenRect_ = {0, 0, 1000, 1000};
+    surfaceNode->selfDrawRect_ = {0, 0, 1000, 800};
+    surfaceNode->parent_ = nodeTest;
+    surfaceNode->MapAndUpdateChildrenRect();
+    ASSERT_TRUE(true);
+}
+
+/**
  * @tc.name: IsFilterCacheValid001
  * @tc.desc: test
  * @tc.type: FUNC
