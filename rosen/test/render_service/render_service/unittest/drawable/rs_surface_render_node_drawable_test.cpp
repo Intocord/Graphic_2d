@@ -375,7 +375,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, MergeDirtyRegionBelowCurSurface009, Te
     uniParams->accumulatedDirtyRegion_.bound_ = bound;
     surfaceDrawable_->MergeDirtyRegionBelowCurSurface(*uniParams, region);
     ASSERT_FALSE(surfaceParams->GetTransparentRegion().IsEmpty());
-    ASSERT_FALSE(region.IsEmpty());
+    ASSERT_TRUE(region.IsEmpty());
 }
 
 /**

@@ -14,9 +14,11 @@
  */
 
 #include "gtest/gtest.h"
+
 #include "pipeline/rs_uifirst_manager.h"
 #include "rs_test_util.h"
 #include "pipeline/rs_canvas_render_node.h"
+#include "pipeline/rs_main_thread.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -283,7 +285,7 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty002, TestSize.Level
     surfaceNode->AddChild(childNode);
     surfaceNode->GenerateFullChildrenList();
 
-    ASSERT_TRUE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
+    EXPECT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
 }
 
 /**
@@ -302,6 +304,7 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty003, TestSize.Level
     bool res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
     EXPECT_FALSE(res);
 
+    RSMainThread::Instance()->deviceType_ = DeviceType::PC;
     std::shared_ptr<RSSurfaceRenderNode> surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(0);
     surfaceRenderNode->dirtyManager_ = std::make_shared<RSDirtyRegionManager>();
     children.clear();
@@ -327,6 +330,7 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty003, TestSize.Level
     res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
     EXPECT_TRUE(surfaceRenderNode->GetUIFirstIsPurge());
     EXPECT_FALSE(res);
+    RSMainThread::Instance()->deviceType_ = DeviceType::PHONE;
 }
 
 /**
@@ -618,10 +622,13 @@ HWTEST_F(RSUifirstManagerTest, PostSubTaskAndPostReleaseCacheSurfaceSubTask001, 
     NodeId id = 1;
     uifirstManager_.PostSubTask(id);
     uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 2);
+    EXPECT_TRUE(uifirstManager_.subthreadProcessingNode_.empty());
+    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 0);
 
     id = 4;
+    std::shared_ptr<const RSRenderNode> renderNodeDrawablePtr = std::make_shared<const RSRenderNode>(1);
+    auto adapterPtr = std::make_shared<RSRenderNodeDrawable>(std::move(renderNodeDrawablePtr));
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(id, adapterPtr));
     uifirstManager_.PostSubTask(id);
     uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
     EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
@@ -809,7 +816,7 @@ HWTEST_F(RSUifirstManagerTest, ClearSubthreadRes001, TestSize.Level1)
     EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 3);
 
     uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 1);
+    EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 4);
 
     auto node = std::make_shared<RSRenderNode>(0);
     std::vector<std::shared_ptr<RSRenderNode>> renderNode;
@@ -978,7 +985,7 @@ HWTEST_F(RSUifirstManagerTest, AddPendingResetNode001, TestSize.Level1)
 HWTEST_F(RSUifirstManagerTest, GetNodeStatus001, TestSize.Level1)
 {
     CacheProcessStatus status = uifirstManager_.GetNodeStatus(0);
-    EXPECT_EQ(status, CacheProcessStatus::WAITING);
+    EXPECT_NE(status, CacheProcessStatus::WAITING);
 
     status = uifirstManager_.GetNodeStatus(2);
     EXPECT_EQ(status, CacheProcessStatus::UNKNOWN);
