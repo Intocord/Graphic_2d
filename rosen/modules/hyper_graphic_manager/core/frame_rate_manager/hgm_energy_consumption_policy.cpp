@@ -40,6 +40,10 @@ constexpr int DEFAULT_ENERGY_ASSURANCE_IDLE_FPS = 60;
 constexpr int DEFAULT_ANIMATION_IDLE_DURATION = 2000;
 constexpr int64_t ENERGY_ASSURANCE_LOG_DELAY_TIME = 50;
 static const std::string ENERGY_ASSURANCE_LOG_TASK_ID = "ENERGY_ASSURANCE_LOG_TASK_ID";
+constexpr uint64_t ENERGY_ASSURANCE_TASK_DELAY_TIME = 1000;    // 1s
+constexpr uint64_t UI_ENERGY_ASSURANCE_TASK_DELAY_TIME = 3000; // 3s
+const static std::string ENERGY_ASSURANCE_TASK_ID = "ENERGY_ASSURANCE_TASK_ID";
+const static std::string UI_ENERGY_ASSURANCE_TASK_ID = "UI_ENERGY_ASSURANCE_TASK_ID";
 
 HgmEnergyConsumptionPolicy::HgmEnergyConsumptionPolicy()
 {
@@ -219,6 +223,36 @@ void HgmEnergyConsumptionPolicy::PrintLog(FrameRateRange &rsRange, bool state, i
         energyAssuranceState_[rsRange.type_] = state;
         HGM_LOGI("HgmEnergyConsumptionPolicy exit the energy consumption assurance mode, rateType:%{public}s",
             rsRange.GetExtInfo().c_str());
+    }
+}
+
+void HgmEnergyConsumptionPolicy::SetUiEnergyAssuranceEnableByPkg(bool isUiEnergyAssuranceEnableByPkg)
+{
+    isUiEnergyAssuranceEnableByPkg_ = isUiEnergyAssuranceEnableByPkg;
+    if (!isUiEnergyAssuranceEnableByPkg_) {
+        HgmTaskHandleThread::Instance().RemoveEvent(UI_ENERGY_ASSURANCE_TASK_ID);
+        SetUiEnergyConsumptionAssuranceMode(false);
+    }
+}
+
+void HgmEnergyConsumptionPolicy::EnterEnergyConsumptionAssuranceMode()
+{
+    auto task = []() { HgmEnergyConsumptionPolicy::Instance().SetAnimationEnergyConsumptionAssuranceMode(true); };
+    HgmTaskHandleThread::Instance().PostEvent(ENERGY_ASSURANCE_TASK_ID, task, ENERGY_ASSURANCE_TASK_DELAY_TIME);
+    if (isUiEnergyAssuranceEnableByPkg_) {
+        auto uiTask = []() { HgmEnergyConsumptionPolicy::Instance().SetUiEnergyConsumptionAssuranceMode(true); };
+        HgmTaskHandleThread::Instance().PostEvent(
+            UI_ENERGY_ASSURANCE_TASK_ID, uiTask, UI_ENERGY_ASSURANCE_TASK_DELAY_TIME);
+    }
+}
+
+void HgmEnergyConsumptionPolicy::ExitEnergyConsumptionAssuranceMode()
+{
+    HgmTaskHandleThread::Instance().RemoveEvent(ENERGY_ASSURANCE_TASK_ID);
+    HgmEnergyConsumptionPolicy::Instance().SetAnimationEnergyConsumptionAssuranceMode(false);
+    if (isUiEnergyAssuranceEnableByPkg_) {
+        HgmTaskHandleThread::Instance().RemoveEvent(UI_ENERGY_ASSURANCE_TASK_ID);
+        HgmEnergyConsumptionPolicy::Instance().SetUiEnergyConsumptionAssuranceMode(false);
     }
 }
 
