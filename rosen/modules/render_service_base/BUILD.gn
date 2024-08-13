@@ -622,18 +622,25 @@ ohos_shared_library("librender_service_base") {
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
   }
-
+  external_deps = []
+  public_configs += [ ":export_config" ]
+  if (rosen_cross_platform) {
+    public_configs += [
+      "$rosen_root/modules/platform:eventhandler_config",
+      "$rosen_root/modules/platform:image_native_config",
+    ]
+  }
   deps = [
     "$rosen_root/modules/platform:eventhandler",
     "src/platform:platform",
   ]
 
-  public_deps = [ ":render_service_base_src" ]
+  deps += [ ":render_service_base_src" ]
 
-  external_deps = [ "hilog:libhilog" ]
+  external_deps += [ "hilog:libhilog" ]
 
   if (defined(use_new_render_context) && use_new_render_context) {
-    public_deps += [ "src/render_backend:librender_backend" ]
+    deps += [ "src/render_backend:librender_backend" ]
   }
 
   public_external_deps = []
