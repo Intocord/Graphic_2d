@@ -42,7 +42,10 @@ RsFrameReportExt::RsFrameReportExt()
     Init();
 }
 
-RsFrameReportExt::~RsFrameReportExt() {}
+RsFrameReportExt::~RsFrameReportExt()
+{
+    CloseLibrary();
+}
 
 void RsFrameReportExt::Init()
 {
