@@ -179,3 +179,41 @@ void OH_Drawing_RectDestroy(OH_Drawing_Rect* cRect)
 {
     delete CastToRect(cRect);
 }
+
+OH_Drawing_Rect_Array* OH_Drawing_RectCreateArray(size_t size)
+{
+    if ((size == 0) || (size > (std::numeric_limits<uint16_t>::max() + 1))) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    OH_Drawing_Rect_Array *obj = new OH_Drawing_Rect_Array();
+    obj->size = size;
+    obj->addr = (OH_Drawing_Rect*)new Rect[size];
+    return obj;
+}
+
+OH_Drawing_Rect* OH_Drawing_RectGetElement(OH_Drawing_Rect_Array* cRect, size_t index)
+{
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    if (index >= cRect->size) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    Rect* rect = CastToRect(cRect->addr);
+    return (OH_Drawing_Rect*)&(rect[index]);
+}
+
+void OH_Drawing_RectDestroyArray(OH_Drawing_Rect_Array* cRect)
+{
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    if (cRect->addr != nullptr) {
+        delete[] CastToRect(cRect->addr);
+    }
+    delete cRect;
+}
