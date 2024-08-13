@@ -57,10 +57,6 @@ ohos_unittest("vsync_controller_test") {
 ## UnitTest vsync_distributor_test {{{
 ohos_unittest("vsync_distributor_test") {
   module_out_path = module_out_path
-  cflags = [
-    "-Dprivate=public",
-    "-Dprotected=public",
-  ]
 
   sources = [ "vsync_distributor_test.cpp" ]
 
