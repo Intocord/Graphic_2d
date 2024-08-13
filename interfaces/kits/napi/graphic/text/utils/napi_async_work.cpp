@@ -14,7 +14,7 @@
  */
 
 #include "napi_async_work.h"
-#include "log_wrapper.h"
+#include "utils/text_log.h"
 #include "napi_common.h"
 
 namespace OHOS::Rosen {
