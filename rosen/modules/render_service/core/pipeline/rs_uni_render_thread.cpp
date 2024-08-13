@@ -21,6 +21,8 @@
 #include "rs_trace.h"
 #include "hgm_core.h"
 
+#include "rs_unmarshal_thread.h"
+#include "common/rs_background_thread.h"
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "drawable/rs_property_drawable_utils.h"
@@ -707,6 +709,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
         if (!isDefaultClean) {
             this->clearMemoryFinished_ = true;
         }
+        ClearTcacheTask();
         RSUifirstManager::Instance().TryReleaseTextureForIdleThread();
         this->exitedPidSet_.clear();
         this->clearMemDeeply_ = false;
@@ -718,6 +721,21 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
     } else {
         PostTask(task, DEFAULT_CLEAR_GPU_CACHE, TIME_OF_DEFAULT_CLEAR_GPU_CACHE);
     }
+}
+
+void RSUniRenderThread::ClearTcacheTask()
+{
+    mallopt(M_FLUSH_THREAD_CACHE, 0);
+    RSMainThread::Instance().PostTask([]() {
+        mallopt(M_FLUSH_THREAD_CACHE, 0);
+    });
+    RSSubThreadManager::Instance()->ClearTcacheTask();
+    RSBackgroundThread::Instance().PostTask([]() {
+        mallopt(M_FLUSH_THREAD_CACHE, 0);
+    });
+    RSUnmarshalThread::Instance().PostTask([]() {
+        mallopt(M_FLUSH_THREAD_CACHE, 0);
+    });
 }
 
 void RSUniRenderThread::ResetClearMemoryTask()

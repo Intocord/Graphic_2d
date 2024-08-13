@@ -163,6 +163,7 @@ private:
     void Inittcache();
     void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
     void PerfForBlurIfNeeded();
+    void ClearTcacheTask();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;

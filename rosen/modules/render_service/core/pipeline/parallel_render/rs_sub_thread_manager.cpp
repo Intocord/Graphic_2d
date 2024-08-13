@@ -15,6 +15,7 @@
 
 #include "rs_sub_thread_manager.h"
 #include <chrono>
+#include <malloc.h>
 #include "rs_trace.h"
 
 #include "common/rs_singleton.h"
@@ -356,6 +357,19 @@ void RSSubThreadManager::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& s
         return;
     }
     threadList_[threadIndex]->AddToReleaseQueue(std::move(surface));
+}
+ 
+void RSSubThreadManager::ClearTcacheTask()
+{
+    if (threadList_.empty()) {
+        return;
+    }
+    for (uint32_t i = 0; i < SUB_THREAD_NUM; i++) {
+        auto subThread = threadList_[i];
+        subThread->PostTask([]() {
+            mallopt(M_FLUSH_THREAD_CACHE, 0);
+        });
+    }
 }
 
 std::vector<MemoryGraphic> RSSubThreadManager::CountSubMem(int pid)
