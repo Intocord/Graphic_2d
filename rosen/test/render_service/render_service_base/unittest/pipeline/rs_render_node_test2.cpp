@@ -700,7 +700,7 @@ HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect002, TestSize.Level1)
 HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect003, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
-    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
 
     surfaceNode->shouldPaint_ = true;
     auto& properties = nodeTest->GetMutableRenderProperties();
@@ -708,7 +708,7 @@ HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect003, TestSize.Level1)
     properties.SetClipToFrame(true);
     surfaceNode->selfDrawRect_ = {0, 0, 1000, 1100};
     surfaceNode->childrenRect_ = {0, 0, 1000, 1000};
-    surfaceNode->selfDrawRect_ = {0, 0, 1000, 800};
+    nodeTest->selfDrawRect_ = {0, 0, 1000, 800};
     surfaceNode->parent_ = nodeTest;
     surfaceNode->MapAndUpdateChildrenRect();
     ASSERT_TRUE(true);
@@ -723,7 +723,7 @@ HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect003, TestSize.Level1)
 HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect004, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
-    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
 
     surfaceNode->shouldPaint_ = true;
     auto& properties = nodeTest->GetMutableRenderProperties();
@@ -731,7 +731,7 @@ HWTEST_F(RSRenderNodeTest2, MapAndUpdateChildrenRect004, TestSize.Level1)
     properties.SetClipToFrame(false);
     surfaceNode->selfDrawRect_ = {0, 0, 1000, 1100};
     surfaceNode->childrenRect_ = {0, 0, 1000, 1000};
-    surfaceNode->selfDrawRect_ = {0, 0, 1000, 800};
+    nodeTest->selfDrawRect_ = {0, 0, 1000, 800};
     surfaceNode->parent_ = nodeTest;
     surfaceNode->MapAndUpdateChildrenRect();
     ASSERT_TRUE(true);
