@@ -1275,8 +1275,8 @@ HWTEST_F(RSRenderNodeTest2, SetDrawRegionTest, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     std::shared_ptr<RectF> rect = std::make_shared<RectF>();
-    rect->SetAll(0, 0, (std::numeric_limits<uint16_t>::max() + 1), 
-        (std::numeric_limits<uint16_t>::max() + 1));
+    rect->SetAll(0, 0, (std::numeric_limits<uint16_t>::max()+1), 
+        (std::numeric_limits<uint16_t>::max()+1));
     nodeTest->SetDrawRegion(rect);
 }
 
