@@ -60,6 +60,7 @@ declare_args() {
 
 declare_args() {
   graphic_2d_feature_enable_stack_culling = false
+  graphic_2d_hgm_use_hdi = false
 }
 
 if (graphic_2d_feature_product == "phone" ||
