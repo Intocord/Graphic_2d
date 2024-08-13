@@ -17,6 +17,7 @@
 #define OHOS_JS_DRAWING_UTILS_H
 
 #include <map>
+#include <cstdlib>
 #ifdef ROSEN_OHOS
 #include "hilog/log.h"
 #endif
@@ -353,6 +354,8 @@ bool ConvertFromJsValue(napi_env env, napi_value jsValue, T& value)
 bool ConvertFromJsColor(napi_env env, napi_value jsValue, int32_t* argb, size_t size);
 
 bool ConvertFromJsColorWithNumber(napi_env env, napi_value jsValue, int32_t* argb, size_t size);
+
+bool ConvertFromJsColorWithString(napi_env env, napi_value jsValue, int32_t* argb, size_t size);
 
 bool ConvertFromJsRect(napi_env env, napi_value jsValue, double* ltrb, size_t size);
 

@@ -104,11 +104,12 @@ bool ConvertFromJsColor(napi_env env, napi_value jsValue, int32_t* argb, size_t 
     return true;
 }
 
-bool ConvertFromJsColorWithNumber(napi_env env, napi_value jsValue, int32_t* argb, size_t size)
+bool ConvertFromJsColorWithNumber(napi_env env, napi_value jsValue, int32_t* argb, size_t size, size_t argc)
 {
     uint32_t tempColorValue = 0;
     if (napi_get_value_uint32(env, jsValue, &tempColorValue) != napi_ok) {
-        return false;
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            std::string("Incorrect ") + __FUNCTION__ + " parameter" + std::to_string(argc) + " type.");
     }
     int alphaShift = 24;  // Alpha shift
     int channelShift = 8; // Each color channel is 8 bits
