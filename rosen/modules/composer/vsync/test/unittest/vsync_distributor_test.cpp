@@ -700,6 +700,88 @@ HWTEST_F(VSyncDistributorTest, SetQosVSyncRateTest003, Function | MediumTest| Le
         ASSERT_EQ(vsyncDistributor->RemoveConnection(conns[i]), VSYNC_ERROR_OK);
     }
 }
+
+/*
+* Function: CollectConnections001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test CollectConnections
+ */
+HWTEST_F(VSyncDistributorTest, CollectConnections001, Function | MediumTest| Level3)
+{
+    bool waitForVSync = false;
+    int64_t timestamp = 0;
+    std::vector<sptr<VSyncConnection>> conns;
+    int64_t vsyncCount = 0;
+    bool isDvsyncThread = false;
+    VSyncDistributorTest::vsyncDistributor->isRs_ = false;
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn), VSYNC_ERROR_OK);
+    vsyncDistributor->CollectConnections(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
+}
+
+/*
+* Function: CollectConnections002
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test CollectConnections
+ */
+HWTEST_F(VSyncDistributorTest, CollectConnections002, Function | MediumTest| Level3)
+{
+    bool waitForVSync = false;
+    int64_t timestamp = 0;
+    std::vector<sptr<VSyncConnection>> conns;
+    int64_t vsyncCount = 0;
+    bool isDvsyncThread = true;
+    VSyncDistributorTest::vsyncDistributor->isRs_ = true;
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    vsyncDistributor->CollectConnections(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
+}
+
+/*
+* Function: CollectConnectionsLTPO001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test CollectConnectionsLTPO
+ */
+HWTEST_F(VSyncDistributorTest, CollectConnectionsLTPO001, Function | MediumTest| Level3)
+{
+    bool waitForVSync = false;
+    int64_t timestamp = 0;
+    std::vector<sptr<VSyncConnection>> conns;
+    int64_t vsyncCount = 0;
+    bool isDvsyncThread = false;
+    VSyncDistributorTest::vsyncDistributor->isRs_ = false;
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn), VSYNC_ERROR_OK);
+    vsyncDistributor->CollectConnectionsLTPO(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
+}
+
+/*
+* Function: CollectConnectionsLTPO002
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test CollectConnectionsLTPO
+ */
+HWTEST_F(VSyncDistributorTest, CollectConnectionsLTPO002, Function | MediumTest| Level3)
+{
+    bool waitForVSync = false;
+    int64_t timestamp = 0;
+    std::vector<sptr<VSyncConnection>> conns;
+    int64_t vsyncCount = 0;
+    bool isDvsyncThread = true;
+    VSyncDistributorTest::vsyncDistributor->isRs_ = true;
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    vsyncDistributor->CollectConnectionsLTPO(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS
