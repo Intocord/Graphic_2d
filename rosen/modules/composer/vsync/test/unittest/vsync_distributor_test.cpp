@@ -717,8 +717,8 @@ HWTEST_F(VSyncDistributorTest, CollectConnections001, Function | MediumTest| Lev
     bool isDvsyncThread = false;
     VSyncDistributorTest::vsyncDistributor->isRs_ = false;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
-    VSyncDistributorTest::vsyncDistributor->AddConnection(conn);
-    VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn), VSYNC_ERROR_OK);
     vsyncDistributor->CollectConnections(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
 }
 
@@ -738,7 +738,7 @@ HWTEST_F(VSyncDistributorTest, CollectConnections002, Function | MediumTest| Lev
     bool isDvsyncThread = true;
     VSyncDistributorTest::vsyncDistributor->isRs_ = true;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
-    VSyncDistributorTest::vsyncDistributor->AddConnection(conn);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
     vsyncDistributor->CollectConnections(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
 }
 
@@ -758,8 +758,8 @@ HWTEST_F(VSyncDistributorTest, CollectConnectionsLTPO001, Function | MediumTest|
     bool isDvsyncThread = false;
     VSyncDistributorTest::vsyncDistributor->isRs_ = false;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
-    VSyncDistributorTest::vsyncDistributor->AddConnection(conn);
-    VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn), VSYNC_ERROR_OK);
     vsyncDistributor->CollectConnectionsLTPO(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
 }
 
@@ -779,7 +779,7 @@ HWTEST_F(VSyncDistributorTest, CollectConnectionsLTPO002, Function | MediumTest|
     bool isDvsyncThread = true;
     VSyncDistributorTest::vsyncDistributor->isRs_ = true;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
-    VSyncDistributorTest::vsyncDistributor->AddConnection(conn);
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->AddConnection(conn), VSYNC_ERROR_OK);
     vsyncDistributor->CollectConnectionsLTPO(waitForVSync, timestamp, conns, vsyncCount, isDvsyncThread);
 }
 } // namespace
