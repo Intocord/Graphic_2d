@@ -64,6 +64,8 @@
 #include "interface/typeface_test.h"
 
 #include "common/log_common.h"
+#include "performance/sub_basic_graphics_special_performance_c_ops_witch.h"
+#include "performance/sub_basic_graphics_special_performance_c_property.h"
 
 namespace {
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> FunctionalCpuMap = {
@@ -515,7 +517,6 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<SurfaceCreateFromGpuContext>(TestBase::DRAW_STYLE_COMPLEX, false);
         } }, // 只能用gpu来画，用cpu会闪退
-
     // font
     { "fontcounttext",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FontCountText>(TestBase::DRAW_STYLE_COMPLEX); } },
@@ -523,6 +524,102 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
+    { "opsWitchTest",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitch>(
+            TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
+    { "opsWitchTestPen",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitchPen>(
+            TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
+    { "opsWitchTestBrush",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitchBrush>(
+            TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
+    { "opsWitchLineAndPath",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPath>(
+            TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
+    { "opsWitchLineAndPathPen",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPathPen>(
+            TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
+    { "opsWitchLineAndPathBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPathBrush>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1700
+    { "opsWitchDrawVerticesBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasDrawVerticesBrush>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1800
+    { "opsWitchReadPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixels>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1800
+    { "opsWitchReadPixelsPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixelsPen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1800
+    { "opsWitchReadPixelsBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixelsBrush>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1900
+    { "opsWitchReadPixelsToBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixelsToBitmap>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1900
+    { "opsWitchReadPixelsToBitmapPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixelsToBitmapPen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1900
+    { "opsWitchReadPixelsToBitmapBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasReadPixelsToBitmapBrush>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRectWithSrc",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRectWithSrcPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRectWithSrcBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRect>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRectPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRectPen>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadDrawImageRectBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadDrawImageRectBrush>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadReadPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadReadPixels>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadReadPixelsPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadReadPixelsPen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+    { "opsWitchLargeImageLoadReadPixelsBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCCanvasLargeImageLoadReadPixelsBrush>(
+                TestBase::DRAW_STYLE_COMPLEX); } },
 };
 } // namespace
 
