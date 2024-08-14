@@ -51,12 +51,16 @@
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
 #include "interface/color_test.h"
+#include "interface/font_mgr_test.h"
 #include "interface/font_test.h"
 #include "interface/mask_filter_test.h"
 #include "interface/matrix_test.h"
 #include "interface/memory_stream_test.h"
 #include "interface/path_test.h"
 #include "interface/pen_test.h"
+#include "interface/point_test.h"
+#include "interface/rect_test.h"
+#include "interface/round_rect_test.h"
 #include "interface/sample_option_test.h"
 #include "interface/shader_effect_test.h"
 #include "interface/surface_test.h"
@@ -523,6 +527,109 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    // font_mgr
+    { "font_mgr_getfamilycount",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrGetFamilyCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_matchfamilystyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrMatchFamilyStyle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_matchfamilystylecharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrMatchFamilyStyleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_matchfamily",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrMatchFamily>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_getfamilyname",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrGetFamilyName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_createfontstyleset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMgrCreateFontStyleSet>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_mgr_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontMgrCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    { "font_styleset_createtypeface",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontStyleSetCreateTypeface>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_styleset_getStyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontStyleSetFreeStyleName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_styleset_freestylename",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontStyleSetFreeStyleName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_styleset_matchstyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontStyleSetMatchStyle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_styleset_count",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontStyleSetCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    // point.h
+    { "point_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PointCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "point_getx",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PointGetX>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "point_gety",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PointGetY>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "point_set",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PointSet>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    // rect.h
+    { "rect_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_intersect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectIntersect>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_join",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectJoin>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_setleft",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectSetLeft>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_settop",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectSetTop>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_setright",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectSetRight>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_setbottom",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectSetBottom>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_getleft",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetLeft>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_gettop",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetTop>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_getright",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetRight>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_getbottom",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetBottom>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_getheight",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetHeight>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_getwidth",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "rect_copy",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RectCopy>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    // round_rect.h
+    { "round_rect_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RoundRectCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "round_rect_setcorner",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<RoundRectGetCorner>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "round_rect_getcorner",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<RoundRectGetCorner>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "round_rect_offset",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RoundRectOffset>(TestBase::DRAW_STYLE_COMPLEX); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
