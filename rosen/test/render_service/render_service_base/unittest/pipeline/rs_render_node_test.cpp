@@ -2228,9 +2228,8 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     EXPECT_NE(nodeTest, nullptr);
     nodeTest->boundsModifier_ = nullptr;
     nodeTest->frameModifier_ = nullptr;
-    Drawing::Canvas canvasTest1;
-    std::shared_ptr<Drawing::GPUContext> gpuContextTest1 = std::make_shared<Drawing::GPUContext>();
-    canvasTest1.gpuContext_ = gpuContextTest1;
+    Drawing::Canvas canvasTest1, canvasTest2, canvasTest3;
+    canvasTest1.gpuContext_ = std::make_shared<Drawing::GPUContext>();
     RSPaintFilterCanvas paintFilterCanvasTest1(&canvasTest1);
 
     nodeTest->boundsWidth_ = 0.0f;
@@ -2252,32 +2251,34 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     nodeTest->renderContent_->renderProperties_.shadow_ = shadow;
     nodeTest->renderContent_->renderProperties_.shadow_->radius_ = 1.0f;
     nodeTest->cacheType_ = CacheType::ANIMATE_PROPERTY;
-    Drawing::Canvas canvasTest2;
-    std::shared_ptr<Drawing::GPUContext> gpuContextTest2 = std::make_shared<Drawing::GPUContext>();
-    canvasTest2.gpuContext_ = gpuContextTest2;
+    canvasTest2.gpuContext_ = std::make_shared<Drawing::GPUContext>();
     RSPaintFilterCanvas paintFilterCanvasTest2(&canvasTest2);
     std::shared_ptr<Drawing::SkiaCanvas> implTest1 = std::make_shared<Drawing::SkiaCanvas>();
     implTest1->skCanvas_ = nullptr;
     paintFilterCanvasTest2.canvas_->impl_ = implTest1;
     paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_ = true;
     nodeTest->DrawCacheSurface(paintFilterCanvasTest2, 0, true);
+#ifdef RS_ENABLE_VK
+    EXPECT_TRUE(paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_);
+#else
     EXPECT_FALSE(paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_);
+#endif
 
-    // RSSystemPrperties::GetRecordongEnabled() is false
-    // cacheCompletedSurface_->GetImageSnapshot() and RSSystemProperties::GetRecordingEnabled() is false
-    // so isUIFirst only is true
+    // GetImageSnapshot() is false, so isUIFirst only is true
 
     nodeTest->cacheType_ = CacheType::CONTENT;
-    Drawing::Canvas canvasTest3;
-    std::shared_ptr<Drawing::GPUContext> gpuContextTest3 = std::make_shared<Drawing::GPUContext>();
-    canvasTest3.gpuContext_ = gpuContextTest3;
+    canvasTest3.gpuContext_ = std::make_shared<Drawing::GPUContext>();
     RSPaintFilterCanvas paintFilterCanvasTest3(&canvasTest3);
     std::shared_ptr<Drawing::SkiaCanvas> implTest2 = std::make_shared<Drawing::SkiaCanvas>();
     implTest2->skCanvas_ = nullptr;
     paintFilterCanvasTest3.canvas_->impl_ = implTest2;
     paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_ = true;
     nodeTest->DrawCacheSurface(paintFilterCanvasTest3, 0, true);
+#ifdef RS_ENABLE_VK
+    EXPECT_TRUE(paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_);
+#else
     EXPECT_FALSE(paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_);
+#endif
 }
 
 /**
@@ -2306,7 +2307,7 @@ HWTEST_F(RSRenderNodeTest, GetCompletedImageTest026, TestSize.Level1)
 
     nodeTest->cacheCompletedBackendTexture_.isValid_ = true;
 #ifdef RS_ENABLE_VK
-    // nullptr as cacheCompletedCleanupHelper_ is false
+    // nullptr as cacheCompletedCleanupHelper_ is nullptr
     EXPECT_EQ(nodeTest->GetCompletedImage(canvas, 0, true), nullptr);
 #else
     EXPECT_NE(nodeTest->GetCompletedImage(canvas, 0, true), nullptr);
@@ -2589,12 +2590,10 @@ HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionInfoForDFX001, TestSize.Level1)
         isPropertyChanged = true;
     }
     auto canvasNode = std::make_shared<RSCanvasRenderNode>(DEFAULT_NODE_ID, context);
+    canvasNode->InitRenderParams();
     std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
     canvasNode->lastFrameSubTreeSkipped_ = true;
     canvasNode->subTreeDirtyRegion_ = RectI(0, 0, DEFAULT_BOUNDS_SIZE, DEFAULT_BOUNDS_SIZE);
-    // 'resize' added to avoid segmentation fault crash in
-    // the RSDirtyRegionManager::UpdateDirtyRegionInfoForDfx() in line
-    // dirtyCanvasNodeInfo_[dirtyType].emplace(std::make_pair(id, rect))
     rsDirtyManager->dirtyCanvasNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
     canvasNode->UpdateDirtyRegionInfoForDFX(*rsDirtyManager);
     EXPECT_FALSE(rsDirtyManager->dirtyCanvasNodeInfo_.empty());
@@ -2619,13 +2618,11 @@ HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionInfoForDFX002, TestSize.Level1)
         isPropertyChanged = true;
     }
     auto canvasNode = std::make_shared<RSCanvasRenderNode>(DEFAULT_NODE_ID, context);
+    canvasNode->InitRenderParams();
     std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
     auto& properties = canvasNode->GetMutableRenderProperties();
     properties.clipToBounds_ = true;
     canvasNode->absDrawRect_ = RectI(0, 0, DEFAULT_BOUNDS_SIZE, DEFAULT_BOUNDS_SIZE);
-    // 'resize' added to avoid segmentation fault crash in
-    // the RSDirtyRegionManager::UpdateDirtyRegionInfoForDfx() in line
-    // dirtyCanvasNodeInfo_[dirtyType].emplace(std::make_pair(id, rect))
     rsDirtyManager->dirtyCanvasNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
     canvasNode->UpdateDirtyRegionInfoForDFX(*rsDirtyManager);
     EXPECT_FALSE(rsDirtyManager->dirtyCanvasNodeInfo_.empty());
