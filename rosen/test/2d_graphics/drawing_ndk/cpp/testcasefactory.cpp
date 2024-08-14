@@ -63,6 +63,44 @@
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
 
+#include "testcase/brush_is_anti_alias.h"
+#include "testcase/brush_set_color.h"
+#include "testcase/brush_get_color.h"
+#include "testcase/brush_get_alpha.h"
+#include "testcase/brush_set_shader_effect.h"
+#include "testcase/canvas_detach_pen_err.h"
+#include "testcase/canvas_detach_brush_err.h"
+#include "testcase/canvas_get_save_count1.h"
+#include "testcase/canvas_draw_line1.h"
+#include "testcase/canvas_draw_back_ground.h"
+#include "testcase/canvas_draw_region1.h"
+#include "testcase/canvas_draw_point.h"
+#include "testcase/canvas_draw_points1.h"
+#include "testcase/canvas_draw_oval1.h"
+#include "testcase/canvas_clip_round_rect1.h"
+#include "testcase/canvas_skew1.h"
+#include "testcase/canvas_reset_matrix1.h"
+#include "testcase/canvas_draw_image_rect_with_src1.h"
+#include "testcase/canvas_draw_vertices1.h"
+#include "testcase/color_set_argb.h"
+#include "testcase/pen_set_shader_effect.h"
+#include "testcase/pen_get_miter_limit.h"
+#include "testcase/pen_get_alpha.h"
+#include "testcase/pen_get_color.h"
+#include "testcase/pen_is_anti_alias.h"
+#include "testcase/filter_set_mask_filter.h"
+#include "testcase/filter_set_color_filter.h"
+#include "testcase/matrix_set_matrix.h"
+#include "testcase/matrix_set_poly_to_poly.h"
+#include "testcase/bitmap_create_from_pixels1.h"
+#include "testcase/bitmap_build1.h"
+#include "testcase/bitmap_get_width.h"
+#include "testcase/bitmap_get_height.h"
+#include "testcase/canvas_draw_color.h"
+#include "testcase/canvas_is_clip_empty.h"
+#include "testcase/canvas_get_image_info.h"
+#include "testcase/canvas_clip_region.h"
+#include "testcase/image_build_from_bitmap1.h"
 #include "common/log_common.h"
 
 namespace {
@@ -139,8 +177,85 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    
+    // OH_Drawing_BrushIsAntiAlias接口正常调用
+    { "brushisantialias", []() -> std::shared_ptr<TestBase> {return std::make_shared<BrushIsAntiAlias>(); } },
+    // OH_Drawing_BrushSetColor正常调用
+    { "brushsetcolor", []() -> std::shared_ptr<TestBase> {return std::make_shared<BrushSetColor>(); } },
+    // OH_Drawing_BrushGetColor正常调用
+    { "brushgetcolor", []() -> std::shared_ptr<TestBase> {return std::make_shared<BrushGetColor>(); } },
+    // OH_Drawing_BrushGetAlpha正常调用
+    { "brushgetalpha", []() -> std::shared_ptr<TestBase> {return std::make_shared<BrushGetAlpha>(); } },
+    // OH_Drawing_BrushSetShaderEffect正常调用
+    { "brushshadereffect", []() -> std::shared_ptr<TestBase> {return std::make_shared<BrushSetShaderEffect>(); } },
+    // OH_Drawing_CanvasDetachPen正常调用
+    { "canvasdetachpenerr", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDetachPenErr>(); } },
+    // OH_Drawing_CanvasDetachBrush正常调用
+    { "canvasdetachbrusherr", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDetachBrushErr>(); } },
+    // OH_Drawing_CanvasGetSaveCount正常调用
+    { "canvasgetsavecount", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasGetSaveCount1>(); } },
+    // OH_Drawing_CanvasDrawLine正常调用
+    { "canvasdrawlinein", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawLine1>(); } },
+    // OH_Drawing_CanvasDrawBackground正常调用
+    { "canvasdrawbackground", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawBackGround>(); } },
+    // OH_Drawing_CanvasDrawRegion正常调用
+    { "canvasdrawregionin", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawRegion1>(); } },
+    // OH_Drawing_CanvasDrawPoint正常调用
+    { "canvasdrawpointin", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawPoint>(); } },
+    // OH_Drawing_CanvasDrawPoints正常调用
+    { "canvasdrawpointsin", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawPoints1>(); } },
+    // OH_Drawing_CanvasDrawOval正常调用
+    { "canvasdrawovalin", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawOval1>(); } },
+    // OH_Drawing_CanvasClipRoundRect正常调用
+    { "cliproundrectdifer", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasClipRoundRect1>(); } },
+    // OH_Drawing_CanvasSkew正常调用
+    { "canvasskew1", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasSkew1>(); } },
+    // OH_Drawing_CanvasResetMatrix正常调用
+    { "canvasresetmatrix", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasResetMatrix1>(); } },
+    // OH_Drawing_CanvasDrawImageRectWithSrc正常调用
+    { "imagerectwithsrc", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawImageRectWithSrc1>(); } },
+    // OH_Drawing_CanvasDrawVertices正常调用
+    { "drawverticesvertex0", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawVertices1>(0); } },
+    // OH_Drawing_ColorSetArgb正常调用
+    { "colorsetargb", []() -> std::shared_ptr<TestBase> {return std::make_shared<ColorSetArgb>(); } },
+    // OH_Drawing_PenSetShaderEffect正常调用
+    { "pensetshadereffect", []() -> std::shared_ptr<TestBase> {return std::make_shared<PenSetShaderEffect>(); } },
+    // OH_Drawing_PenGetMiterLimit正常调用
+    { "pengetmiterlimit", []() -> std::shared_ptr<TestBase> {return std::make_shared<PenGetMiterLimit>(); } },
+    // OH_Drawing_PenGetAlpha正常调用
+    { "pengetalpha", []() -> std::shared_ptr<TestBase> {return std::make_shared<PenGetAlpha>(); } },
+    // OH_Drawing_PenGetColor正常调用
+    { "pengetcolor", []() -> std::shared_ptr<TestBase> {return std::make_shared<PenGetColor>(); } },
+    // OH_Drawing_PenIsAntiAlias正常调用
+    { "penisantialias", []() -> std::shared_ptr<TestBase> {return std::make_shared<PenIsAntialias>(); } },
+    // OH_Drawing_FilterSetMaskFilter正常调用
+    { "filtersetmaskfilter", []() -> std::shared_ptr<TestBase> {return std::make_shared<FilterSetMaskFilter>(); } },
+    // OH_Drawing_FilterSetColorFilter正常调用
+    { "filtersetcolorfilter", []() -> std::shared_ptr<TestBase> {return std::make_shared<FilterSetColorFilter>(); } },
+    // OH_Drawing_MatrixSetMatrix正常调用
+    { "matrixsetmatrix", []() -> std::shared_ptr<TestBase> {return std::make_shared<MatrixSetMatrix>(); } },
+    // OH_Drawing_MatrixSetPolyToPoly正常调用
+    { "matrixsetpolytopoly", []() -> std::shared_ptr<TestBase> {return std::make_shared<MatrixSetPloyToPoly>(); } },
+    // OH_Drawing_BitmapCreateFromPixels正常调用
+    { "bitmapcreatefrompixels", []() -> std::shared_ptr<TestBase> {return std::make_shared<BitmapCreateFromPixels1>(); } },
+    // OH_Drawing_BitmapBuild正常调用
+    { "bitmapbuild", []() -> std::shared_ptr<TestBase> {return std::make_shared<BitmapBuild1>(); } },
+    // OH_Drawing_BitmapGetWidth正常调用
+    { "bitmapgetwidth", []() -> std::shared_ptr<TestBase> {return std::make_shared<BitmapGetWidth>(); } },
+    // OH_Drawing_BitmapGetHeight正常调用
+    { "bitmapgetheight", []() -> std::shared_ptr<TestBase> {return std::make_shared<BitmapGetHeight>(); } },
+    // OH_Drawing_CanvasDrawColor正常调用
+    { "canvasdrawcolor", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasDrawColor>(); } },
+    // OH_Drawing_CanvasIsClipEmpty正常调用
+    { "clipemptyisfalse", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasIsClipEmpty>(); } },
+    // OH_Drawing_CanvasGetImageInfo正常调用
+    { "canvasgetimageinfo", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasGetImageInfo>(); } },
+    // OH_Drawing_CanvasClipRegion正常调用
+    { "canvasclipregioninter", []() -> std::shared_ptr<TestBase> {return std::make_shared<CanvasClipRegion>(); } },
+    // OH_Drawing_ImageBuildFromBitmap正常调用
+    { "imagebuildfrombitmap", []() -> std::shared_ptr<TestBase> {return std::make_shared<ImageBuildFromBitmap1>(); } },
 };
-
+//performance
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
 
     // interface canvas

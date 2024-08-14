@@ -60,7 +60,46 @@ add_library(entry SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
-    interface/surface_test.cpp    
+    interface/surface_test.cpp
+
+    testcase/brush_is_anti_alias.cpp
+    testcase/brush_set_color.cpp
+    testcase/brush_get_color.cpp
+    testcase/brush_get_alpha.cpp
+    testcase/brush_set_shader_effect.cpp
+    testcase/canvas_detach_pen_err.cpp
+    testcase/canvas_detach_brush_err.cpp
+    testcase/canvas_get_save_count1.cpp
+    testcase/canvas_draw_line1.cpp
+    testcase/canvas_draw_back_ground.cpp
+    testcase/canvas_draw_region1.cpp
+    testcase/canvas_draw_point.cpp
+    testcase/canvas_draw_points1.cpp
+    testcase/canvas_draw_oval1.cpp
+    testcase/canvas_clip_round_rect1.cpp
+    testcase/canvas_skew1.cpp
+    testcase/canvas_reset_matrix1.cpp
+    testcase/canvas_draw_image_rect_with_src1.cpp
+    testcase/canvas_draw_vertices1.cpp
+    testcase/color_set_argb.cpp
+    testcase/pen_set_shader_effect.cpp
+    testcase/pen_get_miter_limit.cpp
+    testcase/pen_get_alpha.cpp
+    testcase/pen_get_color.cpp
+    testcase/pen_is_anti_alias.cpp
+    testcase/filter_set_mask_filter.cpp
+    testcase/filter_set_color_filter.cpp
+    testcase/matrix_set_matrix.cpp
+    testcase/matrix_set_poly_to_poly.cpp
+    testcase/bitmap_create_from_pixels1.cpp
+    testcase/bitmap_build1.cpp
+    testcase/bitmap_get_width.cpp
+    testcase/bitmap_get_height.cpp
+    testcase/canvas_draw_color.cpp
+    testcase/canvas_is_clip_empty.cpp
+    testcase/canvas_get_image_info.cpp
+    testcase/canvas_clip_region.cpp
+    testcase/image_build_from_bitmap1.cpp
 )
 
 add_library(myxnode SHARED
@@ -114,7 +153,46 @@ add_library(myxnode SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
-    interface/surface_test.cpp    
+    interface/surface_test.cpp
+
+    testcase/brush_is_anti_alias.cpp
+    testcase/brush_set_color.cpp
+    testcase/brush_get_color.cpp
+    testcase/brush_get_alpha.cpp
+    testcase/brush_set_shader_effect.cpp
+    testcase/canvas_detach_pen_err.cpp
+    testcase/canvas_detach_brush_err.cpp
+    testcase/canvas_get_save_count1.cpp
+    testcase/canvas_draw_line1.cpp
+    testcase/canvas_draw_back_ground.cpp
+    testcase/canvas_draw_region1.cpp
+    testcase/canvas_draw_point.cpp
+    testcase/canvas_draw_points1.cpp
+    testcase/canvas_draw_oval1.cpp
+    testcase/canvas_clip_round_rect1.cpp
+    testcase/canvas_skew1.cpp
+    testcase/canvas_reset_matrix1.cpp
+    testcase/canvas_draw_image_rect_with_src1.cpp
+    testcase/canvas_draw_vertices1.cpp
+    testcase/color_set_argb.cpp
+    testcase/pen_set_shader_effect.cpp
+    testcase/pen_get_miter_limit.cpp
+    testcase/pen_get_alpha.cpp
+    testcase/pen_get_color.cpp
+    testcase/pen_is_anti_alias.cpp
+    testcase/filter_set_mask_filter.cpp
+    testcase/filter_set_color_filter.cpp
+    testcase/matrix_set_matrix.cpp
+    testcase/matrix_set_poly_to_poly.cpp
+    testcase/bitmap_create_from_pixels1.cpp
+    testcase/bitmap_build1.cpp
+    testcase/bitmap_get_width.cpp
+    testcase/bitmap_get_height.cpp
+    testcase/canvas_draw_color.cpp
+    testcase/canvas_is_clip_empty.cpp
+    testcase/canvas_get_image_info.cpp
+    testcase/canvas_clip_region.cpp
+    testcase/image_build_from_bitmap1.cpp
 )
 
 find_library(
