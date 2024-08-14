@@ -51,6 +51,7 @@
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
 #include "interface/color_test.h"
+#include "interface/filter_test.h"
 #include "interface/font_test.h"
 #include "interface/mask_filter_test.h"
 #include "interface/matrix_test.h"
@@ -250,6 +251,10 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasGetTotalMatrix>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    { "canvas_concatmatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasConcatMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
     { "canvas_restore",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasRestore>(TestBase::DRAW_STYLE_COMPLEX); } },
     { "canvas_getlocalclipbounds",
@@ -264,6 +269,42 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasGetHeight>(TestBase::DRAW_STYLE_COMPLEX); } },
     { "canvas_getwidth",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_destroy",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasDestroy>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_attachpen",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasAttachPen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_detachpen",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasDetachPen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_attachbrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasAttachBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "canvas_detachbrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasDetachBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "canvas_drawpoint",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasDrawPoint>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_drawcolor",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasDrawColor>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_drawsinglecharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasDrawSingleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "canvas_clipregion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasClipRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "canvas_isclipempty",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasIsClipEmpty>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "canvas_getimageinfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 
     // path
     { "path_create",
@@ -351,6 +392,27 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
             return std::make_shared<PathAddPathWithOffsetAndMode>(
                 TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
         } },
+    { "path_moveto",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathMoveTo>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_addcircle",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathAddCircle>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_addpolygon",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathAddPolygon>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_getbounds",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathGetBounds>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_isclosed",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathIsClosed>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_getpositiontangent",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathGetPositionTangent>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "path_op", []() -> std::shared_ptr<TestBase> { return std::make_shared<PathOp>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_getmatrix",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathGetMatrix>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "path_buildfromsvgstring",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathBuildFromSvgString>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 
     // textblob
     { "textblob_createbuilder",
@@ -394,6 +456,22 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     { "shader_effectcreatesweepgradient",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<ShaderEffectCreateSweepGradient>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "shader_effectcreatelineargradientwithlocalmatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ShaderEffectCreateLinearGradientWithLocalMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "shader_effectcreateradialgradientwithlocalmatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ShaderEffectCreateRadialGradientWithLocalMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "shader_effectcreatecolorshader",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ShaderEffectCreateColorShader>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "shader_effectcreatetwopointconicalgradient",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ShaderEffectCreateTwoPointConicalGradient>(TestBase::DRAW_STYLE_COMPLEX);
         } },
 
     // typeface
@@ -519,6 +597,26 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // font
     { "fontcounttext",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FontCountText>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    // filter.h
+    { "filter_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FilterCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "filter_setmaskfilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FilterSetMaskFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "filter_setimagefilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FilterSetImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "filter_setcolorfilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FilterSetColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "filter_getcolorfilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FilterGetColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 
     // brush
     { "brushrest",
