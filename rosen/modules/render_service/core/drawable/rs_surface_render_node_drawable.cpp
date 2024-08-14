@@ -233,6 +233,26 @@ bool RSSurfaceRenderNodeDrawable::IsHardwareEnabled()
     return false;
 }
 
+void RSSurfaceRenderNodeDrawable::SetDisplayNit(int32_t displayNit, RSSurfaceRenderParam& surfaceParams)
+{
+    surfaceParams.SetDisplayNit(displayNit);
+}
+
+int32_t RSSurfaceRenderNodeDrawable::GetDisplayNit(const RSSurfaceRenderParam& surfaceParams) const
+{
+    return surfaceParams.GetDisplayNit();
+}
+
+void RSSurfaceRenderNodeDrawable::SetBrightnessRatio(float brightnessRatio, RSSurfaceRenderParam& surfaceParams)
+{
+    surfaceParams.SetBrightnessRatio(brightnessRatio);
+}
+
+float RSSurfaceRenderNodeDrawable::GetBrightnessRatio(const RSSurfaceRenderParam& surfaceParams) const
+{
+    return surfaceParams.GetBrightnessRatio();
+}
+
 Drawing::Rect RSSurfaceRenderNodeDrawable::GetLocalClipRect() const
 {
     return localClipRect_;
@@ -606,7 +626,7 @@ void RSSurfaceRenderNodeDrawable::CaptureSurface(RSPaintFilterCanvas& canvas, RS
 }
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-void RSSurfaceRenderNodeDrawable::DealWithHdr(const RSSurfaceRenderParams& surfaceParams)
+void RSSurfaceRenderNodeDrawable::DealWithHdr(RSSurfaceRenderParams& surfaceParams)
 {
     auto ancestorDrawable = surfaceParams.GetAncestorDisplayDrawable().lock();
     if (!ancestorDrawable) {
@@ -619,6 +639,9 @@ void RSSurfaceRenderNodeDrawable::DealWithHdr(const RSSurfaceRenderParams& surfa
         RS_LOGE("ancestorParam return nullptr");
     }
     auto screenId = ancestorParam->GetScreenId();
+    if (screenId != GetScreenId()) {
+        SetScreenId(screenId);
+    }
     if (!RSLuminanceControl::Get().IsHdrOn(screenId)) {
         return;
     }
@@ -633,8 +656,12 @@ void RSSurfaceRenderNodeDrawable::DealWithHdr(const RSSurfaceRenderParams& surfa
             colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_HLG;
     }
 
-    SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId));
-    SetBrightnessRatio(isHdrBuffer ? 1.0f : RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
+    if (!isHdrBuffer) {
+        SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId), surfaceParams);
+        SetBrightnessRatio(RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0), surfaceParams);
+    } else {
+        SetDisplayNit(RSLuminanceControl::Get().GetDisplayNits(screenId), surfaceParams);
+    }
 }
 #endif
 
@@ -665,7 +692,9 @@ void RSSurfaceRenderNodeDrawable::DealWithSelfDrawingNodeBuffer(
     auto params = RSUniRenderUtil::CreateBufferDrawParam(*this, false, threadId);
     params.targetColorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    params.screenBrightnessNits = GetDisplayNit();
+    params.screenBrightnessNits = GetDisplayNit(surfaceParams);
+    params.brightnessRatio = GetBrightnessRatio(surfaceParams);
+    params.sdrNits = RSLuminanceControl::Get().GetSdrDisplayNits(GetScreenId());
 #endif
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     if (IsHardwareEnabledTopSurface()) {

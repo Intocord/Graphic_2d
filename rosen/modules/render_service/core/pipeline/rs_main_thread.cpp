@@ -165,6 +165,8 @@ constexpr int32_t SYSTEM_ANIMATED_SCENES_RATE = 2;
 constexpr uint32_t WAIT_FOR_MEM_MGR_SERVICE = 100;
 constexpr uint32_t CAL_NODE_PREFERRED_FPS_LIMIT = 50;
 constexpr uint32_t EVENT_SET_HARDWARE_UTIL = 100004;
+constexpr float EPSILON = 1e-6f;
+constexpr float HDR_RATIO = 1.0f;
 constexpr const char* WALLPAPER_VIEW = "WallpaperView";
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
 constexpr const char* MEM_MGR = "MemMgr";
@@ -228,6 +230,61 @@ void DoScreenRcdTask(std::shared_ptr<RSProcessor>& processor, std::unique_ptr<Rc
         );
     }
 }
+
+float CalScaler(const float& maxContentLightLevel)
+{
+    if (maxContentLightLevel <= 0.0f || std::fabs(maxContentLightLevel - 203.0f) < EPSILON) {
+        return HDR_RATIO;
+    } else if (maxContentLightLevel >= 500.0f && maxContentLightLevel <= 510.0f) {
+        return 2.5f * HDR_RATIO;
+    } else if (maxContentLightLevel <= 1000.0f) {
+        return 1000.0f / 203.0f;
+    } else {
+        return maxContentLightLevel / 203.0f;
+    }
+}
+
+void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRenderNode& surfaceNode)
+{
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    std::vector<uint8_t> hdrStaticMetadataVec;
+    if (MetadataHelper::GetHDRStaticMetadata(surfaceBuffer, hdrStaticMetadataVec) != GSERROR_OK) {
+        RS_LOGD("MetadataHelper GetHDRStaticMetadata failed");
+        return;
+    }
+    float scaler = 4.5f;
+    if (hdrStaticMetadataVec.size() != sizeof(HdrStaticMetadata)) {
+        RS_LOGD("hdrStaticMetadataVec is invalid");
+    } else {
+        const auto& data = *reinterpret_cast<HdrStaticMetadata*>(hdrStaticMetadataVec.data());
+        scaler = CalScaler(data.cta861.maxContentLightLevel);
+    }
+
+    std::shared_ptr<RSDisplayRenderNode> ancestor = nullptr;
+    if (surfaceNode.GetAncestorDisplayNode().lock() != nullptr) {
+        ancestor = surfaceNode.GetAncestorDisplayNode().lock()->ReinterpretCastTo<RSDisplayRenderNode>();
+    }
+    if (ancestor == nullptr) {
+        RS_LOGD("RSMainThread UpdateSurfaceNodeNit GetAncestorDisplayNode() return nullptr");
+        return;
+    }
+    auto screenId = ancestor->GetScreenId();
+
+    auto& rsLuminance = RSLuminanceControl::Get();
+    float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
+    float displayNits = rsLuminance.GetDisplayNits(screenId);
+
+    float layerNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
+    RS_LOGD("RSMainThread sdrNits: %{public}f. displayNits: %{public}f. layerNits: %{public}f",
+        sdrNits, displayNits, layerNits);
+    surfaceNode.SetDisplayNit(layerNits);
+    if (std::fabs(displayNits - 0.0f) < EPSILON) {
+        surfaceNode.SetBrightnessRatio(1.0f);
+    } else {
+        surfaceNode.SetBrightnessRatio(std::pow(layerNits / displayNits, 1.0f / 2.2f)); // gamma 2.2
+    }
+}
+
 std::string g_dumpStr = "";
 std::mutex g_dumpMutex;
 std::condition_variable g_dumpCond_;
@@ -1309,6 +1366,9 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         }
         if (!hasHdrVideo) {
             hasHdrVideo = CheckIsHdrSurface(*surfaceNode);
+            if (hasHdrVideo) {
+                UpdateSurfaceNodeNit((*surfaceNode).GetRSSurfaceHandler()->GetBuffer(), *surfaceNode);
+            }
         }
     });
     RSLuminanceControl::Get().SetHdrStatus(0, hasHdrVideo, HDR_TYPE::VIDEO);
@@ -1740,7 +1800,7 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
     // Check and processing refresh rate task.
     auto rsRate = rsVSyncDistributor_->GetRefreshRate();
     frameRateMgr->ProcessPendingRefreshRate(timestamp, vsyncId_, rsRate, info);
-    
+
     HgmTaskHandleThread::Instance().PostTask([timestamp, info, rsCurrRange = rsCurrRange_,
                                             rsFrameRateLinker = rsFrameRateLinker_,
                                             appFrameRateLinkers = GetContext().GetFrameRateLinkerMap().Get(),
