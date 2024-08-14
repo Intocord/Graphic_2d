@@ -125,6 +125,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
         auto screenManager = CreateOrGetScreenManager();
         if (screenManager != nullptr) {
             params.screenBrightnessNits = layer->GetDisplayNit();
+            params.brightnessRatio = layer->GetBrightnessRatio();
         }
         canvas.SetHDRPresent(RSLuminanceControl::Get().IsHdrOn(screenInfo.id));
         canvas.SetBrightnessRatio(layer->GetBrightnessRatio());

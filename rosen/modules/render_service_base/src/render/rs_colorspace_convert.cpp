@@ -22,6 +22,24 @@
 namespace OHOS {
 namespace Rosen {
 
+namespace {
+constexpr float EPSILON = 1e-6f;
+constexpr float HDR_RATIO = 1.0f;
+
+float CalScaler(const float& maxContentLightLevel)
+{
+    if (maxContentLightLevel <= 0.0f || std::fabs(maxContentLightLevel - 203.0f) < EPSILON) {
+        return HDR_RATIO;
+    } else if (maxContentLightLevel >= 500.0f && maxContentLightLevel <= 510.0f) {
+        return 2.5f * HDR_RATIO;
+    } else if (maxContentLightLevel <= 1000.0f) {
+        return 1000.0f / 203.0f;
+    } else {
+        return maxContentLightLevel / 203.0f;
+    }
+}
+};
+
 RSColorSpaceConvert::RSColorSpaceConvert()
 {
     colorSpaceConverterDisplay_ = VPEConvert::Create();
@@ -93,15 +111,28 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
     if (ret != GSERROR_OK) {
         RS_LOGD("bhdr GetHDRStaticMetadata failed with %{public}u.", ret);
     }
+
+    float scaler = 4.5f;
+    if (parameter.staticMetadata.size() != sizeof(HdrStaticMetadata)) {
+        RS_LOGD("bhdr parameter.staticMetadata size is invalid");
+    } else {
+        const auto& data = *reinterpret_cast<hdrStaticMetadata*>(parameter.staticMetadata.data());
+        scaler = CalScaler(data.cta861.maxContentLightLevel);
+    }
+
     ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
     if (ret != GSERROR_OK) {
         RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
     // Set brightness to screen brightness when HDR Vivid, otherwise 500 nits
-    parameter.tmoNits = RSLuminanceControl::Get().GetHdrTmoNits(screenId, dynamicRangeMode);
-    parameter.currentDisplayNits = RSLuminanceControl::Get().GetHdrDisplayNits(screenId);
-    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f.", parameter.tmoNits, parameter.currentDisplayNits);
+    float sdrNits = RSLuminanceControl::Get().GetSdrDisplayNits(screenId);
+    float displayNits = RSLuminanceControl::Get().GetDisplayNits(screenId);
+    parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
+    parameter.currentDisplayNits = displayNits;
+    parameter.sdrNits = sdrNits;
+    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f, SdrNits:%{public}f.",
+        parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits);
     return true;
 }
 

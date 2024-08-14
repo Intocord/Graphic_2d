@@ -635,22 +635,29 @@ bool RSBaseRenderEngine::SetColorSpaceConverterDisplayParameter(
         RS_LOGD("RSBaseRenderEngine::ColorSpaceConvertor GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
+    parameter.width = params.buffer->GetWidth();
+    parameter.height = params.buffer->GetHeight();
+
     // Set brightness to screen brightness when HDR Vivid, otherwise 500 nits
     if (hdrMetadataType == CM_VIDEO_HDR_VIVID) {
         parameter.tmoNits = params.screenBrightnessNits;
-        parameter.currentDisplayNits = params.screenBrightnessNits;
+        parameter.currentDisplayNits =
+            params.screenBrightnessNits / std::pow(params.brightnessRatio, 2.2f); // gamma 2.2
+        parameter.sdrNits = params.screenBrightnessNits;
     } else {
         constexpr float SDR_SCREEN_LIGHT = 500.0f;
         parameter.tmoNits = SDR_SCREEN_LIGHT;
         parameter.currentDisplayNits = SDR_SCREEN_LIGHT;
+        parameter.sdrNits = SDR_SCREEN_LIGHT;
     }
 
     RS_LOGD("RSBaseRenderEngine::ColorSpaceConvertor parameter inputColorSpace.colorSpaceInfo.primaries = %{public}u, \
             inputColorSpace.metadataType = %{public}u, outputColorSpace.colorSpaceInfo.primaries = %{public}u, \
-            outputColorSpace.metadataType = %{public}u, tmoNits = %{public}f, currentDisplayNits = %{public}f",
+            outputColorSpace.metadataType = %{public}u, tmoNits = %{public}f, currentDisplayNits = %{public}f, \
+            sdrNits = %{public}f",
             parameter.inputColorSpace.colorSpaceInfo.primaries, parameter.inputColorSpace.metadataType,
             parameter.outputColorSpace.colorSpaceInfo.primaries, parameter.outputColorSpace.metadataType,
-            parameter.tmoNits, parameter.currentDisplayNits);
+            parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits);
 
     return true;
 }
@@ -679,7 +686,7 @@ void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffe
     BufferDrawParam& params, Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter)
 {
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::ColorSpaceConvertor");
-    
+
     if (!SetColorSpaceConverterDisplayParameter(params, parameter)) {
         RS_OPTIONAL_TRACE_END();
         return;
@@ -788,13 +795,13 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
-    
+
     if (!ConvertColorGamutToSpaceInfo(params.targetColorGamut, parameter.outputColorSpace.colorSpaceInfo)) {
         RS_LOGD("RSBaseRenderEngine::DrawImage ConvertColorGamutToSpaceInfo failed");
         DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
- 
+
     if (parameter.inputColorSpace.colorSpaceInfo.primaries == parameter.outputColorSpace.colorSpaceInfo.primaries
         && parameter.inputColorSpace.colorSpaceInfo.transfunc == parameter.outputColorSpace.colorSpaceInfo.transfunc) {
         RS_LOGD("RSBaseRenderEngine::DrawImage primaries and transfunc equal.");
