@@ -174,6 +174,49 @@ HWTEST_F(RSRoundCornerDisplayTest, RSLoadImgTest001, TestSize.Level1)
 }
 
 /*
+ * @tc.name: LoadImgsbyResolutionTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.LoadImgsbyResolution
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, LoadImgsbyResolutionTest, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSSymbolAnimationTest LoadImgsbyResolutionTest start";
+    auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
+    std::vector<ROGSetting*> rogs;
+    rs_rcd::ROGSetting rog;
+    rog.height = 2772;
+    rog.width = 1344;
+    rogs.push_back(&rog);
+    rs_rcd::LCDModel lcdModel;
+    rcdInstance.lcdModel_ = nullptr;
+
+    bool flag1 = rcdInstance.LoadImgsbyResolution(2772, 1344); // lcdModel_ = nullptr
+
+    rcdInstance.lcdModel_ = &lcdModel;
+    bool flag2 = rcdInstance.LoadImgsbyResolution(2772, 1344); // rog_ = nullptr
+
+    lcdModel.rogs = rogs;
+    //supportTopSurface_ = false, supportBottomSurface_ = false
+    bool flag3 = rcdInstance.LoadImgsbyResolution(2772, 1344);
+
+    rcdInstance.supportTopSurface_ = true;
+    rcdInstance.supportBottomSurface_ = true;
+    //supportTopSurface_ = true, supportBottomSurface_ = true, supportHardware_ = false
+    bool flag4 = rcdInstance.LoadImgsbyResolution(2772, 1344);
+
+    rcdInstance.supportHardware_ = true;
+    //supportTopSurface_ = true, supportBottomSurface_ = true, supportHardware_ = true
+    bool flag5 = rcdInstance.LoadImgsbyResolution(2772, 1344);
+    EXPECT_EQ(flag1, false);
+    EXPECT_EQ(flag2, false);
+    EXPECT_EQ(flag3, true);
+    EXPECT_EQ(flag4, true);
+    EXPECT_EQ(flag5, true); // 不知道能不能获得surface?
+    GTEST_LOG_(INFO) << "RSSymbolAnimationTest LoadImgsbyResolutionTest end";
+}
+
+/*
  * @tc.name: RSGetSurfaceSourceTest
  * @tc.desc: Test RSRoundCornerDisplayTest.RSGetSurfaceSourceTest
  * @tc.type: FUNC
@@ -697,16 +740,21 @@ HWTEST_F(RSRoundCornerDisplayTest, RSRcdSurfaceRenderNode, TestSize.Level1)
         rcdRenderNode.SetRcdBufferSize(0);
         rcdRenderNode.SetRcdBufferHeight(0);
         rcdRenderNode.SetRcdBufferWidth(0);
-        rcdRenderNode.SetHardwareResourceToBuffer();
-        rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
+        bool bufferFlag1 = rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
+        bool bufferFlag2 = rcdRenderNode.SetHardwareResourceToBuffer();
         rs_rcd::RoundCornerLayer layer;
         rcdRenderNode.PrepareHardwareResourceBuffer(&layer);
         rcdRenderNode.SetRcdBufferSize(10);
         rcdRenderNode.SetRcdBufferHeight(20);
         rcdRenderNode.SetRcdBufferWidth(100);
-        rcdRenderNode.SetHardwareResourceToBuffer();
-        rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
-        rcdRenderNode.PrepareHardwareResourceBuffer(&layer);
+        bool bufferFlag3 = rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
+        bool bufferFlag4 = rcdRenderNode.PrepareHardwareResourceBuffer(&layer);
+        bool bufferFlag5 = rcdRenderNode.SetHardwareResourceToBuffer();
+        EXPECT_EQ(bufferFlag1, false);
+        EXPECT_EQ(bufferFlag2, false);
+        EXPECT_EQ(bufferFlag3, false);
+        EXPECT_EQ(bufferFlag4, false);
+        EXPECT_EQ(bufferFlag5, false);
     }
 }
 
