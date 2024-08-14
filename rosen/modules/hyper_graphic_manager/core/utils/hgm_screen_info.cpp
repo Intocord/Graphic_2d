@@ -19,8 +19,6 @@ namespace OHOS {
 namespace Rosen {
 namespace HgmScreenInfo {
 
-void InitPanelTypeMap() { }
-
 std::string GetScreenType(ScreenId screenId)
 {
     // hgm warning: use GetDisplaySupportedModes instead

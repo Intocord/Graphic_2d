@@ -24,7 +24,8 @@ namespace OHOS {
 namespace Rosen {
 namespace HgmScreenInfo {
 
-void InitPanelTypeMap();
+constexpr int NO_ERROR = 0;
+constexpr int INVALID_DATA = -1;
 
 std::string GetScreenType(ScreenId screenId);
 

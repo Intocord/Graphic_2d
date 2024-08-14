@@ -21,17 +21,17 @@
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_thread_handler.h"
-#include "frame_rate_report.h"
+#include "pipeline/rs_uni_render_judgement.h"
 #include "hgm_config_callback_manager.h"
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
 #include "hgm_log.h"
 #include "hgm_screen_info.h"
-#include "hisysevent.h"
 #include "parameters.h"
-#include "pipeline/rs_uni_render_judgement.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
+#include "frame_rate_report.h"
+#include "hisysevent.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -87,8 +87,6 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     curRefreshRateMode_ = hgmCore.GetCurrentRefreshRateMode();
     multiAppStrategy_.UpdateXmlConfigCache();
     UpdateEnergyConsumptionConfig();
-
-    OHOS::Rosen::HgmScreenInfo::InitPanelTypeMap();
 
     // hgm warning: get non active screenId in non-folding devices（from sceneboard）
     auto screenList = hgmCore.GetScreenIds();
