@@ -26,11 +26,11 @@
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
 #include "hgm_log.h"
+#include "hgm_screen_info.h"
 #include "parameters.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
 #include "frame_rate_report.h"
-#include "hgm_config_callback_manager.h"
 #include "hisysevent.h"
 
 namespace OHOS {
