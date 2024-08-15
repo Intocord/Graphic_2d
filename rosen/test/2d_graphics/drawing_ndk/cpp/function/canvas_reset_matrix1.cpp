@@ -21,10 +21,11 @@
 #include <native_drawing/drawing_matrix.h>
 #include "common/log_common.h"
 
-void CanvasResetMatrix1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasResetMatrix1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xff0000ff); // 0xff0000ff color
-    OH_Drawing_PenSetWidth(pen, 10.0);       // 10 pen's width
+    OH_Drawing_PenSetWidth(pen, 10);         // 10 pen's width
     OH_Drawing_Matrix *matrix = OH_Drawing_MatrixCreate();
     OH_Drawing_MatrixPreRotate(matrix, 45, 100, 100); /* // 45 rotation angle  100, 100 rotation starting point*/
     OH_Drawing_CanvasSetMatrix(canvas, matrix);

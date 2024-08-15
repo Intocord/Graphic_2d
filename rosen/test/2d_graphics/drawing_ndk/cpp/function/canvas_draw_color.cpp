@@ -18,7 +18,8 @@
 #include <native_drawing/drawing_color.h>
 #include "common/log_common.h"
 
-void CanvasDrawColor::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawColor::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_CanvasDrawColor(canvas, 0xffff0000, OH_Drawing_BlendMode::BLEND_MODE_SRC_OVER); // 0xff00ff00 color
 }
 

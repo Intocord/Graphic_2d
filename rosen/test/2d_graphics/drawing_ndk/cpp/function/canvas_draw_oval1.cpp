@@ -21,13 +21,14 @@
 #include <native_drawing/drawing_path.h>
 #include "common/log_common.h"
 
-void CanvasDrawOval1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawOval1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100, 100, 300, 300); // 100, 100, 300, 300 左上右下
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
     OH_Drawing_PathAddOval(path, rect, PATH_DIRECTION_CW);
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xff0000ff); // 0xff00ff00 color
-    OH_Drawing_PenSetWidth(pen, 10.0);       // 10 pen's width
+    OH_Drawing_PenSetWidth(pen, 10);         // 10 pen's width
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDrawOval(canvas, rect);
     OH_Drawing_CanvasDetachPen(canvas);

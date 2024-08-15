@@ -19,7 +19,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void BrushIsAntiAlias::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void BrushIsAntiAlias::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff00ff00); // 0xff00ff00 color
     OH_Drawing_BrushSetAntiAlias(brush, true);

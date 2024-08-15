@@ -19,7 +19,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void BrushGetColor::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void BrushGetColor::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff00ff00); // 0xff00ff00 color
     DRAWING_LOGI("BrushGetColor color is %{public}x", OH_Drawing_BrushGetColor(brush));

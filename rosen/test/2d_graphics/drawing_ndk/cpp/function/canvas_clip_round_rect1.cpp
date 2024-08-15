@@ -21,7 +21,8 @@
 #include "common/log_common.h"
 #include "dm/drawbitmaprect.h"
 
-void CanvasClipRoundRect1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasClipRoundRect1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff0000ff);                       // 0xff00ff00 color
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 rectangular parameter

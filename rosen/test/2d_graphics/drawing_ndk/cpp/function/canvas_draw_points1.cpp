@@ -20,10 +20,11 @@
 #include <native_drawing/drawing_point.h>
 #include "common/log_common.h"
 
-void CanvasDrawPoints1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawPoints1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xff0000ff);
-    OH_Drawing_PenSetWidth(pen, 10.0); // 10 pen's width
+    OH_Drawing_PenSetWidth(pen, 10);   // 10 pen's width
     OH_Drawing_Point2D points[2];      // 2 点个数
     points[0].x = 50;                  // 50 x-coordinate
     points[0].y = 50;                  // 50 y-coordinate

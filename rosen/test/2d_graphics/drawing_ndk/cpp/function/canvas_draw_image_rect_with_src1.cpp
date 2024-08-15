@@ -22,10 +22,11 @@
 #include <native_drawing/drawing_sampling_options.h>
 #include "common/log_common.h"
 
-void CanvasDrawImageRectWithSrc1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawImageRectWithSrc1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xffff0000); // 0xff00ff00 color
-    OH_Drawing_PenSetWidth(pen, 10.0);       // 10 pen's width
+    OH_Drawing_PenSetWidth(pen, 10);         // 10 pen's width
 
     OH_Drawing_Image *image = OH_Drawing_ImageCreate();
     OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreate();

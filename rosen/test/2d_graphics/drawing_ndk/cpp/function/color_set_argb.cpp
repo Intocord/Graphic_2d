@@ -19,7 +19,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void ColorSetArgb::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ColorSetArgb::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 255, 199, 206)); // 255, 255, 199, 206 Alpha R G B
 

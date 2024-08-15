@@ -18,7 +18,8 @@
 #include <native_drawing/drawing_round_rect.h>
 #include "common/log_common.h"
 
-void CanvasIsClipEmpty::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasIsClipEmpty::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 rectangular parameter
     OH_Drawing_RoundRect *roundrect1 =
         OH_Drawing_RoundRectCreate(rect1, 20, 20); // 20, 20 the radius of the rounded corner

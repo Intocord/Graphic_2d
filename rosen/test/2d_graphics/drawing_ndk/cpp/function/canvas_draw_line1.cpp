@@ -20,10 +20,11 @@
 #include <native_drawing/drawing_canvas.h>
 #include "common/log_common.h"
 
-void CanvasDrawLine1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawLine1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xff0000ff); // 0xff00ff00 color
-    OH_Drawing_PenSetWidth(pen, 10.0);       // 10 pen's width
+    OH_Drawing_PenSetWidth(pen, 10);         // 10 pen's width
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDrawLine(canvas, 0, 0, 200, 200); // 0, 0, 200, 200 rectangular parameter
     OH_Drawing_CanvasDetachPen(canvas);

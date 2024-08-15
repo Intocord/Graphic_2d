@@ -19,7 +19,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void CanvasSkew1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasSkew1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_CanvasSkew(canvas, 0.5, 0);                             // 0.5 offset angle
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100, 100, 400, 400); // 100, 100, 400, 400 rectangular parameter
     OH_Drawing_CanvasDrawRect(canvas, rect);

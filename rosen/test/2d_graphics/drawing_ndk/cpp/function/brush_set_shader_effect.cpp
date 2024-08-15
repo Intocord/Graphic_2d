@@ -20,7 +20,8 @@
 #include <native_drawing/drawing_shader_effect.h>
 #include "common/log_common.h"
 
-void BrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void BrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff00ff00);                                                  // 0xff00ff00 color
     OH_Drawing_ShaderEffect *shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(0xff0000ff); // 0xff00ff00 color

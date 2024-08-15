@@ -20,7 +20,8 @@
 #include <native_drawing/drawing_shader_effect.h>
 #include "common/log_common.h"
 
-void PenGetAlpha::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void PenGetAlpha::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xffff0000); // 0xffff0000 color
     OH_Drawing_PenSetWidth(pen, 10);         // 10 pen's width

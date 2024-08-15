@@ -17,7 +17,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void BitmapBuild1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void BitmapBuild1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     int32_t w = 256; // 256 width
     int32_t h = 256; // 256 height
     OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreate();

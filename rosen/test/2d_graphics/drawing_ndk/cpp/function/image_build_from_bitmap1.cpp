@@ -20,7 +20,8 @@
 #include <native_drawing/drawing_sampling_options.h>
 #include "common/log_common.h"
 
-void ImageBuildFromBitmap1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ImageBuildFromBitmap1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Image *image = OH_Drawing_ImageCreate();
     OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreate();
     OH_Drawing_BitmapFormat format = {COLOR_FORMAT_BGRA_8888, ALPHA_FORMAT_OPAQUE};

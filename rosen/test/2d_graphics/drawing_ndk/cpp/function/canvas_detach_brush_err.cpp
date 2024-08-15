@@ -20,7 +20,8 @@
 #include <native_drawing/drawing_rect.h>
 #include "common/log_common.h"
 
-void CanvasDetachBrushErr::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDetachBrushErr::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff0000ff);                        // 0xff00ff00 color
     OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 rectangular parameter
