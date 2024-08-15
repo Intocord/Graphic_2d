@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#include "gtest/gtest.h"
 #include "convert.h"
+#include "gtest/gtest.h"
 #include "rosen_text/text_style.h"
 
 using namespace testing;
@@ -22,8 +22,7 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class OH_Drawing_ConvertTest : public testing::Test {
-};
+class OH_Drawing_ConvertTest : public testing::Test {};
 
 /*
  * @tc.name: OH_Drawing_ConvertTest001
@@ -33,8 +32,8 @@ class OH_Drawing_ConvertTest : public testing::Test {
 HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest001, TestSize.Level1)
 {
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection = OHOS::Rosen::FontCollection::Create();
-    std::shared_ptr<OHOS::Rosen::AdapterTxt::FontCollection> adapterFontCollection = AdapterTxt::Convert(
-        fontCollection);
+    std::shared_ptr<OHOS::Rosen::AdapterTxt::FontCollection> adapterFontCollection =
+        AdapterTxt::Convert(fontCollection);
     EXPECT_EQ(adapterFontCollection != nullptr, true);
 }
 
@@ -46,7 +45,7 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest001, TestSize.Level1)
 HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest002, TestSize.Level1)
 {
     // 0 for unit test
-    const SPText::PositionWithAffinity positionWithAffinity = {0, SPText::Affinity::UPSTREAM};
+    const SPText::PositionWithAffinity positionWithAffinity = { 0, SPText::Affinity::UPSTREAM };
     IndexAndAffinity indexAndAffinity = AdapterTxt::Convert(positionWithAffinity);
     EXPECT_EQ(indexAndAffinity.index == 0, true);
 }
@@ -135,7 +134,7 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest009, TestSize.Level1)
 {
     TextStyle textStyle;
     SPText::TextStyle sptextStyle = AdapterTxt::Convert(textStyle);
-    //The default fontsize for TextStyle is 14.0
+    // The default fontsize for TextStyle is 14.0
     EXPECT_EQ(sptextStyle.fontSize == 14.0, true);
 }
 
@@ -153,8 +152,46 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest010, TestSize.Level2)
     textStyle.symbol.SetVisualMode(VisualMode::VISUAL_SMALL);
     textStyle.fontFeatures.SetFeature("tag", tagFeature);
     textStyle.fontVariations.SetAxisValue("tag", tagAxis);
+    textStyle.backgroundBrush = Drawing::Brush();
+    textStyle.foregroundBrush = Drawing::Brush();
+    textStyle.backgroundPen = Drawing::Pen();
+    textStyle.foregroundPen = Drawing::Pen();
+    std::vector<TextShadow> shadows = { {}, {} };
+
     SPText::TextStyle sptextStyle = AdapterTxt::Convert(textStyle);
+
     EXPECT_EQ(sptextStyle.fontSize == fontParam, true);
+    EXPECT_EQ(sptextStyle.background.has_value(), true);
+    EXPECT_EQ(sptextStyle.foreground.has_value(), true);
+}
+
+/*
+ * @tc.name: OH_Drawing_ConvertTest011
+ * @tc.desc: test for  Convert PlaceholderSpan
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest011, TestSize.Level1)
+{
+    SPText::TextStyle textStyle;
+    int spTtagFeature = 0;
+    float spTagAxis = 1.2;
+    double spFontParam = 14.0;
+    sptextStyle.fontFeatures.SetFeature("tag", spTagFeature);
+    sptextStyle.fontVariations.SetAxisValue("tag", spTagAxis);
+    sptextStyle.isSymbolGly = true;
+    sptextStyle.backgroud = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
+    sptextStyle.foregroud = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
+    std::vector<TextShadow> TextShadow = { {}, {} };
+
+    TextStyle sptextStyle = AdapterTxt::Convert(sptextStyle);
+
+    EXPECT_EQ(textStyle.fontSize == spFontParam, true);
+    EXPECT_EQ(textStyle.fontFeatures.GetFeatureSettings().empty(), false);
+    EXPECT_EQ(textStyle.fontFeatures.GetFontFeatures().size() > 0, true);
+    EXPECT_EQ(textStyle.fontVariations.GetAxisValues.empty(), false);
+    EXPECT_EQ(textStyle.isSymbolGlyph, true);
+    EXPECT_EQ(textStyle.backgroundBush.has_value(), true);
+    EXPECT_EQ(textStyle.foregroundBush.has_value(), true);
 }
 } // namespace Rosen
 } // namespace OHOS

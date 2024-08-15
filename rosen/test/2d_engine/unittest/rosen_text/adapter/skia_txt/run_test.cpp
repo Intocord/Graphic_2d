@@ -16,7 +16,7 @@
 #include <codecvt>
 
 #include "gtest/gtest.h"
-#include "run.h"
+#include "run_impl.h"
 #include "text_line_base.h"
 #include "typography.h"
 #include "typography_create.h"
@@ -27,43 +27,131 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 class OH_Drawing_RunTest : public testing::Test {
+public:
+    static void SetUpTestCase();
+    static void TearDownTestCase();
+    static inline std::unique_ptr<Typography> typography = nullptr;
+    static inline std::vector<std::unique_ptr<OHOS::Rosen::Run>> runs;
+    static inline std::unique_ptr<OHOS::Rosen::Run> runNull = std::make_unique<AdapterTxt::RunImpl>(nullptr);
 };
 
-/*
- * @tc.name: OH_Drawing_RunTest001
- * @tc.desc: test for constuctor of Run
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_RunTest, OH_Drawing_RunTest001, TestSize.Level1)
+
+void OH_Drawing_RunTest::SetUpTestCase() 
 {
-    OHOS::Rosen::TypographyStyle typographyStyle;
-    std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection = OHOS::Rosen::FontCollection::Create();
-    std::unique_ptr<OHOS::Rosen::TypographyCreate> typographyCreate = OHOS::Rosen::TypographyCreate::Create(
-        typographyStyle, fontCollection);
-    const char* text = "test";
-    const std::u16string wideText =
-        std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}.from_bytes(text);
-    typographyCreate->AppendText(wideText);
-    std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
-    Drawing::Canvas* canvas = new Drawing::Canvas();
-    // 200 for unit test
-    typography->Layout(200);
-    // 100 for unit test
-    typography->Paint(canvas, 100, 100);
-    std::vector<std::unique_ptr<TextLineBase>> vectorTextLineBase = typography->GetTextLines();
-    if (vectorTextLineBase.size() > 0) {
-        std::vector<std::unique_ptr<OHOS::Rosen::Run>> vectorRun = vectorTextLineBase[0]->GetGlyphRuns();
-        EXPECT_EQ(vectorRun.size() > 0, true);
-        vectorRun[0]->GetFont();
-        EXPECT_EQ(vectorRun[0]->GetGlyphCount() > 0, true);
-        vectorRun[0]->GetGlyphs();
-        vectorRun[0]->GetPositions();
-        vectorRun[0]->GetOffsets();
-        // 10.0 for unit test
-        vectorRun[0]->Paint(canvas, 10.0, 10.0);
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+
+    const std::u16string testStr = u"1234";
+    tc->AppendText(testStr);
+    typography = tc->CreateTypography();
+
+    if (!typography) {
+        std::cout << "OH_Drawing_RunTest::SetUpTestCase error typography variable acquisition exception" << std::endl;
+        return;
     }
-    delete canvas;
-    canvas = nullptr;
+
+    typography->Layout(50);
+
+    std::vector<std::unique_ptr<TextBaseLine>> textLines = typography->GetTextLines();
+
+    if (!textLines.size() || !textLines[0]) {
+        std::cout << "OH_Drawing_RunTest::SetUpTestCase error textLines variable acquisition exception" << std::endl;
+        return;
+    }
+
+    runs = textLines[0]->GetGlyphRuns();
+
+    if (!runs.size() || !runs[0]) {
+        std::cout << "OH_Drawing_RunTest::SetUpTestCase error runs variable acquisition exception" << std::endl;
+    }
+}
+
+void OH_Drawing_RunTest::TearDownTestCase() {
+
+}
+
+
+/*
+ * @tc.name: InitTest
+ * @tc.desc: test for init
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, InitTest, TestSize.Level1)
+{
+    EXPECT_NE(typography, nullptr);
+    EXPECT_NE(runs.size(), 0);
+    EXPECT_NE(runs[0], nullptr);
+    EXPECT_NE(runNull, nullptr);
+}
+
+/*
+ * @tc.name: GetFontTest
+ * @tc.desc: test for GetFont
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, GetFontTest, TestSize.Level1)
+{
+    EXPECT_TRUE(runs[0]->GetFont().GetSize() > 0);
+    EXPECT_TRUE(runNull->GetFont().GetSize() > 0);
+}
+
+/*
+ * @tc.name: GetGlyphCountTest
+ * @tc.desc: test for GetGlyphCount
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, GetGlyphCountTest, TestSize.Level1)
+{
+    EXPECT_TRUE(runs[0]->GetGlyphCount() > 0);
+    EXPECT_FALSE(runNull->GetGlyphCount() > 0);
+}
+
+/*
+ * @tc.name: GetGlyphsTest
+ * @tc.desc: test for GetGlyphs
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, GetGlyphsTest, TestSize.Level1)
+{
+    EXPECT_TRUE(runs[0]->GetGlyphs().size() > 0);
+    EXPECT_FALSE(runNull->GetGlyphs().size() > 0);
+}
+
+
+/*
+ * @tc.name: GetPositionsTest
+ * @tc.desc: test for GetPositions
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, GetPositionsTest, TestSize.Level1)
+{
+    EXPECT_TRUE(runs[0]->GetPositions().size() > 0);
+    EXPECT_FALSE(runNull->GetPositions().size() > 0);
+}
+
+
+/*
+ * @tc.name: GetOffsetsTest
+ * @tc.desc: test for GetOffsets
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, GetOffsetsTest, TestSize.Level1)
+{
+    EXPECT_TRUE(runs[0]->GetOffsets().size() > 0);
+    EXPECT_TRUE(runNull->GetOffsets().size() > 0);
+}
+
+
+/*
+ * @tc.name: PaintTest
+ * @tc.desc: test for Paint
+ * @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_RunTest, PaintTest, TestSize.Level1)
+{
+    runs[0]->Paint(nullptr, 0, 0);
+    runNull->Paint(nullptr, 0, 0);
 }
 } // namespace Rosen
 } // namespace OHOS
