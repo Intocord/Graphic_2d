@@ -60,46 +60,7 @@ add_library(entry SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
-    interface/surface_test.cpp
-
-    function/brush_is_anti_alias.cpp
-    function/brush_set_color.cpp
-    function/brush_get_color.cpp
-    function/brush_get_alpha.cpp
-    function/brush_set_shader_effect.cpp
-    function/canvas_detach_pen_err.cpp
-    function/canvas_detach_brush_err.cpp
-    function/canvas_get_save_count1.cpp
-    function/canvas_draw_line1.cpp
-    function/canvas_draw_back_ground.cpp
-    function/canvas_draw_region1.cpp
-    function/canvas_draw_point.cpp
-    function/canvas_draw_points1.cpp
-    function/canvas_draw_oval1.cpp
-    function/canvas_clip_round_rect1.cpp
-    function/canvas_skew1.cpp
-    function/canvas_reset_matrix1.cpp
-    function/canvas_draw_image_rect_with_src1.cpp
-    function/canvas_draw_vertices1.cpp
-    function/color_set_argb.cpp
-    function/pen_set_shader_effect.cpp
-    function/pen_get_miter_limit.cpp
-    function/pen_get_alpha.cpp
-    function/pen_get_color.cpp
-    function/pen_is_anti_alias.cpp
-    function/filter_set_mask_filter.cpp
-    function/filter_set_color_filter.cpp
-    function/matrix_set_matrix.cpp
-    function/matrix_set_poly_to_poly.cpp
-    function/bitmap_create_from_pixels1.cpp
-    function/bitmap_build1.cpp
-    function/bitmap_get_width.cpp
-    function/bitmap_get_height.cpp
-    function/canvas_draw_color.cpp
-    function/canvas_is_clip_empty.cpp
-    function/canvas_get_image_info.cpp
-    function/canvas_clip_region.cpp
-    function/image_build_from_bitmap1.cpp
+    interface/surface_test.cpp    
 )
 
 add_library(myxnode SHARED
@@ -153,46 +114,7 @@ add_library(myxnode SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
-    interface/surface_test.cpp
-
-    function/brush_is_anti_alias.cpp
-    function/brush_set_color.cpp
-    function/brush_get_color.cpp
-    function/brush_get_alpha.cpp
-    function/brush_set_shader_effect.cpp
-    function/canvas_detach_pen_err.cpp
-    function/canvas_detach_brush_err.cpp
-    function/canvas_get_save_count1.cpp
-    function/canvas_draw_line1.cpp
-    function/canvas_draw_back_ground.cpp
-    function/canvas_draw_region1.cpp
-    function/canvas_draw_point.cpp
-    function/canvas_draw_points1.cpp
-    function/canvas_draw_oval1.cpp
-    function/canvas_clip_round_rect1.cpp
-    function/canvas_skew1.cpp
-    function/canvas_reset_matrix1.cpp
-    function/canvas_draw_image_rect_with_src1.cpp
-    function/canvas_draw_vertices1.cpp
-    function/color_set_argb.cpp
-    function/pen_set_shader_effect.cpp
-    function/pen_get_miter_limit.cpp
-    function/pen_get_alpha.cpp
-    function/pen_get_color.cpp
-    function/pen_is_anti_alias.cpp
-    function/filter_set_mask_filter.cpp
-    function/filter_set_color_filter.cpp
-    function/matrix_set_matrix.cpp
-    function/matrix_set_poly_to_poly.cpp
-    function/bitmap_create_from_pixels1.cpp
-    function/bitmap_build1.cpp
-    function/bitmap_get_width.cpp
-    function/bitmap_get_height.cpp
-    function/canvas_draw_color.cpp
-    function/canvas_is_clip_empty.cpp
-    function/canvas_get_image_info.cpp
-    function/canvas_clip_region.cpp
-    function/image_build_from_bitmap1.cpp
+    interface/surface_test.cpp    
 )
 
 find_library(
