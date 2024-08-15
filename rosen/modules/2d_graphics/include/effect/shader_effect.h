@@ -44,6 +44,7 @@ public:
         SWEEP_GRADIENT,
         LIGHT_UP,
         EXTEND_SHADER,
+        SHADER_NO_DATA,
     };
 
     /**
