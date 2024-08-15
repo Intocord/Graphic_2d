@@ -103,8 +103,10 @@
 #include "function/image_build_from_bitmap1.h"
 #include "common/log_common.h"
 
-namespace {
-std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> FunctionalCpuMap = {
+namespace
+{
+std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> FunctionalCpuMap =
+{
     // DM
     {"aarectmodes", []() -> std::shared_ptr<TestBase> { return std::make_shared<AARectModes>(); }},
     {"blurcircles", []() -> std::shared_ptr<TestBase> { return std::make_shared<BlurCircles>(); }},
@@ -256,7 +258,8 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     {"imagebuildfrombitmap", []() -> std::shared_ptr<TestBase> { return std::make_shared<ImageBuildFromBitmap1>(); }},
 };
 // performance
-std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
+std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap =
+{
     // interface canvas
     {"canvas_drawrect",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasDrawRect>(TestBase::DRAW_STYLE_COMPLEX); }},
@@ -433,7 +436,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     {"path_addpathwithoffsetmode",
      []() -> std::shared_ptr<TestBase> {
          return std::make_shared<PathAddPathWithOffsetAndMode>(TestBase::DRAW_STYLE_COMPLEX,
-                                                               OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
+                                                      OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
      }},
 
     // textblob
@@ -589,13 +592,16 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
      []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); }},
 };
 
-std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
+std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap =
+{
     {"aarectmodes", []() -> std::shared_ptr<TestBase> { return std::make_shared<AARectModes>(); }},
 };
 } // namespace
 
-std::shared_ptr<TestBase> TestCaseFactory::GetFunctionCpuCase(std::string caseName) {
-    if (FunctionalCpuMap.find(caseName) == FunctionalCpuMap.end()) {
+std::shared_ptr<TestBase> TestCaseFactory::GetFunctionCpuCase(std::string caseName)
+{
+    if (FunctionalCpuMap.find(caseName) == FunctionalCpuMap.end())
+    {
         DRAWING_LOGE("caseName error");
         return nullptr;
     }
@@ -603,8 +609,10 @@ std::shared_ptr<TestBase> TestCaseFactory::GetFunctionCpuCase(std::string caseNa
     return FunctionalCpuMap.find(caseName)->second();
 }
 
-std::shared_ptr<TestBase> TestCaseFactory::GetPerformanceCpuCase(std::string caseName) {
-    if (PerformanceCpuMap.find(caseName) == PerformanceCpuMap.end()) {
+std::shared_ptr<TestBase> TestCaseFactory::GetPerformanceCpuCase(std::string caseName)
+{
+    if (PerformanceCpuMap.find(caseName) == PerformanceCpuMap.end())
+    {
         DRAWING_LOGE("caseName error");
         return nullptr;
     }
@@ -612,8 +620,10 @@ std::shared_ptr<TestBase> TestCaseFactory::GetPerformanceCpuCase(std::string cas
     return PerformanceCpuMap.find(caseName)->second();
 }
 
-std::shared_ptr<TestBase> TestCaseFactory::GetStabilityCpuCase(std::string caseName) {
-    if (StabilityCpuMap.find(caseName) == StabilityCpuMap.end()) {
+std::shared_ptr<TestBase> TestCaseFactory::GetStabilityCpuCase(std::string caseName)
+{
+    if (StabilityCpuMap.find(caseName) == StabilityCpuMap.end())
+    {
         DRAWING_LOGE("caseName error");
         return nullptr;
     }
@@ -621,10 +631,12 @@ std::shared_ptr<TestBase> TestCaseFactory::GetStabilityCpuCase(std::string caseN
     return StabilityCpuMap.find(caseName)->second();
 }
 
-std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> TestCaseFactory::GetFunctionCpuCaseAll() {
+std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> TestCaseFactory::GetFunctionCpuCaseAll()
+{
     return FunctionalCpuMap;
 }
 
-std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> TestCaseFactory::GetStabilityCpuCaseAll() {
+std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> TestCaseFactory::GetStabilityCpuCaseAll()
+{
     return StabilityCpuMap;
 }

@@ -20,7 +20,8 @@
 #include <native_drawing/drawing_region.h>
 #include "common/log_common.h"
 
-void CanvasDrawVertices1::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void CanvasDrawVertices1::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     OH_Drawing_VertexMode vertexMode[] = {VERTEX_MODE_TRIANGLES, VERTEX_MODE_TRIANGLES_STRIP, VERTEX_MODE_TRIANGLE_FAN};
     OH_Drawing_BlendMode blendMode[] = {
         BLEND_MODE_CLEAR,      BLEND_MODE_SRC,        BLEND_MODE_DST,         BLEND_MODE_SRC_OVER,
