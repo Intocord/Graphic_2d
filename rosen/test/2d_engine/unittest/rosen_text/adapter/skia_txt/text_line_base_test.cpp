@@ -25,34 +25,34 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class OH_Drawing_TextLineBaseTest : public testing::Test {
+class OHDrawingTextLineBaseTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static inline std::shared_ptr<OHOS::Rosen::Typography> typography_ = nullptr;
     static inline std::vector<std::unique_ptr<TextLineBase>> vectorTextLineBase_;
 };
 
-void OH_Drawing_TextLineBaseTest::SetUpCase()
+void OHDrawingTextLineBaseTest::SetUpCase()
 {
     OHOS::Rosen::TypographyStyle typographyStyle;
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection =
         OHOS::Rosen::FontCollection::From(std::make_shared<txt::FontCollection>());
 
     if (!fontCollection) {
-        std::cout << "OH_Drawing_TextLineBaseTest::SetUpTestCase error fontCollection is nullptr" << std::endl;
+        std::cout << "OHDrawingTextLineBaseTest::SetUpTestCase error fontCollection is nullptr" << std::endl;
         return;
     }
     std::unique_ptr<OHOS::Rosen::TypographyCreate> typographyCreate =
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     if (!typographyCreate) {
-        std::cout << "OH_Drawing_TextLineBaseTest::SetUpTestCase error typographyCreate is nullptr" << std::endl;
+        std::cout << "OHDrawingTextLineBaseTest::SetUpTestCase error typographyCreate is nullptr" << std::endl;
         return;
     }
-    std::u16string wideText("OH_Drawing_TextLineBaseTest");
+    std::u16string wideText("OHDrawingTextLineBaseTest");
     typographyCreate->AppendText(wideText);
     typography_ = typographyCreate->CreateTypography();
     if (!typography_) {
-        std::cout << "OH_Drawing_TextLineBaseTest::SetUpTestCase error typography_ is nullptr" << std::endl;
+        std::cout << "OHDrawingTextLineBaseTest::SetUpTestCase error typography_ is nullptr" << std::endl;
         return;
     }
     Drawing::Canvas canvas;
@@ -63,7 +63,7 @@ void OH_Drawing_TextLineBaseTest::SetUpCase()
     vectorTextLineBase_ = typography_->GetTextLines();
     if (!vectorTextLineBase_.size() || !vectorTextLineBase_.at(0)) {
         std::cout
-            << "OH_Drawing_TextLineBaseTest::SetUpTestCase error vectorTextLineBase variable acquisition exception"
+            << "OHDrawingTextLineBaseTest::SetUpTestCase error vectorTextLineBase variable acquisition exception"
             << std::endl;
         return;
     }
@@ -72,11 +72,11 @@ void OH_Drawing_TextLineBaseTest::SetUpCase()
 };
 
 /*
- * @tc.name: OH_Drawing_TextLineBaseTest001
+ * @tc.name: OHDrawingTextLineBaseTest001
  * @tc.desc: test for constuctor of GetGlyphCount
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest001, TestSize.Level1)
+HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest001, TestSize.Level1)
 {
     EXPECT_EQ(typography_ != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.size() != 0, true);
@@ -86,11 +86,11 @@ HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest001, TestSize.L
 }
 
 /*
- * @tc.name: OH_Drawing_TextLineBaseTest002
+ * @tc.name: OHDrawingTextLineBaseTest002
  * @tc.desc: test for constuctor of GetGlyphRun
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest002, TestSize.Level1)
+HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest002, TestSize.Level1)
 {
     EXPECT_EQ(typography_ != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.size() != 0, true);
@@ -99,11 +99,11 @@ HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest002, TestSize.L
 }
 
 /*
- * @tc.name: OH_Drawing_TextLineBaseTest003
+ * @tc.name: OHDrawingTextLineBaseTest003
  * @tc.desc: test for constuctor of GetGlyphRange
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest003, TestSize.Level1)
+HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest003, TestSize.Level1)
 {
     EXPECT_EQ(typography_ != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.size() != 0, true);
@@ -115,11 +115,11 @@ HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest003, TestSize.L
 }
 
 /*
- * @tc.name: OH_Drawing_TextLineBaseTest004
+ * @tc.name: OHDrawingTextLineBaseTest004
  * @tc.desc: test for constuctor of Paint
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TextLineBaseTest, OH_Drawing_TextLineBaseTest004, TestSize.Level1)
+HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest004, TestSize.Level1)
 {
     EXPECT_EQ(typography_ != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.size() != 0, true);

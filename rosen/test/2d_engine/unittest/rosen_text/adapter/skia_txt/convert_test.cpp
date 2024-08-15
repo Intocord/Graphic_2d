@@ -22,14 +22,14 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class OH_Drawing_ConvertTest : public testing::Test {};
+class OHDrawingConvertTest : public testing::Test {};
 
 /*
- * @tc.name: OH_Drawing_ConvertTest001
+ * @tc.name: OHDrawingConvertTest001
  * @tc.desc: test for  Convert FontCollection
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest001, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest001, TestSize.Level1)
 {
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection = OHOS::Rosen::FontCollection::Create();
     std::shared_ptr<OHOS::Rosen::AdapterTxt::FontCollection> adapterFontCollection =
@@ -38,11 +38,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest001, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest002
+ * @tc.name: OHDrawingConvertTest002
  * @tc.desc: test for  Convert Affinity
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest002, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest002, TestSize.Level1)
 {
     // 0 for unit test
     const SPText::PositionWithAffinity positionWithAffinity = { 0, SPText::Affinity::UPSTREAM };
@@ -51,11 +51,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest002, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest003
+ * @tc.name: OHDrawingConvertTest003
  * @tc.desc: test for  Convert Range
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest003, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest003, TestSize.Level1)
 {
     // 0 for unit test
     SPText::Range<size_t> range(0, 0);
@@ -64,11 +64,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest003, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest004
+ * @tc.name: OHDrawingConvertTest004
  * @tc.desc: test for  Convert TextBox
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest004, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest004, TestSize.Level1)
 {
     SkRect skRect;
     const SPText::TextBox box(skRect, SPText::TextDirection::RTL);
@@ -77,11 +77,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest004, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest005
+ * @tc.name: OHDrawingConvertTest005
  * @tc.desc: test for  Convert TextRectHeightStyle
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest005, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest005, TestSize.Level1)
 {
     TextRectHeightStyle textRectHeightStyle = TextRectHeightStyle::TIGHT;
     SPText::RectHeightStyle rectHeightStyle = AdapterTxt::Convert(textRectHeightStyle);
@@ -89,11 +89,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest005, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest006
+ * @tc.name: OHDrawingConvertTest006
  * @tc.desc: test for  Convert TextRectWidthStyle
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest006, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest006, TestSize.Level1)
 {
     TextRectWidthStyle textRectWidthStyle = TextRectWidthStyle::MAX;
     SPText::RectWidthStyle rectWidthStyle = AdapterTxt::Convert(textRectWidthStyle);
@@ -101,11 +101,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest006, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest007
+ * @tc.name: OHDrawingConvertTest007
  * @tc.desc: test for  Convert TypographyStyle
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest007, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest007, TestSize.Level1)
 {
     TypographyStyle typographyStyle;
     SPText::ParagraphStyle paragraphStyle = AdapterTxt::Convert(typographyStyle);
@@ -113,11 +113,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest007, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest008
+ * @tc.name: OHDrawingConvertTest008
  * @tc.desc: test for  Convert PlaceholderSpan
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest008, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest008, TestSize.Level1)
 {
     PlaceholderSpan placeholderSpan;
     placeholderSpan.alignment = PlaceholderVerticalAlignment::OFFSET_AT_BASELINE;
@@ -126,11 +126,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest008, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest009
+ * @tc.name: OHDrawingConvertTest009
  * @tc.desc: test for  Convert PlaceholderSpan
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest009, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest009, TestSize.Level1)
 {
     TextStyle textStyle;
     SPText::TextStyle sptextStyle = AdapterTxt::Convert(textStyle);
@@ -139,11 +139,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest009, TestSize.Level1)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest010
+ * @tc.name: OHDrawingConvertTest010
  * @tc.desc: test for  Convert PlaceholderSpan
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest010, TestSize.Level2)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest010, TestSize.Level2)
 {
     TextStyle textStyle;
     int tagFeature = 10;
@@ -166,11 +166,11 @@ HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest010, TestSize.Level2)
 }
 
 /*
- * @tc.name: OH_Drawing_ConvertTest011
+ * @tc.name: OHDrawingConvertTest011
  * @tc.desc: test for  Convert PlaceholderSpan
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_ConvertTest, OH_Drawing_ConvertTest011, TestSize.Level1)
+HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest011, TestSize.Level1)
 {
     SPText::TextStyle textStyle;
     int spTtagFeature = 0;

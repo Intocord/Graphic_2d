@@ -26,7 +26,7 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class OH_Drawing_RunTest : public testing::Test {
+class OHDrawingRunTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -35,7 +35,7 @@ public:
     static inline std::unique_ptr<OHOS::Rosen::Run> runNull = std::make_unique<AdapterTxt::RunImpl>(nullptr);
 };
 
-void OH_Drawing_RunTest::SetUpTestCase()
+void OHDrawingRunTest::SetUpTestCase()
 {
     TypographyStyle ts;
     std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
@@ -44,36 +44,33 @@ void OH_Drawing_RunTest::SetUpTestCase()
     const std::u16string testStr = u"1234";
     tc->AppendText(testStr);
     typography = tc->CreateTypography();
-
     if (!typography) {
-        std::cout << "OH_Drawing_RunTest::SetUpTestCase error typography variable acquisition exception" << std::endl;
+        std::cout << "OHDrawingRunTest::SetUpTestCase error typography variable acquisition exception" << std::endl;
         return;
     }
-
-    typography->Layout(50);
+    int layout_width = 50;
+    typography->Layout(layout_width);
 
     std::vector<std::unique_ptr<TextBaseLine>> textLines = typography->GetTextLines();
-
     if (!textLines.size() || !textLines[0]) {
-        std::cout << "OH_Drawing_RunTest::SetUpTestCase error textLines variable acquisition exception" << std::endl;
+        std::cout << "OHDrawingRunTest::SetUpTestCase error textLines variable acquisition exception" << std::endl;
         return;
     }
 
     runs = textLines[0]->GetGlyphRuns();
-
     if (!runs.size() || !runs[0]) {
-        std::cout << "OH_Drawing_RunTest::SetUpTestCase error runs variable acquisition exception" << std::endl;
+        std::cout << "OHDrawingRunTest::SetUpTestCase error runs variable acquisition exception" << std::endl;
     }
 }
 
-void OH_Drawing_RunTest::TearDownTestCase() {}
+void OHDrawingRunTest::TearDownTestCase() {}
 
 /*
  * @tc.name: InitTest
  * @tc.desc: test for init
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, InitTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, InitTest, TestSize.Level1)
 {
     EXPECT_NE(typography, nullptr);
     EXPECT_NE(runs.size(), 0);
@@ -86,7 +83,7 @@ HWTEST_F(OH_Drawing_RunTest, InitTest, TestSize.Level1)
  * @tc.desc: test for GetFont
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, GetFontTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, GetFontTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetFont().GetSize() > 0);
     EXPECT_TRUE(runNull->GetFont().GetSize() > 0);
@@ -97,7 +94,7 @@ HWTEST_F(OH_Drawing_RunTest, GetFontTest, TestSize.Level1)
  * @tc.desc: test for GetGlyphCount
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, GetGlyphCountTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, GetGlyphCountTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetGlyphCount() > 0);
     EXPECT_FALSE(runNull->GetGlyphCount() > 0);
@@ -108,7 +105,7 @@ HWTEST_F(OH_Drawing_RunTest, GetGlyphCountTest, TestSize.Level1)
  * @tc.desc: test for GetGlyphs
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, GetGlyphsTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, GetGlyphsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetGlyphs().size() > 0);
     EXPECT_FALSE(runNull->GetGlyphs().size() > 0);
@@ -119,7 +116,7 @@ HWTEST_F(OH_Drawing_RunTest, GetGlyphsTest, TestSize.Level1)
  * @tc.desc: test for GetPositions
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, GetPositionsTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, GetPositionsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetPositions().size() > 0);
     EXPECT_FALSE(runNull->GetPositions().size() > 0);
@@ -130,7 +127,7 @@ HWTEST_F(OH_Drawing_RunTest, GetPositionsTest, TestSize.Level1)
  * @tc.desc: test for GetOffsets
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, GetOffsetsTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, GetOffsetsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetOffsets().size() > 0);
     EXPECT_TRUE(runNull->GetOffsets().size() > 0);
@@ -141,7 +138,7 @@ HWTEST_F(OH_Drawing_RunTest, GetOffsetsTest, TestSize.Level1)
  * @tc.desc: test for Paint
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_RunTest, PaintTest, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, PaintTest, TestSize.Level1)
 {
     runs[0]->Paint(nullptr, 0, 0);
     runNull->Paint(nullptr, 0, 0);
