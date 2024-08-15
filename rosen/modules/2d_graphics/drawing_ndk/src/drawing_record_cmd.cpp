@@ -45,15 +45,15 @@ void OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils* recordCmdUtils)
 }
 
 OH_Drawing_Canvas* OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils* cRecordCmdUtils,
-    const OH_Drawing_Rect* cBounds)
+    int32_t width, int32_t height)
 {
-    if (cRecordCmdUtils == nullptr || cBounds == nullptr) {
+    if (cRecordCmdUtils == nullptr || width <= 0 || height <= 0) {
         g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
         return nullptr;
     }
     RSRecordCmdUtils* recordCmdUtils = CastToCmdUtils(cRecordCmdUtils);
-    const Drawing::Rect* bounds = reinterpret_cast<const Drawing::Rect*>(cBounds);
-    Drawing::Canvas* canvasPtr = recordCmdUtils->BeginRecording(*bounds);
+    const Drawing::Rect& bounds = Drawing::Rect(0, 0, width, height);
+    Drawing::Canvas* canvasPtr = recordCmdUtils->BeginRecording(bounds);
     return (OH_Drawing_Canvas*) (canvasPtr);
 }
 

@@ -859,19 +859,16 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawColor(OH_Drawing_Canvas* cCanvas, uint
     return OH_DRAWING_SUCCESS;
 }
 
-void OH_Drawing_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RecordCmd* cRecordCmd,
-    const OH_Drawing_Matrix* matrix, const OH_Drawing_Brush* brush)
+OH_Drawing_ErrorCode OH_Drawing_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RecordCmd* cRecordCmd)
 {
     if (cCanvas == nullptr || cRecordCmd == nullptr) {
-        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
-        return;
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
     Canvas* canvas = CastToCanvas(cCanvas);
     auto recordCmdHandle = Helper::CastTo<const OH_Drawing_RecordCmd*, const NativeHandle<RecordCmd>*>(cRecordCmd);
     if (recordCmdHandle->value == nullptr) {
-        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
-        return;
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    canvas->DrawRecordCmd(recordCmdHandle->value, reinterpret_cast<const Matrix*>(matrix),
-        reinterpret_cast<const Brush*>(brush));
+    canvas->DrawRecordCmd(recordCmdHandle->value);
+    return OH_DRAWING_SUCCESS;
 }

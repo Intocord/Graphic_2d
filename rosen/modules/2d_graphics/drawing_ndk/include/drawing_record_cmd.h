@@ -74,7 +74,8 @@ void OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils*);
  * @since 12
  * @version 1.0
  */
-OH_Drawing_Canvas* OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils*, const OH_Drawing_Rect*);
+OH_Drawing_Canvas* OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils*,
+    int32_t width, int32_t height);
 
 /**
  * @brief Finish the recording process of the drawing recorder and obtain the recorded drawing object.
