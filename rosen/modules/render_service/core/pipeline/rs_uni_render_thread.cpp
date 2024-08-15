@@ -13,17 +13,16 @@
  * limitations under the License.
  */
 #include "pipeline/rs_uni_render_thread.h"
-#include <memory>
 
 #include <malloc.h>
+#include <memory>
 #include <parameters.h>
-#include "graphic_common_c.h"
-#include "rs_trace.h"
-#include "hgm_core.h"
 
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "drawable/rs_property_drawable_utils.h"
+#include "graphic_common_c.h"
+#include "hgm_core.h"
 #include "include/core/SkGraphics.h"
 #include "include/gpu/GrDirectContext.h"
 #include "static_factory.h"
@@ -45,6 +44,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/ohos/rs_jank_stats.h"
 #include "platform/ohos/rs_node_stats.h"
+#include "rs_trace.h"
 #ifdef RES_SCHED_ENABLE
 #include "system_ability_definition.h"
 #include "if_system_ability_manager.h"
