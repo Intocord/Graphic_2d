@@ -172,18 +172,18 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest010, TestSize.Level2)
  */
 HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest011, TestSize.Level1)
 {
-    SPText::TextStyle textStyle;
+    SPText::TextStyle sptextStyle;
     int spTtagFeature = 0;
     float spTagAxis = 1.2;
     double spFontParam = 14.0;
     sptextStyle.fontFeatures.SetFeature("tag", spTagFeature);
     sptextStyle.fontVariations.SetAxisValue("tag", spTagAxis);
     sptextStyle.isSymbolGly = true;
-    sptextStyle.backgroud = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
-    sptextStyle.foregroud = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
+    sptextStyle.background = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
+    sptextStyle.foreground = SPText::PaintRecord(Drawing::Brush(), Drawing::Pen());
     std::vector<TextShadow> TextShadow = { {}, {} };
 
-    TextStyle sptextStyle = AdapterTxt::Convert(sptextStyle);
+    TextStyle textStyle = AdapterTxt::Convert(sptextStyle);
 
     EXPECT_EQ(textStyle.fontSize == spFontParam, true);
     EXPECT_EQ(textStyle.fontFeatures.GetFeatureSettings().empty(), false);

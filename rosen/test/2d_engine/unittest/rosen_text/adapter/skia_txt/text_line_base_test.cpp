@@ -32,7 +32,7 @@ public:
     static inline std::vector<std::unique_ptr<TextLineBase>> vectorTextLineBase_;
 };
 
-void OHDrawingTextLineBaseTest::SetUpCase()
+void OHDrawingTextLineBaseTest::SetUpTestCase()
 {
     OHOS::Rosen::TypographyStyle typographyStyle;
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection =
@@ -48,7 +48,7 @@ void OHDrawingTextLineBaseTest::SetUpCase()
         std::cout << "OHDrawingTextLineBaseTest::SetUpTestCase error typographyCreate is nullptr" << std::endl;
         return;
     }
-    std::u16string wideText("OHDrawingTextLineBaseTest");
+    std::u16string wideText(u"OHDrawingTextLineBaseTest");
     typographyCreate->AppendText(wideText);
     typography_ = typographyCreate->CreateTypography();
     if (!typography_) {
@@ -62,14 +62,10 @@ void OHDrawingTextLineBaseTest::SetUpCase()
     typography_->Paint(&canvas, 100, 100);
     vectorTextLineBase_ = typography_->GetTextLines();
     if (!vectorTextLineBase_.size() || !vectorTextLineBase_.at(0)) {
-        std::cout
-            << "OHDrawingTextLineBaseTest::SetUpTestCase error vectorTextLineBase variable acquisition exception"
-            << std::endl;
+        std::cout << "OHDrawingTextLineBaseTest::SetUpTestCase error vectorTextLineBase_ variable acquisition exception" << std::endl;
         return;
     }
 }
-
-};
 
 /*
  * @tc.name: OHDrawingTextLineBaseTest001
@@ -83,11 +79,10 @@ HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest001, TestSize.Level
     EXPECT_EQ(vectorTextLineBase_.at(0) != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.at(0)->GetGlyphCount() > 0, true);
 }
-}
 
 /*
  * @tc.name: OHDrawingTextLineBaseTest002
- * @tc.desc: test for constuctor of GetGlyphRun
+ * @tc.desc: test for constuctor of GetGlyphRuns
  * @tc.type: FUNC
  */
 HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest002, TestSize.Level1)
@@ -100,18 +95,19 @@ HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest002, TestSize.Level
 
 /*
  * @tc.name: OHDrawingTextLineBaseTest003
- * @tc.desc: test for constuctor of GetGlyphRange
+ * @tc.desc: test for constuctor of GetTextRange
  * @tc.type: FUNC
  */
 HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest003, TestSize.Level1)
 {
     EXPECT_EQ(typography_ != nullptr, true);
     EXPECT_EQ(vectorTextLineBase_.size() != 0, true);
+    EXPECT_EQ(vectorTextLineBase_.at(0) != nullptr, true);
     SPText::Range<size_t> rangeDefault;
     SPText::Range<size_t> range(0, 1);
     EXPECT_EQ(rangeDefault == range, false);
 
-    EXPECT_EQ(vectorTextLineBase_.at(0)->GetGlyphRange().leftIndex, 0);
+    EXPECT_EQ(vectorTextLineBase_.at(0)->GetTextRange().leftIndex, 0);
 }
 
 /*
