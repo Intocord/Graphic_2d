@@ -129,6 +129,7 @@ public:
     virtual void Dump(std::string& out) const;
 
     virtual std::string DumpNode(int depth) const;
+    void DumpModifiers(std::string& out) const;
     SharedPtr GetParent();
 
     void SetId(const NodeId& id)
