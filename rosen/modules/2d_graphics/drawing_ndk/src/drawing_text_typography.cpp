@@ -17,6 +17,7 @@
 #include "drawing_text_typography.h"
 #include "utils/log.h"
 #include "utils/object_mgr.h"
+#include "object_mgr.h"
 
 #ifndef USE_GRAPHIC_TEXT_GINE
 #include "rosen_text/ui/font_collection.h"
@@ -28,6 +29,7 @@
 #include "rosen_text/typography_create.h"
 #include "unicode/putil.h"
 #endif
+#include "fontdescriptor_mgr.h"
 #include "font_config.h"
 #include "font_parser.h"
 #include <codecvt>
@@ -57,6 +59,7 @@ __attribute__((constructor)) void init()
 static std::shared_ptr<OHOS::Rosen::Drawing::ObjectMgr> objectMgr = OHOS::Rosen::Drawing::ObjectMgr::GetInstance();
 static std::map<void*, size_t> arrSizeMgr;
 static std::shared_mutex arrSizeMgrMutex;
+static ObjectMgr<ObjectArray> fontDescriptorMgr;
 
 static size_t GetArrSizeFromMgr(void* arrPtr)
 {
@@ -1429,19 +1432,84 @@ void OH_Drawing_TextStyleGetBackgroundPen(OH_Drawing_TextStyle* style, OH_Drawin
 
 OH_Drawing_FontDescriptor* OH_Drawing_CreateFontDescriptor(void)
 {
-    auto fontDescriptor = new TextEngine::FontParser::FontDescriptor;
-    if (fontDescriptor == nullptr) {
-        return nullptr;
-    }
-    return (OH_Drawing_FontDescriptor*)fontDescriptor;
+    return new (std::nothrow) OH_Drawing_FontDescriptor;
 }
 
 void OH_Drawing_DestroyFontDescriptor(OH_Drawing_FontDescriptor* descriptor)
 {
-    if (descriptor) {
-        delete ConvertToOriginalText<TextEngine::FontParser::FontDescriptor>(descriptor);
+    if (descriptor != nullptr) {
+        delete descriptor;
         descriptor = nullptr;
     }
+}
+
+OH_Drawing_FontDescriptor* OH_Drawing_MatchingFontDescriptors(OH_Drawing_FontDescriptor* desc, size_t* num)
+{
+    if (desc == nullptr || num == nullptr) {
+        LOGE("desc or num is null");
+        return nullptr;
+    }
+    using namespace OHOS::Rosen::TextEngine;
+    std::shared_ptr<FontParser::FontDescriptor> condition = std::make_shared<FontParser::FontDescriptor>();
+    condition->postScriptName = desc->postScriptName == nullptr ? "" : desc->postScriptName;
+    condition->fullName = desc->fullName == nullptr ? "" : desc->fullName;
+    condition->fontFamily = desc->fontFamily == nullptr ? "" : desc->fontFamily;
+    condition->fontSubfamily = desc->fontSubfamily == nullptr ? "" : desc->fontSubfamily;
+    condition->weight = desc->weight;
+    condition->width = desc->width;
+    condition->italic = desc->italic;
+    condition->monoSpace = desc->monoSpace;
+    condition->symbolic = desc->symbolic;
+    condition->typeStyle = desc->typeStyle;
+
+    std::set<std::shared_ptr<FontParser::FontDescriptor>> result;
+    FontDescriptorMgrIns->MatchingFontDescriptors(condition, result);
+    if (result.empty()) {
+        *num = 0;
+        return nullptr;
+    }
+
+    *num = result.size();
+    OH_Drawing_FontDescriptor* descriptors = new (std::nothrow) OH_Drawing_FontDescriptor[*num];
+    if (descriptors == nullptr) {
+        *num = 0;
+        return nullptr;
+    }
+    int i = 0;
+    for (const auto& item : result) {
+        descriptors[i].path = strdup(item->path.c_str());
+        descriptors[i].postScriptName = strdup(item->postScriptName.c_str());
+        descriptors[i].fullName = strdup(item->fullName.c_str());
+        descriptors[i].fontFamily = strdup(item->fontFamily.c_str());
+        descriptors[i].fontSubfamily = strdup(item->fontSubfamily.c_str());
+        descriptors[i].weight = item->weight;
+        descriptors[i].width = item->width;
+        descriptors[i].italic = item->italic;
+        descriptors[i].monoSpace = item->monoSpace;
+        descriptors[i].symbolic = item->symbolic;
+        descriptors[i].size = item->size;
+        descriptors[i].typeStyle = item->typeStyle;
+        ++i;
+    }
+    return descriptors;
+}
+
+void OH_Drawing_DestroyFontDescriptors(OH_Drawing_FontDescriptor* descriptors, size_t num)
+{
+    if (descriptors == nullptr || num == 0) {
+        return;
+    }
+
+    for (size_t i = 0; i < num; ++i) {
+        free(descriptors[i].path);
+        free(descriptors[i].postScriptName);
+        free(descriptors[i].fullName);
+        free(descriptors[i].fontFamily);
+        free(descriptors[i].fontSubfamily);
+    }
+
+    delete[] descriptors;
+    descriptors = nullptr;
 }
 
 OH_Drawing_FontParser* OH_Drawing_CreateFontParser(void)
@@ -1492,6 +1560,110 @@ static bool CopyStrData(char** destination, const std::string& source,
     }
     SetFontConfigInfoErrorCode(OH_Drawing_FontConfigInfoErrorCode::SUCCESS_FONT_CONFIG_INFO, code);
     return true;
+}
+
+OH_Drawing_FontDescriptor* OH_Drawing_GetFontDescriptorByName(const char* fullName)
+{
+    OH_Drawing_FontDescriptor* descriptor = new (std::nothrow) OH_Drawing_FontDescriptor();
+    if (fullName == nullptr || descriptor == nullptr) {
+        return nullptr;
+    }
+    std::string fullNameStr(fullName);
+    std::shared_ptr<TextEngine::FontParser::FontDescriptor> result = 
+        std::make_shared<TextEngine::FontParser::FontDescriptor>();
+    if (result == nullptr) {
+        delete descriptor;
+        return nullptr;
+    }
+    FontDescriptorMgrIns->GetFontDescriptorByName(fullNameStr, result);
+
+    descriptor->path = strdup(result->path.c_str());
+    descriptor->postScriptName = strdup(result->postScriptName.c_str());
+    descriptor->fullName = strdup(result->fullName.c_str());
+    descriptor->fontFamily = strdup(result->fontFamily.c_str());
+    descriptor->fontSubfamily = strdup(result->fontSubfamily.c_str());
+    descriptor->weight = result->weight;
+    descriptor->width = result->width;
+    descriptor->italic = result->italic;
+    descriptor->monoSpace = result->monoSpace;
+    descriptor->symbolic = result->symbolic;
+    descriptor->size = result->size;
+    descriptor->typeStyle = result->typeStyle;
+
+    return descriptor;
+}
+
+OH_Drawing_Array* OH_Drawing_GetSystemFontListByType(OH_Drawing_SystemFontType fontType)
+{
+    int32_t systemFontType = fontType;
+    std::set<std::string> fullNameList;
+    FontDescriptorMgrIns->GetSystemFontList(systemFontType, fullNameList);
+    char** fontList = new char* [fullNameList.size()];
+    if (fontList == nullptr) {
+        return nullptr;
+    }
+    for (size_t i = 0; i < fullNameList.size(); ++i) {
+        fontList[i] = nullptr;
+        auto it = fullNameList.begin();
+        std::advance(it, i);
+        bool res = CopyStrData(&fontList[i], *it);
+        if (!res) {
+            for (size_t j = i; j > 0; --j) { 
+                delete[] fontList[j-1];
+            }
+            delete[] fontList;
+            fontList = nullptr;
+            return nullptr;
+        }
+    }
+    ObjectArray* objp = new ObjectArray;
+    objp->ptr = fontList;
+    objp->num = fullNameList.size();
+    objp->type = ObjectType::STRING;
+    fontDescriptorMgr.AddObject(std::shared_ptr<ObjectArray>(objp), true);
+    return (OH_Drawing_Array*)objp;
+}
+
+char* OH_Drawing_GetSystemFontListElement(OH_Drawing_Array* fullNameList, size_t index)
+{
+    ObjectArray* fontList = ConvertToOriginalText<ObjectArray>(fullNameList);
+    OBJECTMGR_QUERY_OBJECT(fontDescriptorMgr, fontList, return 0);
+    if (fontList && fontList->type == ObjectType::STRING && index < fontList->num && fontList->ptr) {
+        return reinterpret_cast<char**>(fontList->ptr)[index];
+    }
+    return nullptr;
+}
+
+size_t OH_Drawing_GetDrawingArraySize(OH_Drawing_Array* drawingArray)
+{
+    if(drawingArray == nullptr) {
+        return 0;
+    }
+    ObjectArray* array = ConvertToOriginalText<ObjectArray>(drawingArray);
+    if(array == nullptr) {
+        return 0;
+    }
+    return array->num;
+}
+
+void OH_Drawing_DestroySystemFontListByType(OH_Drawing_Array* fullNameList)
+{
+    ObjectArray* systemFontArray = ConvertToOriginalText<ObjectArray>(fullNameList);
+    if (systemFontArray && systemFontArray->type == ObjectType::STRING) {
+        char** fontList = ConvertToOriginalText<char*>(systemFontArray->ptr);
+        for (size_t i = 0; i < systemFontArray->num; ++i) {
+            if (fontList[i] == nullptr) {
+                continue;
+            }
+            delete[] fontList[i];
+            fontList[i] = nullptr;
+        }
+        delete[] fontList;
+        systemFontArray->ptr = nullptr;
+        systemFontArray->num = 0;
+        systemFontArray->type = ObjectType::INVALID;
+        fontDescriptorMgr.RemoveObject(systemFontArray, true);
+    }
 }
 
 char** OH_Drawing_FontParserGetSystemFontList(OH_Drawing_FontParser* fontParser, size_t* num)
@@ -1552,14 +1724,27 @@ OH_Drawing_FontDescriptor* OH_Drawing_FontParserGetFontByName(OH_Drawing_FontPar
     }
     std::vector<TextEngine::FontParser::FontDescriptor> systemFontList =
         ConvertToOriginalText<TextEngine::FontParser>(fontParser)->GetVisibilityFonts();
-    TextEngine::FontParser::FontDescriptor *descriptor = new TextEngine::FontParser::FontDescriptor;
     for (size_t i = 0; i < systemFontList.size(); ++i) {
         if (strcmp(name, systemFontList[i].fullName.c_str()) == 0) {
-            *descriptor = systemFontList[i];
-            return (OH_Drawing_FontDescriptor*)descriptor;
+            OH_Drawing_FontDescriptor* descriptor = new (std::nothrow) OH_Drawing_FontDescriptor();
+            if (descriptor == nullptr) {
+                return nullptr;
+            }
+            descriptor->path = strdup(systemFontList[i].path.c_str());
+            descriptor->postScriptName = strdup(systemFontList[i].postScriptName.c_str());
+            descriptor->fullName = strdup(systemFontList[i].fullName.c_str());
+            descriptor->fontFamily = strdup(systemFontList[i].fontFamily.c_str());
+            descriptor->fontSubfamily = strdup(systemFontList[i].fontSubfamily.c_str());
+            descriptor->weight = systemFontList[i].weight;
+            descriptor->width = systemFontList[i].width;
+            descriptor->italic = systemFontList[i].italic;
+            descriptor->monoSpace = systemFontList[i].monoSpace;
+            descriptor->symbolic = systemFontList[i].symbolic;
+            descriptor->size = systemFontList[i].size;
+            descriptor->typeStyle = systemFontList[i].typeStyle;
+            return descriptor;
         }
     }
-    delete descriptor;
     return nullptr;
 }
 

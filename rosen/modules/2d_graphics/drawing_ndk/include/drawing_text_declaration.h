@@ -122,6 +122,8 @@ typedef struct OH_Drawing_FontParser OH_Drawing_FontParser;
  */
 typedef struct OH_Drawing_TextShadow OH_Drawing_TextShadow;
 
+typedef struct OH_Drawing_Array OH_Drawing_Array;
+
 #ifdef __cplusplus
 }
 #endif
