@@ -48,10 +48,10 @@ void OHDrawingRunTest::SetUpTestCase()
         std::cout << "OHDrawingRunTest::SetUpTestCase error typography variable acquisition exception" << std::endl;
         return;
     }
-    int layout_width = 50;
+    int layoutWidth = 50;
     typography->Layout(layout_width);
 
-    std::vector<std::unique_ptr<TextBaseLine>> textLines = typography->GetTextLines();
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
     if (!textLines.size() || !textLines[0]) {
         std::cout << "OHDrawingRunTest::SetUpTestCase error textLines variable acquisition exception" << std::endl;
         return;
