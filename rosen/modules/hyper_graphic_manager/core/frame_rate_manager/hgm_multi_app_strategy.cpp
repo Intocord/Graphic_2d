@@ -19,6 +19,7 @@
 
 #include "common/rs_common_hook.h"
 #include "hgm_core.h"
+#include "hgm_energy_consumption_policy.h"
 #include "hgm_frame_rate_manager.h"
 #include "rs_trace.h"
 #include "xml_parser.h"
@@ -50,7 +51,6 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
     }
     foregroundPidAppMap_.clear();
     pidAppTypeMap_.clear();
-    CheckPackageInConfigList(pkgs_);
     for (auto &param : pkgs_) {
         RS_TRACE_NAME_FMT("pkg update:%s", param.c_str());
         HGM_LOGI("pkg update:%{public}s", param.c_str());
@@ -61,6 +61,8 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
             backgroundPid_.Erase(pid);
         }
     }
+
+    CheckPackageInConfigList(pkgs_);
 
     CalcVote();
 
@@ -443,6 +445,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
     rsCommonHook.SetHardwareEnabledByBackgroundAlphaFlag(false);
     std::unordered_map<std::string, std::string>& videoConfigFromHgm = configData->sourceTuningConfig_;
     if (videoConfigFromHgm.empty() || pkgs.size() > 1) {
+        HgmEnergyConsumptionPolicy::Instance().SetUiEnergyAssuranceEnableByPkg(false);
         return;
     }
     for (auto &param: pkgs) {
@@ -454,6 +457,10 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
         } else if (videoConfigFromHgm[pkgNameForCheck] == "2") {
             rsCommonHook.SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(true);
             rsCommonHook.SetHardwareEnabledByBackgroundAlphaFlag(true);
+        }
+        PolicyConfigData::StrategyConfig strategyConfig;
+        if (GetAppStrategyConfig(pkgNameForCheck, strategyConfig) == EXEC_SUCCESS) {
+            HgmEnergyConsumptionPolicy::Instance().SetUiEnergyAssuranceEnableByPkg(strategyConfig.isEnergyAssurance);
         }
     }
 }

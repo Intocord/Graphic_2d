@@ -28,12 +28,13 @@ public:
     static HgmEnergyConsumptionPolicy& Instance();
     void SetEnergyConsumptionConfig(std::unordered_map<std::string, std::string> animationPowerConfig);
     void SetUiEnergyConsumptionConfig(std::unordered_map<std::string, std::string> uiPowerConfig);
-    void SetAnimationEnergyConsumptionAssuranceMode(bool isEnergyConsumptionAssuranceMode);
-    void SetUiEnergyConsumptionAssuranceMode(bool isEnergyConsumptionAssuranceMode);
     void StatisticAnimationTime(uint64_t timestamp);
     void StartNewAnimation();
     void GetAnimationIdleFps(FrameRateRange& rsRange);
     void GetUiIdleFps(FrameRateRange& rsRange);
+    void SetUiEnergyAssuranceEnableByPkg(bool isUiEnergyAssuranceEnableByPkg);
+    void EnterEnergyConsumptionAssuranceMode();
+    void ExitEnergyConsumptionAssuranceMode();
 
 private:
     // <rateType, <isEnable, idleFps>>
@@ -47,6 +48,7 @@ private:
     int animationIdleDuration_ = 2000;
     int animationIdleFps_ = 60;
     std::unordered_map<int32_t, bool> energyAssuranceState_;
+    bool isUiEnergyAssuranceEnableByPkg_ = false;
 
     HgmEnergyConsumptionPolicy();
     ~HgmEnergyConsumptionPolicy() = default;
@@ -57,6 +59,8 @@ private:
     static void ConverStrToInt(int& targetNum, std::string sourceStr, int defaultValue);
     void SetEnergyConsumptionRateRange(FrameRateRange& rsRange, int idleFps);
     void PrintLog(FrameRateRange &rsRange, bool state, int idleFps);
+    void SetAnimationEnergyConsumptionAssuranceMode(bool isEnergyConsumptionAssuranceMode);
+    void SetUiEnergyConsumptionAssuranceMode(bool isEnergyConsumptionAssuranceMode);
 };
 } // namespace OHOS::Rosen
 

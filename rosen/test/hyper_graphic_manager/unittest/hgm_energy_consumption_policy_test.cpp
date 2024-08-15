@@ -35,16 +35,16 @@ public:
     void TearDown() {}
     void SetConfigEnable(std::string isEnable);
     void SetIdleStateEnable(bool isIdle);
+    void SetUiEnergyAssuranceEnableByPkg(bool isUiEnergyAssuranceEnableByPkg);
 };
 
 void HgmEnergyConsumptionPolicyTest::SetConfigEnable(std::string isEnable)
 {
-    std::unordered_map<std::string, std::string> animationPowerConfig = {
-        { "animation_energy_assurance_enable", isEnable },
-        { "animation_idle_fps", "60" },
-        { "animation_idle_duration", "2000" } };
+    std::unordered_map<std::string, std::string> animationPowerConfig = { { "animation_energy_assurance_enable",
+                                                                              isEnable },
+        { "animation_idle_fps", "60" }, { "animation_idle_duration", "2000" } };
     std::unordered_map<std::string, std::string> uiPowerConfig = { { "ui_animation", "30" }, { "display_sync", "31" },
-    { "ace_component", "32" }, { "display_soloist", "33" } };
+        { "ace_component", "32" }, { "display_soloist", "33" } };
 
     HgmEnergyConsumptionPolicy::Instance().SetEnergyConsumptionConfig(animationPowerConfig);
     if (isEnable != "true") {
@@ -57,6 +57,11 @@ void HgmEnergyConsumptionPolicyTest::SetIdleStateEnable(bool isIdle)
 {
     HgmEnergyConsumptionPolicy::Instance().SetAnimationEnergyConsumptionAssuranceMode(isIdle);
     HgmEnergyConsumptionPolicy::Instance().SetUiEnergyConsumptionAssuranceMode(isIdle);
+}
+
+void HgmEnergyConsumptionPolicyTest::SetUiEnergyAssuranceEnableByPkg(bool isUiEnergyAssuranceEnableByPkg)
+{
+    HgmEnergyConsumptionPolicy::Instance().SetUiEnergyAssuranceEnableByPkg(isUiEnergyAssuranceEnableByPkg);
 }
 
 /**
@@ -325,5 +330,46 @@ HWTEST_F(HgmEnergyConsumptionPolicyTest, GetDisplaySoloistIdleFpsTest1, TestSize
     ASSERT_EQ(rsRange.min_, 33);
     ASSERT_EQ(rsRange.preferred_, 33);
 }
+
+/**
+ * @tc.name: SetUiEnergyAssuranceEnableByPkgTest1
+ * @tc.desc: test results of SetUiEnergyAssuranceEnableByPkgTest1
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, SetUiEnergyAssuranceEnableByPkgTest1, TestSize.Level1)
+{
+    SetUiEnergyAssuranceEnableByPkg(false);
+}
+
+/**
+ * @tc.name: EnterEnergyConsumptionAssuranceModeTest1
+ * @tc.desc: test results of EnterEnergyConsumptionAssuranceModeTest1
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, EnterEnergyConsumptionAssuranceModeTest1, TestSize.Level1)
+{
+    SetUiEnergyAssuranceEnableByPkg(false);
+    HgmEnergyConsumptionPolicy::Instance().EnterEnergyConsumptionAssuranceMode();
+    SetUiEnergyAssuranceEnableByPkg(true);
+    HgmEnergyConsumptionPolicy::Instance().EnterEnergyConsumptionAssuranceMode();
+    HgmEnergyConsumptionPolicy::Instance().ExitEnergyConsumptionAssuranceMode();
+}
+
+/**
+ * @tc.name: ExitEnergyConsumptionAssuranceModeTest1
+ * @tc.desc: test results of ExitEnergyConsumptionAssuranceModeTest1
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, ExitEnergyConsumptionAssuranceModeTest1, TestSize.Level1)
+{
+    SetUiEnergyAssuranceEnableByPkg(false);
+    HgmEnergyConsumptionPolicy::Instance().ExitEnergyConsumptionAssuranceMode();
+    SetUiEnergyAssuranceEnableByPkg(true);
+    HgmEnergyConsumptionPolicy::Instance().ExitEnergyConsumptionAssuranceMode();
+}
+
 } // namespace Rosen
 } // namespace OHOS

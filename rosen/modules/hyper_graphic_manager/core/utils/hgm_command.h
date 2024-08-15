@@ -98,6 +98,7 @@ public:
         int32_t drawMin;
         int32_t drawMax;
         int32_t down;
+        bool isEnergyAssurance;
         // <bufferName, fps>
         std::vector<std::pair<std::string, int32_t>> appBufferList;
         std::vector<std::string> appBufferBlackList;
