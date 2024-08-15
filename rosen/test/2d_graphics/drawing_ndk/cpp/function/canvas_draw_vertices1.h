@@ -19,7 +19,7 @@
 
 class CanvasDrawVertices1 : public TestBase {
 public:
-    CanvasDrawVertices1(int count) : i(count){};
+    explicit CanvasDrawVertices1(int count) : i(count){};
     ~CanvasDrawVertices1() override {};
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;

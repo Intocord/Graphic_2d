@@ -23,12 +23,10 @@ void BrushSetColor::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xff00ff00); // 0xff00ff00 color
-
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 rectangular parameter
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_BrushDestroy(brush);
 }

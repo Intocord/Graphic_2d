@@ -29,7 +29,6 @@ void BrushGetAlpha::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_BrushDestroy(brush);
 }

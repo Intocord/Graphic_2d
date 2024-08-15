@@ -30,7 +30,6 @@ void CanvasDetachBrushErr::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_Rect *rect2 = OH_Drawing_RectCreate(300, 300, 400, 400); // 300, 300, 400, 400 rectangular parameter
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_CanvasDrawRect(canvas, rect2);
-
     OH_Drawing_RectDestroy(rect1);
     OH_Drawing_RectDestroy(rect2);
     OH_Drawing_BrushDestroy(brush);

@@ -36,7 +36,6 @@ void PenIsAntialias::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDrawRect(canvas, rect2);
     OH_Drawing_CanvasDetachPen(canvas);
-
     OH_Drawing_RectDestroy(rect1);
     OH_Drawing_RectDestroy(rect2);
     OH_Drawing_PenDestroy(pen);

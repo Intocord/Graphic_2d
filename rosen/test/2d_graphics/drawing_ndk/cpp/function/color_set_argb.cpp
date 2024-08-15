@@ -23,12 +23,10 @@ void ColorSetArgb::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 255, 199, 206)); // 255, 255, 199, 206 Alpha R G B
-
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 200, 200); // 0, 0, 200, 200 rectangular parameter
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_BrushDestroy(brush);
 }

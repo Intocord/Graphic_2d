@@ -31,7 +31,6 @@ void PenGetAlpha::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachPen(canvas);
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_PenDestroy(pen);
 }

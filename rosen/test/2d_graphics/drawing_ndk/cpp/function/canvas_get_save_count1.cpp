@@ -32,7 +32,6 @@ void CanvasGetSaveCount1::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasSave(canvas);
     DRAWING_LOGI("CanvasGetSaveCount1 count is %{public}d", OH_Drawing_CanvasGetSaveCount(canvas));
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_BrushDestroy(brush);
 }
