@@ -194,7 +194,7 @@ constexpr size_t A_SHIFT = 24;
 constexpr size_t R_SHIFT = 16;
 constexpr size_t G_SHIFT = 8;
 constexpr size_t B_SHIFT = 0;
-constexpr size_t CHANNEL_MASK = 0xffu;
+constexpr size_t CHANNEL_MASK = 0xFF;
 
 enum class DrawingErrorCode : int32_t {
     OK = 0,

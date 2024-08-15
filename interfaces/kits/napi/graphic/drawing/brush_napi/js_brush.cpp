@@ -200,9 +200,13 @@ napi_value JsBrush::GetColor(napi_env env, napi_callback_info info)
 napi_value JsBrush::GetHexColor(napi_env env, napi_callback_info info)
 {
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
+    if (jsBrush == nullptr) {
+        ROSEN_LOGE("JsBrush::GetHexColor jsBrush is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
     Brush* brush = jsBrush->GetBrush();
     if (brush == nullptr) {
-        ROSEN_LOGE("JsBrush::GetColor brush is nullptr");
+        ROSEN_LOGE("JsBrush::GetHexColor brush is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
