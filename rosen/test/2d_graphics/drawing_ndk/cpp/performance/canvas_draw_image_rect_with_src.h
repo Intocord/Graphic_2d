@@ -13,22 +13,21 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
-#define MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
+#ifndef PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
+#define PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
 #include "test_base.h"
 #include "test_common.h"
-class OhCanvasDrawImageRectWithSrc : public TestBase {
+// 超大源绘制性能-OH_Drawing_CanvasDrawImageRectWithSrc
+class OHCanvasDrawImageRectWithSrc : public TestBase {
 public:
-    explicit OhCanvasDrawImageRectWithSrc(int type) : TestBase(type)
+    explicit OHCanvasDrawImageRectWithSrc(int type) : TestBase(type)
     {
         fileName_ = "OHCanvasDrawImageRectWithSrc";
     };
-    ~OhCanvasDrawImageRectWithSrc() override {};
+    ~OHCanvasDrawImageRectWithSrc() override {};
 
 protected:
-    int rectWidth_ = 0;  // 0 矩形宽度
-    int rectHeight_ = 0; // 0 矩形高度
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif //MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
+#endif // PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H

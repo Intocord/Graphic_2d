@@ -13,10 +13,11 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_CANVAS_DRAW_TEXT_BLOB_TEXT_H
-#define MYAPPLICATION_CANVAS_DRAW_TEXT_BLOB_TEXT_H
+#ifndef PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
+#define PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
 #include "test_base.h"
 #include "test_common.h"
+// 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen，attach brush
 class CanvasDrawTextBlobLong : public TestBase {
 public:
     explicit CanvasDrawTextBlobLong(int type) : TestBase(type)
@@ -24,9 +25,11 @@ public:
         fileName_ = "CanvasDrawTextBlobLong";
     };
     ~CanvasDrawTextBlobLong() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+// 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
 class CanvasDrawTextBlobLongPen : public TestBase {
 public:
     explicit CanvasDrawTextBlobLongPen(int type) : TestBase(type)
@@ -34,9 +37,11 @@ public:
         fileName_ = "CanvasDrawTextBlobLongPen";
     };
     ~CanvasDrawTextBlobLongPen() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+// 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
 class CanvasDrawTextBlobLongBrush : public TestBase {
 public:
     explicit CanvasDrawTextBlobLongBrush(int type) : TestBase(type)
@@ -44,11 +49,12 @@ public:
         fileName_ = "CanvasClipPathLineBrush";
     };
     ~CanvasDrawTextBlobLongBrush() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
-
+// 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen，attach brush
 class CanvasDrawTextBlobMax : public TestBase {
 public:
     explicit CanvasDrawTextBlobMax(int type) : TestBase(type)
@@ -56,9 +62,11 @@ public:
         fileName_ = "CanvasDrawTextBlobMax";
     };
     ~CanvasDrawTextBlobMax() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+// 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
 class CanvasDrawTextBlobMaxPen : public TestBase {
 public:
     explicit CanvasDrawTextBlobMaxPen(int type) : TestBase(type)
@@ -66,9 +74,11 @@ public:
         fileName_ = "CanvasDrawTextBlobMaxPen";
     };
     ~CanvasDrawTextBlobMaxPen() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+// 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
 class CanvasDrawTextBlobMaxBrush : public TestBase {
 public:
     explicit CanvasDrawTextBlobMaxBrush(int type) : TestBase(type)
@@ -76,7 +86,8 @@ public:
         fileName_ = "CanvasDrawTextBlobMaxBrush";
     };
     ~CanvasDrawTextBlobMaxBrush() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-#endif //MYAPPLICATION_CANVAS_DRAW_TEXT_BLOB_TEXT_H
+#endif // PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H

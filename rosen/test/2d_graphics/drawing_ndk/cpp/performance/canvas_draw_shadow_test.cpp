@@ -43,8 +43,7 @@ int g_two = 2;
 int g_size = 1000;
 int g_hundred = 100;
 int g_eight = 180;
-void CanvasDrawShadowLineOnTestPerformance(
-    OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
@@ -62,16 +61,15 @@ void CanvasDrawShadowLineOnTestPerformance(
         OH_Drawing_CanvasDetachPen(canvas);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
-    // 4.OH_Drawing_CanvasDrawShadow
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = 0;        // 0 用于坐标计算
-    planeParams.y = 0;        // 0 用于坐标计算
-    planeParams.z = 50.f;     // 50.f 用于坐标计算
-    devLightPos.x = 100.f;    // 100.f 用于坐标计算
-    devLightPos.y = 100.f;    // 100.f 用于坐标计算
-    devLightPos.z = 100.f;    // 100.f 用于坐标计算
-    float lightRadius = 50.f; // 50.f 用于坐标计算
+    planeParams.x = 0;
+    planeParams.y = 0;
+    planeParams.z = 50.f;
+    devLightPos.x = 100.f;
+    devLightPos.y = 100.f;
+    devLightPos.z = 100.f;
+    float lightRadius = 50.f;
     uint32_t ambientColor = 0x19000000;
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
@@ -87,15 +85,13 @@ void CanvasDrawShadowLineOnTestPerformance(
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
         OH_Drawing_PathDestroy(path);
     }
-    // 5.释放资源
     DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawShadowCurveOnTestPerformance(
-    OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
@@ -114,16 +110,15 @@ void CanvasDrawShadowCurveOnTestPerformance(
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
 
-    // 4.OH_Drawing_CanvasDrawShadow
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = 0;        // 0 用于坐标计算
-    planeParams.y = 0;        // 0 用于坐标计算
-    planeParams.z = 50.f;     // 50.f 用于坐标计算
-    devLightPos.x = 100.f;    // 100.f 用于坐标计算
-    devLightPos.y = 100.f;    // 100.f 用于坐标计算
-    devLightPos.z = 100.f;    // 100.f 用于坐标计算
-    float lightRadius = 50.f; // 50.f 用于坐标计算
+    planeParams.x = 0;
+    planeParams.y = 0;
+    planeParams.z = 50.f;
+    devLightPos.x = 100.f;
+    devLightPos.y = 100.f;
+    devLightPos.z = 100.f;
+    float lightRadius = 50.f;
     uint32_t ambientColor = 0x19000000;
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
@@ -139,8 +134,6 @@ void CanvasDrawShadowCurveOnTestPerformance(
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
         OH_Drawing_PathDestroy(path);
     }
-
-    // 5.释放资源
     DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);

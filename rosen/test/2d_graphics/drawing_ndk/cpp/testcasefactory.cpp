@@ -184,26 +184,32 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadow>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowline",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowLine>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowlinepen",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowLinePen>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowlinebrush",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowLineBrush>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurve",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowCurve>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurvepen",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400    
     { "canvas_drawshadowcurvebrush",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
@@ -242,30 +248,84 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         } },
     { "canvas_drawclippath",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasClipPath>(TestBase::DRAW_STYLE_COMPLEX); } },
-    { "canvas_drawclippath",
-        []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasClipPath>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathline",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLine>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100    
     { "canvas_drawclippathlinepen",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLinePen>(TestBase::DRAW_STYLE_COMPLEX); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathlinebrush",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLineBrush>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200    
     { "canvas_drawclippathcurve",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurve>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurvepen",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200     
     { "canvas_drawclippathcurvebrush",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1500
+    { "canvas_ohdrawImageRectWithSrc",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<OHCanvasDrawImageRectWithSrc>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
+    { "canvas_ohdrawImageRect",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<OHCanvasDrawImageRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600    
+    { "canvas_ohdrawImageRectpen",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<OHCanvasDrawImageRectPen>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
+    { "canvas_ohdrawImageRectbrush",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<OHCanvasDrawImageRectBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
+    { "canvas_drawTextBlobLong",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobLong>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
+    { "canvas_drawTextBlobLongPen",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobLongPen>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
+    { "canvas_drawTextBlobLongBrush",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobLongBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
+    { "canvas_drawTextBlobMax",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobMax>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
+    { "canvas_drawTextBlobMaxPen",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobMaxPen>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
+    { "canvas_drawTextBlobMaxBrush",
+        []() -> std::shared_ptr<TestBase>
+        { return std::make_shared<CanvasDrawTextBlobMaxBrush>(TestBase::DRAW_STYLE_COMPLEX);
         } },
     { "canvas_drawpath",
         []() -> std::shared_ptr<TestBase>
@@ -300,7 +360,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     { "canvas_drawpixelmaprect",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawPixelMapRect>(TestBase::DRAW_STYLE_COMPLEX);
-        } }, // OH_PixelMap_CreatePixelMap传入参数napi_env env无法获取，无法实现
+        } },
     { "canvas_gettotalmatrix",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasGetTotalMatrix>(TestBase::DRAW_STYLE_COMPLEX);

@@ -43,8 +43,7 @@ int g_fourteen = 14;
 int g_fivee = 500;
 int g_ten = 10;
 
-void CanvasDrawTextBlobMaxOnTestPerformance(
-    OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
@@ -62,8 +61,6 @@ void CanvasDrawTextBlobMaxOnTestPerformance(
         OH_Drawing_CanvasDetachPen(canvas);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
-
-    // 2.OH_Drawing_CanvasDrawTextBlob
     std::string text = "WT";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
@@ -72,15 +69,13 @@ void CanvasDrawTextBlobMaxOnTestPerformance(
     for (int i = 0; i < testCount; i++) {
         OH_Drawing_CanvasDrawTextBlob(canvas, blob, g_five, g_fivee);
     }
-
     DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_TextBlobDestroy(blob);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawTextBlobLongOnTestPerformance(
-    OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void CanvasDrawTextBlobLongOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();

@@ -41,10 +41,17 @@ int g_three = 3;
 int g_zero = 4;
 int g_fivee = -500;
 int g_thirty = 30;
-// OH_Drawing_Image *precondItions():创建了一个位图（bitmap），并在其上绘制了一个圆形，然后生成了一个图像（image）对象
+int g_threeTwo = 32;
+int g_sixFour = 64;
+int g_eighty = 80;
+int g_nineSix = 96;
+float g_threeTwof = 32.f;
+float g_sixFourf = 64.f;
+int g_twoHundred = 200;
+int g_oneTwoEight = 128;
+iint g_threeEight = 380;
 OH_Drawing_Image* precondItions()
 {
-    // 初始化位图对象
     uint32_t w = 64;
     uint32_t h = 64;
     OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
@@ -54,12 +61,10 @@ OH_Drawing_Image* precondItions()
     OH_Drawing_Canvas* bitcanvas = OH_Drawing_CanvasCreate();
     OH_Drawing_CanvasBind(bitcanvas, bm);
     OH_Drawing_CanvasClear(bitcanvas, OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0x00, 0x00));
-    // 创建一个画刷brush对象设置抗锯齿属性
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetAntiAlias(brush, true);
-    // 着色器
     OH_Drawing_Point* startPt = OH_Drawing_PointCreate(0.f, 0.f);
-    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(64.f, 64.f);
+    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(g_sixFourf, g_sixFourf);
     const uint32_t Color[] = {
         0xFFFFFFFF,
         0xFF0000FF,
@@ -68,13 +73,11 @@ OH_Drawing_Image* precondItions()
         OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, nullptr, 2, OH_Drawing_TileMode::CLAMP);
     OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);
     OH_Drawing_CanvasAttachBrush(bitcanvas, brush);
-    // 画圆形
-    OH_Drawing_Point* center = OH_Drawing_PointCreate(32.f, 32.f);
+    OH_Drawing_Point* center = OH_Drawing_PointCreate(g_threeTwof, g_threeTwof);
     float radius = 32;
     OH_Drawing_CanvasDrawCircle(bitcanvas, center, radius);
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
     OH_Drawing_ImageBuildFromBitmap(image, bm);
-    // 释放内存
     OH_Drawing_BitmapDestroy(bm);
     OH_Drawing_ShaderEffectDestroy(shaderEffect);
     OH_Drawing_CanvasDetachBrush(bitcanvas);
@@ -86,28 +89,23 @@ OH_Drawing_Image* precondItions()
     return image;
 }
 
-void OhCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
+void OHCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFCCCCCC);
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDetachBrush(canvas);
-    // 创建采样选项对象
     OH_Drawing_SamplingOptions* option = OH_Drawing_SamplingOptionsCreate(
         OH_Drawing_FilterMode::FILTER_MODE_NEAREST, OH_Drawing_MipmapMode::MIPMAP_MODE_NONE);
-    // 调用PrecondItions()内返回的（image）对象
     auto image = precondItions();
-    // 创建四个截屏的区域
     OH_Drawing_Rect* arrayRect[4];
-    arrayRect[0] = OH_Drawing_RectCreate(0, 0, 32, 32);     // 0, 0, 32, 32指针数组
-    arrayRect[1] = OH_Drawing_RectCreate(0, 0, 80, 80);     // 0, 0, 80, 80指针数组
-    arrayRect[2] = OH_Drawing_RectCreate(32, 32, 96, 96);   // 32, 32, 96, 96指针数组
-    arrayRect[3] = OH_Drawing_RectCreate(-32, -32, 32, 32); // -32, -32, 32, 32指针数组
+    arrayRect[0] = OH_Drawing_RectCreate(0, 0, g_threeTwo, g_threeTwo);
+    arrayRect[1] = OH_Drawing_RectCreate(0, 0, g_eighty, g_eighty);
+    arrayRect[2] = OH_Drawing_RectCreate(g_threeTwo, g_threeTwo, g_nineSix, g_nineSix);
+    arrayRect[3] = OH_Drawing_RectCreate(-g_threeTwo, -g_threeTwo, g_threeTwo, g_threeTwo);
     const size_t ARRAY_SIZE = sizeof(arrayRect) / sizeof(arrayRect[0]);
-    // 开始创建矩形对象并平移
-    OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, 200, 128, 380); // 200, 128, 380坐标
-    // OH_Drawing_CanvasTranslate(canvas, 1, 40);                      // 16, 40平移距离
-    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, 64, 64); // 64正方形
+    OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, g_twoHundred, g_oneTwoEight, g_threeEight);
+    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, g_sixFour, g_sixFour);
     for (size_t i = 0; i < testCount_; ++i) {
         if ((i + 1) % g_size == 0) {
             OH_Drawing_CanvasTranslate(canvas, g_fivee, g_thirty);
@@ -116,12 +114,10 @@ void OhCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
         OH_Drawing_CanvasDrawImageRect(canvas, image, dst, option);
         OH_Drawing_CanvasDrawImageRectWithSrc(
             canvas, image, srcR, dstR, option, OH_Drawing_SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
-        // 画矩形
         OH_Drawing_CanvasDrawRect(canvas, dstR);
         OH_Drawing_CanvasDrawRect(canvas, srcR);
-        OH_Drawing_CanvasTranslate(canvas, g_five, 0); // 160, 0平移距离
+        OH_Drawing_CanvasTranslate(canvas, g_five, 0);
     }
-    // 释放内存
     OH_Drawing_RectDestroy(arrayRect[g_zero]);
     OH_Drawing_RectDestroy(arrayRect[g_one]);
     OH_Drawing_RectDestroy(arrayRect[g_two]);

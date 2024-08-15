@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_CANVAS_DRAW_SHADOW_TEST_H
-#define MYAPPLICATION_CANVAS_DRAW_SHADOW_TEST_H
+#ifndef PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H
+#define PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H
 #include "test_base.h"
 #include "test_common.h"
 
@@ -25,6 +25,7 @@ public:
         fileName_ = "CanvasDrawShadowLine";
     };
     ~CanvasDrawShadowLine() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
@@ -35,6 +36,7 @@ public:
         fileName_ = "CanvasDrawShadowLinePen";
     };
     ~CanvasDrawShadowLinePen() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
@@ -45,6 +47,7 @@ public:
         fileName_ = "CanvasClipPathLineBrush";
     };
     ~CanvasDrawShadowLineBrush() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
@@ -56,6 +59,7 @@ public:
         fileName_ = "CanvasDrawShadowCurve";
     };
     ~CanvasDrawShadowCurve() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
@@ -66,6 +70,7 @@ public:
         fileName_ = "CanvasDrawShadowCurvePen";
     };
     ~CanvasDrawShadowCurvePen() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
@@ -76,8 +81,9 @@ public:
         fileName_ = "CanvasDrawShadowCurveBrush";
     };
     ~CanvasDrawShadowCurveBrush() override {};
+
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif //MYAPPLICATION_CANVAS_DRAW_SHADOW_TEST_H
+#endif // PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H

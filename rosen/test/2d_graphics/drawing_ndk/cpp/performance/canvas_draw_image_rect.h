@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_H
-#define MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_H
+#ifndef PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H
+#define PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H
 
 #include "test_base.h"
 #include "test_common.h"
+// 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen，attach brush
 class OHCanvasDrawImageRect : public TestBase {
 public:
     explicit OHCanvasDrawImageRect(int type) : TestBase(type)
@@ -29,7 +30,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen
 class OHCanvasDrawImageRectPen : public TestBase {
 public:
     explicit OHCanvasDrawImageRectPen(int type) : TestBase(type)
@@ -41,7 +42,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach brush
 class OHCanvasDrawImageRectBrush : public TestBase {
 public:
     explicit OHCanvasDrawImageRectBrush(int type) : TestBase(type)
@@ -54,4 +55,4 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif //MYAPPLICATION_CANVAS_DRAW_IMAGE_RECT_H
+#endif // PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H
