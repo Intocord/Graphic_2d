@@ -35,7 +35,7 @@ enum HgmScreenType {
 
 struct HgmPanelInfo {
     int32_t panelId;
-    int32_t panelType;
+    HgmScreenType panelType;
     std::vector<int32_t> supportFps;
 };
 
@@ -43,8 +43,8 @@ class HgmScreenInfo {
 public:
     static HgmScreenInfo& GetInstance();
 
-    int32_t GetScreenType(ScreenId screenId);
-    bool IsLtpoType(int32_t screenType);
+    HgmScreenType GetScreenType(ScreenId screenId);
+    bool IsLtpoType(HgmScreenType screenType);
 private:
     HgmScreenInfo() = default;
     virtual ~HgmScreenInfo();
@@ -52,6 +52,7 @@ private:
     int32_t GetPanelInfo(std::string& panelInfo);
     int32_t InitPanelTypeMap(std::string& panelInfo);
 
+    // key: panel id
     std::unordered_map<int32_t, HgmPanelInfo> mPanelInfo_;
 };
 

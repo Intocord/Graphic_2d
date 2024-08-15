@@ -26,13 +26,13 @@ HgmScreenInfo& HgmScreenInfo::GetInstance()
 
 HgmScreenInfo::~HgmScreenInfo() { }
 
-int32_t HgmScreenInfo::GetScreenType(ScreenId screenId)
+HgmScreenType HgmScreenInfo::GetScreenType(ScreenId screenId)
 {
     // hgm warning: use GetDisplaySupportedModes instead
     return (screenId == 0) ? HgmScreenType::LTPO : HgmScreenType::LTPS;
 }
 
-bool HgmScreenInfo::IsLtpoType(int32_t screenType)
+bool HgmScreenInfo::IsLtpoType(HgmScreenType screenType)
 {
     if (screenType >= HgmScreenType::LTPO) {
         return true;
