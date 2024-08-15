@@ -70,6 +70,8 @@ public:
      * @return Typography
      */
     virtual std::shared_ptr<Typography> Build() = 0;
+
+    virtual std::shared_ptr<LineTypography> BuildLineTypography() = 0;
 };
 } // namespace TextEngine
 } // namespace Rosen

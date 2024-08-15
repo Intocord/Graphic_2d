@@ -873,6 +873,12 @@ void TypographyImpl::ApplyAlignment()
         lineIndex++;
     }
 }
+LineTypographyImpl::LineTypographyImpl(TypographyStyle &ys, std::vector<VariantSpan> &spans,
+    std::shared_ptr<FontProviders> providers
+    ): typographyStyle_(std::move(ys)), spans_(std::move(spans)), fontProviders_(providers)
+{
+}
+
 } // namespace TextEngine
 } // namespace Rosen
 } // namespace OHOS

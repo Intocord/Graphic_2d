@@ -28,6 +28,11 @@
 #include "rosen_text/typography_create.h"
 #include "unicode/putil.h"
 #endif
+#include "drawing_rect.h"
+#include "skia_txt/run_impl.h"
+#include "skia_txt/text_line_base.h"
+#include "skia_txt/txt/paragraph.h"
+#include "skia_txt/txt/paragraph_line_fetcher.h"
 #include "font_config.h"
 #include "font_parser.h"
 #include <codecvt>
@@ -53,6 +58,7 @@ __attribute__((constructor)) void init()
 }
 } // namespace
 #endif
+typedef OHOS::Rosen::AdapterTxt::TextLineBaseImpl LineImpl;
 
 static std::shared_ptr<OHOS::Rosen::Drawing::ObjectMgr> objectMgr = OHOS::Rosen::Drawing::ObjectMgr::GetInstance();
 static std::map<void*, size_t> arrSizeMgr;
@@ -3687,4 +3693,47 @@ void OH_Drawing_TextStyleAddFontVariation(OH_Drawing_TextStyle* style, const cha
     if (convertStyle) {
         convertStyle->fontVariations.SetAxisValue(axis, value);
     }
+}
+
+OH_Drawing_LineTypography* OH_Drawing_CreateLineTypography(OH_Drawing_TypographyCreate* handler)
+{
+    TypographyCreate* rosenHandler = ConvertToOriginalText<TypographyCreate>(handler);
+    auto lineTypography = rosenHandler->CreateLineTypography();
+    return ConvertToNDKText<OH_Drawing_LineTypography>(lineTypography.release());
+}
+
+void OH_Drawing_DestroyLineTypography(OH_Drawing_LineTypography* lineTypography)
+{
+    delete ConvertToOriginalText<LineTypography>(lineTypography);
+}
+
+size_t OH_Drawing_LineTypographyGetLineBreak(OH_Drawing_LineTypography *lineTypograph, size_t startIndex, double width)
+{
+    LineTypography* innerlineTypography = ConvertToOriginalText<LineTypography>(lineTypograph);
+    size_t limitSize = innerlineTypography->GetUnicodeSize();
+    if (startIndex < 0 || startIndex >= limitSize || width <= 0) {
+        return 0;
+    }
+    return innerlineTypography->GetLineBreak(startIndex, width);
+}
+
+OH_Drawing_TextLine* OH_Drawing_LineTypographyCreateLine(OH_Drawing_LineTypography *lineTypograph,
+                                                         size_t startIndex, size_t count)
+{
+    LineTypography* innerlineTypography = ConvertToOriginalText<LineTypography>(lineTypograph);
+    size_t limitSize = innerlineTypography->GetUnicodeSize();
+    if (startIndex < 0 || startIndex >= limitSize || count <= 0 || count + startIndex > limitSize) {
+        return nullptr;
+    }
+    void* lineFetcher = innerlineTypography->GetLineFetcher();
+    if (lineFetcher == nullptr) {
+        return nullptr;
+    }
+    SPText::ParagraphLineFetcher* spLineFetcher = ConvertToOriginalText<SPText::ParagraphLineFetcher>(lineFetcher);
+    auto line = spLineFetcher->CreateLine(startIndex, count);
+    if (line == nullptr) {
+        return nullptr;
+    }
+    LineImpl* lineImpl = new LineImpl(std::move(line));
+    return ConvertToOriginalText<OH_Drawing_TextLine>(lineImpl);
 }

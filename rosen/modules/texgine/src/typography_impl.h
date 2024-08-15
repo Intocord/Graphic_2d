@@ -121,6 +121,17 @@ private:
     double minIntrinsicWidth_ = 0.0;
     std::vector<float> indents_;
 };
+
+class LineTypographyImpl : public LineTypography {
+public:
+    TypographyImpl(TypographyStyle &ys, std::vector<VariantSpan> &spans,
+        std::shared_ptr<FontProviders> providers);
+private:
+    TypographyStyle typographyStyle_;
+    std::vector<VariantSpan> spans_;
+    std::shared_ptr<FontProviders> fontProviders_;
+};
+
 } // namespace TextEngine
 } // namespace Rosen
 } // namespace OHOS

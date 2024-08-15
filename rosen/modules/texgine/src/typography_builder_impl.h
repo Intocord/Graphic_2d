@@ -37,6 +37,7 @@ public:
     void AppendSpan(const std::vector<uint16_t> &text) override;
     void AppendSpan(const std::vector<uint32_t> &text) override;
     std::shared_ptr<Typography> Build() override;
+    std::shared_ptr<LineTypography> BuildLineTypography() override;
 
 private:
     TypographyStyle ys_;

@@ -115,6 +115,10 @@ std::shared_ptr<Typography> TypographyBuilderImpl::Build()
 {
     return std::make_shared<TypographyImpl>(ys_, spans_, fontProviders_);
 }
+std::shared_ptr<LineTypography> TypographyBuilderImpl::BuildLineTypography()
+{
+    return std::make_shared<LineTypographyImpl>(ys_, spans_, fontProviders_);
+}
 } // namespace TextEngine
 } // namespace Rosen
 } // namespace OHOS
