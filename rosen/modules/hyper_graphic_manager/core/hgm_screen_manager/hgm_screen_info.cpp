@@ -13,23 +13,32 @@
  * limitations under the License.
  */
 
-#ifndef HYPER_GRAPHIC_MANAGER_CORE_HGM_SCREEN_INFO_H
-#define HYPER_GRAPHIC_MANAGER_CORE_HGM_SCREEN_INFO_H
-
-#include <string>
-
-#include "screen_manager/screen_types.h"
+#include "hgm_screen_info.h"
 
 namespace OHOS {
 namespace Rosen {
-namespace HgmScreenInfo {
 
-constexpr int NO_ERROR = 0;
-constexpr int INVALID_DATA = -1;
+HgmScreenInfo& HgmScreenInfo::GetInstance()
+{
+    static HgmScreenInfo instance;
+    return instance;
+}
 
-std::string GetScreenType(ScreenId screenId);
+HgmScreenInfo::~HgmScreenInfo() { }
 
-} // namespace HgmScreenInfo
+int32_t HgmScreenInfo::GetScreenType(ScreenId screenId)
+{
+    // hgm warning: use GetDisplaySupportedModes instead
+    return (screenId == 0) ? HgmScreenType::LTPO : HgmScreenType::LTPS;
+}
+
+bool HgmScreenInfo::IsLtpoType(int32_t screenType)
+{
+    if (screenType >= HgmScreenType::LTPO) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace Rosen
 } // namespace OHOS
-#endif // HYPER_GRAPHIC_MANAGER_CORE_HGM_SCREEN_INFO_H
