@@ -21,7 +21,7 @@
 
 #include "test_base.h"
 #include "test_common.h"
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0100
 class CanvasDrawPointsPerformance : public TestBase {
 public:
     explicit CanvasDrawPointsPerformance(int type) : TestBase(type)
@@ -33,7 +33,6 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
 class CanvasDrawPointsPerformancePen : public TestBase {
 public:
     explicit CanvasDrawPointsPerformancePen(int type) : TestBase(type)
@@ -45,7 +44,6 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
 class CanvasDrawPointsPerformanceBrush : public TestBase {
 public:
     explicit CanvasDrawPointsPerformanceBrush(int type) : TestBase(type)
@@ -57,7 +55,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0200
 class CanvasDrawBrokenLinePerformance : public TestBase {
 public:
     explicit CanvasDrawBrokenLinePerformance(int type) : TestBase(type)
@@ -69,6 +67,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 class CanvasDrawBrokenLinePerformancePen : public TestBase {
 public:
     explicit CanvasDrawBrokenLinePerformancePen(int type) : TestBase(type)
@@ -91,7 +90,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0300
 class CanvasDrawCurveLinePerformance : public TestBase {
 public:
     explicit CanvasDrawCurveLinePerformance(int type) : TestBase(type)
@@ -125,7 +124,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0400
 class CanvasDrawRegionPerformance : public TestBase {
 public:
     explicit CanvasDrawRegionPerformance(int type) : TestBase(type)
@@ -159,7 +158,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0500
 class CanvasDrawBitMapPerformance : public TestBase {
 public:
     explicit CanvasDrawBitMapPerformance(int type) : TestBase(type)
@@ -193,7 +192,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0600
 class CanvasDrawBitMapRectPerformance : public TestBase {
 public:
     explicit CanvasDrawBitMapRectPerformance(int type) : TestBase(type)
@@ -227,7 +226,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0700
 class CanvasDrawImagePerformance : public TestBase {
 public:
     explicit CanvasDrawImagePerformance(int type) : TestBase(type)
@@ -261,7 +260,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-
+// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0800
 class CanvasDrawPiexlMapPerformance : public TestBase {   
 public:
     explicit CanvasDrawPiexlMapPerformance(int type) : TestBase(type)
