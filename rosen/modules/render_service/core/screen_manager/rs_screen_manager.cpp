@@ -924,7 +924,7 @@ void RSScreenManager::GetCastScreenBlackList(std::unordered_set<uint64_t>& scree
     screenBlackList = castScreenBlackLists_;
 }
 
-void RSScreenManager::SetCastScreenBlackList(std::unordered_set<uint64_t>& screenBlackList)
+void RSScreenManager::SetCastScreenBlackList(const std::unordered_set<uint64_t>& screenBlackList)
 {
     std::lock_guard<std::mutex> lock(blackListMutex_);
     castScreenBlackLists_ = screenBlackList;

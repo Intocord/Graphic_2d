@@ -463,7 +463,7 @@ private:
     ScreenRotation GetScreenCorrectionLocked(ScreenId id) const;
     int32_t GetScreenBacklightLocked(ScreenId id) const;
 
-    void SetCastScreenBlackList(std::unordered_set<uint64_t>& screenBlackList);
+    void SetCastScreenBlackList(const std::unordered_set<uint64_t>& screenBlackList);
     void RemoveVirtualScreenLocked(ScreenId id);
     ScreenId GenerateVirtualScreenIdLocked();
     void ReuseVirtualScreenIdLocked(ScreenId id);
