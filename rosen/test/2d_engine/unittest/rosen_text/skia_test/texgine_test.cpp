@@ -93,8 +93,6 @@ HWTEST_F(OHTexgineTxtTest, OHTexgineTxtTest002, TestSize.Level1)
     sl.Finish();
 }
 
- 
-
 } // namespace TextEngine
 } // namespace Rosen
 } // namespace OHOS

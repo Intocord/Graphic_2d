@@ -35,8 +35,7 @@ public:
     static inline std::unique_ptr<OHOS::Rosen::Run> runNull = std::make_unique<AdapterTxt::RunImpl>(nullptr);
 };
 
-
-void OH_Drawing_RunTest::SetUpTestCase() 
+void OH_Drawing_RunTest::SetUpTestCase()
 {
     TypographyStyle ts;
     std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
@@ -67,16 +66,13 @@ void OH_Drawing_RunTest::SetUpTestCase()
     }
 }
 
-void OH_Drawing_RunTest::TearDownTestCase() {
-
-}
-
+void OH_Drawing_RunTest::TearDownTestCase() {}
 
 /*
  * @tc.name: InitTest
  * @tc.desc: test for init
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, InitTest, TestSize.Level1)
 {
     EXPECT_NE(typography, nullptr);
@@ -89,7 +85,7 @@ HWTEST_F(OH_Drawing_RunTest, InitTest, TestSize.Level1)
  * @tc.name: GetFontTest
  * @tc.desc: test for GetFont
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, GetFontTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetFont().GetSize() > 0);
@@ -100,7 +96,7 @@ HWTEST_F(OH_Drawing_RunTest, GetFontTest, TestSize.Level1)
  * @tc.name: GetGlyphCountTest
  * @tc.desc: test for GetGlyphCount
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, GetGlyphCountTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetGlyphCount() > 0);
@@ -111,43 +107,40 @@ HWTEST_F(OH_Drawing_RunTest, GetGlyphCountTest, TestSize.Level1)
  * @tc.name: GetGlyphsTest
  * @tc.desc: test for GetGlyphs
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, GetGlyphsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetGlyphs().size() > 0);
     EXPECT_FALSE(runNull->GetGlyphs().size() > 0);
 }
 
-
 /*
  * @tc.name: GetPositionsTest
  * @tc.desc: test for GetPositions
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, GetPositionsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetPositions().size() > 0);
     EXPECT_FALSE(runNull->GetPositions().size() > 0);
 }
 
-
 /*
  * @tc.name: GetOffsetsTest
  * @tc.desc: test for GetOffsets
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, GetOffsetsTest, TestSize.Level1)
 {
     EXPECT_TRUE(runs[0]->GetOffsets().size() > 0);
     EXPECT_TRUE(runNull->GetOffsets().size() > 0);
 }
 
-
 /*
  * @tc.name: PaintTest
  * @tc.desc: test for Paint
  * @tc.type: FUNC
-*/
+ */
 HWTEST_F(OH_Drawing_RunTest, PaintTest, TestSize.Level1)
 {
     runs[0]->Paint(nullptr, 0, 0);
