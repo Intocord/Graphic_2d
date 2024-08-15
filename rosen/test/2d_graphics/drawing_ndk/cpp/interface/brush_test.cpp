@@ -16,26 +16,146 @@
 
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
+#include <native_drawing/drawing_filter.h>
 #include <native_drawing/drawing_font.h>
 #include <native_drawing/drawing_rect.h>
+#include <native_drawing/drawing_shader_effect.h>
+#include <native_drawing/drawing_shadow_layer.h>
 
 #include "common/log_common.h"
 
+const float NUMF_15 = 15.0f;
+
 void BrushReset::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Brush* DemoRef = OH_Drawing_BrushCreate();
-    OH_Drawing_BrushSetColor(DemoRef, 0xff00ff00);
-    OH_Drawing_CanvasAttachBrush(canvas, DemoRef);
-    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(400, 400, 500, 500); // 400, 400, 500, 500 矩形参数
-    OH_Drawing_CanvasDrawRect(canvas, rect1);
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_BrushReset(DemoRef);
+        OH_Drawing_BrushReset(demoRef);
     }
-    OH_Drawing_CanvasAttachBrush(canvas, DemoRef);
-    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(200, 200, 300, 300); // 200, 200, 300, 300 矩形参数
-    OH_Drawing_CanvasDrawRect(canvas, rect2);
-    OH_Drawing_RectDestroy(rect1);
-    OH_Drawing_RectDestroy(rect2);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_BrushDestroy(DemoRef);
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushCopy::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        demoRef = OH_Drawing_BrushCopy(demoRef);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushCreate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        demoRef = OH_Drawing_BrushCreate();
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushGetAlpha::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushGetAlpha(demoRef);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetAlpha::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetAlpha(demoRef, NUMF_15);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetBlendMode::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetBlendMode(demoRef, BLEND_MODE_CLEAR);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushIsAntiAlias::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushIsAntiAlias(demoRef);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetAntiAlias::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetAntiAlias(demoRef, NUMF_15);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushGetColor::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushGetColor(demoRef);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetColor::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    uint32_t color = 0xFF00FF00;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetColor(demoRef, color);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetFilter::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetFilter(demoRef, filter);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+    OH_Drawing_FilterDestroy(filter);
+};
+
+void BrushSetShaderEffect::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    OH_Drawing_ShaderEffect* effect = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetShaderEffect(demoRef, effect);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+};
+
+void BrushSetShadowLayer::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    OH_Drawing_ShadowLayer* effect = OH_Drawing_ShadowLayerCreate(2, 2, 2, 0xFF00FF00);
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushSetShadowLayer(demoRef, effect);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+    OH_Drawing_ShadowLayerDestroy(effect);
+};
+
+void BrushGetFilter::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* demoRef = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_BrushGetFilter(demoRef, filter);
+    }
+    OH_Drawing_BrushDestroy(demoRef);
+    OH_Drawing_FilterDestroy(filter);
 };
