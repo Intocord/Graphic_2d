@@ -20,12 +20,11 @@
 void MatrixSetMatrix::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
     OH_Drawing_Matrix *matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(
-        matrix, 1, 2, 3, 4, 5, 6, 7, 8,
-        9); // 1, 2, 3, 4, 5, 6, 7, 8, 9 scaleX skewX transX skewY scaleY transY persp0 persp1 persp2
+    OH_Drawing_MatrixSetMatrix(matrix,
+        1, 2, 3, 4, 5, 6, 7, 8, 9); // 1,2,3,4,5,6,7,8,9 scaleX skewX transX skewY scaleY transY persp0 persp1 persp2
     for (int i = 0; i < 9; i++) {
         DRAWING_LOGI("MatrixSetMatrix Each parameter sequentially = %{public}f\n",
-        OH_Drawing_MatrixGetValue(matrix, i));
+                     OH_Drawing_MatrixGetValue(matrix, i));
     }
 }
 

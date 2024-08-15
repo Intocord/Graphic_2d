@@ -43,17 +43,17 @@ void CanvasDrawVertices1::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_Point2D positions1[] = {{100, 100}, {200, 100}, {150, 200}}; // 100,100,200,100,150,200 three vertices
     int32_t vertexCount1 = sizeof(positions1) / sizeof(positions1[0]);
     OH_Drawing_CanvasDrawVertices(canvas, vertexMode[0], vertexCount1, positions1, texs, colors, indexCount, indices,
-                                  blendMode[i]); // 0 VERTEX_MODE_TRIANGLES
+                                  blendMode[i]); // 0 vertexMode is VERTEX_MODE_TRIANGLES
     
     OH_Drawing_Point2D positions2[] = {{300, 100}, {400, 100}, {350, 200}}; // 300,100,400,100,350,200 three vertices
     int32_t vertexCount2 = sizeof(positions2) / sizeof(positions2[0]);
     OH_Drawing_CanvasDrawVertices(canvas, vertexMode[1], vertexCount2, positions2, texs, colors, indexCount, indices,
-                                  blendMode[i]); // 1 VERTEX_MODE_TRIANGLES_STRIP
+                                  blendMode[i]); // 1 vertexMode is VERTEX_MODE_TRIANGLES_STRIP
     
     OH_Drawing_Point2D positions3[] = {{500, 100}, {600, 100}, {550, 200}}; // 500,100,600,100,550,200 three vertices
     int32_t vertexCount3 = sizeof(positions3) / sizeof(positions3[0]);
     OH_Drawing_CanvasDrawVertices(canvas, vertexMode[2], vertexCount3, positions3, texs, colors, indexCount, indices,
-                                  blendMode[i]); // 2 VERTEX_MODE_TRIANGLE_FAN
+                                  blendMode[i]); // 2 vertexMode is VERTEX_MODE_TRIANGLE_FAN
 }
 
 void CanvasDrawVertices1::OnTestPerformance(OH_Drawing_Canvas *canvas) {}
