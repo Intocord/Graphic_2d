@@ -118,4 +118,208 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
+class MatrixCreate : public TestBase {
+public:
+    explicit MatrixCreate(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixCreate";
+    }
+    ~MatrixCreate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixCreateRotation : public TestBase {
+public:
+    explicit MatrixCreateRotation(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixCreateRotation";
+    }
+    ~MatrixCreateRotation() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixCreateScale : public TestBase {
+public:
+    explicit MatrixCreateScale(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixCreateScale";
+    }
+    ~MatrixCreateScale() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixCreateTranslation : public TestBase {
+public:
+    explicit MatrixCreateTranslation(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixCreateTranslation";
+    }
+    ~MatrixCreateTranslation() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixSetMatrix : public TestBase {
+public:
+    explicit MatrixSetMatrix(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixSetMatrix";
+    }
+    ~MatrixSetMatrix() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixGetValue : public TestBase {
+public:
+    explicit MatrixGetValue(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixGetValue";
+    }
+    ~MatrixGetValue() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixRotate : public TestBase {
+public:
+    explicit MatrixRotate(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixRotate";
+    }
+    ~MatrixRotate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixTranslate : public TestBase {
+public:
+    explicit MatrixTranslate(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixTranslate";
+    }
+    ~MatrixTranslate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixScale : public TestBase {
+public:
+    explicit MatrixScale(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixScale";
+    }
+    ~MatrixScale() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixIsIdentity : public TestBase {
+public:
+    explicit MatrixIsIdentity(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixIsIdentity";
+    }
+    ~MatrixIsIdentity() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixSetRectToRect : public TestBase {
+public:
+    explicit MatrixSetRectToRect(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixSetRectToRect";
+    }
+    ~MatrixSetRectToRect() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixPreScale : public TestBase {
+public:
+    explicit MatrixPreScale(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixPreScale";
+    }
+    ~MatrixPreScale() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixPreTranslate : public TestBase {
+public:
+    explicit MatrixPreTranslate(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixPreTranslate";
+    }
+    ~MatrixPreTranslate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixPostRotate : public TestBase {
+public:
+    explicit MatrixPostRotate(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixPostRotate";
+    };
+    ~MatrixPostRotate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixMapPoints : public TestBase {
+public:
+    explicit MatrixMapPoints(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixMapPoints";
+    }
+    ~MatrixMapPoints() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixMapRect : public TestBase {
+public:
+    explicit MatrixMapRect(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixMapRect";
+    }
+    ~MatrixMapRect() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class MatrixGetAll : public TestBase {
+public:
+    explicit MatrixGetAll(int type) : TestBase(type)
+    {
+        fileName_ = "MatrixGetAll";
+    }
+    ~MatrixGetAll() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // INTERFACE_MATRIX_TEST_H

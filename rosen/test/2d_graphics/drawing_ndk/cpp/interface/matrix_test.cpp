@@ -32,101 +32,70 @@
 
 #include "common/log_common.h"
 
+const float NUMF_1 = 1.0f;
+const float NUMF_2 = 2.0f;
+const float NUMF_3 = 3.0f;
+const float NUMF_4 = 4.0f;
+const float NUMF_5 = 5.0f;
+const float NUMF_7 = 7.0f;
+const float NUMF_20 = 20.0f;
+const float NUMF_100 = 100.0f;
+const float NUMF_200 = 200.0f;
+const float NUM_5 = 5;
+
 void MatrixReset::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    OH_Drawing_PathAddRect(path, 0, 0, 100, 100, OH_Drawing_PathDirection::PATH_DIRECTION_CW); // 100 矩形宽高
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, 50, 0, 0, 0, 50, 0, 0, 0, 50); // 50 matrix值
-
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_MatrixReset(matrix);
     }
-    OH_Drawing_PathTransform(path, matrix);
-    OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_MatrixDestroy(matrix);
-    OH_Drawing_PathDestroy(path);
 }
 
 void MatrixConcat::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Matrix* matrix_a = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* matrix_b = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* total = OH_Drawing_MatrixCreate();
-    OH_Drawing_PathAddRect(path, 0, 0, 100, 100, OH_Drawing_PathDirection::PATH_DIRECTION_CW); // 100 宽高
-    OH_Drawing_MatrixSetMatrix(matrix_a, 50, 0, 0, 0, 50, 0, 0, 0, 50); // 50 matrix值
-    OH_Drawing_MatrixSetMatrix(matrix_b, 60, 0, 0, 0, 60, 0, 0, 0, 60); // 60 matrix值
-
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_MatrixConcat(total, matrix_a, matrix_b);
     }
-    OH_Drawing_PathTransform(path, total);
-    OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_MatrixDestroy(total);
     OH_Drawing_MatrixDestroy(matrix_a);
     OH_Drawing_MatrixDestroy(matrix_b);
-    OH_Drawing_PathDestroy(path);
 }
 
 void MatrixInvert::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* inverse = OH_Drawing_MatrixCreate();
-    OH_Drawing_PathAddRect(path, 0, 0, 100, 100, OH_Drawing_PathDirection::PATH_DIRECTION_CW); // 100 宽高
-    OH_Drawing_MatrixSetMatrix(matrix, 50, 0, 0, 0, 50, 0, 0, 0, 50); // 50 matrix值
-
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_MatrixInvert(matrix, inverse);
     }
-    OH_Drawing_PathTransform(path, inverse);
-    OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_MatrixDestroy(matrix);
     OH_Drawing_MatrixDestroy(inverse);
-    OH_Drawing_PathDestroy(path);
 }
 
 void MatrixSetPolyToPoly::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     int count = 4;
-    OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    OH_Drawing_PathAddRect(path, 0, 0, 100, 100, OH_Drawing_PathDirection::PATH_DIRECTION_CW); // 100 宽高
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
     OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } }; // 0, 100 坐标值
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } }; // 20, 200 坐标值
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_MatrixSetPolyToPoly(matrix, src, dst, count);
     }
-    OH_Drawing_PathTransform(path, matrix);
-    OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_MatrixDestroy(matrix);
-    OH_Drawing_PathDestroy(path);
 }
 void MatrixPreRotate::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     // 性能测试:10000次4ms
     OH_Drawing_Matrix* pMatrix = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, 2, -1, 2, 5, -4, 5, 8, -7, 8); // 2, -1, 2, 5, -4, 5, 8, -7, 8矩阵参数
     // 将矩阵设置为矩阵左乘围绕轴心点旋转一定角度的单位矩阵后得到的矩阵
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_MatrixSetMatrix(pMatrix, 1, 2, 3, 4, 5, 6, 7, 8, 9); // 1, 2, 3, 4, 5, 6, 7, 8, 9 矩阵参数
         OH_Drawing_MatrixPreRotate(pMatrix, 90, 1, 0);                  // 90, 1矩阵角度和坐标
     };
-    // 观察pMatrix转换后与matrix是否一样.来判断OH_Drawing_MatrixPreRotate接口是否调用成功
-    bool result = false;
-    result = OH_Drawing_MatrixIsEqual(pMatrix, matrix);
-    if (result == true) {
-        DRAWING_LOGI("The OH_Drawing_MatrixPreRotate interface returns a value of true,result=%{public}s",
-            result ? "true" : "false");
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
-        OH_Drawing_CanvasDrawRect(canvas, rect);
-        OH_Drawing_RectDestroy(rect);
-    } else {
-        DRAWING_LOGI("The OH_Drawing_MatrixPreRotate interface returns a value of failed,result=%{public}s",
-            result ? "true" : "false");
-    }
     // 释放
     OH_Drawing_MatrixDestroy(pMatrix);
     OH_Drawing_MatrixDestroy(matrix);
@@ -137,25 +106,10 @@ void MatrixPostScale::OnTestPerformance(OH_Drawing_Canvas* canvas)
     // 性能测试:10000次27ms
     OH_Drawing_Matrix* pMatrix = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, -37, -11, -3, -99, -23, -23, 3, 1, 1); // -37, -11, -3, -99, -23, 3, 1矩阵参数
     // 将矩阵设置为矩阵右乘围绕轴心点按一定缩放因子缩放后的单位矩阵后得到的矩阵
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_MatrixSetMatrix(pMatrix, 2, 1, 3, 1, 2, 2, 3, 1, 1); // 2, 1, 3, 1, 2, 2, 3, 1矩阵参数
         OH_Drawing_MatrixPostScale(pMatrix, 4, 6, 5, 7);                // 4, 6, 5, 7缩放比例因子和坐标
     };
-    // 观察pMatrix转换后与matrix是否一样.来判断OH_Drawing_MatrixPostScale接口是否调用成功
-    bool result = false;
-    result = OH_Drawing_MatrixIsEqual(pMatrix, matrix);
-    if (result == true) {
-        DRAWING_LOGI("The OH_Drawing_MatrixPostScale interface returns a value of true,result=%{public}s",
-            result ? "true" : "false");
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
-        OH_Drawing_CanvasDrawRect(canvas, rect);
-        OH_Drawing_RectDestroy(rect);
-    } else {
-        DRAWING_LOGI("The OH_Drawing_MatrixPostScale interface returns a value of failed,result=%{public}s",
-            result ? "true" : "false");
-    }
     // 释放
     OH_Drawing_MatrixDestroy(pMatrix);
     OH_Drawing_MatrixDestroy(matrix);
@@ -166,24 +120,9 @@ void MatrixPostTranslate::OnTestPerformance(OH_Drawing_Canvas* canvas)
     // 性能测试:10000次2ms
     OH_Drawing_Matrix* pMatrix = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, 8, 3, 5, 13, 6, 6, 3, 1, 1); // 8, 3, 5, 13, 6, 6, 3, 1矩阵参数
     // 将矩阵设置为矩阵右乘平移一定距离后的单位矩阵后得到的矩阵.
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_MatrixSetMatrix(pMatrix, 2, 1, 3, 1, 2, 2, 3, 1, 1); // 2, 1, 3, 1, 2, 2, 3, 1矩阵参数
         OH_Drawing_MatrixPostTranslate(pMatrix, 2, 4);                  // 2, 4平移距离
-    }
-    // 观察pMatrix转换后与matrix是否一样.来判断OH_Drawing_MatrixPostTranslate接口是否调用成功
-    bool result = false;
-    result = OH_Drawing_MatrixIsEqual(pMatrix, matrix);
-    if (result == true) {
-        DRAWING_LOGI("The OH_Drawing_MatrixPostTranslate interface returns a value of true,result=%{public}s",
-            result ? "true" : "false");
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
-        OH_Drawing_CanvasDrawRect(canvas, rect);
-        OH_Drawing_RectDestroy(rect);
-    } else {
-        DRAWING_LOGI("The OH_Drawing_MatrixPostTranslate interface returns a value of failed,result=%{public}s",
-            result ? "true" : "false");
     }
     // 释放
     OH_Drawing_MatrixDestroy(pMatrix);
@@ -194,15 +133,173 @@ void MatrixIsEqual::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Matrix* matrix1 = OH_Drawing_MatrixCreate();
     OH_Drawing_Matrix* matrix2 = OH_Drawing_MatrixCreate();
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
     bool matrixIsEqual = false;
     for (int i = 0; i < testCount_; i++) {
         matrixIsEqual = OH_Drawing_MatrixIsEqual(matrix1, matrix2);
     }
-    if (matrixIsEqual) {
-        OH_Drawing_CanvasDrawRect(canvas, rect);
-    }
-    OH_Drawing_RectDestroy(rect);
     OH_Drawing_MatrixDestroy(matrix1);
     OH_Drawing_MatrixDestroy(matrix2);
+}
+
+void MatrixCreate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        matrix = OH_Drawing_MatrixCreate();
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixCreateRotation::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        matrix = OH_Drawing_MatrixCreateRotation(NUMF_5, NUMF_7, NUMF_7);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixCreateScale::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        matrix = OH_Drawing_MatrixCreateScale(NUMF_5, NUMF_5, NUMF_7, NUMF_7);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixCreateTranslation::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        matrix = OH_Drawing_MatrixCreateTranslation(NUMF_5, NUMF_5);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixSetMatrix::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixSetMatrix(matrix, NUMF_2, NUMF_1, NUMF_3, NUMF_7, NUMF_5, NUMF_4, NUMF_4, NUMF_1, NUMF_3);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixGetValue::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixGetValue(matrix, NUM_5);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixRotate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixRotate(matrix, NUMF_5, NUMF_7, NUMF_7);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixTranslate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixTranslate(matrix, NUMF_5, NUMF_5);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixScale::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixScale(matrix, NUMF_5, NUMF_7, NUMF_5, NUMF_7);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixIsIdentity::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixIsIdentity(matrix);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixSetRectToRect::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_Rect* src = OH_Drawing_RectCreate(0, 0, NUMF_100, NUMF_100);
+    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, NUMF_200, NUMF_200);
+    OH_Drawing_ScaleToFit stf = SCALE_TO_FIT_FILL;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixSetRectToRect(matrix, src, dst, stf);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixPreScale::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixPreScale(matrix, NUMF_5, NUMF_5, NUMF_2, NUMF_2);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixPreTranslate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixPreTranslate(matrix, NUMF_3, NUMF_3);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixPostRotate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixPostRotate(matrix, NUMF_5, NUMF_1, 0);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixMapPoints::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    int count = 4;
+    OH_Drawing_Point2D src[] = { { 0, 0 }, { NUMF_100, 0 }, { 0, NUMF_100 }, { NUMF_100, NUMF_100 } };
+    OH_Drawing_Point2D dst[] = { { NUMF_20, NUMF_20 }, { NUMF_20, NUMF_200 }, { NUMF_200, NUMF_20 },
+        { NUMF_200, NUMF_200 } }; 
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixMapPoints(matrix, src, dst, count);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixMapRect::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_Rect* src = OH_Drawing_RectCreate(0, 0, NUMF_100, NUMF_100);
+    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, NUMF_200, NUMF_200);
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixMapRect(matrix, src, dst);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void MatrixGetAll::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    float values[9] = { 0 };
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_MatrixGetAll(matrix, values);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
 }

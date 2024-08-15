@@ -431,6 +431,56 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         } },
     { "matrix_is_equal",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixIsEqual>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_createRotation",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixCreateRotation>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_createScale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixCreateScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_createTranslation",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixCreateTranslation>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_setMatrix",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixSetMatrix>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_concat",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixConcat>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_getValue",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixGetValue>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_rotate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixRotate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_translate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixTranslate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_scale",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixScale>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_isIdentity",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixIsIdentity>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_setRectToRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixSetRectToRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_preScale",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixPreScale>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_preTranslate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixPreTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_postRotate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<MatrixPostRotate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "matrix_mapPoints",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixMapPoints>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_mapRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixMapRect>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "matrix_getAll",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixGetAll>(TestBase::DRAW_STYLE_COMPLEX); } },
 
     // mask_filter
     { "mask_filter_createblur",
@@ -519,6 +569,94 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // font
     { "fontcounttext",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FontCountText>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setBaselineSnap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetBaselineSnap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_isBaselineSnap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontIsBaselineSnap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_isSubpixel",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontIsSubpixel>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setForceAutoHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetForceAutoHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_isForceAutoHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontIsForceAutoHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_getTextSize",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetTextSize>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_isLinearText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontIsLinearText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_getTextSkewX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontGetTextSkewX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_isFakeBoldText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontIsFakeBoldText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_setSubpixel",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetSubpixel>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setScaleX",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetScaleX>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getScaleX",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetScaleX>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setHinting",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetHinting>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getHinting",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetHinting>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setEmbeddedBitmaps",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetEmbeddedBitmaps>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_isEmbeddedBitmaps",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontIsEmbeddedBitmaps>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_setEdging",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetEdging>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getEdging",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetEdging>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setFakeBoldText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetFakeBoldText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_setLinearText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetLinearText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_setTextSize",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetTextSize>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_setTextSkewX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontSetTextSkewX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_setTypeface",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontSetTypeface>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getMetrics",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetMetrics>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getTypeface",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetTypeface>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_getWidths",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontGetWidths>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_textToGlyphs",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontTextToGlyphs>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "font_measureText",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FontMeasureText>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "font_measureSingleCharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FontMeasureSingleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 
     // brush
     { "brushrest",
