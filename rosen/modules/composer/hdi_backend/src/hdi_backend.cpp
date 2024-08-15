@@ -280,9 +280,6 @@ void HdiBackend::OnPrepareComplete(bool needFlush, const OutputPtr &output, std:
 
 static inline bool Cmp(const LayerInfoPtr &layer1, const LayerInfoPtr &layer2)
 {
-    if (layer1 == nullptr || layer2 == nullptr) {
-        return false;
-    }
     return layer1->GetZorder() < layer2->GetZorder();
 }
 

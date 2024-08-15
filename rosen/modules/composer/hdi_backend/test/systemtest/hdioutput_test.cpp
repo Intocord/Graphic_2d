@@ -118,6 +118,23 @@ HWTEST_F(HdiOutputSysTest, UpdateInfosAfterCommit001, Function | MediumTest| Lev
 }
 
 /*
+* Function: UpdateInfosAfterCommit002
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call UpdateInfosAfterCommit() with nullptr param
+*                  2. check ret
+*/
+HWTEST_F(HdiOutputSysTest, UpdateInfosAfterCommit002, Function | MediumTest| Level1)
+{
+    sptr<SyncFence> fbFence = SyncFence::INVALID_FENCE;
+    EXPECT_CALL(*mockDevice_, SetScreenVsyncEnabled(_, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_NULL_PTR);
+}
+
+/*
 * Function: GetLayersReleaseFence001
 * Type: Function
 * Rank: Important(1)

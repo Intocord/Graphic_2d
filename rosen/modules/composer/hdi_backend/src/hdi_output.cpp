@@ -798,18 +798,12 @@ void HdiOutput::DumpFps(std::string &result, const std::string &arg) const
 
     for (const LayerDumpInfo &layerInfo : dumpLayerInfos) {
         const LayerPtr &layer = layerInfo.layer;
-        if (layer == nullptr || layer->GetLayerInfo() == nullptr) {
-            continue;
-        }
         if (arg == "UniRender") {
             if (layer->GetLayerInfo()->GetUniRenderFlag()) {
                 result += "\n surface [" + arg + "] Id[" + std::to_string(layerInfo.surfaceId) + "]:\n";
                 layer->DumpMergedResult(result);
                 break;
             }
-            continue;
-        }
-        if (layer->GetLayerInfo()->GetSurface() == nullptr) {
             continue;
         }
         const std::string& name = layer->GetLayerInfo()->GetSurface()->GetName();
@@ -869,10 +863,6 @@ void HdiOutput::ClearFpsDump(std::string &result, const std::string &arg)
 
 static inline bool Cmp(const LayerDumpInfo &layer1, const LayerDumpInfo &layer2)
 {
-    if (layer1.layer == nullptr || layer1.layer->GetLayerInfo() == nullptr ||
-        layer2.layer == nullptr || layer2.layer->GetLayerInfo() == nullptr) {
-        return false;
-    }
     return layer1.layer->GetLayerInfo()->GetZorder() < layer2.layer->GetLayerInfo()->GetZorder();
 }
 
