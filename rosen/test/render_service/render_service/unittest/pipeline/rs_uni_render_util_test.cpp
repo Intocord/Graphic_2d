@@ -105,20 +105,28 @@ HWTEST_F(RSUniRenderUtilTest, SrcRectScaleDown_002, Function | SmallTest | Level
 */
 HWTEST_F(RSUniRenderUtilTest, SrcRectScaleDown_003, Function | SmallTest | Level2)
 {
-    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(node, nullptr);
     BufferDrawParam params;
-    params.srcRect = Drawing::Rect(5, 7, 6, 8);
-    RectF localBounds = RectF(1, 2, 3, 4);
+    int32_t left = 0;
+    int32_t top = 0;
+    int32_t right = 1;
+    int32_t bottom = 2;
+    params.srcRect = Drawing::Rect(left, top, right, bottom);
+    right = 2;
+    bottom = 1;
+    RectF localBounds = RectF(left, top, right, bottom);
     RSUniRenderUtil::SrcRectScaleDown(
-        params, node.GetRSSurfaceHandler()->GetBuffer(), node.GetRSSurfaceHandler()->GetConsumer(), localBounds);
-    const int32_t right = 8;
-    const int32_t bottom = 10;
+        params, node->GetRSSurfaceHandler()->GetBuffer(), node->GetRSSurfaceHandler()->GetConsumer(), localBounds);
+   
     params.srcRect.SetRight(right);
     params.srcRect.SetBottom(bottom);
+    right = 1;
+    bottom = 2;
+    localBounds.SetRight(right);
+    localBounds.SetBottom(bottom);
     RSUniRenderUtil::SrcRectScaleDown(
-        params, node.GetRSSurfaceHandler()->GetBuffer(), node.GetRSSurfaceHandler()->GetConsumer(), localBounds);
+        params, node->GetRSSurfaceHandler()->GetBuffer(), node->GetRSSurfaceHandler()->GetConsumer(), localBounds);
 }
 
 /*
@@ -163,21 +171,28 @@ HWTEST_F(RSUniRenderUtilTest, SrcRectScaleFit_002, Function | SmallTest | Level2
 */
 HWTEST_F(RSUniRenderUtilTest, SrcRectScaleFit_003, Function | SmallTest | Level2)
 {
-    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(node, nullptr);
     BufferDrawParam params;
-    params.srcRect = Drawing::Rect(5, 7, 6, 8);
-    RectF localBounds = RectF(1, 2, 3, 4);
+    int32_t left = 0;
+    int32_t top = 0;
+    int32_t right = 1;
+    int32_t bottom = 2;
+    params.srcRect = Drawing::Rect(left, top, right, bottom);
+    right = 2;
+    bottom = 1;
+    RectF localBounds = RectF(left, top, right, bottom);
     RSUniRenderUtil::SrcRectScaleFit(
-        params, node.GetRSSurfaceHandler()->GetBuffer(), node.GetRSSurfaceHandler()->GetConsumer(), localBounds);
-    const int32_t right = 8;
-    const int32_t bottom = 10;
+        params, node->GetRSSurfaceHandler()->GetBuffer(), node->GetRSSurfaceHandler()->GetConsumer(), localBounds);
+   
     params.srcRect.SetRight(right);
     params.srcRect.SetBottom(bottom);
-    
+    right = 1;
+    bottom = 2;
+    localBounds.SetRight(right);
+    localBounds.SetBottom(bottom);
     RSUniRenderUtil::SrcRectScaleFit(
-        params, node.GetRSSurfaceHandler()->GetBuffer(), node.GetRSSurfaceHandler()->GetConsumer(), localBounds);
+        params, node->GetRSSurfaceHandler()->GetBuffer(), node->GetRSSurfaceHandler()->GetConsumer(), localBounds);
 }
 
 /*
@@ -397,19 +412,20 @@ HWTEST_F(RSUniRenderUtilTest, ClearCacheSurface, Function | SmallTest | Level2)
 
 /*
  * @tc.name: ClearCacheSurface002
- * @tc.desc:
+ * @tc.desc: Test ClearCacheSurface reset cacheSurfaceThreadIndex_ and completedSurfaceThreadIndex_
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, ClearCacheSurface002, Function | SmallTest | Level2)
 {
-    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
-    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    NodeId id = 1;
+    std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
+    ASSERT_NE(node, nullptr);
     uint32_t threadIndex = UNI_MAIN_THREAD_INDEX;
     RSUniRenderUtil::ClearCacheSurface(node, threadIndex);
     node.cacheSurfaceThreadIndex_ = UNI_RENDER_THREAD_INDEX;
     node.completedSurfaceThreadIndex_ = UNI_RENDER_THREAD_INDEX;
-    RSUniRenderUtil::ClearCacheSurface(node, threadIndex);
+    RSUniRenderUtil::ClearCacheSurface(*node, threadIndex);
 }
 
 /*
@@ -420,9 +436,12 @@ HWTEST_F(RSUniRenderUtilTest, ClearCacheSurface002, Function | SmallTest | Level
  */
 HWTEST_F(RSUniRenderUtilTest, PostReleaseSurfaceTask001, Function | SmallTest | Level2)
 {
+    int width = 200;
+    int height = 200;
     const Drawing::ImageInfo info =
-        Drawing::ImageInfo { 200, 200, Drawing::COLORTYPE_N32, Drawing::ALPHATYPE_OPAQUE };
+        Drawing::ImageInfo { width, height, Drawing::COLORTYPE_N32, Drawing::ALPHATYPE_OPAQUE };
     auto surface(Drawing::Surface::MakeRaster(info));
+    ASSERT_NE(surface, nullptr);
     uint32_t threadIndex = UNI_MAIN_THREAD_INDEX;
     RSUniRenderUtil::PostReleaseSurfaceTask(std::move(surface), threadIndex);
     threadIndex = UNI_RENDER_THREAD_INDEX;
@@ -433,15 +452,18 @@ HWTEST_F(RSUniRenderUtilTest, PostReleaseSurfaceTask001, Function | SmallTest | 
  * @tc.name: PostReleaseSurfaceTask002
  * @tc.desc: Test PostReleaseSurfaceTask when surface is not nullptr
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, PostReleaseSurfaceTask002, Function | SmallTest | Level2)
 {
+    int width = 200;
+    int height = 200;
     const Drawing::ImageInfo info =
-        Drawing::ImageInfo { 200, 200, Drawing::COLORTYPE_N32, Drawing::ALPHATYPE_OPAQUE };
+        Drawing::ImageInfo { width, height, Drawing::COLORTYPE_N32, Drawing::ALPHATYPE_OPAQUE };
     uint32_t threadIndex = INVALID_NODEID;
     RSUniRenderUtil::PostReleaseSurfaceTask(nullptr, threadIndex);
     auto surface(Drawing::Surface::MakeRaster(info));
+    ASSERT_NE(surface, nullptr);
     RSUniRenderUtil::PostReleaseSurfaceTask(std::move(surface), threadIndex);
 }
 
@@ -532,12 +554,12 @@ HWTEST_F(RSUniRenderUtilTest, AssignSubThreadNode, Function | SmallTest | Level2
 }
 
 /*
- * @tc.name: AssignSubThreadNode
- * @tc.desc:Test RSUniRenderUtilTest.AssignSubThreadNode
+ * @tc.name: AssignSubThreadNode002
+ * @tc.desc:Test RSUniRenderUtilTest.AssignSubThreadNode when reset node.cacheProcessStatus_
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, AssignSubThreadNode, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, AssignSubThreadNode002, Function | SmallTest | Level2)
 {
     std::list<std::shared_ptr<RSSurfaceRenderNode>> subThreadNodes;
     auto node = RSTestUtil::CreateSurfaceNode();
@@ -673,7 +695,7 @@ HWTEST_F(RSUniRenderUtilTest, IsNodeAssignSubThread005, Function | SmallTest | L
  */
 HWTEST_F(RSUniRenderUtilTest, IsNodeAssignSubThread006, Function | SmallTest | Level2)
 {
-    NodeId id = 0;
+    NodeId id = 1;
     RSDisplayNodeConfig config;
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode();
@@ -709,19 +731,18 @@ HWTEST_F(RSUniRenderUtilTest, IsNeedClientsTest, Function | SmallTest | Level2)
  */
 HWTEST_F(RSUniRenderUtilTest, IsNeedClientTest002, Function | SmallTest | Level2)
 {
-    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(1);
+    ASSERT_NE(node, nullptr);
     ComposeInfo info;
-    node.renderContent_->renderProperties_.SetRotation(1.0f);
-    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(node, info));
-    node.renderContent_->renderProperties_.SetRotationX(1.0f);
-    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(node, info));
-    node.renderContent_->renderProperties_.SetRotationY(1.0f);
-    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(node, info));
+    node->renderContent_->renderProperties_.SetRotation(1.0f);
+    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
+    node->renderContent_->renderProperties_.SetRotationX(1.0f);
+    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
+    node->renderContent_->renderProperties_.SetRotationY(1.0f);
+    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
     Quaternion quaternion(90.0f, 90.0f, 90.0f, 90.0f);
-    node.renderContent_->renderProperties_.SetQuaternion(quaternion);
-    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(node, info));
+    node->renderContent_->renderProperties_.SetQuaternion(quaternion);
+    EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
 }
 
 /**
@@ -749,10 +770,10 @@ HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest, Function | SmallTe
  */
 HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest002, Function | SmallTest | Level2)
 {
-    NodeId id = 0;
+    NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    id = 1;
+    id = 2;
     auto child = std::make_shared<RSSurfaceRenderNode>(id);
     ASSERT_NE(child, nullptr);
     node->AddChild(child);
@@ -760,14 +781,13 @@ HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest002, Function | Smal
     RSUniRenderUtil::ReleaseColorPickerResource(node);
 }
 
-
 /**
- * @tc.name: ReleaseColorPickerResourceTest002
+ * @tc.name: ReleaseColorPickerResourceTest003
  * @tc.desc: Test ReleaseColorPickerResource add shadow_ to node
- * @tc.type:FUNC
- * @tc.require: issueIAJOWI
+ * @tc.type: FUNC
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest002, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest003, Function | SmallTest | Level2)
 {
     NodeId id = 0;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
@@ -779,12 +799,12 @@ HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest002, Function | Smal
 }
 
 /**
- * @tc.name: ReleaseColorPickerResourceTest003
+ * @tc.name: ReleaseColorPickerResourceTest004
  * @tc.desc: Test ReleaseColorPickerResource add filter_ to node
- * @tc.type:FUNC
- * @tc.require: 
+ * @tc.type: FUNC
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest003, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest004, Function | SmallTest | Level2)
 {
     NodeId id = 0;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
@@ -800,14 +820,14 @@ HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest003, Function | Smal
 
 
 /**
- * @tc.name: ReleaseColorPickerResourceTest004
+ * @tc.name: ReleaseColorPickerResourceTest005
  * @tc.desc: Test ReleaseColorPickerResource add backgroundfilter_ to node
- * @tc.type:FUNC
- * @tc.require: 
+ * @tc.type: FUNC
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest004, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest005, Function | SmallTest | Level2)
 {
-    NodeId id = 0;
+    NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
     node->renderContent_->renderProperties_.backgroundFilter_ = std::make_shared<RSFilter>();
@@ -888,14 +908,14 @@ HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest002, Function | SmallTest |
 }
 
 /*
- * @tc.name: DealWithNodeGravityTest002
- * @tc.desc: Test DealWithNodeGravity when buffer is nullptr
+ * @tc.name: DealWithNodeGravityTest003
+ * @tc.desc: Test DealWithNodeGravity when screenInfo.rotation is modify
  * @tc.type: FUNC
- * @tc.require: issueIAJBBO
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest002, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest003, Function | SmallTest | Level2)
 {
-    NodeId id = 0;
+    NodeId id = 1;
     RSSurfaceRenderNode node(id);
     node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
     ScreenInfo screenInfo;
@@ -1071,7 +1091,7 @@ HWTEST_F(RSUniRenderUtilTest, HandleHardwareNodeTest002, Function | SmallTest | 
  * @tc.name: HandleHardwareNodeTest003
  * @tc.desc: Test HandleHardwareNode add childHardwareEnabledNodes_ to node
  * @tc.type: FUNC
- * @tc.require: issueIAJOWI
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, HandleHardwareNodeTest003, Function | SmallTest | Level2)
 {
@@ -1136,7 +1156,11 @@ HWTEST_F(RSUniRenderUtilTest, UpdateRealSrcRectTest002, Function | SmallTest | L
 
     constexpr uint32_t default_canvas_width = 800;
     constexpr uint32_t default_canvas_height = 600;
-    absRect = RectI(1, 1, 1, 1);
+    int left = 1;
+    int top = 1;
+    int right = 1;
+    int bottom = 1;
+    absRect = RectI(left, top, right, bottom);
     node.GetMutableRenderProperties().SetBoundsWidth(default_canvas_width);
     node.GetMutableRenderProperties().SetBoundsHeight(default_canvas_height);
     node.GetMutableRenderProperties().SetFrameGravity(Gravity::TOP_RIGHT);
@@ -1256,12 +1280,12 @@ HWTEST_F(RSUniRenderUtilTest, CacheSubThreadNodesTest, TestSize.Level1)
 }
 
 /*
- * @tc.name: CacheSubThreadNodesTest
+ * @tc.name: CacheSubThreadNodesTest002
  * @tc.desc: CacheSubThreadNodes add the same node to oldSubThreadNodes and oldSubThreadNodes
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
-HWTEST_F(RSUniRenderUtilTest, CacheSubThreadNodesTest, TestSize.Level1)
+HWTEST_F(RSUniRenderUtilTest, CacheSubThreadNodesTest002, TestSize.Level1)
 {
     RSUniRenderUtil rsUniRenderUtil;
 
@@ -1361,7 +1385,7 @@ HWTEST_F(RSUniRenderUtilTest, TraverseAndCollectUIExtensionInfo002, TestSize.Lev
  * @tc.name: TraverseAndCollectUIExtensionInfo003
  * @tc.desc: TraverseAndCollectUIExtensionInfo test when nodeType_ != nullptr
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, TraverseAndCollectUIExtensionInfo003, TestSize.Level2)
 {
@@ -1420,7 +1444,7 @@ HWTEST_F(RSUniRenderUtilTest, AccumulateMatrixAndAlpha002, TestSize.Level2)
  * @tc.name: AccumulateMatrixAndAlpha003
  * @tc.desc: AccumulateMatrixAndAlpha test when alpha != 1.f
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, AccumulateMatrixAndAlpha003, TestSize.Level2)
 {
@@ -1459,7 +1483,7 @@ HWTEST_F(RSUniRenderUtilTest, OptimizedFlushAndSubmit001, TestSize.Level2)
  * @tc.name: OptimizedFlushAndSubmit002
  * @tc.desc: OptimizedFlushAndSubmit test when surface and gpuContext is multiple
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, OptimizedFlushAndSubmit002, TestSize.Level2)
 {
@@ -1592,7 +1616,7 @@ HWTEST_F(RSUniRenderUtilTest, LayerCrop003, TestSize.Level2)
  * @tc.name: LayerCrop004
  * @tc.desc: LayerCrop test when isForceHardware_ is false
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, LayerCrop004, TestSize.Level2)
 {
@@ -1611,7 +1635,7 @@ HWTEST_F(RSUniRenderUtilTest, LayerCrop004, TestSize.Level2)
  * @tc.name: LayerScaleFit005
  * @tc.desc: LayerScaleFit test when surface is nullptr
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIAKA4Y
  */
 HWTEST_F(RSUniRenderUtilTest, LayerScaleFit004, TestSize.Level2)
 {
@@ -1623,6 +1647,7 @@ HWTEST_F(RSUniRenderUtilTest, LayerScaleFit004, TestSize.Level2)
 
     rsUniRenderUtil.LayerScaleFit(node);
 }
+
 /*
  * @tc.name: LayerScaleFit004
  * @tc.desc: LayerScaleFit test when buffer is nullptr
@@ -1740,7 +1765,7 @@ HWTEST_F(RSUniRenderUtilTest, LayerScaleFitTest03, TestSize.Level2)
  */
 HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam001, TestSize.Level2)
 {
-    NodeId id = 0;
+    NodeId id = 1;
     RSSurfaceHandler surfaceHandler(id);
     bool forceCPU = true;
     BufferDrawParam params = RSUniRenderUtil::CreateBufferDrawParam(surfaceHandler, forceCPU);
