@@ -261,7 +261,7 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0800
-class CanvasDrawPiexlMapPerformance : public TestBase {   
+class CanvasDrawPiexlMapPerformance : public TestBase {
 public:
     explicit CanvasDrawPiexlMapPerformance(int type) : TestBase(type)
     {
@@ -272,7 +272,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-class CanvasDrawPiexlMapPerformancePen: public TestBase {   
+class CanvasDrawPiexlMapPerformancePen : public TestBase {
 public:
     explicit CanvasDrawPiexlMapPerformancePen(int type) : TestBase(type)
     {
@@ -283,7 +283,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
-class CanvasDrawPiexlMapPerformanceBrush : public TestBase {   
+class CanvasDrawPiexlMapPerformanceBrush : public TestBase {
 public:
     explicit CanvasDrawPiexlMapPerformanceBrush(int type) : TestBase(type)
     {

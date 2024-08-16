@@ -15,25 +15,17 @@
 
 #include "performance/canvas_draw_performance.h"
 #include "performance/drawing_type.h"
-#include "dm/points.h"
 #include "performance/performance.h"
-#include <cstdint>
+#include <native_drawing/drawing_bitmap.h>
 #include <native_drawing/drawing_brush.h>
-#include <native_drawing/drawing_color_filter.h>
-#include <native_drawing/drawing_filter.h>
+#include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_font.h>
-#include <native_drawing/drawing_image.h>
-#include <native_drawing/drawing_path_effect.h>
-#include <native_drawing/drawing_pixel_map.h>
 #include <native_drawing/drawing_rect.h>
-#include <native_drawing/drawing_region.h>
-#include <native_drawing/drawing_round_rect.h>
-#include <native_drawing/drawing_sampling_options.h>
-#include <native_drawing/drawing_shader_effect.h>
 #include <native_drawing/drawing_text_blob.h>
 
 // 超多点绘制性能-OH_Drawing_CanvasDrawPoints
-void DrawPoints(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawPoints(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     int pointCount = 5000;
     int interval = 4;
     OH_Drawing_Point2D pts[pointCount];
@@ -45,7 +37,9 @@ void DrawPoints(OH_Drawing_Canvas *canvas, int32_t testCount) {
         OH_Drawing_CanvasDrawPoints(canvas, POINT_MODE_POINTS, pointCount, pts);
     }
 }
-void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -78,17 +72,25 @@ void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawPointsPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPointsPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPointsOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawPointsPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPointsPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPointsOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawPointsPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPointsPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPointsOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大折线段绘制性能-OH_Drawing_Path
-void DrawBrokenLine(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawBrokenLine(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 0, 0);
     int numLines = 200;
@@ -117,7 +119,9 @@ void DrawBrokenLine(OH_Drawing_Canvas *canvas, int32_t testCount) {
     }
     OH_Drawing_CanvasDrawPath(canvas, path);
 }
-void CanvasDrawBrokenLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawBrokenLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -151,17 +155,25 @@ void CanvasDrawBrokenLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingTyp
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawBrokenLinePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBrokenLinePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBrokenLineOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawBrokenLinePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBrokenLinePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBrokenLineOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawBrokenLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBrokenLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBrokenLineOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大曲线段绘制性能-OH_Drawing_Path
-void DrawCurveLine(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawCurveLine(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
     int drawCount = 20;
     float xInterval = 20;
@@ -181,7 +193,9 @@ void DrawCurveLine(OH_Drawing_Canvas *canvas, int32_t testCount) {
         OH_Drawing_PathMoveTo(path, 0, yInterval * i);
     }
 }
-void CanvasDrawCurveLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawCurveLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -214,17 +228,25 @@ void CanvasDrawCurveLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawCurveLinePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawCurveLinePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawCurveLineOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawCurveLinePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawCurveLinePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawCurveLineOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawCurveLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawCurveLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawCurveLineOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion
-void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     OH_Drawing_Region *region = OH_Drawing_RegionCreate();
     int drawCount = 1000;
     float xInterval = 10;
@@ -242,7 +264,8 @@ void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount) {
             OH_Drawing_CanvasDrawRegion(canvas, region);
             OH_Drawing_Rect *rect = OH_Drawing_RectCreate(left, top, right, bottom);
             OH_Drawing_RoundRect *roundRect = OH_Drawing_RoundRectCreate(rect, xRad, yRad);
-            if (j % 2) {
+            int even = 2;
+            if (j % even) {
                 OH_Drawing_CanvasDrawRect(canvas, rect);
                 OH_Drawing_RectDestroy(rect);
             } else {
@@ -252,7 +275,9 @@ void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount) {
         }
     }
 }
-void CanvasDrawRegionOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawRegionOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -285,17 +310,25 @@ void CanvasDrawRegionOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawRegionPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawRegionPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawRegionOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawRegionPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawRegionPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawRegionOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawRegionPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawRegionPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawRegionOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap
-void DrawBitMap(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawBitMap(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     int32_t imageWidth = 1920 * 4;
     int32_t imageHeight = 1080 * 2;
     OH_Drawing_Image_Info imageInfo{imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE};
@@ -314,7 +347,9 @@ void DrawBitMap(OH_Drawing_Canvas *canvas, int32_t testCount) {
     OH_Drawing_BitmapDestroy(bitmap);
     free(pixels);
 }
-void CanvasDrawBitMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawBitMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -348,17 +383,25 @@ void CanvasDrawBitMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_BrushDestroy(brush);
 }
-void CanvasDrawBitMapPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawBitMapPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawBitMapPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect
-void DrawBitMapRect(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawBitMapRect(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     const int32_t itemWidth = 100;
     const int32_t itemHeight = 100;
     int32_t imageWidth = 1920 * 4;
@@ -384,7 +427,9 @@ void DrawBitMapRect(OH_Drawing_Canvas *canvas, int32_t testCount) {
     OH_Drawing_BitmapDestroy(bitmap);
     OH_Drawing_SamplingOptionsDestroy(samplingOptions);
 }
-void CanvasDrawBitMapRectOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawBitMapRectOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -418,17 +463,25 @@ void CanvasDrawBitMapRectOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingTyp
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_BrushDestroy(brush);
 }
-void CanvasDrawBitMapRectPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapRectPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapRectOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawBitMapRectPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapRectPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapRectOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawBitMapRectPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawBitMapRectPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawBitMapRectOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大图片绘制性能
-void DrawImage(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawImage(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     const int32_t itemWidth = 100;
     const int32_t itemHeight = 100;
     int32_t imageWidth = 1920 * 4;
@@ -461,7 +514,9 @@ void DrawImage(OH_Drawing_Canvas *canvas, int32_t testCount) {
     OH_Drawing_BitmapDestroy(bitmap);
     OH_Drawing_SamplingOptionsDestroy(samplingOptions);
 }
-void CanvasDrawImageOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawImageOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
@@ -494,17 +549,25 @@ void CanvasDrawImageOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dra
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_BrushDestroy(brush);
 }
-void CanvasDrawImagePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawImagePerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawImageOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawImagePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawImagePerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawImageOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawImagePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawImagePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawImageOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 // 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect
-void DrawPiexlMap(OH_Drawing_Canvas *canvas, int32_t testCount) {
+void DrawPiexlMap(OH_Drawing_Canvas *canvas, int32_t testCount)
+{
     const int32_t itemWidth = 100;
     const int32_t itemHeight = 100;
     OH_Pixelmap_InitializationOptions *createOps = nullptr;
@@ -521,6 +584,9 @@ void DrawPiexlMap(OH_Drawing_Canvas *canvas, int32_t testCount) {
     OH_PixelmapInitializationOptions_SetAlphaType(createOps, 2);
     size_t bufferSize = imageWidth * imageHeight * 4;
     void *bitmapAddr = malloc(bufferSize);
+    if(bitmapAddr == nullptr){
+        return;
+    }
     for (int i = 0; i < imageWidth * imageHeight; i++) {
         ((uint32_t *)bitmapAddr)[i] = DRAW_COLORBLUE;
     }
@@ -539,7 +605,9 @@ void DrawPiexlMap(OH_Drawing_Canvas *canvas, int32_t testCount) {
     free(bitmapAddr);
     OH_PixelmapInitializationOptions_Release(createOps);
 }
-void CanvasDrawPiexlMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount) {
+
+void CanvasDrawPiexlMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int32_t testCount)
+{
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
@@ -573,12 +641,18 @@ void CanvasDrawPiexlMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType 
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
-void CanvasDrawPiexlMapPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPiexlMapPerformance::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPiexlMapOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
-void CanvasDrawPiexlMapPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPiexlMapPerformancePen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPiexlMapOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
-void CanvasDrawPiexlMapPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+
+void CanvasDrawPiexlMapPerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     CanvasDrawPiexlMapOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
 }
