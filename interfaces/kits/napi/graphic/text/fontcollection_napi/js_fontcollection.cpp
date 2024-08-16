@@ -18,6 +18,7 @@
 
 #include "napi_async_work.h"
 #include "utils/text_log.h"
+#include "utils/text_trace.h"
 
 namespace OHOS::Rosen {
 namespace {
@@ -457,7 +458,7 @@ napi_value JsFontCollection::OnLoadFontAsync(napi_env env, napi_callback_info in
     };
 
     context->GetCbInfo(env, info, inputParser);
-
+    context->taskId = LOAD_FONT_ASYNC_TASK_ID;
     auto executor = [context]() {
         TEXT_ERROR_CHECK(context != nullptr, return, "OnLoadFontAsync executor error, context is nullptr");
 

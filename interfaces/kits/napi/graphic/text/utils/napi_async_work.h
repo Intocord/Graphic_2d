@@ -63,6 +63,8 @@ struct ContextBase {
     int32_t errCode;
     napi_value self = nullptr;
     void* native = nullptr;
+    int32_t taskId = -1;
+    std::string taskName {};
 
 private:
     napi_deferred deferred = nullptr;
