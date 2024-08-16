@@ -14,7 +14,7 @@
  */
 
 #include "canvas_clip_path_test.h"
-
+#include "common/drawing_type.h"
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -35,7 +35,6 @@
 #include "performance.h"
 #include "test_common.h"
 
-#include "common/drawing_type.h"
 int g_sizex = 1000;
 int g_sizey = 1000;
 int g_fifty = 50;
@@ -44,6 +43,7 @@ int g_two = 2;
 int g_twenty = 20;
 int g_five = 5;
 int g_eight = 180;
+
 void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -86,6 +86,7 @@ void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawin
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
+
 void PerformanceCanvasClipPathCurve(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -125,26 +126,32 @@ void PerformanceCanvasClipPathCurve(OH_Drawing_Canvas* canvas, DrawingType drawi
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
+
 void CanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathLine(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasClipPathLinePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathLine(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasClipPathLineBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathLine(canvas, DrawingTypeAttachBrush, testCount_);
 }
+
 void CanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathCurve(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasClipPathCurvePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathCurve(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasClipPathCurveBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasClipPathCurve(canvas, DrawingTypeAttachBrush, testCount_);

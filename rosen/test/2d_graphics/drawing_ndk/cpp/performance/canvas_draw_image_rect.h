@@ -18,6 +18,7 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen，attach brush
 class OHCanvasDrawImageRect : public TestBase {
 public:
@@ -30,6 +31,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen
 class OHCanvasDrawImageRectPen : public TestBase {
 public:
@@ -42,6 +44,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach brush
 class OHCanvasDrawImageRectBrush : public TestBase {
 public:

@@ -16,6 +16,7 @@
 #define PERFORMANCE_CANVAS_CLIP_PATH_TEST_H
 
 #include "test_base.h"
+
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen，attach brush
 class CanvasClipPathLine : public TestBase {
 public:
@@ -28,6 +29,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen
 class CanvasClipPathLinePen : public TestBase {
 public:
@@ -40,6 +42,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach brush
 class CanvasClipPathLineBrush : public TestBase {
 public:
@@ -52,6 +55,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen，attach brush
 class CanvasClipPathCurve : public TestBase {
 public:
@@ -64,6 +68,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen
 class CanvasClipPathCurvePen : public TestBase {
 public:
@@ -76,6 +81,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach brush
 class CanvasClipPathCurveBrush : public TestBase {
 public:
