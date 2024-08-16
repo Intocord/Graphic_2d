@@ -135,6 +135,9 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeClone(const FontArguments& args) con
     }
     cloned->setIsCustomTypeface(skTypeface_->isCustomTypeface());
     std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(cloned);
+
+    auto typeface = std::make_shared<Typeface>(typefaceImpl);
+    Drawing::Typeface::GetTypefaceRegisterCallBack()(typeface);
     return std::make_shared<Typeface>(typefaceImpl);
 }
 
