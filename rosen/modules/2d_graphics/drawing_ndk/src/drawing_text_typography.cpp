@@ -380,7 +380,7 @@ void OH_Drawing_SetTextStyleFontFamilies(
         if (fontFamilies[i]) {
             rosenFontFamilies.emplace_back(fontFamilies[i]);
         } else {
-            LOGE("Null fontFamilies[%{public}s]", i);
+            LOGE("Null fontFamilies[%d{public}s]", i);
             return;
         }
     }
@@ -1544,7 +1544,7 @@ char** OH_Drawing_FontParserGetSystemFontList(OH_Drawing_FontParser* fontParser,
         *num = 0;
         return nullptr;
     }
-    fontList = new (std::nothrow) char*[systemFontList.size()];
+    fontList = new (std::nothrow) char * [systemFontList.size()];
     if (fontList == nullptr) {
         return nullptr;
     }
@@ -2327,7 +2327,7 @@ char** OH_Drawing_TextStyleGetFontFamilies(OH_Drawing_TextStyle* style, size_t* 
     TextStyle* textStyle = ConvertToOriginalText<TextStyle>(style);
     char** fontFamilies = nullptr;
     std::vector<std::string>& textStyleFontFamilies = textStyle->fontFamilies;
-    fontFamilies = new (std::nothrow) char*[textStyleFontFamilies.size()];
+    fontFamilies = new (std::nothrow) char * [textStyleFontFamilies.size()];
     if (fontFamilies == nullptr) {
         return nullptr;
     }
@@ -2536,7 +2536,7 @@ char** OH_Drawing_TypographyTextlineStyleGetFontFamilies(OH_Drawing_TypographySt
         *num = 0;
         return nullptr;
     }
-    fontFamilie = new (std::nothrow) char*[systemFontFamilies.size()];
+    fontFamilie = new (std::nothrow) char * [systemFontFamilies.size()];
     if (!fontFamilie) {
         return nullptr;
     }
@@ -2947,7 +2947,7 @@ static char** InitStringArray(const size_t charArraySize)
         return nullptr;
     }
 
-    char** ptr = new (std::nothrow) char*[charArraySize];
+    char** ptr = new (std::nothrow) char * [charArraySize];
     if (!ptr) {
         return nullptr;
     }
@@ -3455,7 +3455,7 @@ OH_Drawing_StrutStyle* OH_Drawing_TypographyStyleGetStrutStyle(OH_Drawing_Typogr
         strutstyle->families = nullptr;
         return strutstyle;
     }
-    strutstyle->families = new (std::nothrow) char*[strutstyle->familiesSize];
+    strutstyle->families = new (std::nothrow) char * [strutstyle->familiesSize];
     if (strutstyle->families == nullptr) {
         delete strutstyle;
         return nullptr;
