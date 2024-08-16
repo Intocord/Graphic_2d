@@ -34,12 +34,15 @@ static std::unordered_map<void*, std::shared_ptr<FontStyleSet>> g_fontStyleSetMa
 
 static FontMgr* CastToFontMgr(OH_Drawing_FontMgr* drawingFontMgr)
 {
+    if (drawingFontMgr == nullptr) {
+        return nullptr;
+    }
     FontMgr* fontMgr = reinterpret_cast<FontMgr*>(drawingFontMgr);
     auto it = g_fontMgrMap.find(fontMgr);
     if (it != g_fontMgrMap.end()) {
         return it->second.get();
     }
-    return fontMgr;
+    return nullptr;
 }
 
 OH_Drawing_FontMgr* OH_Drawing_FontMgrCreate()
@@ -75,7 +78,7 @@ static bool CopyStrData(char** destination, const std::string& source)
         return false;
     }
     size_t destinationSize = source.size() + 1;
-    *destination = new char[destinationSize];
+    *destination = new (std::nothrow) char[destinationSize];
     if (*destination == nullptr) {
         return false;
     }
