@@ -17,6 +17,7 @@
 #define PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_WITH_SRC_H
 #include "test_base.h"
 #include "test_common.h"
+
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRectWithSrc
 class OHCanvasDrawImageRectWithSrc : public TestBase {
 public:

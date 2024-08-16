@@ -14,7 +14,7 @@
  */
 
 #include "canvas_draw_text_blob_text.h"
-
+#include "common/drawing_type.h"
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -37,7 +37,6 @@
 #include "performance.h"
 #include "test_common.h"
 
-#include "common/drawing_type.h"
 int g_five = 5;
 int g_fourteen = 14;
 int g_fivee = 500;
@@ -75,6 +74,7 @@ void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
     OH_Drawing_TextBlobDestroy(blob);
     OH_Drawing_PenDestroy(pen);
 }
+
 void CanvasDrawTextBlobLongOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -116,10 +116,12 @@ void CanvasDrawTextBlobLong::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasDrawTextBlobLongOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasDrawTextBlobLongPen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasDrawTextBlobLongOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasDrawTextBlobLongBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     PerformanceCanvasDrawTextBlobLongOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
@@ -129,10 +131,12 @@ void CanvasDrawTextBlobMax::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawTextBlobMaxOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasDrawTextBlobMaxPen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawTextBlobMaxOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasDrawTextBlobMaxBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawTextBlobMaxOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);

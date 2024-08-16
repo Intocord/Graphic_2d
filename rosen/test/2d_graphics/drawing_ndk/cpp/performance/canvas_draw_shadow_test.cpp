@@ -14,7 +14,7 @@
  */
 
 #include "canvas_draw_shadow_test.h"
-
+#include "common/drawing_type.h"
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -37,12 +37,15 @@
 #include "performance.h"
 #include "test_common.h"
 
-#include "common/drawing_type.h"
 int g_size = 4;
 int g_two = 2;
 int g_size = 1000;
 int g_hundred = 100;
 int g_eight = 180;
+int g_zero = 0;
+float g_fifty = 50.f;
+float g_hundredf = 100.f
+
 void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -63,13 +66,13 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
     }
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = 0;
-    planeParams.y = 0;
-    planeParams.z = 50.f;
-    devLightPos.x = 100.f;
-    devLightPos.y = 100.f;
-    devLightPos.z = 100.f;
-    float lightRadius = 50.f;
+    planeParams.x = g_zero;
+    planeParams.y = g_zero;
+    planeParams.z = g_fifty;
+    devLightPos.x = g_hundredf;
+    devLightPos.y = g_hundredf;
+    devLightPos.z = g_hundredf;
+    float lightRadius = g_fifty;
     uint32_t ambientColor = 0x19000000;
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
@@ -91,6 +94,7 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
+
 void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -112,13 +116,13 @@ void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
 
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = 0;
-    planeParams.y = 0;
-    planeParams.z = 50.f;
-    devLightPos.x = 100.f;
-    devLightPos.y = 100.f;
-    devLightPos.z = 100.f;
-    float lightRadius = 50.f;
+    planeParams.x = g_zero;
+    planeParams.y = g_zero;
+    planeParams.z = g_fifty;
+    devLightPos.x = g_hundredf;
+    devLightPos.y = g_hundredf;
+    devLightPos.z = g_hundredf;
+    float lightRadius = g_fifty;
     uint32_t ambientColor = 0x19000000;
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
@@ -145,10 +149,12 @@ void CanvasDrawShadowLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowLineOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasDrawShadowLinePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowLineOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasDrawShadowLineBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowLineOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);
@@ -158,10 +164,12 @@ void CanvasDrawShadowCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowCurveOnTestPerformance(canvas, DrawingTypeAttachBoth, testCount_);
 }
+
 void CanvasDrawShadowCurvePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowCurveOnTestPerformance(canvas, DrawingTypeAttachPen, testCount_);
 }
+
 void CanvasDrawShadowCurveBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     CanvasDrawShadowCurveOnTestPerformance(canvas, DrawingTypeAttachBrush, testCount_);

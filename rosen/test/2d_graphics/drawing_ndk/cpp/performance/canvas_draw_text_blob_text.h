@@ -17,6 +17,7 @@
 #define PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
 #include "test_base.h"
 #include "test_common.h"
+
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen，attach brush
 class CanvasDrawTextBlobLong : public TestBase {
 public:
@@ -29,6 +30,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
 class CanvasDrawTextBlobLongPen : public TestBase {
 public:
@@ -41,6 +43,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
 class CanvasDrawTextBlobLongBrush : public TestBase {
 public:
@@ -66,6 +69,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
 class CanvasDrawTextBlobMaxPen : public TestBase {
 public:
@@ -78,6 +82,7 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
 // 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
 class CanvasDrawTextBlobMaxBrush : public TestBase {
 public:

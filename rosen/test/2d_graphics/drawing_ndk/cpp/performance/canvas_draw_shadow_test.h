@@ -18,6 +18,7 @@
 #include "test_base.h"
 #include "test_common.h"
 
+//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
 class CanvasDrawShadowLine : public TestBase {
 public:
     explicit CanvasDrawShadowLine(int type) : TestBase(type)
@@ -29,6 +30,8 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
 class CanvasDrawShadowLinePen : public TestBase {
 public:
     explicit CanvasDrawShadowLinePen(int type) : TestBase(type)
@@ -40,6 +43,8 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
 class CanvasDrawShadowLineBrush : public TestBase {
 public:
     explicit CanvasDrawShadowLineBrush(int type) : TestBase(type)
@@ -52,6 +57,7 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
+//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
 class CanvasDrawShadowCurve : public TestBase {
 public:
     explicit CanvasDrawShadowCurve(int type) : TestBase(type)
@@ -63,6 +69,8 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
 class CanvasDrawShadowCurvePen : public TestBase {
 public:
     explicit CanvasDrawShadowCurvePen(int type) : TestBase(type)
@@ -74,6 +82,8 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
 class CanvasDrawShadowCurveBrush : public TestBase {
 public:
     explicit CanvasDrawShadowCurveBrush(int type) : TestBase(type)
