@@ -209,7 +209,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400    
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurvebrush",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<CanvasDrawShadowCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
@@ -253,7 +253,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLine>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100    
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathlinepen",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLinePen>(TestBase::DRAW_STYLE_COMPLEX); } },
@@ -262,7 +262,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathLineBrush>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200    
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurve",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurve>(TestBase::DRAW_STYLE_COMPLEX);
@@ -287,7 +287,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<OHCanvasDrawImageRect>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600    
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
     { "canvas_ohdrawImageRectpen",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<OHCanvasDrawImageRectPen>(TestBase::DRAW_STYLE_COMPLEX);
