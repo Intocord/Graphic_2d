@@ -127,7 +127,6 @@ void TextBlobGetBounds::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     TestRend rand;
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromString(text.c_str(), font, TEXT_ENCODING_UTF8);
-    OH_Drawing_CanvasDrawTextBlob(canvas, blob, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
     OH_Drawing_Rect* r = OH_Drawing_RectCreate(0, 0, 0, 0); // 0, 0, 0, 0  这些数字用于创建矩形
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_TextBlobGetBounds(blob, r);
@@ -167,4 +166,25 @@ void TextBlobBuilderAllocRunPos::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_TextBlobDestroy(blob);
     OH_Drawing_TextBlobBuilderDestroy(builder);
     OH_Drawing_FontDestroy(font);
+}
+
+void TextBlobUniqueID::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    std::string text = "TextBlobUniqueID";
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromString(text.c_str(), font, TEXT_ENCODING_UTF8);
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_TextBlobUniqueID(blob);
+    }
+    OH_Drawing_TextBlobDestroy(blob);
+    OH_Drawing_FontDestroy(font);
+}
+
+void TextBlobBuilderMake::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_TextBlobBuilder* builder = OH_Drawing_TextBlobBuilderCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_TextBlobBuilderMake(builder);
+    }
+    OH_Drawing_TextBlobBuilderDestroy(builder);
 }

@@ -52,13 +52,18 @@
 #include "interface/canvas_test.h"
 #include "interface/color_test.h"
 #include "interface/font_test.h"
+#include "interface/image_filter_test.h"
+#include "interface/image_test.h"
 #include "interface/mask_filter_test.h"
 #include "interface/matrix_test.h"
 #include "interface/memory_stream_test.h"
 #include "interface/path_test.h"
 #include "interface/pen_test.h"
+#include "interface/pixel_map_test.h"
+#include "interface/region_test.h"
 #include "interface/sample_option_test.h"
 #include "interface/shader_effect_test.h"
+#include "interface/shadow_layer_test.h"
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
@@ -377,6 +382,14 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<TextBlobBuilderAllocRunPos>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    { "textblob_builderuniquelid",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<TextBlobUniqueID>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "textblob_buildermake",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<TextBlobBuilderMake>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 
     // shader_effect
     { "shader_effectcreatelineargradient",
@@ -394,6 +407,24 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     { "shader_effectcreatesweepgradient",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<ShaderEffectCreateSweepGradient>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // shadow_layer_test
+    { "shadow_layer_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ShadowLayerCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // pixelmap
+    { "pixel_map_getfromnativepixelmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PixelMapGetFromNativePixelMap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pixel_map_getfromohpixelmapnative",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PixelMapGetFromOhPixelMapNative>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pixel_map_dissolve",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PixelMapDissolve>(TestBase::DRAW_STYLE_COMPLEX);
         } },
 
     // typeface
@@ -471,6 +502,8 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<ColorSpaceCreateSrgbLinear>(TestBase::DRAW_STYLE_COMPLEX);
         } },
+    { "color_setargb",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<ColorSetArgb>(TestBase::DRAW_STYLE_COMPLEX); } },
 
     // bitmap and image
     { "bitmap_readpixels",
@@ -487,6 +520,25 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     { "bitmap_createfrompixels",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<BitmapCreateFromPixels>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "image_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<ImageCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    { "image_getWidth",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<ImageGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "image_getHeight",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<ImageGetHeight>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "image_getImageInfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ImageGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "image_filter_createBlur",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ImageFilterCreateBlur>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "image_filter_createFromColorFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<ImageFilterCreateFromColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
         } },
 
     // textblob
@@ -523,6 +575,18 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    // region
+    { "region_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_setRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionSetRect>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_contains",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionContains>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_op",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionOp>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_setPath",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionSetPath>(TestBase::DRAW_STYLE_COMPLEX); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
