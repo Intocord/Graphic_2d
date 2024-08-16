@@ -21,6 +21,8 @@
 
 #include "js_drawing_utils.h"
 #include "js_typeface.h"
+#include "path_napi/js_path.h"
+
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -44,6 +46,8 @@ napi_value JsFont::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_FUNCTION("setEdging", JsFont::SetEdging),
         DECLARE_NAPI_FUNCTION("setHinting", JsFont::SetHinting),
         DECLARE_NAPI_FUNCTION("countText", JsFont::CountText),
+        DECLARE_NAPI_FUNCTION("gettextpath", JsFont::CreatePathForText),
+
     };
 
     napi_value constructor = nullptr;
@@ -135,6 +139,12 @@ napi_value JsFont::CreateFont(napi_env env, napi_callback_info info)
 JsFont::~JsFont()
 {
     m_font = nullptr;
+}
+
+napi_value JsFont::CreatePathForText(napi_env env, napi_callback_info info)
+{
+    JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
+    return (me != nullptr) ? me->OnCreatePathForText(env, info) : nullptr;
 }
 
 napi_value JsFont::EnableSubpixel(napi_env env, napi_callback_info info)
@@ -502,6 +512,51 @@ std::shared_ptr<Font> JsFont::GetFont()
 void JsFont::SetFont(std::shared_ptr<Font> font)
 {
     m_font = font;
+}
+
+napi_value JsFont::OnCreatePathForText(napi_env env, napi_callback_info info)
+{
+    if (m_font == nullptr) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FIVE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FIVE);
+
+    std::string text = "";
+    if (!ConvertFromJsValue(env, argv[ARGC_ZERO], text)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The text input must be string.");
+    }
+
+    uint32_t byteLength = 0;
+    if (!ConvertFromJsNumber(env, argv[1], byteLength)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The byteLength input must be valid.");
+    }
+
+    TextEncoding TextEncoding = TextEncoding::UTF8;
+    if (!ConvertFromJsTextEncoding(env, TextEncoding, argv[2])) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The TextEncoding input must be valid.");
+    }
+
+    double x = 0.0;
+    if (!ConvertFromJsNumber(env, argv[3], x)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The x input must be valid.");
+    }
+
+    double y = 0.0;
+    if (!ConvertFromJsNumber(env, argv[4], y)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The y input must be valid.");
+    }
+
+    Path *path = nullptr;
+    napi_value result = JsPath::CreateJsPath(env, &path);
+    m_font->GetTextPath(text.c_str(), byteLength, TextEncoding, x, y, *path);
+    return result;
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

@@ -381,3 +381,20 @@ float OH_Drawing_FontGetMetrics(OH_Drawing_Font* cFont, OH_Drawing_Font_Metrics*
     cFontMetrics->bottom = metrics.fBottom;
     return ret;
 }
+
+OH_Drawing_Path* OH_Drawing_FontGetTextPath(OH_Drawing_Font* drawingFont, const void* text, size_t byteLength,
+    OH_Drawing_TextEncoding encoding, float x, float y)
+{
+    Font* font = CastToFont(drawingFont);
+    if (font == nullptr || text == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    OH_Drawing_Path* ret = OH_Drawing_PathCreate();
+    if(ret == nullptr) {
+        return nullptr;
+    }
+    auto path = reinterpret_cast<Path*>(ret);
+    font->GetTextPath(text, byteLength, static_cast<TextEncoding>(encoding), x, y, *path);
+    return ret;
+}
