@@ -90,6 +90,11 @@ public:
         instanceId_ = instanceId;
     }
 
+    void SetIsUserAnimation(bool isUserAnimation)
+    {
+        isUserAnimation_ = isUserAnimation;
+    }
+
     int GetDuration() const
     {
         return duration_;
@@ -140,6 +145,11 @@ public:
         return instanceId_;
     }
 
+    bool GetIsUserAnimation() const
+    {
+        return isUserAnimation_;
+    }
+
     static const RSAnimationTimingProtocol DEFAULT;
     static const RSAnimationTimingProtocol IMMEDIATE;
 
@@ -154,6 +164,7 @@ protected:
     FrameRateRange range_ = {0, 0, 0};
     FinishCallbackType finishCallbackType_ { FinishCallbackType::TIME_SENSITIVE };
     int32_t instanceId_ { INSTANCE_ID_UNDEFINED };
+    bool isUserAnimation_ { false };
 };
 } // namespace Rosen
 } // namespace OHOS

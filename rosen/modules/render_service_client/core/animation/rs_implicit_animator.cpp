@@ -152,6 +152,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
     }
     std::vector<std::shared_ptr<RSAnimation>> resultAnimations;
     [[maybe_unused]] auto& [isDurationKeyframe, totalDuration, currentDuration] = durationKeyframeParams_.top();
+    const auto& protocol = std::get<0>(globalImplicitParams_.top());
     for (const auto& [animationInfo, keyframeAnimation] : currentKeyframeAnimations) {
         auto target = RSNodeMap::Instance().GetNode<RSNode>(animationInfo.first);
         if (target == nullptr) {
@@ -164,17 +165,17 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
         }
         // this will actually create the RSRenderKeyframeAnimation
         keyframeAnimation->SetFinishCallback(finishCallback);
-        if (isAddInteractiveAnimator_) {
+        if (isAddInteractiveAnimator_ && protocol.GetIsUserAnimation()) {
             interactiveImplicitAnimations_.top().emplace_back(keyframeAnimation, target->GetId());
         }
-        target->AddAnimation(keyframeAnimation, !isAddInteractiveAnimator_);
+        target->AddAnimation(keyframeAnimation, !(isAddInteractiveAnimator_ && protocol.GetIsUserAnimation()));
         resultAnimations.emplace_back(keyframeAnimation);
     }
 
     for (const auto& [animation, nodeId] : currentAnimations) {
         animation->SetFinishCallback(finishCallback);
         resultAnimations.emplace_back(animation);
-        if (isAddInteractiveAnimator_) {
+        if (isAddInteractiveAnimator_ && protocol.GetIsUserAnimation()) {
             interactiveImplicitAnimations_.top().emplace_back(animation, nodeId);
         }
     }
@@ -613,8 +614,8 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         // RSImplicitAnimator::CloseImplicitAnimation.
         return;
     }
-    target->AddAnimation(animation, !isAddInteractiveAnimator_);
-    if (isAddInteractiveAnimator_) {
+    target->AddAnimation(animation, !(isAddInteractiveAnimator_ && protocol.GetIsUserAnimation()));
+    if (isAddInteractiveAnimator_ && protocol.GetIsUserAnimation()) {
         animation->SetOriginValue(animation->GetPropertyValue());
         animation->InitInterpolationValue();
         animation->UpdateStagingValue(true);
