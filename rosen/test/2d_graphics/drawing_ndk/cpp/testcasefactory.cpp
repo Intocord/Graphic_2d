@@ -272,7 +272,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200     
+    //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurvebrush",
         []() -> std::shared_ptr<TestBase>
         { return std::make_shared<CanvasClipPathCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
