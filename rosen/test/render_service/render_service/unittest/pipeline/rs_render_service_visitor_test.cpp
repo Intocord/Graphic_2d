@@ -843,6 +843,27 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode005, TestSize.Level
 }
 
 /**
+ * @tc.name: ProcessSurfaceRenderNode006
+ * @tc.desc: Test RSRenderServiceVisitorTest.ProcessSurfaceRenderNode
+ * @tc.type: FUNC
+ * @tc.require:issueIAKLLH
+ */
+HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode006, TestSize.Level1)
+{
+    RSRenderServiceVisitor rsRenderServiceVisitor;
+    RSSurfaceRenderNodeConfig config;
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    auto canvasRenderNode = std::make_shared<RSCanvasRenderNode>(0);
+    canvasRenderNode->AddChild(rsSurfaceRenderNode, -1);
+    rsRenderServiceVisitor.processor_ =
+        RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
+    rsSurfaceRenderNode->SetForeground(true);
+    ASSERT_EQ(true, rsSurfaceRenderNode->GetIsForeground());
+    ASSERT_NE(nullptr, rsSurfaceRenderNode->GetParent().lock());
+    rsRenderServiceVisitor.ProcessSurfaceRenderNode(*rsSurfaceRenderNode);
+}
+
+/**
  * @tc.name: ProcessCanvasRenderNode001
  * @tc.desc: Test RSRenderServiceVisitorTest.ProcessCanvasRenderNode
  * @tc.type: FUNC
