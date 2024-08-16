@@ -818,27 +818,6 @@ HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest002, Function | Smal
 //     RSUniRenderUtil::ReleaseColorPickerResource(node);
 // }
 
-
-// /**
-//  * @tc.name: ReleaseColorPickerResourceTest005
-//  * @tc.desc: Test ReleaseColorPickerResource add backgroundfilter_ to node
-//  * @tc.type: FUNC
-//  * @tc.require: issueIAKA4Y
-//  */
-// HWTEST_F(RSUniRenderUtilTest, ReleaseColorPickerResourceTest005, Function | SmallTest | Level2)
-// {
-//     NodeId id = 1;
-//     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
-//     ASSERT_NE(node, nullptr);
-//     node->renderContent_->renderProperties_.backgroundFilter_ = std::make_shared<RSFilter>();
-//     ASSERT_NE(node->renderContent_->renderProperties_.backgroundFilter_, nullptr);
-//     node->renderContent_->renderProperties_.backgroundFilter_->type_ = RSFilter::MATERIAL;
-//     RSShadow rsShadow;
-//     std::optional<RSShadow> shadow(rsShadow);
-//     node->renderContent_->renderProperties_.shadow_ = shadow;
-//     RSUniRenderUtil::ReleaseColorPickerResource(node);
-// }
-
 /*
  * @tc.name: DrawRectForDfxTest
  * @tc.desc: Verify function DrawRectForDfx
