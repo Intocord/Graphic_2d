@@ -240,7 +240,9 @@ void RSRenderServiceVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
     };
     if (node.GetIsForeground()) {
         auto parent = node.GetParent().lock();
-        foregroundSurfaces_[parent ? parent->GetId() : 0].push_back(func);
+        if (parent != nullptr) {
+            foregroundSurfaces_[parent ? parent->GetId() : 0].push_back(func);
+        }
     } else {
         func();
     }
