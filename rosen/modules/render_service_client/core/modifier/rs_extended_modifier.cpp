@@ -52,6 +52,7 @@ static sptr<SurfaceBuffer> DmaMemAlloc(const int32_t& width, const int32_t& heig
         .timeout = 0,
         .colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB,
         .transform = GraphicTransformType::GRAPHIC_ROTATE_NONE,
+        
     };
     GSError ret = surfaceBuffer->Alloc(requestConfig);
     if (ret != GSERROR_OK) {
