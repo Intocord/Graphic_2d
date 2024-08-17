@@ -413,5 +413,43 @@ HWTEST_F(RSFilterCacheManagerTest, ValidateParamsTest, TestSize.Level1)
     EXPECT_EQ(src2, srcRect);
     EXPECT_EQ(dst2, dstRect);
 }
+
+/**
+ * @tc.name: AdjustCachedImageTest
+ * @tc.desc: test results of AdjustCachedImage
+ * @tc.type: FUNC
+ * @tc.require: issueIALVQH
+ */
+HWTEST_F(RSFilterCacheManagerTest, AdjustCachedImageTest, TestSize.Level1)
+{
+    auto rsFilterCacheManager = std::make_shared<RSFilterCacheManager>();
+    EXPECT_EQ(rsFilterCacheManager->cachedSnapshot_, nullptr);
+    EXPECT_EQ(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
+
+    rsFilterCacheManager->cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
+    rsFilterCacheManager->cachedSnapshot_->cachedImage_ = std::make_shared<Drawing::Image>();
+    EXPECT_NE(rsFilterCacheManager->cachedSnapshot_->cachedImage_, nullptr);
+    rsFilterCacheManager->cachedSnapshot_->cachedBrightnessRatio_ = 1.f;
+
+    Drawing::Canvas canvas;
+    RSPaintFilterCanvas filterCanvas(&canvas);
+    filterCanvas.SetBrightnessRatio(0.2f);
+    rsFilterCacheManager->AdjustCachedImage(filterCanvas);
+    EXPECT_EQ(rsFilterCacheManager->cachedSnapshot_->cachedBrightnessRatio_, 0.2f);
+
+    rsFilterCacheManager->cachedFilteredSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    EXPECT_NE(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
+    rsFilterCacheManager->cachedFilteredSnapshot_->cachedImage_ = std::make_shared<Drawing::Image>();
+    EXPECT_NE(rsFilterCacheManager->cachedFilteredSnapshot_->cachedImage_, nullptr);
+    rsFilterCacheManager->cachedFilteredSnapshot_->cachedBrightnessRatio_ = 0.5f;
+    rsFilterCacheManager->AdjustCachedImage(filterCanvas);
+
+    rsFilterCacheManager->cachedSnapshot_->cachedImage_ = nullptr;
+    rsFilterCacheManager->AdjustCachedImage(filterCanvas);
+    EXPECT_EQ(rsFilterCacheManager->cachedFilteredSnapshot_->cachedBrightnessRatio_, 0.2f);
+}
+
+
 } // namespace Rosen
 } // namespace OHOS

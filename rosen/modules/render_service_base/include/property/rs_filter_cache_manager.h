@@ -117,6 +117,8 @@ private:
     // Check if the cache is valid in current GrContext, since FilterCache will never be used in multi-thread
     // environment, we don't need to attempt to reattach SkImages.
     void CheckCachedImages(RSPaintFilterCanvas& canvas);
+    // If the cache is valid, adjust the cached image based on the brightness ratio
+    void AdjustCachedImage(RSPaintFilterCanvas& canvas);
 
     const char* GetCacheState() const;
 
