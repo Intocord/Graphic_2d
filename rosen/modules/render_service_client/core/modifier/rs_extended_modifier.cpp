@@ -60,6 +60,7 @@ static sptr<SurfaceBuffer> DmaMemAlloc(const int32_t& width, const int32_t& heig
     }
     void* nativeBuffer = surfaceBuffer.GetRefPtr();
     if (!nativeBuffer) {
+        
         return nullptr;
     }
     OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(nativeBuffer);
