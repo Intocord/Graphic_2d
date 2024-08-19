@@ -46,6 +46,7 @@ public:
     std::shared_ptr<RSFilter> LinearGradientBlurFilter_;
     bool useMaskAlgorithm_ = true;
     float originalBase_ = 1000.0f;   // 1000.0f represents original radius_base
+    RSLinearGradientBlurPara() = default;
     explicit RSLinearGradientBlurPara(const float blurRadius,
                     const std::vector<std::pair<float, float>>fractionStops, const GradientDirection direction)
     {

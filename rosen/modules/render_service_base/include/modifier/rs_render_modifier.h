@@ -267,7 +267,7 @@ public:
     RSEnvForegroundColorRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
         : RSForegroundRenderModifier(property)
     {
-        property->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR);
+        property_->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR);
     }
     ~RSEnvForegroundColorRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
@@ -284,7 +284,7 @@ public:
     RSEnvForegroundColorStrategyRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
         : RSForegroundRenderModifier(property)
     {
-        property->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
+        property_->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
     }
     ~RSEnvForegroundColorStrategyRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
@@ -305,7 +305,7 @@ public:
         RS##MODIFIER_NAME##RenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)                 \
             : RS##MODIFIER_TIER##RenderModifier(property)                                                        \
         {                                                                                                        \
-            property->SetModifierType(RSModifierType::MODIFIER_TYPE);                                            \
+            property_->SetModifierType(RSModifierType::MODIFIER_TYPE);                                            \
         }                                                                                                        \
         virtual ~RS##MODIFIER_NAME##RenderModifier() = default;                                                  \
         void Apply(RSModifierContext& context) const override;                                                   \

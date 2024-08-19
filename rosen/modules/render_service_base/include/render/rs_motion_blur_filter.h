@@ -29,6 +29,7 @@ public:
     float radius = 0.f;
     Vector2f scaleAnchor = Vector2f(0.f, 0.f);
 
+    MotionBlurParam() = default;
     explicit MotionBlurParam(float r, Vector2f& s) : radius(r), scaleAnchor(s) {}
     ~MotionBlurParam() = default;
 
