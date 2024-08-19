@@ -16,7 +16,7 @@
 #include "drawing_rect.h"
 
 #include "drawing_canvas_utils.h"
-
+#include "object_mgr.h"
 #include "utils/rect.h"
 
 using namespace OHOS;
@@ -178,4 +178,71 @@ void OH_Drawing_RectCopy(OH_Drawing_Rect* sRect, OH_Drawing_Rect* dRect)
 void OH_Drawing_RectDestroy(OH_Drawing_Rect* cRect)
 {
     delete CastToRect(cRect);
+}
+
+OH_Drawing_Array* OH_Drawing_RectCreateArray(size_t size)
+{
+    if ((size == 0) || (size >= std::numeric_limits<int>::max())) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    ObjectArray *obj = new ObjectArray();
+    obj->num = size;
+    obj->addr = (OH_Drawing_Rect*)new Rect[size];
+    obj->type = ObjectType::DRAWING_RECT;
+    return reinterpret_cast<OH_Drawing_Array*>(obj);
+}
+
+size_t OH_Drawing_RectGetArraySize(OH_Drawing_Array* cRect)
+{
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return 0;
+    }
+    ObjectArray *obj = reinterpret_cast<ObjectArray*>(cRect);
+    if (obj->type != ObjectType::DRAWING_RECT) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return 0;
+    }
+    return obj->num;
+}
+
+OH_Drawing_Rect* OH_Drawing_RectGetArrayElement(OH_Drawing_Array* cRect, size_t index)
+{
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    ObjectArray *obj = reinterpret_cast<ObjectArray*>(cRect);
+    if (index >= obj->num) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    if (obj->type != ObjectType::DRAWING_RECT) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    Rect* rect = reinterpret_cast<Rect*>(obj->addr);
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    return (OH_Drawing_Rect*)&(rect[index]);
+}
+
+void OH_Drawing_RectDestroyArray(OH_Drawing_Array* cRect)
+{
+    if (cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    ObjectArray *obj = reinterpret_cast<ObjectArray*>(cRect);
+    if (obj->type != ObjectType::DRAWING_RECT) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    if (obj->addr != nullptr) {
+        delete[] reinterpret_cast<Rect*>(obj->addr);
+    }
+    delete obj;
 }
