@@ -144,7 +144,7 @@ public:
             return false;
         }
 
-        base = new uint8_t[size];
+        base = new(std::nothrow) uint8_t[size];
         if (!base) {
             return false;
         }
@@ -316,7 +316,7 @@ bool ImageSource::UnmarshalFromSharedMemory(UnmarshallingContext& context, uint6
     const auto imageData = GenerateImageData(image, context.size, *context.map);
     CacheImage(id, imageData, UnmarshallingContext::headerLength);
 
-    context.context = new int32_t();
+    context.context = new(std::nothrow) int32_t();
     if (!context.context) {
         UnmapImage(image, context.size);
         ::close(file);

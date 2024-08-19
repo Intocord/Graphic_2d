@@ -116,7 +116,11 @@ void Network::Run()
 
     while (isRunning_) {
         if (!socket) {
-            socket = new Socket();
+            socket = new(std::nothrow) Socket();
+            if (!socket) {
+                RS_LOGE("Network::Run(): unable to create Socket");
+                return;
+            }
         }
 
         const SocketState state = socket->GetState();

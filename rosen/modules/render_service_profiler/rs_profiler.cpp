@@ -272,21 +272,26 @@ void RSProfiler::CreateMockConnection(pid_t pid)
         return;
     }
 
-    auto tokenObj = new IRemoteStub<RSIConnectionToken>();
+    auto tokenObj = new(std::nothrow) IRemoteStub<RSIConnectionToken>();
+    if (tokenObj) {
+        auto rsconn = new(std::nothrow) RSRenderServiceConnection(pid, g_renderService, g_mainThread,
+            g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_);
+        if (rsconn) {
+            sptr<RSIRenderServiceConnection> newConn(rsconn);
+            sptr<RSIRenderServiceConnection> tmp;
 
-    sptr<RSIRenderServiceConnection> newConn(new RSRenderServiceConnection(pid, g_renderService, g_mainThread,
-        g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_));
-
-    sptr<RSIRenderServiceConnection> tmp;
-
-    std::unique_lock<std::mutex> lock(g_renderService->mutex_);
-    // if connections_ has the same token one, replace it.
-    if (g_renderService->connections_.count(tokenObj) > 0) {
-        tmp = g_renderService->connections_.at(tokenObj);
+            std::unique_lock<std::mutex> lock(g_renderService->mutex_);
+            // if connections_ has the same token one, replace it.
+            if (g_renderService->connections_.count(tokenObj) > 0) {
+                tmp = g_renderService->connections_.at(tokenObj);
+            }
+            g_renderService->connections_[tokenObj] = newConn;
+            lock.unlock();
+            g_mainThread->AddTransactionDataPidInfo(pid);
+        } else {
+            delete tokenObj;
+        }
     }
-    g_renderService->connections_[tokenObj] = newConn;
-    lock.unlock();
-    g_mainThread->AddTransactionDataPidInfo(pid);
 }
 
 RSRenderServiceConnection* RSProfiler::GetConnection(pid_t pid)
@@ -1528,27 +1533,29 @@ double RSProfiler::PlaybackUpdate(const double deltaTime)
             size_t dataSize = 0;
             stream.read(reinterpret_cast<char*>(&dataSize), sizeof(dataSize));
 
-            auto* data = new uint8_t[dataSize];
-            stream.read(reinterpret_cast<char*>(data), dataSize);
+            auto* data = new(std::nothrow) uint8_t[dataSize];
+            if (data) {
+                stream.read(reinterpret_cast<char*>(data), dataSize);
 
-            int32_t flags = 0;
-            stream.read(reinterpret_cast<char*>(&flags), sizeof(flags));
+                int32_t flags = 0;
+                stream.read(reinterpret_cast<char*>(&flags), sizeof(flags));
 
-            int32_t waitTime = 0;
-            stream.read(reinterpret_cast<char*>(&waitTime), sizeof(waitTime));
+                int32_t waitTime = 0;
+                stream.read(reinterpret_cast<char*>(&waitTime), sizeof(waitTime));
 
-            AlignedMessageParcel parcel;
-            parcel.parcel.SetMaxCapacity(dataSize + 1);
-            parcel.parcel.WriteBuffer(data, dataSize);
+                AlignedMessageParcel parcel;
+                parcel.parcel.SetMaxCapacity(dataSize + 1);
+                parcel.parcel.WriteBuffer(data, dataSize);
 
-            delete[] data;
+                delete[] data;
 
-            MessageOption option;
-            option.SetFlags(flags);
-            option.SetWaitTime(waitTime);
+                MessageOption option;
+                option.SetFlags(flags);
+                option.SetWaitTime(waitTime);
 
-            MessageParcel reply;
-            connection->OnRemoteRequest(code, parcel.parcel, reply, option);
+                MessageParcel reply;
+                connection->OnRemoteRequest(code, parcel.parcel, reply, option);
+            }
         }
     }
 
