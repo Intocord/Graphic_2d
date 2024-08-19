@@ -16,6 +16,20 @@
 #include <cstddef>
 #include "gtest/gtest.h"
 #include "skia_adapter/skia_canvas_autocache.h"
+#include "draw/core_canvas.h"
+#include "draw/paint.h"
+#include "skia_adapter/skia_data.h"
+#include "skia_adapter/skia_image.h"
+#include "skia_adapter/skia_image_info.h"
+#include "skia_adapter/skia_matrix.h"
+#include "skia_adapter/skia_paint.h"
+#include "skia_adapter/skia_path.h"
+#include "skia_adapter/skia_region.h"
+#include "skia_adapter/skia_text_blob.h"
+#include "skia_adapter/skia_convert_utils.h"
+#include "skia_adapter/skia_vertices.h"
+#include "text/rs_xform.h"
+#include "utils/rect.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -155,6 +169,273 @@ HWTEST_F(SkiaCanvasAutoCacheTest, recordingContext001, TestSize.Level1)
     SkCanvas canvas;
     std::shared_ptr<SkiaCanvasAutoCache> skiaCanvasAutoCache = std::make_shared<SkiaCanvasAutoCache>(&canvas);
     ASSERT_TRUE(skiaCanvasAutoCache->recordingContext() == nullptr);
+}
+
+/**
+ * @tc.name: RecordDrawArea001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, RecordDrawArea001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    const Rect rect(100, 100, 400, 300); // rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* bounds = reinterpret_cast<const SkRect*>(&rect);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    SkiaMatrix skiaMatrix;
+    skiaMatrix.Scale(2, 2, 2, 2); // 2: sx, sy, px, py
+    SkMatrix skMatrix = skiaMatrix.ExportSkiaMatrix();
+    bool isRecordDrawArea = false;
+    isRecordDrawArea = skiaCanvasAutoCache.RecordDrawArea(*bounds, skPaint, &skMatrix);
+    ASSERT_TRUE(isRecordDrawArea);
+
+    SkiaImage skiaImage;
+    const SamplingOptions sampling;
+    const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
+    Rect rectDst;
+    SkRect* dstBounds = reinterpret_cast<SkRect*>(&rectDst);
+    skiaCanvasAutoCache.onDrawImageRect2(skiaImage.GetImage().get(), *bounds, *dstBounds, *samplingOptions, &skPaint,
+        static_cast<SkCanvas::SrcRectConstraint>(SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT));
+}
+
+/**
+ * @tc.name: OpCanCache002
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, OpCanCache002, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    skiaCanvasAutoCache.opCanCache_ = true;
+    skiaCanvasAutoCache.totalOpNums_ = 2;
+    const Rect rectFirst(100, 100, 400, 300); // rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* boundsFirst = reinterpret_cast<const SkRect*>(&rectFirst);
+    skiaCanvasAutoCache.drawAreaRects_.emplace_back(*boundsFirst);
+    const Rect rectSecond(150, 150, 450, 350); // rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* boundsSecond = reinterpret_cast<const SkRect*>(&rectSecond);
+    skiaCanvasAutoCache.drawAreaRects_.emplace_back(*boundsSecond);
+    ASSERT_TRUE(skiaCanvasAutoCache.drawAreaRects_.size() != 0);
+
+    skiaCanvasAutoCache.MergeDrawAreaRects();
+    bool isOpCanCache = false;
+    isOpCanCache = skiaCanvasAutoCache.OpCanCache(*boundsFirst);
+    ASSERT_TRUE(!isOpCanCache);
+}
+
+/**
+ * @tc.name: onDrawVerticesObject001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawVerticesObject001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    SkiaVertices vertices;
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    skiaCanvasAutoCache.onDrawVerticesObject(vertices.GetVertices().get(),
+        static_cast<SkBlendMode>(BlendMode::CLEAR), skPaint);
+
+    const Rect rect(100, 100, 400, 300); // rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* skBounds = reinterpret_cast<const SkRect*>(&rect);
+    SkCanvas::SaveLayerRec slr(skBounds, &skPaint);
+    SkCanvas::SaveLayerStrategy saveLayerStrategy = SkCanvas::SaveLayerStrategy::kFullLayer_SaveLayerStrategy;
+    saveLayerStrategy = skiaCanvasAutoCache.getSaveLayerStrategy(slr);
+    ASSERT_TRUE(saveLayerStrategy == SkCanvas::SaveLayerStrategy::kNoLayer_SaveLayerStrategy);
+    bool isOnDoSaveBehind = true;
+    isOnDoSaveBehind = skiaCanvasAutoCache.onDoSaveBehind(skBounds);
+    ASSERT_TRUE(!isOnDoSaveBehind);
+}
+
+/**
+ * @tc.name: onDrawPaint001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawPaint001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    skiaCanvasAutoCache.onDrawPaint(skPaint);
+    skiaCanvasAutoCache.onDrawBehind(skPaint);
+
+    SkPoint point1;
+    point1.Make(100.f, 100.f); // 100.f, 100.f means coordinates of points
+    SkPoint point2;
+    point2.Make(200.f, 200.f); // 200.f, 200.f means coordinates of points
+    SkPoint pts[] = {point1, point2};
+    skiaCanvasAutoCache.onDrawPoints(static_cast<SkCanvas::PointMode>(PointMode::POINTS_POINTMODE),
+        2, pts, skPaint); //2 is pts count
+
+    const Rect rect(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* skBounds = reinterpret_cast<const SkRect*>(&rect);
+    skiaCanvasAutoCache.onDrawRect(*skBounds, skPaint);
+
+    SkRRect skRRect;
+    skRRect = SkRRect::MakeRect(*skBounds);
+    skiaCanvasAutoCache.onDrawRRect(skRRect, skPaint);
+
+    SkRRect skRRectOuter;
+    skiaCanvasAutoCache.onDrawDRRect(skRRectOuter, skRRect, skPaint);
+
+    SkIRect skIRect;
+    skIRect = SkIRect::MakeWH(200, 300); // 200, 300 means width and height of constructed SkIRect
+    SkRegion skRegion;
+    bool isRegionSetRect = false;
+    isRegionSetRect = skRegion.setRect(skIRect);
+    ASSERT_TRUE(isRegionSetRect);
+    skiaCanvasAutoCache.onDrawRegion(skRegion, skPaint);
+}
+
+/**
+ * @tc.name: onDrawOval001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawOval001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+
+    const Rect rect(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* skRect = reinterpret_cast<const SkRect*>(&rect);
+    skiaCanvasAutoCache.onDrawOval(*skRect, skPaint);
+    skiaCanvasAutoCache.onDrawArc(*skRect, 90.f, 360.f, false, skPaint); // 90.f 360.f means startAngle and sweepAngle
+
+    SkiaPath skiaPath;
+    skiaPath.AddRoundRect(0, 0,
+        100, 100, 100, 100, PathDirection::CW_DIRECTION); // 100: right, bottom, xRadius, yRadius
+    skiaCanvasAutoCache.onDrawPath(skiaPath.GetPath(), skPaint);
+}
+
+/**
+ * @tc.name: onDrawImage2001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawImage2001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    SkImageInfo info;
+    info.makeWH(300, 500); // 300, 500 means newWidth and newHeight
+    SkImage image(info, 1); // 1 means uniqueID
+    const SamplingOptions sampling;
+    const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
+    skiaCanvasAutoCache.onDrawImage2(&image, 100.f, 200.f, *samplingOptions,
+        &skPaint); // 100.f, 200.f means left and top
+
+    const Rect rect(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* skRect = reinterpret_cast<const SkRect*>(&rect);
+    SkCanvas::Lattice lattice;
+    skiaCanvasAutoCache.onDrawImageLattice2(&image, lattice, *skRect,
+        static_cast<SkFilterMode>(FilterMode::LINEAR), &skPaint);
+}
+
+/**
+ * @tc.name: onDrawTextBlob001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawTextBlob001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    const char* str = "asdf";
+    Font font;
+    font.SetSize(100);
+    auto textBlob = SkiaTextBlob::MakeFromText(str, strlen(str), font, TextEncoding::UTF8);
+    ASSERT_TRUE(textBlob != nullptr);
+    auto skiaBlobImpl = textBlob->GetImpl<SkiaTextBlob>();
+    ASSERT_TRUE(skiaBlobImpl != nullptr);
+
+    skiaCanvasAutoCache.onDrawTextBlob(skiaBlobImpl->GetTextBlob().get(), 100.f, 100.f, skPaint); // 100 means location
+}
+
+/**
+ * @tc.name: onDrawAtlas2001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawAtlas2001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    std::shared_ptr<SkiaImage> skiaImage = std::make_shared<SkiaImage>();
+    RSXform xform = RSXform::Make(10, 10, 10, 10);
+    SkRSXform& rSXform = reinterpret_cast<SkRSXform&>(xform);
+    SkRSXform rSXformArray[2] = {rSXform, rSXform}; // 2 means array size
+    Rect rect(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    SkRect* skBounds = reinterpret_cast<SkRect*>(&rect);
+    SkRect skBoundsArray[2] = {*skBounds, *skBounds}; // 2 means array size
+    Color color(123, 33, 50, 1);
+    SkColor* skColor = reinterpret_cast<SkColor*>(&color);
+    SkColor skColorArray[2] = {*skColor, *skColor}; // 2 means array size
+    const SamplingOptions sampling;
+    const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
+    const Rect rectCull(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    const SkRect* cull = reinterpret_cast<const SkRect*>(&rectCull);
+
+    skiaCanvasAutoCache.onDrawAtlas2(skiaImage->GetImage().get(), rSXformArray, skBoundsArray, skColorArray,
+        2, static_cast<SkBlendMode>(BlendMode::CLEAR), *samplingOptions, cull, &skPaint);
+}
+
+/**
+ * @tc.name: onDrawAnnotation001
+ * @tc.desc: Test SkiaCanvasAutoCache
+ * @tc.type: FUNC
+ * @tc.require: IAKGJ7
+ */
+HWTEST_F(SkiaCanvasAutoCacheTest, onDrawAnnotation001, TestSize.Level1)
+{
+    SkCanvas canvas;
+    SkiaCanvasAutoCache skiaCanvasAutoCache(&canvas);
+    Paint paint;
+    paint.SetAntiAlias(true);
+    SkPaint skPaint;
+    SkiaPaint::PaintToSkPaint(paint, skPaint);
+    SkiaData skiaData;
+    Rect rect(100, 100, 400, 300); // 100, 100, 400, 300 means rect.Left, rect.Top, rect.Right, rect.Bottom
+    SkRect* skBounds = reinterpret_cast<SkRect*>(&rect);
+    const char* key = "hello";
+
+    skiaCanvasAutoCache.onDrawAnnotation(*skBounds, key, skiaData.GetSkData().get());
 }
 } // namespace Drawing
 } // namespace Rosen

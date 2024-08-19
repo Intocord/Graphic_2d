@@ -93,6 +93,11 @@ ohos_unittest("2d_graphics_skia_canvas_test") {
     defines = [ "ACE_ENABLE_GPU" ]
   }
 
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
   part_name = "graphic_2d"
   subsystem_name = "graphic"
 }
