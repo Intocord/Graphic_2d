@@ -86,7 +86,7 @@ void RSRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<L
             RS_LOGD("RSRenderEngine::DrawLayers dstRect[%{public}d %{public}d %{public}d %{public}d]",
                 layer->GetLayerSize().x, layer->GetLayerSize().y, layer->GetLayerSize().w, layer->GetLayerSize().h);
             const std::vector<GraphicIRect>& dirtyRegions = layer->GetDirtyRegions();
-            for (auto iter = dirtyRegions.begin(); iter != dirtyRegions.end(); iter++) {
+            for (const auto iter = dirtyRegions.begin(); iter != dirtyRegions.end(); iter++) {
                 RS_LOGD("RSRenderEngine::DrawLayers SrcRect[%{public}d %{public}d %{public}d %{public}d]",
                     iter->x, iter->y, iter->w, iter->h);
             }
