@@ -53,7 +53,7 @@ public:
     RosenError RegPrepareComplete(OnPrepareCompleteFunc func, void* data);
     RosenError RegHwcDeadListener(OnHwcDeadCallback func, void* data);
     RosenError RegScreenVBlankIdleCallback(OnVBlankIdleCallback func, void* data);
-    void Repaint(const OutputPtr &output);
+    void Repaint(const OutputPtr &output, const bool isAdaptive = false);
     void ResetDevice();
     /* for RS end */
 
