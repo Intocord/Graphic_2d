@@ -155,7 +155,7 @@ HWTEST_F(RSDisplayModeTest, SetDisplayNodeMirrorConfigExpand, Function | MediumT
 HWTEST_F(RSDisplayModeTest, SetDisplayNodeMirrorConfigMirror, Function | MediumTest  | Level2)
 {
     /**
-    * step1. create RSDisplayNode
+    * step1. create RSDisplayNode123
     */
     RSDisplayNodeConfig configSrc = {screenId1, false, 0};
     RSDisplayNode::SharedPtr displayNodeSrc = RSDisplayNode::Create(configSrc);
