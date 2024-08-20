@@ -2269,7 +2269,6 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     nodeTest->DrawCacheSurface(paintFilterCanvasTest2, 0, true);
     EXPECT_FALSE(paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_);
 
-
     // RSSystemPrperties::GetRecordongEnabled() is false
     // cacheCompletedSurface_->GetImageSnapshot() and RSSystemProperties::GetRecordingEnabled() is false
     // so isUIFirst only is true
