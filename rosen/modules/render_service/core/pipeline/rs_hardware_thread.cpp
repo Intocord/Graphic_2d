@@ -202,7 +202,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         RS_LOGD("RSHardwareThread::CommitAndReleaseLayers rate:%{public}d, now:%{public}" PRIu64 ", size:%{public}zu",
             param.rate, param.frameTimestamp, layers.size());
         ExecuteSwitchRefreshRate(param.rate);
-        PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
+        PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime, isAdaptive);
         AddRefreshRateCount();
         output->SetLayerInfo(layers);
         if (output->IsDeviceValid()) {
@@ -357,7 +357,12 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
     }
 }
 
-void RSHardwareThread::PerformSetActiveMode(OutputPtr output, uint64_t timestamp, uint64_t constraintRelativeTime)
+void RSHardwareThread::PerformSetActiveMode(
+    OutputPtr output,
+    uint64_t timestamp,
+    uint64_t constraintRelativeTime,
+    bool isAdaptive
+)
 {
     auto &hgmCore = OHOS::Rosen::HgmCore::Instance();
     auto screenManager = CreateOrGetScreenManager();
@@ -395,7 +400,9 @@ void RSHardwareThread::PerformSetActiveMode(OutputPtr output, uint64_t timestamp
         auto pendingPeriod = hgmCore.GetIdealPeriod(hgmCore.GetScreenCurrentRefreshRate(id));
         int64_t pendingTimestamp = static_cast<int64_t>(timestamp);
         hdiBackend_->SetPendingMode(output, pendingPeriod, pendingTimestamp);
-        hdiBackend_->StartSample(output);
+        if (!isAdaptive) {
+            hdiBackend_->StartSample(output);
+        }
     }
 }
 
