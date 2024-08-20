@@ -65,7 +65,7 @@ HWTEST_F(RSImageCacheTest, DrawingImageCache001, TestSize.Level1) {
 }
 
 /**
- * @tc.name: DrawingImageCache002
+ * @tc.name: DrawingImageCache002 123
  * @tc.desc: Verify the CacheDrawingImage && GetDrawingImageCache
  * @tc.type:FUNC
  */
