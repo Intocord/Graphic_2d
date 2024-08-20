@@ -19,6 +19,7 @@
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
 #include <memory>
+#include <mutex>
 
 #include "font_collection.h"
 #include "napi_common.h"
@@ -52,6 +53,7 @@ private:
     napi_value OnLoadFontAsync(napi_env env, napi_callback_info info);
 
     std::shared_ptr<FontCollection> fontcollection_ = nullptr;
+    std::mutex mutex_;
 };
 } // namespace OHOS::Rosen
 #endif // OHOS_ROSEN_JS_FONTCOLLECTION_H
