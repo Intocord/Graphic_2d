@@ -18,6 +18,7 @@
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_command.h"
 #include "command/rs_command_factory.h"
+#include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_profiler.h"
@@ -27,6 +28,7 @@ namespace Rosen {
 namespace {
 static constexpr size_t PARCEL_MAX_CPACITY = 2000 * 1024; // upper bound of parcel capacity
 static constexpr size_t PARCEL_SPLIT_THRESHOLD = 1800 * 1024; // should be < PARCEL_MAX_CPACITY
+constexpr int TRACE_NODEID_TYPE_LEVEL = 6;
 }
 
 std::function<void(uint64_t, int, int)> RSTransactionData::alarmLogFunc = [](uint64_t nodeId, int count, int num) {
@@ -157,6 +159,11 @@ void RSTransactionData::Process(RSContext& context)
     std::unique_lock<std::mutex> lock(commandMutex_);
     for (auto& [nodeId, followType, command] : payload_) {
         if (command != nullptr) {
+            RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_NODEID_TYPE_LEVEL, "nodeId [%lu], Type [%d], subType [%d]",
+                command->GetNodeId(),
+                command->GetType(),
+                command->GetSubType()
+                );
             command->Process(context);
         }
     }

@@ -16,6 +16,8 @@
 #ifndef RENDER_SERVICE_BASE_COMMON_OPTIONAL_TRACE
 #define RENDER_SERVICE_BASE_COMMON_OPTIONAL_TRACE
 
+#include "securec.h"
+#include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #ifndef ROSEN_TRACE_DISABLE
 #include "platform/common/rs_system_properties.h"
@@ -31,6 +33,20 @@
         if (Rosen::RSSystemProperties::GetDebugTraceEnabled()) { \
             RS_TRACE_END();                                      \
         }                                                        \
+    } while (0)
+
+#define RS_OPTIONAL_TRACE_BEGIN_LEVEL(Level, fmt, ...)                    \
+    do {                                                                  \
+        if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= (Level)) { \
+            RenderTrace::OptionalTraceStart(fmt, ##__VA_ARGS__);          \
+        }                                                                 \
+    } while (0)
+ 
+#define RS_OPTIONAL_TRACE_END_LEVEL(Level)                                \
+    do {                                                                  \
+        if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= (Level)) { \
+            FinishTrace(HITRACE_TAG_GRAPHIC_AGP);                         \
+        }                                                                 \
     } while (0)
 
 #define RS_OPTIONAL_TRACE_NAME_FMT(fmt, ...)                                \
@@ -68,6 +84,23 @@
 #define RS_OPTIONAL_TRACE_FUNC() RSOptionalTrace optionalTrace(__func__)
 
 #define RS_PROCESS_TRACE(forceEnable, name) RSProcessTrace processTrace(forceEnable, name)
+
+class RenderTrace {
+public:
+    static inline void OptionalTraceStart(const char* fmt, ...)
+    {
+        va_list vaList;
+        char buf[maxSize_];
+        va_start(vaList, fmt);
+        if (vsnprintf_s(buf, sizeof(buf), sizeof(buf) - 1, fmt, vaList) < 0) {
+            RS_LOGE("dump info length > 256, error");
+        }
+        va_end(vaList);
+        StartTrace(HITRACE_TAG_GRAPHIC_AGP, buf);
+    }
+private:
+    static const int maxSize_ = 256;
+};
 
 class RSOptionalTrace {
 public:
@@ -112,6 +145,8 @@ private:
 #else
 #define RS_OPTIONAL_TRACE_BEGIN(name)
 #define RS_OPTIONAL_TRACE_END()
+#define RS_OPTIONAL_TRACE_BEGIN_LEVEL(Level, fmt, ...)
+#define RS_OPTIONAL_TRACE_END_LEVEL(Level)
 #define RS_OPTIONAL_TRACE_NAME_FMT(fmt, ...)
 #define RS_APPOINTED_TRACE_BEGIN(node, name)
 #define RS_OPTIONAL_TRACE_NAME(name)
