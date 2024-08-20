@@ -409,7 +409,7 @@ void RSUniRenderVisitor::UpdateSecuritySkipAndProtectedLayersRecord(RSSurfaceRen
     if (node.GetHasSkipLayer() && node.GetName().find(CAPTURE_WINDOW_NAME) == std::string::npos) {
         displayHasSkipSurface_[currentVisitDisplay_] = true;
     }
-    if (node.GetHasSnapshotSkipLayer() && node.GetName().find(CAPTURE_WINDOW_NAME) == std::string::npos) {
+    if (node.GetHasSnapshotSkipLayer()) {
         displayHasSnapshotSkipSurface_[currentVisitDisplay_] = true;
     }
     if (node.GetHasProtectedLayer()) {
