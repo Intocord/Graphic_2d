@@ -265,20 +265,41 @@ bool RSSurfaceNode::GetSecurityLayer() const
 
 void RSSurfaceNode::SetSkipLayer(bool isSkipLayer)
 {
-    isSkipLayer_ = isSkipLayer;
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetSkipLayer>(GetId(), isSkipLayer);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
-    ROSEN_LOGD("RSSurfaceNode::SetSkipLayer, surfaceNodeId:[%" PRIu64 "] isSkipLayer:%s", GetId(),
-        isSkipLayer ? "true" : "false");
+    SetSnapshotSkipLayer(isSkipLayer);
+    // isSkipLayer_ = isSkipLayer;
+    // std::unique_ptr<RSCommand> command =
+    //     std::make_unique<RSSurfaceNodeSetSkipLayer>(GetId(), isSkipLayer);
+    // auto transactionProxy = RSTransactionProxy::GetInstance();
+    // if (transactionProxy != nullptr) {
+    //     transactionProxy->AddCommand(command, true);
+    // }
+    // ROSEN_LOGD("RSSurfaceNode::SetSkipLayer, surfaceNodeId:[%" PRIu64 "] isSkipLayer:%s", GetId(),
+    //     isSkipLayer ? "true" : "false");
 }
 
 bool RSSurfaceNode::GetSkipLayer() const
 {
-    return isSkipLayer_;
+    // return isSkipLayer_;
+    return GetSnapshotSkipLayer();
+}
+
+void RSSurfaceNode::SetSnapshotSkipLayer(bool isSnapshotSkipLayer)
+{
+    ROSEN_LOGE("likeji SetSnapshotSkipLayer");
+    isSnapshotSkipLayer_ = isSnapshotSkipLayer;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetSnapshotSkipLayer>(GetId(), isSnapshotSkipLayer);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetSnapshotSkipLayer, surfaceNodeId:[%" PRIu64 "] isSnapshotSkipLayer:%s", GetId(),
+        isSnapshotSkipLayer ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetSnapshotSkipLayer() const
+{
+    return isSnapshotSkipLayer_;
 }
 
 void RSSurfaceNode::SetFingerprint(bool hasFingerprint)
