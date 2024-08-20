@@ -2918,4 +2918,297 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest107, TestSize.Level
     OH_Drawing_PointDestroy(offset);
     EXPECT_TRUE(shadow != nullptr);
 }
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest108
+ * @tc.desc: test for the OH_Drawing_FontParserGetSystemFontList.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest108, TestSize.Level1)
+{
+    OH_Drawing_FontParser* fontParser = OH_Drawing_CreateFontParser();
+    ASSERT_NE(fontParser, nullptr);
+    size_t value = 100;
+    size_t* num = &value;
+    ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+    num = nullptr;
+    ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+    fontParser = nullptr;
+    ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest109
+ * @tc.desc: test for the OH_Drawing_DestroySystemFontList.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest109, TestSize.Level1)
+{
+    char** fontList = new char*[3];
+    fontList[0] = new char[strlen("Test1") + 1];
+    strcpy(fontList[0], "Test1");
+    fontList[1] = nullptr;
+    fontList[2] = new char[strlen("Test3") + 1];
+    strcpy(fontList[2], "Test3");
+    size_t num = 3;
+    ASSERT_NE(fontList, nullptr);
+    OH_Drawing_DestroySystemFontList(fontList, num);
+
+    fontList = nullptr;
+    OH_Drawing_DestroySystemFontList(fontList, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest110
+ * @tc.desc: test for the OH_Drawing_FontParserGetFontByName.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest110, TestSize.Level1)
+{
+    OH_Drawing_FontParser* fontParser = OH_Drawing_CreateFontParser();
+    ASSERT_NE(fontParser, nullptr);
+    const char* name = "test";
+    OH_Drawing_FontDescriptor* fontDescriptor = OH_Drawing_FontParserGetFontByName(fontParser, name);
+    ASSERT_EQ(fontDescriptor, nullptr);
+
+    const char* fontName = nullptr;
+    fontDescriptor = OH_Drawing_FontParserGetFontByName(fontParser, fontName);
+    ASSERT_EQ(fontDescriptor, nullptr);
+
+    fontParser = nullptr;
+    fontDescriptor = OH_Drawing_FontParserGetFontByName(fontParser, fontName);
+    ASSERT_EQ(fontDescriptor, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest111
+ * @tc.desc: test for the OH_Drawing_TypographyGetLineMetrics.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest111, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(typoStyle,
+        OH_Drawing_CreateFontCollection());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    ASSERT_NE(typography, nullptr);
+    OH_Drawing_LineMetrics* lineMetrics = OH_Drawing_TypographyGetLineMetrics(typography);
+    ASSERT_EQ(lineMetrics, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest112
+ * @tc.desc: test for the OH_Drawing_TextStyleGetShadowCount.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    ASSERT_NE(style, nullptr);
+    ASSERT_EQ(OH_Drawing_TextStyleGetShadowCount(style), 0);
+    OH_Drawing_TextShadow* textShadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(textShadow, nullptr);
+
+    style = nullptr;
+    ASSERT_EQ(OH_Drawing_TextStyleGetShadowCount(style), 0);
+    textShadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_EQ(textShadow, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest113
+ * @tc.desc: test for the OH_Drawing_SetTextShadow.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(shadow, nullptr);
+    uint32_t color = 0;
+    OH_Drawing_Point* offset = OH_Drawing_PointCreate(0, 0);
+    ASSERT_NE(offset, nullptr);
+    double blurRadius = true;
+    OH_Drawing_SetTextShadow(shadow, color, offset, blurRadius);
+
+    offset = nullptr;
+    OH_Drawing_SetTextShadow(shadow, color, offset, blurRadius);
+    shadow = nullptr;
+    OH_Drawing_SetTextShadow(shadow, color, offset, blurRadius);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest114
+ * @tc.desc: test for the OH_Drawing_TextStyleAddShadow.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest114, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(shadow, nullptr);
+    OH_Drawing_TextStyleAddShadow(style, shadow);
+    OH_Drawing_TextStyleClearShadows(style);
+
+    style = nullptr;
+    OH_Drawing_TextStyleAddShadow(style, shadow);
+    OH_Drawing_TextStyleClearShadows(style);
+    shadow = nullptr;
+    OH_Drawing_TextStyleAddShadow(style, shadow);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest115
+ * @tc.desc: test for the OH_Drawing_TextStyleGetShadowWithIndex.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest115, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    ASSERT_NE(style, nullptr);
+    OH_Drawing_TextShadow* textShadow = OH_Drawing_TextStyleGetShadowWithIndex(style, 0);
+    ASSERT_EQ(textShadow, nullptr);
+    textShadow = OH_Drawing_TextStyleGetShadowWithIndex(style, 2);
+    ASSERT_EQ(textShadow, nullptr);
+    textShadow = OH_Drawing_TextStyleGetShadowWithIndex(style, -1);
+    ASSERT_EQ(textShadow, nullptr);
+    style = nullptr;
+    textShadow = OH_Drawing_TextStyleGetShadowWithIndex(style, -1);
+    ASSERT_EQ(textShadow, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest116
+ * @tc.desc: test for the OH_Drawing_DestroyTextShadows.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest116, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(shadow, nullptr);
+    OH_Drawing_DestroyTextShadows(shadow);
+
+    shadow = nullptr;
+    OH_Drawing_DestroyTextShadows(shadow);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest117
+ * @tc.desc: test for the OH_Drawing_SetTypographyTextLocale.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest117, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* style = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(style, nullptr);
+    const char* locale = "test";
+    OH_Drawing_SetTypographyTextLocale(style, locale);
+    OH_Drawing_SetTypographyTextSplitRatio(style, 0.f);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_TypographyGetTextStyle(style);
+    ASSERT_NE(textStyle, nullptr);
+    ASSERT_EQ(OH_Drawing_TypographyGetEffectiveAlignment(style), 0);
+    ASSERT_EQ(OH_Drawing_TypographyIsLineUnlimited(style), true);
+    ASSERT_EQ(OH_Drawing_TypographyIsEllipsized(style), false);
+    const char* ellipsis = "ellipsis";
+    OH_Drawing_SetTypographyTextEllipsis(style, ellipsis);
+
+    const char* ellipsisVal = nullptr;
+    OH_Drawing_SetTypographyTextEllipsis(style, ellipsisVal);
+    style = nullptr;
+    OH_Drawing_SetTypographyTextLocale(style, locale);
+    OH_Drawing_SetTypographyTextSplitRatio(style, 0.f);
+    textStyle = OH_Drawing_TypographyGetTextStyle(style);
+    ASSERT_EQ(textStyle, nullptr);
+    ASSERT_EQ(OH_Drawing_TypographyGetEffectiveAlignment(style), 0);
+    ASSERT_EQ(OH_Drawing_TypographyIsLineUnlimited(style), false);
+    ASSERT_EQ(OH_Drawing_TypographyIsEllipsized(style), false);
+    OH_Drawing_SetTypographyTextEllipsis(style, ellipsisVal);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest118
+ * @tc.desc: test for the OH_Drawing_TypographyTextlineStyleDestroyFontFamilies.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest118, TestSize.Level1)
+{
+    char** fontFamilies = new char*[3];
+    fontFamilies[0] = new char[strlen("Test1") + 1];
+    strcpy(fontFamilies[0], "Test1");
+    fontFamilies[1] = nullptr;
+    fontFamilies[2] = new char[strlen("Test3") + 1];
+    strcpy(fontFamilies[2], "Test3");
+    size_t num = 3;
+    ASSERT_NE(fontFamilies, nullptr);
+    OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(fontFamilies, num);
+
+    fontFamilies = nullptr;
+    OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(fontFamilies, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest119
+ * @tc.desc: test for the OH_Drawing_TypographyTextlineStyleDestroyFontFamilies.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest119, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    ASSERT_NE(typography, nullptr);
+    size_t lineNumber = 1;
+    size_t fontMetrics = 1;
+    size_t* fontMetricsSize = &fontMetrics;
+    ASSERT_NE(fontMetricsSize, nullptr);
+    OH_Drawing_Font_Metrics* metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics, nullptr);
+
+    lineNumber = 0;
+    metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics, nullptr);
+    fontMetricsSize = nullptr;
+    metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics, nullptr);
+    typography = nullptr;
+    metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics, nullptr);
+    OH_Drawing_TypographyDestroyLineFontMetrics(metrics);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest120
+ * @tc.desc: test for the OH_Drawing_TextStyleAddFontVariation.
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest120, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* style = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(style, nullptr);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_TypographyGetTextStyle(style);
+    ASSERT_NE(textStyle, nullptr);
+    const char* axis = "T";
+    const float value = 1.f;
+    OH_Drawing_TextStyleAddFontVariation(textStyle, axis, value);
+
+    const char* axiss = nullptr;
+    OH_Drawing_TextStyleAddFontVariation(textStyle, axiss, value);
+    textStyle = nullptr;
+    OH_Drawing_TextStyleAddFontVariation(textStyle, axiss, value);
+}
 }
