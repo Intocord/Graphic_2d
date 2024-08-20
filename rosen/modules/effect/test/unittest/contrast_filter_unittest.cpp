@@ -110,6 +110,33 @@ HWTEST_F(ContrastFilterUnittest, SetValue004, TestSize.Level1)
     bool testResult = contrast != nullptr;
     EXPECT_TRUE(testResult);
     /**
+     * @tc.steps: step2. Call SetValue to set the necessary values
+     */
+    std::shared_ptr<float> sContrast = std::make_shared<float>(1.0f);
+    std::weak_ptr<void> vContrast = sContrast;
+    contrast->SetValue("contrast", vContrast.lock(), 1);
+    contrast->SetValue("contrast", vContrast.lock(), 0);
+    contrast->SetValue("", vContrast.lock(), 1);
+    contrast->SetValue("", vContrast.lock(), 0);
+}
+
+/**
+ * @tc.name: SetValue004
+ * @tc.desc: Set some parameters required when the program is compiled
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ContrastFilterUnittest, SetValue004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "ContrastFilterUnittest SetValue004 start";
+    /**
+     * @tc.steps: step1. Create a Filter pointer
+     */
+    auto contrast = std::make_shared<ContrastFilter>();
+    bool testResult = contrast != nullptr;
+    EXPECT_TRUE(testResult);
+    /**
      * @tc.steps: step2. Call SetValue to set the exception values
      */
     std::shared_ptr<float> sContrast = std::make_shared<float>(1.0f);
