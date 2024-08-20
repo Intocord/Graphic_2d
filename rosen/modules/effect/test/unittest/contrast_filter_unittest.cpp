@@ -110,7 +110,7 @@ HWTEST_F(ContrastFilterUnittest, SetValue004, TestSize.Level1)
     bool testResult = contrast != nullptr;
     EXPECT_TRUE(testResult);
     /**
-     * @tc.steps: step2. Call SetValue to set the necessary values
+     * @tc.steps: step2. Call SetValue to set the necessary values 
      */
     std::shared_ptr<float> sContrast = std::make_shared<float>(1.0f);
     std::weak_ptr<void> vContrast = sContrast;
