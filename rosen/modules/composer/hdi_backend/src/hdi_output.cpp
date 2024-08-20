@@ -549,7 +549,7 @@ int32_t HdiOutput::CommitAndGetReleaseFence(
         screenId_, fbFence, skipState, needFlush, layersId_, fences_, isValidated);
 }
 
-int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
+int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence, const bool isNeedCalibrate)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     if (thirdFrameAheadPresentFence_ == nullptr) {
@@ -582,7 +582,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     }
 
     int32_t ret = GRAPHIC_DISPLAY_SUCCESS;
-    if (startSample) {
+    if (startSample && isNeedCalibrate) {
         ret = StartVSyncSampler();
     }
     if (historicalPresentfences_.size() == NUMBER_OF_HISTORICAL_FRAMES) {
