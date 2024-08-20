@@ -373,6 +373,8 @@ HWTEST_F(DrawCmdTest, DrawSymbolOpItem001, TestSize.Level1)
     DrawingHMSymbolData drawingHMSymbolData2;
     DrawSymbolOpItem opItem2{drawingHMSymbolData2, point, paint};
     opItem2.Playback(recordingCanvas.get(), nullptr);
+    std::string outString;
+    opItem2.DumpItems(outString);
 }
 
 /**
@@ -658,6 +660,8 @@ HWTEST_F(DrawCmdTest, DrawTextBlobOpItem001, TestSize.Level1)
     opItem.GenerateCachedOpItem(&canvas);
     auto recordingCanvas2 = std::make_shared<RecordingCanvas>(10, 10); // 10: width, height
     opItem.Playback(recordingCanvas2.get(), &rect);
+    opItem.DrawHighContrast(&canvas);
+    opItem.DrawHighContrastEnabled(&canvas);
 
     DrawTextBlobOpItem::ConstructorHandle::GenerateCachedOpItem(*drawCmdList, nullptr, 0, 0, paint);
     DrawTextBlobOpItem::ConstructorHandle::GenerateCachedOpItem(*drawCmdList, textBlob.get(), 0, 0, paint);
@@ -879,6 +883,251 @@ HWTEST_F(DrawCmdTest, SurfaceBuffer001, TestSize.Level1)
     EXPECT_TRUE(surfaceBufferSize >= 0);
 }
 #endif
+
+/**
+ * @tc.name: ClipAdaptiveRoundRectOpItem_Marshalling001
+ * @tc.desc: Test ClipAdaptiveRoundRectOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClipAdaptiveRoundRectOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ClipAdaptiveRoundRectOpItem::ConstructorHandle handle{{0, 0}};
+    ClipAdaptiveRoundRectOpItem opItem{*drawCmdList, &handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: DiscardOpItem_Marshalling001
+ * @tc.desc: Test DiscardOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, DiscardOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    DiscardOpItem opItem;
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: RestoreOpItem_Marshalling001
+ * @tc.desc: Test RestoreOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, RestoreOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    RestoreOpItem opItem;
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: SaveOpItem_Marshalling001
+ * @tc.desc: Test SaveOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, SaveOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    SaveOpItem opItem;
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ClearOpItem_Marshalling001
+ * @tc.desc: Test ClearOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClearOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ColorQuad colorQuad{0};
+    ClearOpItem::ConstructorHandle handle{colorQuad};
+    ClearOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: FlushOpItem_Marshalling001
+ * @tc.desc: Test FlushOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, FlushOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    FlushOpItem opItem;
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ShearOpItem_Marshalling001
+ * @tc.desc: Test ShearOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ShearOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ShearOpItem::ConstructorHandle handle{10.f, 10.f}; // 10.f means ShearOpItem location
+    ShearOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: RotateOpItem_Marshalling001
+ * @tc.desc: Test RotateOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, RotateOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    RotateOpItem::ConstructorHandle handle{90.f, 10.f, 10.f}; // 90.f means degree, 10.f means RotateOpItem location
+    RotateOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ScaleOpItem_Marshalling001
+ * @tc.desc: Test ScaleOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ScaleOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ScaleOpItem::ConstructorHandle handle{10.f, 10.f}; // 10.f means ScaleOpItem value
+    ScaleOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: TranslateOpItem_Marshalling001
+ * @tc.desc: Test TranslateOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, TranslateOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    TranslateOpItem::ConstructorHandle handle{10.f, 10.f}; // 10.f means TranslateOpItem value
+    TranslateOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ConcatMatrixOpItem_Marshalling001
+ * @tc.desc: Test ConcatMatrixOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ConcatMatrixOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    // 20.9f, 15.8f, 80.8f, 60.6f, 2.4f, 99.9f, 60.5f, 60.1f, 90.5f means the value for a 3x3 float type matrix
+    Matrix::Buffer matrixBuffer{20.9f, 15.8f, 80.8f, 60.6f, 2.4f, 99.9f, 60.5f, 60.1f, 90.5f};
+    ConcatMatrixOpItem::ConstructorHandle handle{matrixBuffer};
+    ConcatMatrixOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ResetMatrixOpItem_Marshalling001
+ * @tc.desc: Test ResetMatrixOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ResetMatrixOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ResetMatrixOpItem opItem;
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: SetMatrixOpItem_Marshalling001
+ * @tc.desc: Test SetMatrixOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, SetMatrixOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    // 20.9f, 15.8f, 80.8f, 60.6f, 2.4f, 99.9f, 60.5f, 60.1f, 90.5f means the value for a 3x3 float type matrix
+    Matrix::Buffer matrixBuffer{20.9f, 15.8f, 80.8f, 60.6f, 2.4f, 99.9f, 60.5f, 60.1f, 90.5f};
+    SetMatrixOpItem::ConstructorHandle handle{matrixBuffer};
+    SetMatrixOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ClipRegionOpItem_Marshalling001
+ * @tc.desc: Test ClipRegionOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClipRegionOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    ClipOp clipOp = ClipOp::DIFFERENCE;
+    Region region;
+    ClipRegionOpItem opItem{region, clipOp};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ClipRoundRectOpItem_Marshalling001
+ * @tc.desc: Test ClipRoundRectOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClipRoundRectOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    RoundRect rect;
+    ClipOp clipOp = ClipOp::INTERSECT;
+    ClipRoundRectOpItem::ConstructorHandle handle{rect, clipOp, false};
+    ClipRoundRectOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ClipIRectOpItem_Marshalling001
+ * @tc.desc: Test ClipIRectOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClipIRectOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    RectI rect;
+    ClipOp clipOp = ClipOp::DIFFERENCE;
+    ClipIRectOpItem::ConstructorHandle handle{rect, clipOp};
+    ClipIRectOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
+
+/**
+ * @tc.name: ClipRectOpItem_Marshalling001
+ * @tc.desc: Test ClipRectOpItem_Marshalling
+ * @tc.type: FUNC
+ * @tc.require: IAKWZL
+ */
+HWTEST_F(DrawCmdTest, ClipRectOpItem_Marshalling001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({nullptr, 0}, false);
+    RectI rect;
+    ClipOp clipOp = ClipOp::DIFFERENCE;
+    ClipRectOpItem::ConstructorHandle handle{rect, clipOp, false};
+    ClipRectOpItem opItem{&handle};
+    opItem.Marshalling(*drawCmdList);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
