@@ -176,10 +176,10 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     ReportFrameToRSS();
 #endif
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
-    bool isLtop = hgmCore.GetLtpoEnabled();
+    bool isLtpo = hgmCore.GetLtpoEnabled();
     bool isAdaptive = false;
 
-    if (isLtop) {
+    if (isLtpo) {
         // if in game adaptive vsync mode and do direct composition,send layer immediately
         auto frameRateMgr = hgmCore.GetFrameRateMgr();
         if (frameRateMgr != nullptr) {
@@ -230,7 +230,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     RSMainThread::Instance()->SetHardwareTaskNum(unExecuteTaskNum_.load());
     RS_LOGI_IF(DEBUG_COMPOSER,
         "RSHardwareThread::CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
-    if (!isLtop) {
+    if (!isLtpo) {
         PostTask(task);
     } else {
         if (isAdaptive) {
