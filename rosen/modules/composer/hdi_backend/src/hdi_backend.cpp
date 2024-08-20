@@ -181,7 +181,7 @@ int32_t HdiBackend::PrepareCompleteIfNeed(const OutputPtr &output, bool needFlus
     return GRAPHIC_DISPLAY_SUCCESS;
 }
 
-void HdiBackend::Repaint(const OutputPtr &output)
+void HdiBackend::Repaint(const OutputPtr &output, const bool isAdaptive)
 {
     ScopedBytrace bytrace(__func__);
     HLOGD("%{public}s: start", __func__);
@@ -227,7 +227,7 @@ void HdiBackend::Repaint(const OutputPtr &output)
         presentFenceThread.TrackFence(fbFence);
     }
 
-    ret = output->UpdateInfosAfterCommit(fbFence);
+    ret = output->UpdateInfosAfterCommit(fbFence, !isAdaptive);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
         return;
     }
