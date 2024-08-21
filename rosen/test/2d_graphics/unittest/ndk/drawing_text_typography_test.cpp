@@ -3211,4 +3211,4 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest120, TestSize.Level
     textStyle = nullptr;
     OH_Drawing_TextStyleAddFontVariation(textStyle, axiss, value);
 }
-}
+} // namespace OHOS
