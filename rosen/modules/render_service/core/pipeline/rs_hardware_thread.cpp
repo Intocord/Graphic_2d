@@ -164,7 +164,7 @@ void RSHardwareThread::ClearRefreshRateCounts(std::string& dumpString)
 }
 
 void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vector<LayerInfoPtr>& layers)
-{
+{`
     if (!handler_) {
         RS_LOGE("RSHardwareThread::CommitAndReleaseLayers handler is nullptr");
         return;
@@ -175,7 +175,20 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 #ifdef RES_SCHED_ENABLE
     ReportFrameToRSS();
 #endif
-    RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param]() {
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+    bool isLTPO = hgmCore.GetLtpoEnabled();
+    bool isAdaptive = false;
+
+    if (isLTPO) {
+        // if in game adaptive vsync mode and do direct composition,send layer immediately
+        auto frameRateMgr = hgmCore.GetFrameRateMgr();
+        if (frameRateMgr != nullptr) {
+            isAdaptive = frameRateMgr->IsAdaptive();
+            RS_LOGD("RSHardwareThread::CommitAndReleaseLayers send layer isAdaptive: %{public}u", isAdaptive);
+        }
+    }
+    
+    RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param, isAdaptive = isAdaptive]() {
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
         bool hasGameScene = FrameReport::GetInstance().HasGameScene();
@@ -189,11 +202,11 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         RS_LOGD("RSHardwareThread::CommitAndReleaseLayers rate:%{public}d, now:%{public}" PRIu64 ", size:%{public}zu",
             param.rate, param.frameTimestamp, layers.size());
         ExecuteSwitchRefreshRate(param.rate);
-        PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
+        PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime, isAdaptive);
         AddRefreshRateCount();
         output->SetLayerInfo(layers);
         if (output->IsDeviceValid()) {
-            hdiBackend_->Repaint(output);
+            hdiBackend_->Repaint(output, isAdaptive);
         }
         output->ReleaseLayers(releaseFence_);
         RSBaseRenderUtil::DecAcquiredBufferCount();
@@ -215,22 +228,15 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     RSBaseRenderUtil::IncAcquiredBufferCount();
     unExecuteTaskNum_++;
     RSMainThread::Instance()->SetHardwareTaskNum(unExecuteTaskNum_.load());
-    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     RS_LOGI_IF(DEBUG_COMPOSER,
         "RSHardwareThread::CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
-    if (!hgmCore.GetLtpoEnabled()) {
+    if (!isLTPO) {
         PostTask(task);
     } else {
-        // if in game adaptive vsync mode and do direct composition,send layer immediately
-        auto frameRateMgr = hgmCore.GetFrameRateMgr();
-        if (frameRateMgr != nullptr) {
-            bool isAdaptive = frameRateMgr->IsAdaptive();
-            RS_LOGD("RSHardwareThread::CommitAndReleaseLayers send layer isAdaptive: %{public}u", isAdaptive);
-            if (isAdaptive) {
-                RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers PostTask in Adaptive Mode");
-                PostTask(task);
-                return;
-            }
+        if (isAdaptive) {
+            RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers PostTask in Adaptive Mode");
+            PostTask(task);
+            return;
         }
         auto period  = CreateVSyncSampler()->GetHardwarePeriod();
         int64_t pipelineOffset = hgmCore.GetPipelineOffset();
@@ -350,7 +356,12 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
     }
 }
 
-void RSHardwareThread::PerformSetActiveMode(OutputPtr output, uint64_t timestamp, uint64_t constraintRelativeTime)
+void RSHardwareThread::PerformSetActiveMode(
+    OutputPtr output,
+    uint64_t timestamp,
+    uint64_t constraintRelativeTime,
+    bool isAdaptive
+)
 {
     auto &hgmCore = OHOS::Rosen::HgmCore::Instance();
     auto screenManager = CreateOrGetScreenManager();
@@ -386,7 +397,9 @@ void RSHardwareThread::PerformSetActiveMode(OutputPtr output, uint64_t timestamp
         auto pendingPeriod = hgmCore.GetIdealPeriod(hgmCore.GetScreenCurrentRefreshRate(id));
         int64_t pendingTimestamp = static_cast<int64_t>(timestamp);
         hdiBackend_->SetPendingMode(output, pendingPeriod, pendingTimestamp);
-        hdiBackend_->StartSample(output);
+        if (!isAdaptive) {
+            hdiBackend_->StartSample(output);
+        }
     }
 }
 

@@ -89,7 +89,7 @@ public:
     int32_t SetScreenClientInfo(const FrameBufferEntry &fbEntry);
     int32_t Commit(sptr<SyncFence> &fbFence);
     int32_t CommitAndGetReleaseFence(sptr<SyncFence> &fbFence, int32_t &skipState, bool &needFlush, bool isValidated);
-    int32_t UpdateInfosAfterCommit(sptr<SyncFence> fbFence);
+    int32_t UpdateInfosAfterCommit(sptr<SyncFence> fbFence, const bool isNeedCalibrate = true);
     int32_t ReleaseFramebuffer(const sptr<SyncFence>& releaseFence);
     std::map<LayerInfoPtr, sptr<SyncFence>> GetLayersReleaseFence();
     int32_t StartVSyncSampler(bool forceReSample = false);
