@@ -25,6 +25,7 @@
 #include "skia_adapter/skia_memory_stream.h"
 
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -44,6 +45,7 @@ std::string SkiaTypeface::GetFamilyName() const
         return name;
     }
     SkString skName;
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     skTypeface_->getFamilyName(&skName);
     SkiaConvertUtils::SkStringCastToStdString(skName, name);
     return name;
@@ -167,6 +169,7 @@ sk_sp<SkTypeface> SkiaTypeface::GetSkTypeface()
 
 std::shared_ptr<Typeface> SkiaTypeface::MakeDefault()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     sk_sp<SkTypeface> skTypeface = SkTypeface::MakeDefault();
     if (!skTypeface) {
         LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
@@ -178,6 +181,7 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeDefault()
 
 std::shared_ptr<Typeface> SkiaTypeface::MakeFromFile(const char path[], int index)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     sk_sp<SkTypeface> skTypeface = SkTypeface::MakeFromFile(path, index);
     if (!skTypeface) {
         LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
@@ -234,6 +238,7 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromStream(std::unique_ptr<MemoryStr
         LOGD("SkiaTypeface::MakeFromStream, memoryStream nullptr");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     std::unique_ptr<SkStreamAsset> skMemoryStream = memoryStream->GetImpl<SkiaMemoryStream>()->GetSkMemoryStream();
     sk_sp<SkTypeface> skTypeface = SkTypeface::MakeFromStream(std::move(skMemoryStream), index);
     if (!skTypeface) {

@@ -27,6 +27,7 @@
 #include "src/core/SkFontPriv.h"
 #include "text/font.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -62,31 +63,37 @@ SkiaFont::SkiaFont(const Font& font) noexcept
 
 void SkiaFont::SetEdging(FontEdging edging)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setEdging(static_cast<SkFont::Edging>(edging));
 }
 
 void SkiaFont::SetBaselineSnap(bool baselineSnap)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setBaselineSnap(baselineSnap);
 }
 
 void SkiaFont::SetForceAutoHinting(bool isForceAutoHinting)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setForceAutoHinting(isForceAutoHinting);
 }
 
 void SkiaFont::SetSubpixel(bool isSubpixel)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setSubpixel(isSubpixel);
 }
 
 void SkiaFont::SetHinting(FontHinting hintingLevel)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setHinting(static_cast<SkFontHinting>(hintingLevel));
 }
 
 void SkiaFont::SetEmbeddedBitmaps(bool embeddedBitmaps)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setEmbeddedBitmaps(embeddedBitmaps);
 }
 
@@ -102,31 +109,37 @@ void SkiaFont::SetTypeface(std::shared_ptr<Typeface> typeface)
         return;
     }
     typeface_ = typeface;
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setTypeface(skiaTypeface->GetTypeface());
 }
 
 void SkiaFont::SetSize(scalar textSize)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setSize(textSize);
 }
 
 void SkiaFont::SetEmbolden(bool isEmbolden)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setEmbolden(isEmbolden);
 }
 
 void SkiaFont::SetScaleX(scalar scaleX)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setScaleX(scaleX);
 }
 
 void SkiaFont::SetSkewX(scalar skewX)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setSkewX(skewX);
 }
 
 void SkiaFont::SetLinearMetrics(bool isLinearMetrics)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.setLinearMetrics(isLinearMetrics);
 }
 
@@ -137,6 +150,7 @@ scalar SkiaFont::GetMetrics(FontMetrics* metrics) const
     }
     SkFontMetrics skFontMetrics;
     SkiaConvertUtils::DrawingFontMetricsCastToSkFontMetrics(*metrics, skFontMetrics);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     scalar res = skFont_.getMetrics(&skFontMetrics);
     SkiaConvertUtils::SkFontMetricsCastToDrawingFontMetrics(skFontMetrics, *metrics);
     return res;
@@ -144,6 +158,7 @@ scalar SkiaFont::GetMetrics(FontMetrics* metrics) const
 
 void SkiaFont::GetWidths(const uint16_t glyphs[], int count, scalar widths[]) const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.getWidths(glyphs, count, widths);
 }
 
@@ -165,6 +180,7 @@ void SkiaFont::GetWidths(const uint16_t glyphs[], int count, scalar widths[], Re
     for (int idx = 0; idx < count; ++idx) {
         SkiaConvertUtils::DrawingRectCastToSkRect(bounds[idx], skBounds[idx]);
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFont_.getWidths(glyphs, count, widths, skBounds);
     for (int idx = 0; idx < count; ++idx) {
         SkiaConvertUtils::SkRectCastToDrawingRect(skBounds[idx], bounds[idx]);
@@ -174,61 +190,73 @@ void SkiaFont::GetWidths(const uint16_t glyphs[], int count, scalar widths[], Re
 
 scalar SkiaFont::GetSize() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     return skFont_.getSize();
 }
 
 std::shared_ptr<Typeface> SkiaFont::GetTypeface() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     return typeface_;
 }
 
 FontEdging SkiaFont::GetEdging() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(FontEdging::ALIAS);
     return static_cast<FontEdging>(skFont_.getEdging());
 }
 
 bool SkiaFont::IsEmbeddedBitmaps() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isEmbeddedBitmaps();
 }
 
 FontHinting SkiaFont::GetHinting() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(FontHinting::NONE);
     return static_cast<FontHinting>(skFont_.getHinting());
 }
 
 scalar SkiaFont::GetScaleX() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     return skFont_.getScaleX();
 }
 
 scalar SkiaFont::GetSkewX() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     return skFont_.getSkewX();
 }
 
 bool SkiaFont::IsBaselineSnap() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isBaselineSnap();
 }
 
 bool SkiaFont::IsForceAutoHinting() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isForceAutoHinting();
 }
 
 bool SkiaFont::IsSubpixel() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isSubpixel();
 }
 
 bool SkiaFont::IsLinearMetrics() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isLinearMetrics();
 }
 
 bool SkiaFont::IsEmbolden() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skFont_.isEmbolden();
 }
 
@@ -241,18 +269,21 @@ int SkiaFont::TextToGlyphs(const void* text, size_t byteLength, TextEncoding enc
     uint16_t glyphs[], int maxGlyphCount) const
 {
     SkTextEncoding skEncoding = static_cast<SkTextEncoding>(encoding);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skFont_.textToGlyphs(text, byteLength, skEncoding, glyphs, maxGlyphCount);
 }
 
 scalar SkiaFont::MeasureText(const void* text, size_t byteLength, TextEncoding encoding, Rect* bounds) const
 {
     SkTextEncoding skEncoding = static_cast<SkTextEncoding>(encoding);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     return skFont_.measureText(text, byteLength, skEncoding, reinterpret_cast<SkRect*>(bounds));
 }
 
 int SkiaFont::CountText(const void* text, size_t byteLength, TextEncoding encoding) const
 {
     SkTextEncoding skEncoding = static_cast<SkTextEncoding>(encoding);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skFont_.countText(text, byteLength, skEncoding);
 }
 

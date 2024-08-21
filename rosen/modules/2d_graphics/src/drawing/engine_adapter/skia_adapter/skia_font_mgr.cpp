@@ -30,6 +30,7 @@
 #include "skia_adapter/skia_typeface.h"
 #include "text/common_utils.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "utils/text_log.h"
 
 
@@ -210,6 +211,7 @@ Typeface* SkiaFontMgr::MatchFamilyStyleCharacter(const char familyName[], const 
     }
     SkFontStyle skFontStyle;
     SkiaConvertUtils::DrawingFontStyleCastToSkFontStyle(fontStyle, skFontStyle);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkTypeface* skTypeface =
         skFontMgr_->matchFamilyStyleCharacter(familyName, skFontStyle, bcp47, bcp47Count, character);
     if (!skTypeface) {
@@ -225,6 +227,7 @@ FontStyleSet* SkiaFontMgr::MatchFamily(const char familyName[]) const
         LOGD("SkiaFontMgr::LoadThemeFont, dynamicFontMgr nullptr");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkFontStyleSet* skFontStyleSetPtr = skFontMgr_->matchFamily(familyName);
     if (!skFontStyleSetPtr) {
         return nullptr;
@@ -242,6 +245,7 @@ Typeface* SkiaFontMgr::MatchFamilyStyle(const char familyName[], const FontStyle
     }
     SkFontStyle skFontStyle;
     SkiaConvertUtils::DrawingFontStyleCastToSkFontStyle(fontStyle, skFontStyle);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkTypeface* skTypeface =
         skFontMgr_->matchFamilyStyle(familyName, skFontStyle);
     if (!skTypeface) {
@@ -256,6 +260,7 @@ int SkiaFontMgr::CountFamilies() const
     if (skFontMgr_ == nullptr) {
         return 0;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skFontMgr_->countFamilies();
 }
 
@@ -265,6 +270,7 @@ void SkiaFontMgr::GetFamilyName(int index, std::string& str) const
         return;
     }
     SkString skName;
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFontMgr_->getFamilyName(index, &skName);
     str.assign(skName.c_str());
 }
@@ -274,6 +280,7 @@ FontStyleSet* SkiaFontMgr::CreateStyleSet(int index) const
     if (index < 0 || skFontMgr_ == nullptr) {
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkFontStyleSet* skFontStyleSetPtr = skFontMgr_->createStyleSet(index);
     if (!skFontStyleSetPtr) {
         return nullptr;

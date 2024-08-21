@@ -16,6 +16,7 @@
 #include "js_path_effect.h"
 #include "js_drawing_utils.h"
 #include "native_value.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -97,6 +98,7 @@ void JsPathEffect::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value JsPathEffect::CreateDashPathEffect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_TWO] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
 
@@ -130,18 +132,21 @@ napi_value JsPathEffect::CreateDashPathEffect(napi_env env, napi_callback_info i
     double phase = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, phase);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateDashPathEffect(intervals, arrayLength, phase);
     return JsPathEffect::Create(env, pathEffect);
 }
 
 napi_value JsPathEffect::CreateCornerPathEffect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
     double radius = 0.0;
     GET_DOUBLE_CHECK_GT_ZERO_PARAM(ARGC_ZERO, radius);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateCornerPathEffect(radius);
     return JsPathEffect::Create(env, pathEffect);
 }

@@ -23,6 +23,7 @@
 #include "utils/data.h"
 #include "utils/region.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "skia_path.h"
 
 namespace OHOS {
@@ -33,12 +34,14 @@ SkiaRegion::SkiaRegion() noexcept : skRegion_(std::make_shared<SkRegion>()) {}
 
 bool SkiaRegion::Contains(int32_t x, int32_t y) const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->contains(x, y);
 }
 
 bool SkiaRegion::SetRect(const RectI& rectI)
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->setRect(skIRect);
 }
 
@@ -51,6 +54,7 @@ bool SkiaRegion::SetPath(const Path& path, const Region& clip)
         return false;
     }
 
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->setPath(skPath, *skRegion);
 }
 
@@ -99,6 +103,7 @@ bool SkiaRegion::IsRegionContained(const Region& other) const
         return false;
     }
 
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->contains(*skRegion);
 }
 
@@ -109,12 +114,14 @@ bool SkiaRegion::Op(const Region& region, RegionOp op)
         LOGD("SkiaRegion::Op, skRegion is nullptr");
         return false;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->op(*skRegion, static_cast<SkRegion::Op>(op));
 }
 
 bool SkiaRegion::QuickReject(const RectI& rectI) const
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->quickReject(skIRect);
 }
 

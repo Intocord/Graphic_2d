@@ -27,6 +27,7 @@
 #include "effect/image_filter.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -61,6 +62,7 @@ void SkiaImageFilter::InitWithBlur(scalar sigmaX, scalar sigmaY, TileMode mode, 
     }
     SkRect skiaRect = {cropRect.left_, cropRect.top_, cropRect.right_, cropRect.bottom_};
     SkImageFilters::CropRect skCropRect(skiaRect);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkImageFilters::Blur(sigmaX, sigmaY, ConvertToSkTileMode(mode), input, skCropRect);
 }
 
@@ -75,6 +77,7 @@ void SkiaImageFilter::InitWithColor(const ColorFilter& colorFilter,
     SkImageFilters::CropRect skCropRect(skiaRect);
     auto skColorFilterImpl = colorFilter.GetImpl<SkiaColorFilter>();
     if (skColorFilterImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         filter_ = SkImageFilters::ColorFilter(skColorFilterImpl->GetColorFilter(), input, skCropRect);
     }
 }

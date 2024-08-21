@@ -27,6 +27,7 @@
 #include "utils/data.h"
 #include "utils/log.h"
 #include "utils/system_properties.h"
+#include "utils/performanceCaculate.h"
 
 #include "skia_bitmap.h"
 #include "skia_data.h"
@@ -108,6 +109,7 @@ bool SkiaImage::BuildFromBitmap(const Bitmap& bitmap)
     if (skBitmapImpl != nullptr) {
         const SkBitmap skBitmap = skBitmapImpl->ExportSkiaBitmap();
         PostSkImgToTargetThread();
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
         skiaImage_ = SkImage::MakeFromBitmap(skBitmap);
         return skiaImage_ != nullptr;
     }
@@ -373,11 +375,13 @@ bool SkiaImage::AsLegacyBitmap(Bitmap& bitmap) const
 
 int SkiaImage::GetWidth() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return (skiaImage_ == nullptr) ? 0 : skiaImage_->width();
 }
 
 int SkiaImage::GetHeight() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return (skiaImage_ == nullptr) ? 0 : skiaImage_->height();
 }
 
@@ -417,6 +421,7 @@ ImageInfo SkiaImage::GetImageInfo()
     if (skiaImage_ == nullptr) {
         return {};
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(ImageInfo(0, 0, ColorType::COLORTYPE_UNKNOWN, AlphaType::ALPHATYPE_UNKNOWN));
     return SkiaImageInfo::ConvertToRSImageInfo(skiaImage_->imageInfo());
 }
 

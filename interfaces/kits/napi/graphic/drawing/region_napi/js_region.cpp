@@ -19,6 +19,7 @@
 #include "path_napi/js_path.h"
 #include "native_value.h"
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -91,6 +92,7 @@ void JsRegion::Destructor(napi_env env, void* nativeObject, void* finalize)
 
 napi_value JsRegion::IsPointContained(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnIsPointContained(env, info) : nullptr;
 }
@@ -110,11 +112,13 @@ napi_value JsRegion::OnIsPointContained(napi_env env, napi_callback_info info)
     int32_t y = 0;
     GET_INT32_PARAM(ARGC_ONE, y);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->Contains(x, y));
 }
 
 napi_value JsRegion::IsRegionContained(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnIsRegionContained(env, info) : nullptr;
 }
@@ -136,11 +140,13 @@ napi_value JsRegion::OnIsRegionContained(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->IsRegionContained(*other->GetRegion()));
 }
 
 napi_value JsRegion::Op(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnOp(env, info) : nullptr;
 }
@@ -171,11 +177,13 @@ napi_value JsRegion::OnOp(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->Op(*region->GetRegion(), op));
 }
 
 napi_value JsRegion::QuickReject(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnQuickReject(env, info) : nullptr;
 }
@@ -200,11 +208,13 @@ napi_value JsRegion::OnQuickReject(napi_env env, napi_callback_info info)
     GET_INT32_PARAM(ARGC_THREE, bottom);
     Drawing::RectI rectI = Drawing::RectI(left, top, right, bottom);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->QuickReject(rectI));
 }
 
 napi_value JsRegion::SetRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnSetRect(env, info) : nullptr;
 }
@@ -229,11 +239,13 @@ napi_value JsRegion::OnSetRect(napi_env env, napi_callback_info info)
     GET_INT32_PARAM(ARGC_THREE, bottom);
     Drawing::RectI rectI = Drawing::RectI(left, top, right, bottom);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->SetRect(rectI));
 }
 
 napi_value JsRegion::SetPath(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
     return (me != nullptr) ? me->OnSetPath(env, info) : nullptr;
 }
@@ -261,6 +273,7 @@ napi_value JsRegion::OnSetPath(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_region->SetPath(*jsPath->GetPath(), *jsClip->GetRegion()));
 }
 

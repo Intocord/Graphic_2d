@@ -26,6 +26,7 @@
 #include "pixelmap_native_impl.h"
 #include "recording/recording_canvas.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 using namespace OHOS;
 using namespace Rosen;
@@ -113,11 +114,13 @@ static const Font* CastToFont(const OH_Drawing_Font* cFont)
 
 OH_Drawing_Canvas* OH_Drawing_CanvasCreate()
 {
+    DRAWING_PERFORMANCE_START_CACULATE;
     return (OH_Drawing_Canvas*)new Canvas;
 }
 
 void OH_Drawing_CanvasDestroy(OH_Drawing_Canvas* cCanvas)
 {
+    DRAWING_PERFORMANCE_STOP_CACULATE;
     if (!cCanvas) {
         return;
     }

@@ -29,6 +29,7 @@
 #include "src/core/SkWriteBuffer.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -54,6 +55,7 @@ static inline SkImageInfo MakeSkImageInfo(const int width, const int height,
 bool SkiaBitmap::Build(int32_t width, int32_t height, const BitmapFormat& format,
     int32_t stride, std::shared_ptr<Drawing::ColorSpace> colorSpace)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     auto imageInfo = MakeSkImageInfo(width, height, format, colorSpace);
     bool isBuildSuccess = skiaBitmap_.setInfo(imageInfo, stride) && skiaBitmap_.tryAllocPixels();
     if (!isBuildSuccess) {
@@ -76,11 +78,13 @@ bool SkiaBitmap::Build(const ImageInfo& imageInfo, int32_t stride)
 
 int SkiaBitmap::GetWidth() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skiaBitmap_.width();
 }
 
 int SkiaBitmap::GetHeight() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skiaBitmap_.height();
 }
 
@@ -91,11 +95,13 @@ int SkiaBitmap::GetRowBytes() const
 
 ColorType SkiaBitmap::GetColorType() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(ColorType::COLORTYPE_UNKNOWN);
     return SkiaImageInfo::ConvertToColorType(skiaBitmap_.colorType());
 }
 
 AlphaType SkiaBitmap::GetAlphaType() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(AlphaType::ALPHATYPE_UNKNOWN);
     return SkiaImageInfo::ConvertToAlphaType(skiaBitmap_.alphaType());
 }
 
@@ -110,11 +116,13 @@ bool SkiaBitmap::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                             int32_t srcX, int32_t srcY) const
 {
     SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(dstInfo);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skiaBitmap_.readPixels(skImageInfo, dstPixels, dstRowBytes, srcX, srcY);
 }
 
 void* SkiaBitmap::GetPixels() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     return skiaBitmap_.getPixels();
 }
 
@@ -323,6 +331,7 @@ bool SkiaBitmap::Deserialize(std::shared_ptr<Data> data)
 
 ImageInfo SkiaBitmap::GetImageInfo()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(ImageInfo(0, 0, ColorType::COLORTYPE_UNKNOWN, AlphaType::ALPHATYPE_UNKNOWN));
     return SkiaImageInfo::ConvertToRSImageInfo(skiaBitmap_.info());
 }
 

@@ -16,6 +16,7 @@
 #include "skia_matrix.h"
 
 #include "utils/matrix.h"
+#include "utils/performanceCaculate.h"
 #include "skia_matrix44.h"
 
 namespace OHOS {
@@ -42,16 +43,19 @@ SkMatrix& SkiaMatrix::ExportMatrix()
 
 void SkiaMatrix::Rotate(scalar degree, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.setRotate(degree, px, py);
 }
 
 void SkiaMatrix::Translate(scalar dx, scalar dy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.setTranslate(dx, dy);
 }
 
 void SkiaMatrix::Scale(scalar sx, scalar sy, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.setScale(sx, sy, px, py);
 }
 
@@ -87,21 +91,25 @@ void SkiaMatrix::PostRotate(scalar degree)
 
 void SkiaMatrix::PostRotate(scalar degree, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.postRotate(degree, px, py);
 }
 
 void SkiaMatrix::PreTranslate(scalar dx, scalar dy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preTranslate(dx, dy);
 }
 
 void SkiaMatrix::PostTranslate(scalar dx, scalar dy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.postTranslate(dx, dy);
 }
 
 void SkiaMatrix::PreScale(scalar sx, scalar sy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preScale(sx, sy);
 }
 
@@ -112,6 +120,7 @@ void SkiaMatrix::PostScale(scalar sx, scalar sy)
 
 void SkiaMatrix::PostScale(scalar sx, scalar sy, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.postScale(sx, sy, px, py);
 }
 
@@ -136,6 +145,7 @@ void SkiaMatrix::PostSkew(scalar kx, scalar ky, scalar px, scalar py)
 
 void SkiaMatrix::PreConcat(const Matrix& other)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preConcat(other.GetImpl<SkiaMatrix>()->ExportSkiaMatrix());
 }
 
@@ -158,6 +168,7 @@ bool SkiaMatrix::Invert(Matrix& inverse) const
 {
     SkMatrix skMatrix;
     if (skMatrix_.invert(&skMatrix)) {
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
         inverse.GetImpl<SkiaMatrix>()->ImportMatrix(skMatrix);
         return true;
     }
@@ -186,6 +197,7 @@ bool SkiaMatrix::Equals(const Matrix& a, const Matrix& b) const
 void SkiaMatrix::SetMatrix(scalar scaleX, scalar skewX, scalar transX, scalar skewY, scalar scaleY, scalar transY,
     scalar persp0, scalar persp1, scalar persp2)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.setAll(scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1, persp2);
 }
 
@@ -193,6 +205,7 @@ bool SkiaMatrix::SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf)
 {
     SkRect skSrc = SkRect::MakeLTRB(src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom());
     SkRect skDst = SkRect::MakeLTRB(dst.GetLeft(), dst.GetTop(), dst.GetRight(), dst.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     bool ret = skMatrix_.setRectToRect(skSrc, skDst, static_cast<SkMatrix::ScaleToFit>(stf));
     return ret;
 }
@@ -207,6 +220,7 @@ void SkiaMatrix::MapPoints(std::vector<Point>& dst, const std::vector<Point>& sr
             dst.pop_back();
         }
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.mapPoints(
         reinterpret_cast<SkPoint*>(dst.data()), reinterpret_cast<const SkPoint*>(src.data()), count);
 }
@@ -215,6 +229,7 @@ bool SkiaMatrix::MapRect(Rect& dst, const Rect& src) const
 {
     SkRect skSrc = SkRect::MakeXYWH(src.GetLeft(), src.GetTop(), src.GetWidth(), src.GetHeight());
     SkRect skDst;
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     bool ret = skMatrix_.mapRect(&skDst, skSrc);
     dst = Rect(skDst.fLeft, skDst.fTop, skDst.fRight, skDst.fBottom);
     return ret;
@@ -222,6 +237,7 @@ bool SkiaMatrix::MapRect(Rect& dst, const Rect& src) const
 
 bool SkiaMatrix::SetPolyToPoly(const Point src[], const Point dst[], uint32_t count)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skMatrix_.setPolyToPoly(
         reinterpret_cast<const SkPoint*>(src), reinterpret_cast<const SkPoint*>(dst), count);
 }
@@ -233,11 +249,13 @@ void SkiaMatrix::Set(int index, scalar value)
 
 scalar SkiaMatrix::Get(int index) const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
     return skMatrix_.get(index);
 }
 
 void SkiaMatrix::GetAll(std::array<scalar, MatrixImpl::MATRIX_SIZE>& buffer) const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.get9(buffer.data());
 }
 
@@ -248,6 +266,7 @@ void SkiaMatrix::SetAll(std::array<scalar, MatrixImpl::MATRIX_SIZE>& buffer)
 
 bool SkiaMatrix::IsIdentity() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skMatrix_.isIdentity();
 }
 
@@ -258,16 +277,19 @@ void SkiaMatrix::Clone(const Matrix& other)
 
 void SkiaMatrix::PreRotate(scalar degree, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preRotate(degree, px, py);
 }
 
 void SkiaMatrix::PreScale(scalar sx, scalar sy, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preScale(sx, sy, px, py);
 }
 
 void SkiaMatrix::Reset()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.reset();
 }
 

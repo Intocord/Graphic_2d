@@ -16,6 +16,7 @@
 #include "js_mask_filter.h"
 #include "js_drawing_utils.h"
 #include "native_value.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -96,6 +97,7 @@ void JsMaskFilter::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value JsMaskFilter::CreateBlurMaskFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_TWO] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
 
@@ -111,6 +113,7 @@ napi_value JsMaskFilter::CreateBlurMaskFilter(napi_env env, napi_callback_info i
             "Parameter verification failed. sigma must be greater than 0.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     auto maskFilter = MaskFilter::CreateBlurMaskFilter(static_cast<BlurType>(blurType), sigma);
     return JsMaskFilter::Create(env, maskFilter);
 }

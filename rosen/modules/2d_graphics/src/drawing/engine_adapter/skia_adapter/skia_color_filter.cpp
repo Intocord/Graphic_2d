@@ -23,6 +23,7 @@
 #include "effect/color_filter.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -36,6 +37,7 @@ static SkColorFilters::Clamp ConverToSkClamp(Drawing::Clamp clamp)
 
 void SkiaColorFilter::InitWithBlendMode(ColorQuad c, BlendMode mode)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkColorFilters::Blend(static_cast<SkColor>(c), static_cast<SkBlendMode>(mode));
 }
 
@@ -43,6 +45,7 @@ void SkiaColorFilter::InitWithColorMatrix(const ColorMatrix& m, Clamp clamp)
 {
     scalar dst[ColorMatrix::MATRIX_SIZE];
     m.GetArray(dst);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkColorFilters::Matrix(dst, ConverToSkClamp(clamp));
 }
 
@@ -53,11 +56,13 @@ void SkiaColorFilter::InitWithColorFloat(const float f[20], Clamp clamp)
 
 void SkiaColorFilter::InitWithLinearToSrgbGamma()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkColorFilters::LinearToSRGBGamma();
 }
 
 void SkiaColorFilter::InitWithSrgbGammaToLinear()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkColorFilters::SRGBToLinearGamma();
 }
 
@@ -66,6 +71,7 @@ void SkiaColorFilter::InitWithCompose(const ColorFilter& f1, const ColorFilter& 
     auto outer = f1.GetImpl<SkiaColorFilter>();
     auto inner = f2.GetImpl<SkiaColorFilter>();
     if (outer != nullptr && inner != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         filter_ = SkColorFilters::Compose(outer->GetColorFilter(), inner->GetColorFilter());
     }
 }
@@ -74,12 +80,14 @@ void SkiaColorFilter::Compose(const ColorFilter& f)
 {
     auto skColorFilterImpl = f.GetImpl<SkiaColorFilter>();
     if (filter_ != nullptr && skColorFilterImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         filter_ = filter_->makeComposed(skColorFilterImpl->GetColorFilter());
     }
 }
 
 void SkiaColorFilter::InitWithCompose(const float f1[MATRIX_SIZE], const float f2[MATRIX_SIZE], Clamp clamp)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkColorFilters::Compose(SkColorFilters::Matrix(f1, ConverToSkClamp(clamp)),
         SkColorFilters::Matrix(f2, ConverToSkClamp(clamp)));
 }
@@ -91,6 +99,7 @@ void SkiaColorFilter::InitWithOverDrawColor(const ColorQuad colors[OVER_DRAW_COL
 
 void SkiaColorFilter::InitWithLuma()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkLumaColorFilter::Make();
 }
 
