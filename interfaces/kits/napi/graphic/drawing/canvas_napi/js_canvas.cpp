@@ -488,17 +488,31 @@ napi_value JsCanvas::OnClear(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnClear canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-    
+
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
-    int32_t argb[ARGC_FOUR] = {0};
-    if (!ConvertFromJsColor(env, argv[ARGC_ZERO], argb, ARGC_FOUR)) {
-        ROSEN_LOGE("JsCanvas::OnClear Argv[0] is invalid");
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
-            "Parameter verification failed. The range of color channels must be [0, 255].");
+    ColorQuad color;
+
+    bool isJsColor = false;
+    napi_has_named_property(env, argv[ARGC_ZERO], JSPROPERTY[0], &isJsColor);
+    if (isJsColor) {
+        int32_t argb[ARGC_FOUR] = {0};
+        if (!ConvertFromJsColor(env, argv[ARGC_ZERO], argb, ARGC_FOUR)) {
+            ROSEN_LOGE("JsCanvas::SetColor Argv[0] is invalid");
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Parameter verification failed. The range of color channels must be [0, 255].");
+        }
+        color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+    } else {
+        uint32_t hexNumber = 0;
+        GET_UINT32_PARAM(ARGC_ZERO, hexNumber);
+        uint32_t alpha = (hexNumber >> 24) & 0xFF;
+        uint32_t red = (hexNumber >> 16) & 0xFF;
+        uint32_t green = (hexNumber >> 8) & 0xFF;
+        uint32_t blue = hexNumber & 0xFF;
+        color = Color::ColorQuadSetARGB(alpha, red, green, blue);
     }
-    auto color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
 
     JS_CALL_DRAWING_FUNC(m_canvas->Clear(color));
     return nullptr;
@@ -920,6 +934,25 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
     if (napi_get_array_length(env, array, &size) != napi_ok || (size == 0)) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect src array size.");
     }
+
+    if (argc == ARGC_ONE) {
+        Point* points = new(std::nothrow) Point[size];
+        if (points == nullptr) {
+            return nullptr;
+        }
+        if (!OnMakePoints(env, points, size, array)) {
+            delete [] points;
+            ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
+            return nullptr;
+        }
+        JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
+        delete [] points;
+        return nullptr;
+    }
+
+    int32_t pointMode = 0;
+    GET_ENUM_PARAM(ARGC_ONE, pointMode, 0, static_cast<int32_t>(PointMode::POLYGON_POINTMODE));
+
     Point* points = new(std::nothrow) Point[size];
     if (points == nullptr) {
         return nullptr;
@@ -929,16 +962,6 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
         return nullptr;
     }
-
-    if (argc == ARGC_ONE) {
-        JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
-        delete [] points;
-        return nullptr;
-    }
-
-    int32_t pointMode = 0;
-    GET_ENUM_PARAM(ARGC_ONE, pointMode, 0, static_cast<int32_t>(PointMode::POLYGON_POINTMODE));
-
     JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(static_cast<PointMode>(pointMode), size, points));
     delete [] points;
     return nullptr;
