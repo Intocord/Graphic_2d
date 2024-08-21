@@ -31,7 +31,8 @@ namespace OHOS::Media {
 SurfaceBuffer* IncrementSurfaceBufferReference(sptr<SurfaceBuffer>& buffer)
 {
     if (auto object = buffer.GetRefPtr()) {
-        object->IncStrongRef(object);
+        OHOS::RefBase *ref = reinterpret_cast<OHOS::RefBase *>(object);
+        ref->IncStrongRef(ref);
         return object;
     }
     return nullptr;
@@ -143,13 +144,13 @@ public:
             return false;
         }
 
-        base = static_cast<uint8_t*>(malloc(size));
+        base = new uint8_t[size];
         if (!base) {
             return false;
         }
 
         if (!CopyImageData(image, base, size)) {
-            delete base;
+            delete[] base;
             base = nullptr;
             return false;
         }
@@ -330,6 +331,7 @@ bool ImageSource::UnmarshalFromDMA(UnmarshallingContext& context, uint64_t id)
 {
     auto image = Rosen::RSProfiler::IsParcelMock(context.parcel) ? GetCachedImage(id) : nullptr;
     if (image) {
+        // REPLAY IMAGE
         context.parcel.SkipBytes(image->parcelSkipBytes);
         return context.GatherDmaImageFromFile(image);
     }
@@ -342,6 +344,7 @@ bool ImageSource::UnmarshalFromDMA(UnmarshallingContext& context, uint64_t id)
     context.context = IncrementSurfaceBufferReference(surfaceBuffer);
 
     if (auto bufferHandle = surfaceBuffer->GetBufferHandle()) {
+        // RECORD IMAGE
         const auto imageData = GenerateImageData(context.base, bufferHandle->size, *context.map);
         CacheImage(id, imageData, context.parcel.GetReadPosition() - readPosition, bufferHandle);
     }

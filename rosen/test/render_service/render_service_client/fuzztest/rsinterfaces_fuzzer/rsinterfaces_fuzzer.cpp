@@ -90,12 +90,13 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     float darkBuffer = GetData<float>();
     float brightBuffer = GetData<float>();
     int64_t interval = GetData<int64_t>();
+    int32_t rangeSize = GetData<int32_t>();
 #endif
 
     // test
     auto& rsInterfaces = RSInterfaces::GetInstance();
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    rsInterfaces.SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval);
+    rsInterfaces.SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval, rangeSize);
     PointerLuminanceChangeCallback callback = [](int32_t) {};
     rsInterfaces.RegisterPointerLuminanceChangeCallback(callback);
 #endif
@@ -134,6 +135,9 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     std::vector<NodeId> blackListVector = {};
     blackListVector.push_back(id);
     rsInterfaces.SetVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    std::vector<NodeId> secExemptionList = {};
+    secExemptionList.emplace_back(id);
+    rsInterfaces.SetVirtualScreenSecurityExemptionList(static_cast<ScreenId>(id), secExemptionList);
 
     auto callback1 = std::make_shared<SurfaceCaptureFuture>();
     rsInterfaces.TakeSurfaceCapture(static_cast<NodeId>(GetData<uint64_t>()), callback1);

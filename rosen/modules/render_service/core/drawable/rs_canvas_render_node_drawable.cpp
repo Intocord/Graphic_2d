@@ -42,18 +42,20 @@ RSRenderNodeDrawable::Ptr RSCanvasRenderNodeDrawable::OnGenerate(std::shared_ptr
  */
 void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
-    const auto& params = GetRenderParams();
-    auto isOpincDraw = PreDrawableCacheState(*params, isOpincDropNodeExt_);
-    if (!ShouldPaint() && isOpincDraw) {
+    if (!ShouldPaint()) {
         return;
     }
-
+    const auto& params = GetRenderParams();
+    if (params == nullptr) {
+        return;
+    }
     auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
-    if (params && params->GetStartingWindowFlag()) { // do not draw startingwindows in sudthread
+    if (params->GetStartingWindowFlag() && paintFilterCanvas) { // do not draw startingwindows in sudthread
         if (paintFilterCanvas->GetIsParallelCanvas()) {
             return;
         }
     }
+    auto isOpincDraw = PreDrawableCacheState(*params, isOpincDropNodeExt_);
     RSAutoCanvasRestore acr(paintFilterCanvas, RSPaintFilterCanvas::SaveType::kCanvasAndAlpha);
     params->ApplyAlphaAndMatrixToCanvas(*paintFilterCanvas);
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
@@ -88,36 +90,13 @@ void RSCanvasRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     RSAutoCanvasRestore acr(paintFilterCanvas, RSPaintFilterCanvas::SaveType::kCanvasAndAlpha);
     params->ApplyAlphaAndMatrixToCanvas(*paintFilterCanvas);
 
-    // To be deleted after captureWindow being deleted
-    if (UNLIKELY(RSUniRenderThread::GetCaptureParam().isMirror_) && EnableRecordingOptimization(*params)) {
-        return;
-    }
-
     if (LIKELY(isDrawingCacheEnabled_)) {
+        if (canvas.GetUICapture() && !drawBlurForCache_) {
+            GenerateCacheIfNeed(canvas, *params);
+        }
         CheckCacheTypeAndDraw(canvas, *params);
     } else {
         RSRenderNodeDrawable::OnDraw(canvas);
     }
-}
-
-// To be deleted after captureWindow being deleted
-bool RSCanvasRenderNodeDrawable::EnableRecordingOptimization(RSRenderParams& params)
-{
-    auto& threadParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (threadParams) {
-        NodeId nodeId = threadParams->GetRootIdOfCaptureWindow();
-        bool hasCaptureImg = threadParams->GetHasCaptureImg();
-        if (nodeId == params.GetId()) {
-            RS_LOGD("RSCanvasRenderNodeDrawable::EnableRecordingOptimization: (id:[%{public}" PRIu64 "])",
-                params.GetId());
-            threadParams->SetStartVisit(true);
-        }
-        if (hasCaptureImg && !threadParams->GetStartVisit()) {
-            RS_LOGD("RSCanvasRenderNodeDrawable::EnableRecordingOptimization: (id:[%{public}" PRIu64 "]) Skip layer.",
-                params.GetId());
-            return true;
-        }
-    }
-    return false;
 }
 } // namespace OHOS::Rosen::DrawableV2

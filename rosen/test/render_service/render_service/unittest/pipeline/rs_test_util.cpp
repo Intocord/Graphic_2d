@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "rs_test_util.h"
+#include "pipeline/rs_render_node_gc.h"
 
 namespace OHOS::Rosen {
 NodeId RSTestUtil::id = 0;
@@ -23,9 +24,9 @@ std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNode()
     config.id = id;
     config.name += std::to_string(id);
     auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
-    rsSurfaceRenderNode->InitRenderParams();
     csurf = IConsumerSurface::Create(config.name);
     rsSurfaceRenderNode->GetRSSurfaceHandler()->SetConsumer(csurf);
+    rsSurfaceRenderNode->InitRenderParams();
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(rsSurfaceRenderNode);
     sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
     csurf->RegisterConsumerListener(listener);
@@ -54,5 +55,12 @@ std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNodeWithBuffer()
     auto drGPUContext = std::make_shared<Drawing::GPUContext>();
     rsSurfaceRenderNode->SetDrawingGPUContext(drGPUContext.get());
     return rsSurfaceRenderNode;
+}
+
+void RSTestUtil::InitRenderNodeGC()
+{
+    auto& renderNodeGC = RSRenderNodeGC::Instance();
+    renderNodeGC.nodeBucket_ = std::queue<std::vector<RSRenderNode*>>();
+    renderNodeGC.drawableBucket_ = std::queue<std::vector<DrawableV2::RSRenderNodeDrawableAdapter*>>();
 }
 }

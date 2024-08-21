@@ -26,12 +26,16 @@ RSDirtyRegionManager::RSDirtyRegionManager()
 {
     dirtyHistory_.resize(HISTORY_QUEUE_MAX_SIZE);
     debugRegionEnabled_.resize(DebugRegionType::TYPE_MAX);
+    dirtyCanvasNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
+    dirtySurfaceNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
 }
 
 RSDirtyRegionManager::RSDirtyRegionManager(bool isDisplayDirtyManager)
 {
     dirtyHistory_.resize(HISTORY_QUEUE_MAX_SIZE);
     debugRegionEnabled_.resize(DebugRegionType::TYPE_MAX);
+    dirtyCanvasNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
+    dirtySurfaceNodeInfo_.resize(DirtyRegionType::TYPE_AMOUNT);
     isDisplayDirtyManager_ = isDisplayDirtyManager;
 }
 
@@ -273,7 +277,8 @@ void RSDirtyRegionManager::UpdateDirtyByAligned(int32_t alignedBits)
 void RSDirtyRegionManager::UpdateDirtyRegionInfoForDfx(NodeId id, RSRenderNodeType nodeType,
     DirtyRegionType dirtyType, const RectI& rect)
 {
-    if (dirtyType >= DirtyRegionType::TYPE_AMOUNT || dirtyType < 0 || rect.IsEmpty()) {
+    if ((dirtyType >= dirtyCanvasNodeInfo_.size()) || (dirtyType >= DirtyRegionType::TYPE_AMOUNT) ||
+        (dirtyType < 0) || (rect.IsEmpty())) {
         return;
     }
     if (nodeType == RSRenderNodeType::CANVAS_NODE) {
@@ -287,7 +292,8 @@ void RSDirtyRegionManager::GetDirtyRegionInfo(std::map<NodeId, RectI>& target,
     RSRenderNodeType nodeType, DirtyRegionType dirtyType) const
 {
     target.clear();
-    if (dirtyType >= DirtyRegionType::TYPE_AMOUNT || dirtyType < 0) {
+    if ((dirtyType >= dirtyCanvasNodeInfo_.size()) || (dirtyType >= DirtyRegionType::TYPE_AMOUNT) ||
+        (dirtyType < 0)) {
         return;
     }
     if (nodeType == RSRenderNodeType::CANVAS_NODE) {

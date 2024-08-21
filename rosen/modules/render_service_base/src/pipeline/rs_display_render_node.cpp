@@ -223,6 +223,7 @@ void RSDisplayRenderNode::UpdateRenderParams()
         displayParams->mirrorSourceDrawable_ = mirroredNode->GetRenderDrawable();
         displayParams->mirrorSourceId_ = mirroredNode->GetId();
     }
+    displayParams->isSecurityExemption_ = isSecurityExemption_;
     displayParams->offsetX_ = GetDisplayOffsetX();
     displayParams->offsetY_ = GetDisplayOffsetY();
     displayParams->nodeRotation_ = GetRotation();
@@ -321,6 +322,10 @@ bool RSDisplayRenderNode::IsRotationChanged() const
 void RSDisplayRenderNode::UpdateRotation()
 {
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
     AddToPendingSyncList();
 
     auto& boundsGeoPtr = (GetRenderProperties().GetBoundsGeometry());
@@ -342,13 +347,17 @@ void RSDisplayRenderNode::UpdateDisplayDirtyManager(int32_t bufferage, bool useA
 
 void RSDisplayRenderNode::ClearCurrentSurfacePos()
 {
-    lastFrameSurfacePos_.clear();
-    lastFrameSurfacePos_.swap(currentFrameSurfacePos_);
+    lastFrameSurfacePos_ = std::move(currentFrameSurfacePos_);
+    lastFrameSurfacesByDescZOrder_ = std::move(currentFrameSurfacesByDescZOrder_);
 }
 
 void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 {
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
     displayParams->SetMainAndLeashSurfaceDirty(isDirty);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
@@ -358,7 +367,20 @@ void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 void RSDisplayRenderNode::SetHDRPresent(bool hdrPresent)
 {
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
     displayParams->SetHDRPresent(hdrPresent);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+}
+
+void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
+{
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    displayParams->SetBrightnessRatio(brightnessRatio);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }
@@ -397,6 +419,30 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
     }
     isFullChildrenListValid_ = false;
     return std::atomic_load_explicit(&currentChildrenList_, std::memory_order_acquire);
+}
+
+Occlusion::Region RSDisplayRenderNode::GetDisappearedSurfaceRegionBelowCurrent(NodeId currentSurface) const
+{
+    Occlusion::Region result;
+    auto it = std::find_if(lastFrameSurfacesByDescZOrder_.begin(), lastFrameSurfacesByDescZOrder_.end(),
+        [currentSurface](const std::pair<NodeId, RectI>& surface) { return surface.first == currentSurface; });
+    if (it == lastFrameSurfacesByDescZOrder_.end()) {
+        return result;
+    }
+
+    for (++it; it != lastFrameSurfacesByDescZOrder_.end(); ++it) {
+        if (currentFrameSurfacePos_.count(it->first) != 0) {
+            break;
+        }
+        Occlusion::Region disappearedSurface{ Occlusion::Rect{ it->second } };
+        result.OrSelf(disappearedSurface);
+    }
+    return result;
+}
+
+bool RSDisplayRenderNode::IsZoomStateChange() const
+{
+    return preZoomState_ != curZoomState_;
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -27,6 +27,7 @@
 #endif
 
 #include "common/rs_macros.h"
+#include "common/rs_occlusion_region.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_handler.h"
@@ -189,10 +190,37 @@ public:
     void ClearCurrentSurfacePos();
     void UpdateSurfaceNodePos(NodeId id, RectI rect)
     {
-// add: #if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-// add:     std::unique_lock<std::mutex> lock(mtx_);
-// add: #endif
         currentFrameSurfacePos_[id] = rect;
+    }
+
+    void AddSurfaceNodePosByDescZOrder(NodeId id, RectI rect)
+    {
+        currentFrameSurfacesByDescZOrder_.emplace_back(id, rect);
+    }
+
+    void AddSecurityLayer(NodeId id)
+    {
+        securityLayerList_.emplace_back(id);
+    }
+
+    void ClearSecurityLayerList()
+    {
+        securityLayerList_.clear();
+    }
+
+    const std::vector<NodeId>& GetSecurityLayerList()
+    {
+        return securityLayerList_;
+    }
+
+    void SetSecurityExemption(bool isSecurityExemption)
+    {
+        isSecurityExemption_ = isSecurityExemption;
+    }
+
+    bool GetSecurityExemption() const
+    {
+        return isSecurityExemption_;
     }
 
     RectI GetLastFrameSurfacePos(NodeId id)
@@ -281,16 +309,12 @@ public:
     void SetOffScreenCacheImgForCapture(std::shared_ptr<Drawing::Image> offScreenCacheImgForCapture) {
         offScreenCacheImgForCapture_ = offScreenCacheImgForCapture;
     }
-    NodeId GetRootIdOfCaptureWindow() {
-        return rootIdOfCaptureWindow_;
-    }
-    void SetRootIdOfCaptureWindow(NodeId rootIdOfCaptureWindow) {
-        rootIdOfCaptureWindow_ = rootIdOfCaptureWindow;
-    }
 
     void SetMainAndLeashSurfaceDirty(bool isDirty);
 
     void SetHDRPresent(bool hdrPresent);
+
+    void SetBrightnessRatio(float brightnessRatio);
 
     std::map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& GetDirtySurfaceNodeMap()
     {
@@ -390,6 +414,15 @@ public:
 
     ChildrenListSharedPtr GetSortedChildren() const override;
 
+    Occlusion::Region GetDisappearedSurfaceRegionBelowCurrent(NodeId currentSurface) const;
+
+    void UpdateZoomState(bool state)
+    {
+        preZoomState_ = curZoomState_;
+        curZoomState_ = state;
+    }
+
+    bool IsZoomStateChange() const;
 protected:
     void OnSync() override;
 private:
@@ -402,11 +435,11 @@ private:
     CompositeType compositeType_ { HARDWARE_COMPOSITE };
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     ScreenRotation originScreenRotation_ = ScreenRotation::ROTATION_0;
-    uint64_t screenId_;
-    int32_t offsetX_;
-    int32_t offsetY_;
-    uint32_t rogWidth_;
-    uint32_t rogHeight_;
+    uint64_t screenId_ = 0;
+    int32_t offsetX_ = 0;
+    int32_t offsetY_ = 0;
+    uint32_t rogWidth_ = 0;
+    uint32_t rogHeight_ = 0;
     bool forceSoftComposite_ { false };
     bool isMirroredDisplay_ = false;
     bool isSecurityDisplay_ = false;
@@ -421,8 +454,13 @@ private:
 
     std::map<NodeId, RectI> lastFrameSurfacePos_;
     std::map<NodeId, RectI> currentFrameSurfacePos_;
+    std::vector<std::pair<NodeId, RectI>> lastFrameSurfacesByDescZOrder_;
+    std::vector<std::pair<NodeId, RectI>> currentFrameSurfacesByDescZOrder_;
     std::shared_ptr<RSDirtyRegionManager> dirtyManager_ = nullptr;
     std::vector<std::string> windowsName_;
+
+    std::vector<NodeId> securityLayerList_;
+    bool isSecurityExemption_ = false;
 
     std::vector<RSBaseRenderNode::SharedPtr> curAllSurfaces_;
     std::vector<RSBaseRenderNode::SharedPtr> curAllFirstLevelSurfaces_;
@@ -430,7 +468,6 @@ private:
 
     // Use in screen recording optimization
     std::shared_ptr<Drawing::Image> offScreenCacheImgForCapture_ = nullptr;
-    NodeId rootIdOfCaptureWindow_ = INVALID_NODEID;
 
     // Use in vulkan parallel rendering
     bool isParallelDisplayNode_ = false;
@@ -455,6 +492,9 @@ private:
 
     friend class DisplayNodeCommandHelper;
     int64_t lastRefreshTime_ = 0;
+
+    bool curZoomState_ = false;
+    bool preZoomState_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

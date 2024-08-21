@@ -60,8 +60,9 @@ public:
         this->independentContext = independentContext;
     }
     bool isProtected = false;
-    bool isMirror = false;
     bool independentContext = false;
+    bool isVirtual = false;
+    int32_t timeOut = 3000; // ms
 };
 // The RenderFrame can do auto flush
 class RSRenderFrame {
@@ -217,8 +218,13 @@ public:
     void RegisterDeleteBufferListener(const sptr<IConsumerSurface>& consumer, bool isForUniRedraw = false);
     void RegisterDeleteBufferListener(RSSurfaceHandler& handler);
 
-    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers,
-        bool forceCPU = false, const ScreenInfo& screenInfo = {}) = 0;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU = false,
+        const ScreenInfo& screenInfo = {}, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB) = 0;
+#else
+    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU = false,
+        const ScreenInfo& screenInfo = {}) = 0;
+#endif
 
     static void DrawBuffer(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
