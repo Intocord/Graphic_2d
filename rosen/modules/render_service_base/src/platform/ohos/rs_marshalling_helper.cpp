@@ -512,7 +512,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSSh
     std::shared_ptr<Drawing::Data> data = shaderEffect->Serialize();
     if (!data) {
         ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling RSShader, data is nullptr");
-        return parcel.WriteInt32(-1);
+        return parcel.WriteInt32(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::SHADER_NO_DATA));
     }
     return parcel.WriteInt32(type) && Marshalling(parcel, data);
 }
@@ -522,6 +522,12 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSShader
     int32_t type = parcel.ReadInt32();
     if (type == -1) {
         val = nullptr;
+        return true;
+    }
+    if (type == static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::SHADER_NO_DATA)) {
+        auto shaderEffect = std::make_shared<Drawing::ShaderEffect>
+            (Drawing::ShaderEffect::ShaderEffectType::SHADER_NO_DATA);
+        val = RSShader::CreateRSShader(shaderEffect);
         return true;
     }
     std::shared_ptr<Drawing::Data> data;
