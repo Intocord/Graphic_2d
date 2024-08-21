@@ -31,17 +31,17 @@ config("graphic_napi_uieffect_config") {
 
 ohos_shared_library("uieffect_napi") {
   branch_protector_ret = "pac_ret"
-  if (!build_ohos_sdk) {
+  if (build_ohos_sdk) {
     sanitize = {
       cfi = true
       cfi_cross_dso = true
-      cfi_vcall_icall_only = true
       debug = false
     }
   } else {
     sanitize = {
       cfi = true
       cfi_cross_dso = true
+      cfi_vcall_icall_only = true
       debug = false
     }
   }
