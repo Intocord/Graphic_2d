@@ -676,8 +676,12 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             captureConfig.useCurWindow = data.ReadBool();
             captureConfig.captureType = static_cast<SurfaceCaptureType>(data.ReadUint8());
             captureConfig.isSync = data.ReadBool();
-
-            TakeSurfaceCapture(id, cb, captureConfig, accessible);
+            RSSurfaceCapturePermissions permissions;
+            permissions.screenCapturePermission = accessible;
+            permissions.isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
+                RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ + "::TAKE_SURFACE_CAPTURE");
+            permissions.selfCapture = ExtractPid(id) == callingPid;
+            TakeSurfaceCapture(id, cb, captureConfig, permissions);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_APPLICATION_AGENT): {
