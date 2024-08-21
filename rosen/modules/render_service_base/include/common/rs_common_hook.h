@@ -21,7 +21,7 @@
 #include <unordered_map>
 
 namespace OHOS::Rosen {
-class RsCommonHook {
+class __attribute__ ((visibility ("default"))) RsCommonHook {
 public:
     static RsCommonHook& Instance();
     void RegisterStartNewAnimationListener(std::function<void()> listener);
