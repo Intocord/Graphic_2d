@@ -23,6 +23,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
 #include "visitor/rs_node_visitor.h"
+#include "luminance/rs_luminance_control.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -188,12 +189,15 @@ bool RSEffectRenderNode::CheckFilterCacheNeedForceSave()
 
 bool RSEffectRenderNode::CheckFilterCacheNeedForceClear()
 {
+    bool isHdrOn = currentAttachedScreenId_ != INVALID_SCREEN_ID ?
+        RSLuminanceControl::Get().IsHdrOn(currentAttachedScreenId_) : false;
     RS_OPTIONAL_TRACE_NAME_FMT("RSEffectRenderNode[%llu]::CheckFilterCacheNeedForceClear foldStatusChanged_:%d,"
-        " preRotationStatus_:%d, isRotationChanged_:%d, preStaticStatus_:%d, isStaticCached:%d",
-        GetId(), foldStatusChanged_, preRotationStatus_, isRotationChanged_, preStaticStatus_, IsStaticCached());
+        " preRotationStatus_:%d, isRotationChanged_:%d, preStaticStatus_:%d, isStaticCached:%d, isHdrOn:%d",
+        GetId(), foldStatusChanged_, preRotationStatus_, isRotationChanged_, preStaticStatus_, IsStaticCached(),
+        isHdrOn);
     // case 3: the state of freeze changed to false, and the last cache maybe wrong.
     return foldStatusChanged_ || (preRotationStatus_ != isRotationChanged_) ||
-        (preStaticStatus_ != isStaticCached_ && isStaticCached_ == false);
+        (preStaticStatus_ != isStaticCached_ && isStaticCached_ == false) || isHdrOn;
 }
 
 void RSEffectRenderNode::SetRotationChanged(bool isRotationChanged)
