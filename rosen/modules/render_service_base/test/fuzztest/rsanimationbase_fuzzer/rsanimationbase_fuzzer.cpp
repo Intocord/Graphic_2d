@@ -20,18 +20,23 @@
 #include "animation/rs_animation_fraction.h"
 #include "animation/rs_animation_manager.h"
 #include "animation/rs_animation_timing_protocol.h"
+#include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_cubic_bezier_interpolator.h"
 #include "animation/rs_interpolator.h"
+#include "animation/rs_render_animation.h"
 #include "animation/rs_render_curve_animation.h"
 #include "animation/rs_render_keyframe_animation.h"
 #include "animation/rs_render_path_animation.h"
 #include "animation/rs_render_spring_animation.h"
 #include "animation/rs_spring_interpolator.h"
 #include "animation/rs_steps_interpolator.h"
+#include "pipeline/rs_context.h"
+#include "render/rs_path.h"
 
 namespace OHOS {
     using namespace Rosen;
     namespace {
+        constexpr size_t STR_LEN = 10;
         const uint8_t* data_ = nullptr;
         size_t size_ = 0;
         size_t pos;
@@ -79,6 +84,7 @@ namespace OHOS {
         bool isInStartDelay = GetData<bool>();
         bool isFinished = GetData<bool>();
         bool isRepeatFinished = GetData<bool>();
+        bool isEnable = GetData<bool>();
         float fraction = GetData<float>();
         int remainTime = GetData<int>();
         ForwardDirection direction = GetData<ForwardDirection>();
@@ -92,10 +98,17 @@ namespace OHOS {
         std::tie(fraction, isInStartDelay, isFinished, isRepeatFinished) =
             animationFraction->GetAnimationFraction(time);
         animationFraction->UpdateRemainTimeFraction(fraction, remainTime);
+        animationFraction->GetRemainingRepeatCount();
         animationFraction->GetStartFraction();
         animationFraction->GetEndFraction();
         animationFraction->SetDirectionAfterStart(direction);
         animationFraction->SetLastFrameTime(lastFrameTime);
+        animationFraction->GetLastFrameTime();
+        animationFraction->GetCurrentIsReverseCycle();
+        animationFraction->GetCurrentTimeFraction();
+        animationFraction->SetRepeatCallbackEnable(isEnable);
+        animationFraction->GetRepeatCallbackEnable();
+        animationFraction->ResetFraction();
     }
 
     void RSAnimationManagerFuzzerTest()
@@ -105,6 +118,10 @@ namespace OHOS {
         AnimationId id = GetData<AnimationId>();
         pid_t pid = GetData<pid_t>();
         int64_t time = GetData<int64_t>();
+        bool isEnable = GetData<bool>();
+        const FrameRateGetFunc func;
+        float width = GetData<float>();
+        float height = GetData<float>();
 
         PropertyId propertyId = GetData<PropertyId>();
         AnimationId animId = GetData<AnimationId>();
@@ -112,12 +129,26 @@ namespace OHOS {
         // test
         auto animationManager = std::make_shared<RSAnimationManager>();
         animationManager->RemoveAnimation(keyId);
+        animationManager->CancelAnimationByPropertyId(propertyId);
         animationManager->GetAnimation(id);
         animationManager->FilterAnimationByPid(pid);
+        animationManager->GetAnimationsSize();
+        animationManager->GetAnimationPid();
         animationManager->Animate(time, false);
         animationManager->RegisterSpringAnimation(propertyId, animId);
         animationManager->UnregisterSpringAnimation(propertyId, animId);
         animationManager->QuerySpringAnimation(propertyId);
+        animationManager->RegisterPathAnimation(propertyId, animId);
+        animationManager->UnregisterPathAnimation(propertyId, animId);
+        animationManager->QueryPathAnimation(propertyId);
+        animationManager->RegisterParticleAnimation(propertyId, animId);
+        animationManager->UnregisterParticleAnimation(propertyId, animId);
+        animationManager->GetParticleAnimations();
+        animationManager->GetParticleAnimation();
+        animationManager->GetFrameRateRange();
+        animationManager->GetDecideFrameRateRange();
+        animationManager->SetRateDeciderEnable(isEnable, func);
+        animationManager->SetRateDeciderScaleSize(width, height);
     }
 
     void RSAnimationTimingProtocolFuzzerTest()
@@ -130,6 +161,8 @@ namespace OHOS {
         bool autoReverse = GetData<bool>();
         FillMode fillMode = GetData<FillMode>();
         bool isForward = GetData<bool>();
+        FrameRateRange range;
+        FinishCallbackType finishCallbackType = FinishCallbackType::TIME_SENSITIVE;
 
         // test
         auto animationTimeProtocol = std::make_shared<RSAnimationTimingProtocol>();
@@ -140,6 +173,8 @@ namespace OHOS {
         animationTimeProtocol->SetAutoReverse(autoReverse);
         animationTimeProtocol->SetFillMode(fillMode);
         animationTimeProtocol->SetDirection(isForward);
+        animationTimeProtocol->SetFrameRateRange(range);
+        animationTimeProtocol->SetFinishCallbackType(finishCallbackType);
         animationTimeProtocol->GetDuration();
         animationTimeProtocol->GetStartDelay();
         animationTimeProtocol->GetSpeed();
@@ -147,6 +182,41 @@ namespace OHOS {
         animationTimeProtocol->GetAutoReverse();
         animationTimeProtocol->GetFillMode();
         animationTimeProtocol->GetDirection();
+        animationTimeProtocol->GetFrameRateRange();
+        animationTimeProtocol->GetFinishCallbackType();
+    }
+
+    void RSAnimationTraceUtilsFuzzerTest()
+    {
+        // get data
+        const std::string nodeName = GetStringFromData(STR_LEN);
+        const std::string info = GetStringFromData(STR_LEN);
+        const uint64_t nodeId = GetData<uint64_t>();
+        const uint64_t propertyId = GetData<uint64_t>();
+        const uint64_t animationId = GetData<uint64_t>();
+        const int propertyType = GetData<int>();
+        const int animationType = GetData<int>();
+        const int animationDelay = GetData<int>();
+        const int animationDur = GetData<int>();
+        const int repeat = GetData<int>();
+        bool isAddLogInfo = GetData<bool>();
+        auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
+        auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
+        auto value = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
+        auto initialVelocity = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
+        const float fraction = GetData<float>();
+        const int64_t time = GetData<int64_t>();
+
+        // test
+        RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(nodeName);
+        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
+        RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
+            nodeId, nodeName, propertyId, animationId, animationType, propertyType, startValue, endValue,
+            animationDelay, animationDur, repeat);
+        RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
+            nodeId, nodeName, animationId, propertyId, fraction, value, time);
+        RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
+            propertyId, animationId, initialVelocity, value);
     }
 
     void RSCubicBezierInterpolatorFuzzerTest()
@@ -162,9 +232,31 @@ namespace OHOS {
         // test
         auto interpolator = std::make_shared<RSCubicBezierInterpolator>(x1, y1, x2, y2);
         interpolator->Interpolate(input);
+        interpolator->InterpolateImpl(input);
+        interpolator->GetType();
         interpolator->Marshalling(parcel);
         auto copyInterpolator =
             std::shared_ptr<RSCubicBezierInterpolator>(RSCubicBezierInterpolator::Unmarshalling(parcel));
+    }
+
+    void RSInterpolatorFuzzerTest()
+    {
+        // get data
+        Parcel parcel;
+        int duration = GetData<int>();
+
+        // test
+        auto linearInterpolator = std::make_shared<LinearInterpolator>();
+        linearInterpolator->Marshalling(parcel);
+        auto copyLinearInterpolator =
+            std::shared_ptr<LinearInterpolator>(LinearInterpolator::Unmarshalling(parcel));
+        linearInterpolator->GetType();
+
+        auto customInterpolator = std::make_shared<RSCustomInterpolator>(nullptr, duration);
+        customInterpolator->Marshalling(parcel);
+        auto copyCustomInterpolator =
+            std::shared_ptr<RSCustomInterpolator>(RSCustomInterpolator::Unmarshalling(parcel));
+        customInterpolator->GetType();
     }
 
     void RSSpringInterpolatorFuzzerTest()
@@ -211,7 +303,9 @@ namespace OHOS {
         RSAnimationFractionFuzzerTest();
         RSAnimationManagerFuzzerTest();
         RSAnimationTimingProtocolFuzzerTest();
+        RSAnimationTraceUtilsFuzzerTest();
         RSCubicBezierInterpolatorFuzzerTest();
+        RSInterpolatorFuzzerTest();
         RSSpringInterpolatorFuzzerTest();
         RSStepsInterpolatorFuzzerTest();
         return true;
