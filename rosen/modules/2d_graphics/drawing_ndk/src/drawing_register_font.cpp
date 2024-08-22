@@ -75,13 +75,8 @@ static uint32_t LoadFromFontCollection(
     return 0;
 }
 
-uint32_t OH_Drawing_RegisterFont(
-    OH_Drawing_FontCollection* fontCollection, const char* fontFamily, const char* familySrc)
+uint32_t OH_Drawing_GetFontData(const std::string& path, std::unique_ptr<char[]>& buffer, std::streamsize& size)
 {
-    if (fontCollection == nullptr || fontFamily == nullptr || familySrc == nullptr) {
-        return ERROR_NULL_FONT_COLLECTION;
-    }
-    const std::string path = familySrc;
 #ifdef BUILD_NON_SDK_VER
     std::error_code ec;
     auto ret = StdFilesystemExists(path, ec);
@@ -104,23 +99,43 @@ uint32_t OH_Drawing_RegisterFont(
         ifs.close();
         return ERROR_SEEK_FAILED;
     }
-    auto size = ifs.tellg();
-    if (ifs.fail() || size <= 0) {
+    size = ifs.tellg();
+    if (ifs.fail()) {
         ifs.close();
-        return size <= 0 ? ERROR_BUFFER_SIZE_ZERO : ERROR_GET_SIZE_FAILED;
+        return ERROR_GET_SIZE_FAILED;
+    }
+    if (size <= 0) {
+        ifs.close();
+        return ERROR_BUFFER_SIZE_ZERO;
     }
     ifs.seekg(ifs.beg);
     if (!ifs.good()) {
         ifs.close();
         return ERROR_SEEK_FAILED;
     }
-    std::unique_ptr<char[]> buffer = std::make_unique<char[]>(size);
+    buffer = std::make_unique<char[]>(size);
     ifs.read(buffer.get(), size);
     if (!ifs.good()) {
         ifs.close();
         return ERROR_READ_FILE_FAILED;
     }
     ifs.close();
+    return SUCCESS;
+}
+
+uint32_t OH_Drawing_RegisterFont(
+    OH_Drawing_FontCollection* fontCollection, const char* fontFamily, const char* familySrc)
+{
+    if (fontCollection == nullptr || fontFamily == nullptr || familySrc == nullptr) {
+        return ERROR_NULL_FONT_COLLECTION;
+    }
+    const std::string path = familySrc;
+    std::unique_ptr<char[]> buffer;
+    std::streamsize size;
+    uint32_t result = OH_Drawing_GetFontData(path, buffer, size);
+    if (result != SUCCESS) {
+        return result;
+    }
     const std::string familyName = fontFamily;
     const uint8_t* data = reinterpret_cast<uint8_t*>(buffer.get());
     return LoadFromFontCollection(fontCollection, familyName, data, size);

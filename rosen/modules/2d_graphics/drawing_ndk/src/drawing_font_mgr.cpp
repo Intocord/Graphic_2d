@@ -240,7 +240,7 @@ OH_Drawing_FontStyleStruct OH_Drawing_FontStyleSetGetStyle(
     fontStyleStruct.weight = FONT_WEIGHT_400;
     fontStyleStruct.width = FONT_WIDTH_NORMAL;
     fontStyleStruct.slant = FONT_STYLE_NORMAL;
-    if (styleName == nullptr || fontStyleSet = nullptr) {
+    if (styleName == nullptr || fontStyleSet == nullptr) {
         return fontStyleStruct;
     }
     FontStyleSet* converFontStyleSet = reinterpret_cast<FontStyleSet*>(fontStyleSet);
@@ -287,8 +287,8 @@ void OH_Drawing_FontStyleSetFreeStyleName(char** styleName)
 OH_Drawing_Typeface* OH_Drawing_FontStyleSetMatchStyle(
     OH_Drawing_FontStyleSet* fontStyleSet, OH_Drawing_FontStyleStruct fontStyleStruct)
 {
-    if (fontStyleSet == nullptr || fontStyleStruct = nullptr) {
-        return fontStyleStruct;
+    if (fontStyleSet == nullptr || fontStyleStruct == nullptr) {
+        return nullptr;
     }
     FontStyleSet* converFontStyleSet = reinterpret_cast<FontStyleSet*>(fontStyleSet);
     if (converFontStyleSet == nullptr) {
