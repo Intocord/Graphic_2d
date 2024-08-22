@@ -66,6 +66,10 @@ void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
     const auto& params = GetRenderParams();
+    if (UNLIKELY(!params)) {
+        RS_LOGE("RSCanvasDrawingRenderNodeDrawable params is null!");
+        return;
+    }
     if (params->GetCanvasDrawingSurfaceChanged()) {
         ResetSurface();
         params->SetCanvasDrawingSurfaceChanged(false);
@@ -171,7 +175,7 @@ void RSCanvasDrawingRenderNodeDrawable::CheckAndSetThreadIdx(uint32_t& threadIdx
 
 void RSCanvasDrawingRenderNodeDrawable::PlaybackInCorrespondThread()
 {
-    auto canvasDrawingPtr = std::static_pointer_cast<DrawableV2::RSCanvasDrawingRenderNodeDrawable>(shared_from_this());
+    auto canvasDrawingPtr = shared_from_this();
     pid_t threadId = threadId_;
     auto task = [this, canvasDrawingPtr, threadId]() {
         std::unique_lock<std::recursive_mutex> lock(drawableMutex_);
@@ -603,6 +607,7 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceForVK(int width, int height,
     Drawing::ImageInfo info =
         Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
 
+    bool isNewCreate = false;
 #ifdef RS_ENABLE_VK
     std::shared_ptr<Drawing::GPUContext> gpuContext;
     if (!canvas) {
@@ -631,6 +636,9 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceForVK(int width, int height,
     }
     recordingCanvas_ = nullptr;
     canvas_ = std::make_shared<RSPaintFilterCanvas>(surface_.get());
+    if (isNewCreate) {
+        canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    }
     return true;
 }
 

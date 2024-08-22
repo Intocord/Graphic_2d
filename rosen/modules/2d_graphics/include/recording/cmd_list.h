@@ -92,7 +92,11 @@ public:
 
         uint32_t offset = opAllocator_.AddrToOffset(op);
         if (lastOpItemOffset_.has_value()) {
+#ifdef CROSS_PLATFORM
+            auto* lastOpItem = static_cast<OpItem*>(opAllocator_.OffsetToAddr(lastOpItemOffset_.__get()));
+#else
             auto* lastOpItem = static_cast<OpItem*>(opAllocator_.OffsetToAddr(lastOpItemOffset_.value()));
+#endif
             if (lastOpItem != nullptr) {
                 lastOpItem->SetNextOpItemOffset(offset);
             }
@@ -148,6 +152,26 @@ public:
      * @brief  return real setup ExtendObject size.
      */
     uint32_t SetupExtendObject(const std::vector<std::shared_ptr<ExtendObject>>& objectList);
+
+    /*
+     * @brief  return RecordCmd index. UINT32_MAX is error.
+     */
+    uint32_t AddRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd);
+
+    /*
+     * @brief  get RecordCmd by index.
+     */
+    std::shared_ptr<RecordCmd> GetRecordCmd(uint32_t index);
+
+    /*
+     * @brief  return real setup RecordCmd size.
+     */
+    uint32_t SetupRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList);
+
+    /*
+     * @brief  return RecordCmd size, 0 is no RecordCmd.
+     */
+    uint32_t GetAllRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList);
 
     /*
      * @brief  return imageObject index, negative is error.
@@ -214,6 +238,9 @@ public:
     CmdList& operator=(CmdList&&) = delete;
     CmdList& operator=(const CmdList&) = delete;
 
+    std::string ProfilerPushAllocators();
+    void ProfilerPopAllocators(const std::string& data);
+
 #ifdef ROSEN_OHOS
     /*
      * @brief  return surfaceBuffer index, negative is error.
@@ -246,6 +273,8 @@ protected:
     std::vector<std::pair<uint32_t, OpDataHandle>> imageHandleVec_;
     uint32_t opCnt_ = 0;
 
+    std::vector<std::shared_ptr<RecordCmd>> recordCmdVec_;
+    std::mutex recordCmdMutex_;
     std::vector<std::shared_ptr<ExtendImageObject>> imageObjectVec_;
     std::mutex imageObjectMutex_;
     std::vector<std::shared_ptr<ExtendImageBaseObj>> imageBaseObjVec_;

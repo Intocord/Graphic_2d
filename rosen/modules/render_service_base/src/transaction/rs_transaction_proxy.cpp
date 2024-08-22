@@ -66,11 +66,16 @@ void RSTransactionProxy::AddCommand(std::unique_ptr<RSCommand>& command, bool is
                                     FollowType followType, NodeId nodeId)
 {
     if ((renderServiceClient_ == nullptr && renderThreadClient_ == nullptr) || command == nullptr) {
+        RS_LOGE("RSTransactionProxy::add command fail, (renderServiceClient_ and renderThreadClient_ is nullptr)"
+            " or command is nullptr");
         return;
     }
 
     std::unique_lock<std::mutex> cmdLock(mutex_);
 
+    RS_LOGI_IF(DEBUG_NODE,
+        "RSTransactionProxy::add command nodeId:%{public}" PRIu64 " isRenderServiceCommand:%{public}d"
+        " followType:%{public}hu", nodeId, isRenderServiceCommand, followType);
     if (renderServiceClient_ != nullptr && (isRenderServiceCommand || renderThreadClient_ == nullptr)) {
         AddRemoteCommand(command, nodeId, followType);
         return;
@@ -138,8 +143,14 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
     if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
         implicitRemoteTransactionData_->timestamp_ = timestamp_;
         renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
+        transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
         implicitRemoteTransactionData_ = std::make_unique<RSTransactionData>();
     }
+}
+
+uint32_t RSTransactionProxy::GetTransactionDataIndex() const
+{
+    return transactionDataIndex_;
 }
 
 void RSTransactionProxy::FlushImplicitTransactionFromRT(uint64_t timestamp)
@@ -194,7 +205,8 @@ void RSTransactionProxy::CommitSyncTransaction(uint64_t timestamp, const std::st
     std::unique_lock<std::mutex> cmdLock(mutex_);
     timestamp_ = std::max(timestamp, timestamp_);
     if (!implicitCommonTransactionDataStack_.empty()) {
-        if (renderThreadClient_ != nullptr && !implicitCommonTransactionDataStack_.top()->IsEmpty()) {
+        if (renderThreadClient_ != nullptr && (!implicitCommonTransactionDataStack_.top()->IsEmpty() ||
+            implicitCommonTransactionDataStack_.top()->IsNeedSync())) {
             implicitCommonTransactionDataStack_.top()->timestamp_ = timestamp;
             implicitCommonTransactionDataStack_.top()->abilityName_ = abilityName;
             implicitCommonTransactionDataStack_.top()->SetSyncId(syncId_);
@@ -204,7 +216,8 @@ void RSTransactionProxy::CommitSyncTransaction(uint64_t timestamp, const std::st
     }
 
     if (!implicitRemoteTransactionDataStack_.empty()) {
-        if (renderServiceClient_ != nullptr && !implicitRemoteTransactionDataStack_.top()->IsEmpty()) {
+        if (renderServiceClient_ != nullptr && (!implicitRemoteTransactionDataStack_.top()->IsEmpty() ||
+            implicitRemoteTransactionDataStack_.top()->IsNeedSync())) {
             implicitRemoteTransactionDataStack_.top()->timestamp_ = timestamp;
             implicitRemoteTransactionDataStack_.top()->SetSyncId(syncId_);
             renderServiceClient_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
@@ -263,14 +276,6 @@ void RSTransactionProxy::SetParentPid(const int32_t parentPid)
     if (!implicitRemoteTransactionDataStack_.empty()) {
         implicitRemoteTransactionDataStack_.top()->SetParentPid(parentPid);
     }
-}
-
-bool RSTransactionProxy::IsRemoteCommandEmpty()
-{
-    if (!implicitRemoteTransactionDataStack_.empty()) {
-        return implicitRemoteTransactionDataStack_.top()->IsEmpty();
-    }
-    return true;
 }
 
 void RSTransactionProxy::AddCommonCommand(std::unique_ptr<RSCommand> &command)

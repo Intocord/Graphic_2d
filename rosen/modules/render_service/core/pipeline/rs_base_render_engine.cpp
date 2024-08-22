@@ -304,9 +304,9 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
 #endif
     rsSurface->SetColorSpace(config.colorGamut);
     rsSurface->SetSurfacePixelFormat(config.format);
-    if (frameContextConfig.isMirror) {
+    if (frameContextConfig.isVirtual) {
         RS_LOGD("RSBaseRenderEngine::RequestFrame: Mirror Screen Set Timeout to 0.");
-        rsSurface->SetTimeOut(config.timeout);
+        rsSurface->SetTimeOut(frameContextConfig.timeOut);
     }
     auto bufferUsage = config.usage;
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
@@ -843,7 +843,9 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
-            vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
+            if (vkImageManager_) {
+                vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
+            }
         };
         if (consumer == nullptr ||
             (consumer->RegisterDeleteBufferListener(regUnMapVkImageFunc, isForUniRedraw) != GSERROR_OK)) {
@@ -873,7 +875,9 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this](int32_t bufferId) {
-            vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
+            if (vkImageManager_) {
+                vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
+            }
         };
         handler.RegisterDeleteBufferListener(regUnMapVkImageFunc);
         return;

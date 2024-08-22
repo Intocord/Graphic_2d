@@ -34,16 +34,6 @@ void RsCommonHook::OnStartNewAnimation()
     }
 }
 
-void RsCommonHook::SetVideoSurfaceConfig(std::unordered_map<std::string, std::string> sourceTuningConfig)
-{
-    sourceTuningConfig_ = sourceTuningConfig;
-}
-
-const std::unordered_map<std::string, std::string>& RsCommonHook::GetVideoSurfaceConfig() const
-{
-    return sourceTuningConfig_;
-}
-
 void RsCommonHook::SetVideoSurfaceFlag(bool videoSurfaceFlag)
 {
     videoSurfaceFlag_ = videoSurfaceFlag;
@@ -55,7 +45,7 @@ bool RsCommonHook::GetVideoSurfaceFlag() const
 }
 
 // skip hwcnode hardware state updating
-void RsCommonHook::SetHardwareEnabledByHwcnodeFlag(bool hardwareEnabledByHwcnodeSkippedFlag)
+void RsCommonHook::SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(bool hardwareEnabledByHwcnodeSkippedFlag)
 {
     hardwareEnabledByHwcnodeSkippedFlag_ = hardwareEnabledByHwcnodeSkippedFlag;
 }
@@ -65,7 +55,7 @@ void RsCommonHook::SetHardwareEnabledByBackgroundAlphaFlag(bool hardwareEnabledB
     hardwareEnabledByBackgroundAlphaSkippedFlag_ = hardwareEnabledByBackgroundAlphaSkippedFlag;
 }
 
-bool RsCommonHook::GetHardwareEnabledByHwcnodeFlag() const
+bool RsCommonHook::GetHardwareEnabledByHwcnodeBelowSelfInAppFlag() const
 {
     return hardwareEnabledByHwcnodeSkippedFlag_;
 }
@@ -74,5 +64,17 @@ bool RsCommonHook::GetHardwareEnabledByBackgroundAlphaFlag() const
 {
     return hardwareEnabledByBackgroundAlphaSkippedFlag_;
 }
+
+// temporary code: ignore below current hardware composer node rect size BEGIN
+void RsCommonHook::SetHardwareEnabledByIgnoringInsideFlag(bool hardwareEnabledByIgnoringInsideFlag)
+{
+    hardwareEnabledByIgnoringInsideFlag_ = hardwareEnabledByIgnoringInsideFlag;
+}
+
+bool RsCommonHook::GetHardwareEnabledByIgnoringInsideFlag() const
+{
+    return hardwareEnabledByIgnoringInsideFlag_;
+}
+// temporary code: ignore below current hardware composer node rect size END
 
 } // namespace OHOS::Rosen
