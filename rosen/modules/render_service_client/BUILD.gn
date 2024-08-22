@@ -54,7 +54,6 @@ template("render_service_client_source_set") {
     is_static_lib = invoker.is_static_lib
     include_dirs = [
       "$graphic_2d_root/rosen/modules/2d_graphics/src",
-      "$graphic_2d_root/rosen/modules/frame_report/include",
       "$graphic_2d_root/rosen/modules/render_frame_trace/include",
       "$graphic_2d_root/rosen/modules/render_service_base/src",
       "$graphic_2d_root/utils/color_manager/export",
@@ -146,13 +145,6 @@ template("render_service_client_source_set") {
     if (defined(graphic_2d_ext_configs.vendor_root)) {
       sources += graphic_2d_ext_configs.librender_service_client_ext_sources
       sources -= graphic_2d_ext_configs.librender_service_client_ext_sources_del
-    }
-
-    if (rosen_is_ohos) {
-      sources += [ "$rosen_root/modules/frame_report/src/rs_frame_report.cpp" ]
-    } else if (!is_arkui_x) {
-      sources +=
-          [ "$rosen_root/modules/frame_report/src/mingw/rs_frame_report.cpp" ]
     }
 
     cflags = [

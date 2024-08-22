@@ -24,7 +24,6 @@ ohos_fuzztest("RSFrameReportFuzzTest") {
     "../../../../../modules/render_service_base/src",
     "../../../../../modules/2d_graphics/include",
     "../../../../../modules/render_service_base/include",
-    "../../../../../modules/frame_report",
   ]
   deps = [
     "../../../../../modules/2d_graphics:2d_graphics",

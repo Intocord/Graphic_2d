@@ -25,7 +25,6 @@
 #include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/rs_uni_render_thread.h"
 #include "property/rs_filter_cache_manager.h"
-#include "rs_frame_report.h"
 
 #include "rs_profiler.h"
 

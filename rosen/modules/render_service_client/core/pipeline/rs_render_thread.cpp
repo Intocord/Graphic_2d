@@ -34,7 +34,6 @@
 #include "property/rs_property_trace.h"
 #include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"
-#include "rs_frame_report.h"
 #include "transaction/rs_render_service_client.h"
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
