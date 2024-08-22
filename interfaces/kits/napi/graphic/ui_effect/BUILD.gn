@@ -29,88 +29,42 @@ config("graphic_napi_uieffect_config") {
   ]
 }
 
-if (!build_ohos_sdk) {
-  ohos_shared_library("uieffect_napi") {
-    branch_protector_ret = "pac_ret"
-    sanitize = {
-      cfi = true
-      cfi_cross_dso = true
-      cfi_vcall_icall_only = true
-      debug = false
-    }
-    include_dirs = [
-      "include",
-      "$graphic_2d_root/rosen/modules/2d_graphics/include",
-      "$graphic_2d_root/rosen/modules/render_service_client/core/ui_effect",
-      "$graphic_2d_root/utils/log",
-    ]
-
-    configs = [ ":graphic_napi_uieffect_config" ]
-
-    sources = [
-      "src/effect_napi.cpp",
-      "src/filter_napi.cpp",
-      "src/native_module_ohos_ui_effect.cpp",
-    ]
-
-    deps = [
-      "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-      "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    ]
-
-    external_deps = [
-      "hilog:libhilog",
-      "napi:ace_napi",
-    ]
-
-    cflags_cc = [ "-std=c++17" ]
-
-    relative_install_dir = "module/graphics"
-    part_name = "graphic_2d"
-    subsystem_name = "graphic"
+ohos_shared_library("uieffect_napi") {
+  branch_protector_ret = "pac_ret"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
   }
-} else {
-  ohos_shared_library("uieffect_napi") {
-    branch_protector_ret = "pac_ret"
-    sanitize = {
-      cfi = true
-      cfi_cross_dso = true
-      debug = false
-    }
-    include_dirs = [
-      "include",
-      "$graphic_2d_root/rosen/modules/2d_graphics/include",
-      "$graphic_2d_root/rosen/modules/render_service_client/core/ui_effect",
-      "$graphic_2d_root/utils/log",
-    ]
+  include_dirs = [
+    "include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/render_service_client/core/ui_effect",
+    "$graphic_2d_root/utils/log",
+  ]
 
-    configs = [ ":graphic_napi_uieffect_config" ]
+  configs = [ ":graphic_napi_uieffect_config" ]
 
   sources = [
     "src/effect_napi.cpp",
     "src/filter_napi.cpp",
     "src/native_module_ohos_ui_effect.cpp",
-    "src/ui_effect_napi_utils.cpp",
   ]
 
-    deps = [
-      "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-      "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    ]
+  deps = [
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+  ]
 
   external_deps = [
-    "access_token:libaccesstoken_sdk",
-    "access_token:libtokenid_sdk",
     "hilog:libhilog",
-    "ipc:ipc_core",
     "napi:ace_napi",
   ]
 
-    cflags_cc = [ "-std=c++17" ]
+  cflags_cc = [ "-std=c++17" ]
 
-    relative_install_dir = "module/graphics"
-    part_name = "graphic_2d"
-    subsystem_name = "graphic"
-  }
+  relative_install_dir = "module/graphics"
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
 }
 ## Build uieffect_napi.so
