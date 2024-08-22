@@ -73,10 +73,10 @@ HWTEST_F(EglWrapperLayerTest, InitLayers001, Level1)
     wrap.InitLayers(&dispatchTable);
 
     EglWrapperLayer::LayerFuncs layer = {};
-    layer.initFunc_ = [](const void* data, GetNextLayerAddr getAddr) -> EglWrapperFuncPointer {
+    layer.initFunc = [](const void* data, GetNextLayerAddr getAddr) -> EglWrapperFuncPointer {
         return [](){};
     };
-    layer.setupFunc_ = [](const char* data, EglWrapperFuncPointer getAddr) -> EglWrapperFuncPointer {
+    layer.setupFunc = [](const char* data, EglWrapperFuncPointer getAddr) -> EglWrapperFuncPointer {
         return [](){};
     };
     wrap.layers_.push_back(layer);

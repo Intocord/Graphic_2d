@@ -44,9 +44,9 @@ private:
     void SetupLayerFuncTbl(EglWrapperDispatchTable *table);
 
     struct LayerFuncs {
-        void *dlhandle_;
-        LayerInitFunc initFunc_;
-        LayerSetupFunc setupFunc_;
+        void *dlhandle;
+        LayerInitFunc initFunc;
+        LayerSetupFunc setupFunc;
     };
 
     std::vector<LayerFuncs> layers_;
