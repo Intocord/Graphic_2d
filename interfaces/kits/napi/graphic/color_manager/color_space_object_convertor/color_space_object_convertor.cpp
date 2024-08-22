@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -99,6 +99,16 @@ std::shared_ptr<ColorSpace> GetColorSpaceByJSObject(napi_env env, napi_value obj
         return nullptr;
     }
     return jsColorSpace->GetColorSpaceToken();
+}
+
+NativeColorSpaceManager CreateNDKColorSpaceObject(std::shared_ptr<ColorSpace>& colorSpace)
+{
+    return NativeColorSpaceManager(colorSpace->GetColorSpaceName());
+}
+
+ColorSpace GetColorSpaceByNDKObject(NativeColorSpaceManager* nativeColorSpaceManager)
+{
+    return nativeColorSpaceManager->GetInnerColorSpace();
 }
 }  // namespace ColorManager
 }  // namespace OHOS
