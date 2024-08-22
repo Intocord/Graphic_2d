@@ -26,7 +26,7 @@ RecordCmd::RecordCmd(const std::shared_ptr<DrawCmdList>& cmdList, const Rect& bo
 
 void RecordCmd::Playback(Canvas* canvas)
 {
-    LOGE("===lx=== RecordCmd::Playback start, DrawingType: %{public}d", canvas->GetDrawingType());
+    LOGE("RecordCmd::Playback start, DrawingType: %{public}d", canvas->GetDrawingType());
     // if (canvas->GetDrawingType() != DrawingType::COMMON) {
     //     LOGE("RecordCmd::Playback failed, not supported");
     //     return;
@@ -36,7 +36,7 @@ void RecordCmd::Playback(Canvas* canvas)
         return;
     }
     drawCmdList_->Playback(*canvas);
-    LOGE("===lx=== RecordCmd::Playback end, DrawingType: %{public}d", canvas->GetDrawingType());
+    LOGE("RecordCmd::Playback end, DrawingType: %{public}d", canvas->GetDrawingType());
 }
 } // namespace Drawing
 } // namespace Rosen

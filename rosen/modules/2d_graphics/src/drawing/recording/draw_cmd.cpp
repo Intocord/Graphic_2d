@@ -1373,7 +1373,7 @@ DrawRecordCmdOpItem::DrawRecordCmdOpItem(
     const DrawCmdList& cmdList, DrawRecordCmdOpItem::ConstructorHandle* handle)
     : DrawOpItem(RECORD_CMD_OPITEM), hasBrush_(handle->hasBrush)
 {
-    LOGE("===lx=== DrawRecordCmdOpItem::DrawRecordCmdOpItem");
+    LOGE("DrawRecordCmdOpItem::DrawRecordCmdOpItem");
     recordCmd_ = CmdListHelper::GetRecordCmdFromCmdList(cmdList, handle->recordCmdHandle);
     matrix_.SetAll(handle->matrixBuffer);
     if (hasBrush_) {
@@ -1385,7 +1385,7 @@ DrawRecordCmdOpItem::DrawRecordCmdOpItem(const std::shared_ptr<RecordCmd>& recor
     const Matrix* matrix, const Brush* brush)
     : DrawOpItem(RECORD_CMD_OPITEM), recordCmd_(recordCmd)
 {
-    LOGE("===lx=== DrawRecordCmdOpItem::DrawRecordCmdOpItem default");
+    LOGE("DrawRecordCmdOpItem::DrawRecordCmdOpItem default");
     if (matrix != nullptr) {
         matrix_ = *matrix;
     }
@@ -1397,14 +1397,14 @@ DrawRecordCmdOpItem::DrawRecordCmdOpItem(const std::shared_ptr<RecordCmd>& recor
 
 std::shared_ptr<DrawOpItem> DrawRecordCmdOpItem::Unmarshalling(const DrawCmdList& cmdList, void* handle)
 {
-    LOGE("===lx=== DrawRecordCmdOpItem::Unmarshalling");
+    LOGE("DrawRecordCmdOpItem::Unmarshalling");
     return std::make_shared<DrawRecordCmdOpItem>(
         cmdList, static_cast<DrawRecordCmdOpItem::ConstructorHandle*>(handle));
 }
 
 void DrawRecordCmdOpItem::Marshalling(DrawCmdList& cmdList)
 {
-    LOGE("===lx=== DrawRecordCmdOpItem::Marshalling");
+    LOGE("DrawRecordCmdOpItem::Marshalling");
 
     auto recordCmdHandle = CmdListHelper::AddRecordCmdToCmdList(cmdList, recordCmd_);
     Matrix::Buffer matrixBuffer;
@@ -1419,7 +1419,7 @@ void DrawRecordCmdOpItem::Marshalling(DrawCmdList& cmdList)
 
 void DrawRecordCmdOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
-    LOGE("===lx=== DrawRecordCmdOpItem::Playback, detach paint");
+    LOGE("DrawRecordCmdOpItem::Playback, detach paint");
     Brush* brushPtr = hasBrush_ ? &brush_ : nullptr;
     canvas->DrawRecordCmd(recordCmd_, &matrix_, brushPtr);
 }

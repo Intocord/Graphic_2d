@@ -15,54 +15,84 @@
 
 #include "drawing_record_cmd.h"
 
+#include "drawing_canvas_utils.h"
 #include "drawing_helper.h"
-#include "utils/log.h"
-#include "recording/record_cmd.h"
 #include "pipeline/rs_record_cmd_utils.h"
+#include "recording/record_cmd.h"
+#include "utils/log.h"
 
 using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
 
-OH_Drawing_RecordCmdUtils* OH_Drawing_RecordCmdUtilsCreate()
+static RSRecordCmdUtils* CastToCmdUtils(OH_Drawing_RecordCmdUtils* cRecordCmdUtils)
 {
-    return (OH_Drawing_RecordCmdUtils*)new RSRecordCmdUtils();
+    return reinterpret_cast<RSRecordCmdUtils*>(cRecordCmdUtils);
 }
 
-void OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils* recordCmdUtils){
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsCreate(OH_Drawing_RecordCmdUtils** cRecordCmdUtils)
+{
+    if (cRecordCmdUtils == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    RSRecordCmdUtils* recordCmdUtils = new(std::nothrow) RSRecordCmdUtils();
+    if (recordCmdUtils == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *cRecordCmdUtils = reinterpret_cast<OH_Drawing_RecordCmdUtils*>(recordCmdUtils);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils* recordCmdUtils)
+{
+    if (recordCmdUtils == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
     delete reinterpret_cast<RSRecordCmdUtils*>(recordCmdUtils);
+    return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_Canvas* OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils* cRecordCmdUtils ,OH_Drawing_Rect* cBounds)
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils* cRecordCmdUtils,
+    int32_t width, int32_t height, OH_Drawing_Canvas** cCanvas)
 {
-    if(cRecordCmdUtils == nullptr || cBounds == nullptr){
-        return nullptr;
+    if (cRecordCmdUtils == nullptr || width <= 0 || height <= 0 || cCanvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    RSRecordCmdUtils* recordCmdUtils = reinterpret_cast<RSRecordCmdUtils*>(cRecordCmdUtils);
-    Drawing::Rect& bounds = reinterpret_cast<Drawing::Rect&>(cBounds);
+    RSRecordCmdUtils* recordCmdUtils = CastToCmdUtils(cRecordCmdUtils);
+    const Drawing::Rect& bounds = Drawing::Rect(0, 0, width, height);
     Drawing::Canvas* canvasPtr = recordCmdUtils->BeginRecording(bounds);
-    std::shared_ptr<Canvas> canvas(canvasPtr, [](Canvas* p) { delete p; });
-    return (OH_Drawing_Canvas*) (canvas.get());
-} 
-
-OH_Drawing_RecordCmd* OH_Drawing_RecordCmdUtilsFinishingRecording(OH_Drawing_RecordCmdUtils* cRecordCmdUtils)
-{
-    if(cRecordCmdUtils == nullptr){
-        return nullptr;
+    if (canvasPtr == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    RSRecordCmdUtils* recordCmdUtils = reinterpret_cast<RSRecordCmdUtils*>(cRecordCmdUtils);
-    NativeHandle<RecordCmd>* blurDrawLooperHandle = new NativeHandle<RecordCmd>;
-    if (blurDrawLooperHandle == nullptr) {
-        return nullptr;
-    }
-    blurDrawLooperHandle->value = recordCmdUtils->FinishRecording();
-    if (blurDrawLooperHandle->value == nullptr) {
-        delete blurDrawLooperHandle;
-        return nullptr;
-    }
-    return Helper::CastTo<NativeHandle<RecordCmd>*, OH_Drawing_RecordCmd*>(blurDrawLooperHandle);
+    *cCanvas = reinterpret_cast<OH_Drawing_Canvas*>(canvasPtr);
+    return OH_DRAWING_SUCCESS;
 }
 
-void OH_Drawing_RecordCmdDestroy(OH_Drawing_RecordCmd* recordCmd){
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsFinishingRecording(OH_Drawing_RecordCmdUtils* cRecordCmdUtils,
+    OH_Drawing_RecordCmd** cRecordCmd)
+{
+    if (cRecordCmdUtils == nullptr || cRecordCmd == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    RSRecordCmdUtils* recordCmdUtils = CastToCmdUtils(cRecordCmdUtils);
+    NativeHandle<RecordCmd>* recordCmdHandle = new(std::nothrow) NativeHandle<RecordCmd>;
+    if (recordCmdHandle == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    recordCmdHandle->value = recordCmdUtils->FinishRecording();
+    if (recordCmdHandle->value == nullptr) {
+        delete recordCmdHandle;
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *cRecordCmd = Helper::CastTo<NativeHandle<RecordCmd>*, OH_Drawing_RecordCmd*>(recordCmdHandle);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdDestroy(OH_Drawing_RecordCmd* recordCmd)
+{
+    if (recordCmd == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
     delete reinterpret_cast<RecordCmd*>(recordCmd);
+    return OH_DRAWING_SUCCESS;
 }

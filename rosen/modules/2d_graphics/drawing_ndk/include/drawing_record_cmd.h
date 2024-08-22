@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef C_INCLUDE_DRAWING_PICTURE_RECORDER_H
-#define C_INCLUDE_DRAWING_PICTURE_RECORDER_H
+#ifndef C_INCLUDE_DRAWING_RECORD_CMD_H
+#define C_INCLUDE_DRAWING_RECORD_CMD_H
 
 /**
  * @addtogroup Drawing
@@ -24,78 +24,97 @@
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  *
- * @since 8
+ * @since 13
  * @version 1.0
  */
 
 /**
- * @file drawing_record.h
+ * @file drawing_record_cmd.h
  *
- * @brief Declares functions related to the <b>ShadowLayer</b> object in the drawing module.
+ * @brief Declares functions related to the <b>RecordCmd</b> object in the drawing module.
  *
  * @library libnative_drawing.so
- * @since 12
+ * @since 13
  * @version 1.0
  */
 
 #include "drawing_types.h"
+#include "drawing_error_code.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /**
- * @brief Creates an <b>OH_Drawing_RecordCmd</b> object.
+ * @brief Creates an <b>OH_Drawing_RecordCmdUtils</b> object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @return Returns the pointer to the <b>OH_Drawing_RecordCmd</b> object created.
- * @since 12
+ * @param  OH_Drawing_RecordCmdUtils** Indicates the pointer to an <b>OH_Drawing_RecordCmdUtils</b> object.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if recordCmdUtils is nullptr.
+ * @since 13
  * @version 1.0
  */
-OH_Drawing_RecordCmdUtils* OH_Drawing_RecordCmdUtilsCreate(void);
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsCreate(OH_Drawing_RecordCmdUtils**);
 
 /**
- * @brief Destroy an <b>OH_Drawing_RecordCmd</b> object.
- *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param OH_Drawing_RecordCmd Indicates the pointer to an <b>OH_Drawing_RecordCmd</b> object.
- * @since 12
- * @version 1.0
- */
-void OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils*);
-
-/**
- * @brief Begins the recording process for a drawing operation on a specified canvas.
+ * @brief Destroy an <b>OH_Drawing_RecordCmdUtils</b> object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param OH_Drawing_RecordCmdUtils Indicates the pointer to an <b>OH_Drawing_RecordCmdUtils</b> object.
- * @param OH_Drawing_Rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
- * @return Returns the pointer to the <b>OH_Drawing_Canvas</b> object created.
- * @since 12
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if recordCmdUtils is nullptr.
+ * @since 13
  * @version 1.0
  */
-OH_Drawing_Canvas* OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils*, OH_Drawing_Rect*);
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsDestroy(OH_Drawing_RecordCmdUtils*);
+
+/**
+ * @brief  Returns the canvas that records the drawing commands.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param OH_Drawing_RecordCmdUtils Indicates the pointer to an <b>OH_Drawing_RecordCmdUtils</b> object.
+ * @param width Width of rectangular object.
+ * @param height Height of rectangular object.
+ * @param OH_Drawing_Canvas** Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if recordCmdUtils or canvas is nullptr,
+ *         width less than or equal to 0 or height less than or equal to 0.
+ * @since 13
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsBeginRecording(OH_Drawing_RecordCmdUtils*,
+    int32_t width, int32_t height, OH_Drawing_Canvas**);
 
 /**
  * @brief Finish the recording process of the drawing recorder and obtain the recorded drawing object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param OH_Drawing_RecordCmdUtils Indicates the pointer to an <b>OH_Drawing_RecordCmdUtils</b> object.
- * @return Returns the pointer to the <b>OH_Drawing_RecordCmd</b> object created.
- * @since 12
+ * @param OH_Drawing_RecordCmd** Indicates the pointer to an <b>OH_Drawing_RecordCmd</b> object.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if recordCmdUtils or recordCmd is nullptr.
+ * @since 13
  * @version 1.0
  */
-OH_Drawing_RecordCmd* OH_Drawing_RecordCmdUtilsFinishingRecording(OH_Drawing_RecordCmdUtils*);
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdUtilsFinishingRecording(OH_Drawing_RecordCmdUtils*, OH_Drawing_RecordCmd**);
 
 /**
  * @brief Destroy an <b>OH_Drawing_RecordCmd</b> object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param OH_Drawing_RecordCmd Indicates the pointer to an <b>OH_Drawing_RecordCmd</b> object.
- * @since 12
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if recordCmd is nullptr.
+ * @since 13
  * @version 1.0
  */
-void OH_Drawing_RecordCmdDestroy(OH_Drawing_RecordCmd*);
+OH_Drawing_ErrorCode OH_Drawing_RecordCmdDestroy(OH_Drawing_RecordCmd*);
 
 #ifdef __cplusplus
 }

@@ -831,13 +831,13 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasGetImageInfo(OH_Drawing_Canvas* canvas, OH
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param OH_Drawing_Canvas Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
  * @param OH_Drawing_RecordCmd Indicates the pointer to an <b>OH_Drawing_RecordCmd</b> object.
- * @param OH_Drawing_Matrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
- * @param OH_Drawing_Brush Indicates the pointer to an <b>OH_Drawing_Brush</b> object.
- * @since 12
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if canvas or recordCmd is nullptr.
+ * @since 13
  * @version 1.0
  */
-void OH_Drawing_Drawing_CanvasRecordCmd(OH_Drawing_Canvas*, OH_Drawing_RecordCmd*,
-    OH_Drawing_Matrix*, OH_Drawing_Brush*);
+OH_Drawing_ErrorCode OH_Drawing_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas*, OH_Drawing_RecordCmd*);
 #ifdef __cplusplus
 }
 #endif

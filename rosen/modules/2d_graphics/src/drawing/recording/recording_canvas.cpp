@@ -366,13 +366,13 @@ void RecordingCanvas::DrawImageRect(const Image& image, const Rect& dst, const S
 void RecordingCanvas::DrawRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd,
     const Matrix* matrix, const Brush* brush)
 {
-    LOGE("===lx=== RecordingCanvas::DrawRecordCmd");
+    LOGE("RecordingCanvas::DrawRecordCmd");
     if (recordCmd == nullptr) {
         LOGE("RecordingCanvas::DrawRecordCmd, recordCmd is nullptr!");
         return;
     }
     if (!addDrawOpImmediate_) {
-        LOGE("===lx=== RecordingCanvas::DrawRecordCmd, addDrawOpImmediate_ = false");
+        LOGE("RecordingCanvas::DrawRecordCmd, addDrawOpImmediate_ = false");
         cmdList_->AddDrawOp(std::make_shared<DrawRecordCmdOpItem>(recordCmd, matrix, brush));
         return;
     }

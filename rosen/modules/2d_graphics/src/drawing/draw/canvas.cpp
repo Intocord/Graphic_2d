@@ -25,13 +25,13 @@ AutoCanvasMatrixBrush::AutoCanvasMatrixBrush(Canvas* canvas,
     : canvas_(canvas), saveCount_(canvas->GetSaveCount()),
     paintPen_(canvas->GetMutablePen()), paintBrush_(canvas->GetMutableBrush())
 {
-    LOGE("===lx=== AutoCanvasMatrixBrush, DrawingType[%{public}d], saveCount_[%{public}u]", canvas->GetDrawingType(), canvas->GetSaveCount());
+    LOGE("AutoCanvasMatrixBrush, DrawingType[%{public}d], saveCount_[%{public}u]", canvas->GetDrawingType(), canvas->GetSaveCount());
     if (brush) {
         Rect newBounds = bounds;
         if (matrix) {
             matrix->MapRect(newBounds, bounds);
         }
-        LOGE("===lx=== brush is not nullptr, alpha[%{public}d], newBound[%{public}f, %{public}f, %{public}f, %{public}f]",
+        LOGE("brush is not nullptr, alpha[%{public}d], newBound[%{public}f, %{public}f, %{public}f, %{public}f]",
             brush->GetAlpha(), newBounds.GetLeft(), newBounds.GetTop(), newBounds.GetRight(), newBounds.GetBottom());
         SaveLayerOps slr(&newBounds, brush);
         canvas->SaveLayer(slr);
@@ -42,16 +42,16 @@ AutoCanvasMatrixBrush::AutoCanvasMatrixBrush(Canvas* canvas,
     if (matrix) {
         Matrix totalMatrix = canvas->GetTotalMatrix();
         for (int i = 0; i < 9; i++) {
-            LOGE("===lx=== canvas before matrix[%{public}d]: %{public}f", i, totalMatrix.Get(i));
+            LOGE("canvas before matrix[%{public}d]: %{public}f", i, totalMatrix.Get(i));
         }
         for (int i = 0; i < 9; i++) {
-            LOGE("===lx=== matrix[%{public}d]: %{public}f", i, matrix->Get(i));
+            LOGE("matrix[%{public}d]: %{public}f", i, matrix->Get(i));
         }
 
         canvas->ConcatMatrix(*matrix);
         Matrix totalMatrix2 = canvas->GetTotalMatrix();
         for (int i = 0; i < 9; i++) {
-            LOGE("===lx=== canvas after matrix[%{public}d]: %{public}f", i, totalMatrix2.Get(i));
+            LOGE("canvas after matrix[%{public}d]: %{public}f", i, totalMatrix2.Get(i));
         }
     }
 }
@@ -61,7 +61,7 @@ AutoCanvasMatrixBrush::~AutoCanvasMatrixBrush()
     canvas_->GetMutablePen() = paintPen_;
     canvas_->GetMutableBrush() = paintBrush_;
     canvas_->RestoreToCount(saveCount_);
-    LOGE("===lx=== ~AutoCanvasMatrixBrush, saveCount_[%{public}u]", canvas_->GetSaveCount());
+    LOGE("~AutoCanvasMatrixBrush, saveCount_[%{public}u]", canvas_->GetSaveCount());
 }
 
 Canvas* Canvas::GetRecordingCanvas() const
@@ -96,7 +96,7 @@ void Canvas::RestoreToCount(uint32_t count)
 void Canvas::DrawRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd,
     const Matrix* matrix, const Brush* brush)
 {
-    LOGE("===lx=== Canvas::DrawRecordCmd, clear xiaoguo 2");
+    LOGE("Canvas::DrawRecordCmd, clear xiaoguo 2");
     if (recordCmd == nullptr) {
         LOGE("Canvas::DrawRecordCmd, recordCmd is nullptr!");
         return;

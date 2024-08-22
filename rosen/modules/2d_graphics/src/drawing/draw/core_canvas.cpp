@@ -431,12 +431,12 @@ void CoreCanvas::ConcatMatrix(const Matrix& matrix)
 {
     // Matrix totalMatrix = this->GetTotalMatrix();
     // for (int i = 0; i < 9; i++) {
-    //     LOGE("===lx=== CoreCanvas::ConcatMatrix before matrix[%{public}d]: %{public}f", i, totalMatrix.Get(i));
+    //     LOGE("CoreCanvas::ConcatMatrix before matrix[%{public}d]: %{public}f", i, totalMatrix.Get(i));
     // }
     impl_->ConcatMatrix(matrix);
     Matrix totalMatrix2 = this->GetTotalMatrix();
     // for (int i = 0; i < 9; i++) {
-    //     LOGE("===lx=== CoreCanvas::ConcatMatrix after matrix[%{public}d]: %{public}f", i, totalMatrix2.Get(i));
+    //     LOGE("CoreCanvas::ConcatMatrix after matrix[%{public}d]: %{public}f", i, totalMatrix2.Get(i));
     // }
 }
 
