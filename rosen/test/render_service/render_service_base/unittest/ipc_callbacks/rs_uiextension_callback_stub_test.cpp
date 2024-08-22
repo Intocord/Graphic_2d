@@ -34,53 +34,70 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+private:
+    static sptr<RSUIExtensionCallbackStub> callbackStub_;
 };
 
+sptr<RSUIExtensionCallbackStub> RSUIExtensionCallbackStubTest::callbackStub_ = new RSUIExtensionCallbackStubMock();
+
 void RSUIExtensionCallbackStubTest::SetUpTestCase() {}
-void RSUIExtensionCallbackStubTest::TearDownTestCase() {}
+
+void RSUIExtensionCallbackStubTest::TearDownTestCase()
+{
+    callbackStub_ = nullptr;
+}
+
 void RSUIExtensionCallbackStubTest::SetUp() {}
 void RSUIExtensionCallbackStubTest::TearDown() {}
 
+
 /**
- * @tc.name: OnRemoteRequest001
+ * @tc.name: TestRSUIExtensionCallbackStub001
  * @tc.desc: Verify function OnRemoteRequest
  * @tc.type:FUNC
- * @tc.require: issueIAKP5Y
  */
-HWTEST_F(RSUIExtensionCallbackStubTest, OnRemoteRequest001, TestSize.Level1)
+HWTEST_F(RSUIExtensionCallbackStubTest, TestRSUIExtensionCallbackStub001, TestSize.Level1)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    auto rsUiExtensionCallbackStub = std::make_shared<RSUIExtensionCallbackStubMock>();
-    uint32_t code = -1;
-    int res = rsUiExtensionCallbackStub->OnRemoteRequest(code, data, reply, option);
-    EXPECT_TRUE(res == ERR_INVALID_STATE);
-    code = static_cast<uint32_t>(RSIUIExtensionCallbackInterfaceCode::ON_UIEXTENSION);
-    EXPECT_TRUE(RSUIExtensionCallbackStubMock::securityManager_.IsInterfaceCodeAccessible(code));
 
-    res = rsUiExtensionCallbackStub->OnRemoteRequest(code, data, reply, option);
-    EXPECT_TRUE(res == ERR_INVALID_STATE);
-}
-
-/**
- * @tc.name: OnRemoteRequest002
- * @tc.desc: Verify function OnRemoteRequest
- * @tc.type:FUNC
- * @tc.require: issueIAKP5Y
- */
-HWTEST_F(RSUIExtensionCallbackStubTest, OnRemoteRequest002, TestSize.Level1)
-{
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    auto rsUiExtensionCallbackStub = std::make_shared<RSUIExtensionCallbackStubMock>();
-    auto code = static_cast<uint32_t>(RSIUIExtensionCallbackInterfaceCode::ON_UIEXTENSION);
+    uint32_t code = static_cast<uint32_t>(RSIUIExtensionCallbackInterfaceCode::ON_UIEXTENSION);
     data.WriteInterfaceToken(RSIUIExtensionCallback::GetDescriptor());
-    EXPECT_TRUE(RSUIExtensionCallbackStubMock::securityManager_.IsInterfaceCodeAccessible(code));
-
-    int res = rsUiExtensionCallbackStub->OnRemoteRequest(code, data, reply, option);
-    EXPECT_TRUE(res == ERR_NONE);
+    int res = callbackStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(res, ERR_NONE);
 }
 
+/**
+ * @tc.name: TestRSUIExtensionCallbackStub002
+ * @tc.desc: Verify function OnRemoteRequest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSUIExtensionCallbackStubTest, TestRSUIExtensionCallbackStub002, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    uint32_t code = static_cast<uint32_t>(RSIUIExtensionCallbackInterfaceCode::ON_UIEXTENSION);
+    int res = callbackStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(res, ERR_INVALID_STATE);
+}
+
+/**
+ * @tc.name: TestRSUIExtensionCallbackStub003
+ * @tc.desc: Verify function OnRemoteRequest
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIExtensionCallbackStubTest, TestRSUIExtensionCallbackStub003, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    uint32_t code = -1;
+    data.WriteInterfaceToken(RSIUIExtensionCallback::GetDescriptor());
+    int res = callbackStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(res, ERR_INVALID_STATE);
+}
 } // namespace OHOS::Rosen
