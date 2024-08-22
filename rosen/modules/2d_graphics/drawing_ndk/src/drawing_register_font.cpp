@@ -64,6 +64,9 @@ static uint32_t LoadFromFontCollection(
     if (fontCollection == nullptr) {
         return ERROR_NULL_FONT_COLLECTION;
     }
+    if (data == nullptr || dataLength == 0) {
+        return ERROR_BUFFER_SIZE_ZERO;
+    }
     auto fc = ConvertToOriginalText<FontCollection>(fontCollection);
     auto face = fc->LoadFont(familyName, data, dataLength);
     if (face == nullptr) {
@@ -75,6 +78,9 @@ static uint32_t LoadFromFontCollection(
 uint32_t OH_Drawing_RegisterFont(
     OH_Drawing_FontCollection* fontCollection, const char* fontFamily, const char* familySrc)
 {
+    if (fontCollection == nullptr || fontFamily == nullptr || familySrc == nullptr) {
+        return ERROR_NULL_FONT_COLLECTION;
+    }
     const std::string path = familySrc;
 #ifdef BUILD_NON_SDK_VER
     std::error_code ec;
@@ -111,6 +117,11 @@ uint32_t OH_Drawing_RegisterFont(
         return ERROR_GET_SIZE_FAILED;
     }
 
+    if (size <= 0) {
+        ifs.close();
+        return ERROR_BUFFER_SIZE_ZERO;
+    }
+
     ifs.seekg(ifs.beg);
     if (!ifs.good()) {
         ifs.close();
@@ -133,6 +144,10 @@ uint32_t OH_Drawing_RegisterFont(
 uint32_t OH_Drawing_RegisterFontBuffer(
     OH_Drawing_FontCollection* fontCollection, const char* fontFamily, uint8_t* fontBuffer, size_t length)
 {
+    if (fontCollection == nullptr || fontFamily == nullptr) {
+        return ERROR_NULL_FONT_COLLECTION;
+    }
+
     if (fontBuffer == nullptr) {
         return ERROR_NULL_FONT_BUFFER;
     }

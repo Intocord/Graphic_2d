@@ -24,6 +24,7 @@
 #include "text/font_metrics.h"
 #include "paragraph_builder_impl.h"
 #include "text_line_impl.h"
+#include "third_party/skia/moudles/skparagraph/src/log.h"
 #include "utils/text_log.h"
 
 namespace OHOS {
@@ -309,11 +310,19 @@ TextStyle ParagraphImpl::SkStyleToTextStyle(const skt::TextStyle& skStyle)
     txt.locale = skStyle.getLocale().c_str();
     if (skStyle.hasBackground()) {
         PaintID backgroundId = std::get<PaintID>(skStyle.getBackgroundPaintOrID());
-        txt.background = paints_[backgroundId];
+        if ((0 <= backgroundId) && (backgroundId < static_cast<int>(paints_.size()))) {
+            txt.background = paints_[backgroundId];
+        } else {
+            TEXT_LOGW("Array bounds exceeded, backgroundId: %d", backgroundId);
+        }
     }
     if (skStyle.hasForeground()) {
         PaintID foregroundId = std::get<PaintID>(skStyle.getForegroundPaintOrID());
-        txt.foreground = paints_[foregroundId];
+        if ((0 <= foregroundId) && (foregroundId < static_cast<int>(paints_.size()))) {
+            txt.foreground = paints_[foregroundId];
+        } else {
+            TEXT_LOGW("Array bounds exceeded, foregroundId: %d", foregroundId);
+        }
     }
 
     txt.textShadows.clear();
