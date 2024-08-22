@@ -33,6 +33,8 @@
 
 #include "utils/log.h"
 #include "utils/object_mgr.h"
+#include <shared_mutex>
+#include "object_mgr.h"
 
 using namespace OHOS::Rosen;
 
