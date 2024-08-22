@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef STABILITY__BRUSH_TEST_H
-#define STABILITY__BRUSH_TEST_H
+#ifndef STABILITY_BRUSH_TEST_H
+#define STABILITY_BRUSH_TEST_H
 #include "test_base.h"
 
 class StabilityBrushCreate : public TestBase {
@@ -59,4 +59,4 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // STABILITY__BRUSH_TEST_H
+#endif // STABILITY_BRUSH_TEST_H

@@ -22,10 +22,13 @@
 // CreateDashPathEffect-PathEffectDestroy循环调用
 class CreateDashPathEffectStability : public TestBase {
 public:
-    CreateDashPathEffectStability() { fileName_ = "CreateDashPathEffectStability"; }
-    ~CreateDashPathEffectStability() override{};
+    CreateDashPathEffectStability()
+    {
+        fileName_ = "CreateDashPathEffectStability";
+    }
+    ~CreateDashPathEffectStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_PATH_EFFECT_TEST_H

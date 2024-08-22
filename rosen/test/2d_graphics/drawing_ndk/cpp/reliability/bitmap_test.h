@@ -21,7 +21,7 @@
 
 #include "test_base.h"
 #include "test_common.h"
-//销毁Bitmap后调用draw接口
+// 销毁Bitmap后调用draw接口
 class ReliabilityDeleteBitmap : public TestBase {
 public:
     explicit ReliabilityDeleteBitmap(int type) : TestBase(type)
@@ -29,13 +29,14 @@ public:
         fileName_ = "ReliabilityDeleteBitmap";
     };
     ~ReliabilityDeleteBitmap() override {};
+
 protected:
     int rectWidth_ = 0;
     int rectHeight_ = 0;
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
-//销毁pixels后调用draw接口
+// 销毁pixels后调用draw接口
 class ReliabilityDeletePixel : public TestBase {
 public:
     explicit ReliabilityDeletePixel(int type) : TestBase(type)
@@ -43,13 +44,14 @@ public:
         fileName_ = "ReliabilityDeletePixel";
     };
     ~ReliabilityDeletePixel() override {};
+
 protected:
     int rectWidth_ = 300;
     int rectHeight_ = 300;
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
-//draw过程中，销毁Bitmap
+// draw过程中，销毁Bitmap
 class ReliabilityDeleteBitmapJoinThread : public TestBase {
 public:
     explicit ReliabilityDeleteBitmapJoinThread(int type) : TestBase(type)
@@ -57,13 +59,14 @@ public:
         fileName_ = "ReliabilityDeleteBitmapJoinThread";
     };
     ~ReliabilityDeleteBitmapJoinThread() override {};
+
 protected:
     int rectWidth_ = 0;
     int rectHeight_ = 0;
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
-//draw过程中，销毁pixels
+// draw过程中，销毁pixels
 class ReliabilityDeletePixelJoinThread : public TestBase {
 public:
     explicit ReliabilityDeletePixelJoinThread(int type) : TestBase(type)
@@ -71,6 +74,7 @@ public:
         fileName_ = "ReliabilityDeletePixelJoinThread";
     };
     ~ReliabilityDeletePixelJoinThread() override {};
+
 protected:
     int rectWidth_ = 0;
     int rectHeight_ = 0;

@@ -15,24 +15,26 @@
 
 #include "reliability_brush_test.h"
 
-#include "test_common.h"
-#include "common/log_common.h"
-#include <native_drawing/drawing_pen.h>
-
 #include <native_drawing/drawing_brush.h>
+#include <native_drawing/drawing_color_filter.h>
 #include <native_drawing/drawing_filter.h>
 #include <native_drawing/drawing_image.h>
-#include <native_drawing/drawing_mask_filter.h>
 #include <native_drawing/drawing_image_filter.h>
-#include <native_drawing/drawing_color_filter.h>
+#include <native_drawing/drawing_mask_filter.h>
+#include <native_drawing/drawing_path_effect.h>
+#include <native_drawing/drawing_pen.h>
 #include <native_drawing/drawing_rect.h>
 #include <native_drawing/drawing_shader_effect.h>
 #include <native_drawing/drawing_shadow_layer.h>
-#include <native_drawing/drawing_path_effect.h>
 #include <thread>
 
+#include "test_common.h"
+
+#include "common/log_common.h"
+
 // 两个线程
-static void threadFunction(OH_Drawing_Canvas *canvas) {
+static void threadFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("Reliability  draw %{public}d", i);
@@ -41,8 +43,9 @@ static void threadFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // detach brush后，再调用draw接口
-void ReliabilityDetachBrush::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+void ReliabilityDetachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDetachBrush(canvas);
     DrawingFunc(canvas);
@@ -50,17 +53,19 @@ void ReliabilityDetachBrush::OnTestFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // attach brush后调用destroy接口，再调用draw接口
-void ReliabilityAttachBrush::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+void ReliabilityAttachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_BrushDestroy(brush);
     DrawingFunc(canvas);
 }
 
 // brush setShaderEffect后销毁ShaderEffect，再调用draw接口
-void ReliabilityBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_ShaderEffect *shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(DRAW_COLORGREEN);
+void ReliabilityBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(DRAW_COLORGREEN);
     OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_ShaderEffectDestroy(shaderEffect);
@@ -69,9 +74,10 @@ void ReliabilityBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas) 
 }
 
 // brush setShadowLayer后销毁ShadowLayer，再调用draw接口
-void ReliabilityBrushSetShadowLayer::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_ShadowLayer *shadowLayer = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
+void ReliabilityBrushSetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
     OH_Drawing_BrushSetShadowLayer(brush, shadowLayer);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_ShadowLayerDestroy(shadowLayer);
@@ -80,9 +86,10 @@ void ReliabilityBrushSetShadowLayer::OnTestFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // brush setFilter后销毁Filter，再调用draw接口
-void ReliabilityBrushSetFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+void ReliabilityBrushSetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     OH_Drawing_BrushSetFilter(brush, filter);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_FilterDestroy(filter);
@@ -91,13 +98,14 @@ void ReliabilityBrushSetFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // brush setFilter后销毁ImageFilter，再调用draw接口
-void ReliabilityBrushSetImageFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+void ReliabilityBrushSetImageFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     OH_Drawing_BrushSetFilter(brush, filter);
     float sigmaX = 10;
     float sigmaY = 10;
-    OH_Drawing_ImageFilter *imageFilter =
+    OH_Drawing_ImageFilter* imageFilter =
         OH_Drawing_ImageFilterCreateBlur(sigmaX, sigmaY, OH_Drawing_TileMode::CLAMP, nullptr);
     OH_Drawing_FilterSetImageFilter(filter, imageFilter);
     OH_Drawing_BrushSetFilter(brush, filter);
@@ -109,12 +117,13 @@ void ReliabilityBrushSetImageFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // brush setFilter后销毁MaskFilter，再调用draw接口
-void ReliabilityBrushSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+void ReliabilityBrushSetMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     float sigma = 10;
     bool respectCTM = true;
-    OH_Drawing_MaskFilter *maskFilter = OH_Drawing_MaskFilterCreateBlur(OH_Drawing_BlurType::SOLID, sigma, respectCTM);
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(OH_Drawing_BlurType::SOLID, sigma, respectCTM);
     OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
     OH_Drawing_BrushSetFilter(brush, filter);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
@@ -124,10 +133,11 @@ void ReliabilityBrushSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
     OH_Drawing_BrushDestroy(brush);
 }
 // brush setFilter后销毁ColorFilter，再调用draw接口
-void ReliabilityBrushSetColorFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
-    OH_Drawing_ColorFilter *colorFilter =
+void ReliabilityBrushSetColorFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_ColorFilter* colorFilter =
         OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORGREEN, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
     OH_Drawing_FilterSetColorFilter(filter, colorFilter);
     OH_Drawing_BrushSetFilter(brush, filter);
@@ -139,9 +149,10 @@ void ReliabilityBrushSetColorFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
 }
 
 // draw过程中，detach brush
-void ReliabilityDetachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityDetachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     std::thread subThread(threadFunction, canvas);
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityDetachBrushJoinThread %{public}d", i);
@@ -153,12 +164,13 @@ void ReliabilityDetachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas)
 }
 
 // draw过程中，brush调用destroy接口
-void ReliabilityAttachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityAttachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityAttachBrushJoinThread %{public}d", i);
-        OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+        OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
         OH_Drawing_CanvasAttachBrush(canvas, brush);
         OH_Drawing_BrushDestroy(brush);
     }
@@ -166,13 +178,14 @@ void ReliabilityAttachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas)
 }
 
 // draw过程中，brush 销毁ShaderEffect
-void ReliabilityBrushSetShaderEffectJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetShaderEffectJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetShaderEffectJoinThread %{public}d", i);
-        OH_Drawing_ShaderEffect *shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(DRAW_COLORGREEN);
+        OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(DRAW_COLORGREEN);
         OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
@@ -182,13 +195,14 @@ void ReliabilityBrushSetShaderEffectJoinThread::OnTestFunction(OH_Drawing_Canvas
 }
 
 // draw过程中，brush 销毁ShadowLayer
-void ReliabilityBrushSetShadowLayerJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetShadowLayerJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetShadowLayerJoinThread %{public}d", i);
-        OH_Drawing_ShadowLayer *shadowLayer = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
+        OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
         OH_Drawing_BrushSetShadowLayer(brush, shadowLayer);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
         OH_Drawing_ShadowLayerDestroy(shadowLayer);
@@ -198,13 +212,14 @@ void ReliabilityBrushSetShadowLayerJoinThread::OnTestFunction(OH_Drawing_Canvas 
 }
 
 // draw过程中，brush 销毁Filter
-void ReliabilityBrushSetFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetFilterJoinThread %{public}d", i);
-        OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
         OH_Drawing_BrushSetFilter(brush, filter);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
         OH_Drawing_FilterDestroy(filter);
@@ -214,17 +229,18 @@ void ReliabilityBrushSetFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *canv
 }
 
 // draw过程中，brush 销毁ImageFilter
-void ReliabilityBrushSetImageFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetImageFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetImageFilterJoinThread %{public}d", i);
-        OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
         OH_Drawing_BrushSetFilter(brush, filter);
         float sigmaX = 10;
         float sigmaY = 10;
-        OH_Drawing_ImageFilter *imageFilter =
+        OH_Drawing_ImageFilter* imageFilter =
             OH_Drawing_ImageFilterCreateBlur(sigmaX, sigmaY, OH_Drawing_TileMode::CLAMP, nullptr);
         OH_Drawing_FilterSetImageFilter(filter, imageFilter);
         OH_Drawing_BrushSetFilter(brush, filter);
@@ -237,16 +253,17 @@ void ReliabilityBrushSetImageFilterJoinThread::OnTestFunction(OH_Drawing_Canvas 
 }
 
 // draw过程中，brush 销毁MaskFilter
-void ReliabilityBrushSetMaskFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetMaskFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetMaskFilterJoinThread %{public}d", i);
-        OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
+        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
         float sigma = 10;
         bool respectCTM = true;
-        OH_Drawing_MaskFilter *maskFilter =
+        OH_Drawing_MaskFilter* maskFilter =
             OH_Drawing_MaskFilterCreateBlur(OH_Drawing_BlurType::SOLID, sigma, respectCTM);
         OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
         OH_Drawing_BrushSetFilter(brush, filter);
@@ -259,14 +276,15 @@ void ReliabilityBrushSetMaskFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *
 }
 
 // draw过程中，brush 销毁ColorFilter
-void ReliabilityBrushSetColorFilterJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityBrushSetColorFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
     float drawCount = 100;
     std::thread subThread(threadFunction, canvas);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityBrushSetColorFilterJoinThread %{public}d", i);
-        OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
-        OH_Drawing_ColorFilter *colorFilter =
+        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+        OH_Drawing_ColorFilter* colorFilter =
             OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORGREEN, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
         OH_Drawing_FilterSetColorFilter(filter, colorFilter);
         OH_Drawing_BrushSetFilter(brush, filter);

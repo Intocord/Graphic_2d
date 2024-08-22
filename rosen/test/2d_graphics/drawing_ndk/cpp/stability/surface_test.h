@@ -25,20 +25,26 @@
 
 class SurfaceCreateFromGpuContextStability : public TestBase {
 public:
-    SurfaceCreateFromGpuContextStability() { fileName_ = "SurfaceCreateFromGpuContextStability"; }
-    ~SurfaceCreateFromGpuContextStability() override{};
+    SurfaceCreateFromGpuContextStability()
+    {
+        fileName_ = "SurfaceCreateFromGpuContextStability";
+    }
+    ~SurfaceCreateFromGpuContextStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class SurfaceFuncAllStability : public TestBase {
 public:
-    SurfaceFuncAllStability() { fileName_ = "SurfaceFuncAllStability"; }
-    ~SurfaceFuncAllStability() override{};
+    SurfaceFuncAllStability()
+    {
+        fileName_ = "SurfaceFuncAllStability";
+    }
+    ~SurfaceFuncAllStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class StabilityGpuContextCreate : public TestBase {
@@ -56,4 +62,3 @@ protected:
 };
 
 #endif // STABILITY_GPU_CONTEXT_TEST_H
-

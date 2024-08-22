@@ -13,19 +13,22 @@
  * limitations under the License.
  */
 
-#include "test_common.h"
-#include "common/log_common.h"
-#include <native_drawing/drawing_memory_stream.h>
-
 #include "memory_stream_test.h"
 
+#include <native_drawing/drawing_memory_stream.h>
+
+#include "test_common.h"
+
+#include "common/log_common.h"
+
 // MemoryStreamCreate-MemoryStreamDestroy循环调用
-void MemoryStreamCreateStability::OnTestStability(OH_Drawing_Canvas *canvas) {
-    unsigned char data[] = {0x01, 0x02, 0x03, 0x04, 0x05};
+void MemoryStreamCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+{
+    unsigned char data[] = { 0x01, 0x02, 0x03, 0x04, 0x05 };
     size_t length = sizeof(data);
     bool isCopy = false;
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_MemoryStream *memoryStream = OH_Drawing_MemoryStreamCreate(data, length, isCopy);
+        OH_Drawing_MemoryStream* memoryStream = OH_Drawing_MemoryStreamCreate(data, length, isCopy);
         OH_Drawing_MemoryStreamDestroy(memoryStream);
         DRAWING_LOGI("MemoryStreamCreateStability OnTestStability %{public}d", i);
     }

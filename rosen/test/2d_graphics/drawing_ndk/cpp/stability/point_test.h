@@ -21,10 +21,13 @@
 // PointCreate-PointDestroy循环
 class PointCreateStability : public TestBase {
 public:
-    PointCreateStability() { fileName_ = "PointCreateStability"; }
-    ~PointCreateStability() override{};
+    PointCreateStability()
+    {
+        fileName_ = "PointCreateStability";
+    }
+    ~PointCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_POINT_TEST_H

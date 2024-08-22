@@ -21,33 +21,49 @@
 // PathCreate-PathDestroy循环
 class PathCreateStability : public TestBase {
 public:
-    PathCreateStability() { fileName_ = "PathCreateStability"; }
-    ~PathCreateStability() override{};
+    PathCreateStability()
+    {
+        fileName_ = "PathCreateStability";
+    }
+    ~PathCreateStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PathCopy-PathDestroy循环
 class PathCopyStability : public TestBase {
 public:
-    PathCopyStability() { fileName_ = "PathCopyStability"; }
-    ~PathCopyStability() override{};
+    PathCopyStability()
+    {
+        fileName_ = "PathCopyStability";
+    }
+    ~PathCopyStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PathCreate-相关配置接口全调用-PathDestroy循环
 class PathAllStability : public TestBase {
 public:
-    PathAllStability() { fileName_ = "PathAllStability"; }
-    ~PathAllStability() override{};
+    PathAllStability()
+    {
+        fileName_ = "PathAllStability";
+    }
+    ~PathAllStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // Path相关操作接口随机循环调用
 class PathRandomStability : public TestBase {
 public:
-    PathRandomStability() { fileName_ = "PathRandomStability"; }
-    ~PathRandomStability() override{};
+    PathRandomStability()
+    {
+        fileName_ = "PathRandomStability";
+    }
+    ~PathRandomStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_PATH_TEST_H

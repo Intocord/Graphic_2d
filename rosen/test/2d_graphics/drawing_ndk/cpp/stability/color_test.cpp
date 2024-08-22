@@ -30,28 +30,32 @@
 #include <native_drawing/drawing_sampling_options.h>
 #include <native_drawing/drawing_shader_effect.h>
 
-#include "common/log_common.h"
 #include "test_common.h"
 
-//ColorFilterCreateBlendMode-ColorFilterDestroy循环
+#include "common/log_common.h"
+
+// ColorFilterCreateBlendMode-ColorFilterDestroy循环
 void StabilityColorFilterCreateBlendMode::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityColorFilterCreateBlendMode OnTestStability %{public}d", i);
-        OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(
+            rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_ColorFilterDestroy(colorFilter);
     }
 }
 
-//ColorFilterCreateCompose-ColorFilterDestroy循环
+// ColorFilterCreateCompose-ColorFilterDestroy循环
 void StabilityColorFilterCreateCompose::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityColorFilterCreateCompose OnTestStability %{public}d", i);
-        OH_Drawing_ColorFilter* colorFilter1 = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
-        OH_Drawing_ColorFilter* colorFilter2 = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        OH_Drawing_ColorFilter* colorFilter1 = OH_Drawing_ColorFilterCreateBlendMode(
+            rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        OH_Drawing_ColorFilter* colorFilter2 = OH_Drawing_ColorFilterCreateBlendMode(
+            rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateCompose(colorFilter1, colorFilter2);
         OH_Drawing_ColorFilterDestroy(colorFilter);
         OH_Drawing_ColorFilterDestroy(colorFilter1);
@@ -59,11 +63,11 @@ void StabilityColorFilterCreateCompose::OnTestStability(OH_Drawing_Canvas* canva
     }
 }
 
-//ColorFilterCreateMatrix-ColorFilterDestroy循环
+// ColorFilterCreateMatrix-ColorFilterDestroy循环
 void StabilityColorFilterCreateMatrix::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
-     float colorMatrix[20] = { 1, 0, 0, 0, 0, // 1, 0, 0, 0, 0, 颜色矩阵参数
+    float colorMatrix[20] = { 1, 0, 0, 0, 0, // 1, 0, 0, 0, 0, 颜色矩阵参数
         0, 1, 0, 0, 0,                       // 0, 1, 0, 0, 0, 颜色矩阵参数
         0, 0, 0.5, 0.5, 0,                   // 0, 0, 0.5, 0.5, 0, 颜色矩阵参数
         0, 0, 0.5, 0.5, 0 };                 // 0, 0, 0.5, 0.5, 0 颜色矩阵参数
@@ -73,7 +77,7 @@ void StabilityColorFilterCreateMatrix::OnTestStability(OH_Drawing_Canvas* canvas
         OH_Drawing_ColorFilterDestroy(colorFilter);
     }
 }
-//ColorFilterCreateLinearToSrgbGamma-ColorFilterDestroy循环
+// ColorFilterCreateLinearToSrgbGamma-ColorFilterDestroy循环
 void StabilityColorFilterCreateLinearToSrgbGamma::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -104,7 +108,7 @@ void StabilityColorFilterCreateLuma::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-//ColorSpaceCreateSrgb-ColorSpaceDestroy循环
+// ColorSpaceCreateSrgb-ColorSpaceDestroy循环
 void StabilityColorSpaceCreateSrgb::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -114,13 +118,12 @@ void StabilityColorSpaceCreateSrgb::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-//ColorSpaceCreateSrgbLinear-ColorSpaceDestroy循环
+// ColorSpaceCreateSrgbLinear-ColorSpaceDestroy循环
 void StabilityColorSpaceCreateSrgbLinear::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
-         DRAWING_LOGI("StabilityColorSpaceCreateSrgbLinear OnTestStability %{public}d", i);
+        DRAWING_LOGI("StabilityColorSpaceCreateSrgbLinear OnTestStability %{public}d", i);
         OH_Drawing_ColorSpace* colorSpace = OH_Drawing_ColorSpaceCreateSrgbLinear();
         OH_Drawing_ColorSpaceDestroy(colorSpace);
     }
 }
-

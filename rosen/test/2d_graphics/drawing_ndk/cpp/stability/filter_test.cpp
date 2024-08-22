@@ -32,10 +32,11 @@
 #include <native_drawing/drawing_sampling_options.h>
 #include <native_drawing/drawing_shader_effect.h>
 
-#include "common/log_common.h"
 #include "test_common.h"
 
-//FilterCreate-FilterDestroy循环
+#include "common/log_common.h"
+
+// FilterCreate-FilterDestroy循环
 void StabilityFilterCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -46,7 +47,7 @@ void StabilityFilterCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-//FilterCreate-相关配置接口全调用-FilterDestroy循环
+// FilterCreate-相关配置接口全调用-FilterDestroy循环
 void StabilityFilterInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -54,15 +55,16 @@ void StabilityFilterInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         DRAWING_LOGI("StabilityFilterInvoke OnTestStability %{public}d", i);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
         float sigma = 10.f; // 10.f 高斯模糊的标准偏差
-        OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(OH_Drawing_BlurType::NORMAL, INNER, i), sigma, i%2 == 0);
+        OH_Drawing_MaskFilter* maskFilter =
+            OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(OH_Drawing_BlurType::NORMAL, INNER, i), sigma, i % 2 == 0);
         OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
         OH_Drawing_MaskFilterDestroy(maskFilter);
-        
+
         OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateSrgbGammaToLinear();
         OH_Drawing_FilterSetColorFilter(filter, colorFilter);
         OH_Drawing_FilterGetColorFilter(filter, colorFilter);
         OH_Drawing_ColorFilterDestroy(colorFilter);
-        
+
         OH_Drawing_ColorFilter* colorFilter1 = OH_Drawing_ColorFilterCreateSrgbGammaToLinear();
         OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateFromColorFilter(colorFilter1, nullptr);
         OH_Drawing_FilterSetImageFilter(filter, imageFilter);
@@ -78,38 +80,37 @@ static void RandInvoke(OH_Drawing_Filter* filter, std::int32_t i)
     uint32_t funcIndexMax = 9;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0:
-        {
+        case 0: {
             float sigma = 10.f; // 10.f 高斯模糊的标准偏差
-            OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(OH_Drawing_BlurType::NORMAL, INNER, i), sigma, i%2 == 0);
+            OH_Drawing_MaskFilter* maskFilter =
+                OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(OH_Drawing_BlurType::NORMAL, INNER, i), sigma, i % 2 == 0);
             OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
             OH_Drawing_MaskFilterDestroy(maskFilter);
-            break; 
+            break;
         }
-        case 1:
-        {
-            OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(),
-                DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        case 1: {
+            OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(
+                rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 2:
-        {
-            OH_Drawing_ColorFilter* colorFilter1 = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
-            OH_Drawing_ColorFilter* colorFilter2 = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        case 2: {
+            OH_Drawing_ColorFilter* colorFilter1 = OH_Drawing_ColorFilterCreateBlendMode(
+                rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+            OH_Drawing_ColorFilter* colorFilter2 = OH_Drawing_ColorFilterCreateBlendMode(
+                rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateCompose(colorFilter1, colorFilter2);
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter1);
             OH_Drawing_ColorFilterDestroy(colorFilter2);
-            break; 
+            break;
         }
-        case 3:
-        {
-           float colorMatrix[20] = { 1, 0, 0, 0, 0, // 1, 0, 0, 0, 0, 颜色矩阵参数
+        case 3: {
+            float colorMatrix[20] = { 1, 0, 0, 0, 0, // 1, 0, 0, 0, 0, 颜色矩阵参数
                 0, 1, 0, 0, 0,                       // 0, 1, 0, 0, 0, 颜色矩阵参数
                 0, 0, 0.5, 0.5, 0,                   // 0, 0, 0.5, 0.5, 0, 颜色矩阵参数
                 0, 0, 0.5, 0.5, 0 };                 // 0, 0, 0.5, 0.5, 0 颜色矩阵参数
@@ -117,97 +118,95 @@ static void RandInvoke(OH_Drawing_Filter* filter, std::int32_t i)
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 4:
-        {
+        case 4: {
             OH_Drawing_ColorFilter* colorFilter = colorFilter = OH_Drawing_ColorFilterCreateLinearToSrgbGamma();
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 5:
-        {
+        case 5: {
             OH_Drawing_ColorFilter* colorFilter = colorFilter = OH_Drawing_ColorFilterCreateLinearToSrgbGamma();
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 6:
-        {
+        case 6: {
             OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateLuma();
             OH_Drawing_FilterSetColorFilter(filter, colorFilter);
             OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 7:
-        {
-            OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(),
-                DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        case 7: {
+            OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(
+                rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateFromColorFilter(colorFilter, nullptr);
             OH_Drawing_FilterSetImageFilter(filter, imageFilter);
             OH_Drawing_ImageFilterDestroy(imageFilter);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
-        case 8:
-        {
-            OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), nullptr);
+        case 8: {
+            OH_Drawing_ImageFilter* imageFilter =
+                OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), nullptr);
             OH_Drawing_FilterSetImageFilter(filter, imageFilter);
             OH_Drawing_ImageFilterDestroy(imageFilter);
-            break; 
+            break;
         }
-        case 9:
-        {
-             OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(),
-                DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        case 9: {
+            OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(
+                rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateFromColorFilter(colorFilter, nullptr);
-            OH_Drawing_ImageFilter* imageFilter1 = OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), imageFilter);
-            OH_Drawing_FilterSetImageFilter(filter, imageFilter1); OH_Drawing_FilterGetColorFilter(filter, colorFilter);
+            OH_Drawing_ImageFilter* imageFilter1 =
+                OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), imageFilter);
+            OH_Drawing_FilterSetImageFilter(filter, imageFilter1);
+            OH_Drawing_FilterGetColorFilter(filter, colorFilter);
             OH_Drawing_ImageFilterDestroy(imageFilter);
             OH_Drawing_ImageFilterDestroy(imageFilter1);
             OH_Drawing_ColorFilterDestroy(colorFilter);
-            break; 
+            break;
         }
     }
 }
 
-//FilterCreate-相关配置接口全调用-FilterDestroy循环
+// FilterCreate-相关配置接口全调用-FilterDestroy循环
 void StabilityFilterRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityFilterRandInvoke OnTestStability %{public}d", i);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-        RandInvoke(filter,i);
-        
+        RandInvoke(filter, i);
+
         OH_Drawing_FilterDestroy(filter);
     }
 }
 
-//ImageFilterCreateBlur-ImageFilterDestroy循环
+// ImageFilterCreateBlur-ImageFilterDestroy循环
 void StabilityImageFilterCreateBlur::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityImageFilterCreateBlur OnTestStability %{public}d", i);
-        OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), nullptr);
-        OH_Drawing_ImageFilter* imageFilter1 = OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), imageFilter);
+        OH_Drawing_ImageFilter* imageFilter =
+            OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), nullptr);
+        OH_Drawing_ImageFilter* imageFilter1 =
+            OH_Drawing_ImageFilterCreateBlur(10, 20, DrawGetEnum(CLAMP, DECAL, i), imageFilter);
         OH_Drawing_ImageFilterDestroy(imageFilter1);
         OH_Drawing_ImageFilterDestroy(imageFilter);
-        
     }
 }
 
-//ImageFilterCreateFromColorFilter-ImageFilterDestroy循环
+// ImageFilterCreateFromColorFilter-ImageFilterDestroy循环
 void StabilityImageFilterCreateFromColorFilter::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityImageFilterCreateFromColorFilter OnTestStability %{public}d", i);
-        OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(rand.nextU(),
-                DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
+        OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(
+            rand.nextU(), DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateFromColorFilter(colorFilter, nullptr);
         OH_Drawing_ImageFilter* imageFilter1 = OH_Drawing_ImageFilterCreateFromColorFilter(colorFilter, imageFilter);
         OH_Drawing_ImageFilterDestroy(imageFilter1);

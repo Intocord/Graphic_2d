@@ -13,46 +13,59 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_PEN_TEST_H
-#define MYAPPLICATION_PEN_TEST_H
+#ifndef STABILITY_PEN_TEST_H
+#define STABILITY_PEN_TEST_H
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class PenCreateStability : public TestBase {
 public:
-    PenCreateStability() { fileName_ = "PenCreateStability"; }
-    ~PenCreateStability() override{};
+    PenCreateStability()
+    {
+        fileName_ = "PenCreateStability";
+    }
+    ~PenCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 class PenCopyStability : public TestBase {
 public:
-    PenCopyStability() { fileName_ = "PenCopyStability"; }
-    ~PenCopyStability() override{};
+    PenCopyStability()
+    {
+        fileName_ = "PenCopyStability";
+    }
+    ~PenCopyStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class PenAllFunc : public TestBase {
 public:
-    PenAllFunc() { fileName_ = "PenAllFunc"; }
-    ~PenAllFunc() override{};
+    PenAllFunc()
+    {
+        fileName_ = "PenAllFunc";
+    }
+    ~PenAllFunc() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class PenRandomFunc : public TestBase {
 public:
-    PenRandomFunc() { fileName_ = "PenRandomFunc"; }
-    ~PenRandomFunc() override{};
+    PenRandomFunc()
+    {
+        fileName_ = "PenRandomFunc";
+    }
+    ~PenRandomFunc() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // MYAPPLICATION_PEN_TEST_H
+#endif // STABILITY_PEN_TEST_H

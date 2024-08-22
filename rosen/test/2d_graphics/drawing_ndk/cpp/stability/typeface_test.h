@@ -13,36 +13,46 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_TYPEFACE_H
-#define MYAPPLICATION_TYPEFACE_H
+#ifndef STABILITY_TYPEFACE_TEST_H
+#define STABILITY_TYPEFACE_TEST_H
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class TypefaceCreateDefaultStability : public TestBase {
 public:
-    TypefaceCreateDefaultStability() { fileName_ = "TypefaceCreateDefaultStability"; }
-    ~TypefaceCreateDefaultStability() override{};
+    TypefaceCreateDefaultStability()
+    {
+        fileName_ = "TypefaceCreateDefaultStability";
+    }
+    ~TypefaceCreateDefaultStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 class TypefaceCreateFromFileStability : public TestBase {
 public:
-    TypefaceCreateFromFileStability() { fileName_ = "TypefaceCreateFromFileStability"; }
-    ~TypefaceCreateFromFileStability() override{};
+    TypefaceCreateFromFileStability()
+    {
+        fileName_ = "TypefaceCreateFromFileStability";
+    }
+    ~TypefaceCreateFromFileStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 class TypefaceCreateFromStreamStability : public TestBase {
 public:
-    TypefaceCreateFromStreamStability() { fileName_ = "TypefaceCreateFromStreamStability"; }
-    ~TypefaceCreateFromStreamStability() override{};
+    TypefaceCreateFromStreamStability()
+    {
+        fileName_ = "TypefaceCreateFromStreamStability";
+    }
+    ~TypefaceCreateFromStreamStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // MYAPPLICATION_TYPEFACE_H
+#endif // STABILITY_TYPEFACE_TEST_H

@@ -21,10 +21,12 @@
 #include <native_drawing/drawing_rect.h>
 #include <native_drawing/drawing_shader_effect.h>
 #include <native_drawing/drawing_shadow_layer.h>
+
 #include "test_common.h"
+
 #include "common/log_common.h"
 
-//BrushCreate-相关配置接口全调用-BrushDestroy循环调用
+// BrushCreate-相关配置接口全调用-BrushDestroy循环调用
 void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -33,18 +35,18 @@ void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
         OH_Drawing_BrushSetColor(brush, rand.nextU());
         OH_Drawing_BrushGetColor(brush);
-        OH_Drawing_BrushSetAntiAlias(brush,i %2 ==0);
+        OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
         OH_Drawing_BrushIsAntiAlias(brush);
-        OH_Drawing_BrushSetAlpha(brush,rand.nextULessThan(0xFF));
+        OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
         OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
         OH_Drawing_BrushSetShaderEffect(brush, effect);
-        OH_Drawing_ShadowLayer* layer = OH_Drawing_ShadowLayerCreate(
-            rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
-        OH_Drawing_BrushSetShadowLayer(brush,layer);
+        OH_Drawing_ShadowLayer* layer =
+            OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
+        OH_Drawing_BrushSetShadowLayer(brush, layer);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-        OH_Drawing_BrushSetFilter(brush,filter);
-        OH_Drawing_BrushGetFilter(brush,filter);
-        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR,BLEND_MODE_LUMINOSITY,i));
+        OH_Drawing_BrushSetFilter(brush, filter);
+        OH_Drawing_BrushGetFilter(brush, filter);
+        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_BrushReset(brush);
         OH_Drawing_FilterDestroy(filter);
         OH_Drawing_ShadowLayerDestroy(layer);
@@ -53,7 +55,7 @@ void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 };
 
-//BrushCopy-BrushDestroy循环调用
+// BrushCopy-BrushDestroy循环调用
 void StabilityBrushCopy::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -63,18 +65,18 @@ void StabilityBrushCopy::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Brush* brush = OH_Drawing_BrushCopy(brush1);
         OH_Drawing_BrushSetColor(brush, rand.nextU());
         OH_Drawing_BrushGetColor(brush);
-        OH_Drawing_BrushSetAntiAlias(brush,i %2 ==0);
+        OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
         OH_Drawing_BrushIsAntiAlias(brush);
-        OH_Drawing_BrushSetAlpha(brush,rand.nextULessThan(0xFF));
+        OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
         OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
         OH_Drawing_BrushSetShaderEffect(brush, effect);
-        OH_Drawing_ShadowLayer* layer = OH_Drawing_ShadowLayerCreate(
-            rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
-        OH_Drawing_BrushSetShadowLayer(brush,layer);
+        OH_Drawing_ShadowLayer* layer =
+            OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
+        OH_Drawing_BrushSetShadowLayer(brush, layer);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-        OH_Drawing_BrushSetFilter(brush,filter);
-        OH_Drawing_BrushGetFilter(brush,filter);
-        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR,BLEND_MODE_LUMINOSITY,i));
+        OH_Drawing_BrushSetFilter(brush, filter);
+        OH_Drawing_BrushGetFilter(brush, filter);
+        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_BrushReset(brush);
         OH_Drawing_FilterDestroy(filter);
         OH_Drawing_ShadowLayerDestroy(layer);
@@ -90,69 +92,58 @@ static void RandInvoke(OH_Drawing_Brush* brush)
     uint32_t funcIndexMax = 10;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0:
-        {
+        case 0: {
             OH_Drawing_BrushSetColor(brush, rand.nextU());
-            break; 
+            break;
         }
-        case 1:
-        {
+        case 1: {
             OH_Drawing_BrushGetColor(brush);
-            break; 
+            break;
         }
-        case 2:
-        {
-           OH_Drawing_BrushSetAntiAlias(brush,rand.nextU() %2 ==0);
-            break; 
+        case 2: {
+            OH_Drawing_BrushSetAntiAlias(brush, rand.nextU() % 2 == 0);
+            break;
         }
-        case 3:
-        {
+        case 3: {
             OH_Drawing_BrushIsAntiAlias(brush);
-            break; 
+            break;
         }
-        case 4:
-        {
-           OH_Drawing_BrushSetAlpha(brush,rand.nextULessThan(0xFF));
-            break; 
+        case 4: {
+            OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
+            break;
         }
-        case 5:
-        {
-           OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
+        case 5: {
+            OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
             OH_Drawing_BrushSetShaderEffect(brush, effect);
             OH_Drawing_ShaderEffectDestroy(effect);
-            break; 
+            break;
         }
-        case 6:
-        {
-            OH_Drawing_ShadowLayer* layer = OH_Drawing_ShadowLayerCreate(
-                rand.nextRangeF(1, 100), rand.nextF(), rand.nextF(), rand.nextU());
-            OH_Drawing_BrushSetShadowLayer(brush,layer);
+        case 6: {
+            OH_Drawing_ShadowLayer* layer =
+                OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, 100), rand.nextF(), rand.nextF(), rand.nextU());
+            OH_Drawing_BrushSetShadowLayer(brush, layer);
             OH_Drawing_ShadowLayerDestroy(layer);
-            break; 
+            break;
         }
-        case 7:
-        {
+        case 7: {
             OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-            OH_Drawing_BrushSetFilter(brush,filter);
+            OH_Drawing_BrushSetFilter(brush, filter);
             OH_Drawing_FilterDestroy(filter);
-            break; 
+            break;
         }
-        case 8:
-        {
+        case 8: {
             OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-            OH_Drawing_BrushGetFilter(brush,filter);
+            OH_Drawing_BrushGetFilter(brush, filter);
             OH_Drawing_FilterDestroy(filter);
-            break; 
+            break;
         }
-        case 9:
-        {
-           OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR,BLEND_MODE_LUMINOSITY,rand.nextU()));
-            break; 
+        case 9: {
+            OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, rand.nextU()));
+            break;
         }
-        case 10:
-        {
+        case 10: {
             OH_Drawing_BrushReset(brush);
-            break; 
+            break;
         }
     }
 }
@@ -168,5 +159,4 @@ void StabilityBrushRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         RandInvoke(brush);
         OH_Drawing_BrushDestroy(brush);
     }
-   
 };

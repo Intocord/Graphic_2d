@@ -22,33 +22,49 @@
 // RectCreate-RectDestroy循环
 class RectCreateStability : public TestBase {
 public:
-    RectCreateStability() { fileName_ = "RectCreateStability"; }
-    ~RectCreateStability() override{};
+    RectCreateStability()
+    {
+        fileName_ = "RectCreateStability";
+    }
+    ~RectCreateStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RectCopy-RectDestroy循环
 class RectCopyStability : public TestBase {
 public:
-    RectCopyStability() { fileName_ = "RectCopyStability"; }
-    ~RectCopyStability() override{};
+    RectCopyStability()
+    {
+        fileName_ = "RectCopyStability";
+    }
+    ~RectCopyStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RectCreate-相关配置接口全调用-RectDestroy循环
 class RectAllStability : public TestBase {
 public:
-    RectAllStability() { fileName_ = "RectAllStability"; }
-    ~RectAllStability() override{};
+    RectAllStability()
+    {
+        fileName_ = "RectAllStability";
+    }
+    ~RectAllStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // Rec相关操作接口随机循环调用
 class RectRandomStability : public TestBase {
 public:
-    RectRandomStability() { fileName_ = "RectRandomStability"; }
-    ~RectRandomStability() override{};
+    RectRandomStability()
+    {
+        fileName_ = "RectRandomStability";
+    }
+    ~RectRandomStability() override {};
+
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_RECT_TEST_H

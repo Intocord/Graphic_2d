@@ -22,55 +22,73 @@
 // MatrixCreate-MatrixDestroy循环
 class MatrixCreateStability : public TestBase {
 public:
-    MatrixCreateStability() { fileName_ = "MatrixCreateStability"; }
-    ~MatrixCreateStability() override{};
+    MatrixCreateStability()
+    {
+        fileName_ = "MatrixCreateStability";
+    }
+    ~MatrixCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateRotation-MatrixDestroy循环
 class MatrixCreateRotationStability : public TestBase {
 public:
-    MatrixCreateRotationStability() { fileName_ = "MatrixCreateRotationStability"; }
-    ~MatrixCreateRotationStability() override{};
+    MatrixCreateRotationStability()
+    {
+        fileName_ = "MatrixCreateRotationStability";
+    }
+    ~MatrixCreateRotationStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateScale-MatrixDestroy循环
 class MatrixCreateScaleStability : public TestBase {
 public:
-    MatrixCreateScaleStability() { fileName_ = "MatrixCreateScaleStability"; }
-    ~MatrixCreateScaleStability() override{};
+    MatrixCreateScaleStability()
+    {
+        fileName_ = "MatrixCreateScaleStability";
+    }
+    ~MatrixCreateScaleStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateTranslation-MatrixDestroy循环
 class MatrixCreateTranslationStability : public TestBase {
 public:
-    MatrixCreateTranslationStability() { fileName_ = "MatrixCreateTranslationStability"; }
-    ~MatrixCreateTranslationStability() override{};
+    MatrixCreateTranslationStability()
+    {
+        fileName_ = "MatrixCreateTranslationStability";
+    }
+    ~MatrixCreateTranslationStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreate-相关配置接口全调用-MatrixDestroy循环
 class MatrixAllStability : public TestBase {
 public:
-    MatrixAllStability() { fileName_ = "MatrixAllStability"; }
-    ~MatrixAllStability() override{};
+    MatrixAllStability()
+    {
+        fileName_ = "MatrixAllStability";
+    }
+    ~MatrixAllStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // Matrix相关操作接口随机循环调用
 class MatrixRandomStability : public TestBase {
 public:
-    MatrixRandomStability() { fileName_ = "MatrixRandomStability"; }
-    ~MatrixRandomStability() override{};
+    MatrixRandomStability()
+    {
+        fileName_ = "MatrixRandomStability";
+    }
+    ~MatrixRandomStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_MATRIX_TEST_H

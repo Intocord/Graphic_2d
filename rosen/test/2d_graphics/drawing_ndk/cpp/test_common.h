@@ -20,7 +20,7 @@
 #include <string>
 #include <bits/alltypes.h>
 
-#define TMUL  1664525
+#define TMUL 1664525
 #define TADD 1013904223
 
 #define DRAW_COLORWHITE 0xFFFFFFFF
@@ -34,6 +34,13 @@
 #define DRAW_COLORGRAY 0xFF888888
 #define DRAW_COLORTRANSPARENT 0x00000000
 
+template <typename ENUM>
+ENUM DrawGetEnum(ENUM start, ENUM end, int index)
+{
+    return (ENUM)(start + index % (end - start + 1));
+}
+
+
 class TestRend {
 public:
     TestRend() { init(0); }
@@ -41,6 +48,7 @@ public:
     ~TestRend() = default;
     
     uint32_t nextU();
+    uint32_t nextRangeU(uint32_t min, uint32_t max);
     float_t nextUScalar1();
     uint32_t nextULessThan(uint32_t count);
     float_t nextF();
@@ -104,6 +112,7 @@ uint8_t* DrawBitmapGetAddr8(OH_Drawing_Bitmap* bitmap, int x, int y);
 uint16_t* DrawBitmapGetAddr16(OH_Drawing_Bitmap* bitmap, int x, int y);
 uint32_t* DrawBitmapGetAddr32(OH_Drawing_Bitmap* bitmap, int x, int y);
 
+void DrawingFunc(OH_Drawing_Canvas *canvas);
 void DrawPathGetBound(DrawRect& r, float x, float y);
 
 bool ConvertStringFromJsValue(napi_env env, napi_value jsValue, std::string &value);

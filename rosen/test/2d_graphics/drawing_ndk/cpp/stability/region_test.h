@@ -13,38 +13,47 @@
  * limitations under the License.
  */
 
-
-#ifndef MYAPPLICATION_REGION_TEST_H
-#define MYAPPLICATION_REGION_TEST_H
+#ifndef STABILITY_REGION_TEST_H
+#define STABILITY_REGION_TEST_H
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class RegionCreateStability : public TestBase {
 public:
-    RegionCreateStability() { fileName_ = "RegionCreateStability"; }
-    ~RegionCreateStability() override{};
+    RegionCreateStability()
+    {
+        fileName_ = "RegionCreateStability";
+    }
+    ~RegionCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class RegionAllStability : public TestBase {
 public:
-    RegionAllStability() { fileName_ = "RegionAllStability"; }
-    ~RegionAllStability() override{};
+    RegionAllStability()
+    {
+        fileName_ = "RegionAllStability";
+    }
+    ~RegionAllStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class RegionRandomFuncStability : public TestBase {
 public:
-    RegionRandomFuncStability() { fileName_ = "RegionRandomFuncStability"; }
-    ~RegionRandomFuncStability() override{};
+    RegionRandomFuncStability()
+    {
+        fileName_ = "RegionRandomFuncStability";
+    }
+    ~RegionRandomFuncStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
-#endif // MYAPPLICATION_REGION_TEST_H
+#endif // STABILITY_REGION_TEST_H

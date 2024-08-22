@@ -13,22 +13,25 @@
  * limitations under the License.
  */
 
-#include "test_common.h"
-#include "common/log_common.h"
+#include "point_test.h"
+
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_pen.h>
 #include <native_drawing/drawing_point.h>
 
-#include "point_test.h"
+#include "test_common.h"
+
+#include "common/log_common.h"
 // PointCreate-PointDestroy循环
-void PointCreateStability::OnTestStability(OH_Drawing_Canvas *canvas) {
+void PointCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+{
     TestRend rand = TestRend();
     float min = 10;
     float max = 200;
     for (int i = 0; i < testCount_; i++) {
         float x = rand.nextRangeF(min, max);
         float y = rand.nextRangeF(min, max);
-        OH_Drawing_Point *point = OH_Drawing_PointCreate(x, y);
+        OH_Drawing_Point* point = OH_Drawing_PointCreate(x, y);
         OH_Drawing_PointDestroy(point);
         DRAWING_LOGI("PointCreateStability OnTestStability %{public}d", i);
     }

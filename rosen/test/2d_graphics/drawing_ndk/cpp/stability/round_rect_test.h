@@ -13,38 +13,48 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_ROUNDRECT_TEST_H
-#define MYAPPLICATION_ROUNDRECT_TEST_H
+#ifndef STABILITY_ROUND_RECT_TEST_H
+#define STABILITY_ROUND_RECT_TEST_H
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class RoundRectCreateStability : public TestBase {
 public:
-    RoundRectCreateStability() { fileName_ = "RoundRectCreateStability"; }
-    ~RoundRectCreateStability() override{};
+    RoundRectCreateStability()
+    {
+        fileName_ = "RoundRectCreateStability";
+    }
+    ~RoundRectCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class RoundRectAllStability : public TestBase {
 public:
-    RoundRectAllStability() { fileName_ = "RoundRectAllStability"; }
-    ~RoundRectAllStability() override{};
+    RoundRectAllStability()
+    {
+        fileName_ = "RoundRectAllStability";
+    }
+    ~RoundRectAllStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 class RoundRectRandomFuncStability : public TestBase {
 public:
-    RoundRectRandomFuncStability() { fileName_ = "RoundRectRandomFuncStability"; }
-    ~RoundRectRandomFuncStability() override{};
+    RoundRectRandomFuncStability()
+    {
+        fileName_ = "RoundRectRandomFuncStability";
+    }
+    ~RoundRectRandomFuncStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // MYAPPLICATION_ROUNDRECT_TEST_H
+#endif // STABILITY_ROUND_RECT_TEST_H

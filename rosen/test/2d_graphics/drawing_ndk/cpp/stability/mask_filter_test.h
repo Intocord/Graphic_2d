@@ -21,10 +21,13 @@
 // MaskFilterCreateBlur-MaskFilterDestroy循环
 class MaskFilterCreateBlurStability : public TestBase {
 public:
-    MaskFilterCreateBlurStability() { fileName_ = "MaskFilterCreateBlurStability"; }
-    ~MaskFilterCreateBlurStability() override{};
+    MaskFilterCreateBlurStability()
+    {
+        fileName_ = "MaskFilterCreateBlurStability";
+    }
+    ~MaskFilterCreateBlurStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_MASK_FILTER_TEST_H

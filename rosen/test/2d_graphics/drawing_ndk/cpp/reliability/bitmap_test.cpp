@@ -32,10 +32,13 @@
 
 #include "interface/canvas_test.h"
 #include "test_common.h"
+
 #include "common/log_common.h"
 
 // 两个线程
-static void threadFunction(OH_Drawing_Canvas *canvas) {
+static void threadFunction(OH_Drawing_Canvas* canvas)
+{
+    // 100 draw count,for test
     float drawCount = 100;
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("Reliability  draw %{public}d", i);
@@ -43,7 +46,7 @@ static void threadFunction(OH_Drawing_Canvas *canvas) {
     }
 }
 
-//销毁Bitmap后调用draw接口
+// 销毁Bitmap后调用draw接口
 void ReliabilityDeleteBitmap::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Canvas* canvas1 = OH_Drawing_CanvasCreate();
@@ -60,14 +63,16 @@ void ReliabilityDeleteBitmap::OnTestFunction(OH_Drawing_Canvas* canvas)
 void ReliabilityDeletePixel::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Canvas* canvas1 = OH_Drawing_CanvasCreate();
+    // 300 width,for test
     int32_t width = 300;
+    // 300 height,for test
     int32_t height = 300;
-     uint32_t* pixels = new uint32_t[width * height];
+    uint32_t* pixels = new uint32_t[width * height];
     for (int i = 0; i < width * height; i++) {
         pixels[i] = 0xFFFF0000;
     }
-    OH_Drawing_Image_Info imageInfo { (int32_t)width, (int32_t)height, COLOR_FORMAT_BGRA_8888,
-        ALPHA_FORMAT_UNPREMUL};
+    OH_Drawing_Image_Info imageInfo { (int32_t)width, (int32_t)height, COLOR_FORMAT_BGRA_8888, ALPHA_FORMAT_UNPREMUL };
+    // 4 bgra
     OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
     OH_Drawing_CanvasBind(canvas1, bitmap);
     OH_Drawing_CanvasDrawBitmap(canvas, bitmap, 0, 0);
@@ -79,7 +84,9 @@ void ReliabilityDeletePixel::OnTestFunction(OH_Drawing_Canvas* canvas)
 }
 
 // draw过程中，销毁Bitmap
-void ReliabilityDeleteBitmapJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void ReliabilityDeleteBitmapJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    // 100 draw count,for test
     float drawCount = 100;
     OH_Drawing_Canvas* canvas1 = OH_Drawing_CanvasCreate();
     std::thread subThread(threadFunction, canvas1);
@@ -95,25 +102,28 @@ void ReliabilityDeleteBitmapJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas
     OH_Drawing_CanvasDestroy(canvas1);
 }
 
-//draw过程中，销毁pixels
-void ReliabilityDeletePixelJoinThread::OnTestFunction(OH_Drawing_Canvas *canvas) {
+// draw过程中，销毁pixels
+void ReliabilityDeletePixelJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    // 100 draw count,for test
     float drawCount = 100;
     OH_Drawing_Canvas* canvas1 = OH_Drawing_CanvasCreate();
     std::thread subThread(threadFunction, canvas1);
     for (int i = 0; i < drawCount; i++) {
         DRAWING_LOGI("ReliabilityDeletePixelJoinThread %{public}d", i);
         uint32_t* pixels = new uint32_t[bitmapWidth_ * bitmapHeight_];
-    for (int i = 0; i < bitmapWidth_ * bitmapHeight_; i++) {
-        pixels[i] = 0xFFFF0000;
-    }
-    OH_Drawing_Image_Info imageInfo { (int32_t)bitmapWidth_, (int32_t)bitmapHeight_, COLOR_FORMAT_BGRA_8888,
-        ALPHA_FORMAT_UNPREMUL};
-    OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, bitmapWidth_ * 4);
-    OH_Drawing_CanvasBind(canvas1, bitmap);
-    free(pixels);
-    DrawingFunc(canvas1);
-    subThread.join();
-    OH_Drawing_BitmapDestroy(bitmap);
-    OH_Drawing_CanvasDestroy(canvas1);
+        for (int i = 0; i < bitmapWidth_ * bitmapHeight_; i++) {
+            pixels[i] = 0xFFFF0000;
+        }
+        OH_Drawing_Image_Info imageInfo { (int32_t)bitmapWidth_, (int32_t)bitmapHeight_, COLOR_FORMAT_BGRA_8888,
+            ALPHA_FORMAT_UNPREMUL };
+        // 4 bgra
+        OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, bitmapWidth_ * 4);
+        OH_Drawing_CanvasBind(canvas1, bitmap);
+        free(pixels);
+        DrawingFunc(canvas1);
+        subThread.join();
+        OH_Drawing_BitmapDestroy(bitmap);
+        OH_Drawing_CanvasDestroy(canvas1);
     }
 }

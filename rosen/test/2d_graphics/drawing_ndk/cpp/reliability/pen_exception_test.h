@@ -23,163 +23,217 @@
 #include "test_common.h"
 class ReliabilityDetachPen : public TestBase {
 public:
-    ReliabilityDetachPen() { fileName_ = "ReliabilityDetachPen"; }
-    ~ReliabilityDetachPen() override{};
+    ReliabilityDetachPen()
+    {
+        fileName_ = "ReliabilityDetachPen";
+    }
+    ~ReliabilityDetachPen() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityDestroyPen : public TestBase {
 public:
-    ReliabilityDestroyPen() { fileName_ = "ReliabilityDestroyPen"; }
-    ~ReliabilityDestroyPen() override{};
+    ReliabilityDestroyPen()
+    {
+        fileName_ = "ReliabilityDestroyPen";
+    }
+    ~ReliabilityDestroyPen() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilitySetShaderEffect : public TestBase {
 public:
-    ReliabilitySetShaderEffect() { fileName_ = "ReliabilitySetShaderEffect"; }
-    ~ReliabilitySetShaderEffect() override{};
+    ReliabilitySetShaderEffect()
+    {
+        fileName_ = "ReliabilitySetShaderEffect";
+    }
+    ~ReliabilitySetShaderEffect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilitySetShadowLayer : public TestBase {
 public:
-    ReliabilitySetShadowLayer() { fileName_ = "ReliabilitySetShadowLayer"; }
-    ~ReliabilitySetShadowLayer() override{};
+    ReliabilitySetShadowLayer()
+    {
+        fileName_ = "ReliabilitySetShadowLayer";
+    }
+    ~ReliabilitySetShadowLayer() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilitySetPathEffect : public TestBase {
 public:
-    ReliabilitySetPathEffect() { fileName_ = "ReliabilitySetPathEffect"; }
-    ~ReliabilitySetPathEffect() override{};
+    ReliabilitySetPathEffect()
+    {
+        fileName_ = "ReliabilitySetPathEffect";
+    }
+    ~ReliabilitySetPathEffect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilitySetFilter : public TestBase {
 public:
-    ReliabilitySetFilter() { fileName_ = "ReliabilitySetFilter"; }
-    ~ReliabilitySetFilter() override{};
+    ReliabilitySetFilter()
+    {
+        fileName_ = "ReliabilitySetFilter";
+    }
+    ~ReliabilitySetFilter() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityImageFilterDestroy : public TestBase {
 public:
-    ReliabilityImageFilterDestroy() { fileName_ = "ReliabilityImageFilterDestroy"; }
-    ~ReliabilityImageFilterDestroy() override{};
+    ReliabilityImageFilterDestroy()
+    {
+        fileName_ = "ReliabilityImageFilterDestroy";
+    }
+    ~ReliabilityImageFilterDestroy() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityMaskFilterDestroy : public TestBase {
 public:
-    ReliabilityMaskFilterDestroy() { fileName_ = "ReliabilityMaskFilterDestroy"; }
-    ~ReliabilityMaskFilterDestroy() override{};
+    ReliabilityMaskFilterDestroy()
+    {
+        fileName_ = "ReliabilityMaskFilterDestroy";
+    }
+    ~ReliabilityMaskFilterDestroy() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityColorFilterDestroy : public TestBase {
 public:
-    ReliabilityColorFilterDestroy() { fileName_ = "ReliabilityColorFilterDestroy"; }
-    ~ReliabilityColorFilterDestroy() override{};
+    ReliabilityColorFilterDestroy()
+    {
+        fileName_ = "ReliabilityColorFilterDestroy";
+    }
+    ~ReliabilityColorFilterDestroy() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDetachPen : public TestBase {
 public:
-    ReliabilityThreadDetachPen() { fileName_ = "ReliabilityThreadDetachPen"; }
-    ~ReliabilityThreadDetachPen() override{};
+    ReliabilityThreadDetachPen()
+    {
+        fileName_ = "ReliabilityThreadDetachPen";
+    }
+    ~ReliabilityThreadDetachPen() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyPen : public TestBase {
 public:
-    ReliabilityThreadDestroyPen() { fileName_ = "ReliabilityThreadDestroyPen"; }
-    ~ReliabilityThreadDestroyPen() override{};
+    ReliabilityThreadDestroyPen()
+    {
+        fileName_ = "ReliabilityThreadDestroyPen";
+    }
+    ~ReliabilityThreadDestroyPen() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyShaderEffect : public TestBase {
 public:
-    ReliabilityThreadDestroyShaderEffect() { fileName_ = "ReliabilityThreadDestroyShaderEffect"; }
-    ~ReliabilityThreadDestroyShaderEffect() override{};
+    ReliabilityThreadDestroyShaderEffect()
+    {
+        fileName_ = "ReliabilityThreadDestroyShaderEffect";
+    }
+    ~ReliabilityThreadDestroyShaderEffect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyShadowLayer : public TestBase {
 public:
-    ReliabilityThreadDestroyShadowLayer() { fileName_ = "ReliabilityThreadDestroyShadowLayer"; }
-    ~ReliabilityThreadDestroyShadowLayer() override{};
+    ReliabilityThreadDestroyShadowLayer()
+    {
+        fileName_ = "ReliabilityThreadDestroyShadowLayer";
+    }
+    ~ReliabilityThreadDestroyShadowLayer() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyPathEffect : public TestBase {
 public:
-    ReliabilityThreadDestroyPathEffect() { fileName_ = "ReliabilityThreadDestroyPathEffect"; }
-    ~ReliabilityThreadDestroyPathEffect() override{};
+    ReliabilityThreadDestroyPathEffect()
+    {
+        fileName_ = "ReliabilityThreadDestroyPathEffect";
+    }
+    ~ReliabilityThreadDestroyPathEffect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyFilter : public TestBase {
 public:
-    ReliabilityThreadDestroyFilter() { fileName_ = "ReliabilityThreadDestroyFilter"; }
-    ~ReliabilityThreadDestroyFilter() override{};
+    ReliabilityThreadDestroyFilter()
+    {
+        fileName_ = "ReliabilityThreadDestroyFilter";
+    }
+    ~ReliabilityThreadDestroyFilter() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyImageFilter : public TestBase {
 public:
-    ReliabilityThreadDestroyImageFilter() { fileName_ = "ReliabilityThreadDestroyImageFilter"; }
-    ~ReliabilityThreadDestroyImageFilter() override{};
+    ReliabilityThreadDestroyImageFilter()
+    {
+        fileName_ = "ReliabilityThreadDestroyImageFilter";
+    }
+    ~ReliabilityThreadDestroyImageFilter() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyMaskFilter : public TestBase {
 public:
-    ReliabilityThreadDestroyMaskFilter() { fileName_ = "ReliabilityThreadDestroyMaskFilter"; }
-    ~ReliabilityThreadDestroyMaskFilter() override{};
+    ReliabilityThreadDestroyMaskFilter()
+    {
+        fileName_ = "ReliabilityThreadDestroyMaskFilter";
+    }
+    ~ReliabilityThreadDestroyMaskFilter() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class ReliabilityThreadDestroyColorFilter : public TestBase {
 public:
-    ReliabilityThreadDestroyColorFilter() { fileName_ = "ReliabilityThreadDestroyColorFilter"; }
-    ~ReliabilityThreadDestroyColorFilter() override{};
+    ReliabilityThreadDestroyColorFilter()
+    {
+        fileName_ = "ReliabilityThreadDestroyColorFilter";
+    }
+    ~ReliabilityThreadDestroyColorFilter() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 #endif // RELIABILITY_PEN_EXCEPTION_TEST_H

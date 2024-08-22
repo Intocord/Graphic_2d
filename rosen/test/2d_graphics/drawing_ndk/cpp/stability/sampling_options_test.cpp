@@ -13,7 +13,8 @@
  * limitations under the License.
  */
 
-#include "samplingOptions_test.h"
+#include "sampling_options_test.h"
+
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -23,18 +24,21 @@
 #include <native_drawing/drawing_path_effect.h>
 #include <native_drawing/drawing_pen.h>
 #include <native_drawing/drawing_point.h>
+#include <native_drawing/drawing_region.h>
 #include <native_drawing/drawing_round_rect.h>
 #include <native_drawing/drawing_sampling_options.h>
 #include <native_drawing/drawing_shader_effect.h>
-#include <native_drawing/drawing_region.h>
+
 #include "test_common.h"
+
 #include "common/log_common.h"
-//SamplingOptionsCreate-SamplingOptionsDestroy循环
-void SamplingOptionsCreateStability::OnTestStability(OH_Drawing_Canvas *canvas) {
+// SamplingOptionsCreate-SamplingOptionsDestroy循环
+void SamplingOptionsCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+{
     DRAWING_LOGI("SamplingOptionsCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("SamplingOptionsCreate=%{public}d ", i);
-        OH_Drawing_SamplingOptions *samplingOptions =
+        OH_Drawing_SamplingOptions* samplingOptions =
             OH_Drawing_SamplingOptionsCreate((OH_Drawing_FilterMode)(i % 2), (OH_Drawing_MipmapMode)(i % 3));
         OH_Drawing_SamplingOptionsDestroy(samplingOptions);
     }

@@ -32,7 +32,7 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-//BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
+// BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
 void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     uint32_t width = bitmapWidth_;
@@ -42,11 +42,10 @@ void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         DRAWING_LOGI("BitmapCreate OnTestStability %{public}d", i);
         OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
-            DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         if (!bm) {
-           DRAWING_LOGE("StabilityBitmapCreate OnTestStability error, bitmap empty", i);
-           continue;
+            DRAWING_LOGE("StabilityBitmapCreate OnTestStability error, bitmap empty", i);
+            continue;
         }
         OH_Drawing_BitmapBuild(bm, width, height, &format);
         OH_Drawing_BitmapGetWidth(bm);
@@ -55,15 +54,15 @@ void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_BitmapGetAlphaFormat(bm);
         const void* pixels = OH_Drawing_BitmapGetPixels(bm);
         OH_Drawing_Image_Info info;
-        OH_Drawing_BitmapGetImageInfo(bm,&info);
-        OH_Drawing_BitmapReadPixels(bm,&info,pixels1,width * 4,0,0);
+        OH_Drawing_BitmapGetImageInfo(bm, &info);
+        OH_Drawing_BitmapReadPixels(bm, &info, pixels1, width * 4, 0, 0);
         OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         OH_Drawing_BitmapDestroy(bm);
     }
     free(pixels1);
 }
 
-//BitmapCreateFromPixels-相关配置接口全调用-BitmapDestroy循环
+// BitmapCreateFromPixels-相关配置接口全调用-BitmapDestroy循环
 void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     int32_t width = bitmapWidth_;
@@ -75,26 +74,27 @@ void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityBitmapCreateFromPixels OnTestStability %{public}d", i);
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_Image_Info imageInfo { width, height, colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        OH_Drawing_Bitmap* bm =  OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
+        OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
+            DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         OH_Drawing_BitmapGetWidth(bm);
         OH_Drawing_BitmapGetHeight(bm);
         OH_Drawing_BitmapGetColorFormat(bm);
         OH_Drawing_BitmapGetAlphaFormat(bm);
         if (!bm) {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
-           DRAWING_LOGE("StabilityBitmapCreateFromPixels OnTestStability error, bitmap empty", i);
-           continue;
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            DRAWING_LOGE("StabilityBitmapCreateFromPixels OnTestStability error, bitmap empty", i);
+            continue;
         }
         OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         const void* pixels1 = OH_Drawing_BitmapGetPixels(bm);
         OH_Drawing_BitmapDestroy(bm);
     }
-    
+
     free(pixels);
 }
 
-//BitmapBuild多次循环调用
+// BitmapBuild多次循环调用
 void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     int32_t width = bitmapWidth_;
@@ -107,14 +107,14 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityBitmapInit OnTestStability %{public}d", i);
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        OH_Drawing_Image_Info imageInfo { width, height, colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        if (i %2 == 0) {
+        if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         OH_Drawing_BitmapGetWidth(bm);
@@ -122,7 +122,7 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_BitmapGetColorFormat(bm);
         OH_Drawing_BitmapGetAlphaFormat(bm);
         if (!bm) {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             DRAWING_LOGE("StabilityBitmapInit OnTestStability error, bitmap empty", i);
             continue;
         }
@@ -141,35 +141,30 @@ static void RandInvoke(OH_Drawing_Bitmap* bitmap)
     uint32_t funcIndexMax = 4;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0:
-        {
+        case 0: {
             OH_Drawing_BitmapGetWidth(bitmap);
-            break; 
+            break;
         }
-        case 1:
-        {
+        case 1: {
             OH_Drawing_BitmapGetHeight(bitmap);
-            break; 
+            break;
         }
-        case 2:
-        {
+        case 2: {
             OH_Drawing_BitmapGetColorFormat(bitmap);
-            break; 
+            break;
         }
-        case 3:
-        {
+        case 3: {
             OH_Drawing_BitmapGetAlphaFormat(bitmap);
-            break; 
+            break;
         }
-        case 4:
-        {
+        case 4: {
             OH_Drawing_BitmapGetPixels(bitmap);
-            break; 
+            break;
         }
     }
 }
 
-//Bitmap相关操作随机循环调用
+// Bitmap相关操作随机循环调用
 void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     int32_t width = bitmapWidth_;
@@ -182,19 +177,19 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityBitmapRandInvoke OnTestStability %{public}d", i);
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        OH_Drawing_Image_Info imageInfo { width, height, colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        if (i %2 == 0) {
+        if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         RandInvoke(bm);
         if (!bm) {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             DRAWING_LOGE("StabilityBitmapRandInvoke OnTestStability error, bitmap empty", i);
             continue;
         }
@@ -205,7 +200,7 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     free(pixels);
 }
 
-//ImageCreate-ImageBuildFromBitmap-ImageDestroy循环
+// ImageCreate-ImageBuildFromBitmap-ImageDestroy循环
 void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     uint32_t width = bitmapWidth_;
@@ -215,11 +210,10 @@ void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         DRAWING_LOGI("StabilityImageCreate %{public}d", i);
         OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
-            DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         if (!bm) {
-           DRAWING_LOGE("StabilityImageCreate OnTestStability error, bitmap empty", i);
-           continue;
+            DRAWING_LOGE("StabilityImageCreate OnTestStability error, bitmap empty", i);
+            continue;
         }
         OH_Drawing_BitmapBuild(bm, width, height, &format);
         OH_Drawing_Image* image = OH_Drawing_ImageCreate();
@@ -236,26 +230,23 @@ static void ImageRandInvoke(OH_Drawing_Image* image)
     uint32_t funcIndexMax = 2;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0:
-        {
+        case 0: {
             OH_Drawing_ImageGetWidth(image);
-            break; 
+            break;
         }
-        case 1:
-        {
-           OH_Drawing_ImageGetHeight(image);
-            break; 
+        case 1: {
+            OH_Drawing_ImageGetHeight(image);
+            break;
         }
-        case 2:
-        {
+        case 2: {
             OH_Drawing_Image_Info info;
-        OH_Drawing_ImageGetImageInfo(image,&info);
-            break; 
+            OH_Drawing_ImageGetImageInfo(image, &info);
+            break;
         }
     }
 }
 
-//ImageCreate-相关配置接口全调用-ImageDestroy循环
+// ImageCreate-相关配置接口全调用-ImageDestroy循环
 void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     uint32_t width = bitmapWidth_;
@@ -264,11 +255,10 @@ void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         DRAWING_LOGI("StabilityImageInvoke %{public}d", i);
         OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
-            DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         if (!bm) {
-           DRAWING_LOGE("StabilityImageInvoke OnTestStability error, bitmap empty", i);
-           continue;
+            DRAWING_LOGE("StabilityImageInvoke OnTestStability error, bitmap empty", i);
+            continue;
         }
         OH_Drawing_BitmapBuild(bm, width, height, &format);
         OH_Drawing_Image* image = OH_Drawing_ImageCreate();
@@ -276,13 +266,13 @@ void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_ImageGetWidth(image);
         OH_Drawing_ImageGetHeight(image);
         OH_Drawing_Image_Info info;
-        OH_Drawing_ImageGetImageInfo(image,&info);
+        OH_Drawing_ImageGetImageInfo(image, &info);
         OH_Drawing_ImageDestroy(image);
         OH_Drawing_BitmapDestroy(bm);
     }
 }
 
-//Image相关操作接口随机循环调用
+// Image相关操作接口随机循环调用
 void StabilityImageRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     int32_t width = bitmapWidth_;
@@ -295,18 +285,18 @@ void StabilityImageRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityBitmapRandInvoke OnTestStability %{public}d", i);
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
-        OH_Drawing_BitmapFormat format = { colorFormat,
+        OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        OH_Drawing_Image_Info imageInfo { width, height, colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        if (i %2 == 0) {
+        if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         if (!bm) {
-            //会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             DRAWING_LOGE("StabilityBitmapRandInvoke OnTestStability error, bitmap empty", i);
             continue;
         }

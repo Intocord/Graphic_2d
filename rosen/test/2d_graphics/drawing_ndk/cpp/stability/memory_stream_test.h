@@ -22,10 +22,13 @@
 // MemoryStreamCreate-MemoryStreamDestroy循环调用
 class MemoryStreamCreateStability : public TestBase {
 public:
-    MemoryStreamCreateStability() { fileName_ = "MemoryStreamCreateStability"; }
-    ~MemoryStreamCreateStability() override{};
+    MemoryStreamCreateStability()
+    {
+        fileName_ = "MemoryStreamCreateStability";
+    }
+    ~MemoryStreamCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 #endif // STABILITY_MEMORY_STREAM_TEST_H

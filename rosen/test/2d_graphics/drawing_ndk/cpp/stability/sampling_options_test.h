@@ -13,20 +13,24 @@
  * limitations under the License.
  */
 
-#ifndef MYAPPLICATION_SHADOWLAYER_H
-#define MYAPPLICATION_SHADOWLAYER_H
+#ifndef STABILITY_SAMPLING_OPTIONS_H
+#define STABILITY_SAMPLING_OPTIONS_H
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
-class ShadowLayerCreateStability : public TestBase {
+class SamplingOptionsCreateStability : public TestBase {
 public:
-    ShadowLayerCreateStability() { fileName_ = "ShadowLayerCreateStability"; }
-    ~ShadowLayerCreateStability() override{};
+    SamplingOptionsCreateStability()
+    {
+        fileName_ = "SamplingOptionsCreateStability";
+    }
+    ~SamplingOptionsCreateStability() override {};
 
 protected:
-    void OnTestStability(OH_Drawing_Canvas *canvas) override;
+    void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // MYAPPLICATION_SHADOWLAYER_H
+#endif // STABILITY_SAMPLING_OPTIONS_H
