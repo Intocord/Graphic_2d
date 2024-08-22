@@ -36,6 +36,8 @@ napi_value JsFontDescriptor::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_STATIC_FUNCTION("matchFontDescriptors", JsFontDescriptor::MatchFontDescriptorsAsync),
+		DECLARE_NAPI_STATIC_FUNCTION("getSystemFontListByType", JsFontDescriptor::GetSystemFontListByType),
+        DECLARE_NAPI_STATIC_FUNCTION("getFontDescriptorByName", JsFontDescriptor::GetFontDescriptorByName),
     };
     
     NAPI_CHECK_AND_THROW_ERROR(
@@ -187,5 +189,105 @@ napi_value JsFontDescriptor::CreateFontDescriptorArray(napi_env env, std::set<Fo
             "napi_set_element failed");
     }
     return descArray;
+}
+
+napi_value JsFontDescriptor::CreateFontDescriptor(napi_env env, FontDescriptorPtr& result)
+{
+    TEXT_ERROR_CHECK(env != nullptr, return nullptr, "env is nullptr");
+    napi_value fontDescriptor = nullptr;
+    TEXT_ERROR_CHECK(napi_create_object(env, &fontDescriptor) == napi_ok, return nullptr,
+        "napi_create_object failed");
+    TEXT_CHECK(CreateAndSetProperties(env, fontDescriptor, result), return nullptr);
+    TEXT_CHECK(ConvertFontDescWeight(env, fontDescriptor, result->weight), return nullptr);
+    return fontDescriptor;
+}
+
+napi_value JsFontDescriptor::GetSystemFontListByType(napi_env env, napi_callback_info info)
+{
+    struct GetSystemFontListContext : public ContextBase {
+        TextEngine::FontParser::SystemFontType systemFontType;
+        std::set<std::string> fontList;
+    };
+
+    sptr<GetSystemFontListContext> context = new (std::nothrow) GetSystemFontListContext();
+    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY,
+        "GetSystemFontList failed, no memory");
+
+    auto inputParser = [env, context](size_t argc, napi_value *argv) {
+        TEXT_ERROR_CHECK(argv != nullptr, return, "GetSystemFontListByType inputParser argv is nullptr");
+        NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, napi_invalid_arg,
+            "GetSystemFontList status error", TextErrorCode::ERROR_INVALID_PARAM);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, argc == ARGC_ONE, napi_invalid_arg,
+            "GetSystemFontList argc is invalid", TextErrorCode::ERROR_INVALID_PARAM);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, ConvertFromJsValue(env, argv[0], context->systemFontType), 
+            napi_invalid_arg, "GetSystemFontListByType inputParser systemFontType is invalid", 
+            TextErrorCode::ERROR_INVALID_PARAM);
+    };
+
+    context->GetCbInfo(env, info, inputParser);
+
+    auto executor = [context]() {
+        FontDescriptorMgrInstance.GetSystemFontList(context->systemFontType, context->fontList);
+    };
+
+    auto complete = [env, context](napi_value& output) {
+        output = JsFontDescriptor::CreateFontList(env, context->fontList);
+    };
+
+    return NapiAsyncWork::Enqueue(env, context, "GetSystemFontList", executor, complete);
+}
+
+napi_value JsFontDescriptor::CreateFontList(napi_env env, std::set<std::string>& fontList)
+{
+    TEXT_ERROR_CHECK(env != nullptr, return nullptr, "JsFontDescriptor::CreateFontList env is nullptr");
+    napi_value fullNameArray = nullptr;
+    TEXT_ERROR_CHECK(napi_create_array(env, &fullNameArray) == napi_ok, return nullptr, 
+        "JsFontDescriptor::CreateFontList napi_create_array failed");
+    uint32_t index = 0;
+    for (const auto& item : fontList) {
+        napi_value fullName = nullptr;
+        TEXT_ERROR_CHECK(napi_create_string_utf8(env, item.c_str(), NAPI_AUTO_LENGTH, &fullName) == napi_ok, 
+            return nullptr, "%{public}d: napi_create_string_utf8 failed", __LINE__);
+        TEXT_ERROR_CHECK(napi_set_element(env, fullNameArray, index++, fullName) == napi_ok, return nullptr,
+            "%{public}d: napi_set_element failed", __LINE__);
+    }
+    return fullNameArray;
+}
+
+napi_value JsFontDescriptor::GetFontDescriptorByName(napi_env env, napi_callback_info info)
+{
+    struct GetFontDescriptorContext : public ContextBase {
+        std::string fullName;
+        FontDescriptorPtr resultDesc {nullptr};
+    };
+
+    sptr<GetFontDescriptorContext> context = new (std::nothrow) GetFontDescriptorContext();
+    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY,
+        "GetFontDescriptorByName failed, no memory");
+
+    auto inputParser = [env, context](size_t argc, napi_value *argv) {
+        TEXT_ERROR_CHECK(argv != nullptr, return, "GetFontDescriptorByName inputParser argv is nullptr");
+        NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, napi_invalid_arg,
+            "GetFontDescriptorByName status error", TextErrorCode::ERROR_INVALID_PARAM);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, argc == ARGC_ONE, napi_invalid_arg, 
+            "GetFontDescriptorByName argc is invalid", TextErrorCode::ERROR_INVALID_PARAM);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, ConvertFromJsValue(env, argv[0], context->fullName), napi_invalid_arg,
+            "GetFontDescriptorByName inputParser fullName is invalid", TextErrorCode::ERROR_INVALID_PARAM);
+    };
+
+    context->GetCbInfo(env, info, inputParser);
+
+    auto executor = [context]() {
+        FontDescriptorMgrInstance.GetFontDescriptorByName(context->fullName, context->resultDesc);
+    };
+
+    auto complete = [env, context](napi_value& output) {
+        if (context->resultDesc == nullptr) {
+            return;
+        }
+        output = JsFontDescriptor::CreateFontDescriptor(env, context->resultDesc);
+    };
+
+    return NapiAsyncWork::Enqueue(env, context, "GetFontDescriptorByName", executor, complete);
 }
 }
