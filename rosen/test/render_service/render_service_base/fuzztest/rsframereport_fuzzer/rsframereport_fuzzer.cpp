@@ -26,7 +26,6 @@
 #include <securec.h>
 #include <unistd.h>
 
-#include "include/rs_frame_report.h"
 namespace OHOS {
 namespace Rosen {
 namespace {

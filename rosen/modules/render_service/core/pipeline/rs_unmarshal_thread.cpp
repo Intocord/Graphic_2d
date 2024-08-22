@@ -19,7 +19,6 @@
 #include "pipeline/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 #include "transaction/rs_transaction_data.h"
-#include "rs_frame_report.h"
 #include "rs_profiler.h"
 
 #ifdef RES_SCHED_ENABLE

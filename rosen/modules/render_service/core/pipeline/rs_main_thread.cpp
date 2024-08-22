@@ -35,7 +35,6 @@
 #include "include/gpu/GrDirectContext.h"
 #include "mem_mgr_client.h"
 #include "render_frame_trace.h"
-#include "rs_frame_report.h"
 #include "rs_profiler.h"
 #include "rs_trace.h"
 #include "scene_board_judgement.h"

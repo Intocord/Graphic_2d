@@ -57,10 +57,6 @@ group("raw_parser") {
   public_deps = [ "raw_parser:raw_parser" ]
 }
 
-group("cpudraw") {
-  public_deps = [ "cpudraw:cpudraw" ]
-}
-
 group("gl_utils") {
   public_deps = [ "gl_utils:gl_utils" ]
 }
@@ -95,7 +91,6 @@ ohos_shared_library("libgraphic_utils") {
 
   deps = [
     ":color_manager",
-    ":cpudraw",
     ":gl_utils",
     ":libgslogger",
     ":matrix",
