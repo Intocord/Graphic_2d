@@ -44,7 +44,7 @@ std::shared_ptr<FontMgrImpl> SkiaFontMgr::CreateDynamicFontMgr()
 
 Typeface* SkiaFontMgr::LoadDynamicFont(const std::string& familyName, const uint8_t* data, size_t dataLength)
 {
-    if (data == nullptr || dataLength == 0){
+    if (data == nullptr || dataLength == 0) {
         return nullptr;
     }
     auto stream = std::make_unique<SkMemoryStream>(data, dataLength, true);
