@@ -18,25 +18,31 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class FunctionRoundRectOffset : public TestBase {
 public:
-    FunctionRoundRectOffset() { fileName_ = "FunctionRoundRectOffset"; }
-    ~FunctionRoundRectOffset() override{};
+    FunctionRoundRectOffset()
+    {
+        fileName_ = "FunctionRoundRectOffset";
+    }
+    ~FunctionRoundRectOffset() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-}; 
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
 
 class FunctionRoundRectCreate : public TestBase {
 public:
-    FunctionRoundRectCreate() { fileName_ = "FunctionRoundRectCreate"; }
-    ~FunctionRoundRectCreate() override{};
+    FunctionRoundRectCreate()
+    {
+        fileName_ = "FunctionRoundRectCreate";
+    }
+    ~FunctionRoundRectCreate() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-
 
 #endif // FUNCTION_ROUND_RECT_TEST_H

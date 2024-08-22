@@ -45,6 +45,7 @@ void ReliabilityDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 3.OH_Drawing_CanvasAttachPen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    // 10, pen width for test
     OH_Drawing_PenSetWidth(pen, 10);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     // 4.OH_Drawing_CanvasDetachPen
@@ -61,6 +62,7 @@ void ReliabilityDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 3.OH_Drawing_CanvasAttachPen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    // 10, pen width for test
     OH_Drawing_PenSetWidth(pen, 10);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     // 4.OH_Drawing_PenDestroy
@@ -90,6 +92,7 @@ void ReliabilitySetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 3.OH_Drawing_PenSetShaderEffect&&OH_Drawing_ShadowLayer
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
+    //1,10,-5,10,-5,10 for test
     OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(
         rand.nextRangeF(1, 10), rand.nextRangeF(-5, 10), rand.nextRangeF(-5, 10), rand.nextULessThan(0xffffffff));
     OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
@@ -108,7 +111,9 @@ void ReliabilitySetPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 3.OH_Drawing_PenSetPathEffect
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
+    //1,30 for test
     float intervals = rand.nextRangeF(1, 30);
+    // 10,1,10 for test
     OH_Drawing_PathEffect* pathEffect =
         OH_Drawing_CreateDashPathEffect(&intervals, rand.nextULessThan(10), rand.nextRangeF(1, 10));
     OH_Drawing_PenSetPathEffect(pen, pathEffect);
@@ -142,7 +147,9 @@ void ReliabilityImageFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 3.H_Drawing_ImageFilterCreateBlur()
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    // 10,20 for test
     OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateBlur(10, 20, CLAMP, nullptr);
+    // 10,20 for test
     OH_Drawing_ImageFilter* imageFilter1 = OH_Drawing_ImageFilterCreateBlur(10, 20, CLAMP, imageFilter);
     OH_Drawing_FilterSetImageFilter(filter, imageFilter1);
     OH_Drawing_PenSetFilter(pen, filter);
@@ -168,7 +175,7 @@ void ReliabilityMaskFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
     OH_Drawing_PenSetFilter(pen, filter);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    // 4.OH_Drawing_MaskFilterDestroy(maskFilter);
+    // 4.OH_Drawing_MaskFilterDestroy
     OH_Drawing_MaskFilterDestroy(maskFilter);
     // 5.draw相关接口全调用
     DrawingFunc(canvas);
@@ -188,7 +195,7 @@ void ReliabilityColorFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_FilterSetColorFilter(filter, colorFilter);
     OH_Drawing_PenSetFilter(pen, filter);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    // 4.OH_Drawing_ColorFilterDestroy(colorFilter);
+    // 4.OH_Drawing_ColorFilterDestroy
     OH_Drawing_ColorFilterDestroy(colorFilter);
     // 5.draw相关接口全调用
     DrawingFunc(canvas);
@@ -199,6 +206,7 @@ void ReliabilityColorFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 
 static void threadFunction(OH_Drawing_Canvas* canvas)
 {
+    // 20, test count
     for (int i = 0; i < 20; i++) {
         DRAWING_LOGI("DrawingFunc=%{public}d ", i);
         DrawingFunc(canvas);
@@ -209,6 +217,7 @@ void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     DRAWING_LOGI("ReliabilityThreadDetachPen OnTestReliability");
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDetachPen=%{public}d ", i);
         OH_Drawing_CanvasAttachPen(canvas, pen);
@@ -222,6 +231,7 @@ void ReliabilityThreadDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPen OnTestReliability");
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyPen=%{public}d ", i);
         OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -235,6 +245,7 @@ void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* can
     DRAWING_LOGI("ReliabilityThreadDestroyShaderEffect OnTestReliability");
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyShaderEffect=%{public}d ", i);
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(0xFFFF0000);
@@ -252,9 +263,12 @@ void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyPathEffect=%{public}d ", i);
+        // 1,30, for test
         float intervals = rand.nextRangeF(1, 30);
+        // 1,10, for test
         OH_Drawing_PathEffect* pathEffect =
             OH_Drawing_CreateDashPathEffect(&intervals, rand.nextULessThan(10), rand.nextRangeF(1, 10));
         OH_Drawing_PenSetPathEffect(pen, pathEffect);
@@ -270,6 +284,7 @@ void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     DRAWING_LOGI("ReliabilityThreadDestroyFilter OnTestReliability");
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyFilter=%{public}d ", i);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -287,9 +302,12 @@ void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canv
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     std::thread t(threadFunction, canvas);
+    // 300, test count
     for (int i = 0; i < 300; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyImageFilter=%{public}d ", i);
+        // 10,20, for test
         OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateBlur(10, 20, CLAMP, nullptr);
+        // 10,20, for test
         OH_Drawing_ImageFilter* imageFilter1 = OH_Drawing_ImageFilterCreateBlur(10, 20, CLAMP, imageFilter);
         OH_Drawing_FilterSetImageFilter(filter, imageFilter1);
         OH_Drawing_PenSetFilter(pen, filter);
@@ -309,6 +327,7 @@ void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     float sigma = 10.f; // 10.f 高斯模糊的标准偏差
     std::thread t(threadFunction, canvas);
+    // 500, test count
     for (int i = 0; i < 500; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyMaskFilter=%{public}d ", i);
         OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, sigma, true);
@@ -328,6 +347,7 @@ void ReliabilityThreadDestroyColorFilter::OnTestFunction(OH_Drawing_Canvas* canv
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     std::thread t(threadFunction, canvas);
+    // 500, test count
     for (int i = 0; i < 500; i++) {
         DRAWING_LOGI("ReliabilityThreadDestroyColorFilter=%{public}d ", i);
         OH_Drawing_ColorFilter* colorFilter =

@@ -58,8 +58,8 @@ void TextBlobCreateFromTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("TextBlobCreateFromText=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob =
-            OH_Drawing_TextBlobCreateFromText(text, len, font, (OH_Drawing_TextEncoding)(i % 5));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text, len, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobDestroy(textblob);
     }
     OH_Drawing_FontDestroy(font);
@@ -72,8 +72,8 @@ void TextBlobCreateFromStringStability::OnTestStability(OH_Drawing_Canvas* canva
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("TextBlobCreateFromString=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob =
-            OH_Drawing_TextBlobCreateFromString(text, font, (OH_Drawing_TextEncoding)(i % 5));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromString(text, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobDestroy(textblob);
     }
     OH_Drawing_FontDestroy(font);
@@ -89,8 +89,8 @@ void TextBlobCreateFromPosTextStability::OnTestStability(OH_Drawing_Canvas* canv
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("TextBlobCreateFromPosText=%{public}d ", i);
         OH_Drawing_Point2D pos = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
-        OH_Drawing_TextBlob* textblob =
-            OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font, (OH_Drawing_TextEncoding)(i % 5));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobDestroy(textblob);
     }
     OH_Drawing_FontDestroy(font);
@@ -124,11 +124,13 @@ void TextBlobRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Rect* bound = nullptr;
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("TextBlobRandomFunc=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob =
-            OH_Drawing_TextBlobCreateFromText(text, len, font, (OH_Drawing_TextEncoding)(i % 5));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text, len, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_Point2D pos = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
-        textblob = OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font, (OH_Drawing_TextEncoding)(i % 5));
-        textblob = OH_Drawing_TextBlobCreateFromString(text, font, (OH_Drawing_TextEncoding)(i % 5));
+        textblob = OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
+        textblob = OH_Drawing_TextBlobCreateFromString(text, font,
+            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobGetBounds(textblob, bound); // 有可能过不了
         OH_Drawing_TextBlobUniqueID(textblob);
         int32_t count = (int32_t)rand.nextULessThan(bitmapHeight_);

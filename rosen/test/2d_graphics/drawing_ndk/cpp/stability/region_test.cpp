@@ -36,25 +36,30 @@
 void RegionRandom(OH_Drawing_Region* region, TestRend rand, int randNumber, uint32_t width, uint32_t height, int i)
 {
     switch (randNumber) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_RegionContains(region, rand.nextULessThan(width), rand.nextULessThan(height));
         }
-        case 1: {
+        case RAND_INDEX_1: {
             OH_Drawing_Region* other = OH_Drawing_RegionCreate();
-            OH_Drawing_RegionOp(region, other, (OH_Drawing_RegionOpMode)(i % 7));
+            // 7 OH_Drawing_RegionOpMode enum max
+            OH_Drawing_RegionOp(region, other, DrawGetEnum(REGION_OP_MODE_DIFFERENCE, REGION_OP_MODE_REPLACE, i));
             OH_Drawing_RegionDestroy(other);
         }
-        case 2: {
+        case RAND_INDEX_2: {
             OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, rand.nextULessThan(width), rand.nextULessThan(height));
             OH_Drawing_RegionSetRect(region, rect);
         }
-        case 3: {
+        case RAND_INDEX_3: {
             OH_Drawing_Path* path = OH_Drawing_PathCreate();
             OH_Drawing_Region* other = OH_Drawing_RegionCreate();
             OH_Drawing_PathLineTo(path, rand.nextULessThan(width), rand.nextULessThan(height));
             OH_Drawing_RegionSetPath(region, path, other);
             OH_Drawing_RegionDestroy(other);
             OH_Drawing_PathDestroy(path);
+        }
+        default:
+        {
+            break;
         }
     }
 }
@@ -83,7 +88,7 @@ void RegionAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         OH_Drawing_PathLineTo(path, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
         OH_Drawing_RegionContains(region, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
-        OH_Drawing_RegionOp(region, other, (OH_Drawing_RegionOpMode)(i % 7));
+        OH_Drawing_RegionOp(region, other, DrawGetEnum(REGION_OP_MODE_DIFFERENCE, REGION_OP_MODE_REPLACE, i));
         OH_Drawing_RegionSetRect(region, rect);
         OH_Drawing_RegionSetPath(region, path, other);
         OH_Drawing_RegionDestroy(region);

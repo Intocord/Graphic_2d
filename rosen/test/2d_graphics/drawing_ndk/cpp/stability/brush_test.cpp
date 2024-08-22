@@ -35,6 +35,7 @@ void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
         OH_Drawing_BrushSetColor(brush, rand.nextU());
         OH_Drawing_BrushGetColor(brush);
+        // 2 for test,rand true or false
         OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
         OH_Drawing_BrushIsAntiAlias(brush);
         OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
@@ -65,6 +66,7 @@ void StabilityBrushCopy::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Brush* brush = OH_Drawing_BrushCopy(brush1);
         OH_Drawing_BrushSetColor(brush, rand.nextU());
         OH_Drawing_BrushGetColor(brush);
+        // 2 for test,rand true or false
         OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
         OH_Drawing_BrushIsAntiAlias(brush);
         OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
@@ -92,57 +94,62 @@ static void RandInvoke(OH_Drawing_Brush* brush)
     uint32_t funcIndexMax = 10;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_BrushSetColor(brush, rand.nextU());
             break;
         }
-        case 1: {
+        case RAND_INDEX_1: {
             OH_Drawing_BrushGetColor(brush);
             break;
         }
-        case 2: {
+        case RAND_INDEX_2: {
+            // 2 for test,rand true or false
             OH_Drawing_BrushSetAntiAlias(brush, rand.nextU() % 2 == 0);
             break;
         }
-        case 3: {
+        case RAND_INDEX_3: {
             OH_Drawing_BrushIsAntiAlias(brush);
             break;
         }
-        case 4: {
+        case RAND_INDEX_4: {
             OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
             break;
         }
-        case 5: {
+        case RAND_INDEX_5: {
             OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
             OH_Drawing_BrushSetShaderEffect(brush, effect);
             OH_Drawing_ShaderEffectDestroy(effect);
             break;
         }
-        case 6: {
+        case RAND_INDEX_6: {
             OH_Drawing_ShadowLayer* layer =
                 OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, 100), rand.nextF(), rand.nextF(), rand.nextU());
             OH_Drawing_BrushSetShadowLayer(brush, layer);
             OH_Drawing_ShadowLayerDestroy(layer);
             break;
         }
-        case 7: {
+        case RAND_INDEX_7: {
             OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
             OH_Drawing_BrushSetFilter(brush, filter);
             OH_Drawing_FilterDestroy(filter);
             break;
         }
-        case 8: {
+        case RAND_INDEX_8: {
             OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
             OH_Drawing_BrushGetFilter(brush, filter);
             OH_Drawing_FilterDestroy(filter);
             break;
         }
-        case 9: {
+        case RAND_INDEX_9: {
             OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, rand.nextU()));
             break;
         }
-        case 10: {
+        case RAND_INDEX_10: {
             OH_Drawing_BrushReset(brush);
+            break;
+        }
+        default:
+        {
             break;
         }
     }

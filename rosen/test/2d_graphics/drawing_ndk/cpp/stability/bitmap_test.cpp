@@ -55,6 +55,7 @@ void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         const void* pixels = OH_Drawing_BitmapGetPixels(bm);
         OH_Drawing_Image_Info info;
         OH_Drawing_BitmapGetImageInfo(bm, &info);
+        //4 rgba
         OH_Drawing_BitmapReadPixels(bm, &info, pixels1, width * 4, 0, 0);
         OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         OH_Drawing_BitmapDestroy(bm);
@@ -76,6 +77,7 @@ void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
         OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        //4 rgba    
         OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         OH_Drawing_BitmapGetWidth(bm);
         OH_Drawing_BitmapGetHeight(bm);
@@ -110,11 +112,12 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        // 2 for test,rand true or false
         if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            ////4 rgba, 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         OH_Drawing_BitmapGetWidth(bm);
@@ -136,29 +139,33 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
 
 static void RandInvoke(OH_Drawing_Bitmap* bitmap)
 {
-    return;
     TestRend rand;
-    uint32_t funcIndexMax = 4;
+    // 4, max func index in switch case
+    uint32_t funcIndexMax = RAND_INDEX_4;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_BitmapGetWidth(bitmap);
             break;
         }
-        case 1: {
+        case RAND_INDEX_1: {
             OH_Drawing_BitmapGetHeight(bitmap);
             break;
         }
-        case 2: {
+        case RAND_INDEX_2: {
             OH_Drawing_BitmapGetColorFormat(bitmap);
             break;
         }
-        case 3: {
+        case RAND_INDEX_3: {
             OH_Drawing_BitmapGetAlphaFormat(bitmap);
             break;
         }
-        case 4: {
+        case RAND_INDEX_4: {
             OH_Drawing_BitmapGetPixels(bitmap);
+            break;
+        }
+        default:
+        {
             break;
         }
     }
@@ -180,11 +187,12 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        // 2 for test,rand true or false
         if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 4 rgba,会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         RandInvoke(bm);
@@ -230,17 +238,21 @@ static void ImageRandInvoke(OH_Drawing_Image* image)
     uint32_t funcIndexMax = 2;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_ImageGetWidth(image);
             break;
         }
-        case 1: {
+        case RAND_INDEX_1: {
             OH_Drawing_ImageGetHeight(image);
             break;
         }
-        case 2: {
+        case RAND_INDEX_2: {
             OH_Drawing_Image_Info info;
             OH_Drawing_ImageGetImageInfo(image, &info);
+            break;
+        }
+        default:
+        {
             break;
         }
     }
@@ -288,11 +300,12 @@ void StabilityImageRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        // 2 for test,rand true or false
         if (i % 2 == 0) {
             bm = OH_Drawing_BitmapCreate();
             OH_Drawing_BitmapBuild(bm, width, height, &format);
         } else {
-            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            // 4 rgba,会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
         if (!bm) {

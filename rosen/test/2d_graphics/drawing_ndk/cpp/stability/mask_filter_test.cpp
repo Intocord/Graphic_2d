@@ -35,10 +35,11 @@ void MaskFilterCreateBlurStability::OnTestStability(OH_Drawing_Canvas* canvas)
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         float min = 1;
+        // 50 for test
         float max = 50;
         float sigma = rand.nextRangeF(min, max);
-        OH_Drawing_MaskFilter* maskFilter;
-        maskFilter = OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(NORMAL, INNER, i), sigma, true);
+        OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(
+            DrawGetEnum(NORMAL, INNER, i), sigma, true);
         OH_Drawing_MaskFilterDestroy(maskFilter);
         OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
         DRAWING_LOGI("MaskFilterCreateBlurStability OnTestStability %{public}d", i);

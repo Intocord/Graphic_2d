@@ -26,7 +26,9 @@
 void PointCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand = TestRend();
+    // 10 for test
     float min = 10;
+    // 200 for test
     float max = 200;
     for (int i = 0; i < testCount_; i++) {
         float x = rand.nextRangeF(min, max);

@@ -29,6 +29,7 @@ void MatrixCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+        // 2, 1 for test
         OH_Drawing_MatrixSetMatrix(matrix, 2, 1, 1, 1, 1, 1, 1, 1, 1);
         int matrixValue = OH_Drawing_MatrixGetValue(matrix, 0);
         OH_Drawing_MatrixDestroy(matrix);
@@ -89,12 +90,17 @@ void MatrixAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Matrix* inverse = OH_Drawing_MatrixCreate();
     OH_Drawing_MatrixSetMatrix(matrix0, 1, 0, 0, 0, 1, 0, 0, 0, 1);
     OH_Drawing_MatrixSetMatrix(matrix1, 1, 0, 0, 0, 1, 0, 0, 0, 1);
+    // 0,0,200,200 for test
     OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(0, 0, 200, 200);
+    // 200,200,500,500 for test
     OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500);
+    // 0, 100 for test
     OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } };
+    // 20, 200 for test
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
     TestRend rand = TestRend();
     float min = 0;
+    // 100 for test
     float max = 100;
     for (int i = 0; i < testCount_; i++) {
         float deg = rand.nextRangeF(min, max);
@@ -158,12 +164,18 @@ void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Matrix* inverse = OH_Drawing_MatrixCreate();
     OH_Drawing_MatrixSetMatrix(matrix0, 1, 0, 0, 0, 1, 0, 0, 0, 1);
     OH_Drawing_MatrixSetMatrix(matrix1, 1, 0, 0, 0, 1, 0, 0, 0, 1);
+    // 0,0,200,200 for test
     OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(0, 0, 200, 200);
+    // 200,200,500,500 for test
     OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500);
+    // 4 ployto ploy points count
     int count = 4;
+    // 0,100 for test
     OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } };
+    // 20,200 for test
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
-    int InterfaceCount = 21;
+    // 21 function max index
+    int interfaceCount = 21;
     TestRend rand = TestRend();
     float min = 0;
     float max = 100;
@@ -181,96 +193,99 @@ void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Matrix* scaleMatrix = OH_Drawing_MatrixCreateScale(sx, sy, px, py);
         OH_Drawing_Matrix* translationMatrix = OH_Drawing_MatrixCreateTranslation(dx, dy);
         switch (rand.nextRangeU(0, InterfaceCount)) {
-            case 0: {
+            case RAND_INDEX_0: {
                 OH_Drawing_MatrixSetRectToRect(
                     rotationMatrix, rectSrc, rectDst, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, i));
                 break;
             }
-            case 1: {
+            case RAND_INDEX_1: {
                 OH_Drawing_MatrixPreRotate(rotationMatrix, deg, x, y);
                 break;
             }
-            case 2: {
+            case RAND_INDEX_2: {
                 OH_Drawing_MatrixPreScale(scaleMatrix, sx, sy, px, py);
                 break;
             }
-            case 3: {
+            case RAND_INDEX_3: {
                 OH_Drawing_MatrixPreTranslate(translationMatrix, dx, dy);
                 break;
             }
-            case 4: {
+            case RAND_INDEX_4: {
                 OH_Drawing_MatrixPostRotate(rotationMatrix, deg, x, y);
                 break;
             }
-            case 5: {
+            case RAND_INDEX_5: {
                 OH_Drawing_MatrixPostScale(scaleMatrix, sx, sy, px, py);
                 break;
             }
-            case 6: {
+            case RAND_INDEX_6: {
                 OH_Drawing_MatrixPostTranslate(translationMatrix, dx, dy);
                 break;
             }
-            case 7: {
+            case RAND_INDEX_7: {
                 OH_Drawing_MatrixReset(rotationMatrix);
                 break;
             }
-            case 8: {
+            case RAND_INDEX_8: {
                 OH_Drawing_MatrixConcat(totalMatrix, matrix0, matrix1);
                 break;
             }
-            case 9: {
+            case RAND_INDEX_9: {
                 bool result = false;
                 result = OH_Drawing_MatrixIsEqual(translationMatrix, matrix0);
                 break;
             }
-            case 10: {
+            case RAND_INDEX_10: {
                 OH_Drawing_MatrixPostRotate(scaleMatrix, deg, x, y);
                 break;
             }
-            case 11: {
+            case RAND_INDEX_11: {
                 float value[] = {};
                 OH_Drawing_MatrixGetAll(totalMatrix, value);
                 break;
             }
-            case 12: {
+            case RAND_INDEX_12: {
                 float index = 0;
                 OH_Drawing_MatrixGetValue(totalMatrix, index);
                 break;
             }
-            case 13: {
+            case RAND_INDEX_13: {
                 OH_Drawing_MatrixRotate(rotationMatrix, deg, x, y);
                 break;
             }
-            case 14: {
+            case RAND_INDEX_14: {
                 OH_Drawing_MatrixTranslate(translationMatrix, dx, dy);
                 break;
             }
-            case 15: {
+            case RAND_INDEX_15: {
                 OH_Drawing_MatrixScale(scaleMatrix, sx, sy, px, py);
                 break;
             }
-            case 16: {
+            case RAND_INDEX_16: {
                 OH_Drawing_MatrixInvert(matrix0, inverse);
                 break;
             }
-            case 17: {
+            case RAND_INDEX_17: {
                 OH_Drawing_MatrixSetPolyToPoly(matrix0, src, dst, count);
                 break;
             }
-            case 18: {
+            case RAND_INDEX_18: {
                 OH_Drawing_MatrixMapPoints(matrix0, src, dst, count);
                 break;
             }
-            case 19: {
+            case RAND_INDEX_19: {
                 OH_Drawing_MatrixMapRect(matrix0, rectSrc, rectDst);
                 break;
             }
-            case 20: {
+            case RAND_INDEX_20: {
                 OH_Drawing_MatrixIsEqual(matrix0, matrix1);
                 break;
             }
-            case 21: {
+            case RAND_INDEX_21: {
                 OH_Drawing_MatrixIsIdentity(matrix0);
+                break;
+            }
+            default: {
                 break;
             }
         }

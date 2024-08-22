@@ -36,12 +36,19 @@ void RoundRectRandom(
     OH_Drawing_RoundRect* roundRect, TestRend rand, int randNumber, uint32_t width, uint32_t height, int i)
 {
     switch (randNumber) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_Point2D positions = { rand.nextRangeF(0, width), rand.nextRangeF(0, height) };
-            OH_Drawing_RoundRectSetCorner(roundRect, (OH_Drawing_CornerPos)(i % 5), positions);
+            // 5 OH_Drawing_CornerPos enum max
+            OH_Drawing_RoundRectSetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, i),
+                positions);
         }
-        case 1: {
-            OH_Drawing_RoundRectGetCorner(roundRect, (OH_Drawing_CornerPos)(i % 5));
+        case RAND_INDEX_1: {
+            // 5 OH_Drawing_CornerPos enum max
+            OH_Drawing_RoundRectGetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, i));
+        }
+        default:
+        {
+            break;
         }
     }
 }
@@ -72,8 +79,11 @@ void RoundRectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_RoundRect* roundRect =
             OH_Drawing_RoundRectCreate(rect, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
         OH_Drawing_Point2D positions = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
-        OH_Drawing_RoundRectSetCorner(roundRect, (OH_Drawing_CornerPos)(i % 5), positions);
-        OH_Drawing_RoundRectGetCorner(roundRect, (OH_Drawing_CornerPos)(i % 5));
+        // 5 OH_Drawing_CornerPos enum max
+        OH_Drawing_RoundRectSetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, i),
+            positions);
+        // 5 OH_Drawing_CornerPos enum max
+        OH_Drawing_RoundRectGetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, i));
         OH_Drawing_RectDestroy(rect);
         OH_Drawing_RoundRectDestroy(roundRect);
     }

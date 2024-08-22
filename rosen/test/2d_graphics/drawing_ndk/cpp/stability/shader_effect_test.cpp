@@ -57,7 +57,7 @@ void ShaderEffectCreateLinearGradientStability::OnTestStability(OH_Drawing_Canva
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
-            OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, pos, 2, (OH_Drawing_TileMode)(i % 5));
+            OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
 }
@@ -74,7 +74,7 @@ void ShaderEffectCreateLinearGradientWithLocalMatrixStability::OnTestStability(O
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateLinearGradientWithLocalMatrix(
-            &startPt, &endPt, Color, pos, 2, (OH_Drawing_TileMode)(i % 5), matrix);
+            &startPt, &endPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i), matrix);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
         OH_Drawing_MatrixDestroy(matrix);
     }
@@ -92,7 +92,7 @@ void ShaderEffectCreateRadialGradientStability::OnTestStability(OH_Drawing_Canva
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
-            OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, radius, Color, pos, 2, (OH_Drawing_TileMode)(i % 5));
+            OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, radius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
         OH_Drawing_PointDestroy(centerPt);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
@@ -110,7 +110,7 @@ void ShaderEffectCreateRadialGradientWithLocalMatrixStability::OnTestStability(O
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateRadialGradientWithLocalMatrix(
-            &centerPt, radius, Color, pos, 2, (OH_Drawing_TileMode)(i % 5), matrix);
+            &centerPt, radius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i), matrix);
         OH_Drawing_MatrixDestroy(matrix);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
@@ -127,7 +127,7 @@ void ShaderEffectCreateSweepGradientStability::OnTestStability(OH_Drawing_Canvas
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
-            OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, Color, pos, 2, (OH_Drawing_TileMode)(i % 5));
+            OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
         OH_Drawing_PointDestroy(centerPt);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
@@ -143,9 +143,10 @@ void ShaderEffectCreateImageShaderStability::OnTestStability(OH_Drawing_Canvas* 
         OH_Drawing_Matrix* matrix =
             OH_Drawing_MatrixCreateTranslation(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
         OH_Drawing_SamplingOptions* option =
-            OH_Drawing_SamplingOptionsCreate((OH_Drawing_FilterMode)(i % 2), (OH_Drawing_MipmapMode)(i % 3));
+            OH_Drawing_SamplingOptionsCreate(DrawGetEnum(FILTER_MODE_NEAREST, FILTER_MODE_LINEAR, i),
+                DrawGetEnum(MIPMAP_MODE_NONE, MIPMAP_MODE_LINEAR, i));
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateImageShader(
-            image, (OH_Drawing_TileMode)(i % 5), (OH_Drawing_TileMode)(i % 5), option, matrix);
+            image, DrawGetEnum(CLAMP, DECAL, i), DrawGetEnum(CLAMP, DECAL, i), option, matrix);
         OH_Drawing_ImageDestroy(image);
         OH_Drawing_MatrixDestroy(matrix);
         OH_Drawing_SamplingOptionsDestroy(option);
@@ -168,7 +169,7 @@ void ShaderEffectCreateTwoPointConicalGradientStability::OnTestStability(OH_Draw
         OH_Drawing_Matrix* matrix =
             OH_Drawing_MatrixCreateTranslation(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(
-            &startPt, startRadius, &endPt, endRadius, Color, pos, 2, (OH_Drawing_TileMode)(i % 5), matrix);
+            &startPt, startRadius, &endPt, endRadius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i), matrix);
         OH_Drawing_MatrixDestroy(matrix);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }

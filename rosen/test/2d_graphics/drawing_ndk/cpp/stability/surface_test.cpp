@@ -42,13 +42,15 @@ void SurfaceCreateFromGpuContextStability::OnTestStability(OH_Drawing_Canvas* ca
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("SurfaceCreateFromGpuContext=%{public}d ", i);
         OH_Drawing_GpuContextOptions options;
+        // 2 for test,rand true or false
         options.allowPathMaskCaching = (i % 2 == 0);
         OH_Drawing_GpuContext* gpuContext = OH_Drawing_GpuContextCreateFromGL(options);
         OH_Drawing_Image_Info imageInfo;
         imageInfo.width = rand.nextULessThan(bitmapWidth_);
         imageInfo.height = rand.nextULessThan(bitmapHeight_);
-        imageInfo.colorType = (OH_Drawing_ColorFormat)(i % 7);
-        imageInfo.alphaType = (OH_Drawing_AlphaFormat)(i % 5);
+        imageInfo.colorType = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
+        imageInfo.alphaType = DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i);
+        // 2 for test,rand true or false
         OH_Drawing_Surface* surface = OH_Drawing_SurfaceCreateFromGpuContext(gpuContext, (i % 2 == 0), imageInfo);
         OH_Drawing_GpuContextDestroy(gpuContext);
         OH_Drawing_SurfaceDestroy(surface);
@@ -62,13 +64,15 @@ void SurfaceFuncAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("SurfaceFuncAll=%{public}d ", i);
         OH_Drawing_GpuContextOptions options;
+        // 2 for test,rand true or false
         options.allowPathMaskCaching = (i % 2 == 0);
         OH_Drawing_GpuContext* gpuContext = OH_Drawing_GpuContextCreateFromGL(options);
         OH_Drawing_Image_Info imageInfo;
         imageInfo.width = rand.nextULessThan(bitmapWidth_);
         imageInfo.height = rand.nextULessThan(bitmapHeight_);
-        imageInfo.colorType = (OH_Drawing_ColorFormat)(i % 7);
-        imageInfo.alphaType = (OH_Drawing_AlphaFormat)(i % 5);
+        imageInfo.colorType = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
+        imageInfo.alphaType = DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i);
+        // 2 for test,rand true or false
         OH_Drawing_Surface* surface = OH_Drawing_SurfaceCreateFromGpuContext(gpuContext, (i % 2 == 0), imageInfo);
         OH_Drawing_SurfaceGetCanvas(surface);
         OH_Drawing_GpuContextDestroy(gpuContext);
@@ -82,6 +86,7 @@ void StabilityGpuContextCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityGpuContextCreate OnTestStability %{public}d", i);
         OH_Drawing_GpuContextOptions options;
+        // 2 for test,rand true or false
         options.allowPathMaskCaching = (i % 2 == 0);
         OH_Drawing_GpuContext* gpuContext = OH_Drawing_GpuContextCreateFromGL(options);
         OH_Drawing_GpuContextDestroy(gpuContext);

@@ -39,10 +39,10 @@ void PathCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 void PathCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand = TestRend();
-    float x = rand.nextUScalar1() * 300;
-    float y = rand.nextUScalar1() * 300;
-    float x1 = rand.nextUScalar1() * 300;
-    float y1 = rand.nextUScalar1() * 300;
+    float x = rand.nextUScalar1() * 300; // 300 for test
+    float y = rand.nextUScalar1() * 300; // 300 for test
+    float x1 = rand.nextUScalar1() * 300; // 300 for test
+    float y1 = rand.nextUScalar1() * 300; // 300 for test
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
@@ -61,16 +61,16 @@ void PathAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand = TestRend();
     float sMin = 0;
-    float sMax = 100;
-    float endMin = 200;
-    float endMax = 300;
+    float sMax = 100; // 100 for test
+    float endMin = 200; // 200 for test
+    float endMax = 300; // 300 for test
     float maxWeight = 1;
     float radMin = 1;
-    float radMax = 20;
+    float radMax = 20; // 20 for test
     float angleMin = 0;
-    float angleMax = 360;
+    float angleMax = 360; // 360 for test
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    OH_Drawing_PenSetWidth(pen, 2);
+    OH_Drawing_PenSetWidth(pen, 2);  // 2 for test
     OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
@@ -90,11 +90,11 @@ void PathAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         float sweepAngle = rand.nextRangeF(angleMin, angleMax);
         bool forceClosed = false;
         float distance = rand.nextRangeF(sMin, sMax);
-        OH_Drawing_Point2D position[] = { { 400, 400 } };
-        OH_Drawing_Point2D tangent[] = { { 500, 500 } };
+        OH_Drawing_Point2D position[] = { { 400, 400 } };  // 400,400 for test
+        OH_Drawing_Point2D tangent[] = { { 500, 500 } };  // 500,500 for test
         bool applyPerspectiveClip = true;
-        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };
-        uint32_t count = 2;
+        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };  // 500,550,500,600 for test
+        uint32_t count = 2;   // 2 points length
         bool isClosed = false;
         const char* str = "M150 0 L75 200 L225 200 Z";
         OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
@@ -165,14 +165,14 @@ void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand = TestRend();
     float sMin = 0;
-    float sMax = 100;
-    float endMin = 200;
-    float endMax = 300;
+    float sMax = 100; // 100 for test
+    float endMin = 200; // 200 for test
+    float endMax = 300; // 300 for test
     float maxWeight = 1;
     float radMin = 1;
-    float radMax = 20;
+    float radMax = 20; // 20 for test
     float angleMin = 0;
-    float angleMax = 360;
+    float angleMax = 360; // 360 for test
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, 2);
     OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
@@ -194,11 +194,11 @@ void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         float sweepAngle = rand.nextRangeF(angleMin, angleMax);
         bool forceClosed = false;
         float distance = rand.nextRangeF(sMin, sMax);
-        OH_Drawing_Point2D position[] = { { 400, 400 } };
-        OH_Drawing_Point2D tangent[] = { { 500, 500 } };
+        OH_Drawing_Point2D position[] = { { 400, 400 } };  // 400,400 for test
+        OH_Drawing_Point2D tangent[] = { { 500, 500 } };  // 500,500 for test
         bool applyPerspectiveClip = true;
-        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };
-        uint32_t count = 2;
+        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };  // 500,550,500,600 for test
+        uint32_t count = 2; //2 points length
         bool isClosed = false;
         const char* str = "M150 0 L75 200 L225 200 Z";
         OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
@@ -207,164 +207,168 @@ void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Path* srcPath = OH_Drawing_PathCreate();
         OH_Drawing_Path* dstPath = OH_Drawing_PathCreate();
         OH_Drawing_Path* pathCopy = OH_Drawing_PathCopy(path);
-        int InterfaceCount = 36;
+        int InterfaceCount = 36; // 36 function max index
         switch (rand.nextRangeU(0, InterfaceCount)) {
-            case 0: {
+            case RAND_INDEX_0: {
                 OH_Drawing_PathOp(
                     path, srcPath, DrawGetEnum(PATH_OP_MODE_DIFFERENCE, PATH_OP_MODE_REVERSE_DIFFERENCE, i));
                 break;
             }
-            case 1: {
+            case RAND_INDEX_1: {
                 OH_Drawing_PathBuildFromSvgString(path, str);
                 break;
             }
-            case 2: {
+            case RAND_INDEX_2: {
                 OH_Drawing_PathMoveTo(path, top, left);
                 break;
             }
-            case 3: {
+            case RAND_INDEX_3: {
                 OH_Drawing_PathLineTo(path, right, bottom);
                 break;
             }
-            case 4: {
+            case RAND_INDEX_4: {
                 OH_Drawing_PathArcTo(path, top, left, right, bottom, startDeg, sweepDeg);
                 break;
             }
-            case 5: {
+            case RAND_INDEX_5: {
                 OH_Drawing_PathQuadTo(path, top, left, right, bottom);
                 break;
             }
-            case 6: {
+            case RAND_INDEX_6: {
                 OH_Drawing_PathConicTo(path, top, left, right, bottom, weight);
                 break;
             }
-            case 7: {
+            case RAND_INDEX_7: {
                 OH_Drawing_PathCubicTo(path, top, left, top, left, right, bottom);
                 break;
             }
-            case 8: {
+            case RAND_INDEX_8: {
                 OH_Drawing_PathRMoveTo(path, top, left);
                 break;
             }
-            case 9: {
+            case RAND_INDEX_9: {
                 OH_Drawing_PathRLineTo(path, right, bottom);
                 break;
             }
-            case 10: {
+            case RAND_INDEX_10: {
                 OH_Drawing_PathRQuadTo(path, top, left, right, bottom);
                 break;
             }
-            case 11: {
+            case RAND_INDEX_11: {
                 OH_Drawing_PathRConicTo(path, top, left, right, bottom, weight);
                 break;
             }
-            case 12: {
+            case RAND_INDEX_12: {
                 OH_Drawing_PathRCubicTo(path, top, left, top, left, right, bottom);
                 break;
             }
-            case 13: {
+            case RAND_INDEX_13: {
                 OH_Drawing_PathAddRect(
                     path, top, left, right, bottom, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
                 break;
             }
-            case 14: {
+            case RAND_INDEX_14: {
                 OH_Drawing_PathAddRectWithInitialCorner(
                     path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i), start);
                 break;
             }
-            case 15: {
+            case RAND_INDEX_15: {
                 OH_Drawing_PathAddRoundRect(path, RoundRect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
                 break;
             }
-            case 16: {
+            case RAND_INDEX_16: {
                 OH_Drawing_PathAddOvalWithInitialPoint(
                     path, rect, start, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
                 break;
             }
-            case 17: {
+            case RAND_INDEX_17: {
                 OH_Drawing_PathAddOval(path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
                 break;
             }
-            case 18: {
+            case RAND_INDEX_18: {
                 OH_Drawing_PathAddArc(path, rect, startAngle, sweepAngle);
                 break;
             }
-            case 19: {
+            case RAND_INDEX_19: {
                 OH_Drawing_PathAddPath(path, srcPath, matrix);
                 break;
             }
-            case 20: {
+            case RAND_INDEX_20: {
                 OH_Drawing_PathAddPathWithMatrixAndMode(
                     path, srcPath, matrix, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
                 break;
             }
-            case 21: {
+            case RAND_INDEX_21: {
                 OH_Drawing_PathAddPathWithMode(
                     path, srcPath, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
                 break;
             }
-            case 22: {
+            case RAND_INDEX_22: {
                 OH_Drawing_PathAddPathWithOffsetAndMode(
                     path, srcPath, left, right, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
                 break;
             }
-            case 23: {
+            case RAND_INDEX_23: {
                 OH_Drawing_PathAddPolygon(path, points, count, isClosed);
                 break;
             }
-            case 24: {
+            case RAND_INDEX_24: {
                 OH_Drawing_PathAddCircle(path, top, left, xRad, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
                 break;
             }
-            case 25: {
+            case RAND_INDEX_25: {
                 OH_Drawing_PathContains(path, top, left);
                 break;
             }
-            case 26: {
+            case RAND_INDEX_26: {
                 OH_Drawing_PathTransform(path, matrix);
                 break;
             }
-            case 27: {
+            case RAND_INDEX_27: {
                 OH_Drawing_PathTransformWithPerspectiveClip(srcPath, matrix, dstPath, applyPerspectiveClip);
                 break;
             }
-            case 28: {
+            case RAND_INDEX_28: {
                 OH_Drawing_PathSetFillType(
                     path, DrawGetEnum(PATH_FILL_TYPE_WINDING, PATH_FILL_TYPE_INVERSE_EVEN_ODD, i));
                 break;
             }
-            case 29: {
+            case RAND_INDEX_29: {
                 OH_Drawing_PathGetLength(pathCopy, forceClosed);
                 break;
             }
-            case 30: {
+            case RAND_INDEX_30: {
                 OH_Drawing_PathGetBounds(path, rect);
                 break;
             }
-            case 31: {
+            case RAND_INDEX_31: {
                 OH_Drawing_PathOffset(srcPath, dstPath, top, left);
                 break;
             }
-            case 32: {
+            case RAND_INDEX_32: {
                 OH_Drawing_PathGetPositionTangent(path, forceClosed, distance, position, tangent);
                 break;
             }
-            case 33: {
+            case RAND_INDEX_33: {
                 OH_Drawing_PathGetMatrix(path, forceClosed, distance, matrix,
                     DrawGetEnum(GET_POSITION_MATRIX, GET_POSITION_AND_TANGENT_MATRIX, i));
                 break;
             }
-            case 34: {
+            case RAND_INDEX_34: {
                 OH_Drawing_PathClose(pathCopy);
                 break;
             }
-            case 35: {
+            case RAND_INDEX_35: {
                 OH_Drawing_PathReset(pathCopy);
                 break;
             }
-            case 36: {
+            case RAND_INDEX_36: {
                 OH_Drawing_PathIsClosed(path, forceClosed);
                 break;
+            }
+            default:
+            {
+            break;
             }
         }
         OH_Drawing_CanvasDrawPath(canvas, path);

@@ -31,9 +31,9 @@ void RectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         float sMin = 0;
-        float sMax = 100;
-        float endMin = 200;
-        float endMax = 300;
+        float sMax = 100; // 100 for test
+        float endMin = 200; // 200 for test
+        float endMax = 300; // 300 for test
         float left = rand.nextRangeF(sMin, sMax);
         float top = rand.nextRangeF(sMin, sMax);
         float right = rand.nextRangeF(endMin, endMax);
@@ -52,7 +52,9 @@ void RectCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, DRAW_COLORGREEN);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
+    // 0,0,200,200 for test
     OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(0, 0, 200, 200);
+    // 200,200,500,500 for test
     OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500);
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_RectCopy(rectSrc, rectDst);
@@ -73,19 +75,19 @@ void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         float sMin = 0;
-        float sMax = 100;
-        float endMin = 200;
-        float endMax = 300;
+        float sMax = 100; // 100 for test
+        float endMin = 200; // 200 for test
+        float endMax = 300; // 300 for test
         float left = rand.nextRangeF(sMin, sMax);
         float top = rand.nextRangeF(sMin, sMax);
         float right = rand.nextRangeF(endMin, endMax);
         float bottom = rand.nextRangeF(endMin, endMax);
         OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(left, top, right, bottom);
         OH_Drawing_CanvasDrawRect(canvas, rectSrc);
-        float sMin1 = 250;
-        float sMax1 = 350;
-        float endMin1 = 450;
-        float endMax1 = 550;
+        float sMin1 = 250; // 250 for test
+        float sMax1 = 350; // 350 for test
+        float endMin1 = 450; // 450 for test
+        float endMax1 = 550; // 550 for test
         float left1 = rand.nextRangeF(sMin1, sMax1);
         float top1 = rand.nextRangeF(sMin1, sMax1);
         float right1 = rand.nextRangeF(endMin1, endMax1);
@@ -95,10 +97,10 @@ void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_RectCopy(rectSrc, rectDst);
         bool rectIsIntersect = OH_Drawing_RectIntersect(rectSrc, rectDst);
         bool rectIsJoin = OH_Drawing_RectJoin(rectSrc, rectDst);
-        float leftPos = 560;
-        float topPos = 560;
-        float rightPos = 580;
-        float bottomPos = 600;
+        float leftPos = 560; // 560 for test
+        float topPos = 560; // 560 for test
+        float rightPos = 580; // 580 for test
+        float bottomPos = 600; // 600 for test
         OH_Drawing_RectSetLeft(rectDst, leftPos);
         OH_Drawing_RectSetTop(rectDst, topPos);
         OH_Drawing_RectSetRight(rectDst, rightPos);
@@ -116,27 +118,28 @@ void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-// Rec相关操作接口随机循环调用
+// Rect相关操作接口随机循环调用
 void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    int InterfaceCount = 13;
+    // 13 max function index
+    int interfaceCount = 13;
     TestRend rand = TestRend();
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, DRAW_COLORGREEN);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     for (int i = 0; i < testCount_; i++) {
         float sMin = 0;
-        float sMax = 100;
-        float endMin = 200;
-        float endMax = 300;
+        float sMax = 100; // 100 for test
+        float endMin = 200; // 200 for test
+        float endMax = 300; // 300 for test
         float left = rand.nextRangeF(sMin, sMax);
         float top = rand.nextRangeF(sMin, sMax);
         float right = rand.nextRangeF(endMin, endMax);
         float bottom = rand.nextRangeF(endMin, endMax);
-        float sMin1 = 250;
-        float sMax1 = 350;
-        float endMin1 = 450;
-        float endMax1 = 550;
+        float sMin1 = 250; // 250 for test
+        float sMax1 = 350; // 350 for test
+        float endMin1 = 450; // 450 for test
+        float endMax1 = 550; // 550 for test
         float left1 = rand.nextRangeF(sMin1, sMax1);
         float top1 = rand.nextRangeF(sMin1, sMax1);
         float right1 = rand.nextRangeF(endMin1, endMax1);
@@ -144,65 +147,73 @@ void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(left, top, right, bottom);
         OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(left1, top1, right1, bottom1);
         switch (rand.nextRangeU(0, InterfaceCount)) {
-            case 0: {
+            case RAND_INDEX_0: {
                 OH_Drawing_CanvasDrawRect(canvas, rectSrc);
                 OH_Drawing_CanvasDrawRect(canvas, rectDst);
                 break;
             }
-            case 1: {
+            case RAND_INDEX_1: {
                 bool rectIsIntersect = OH_Drawing_RectIntersect(rectSrc, rectDst);
                 break;
             }
-            case 2: {
+            case RAND_INDEX_2: {
                 bool rectIsJoin = OH_Drawing_RectJoin(rectSrc, rectDst);
                 break;
             }
-            case 3: {
+            case RAND_INDEX_3: {
+                // 560 for test
                 float leftPos = 560;
                 OH_Drawing_RectSetLeft(rectDst, leftPos);
                 break;
             }
-            case 4: {
+            case RAND_INDEX_4: {
+                // 580 for test
                 float rightPos = 580;
                 OH_Drawing_RectSetRight(rectDst, rightPos);
                 break;
             }
-            case 5: {
+            case RAND_INDEX_5: {
+                // 580 for test
                 float rightPos = 580;
                 OH_Drawing_RectSetRight(rectDst, rightPos);
                 break;
             }
-            case 6: {
+            case RAND_INDEX_6: {
+                // 600 for test
                 float bottomPos = 600;
                 OH_Drawing_RectSetBottom(rectDst, bottomPos);
                 break;
             }
-            case 7: {
+            case RAND_INDEX_7: {
                 float getLeft = OH_Drawing_RectGetLeft(rectDst);
                 break;
             }
-            case 8: {
+            case RAND_INDEX_8: {
                 float getTop = OH_Drawing_RectGetTop(rectDst);
                 break;
             }
-            case 9: {
+            case RAND_INDEX_9: {
                 float getRight = OH_Drawing_RectGetRight(rectDst);
                 break;
             }
-            case 10: {
+            case RAND_INDEX_10: {
                 float getBottom = OH_Drawing_RectGetBottom(rectDst);
                 break;
             }
-            case 11: {
+            case RAND_INDEX_11: {
                 float getHeight = OH_Drawing_RectGetHeight(rectDst);
                 break;
             }
-            case 12: {
+            case RAND_INDEX_12: {
                 float getWidth = OH_Drawing_RectGetWidth(rectDst);
                 break;
             }
-            case 13: {
+            case RAND_INDEX_13: {
                 OH_Drawing_RectCopy(rectSrc, rectDst);
+                break;
+            }
+            default:
+            {
                 break;
             }
         }

@@ -87,7 +87,8 @@ void StabilityCanvasSave::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityCanvasSave OnTestStability %{public}d", i);
         OH_Drawing_CanvasSave(canvas);
-        OH_Drawing_Rect* rect5 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
+        OH_Drawing_Rect* rect5 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形x
+        // 2 for test,rand true or false
         OH_Drawing_CanvasClipRect(canvas, rect5, DrawGetEnum(DIFFERENCE, INTERSECT, i), i % 2 == 0);
         OH_Drawing_RectDestroy(rect5);
         OH_Drawing_CanvasRestore(canvas);
@@ -129,12 +130,12 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
     uint32_t funcIndexMax = 39;
     uint32_t index = rand.nextRangeU(0, funcIndexMax);
     switch (index) {
-        case 0: {
+        case RAND_INDEX_0: {
             OH_Drawing_CanvasSave(canvas);
             OH_Drawing_CanvasRestore(canvas);
             break;
         }
-        case 1: {
+        case RAND_INDEX_1: {
             OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100);
             OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
             OH_Drawing_CanvasSaveLayer(canvas, rect, brush1);
@@ -143,22 +144,25 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_CanvasRestore(canvas);
             break;
         }
-        case 2: {
+        case RAND_INDEX_2: {
             uint32_t saveCount = OH_Drawing_CanvasGetSaveCount(canvas);
             OH_Drawing_CanvasRestoreToCount(canvas, saveCount);
             break;
         }
-        case 3: {
+        case RAND_INDEX_3: {
             OH_Drawing_Path* path = OH_Drawing_PathCreate();
+            //100,100,40 for test
             OH_Drawing_PathAddCircle(path, 100, 100, 40, PATH_DIRECTION_CW);
             OH_Drawing_CanvasDrawPath(canvas, path);
             OH_Drawing_PathDestroy(path);
             break;
         }
-        case 4: {
-            OH_Drawing_Rect* src = OH_Drawing_RectCreate(0, 0, 256, 256);     // 0, 0, 256, 256 创建矩形
-            OH_Drawing_Rect* dst = OH_Drawing_RectCreate(100, 100, 256, 256); // 指定区域
-                                                                              // 创建pixmap
+        case RAND_INDEX_4: {
+            // 0, 0, 256, 256 创建矩形
+            OH_Drawing_Rect* src = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //100, 100, 256, 256 指定区域
+            OH_Drawing_Rect* dst = OH_Drawing_RectCreate(100, 100, 256, 256);
+            // 创建pixmap
             OH_Pixelmap_InitializationOptions* createOps = nullptr;
             auto ret = OH_PixelmapInitializationOptions_Create(&createOps);
             if (ret != IMAGE_SUCCESS || !createOps) {
@@ -179,8 +183,10 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
 
             void* bitmapAddr = malloc(bufferSize);
             for (int i = 0; i < imageWidth * imageHeight; i++) {
+                // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr)[i] = 0xFF5500FF;
+                // 2,3 for test
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr)[i] = 0xFF0055FF;
                 } else {
@@ -203,7 +209,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_RectDestroy(dst);
             break;
         }
-        case 5: {
+        case RAND_INDEX_5: {
             OH_Drawing_Brush* brush2 = OH_Drawing_BrushCreate();
             OH_Drawing_CanvasAttachBrush(canvas, brush2);
             OH_Drawing_CanvasDrawBackground(canvas, brush2);
@@ -211,7 +217,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_BrushDestroy(brush2);
             break;
         }
-        case 6: {
+        case RAND_INDEX_6: {
             OH_Drawing_Rect* regionRect = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_Region* region = OH_Drawing_RegionCreate();
             OH_Drawing_RegionSetRect(region, regionRect);
@@ -220,18 +226,21 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_RectDestroy(regionRect);
             break;
         }
-        case 7: {
+        case RAND_INDEX_7: {
+            // 10,20 for test
             OH_Drawing_Point2D point = { 10, 20 };
             OH_Drawing_CanvasDrawPoint(canvas, &point);
             break;
         }
-        case 8: {
+        case RAND_INDEX_8: {
+            //3 length,10,20,15,34,45, for test
             OH_Drawing_Point2D points[3] = { { 10, 20 }, { 15, 20 }, { 34, 45 } };
+            //3 length
             OH_Drawing_CanvasDrawPoints(canvas, DrawGetEnum(POINT_MODE_POINTS, POINT_MODE_POLYGON, i), 3, points);
             break;
         }
 
-        case 9: {
+        case RAND_INDEX_9: {
             OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
             OH_Drawing_BitmapFormat format = { colorFormat,
                 DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
@@ -241,12 +250,14 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_BitmapDestroy(bitmap1);
             break;
         }
-        case 10: {
+        case RAND_INDEX_10: {
             OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
             OH_Drawing_BitmapFormat format = { colorFormat,
                 DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-            OH_Drawing_Rect* src1 = OH_Drawing_RectCreate(0, 0, 256, 256);     // 0, 0, 256, 256 创建矩形
-            OH_Drawing_Rect* dst1 = OH_Drawing_RectCreate(100, 100, 256, 256); // 指定区域
+            // 0, 0, 256, 256 创建矩形    
+            OH_Drawing_Rect* src1 = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //100, 100, 256, 256 指定区域
+            OH_Drawing_Rect* dst1 = OH_Drawing_RectCreate(100, 100, 256, 256);
             OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreate();
             OH_Drawing_SamplingOptions* sampling = OH_Drawing_SamplingOptionsCreate(
                 OH_Drawing_FilterMode::FILTER_MODE_LINEAR, OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
@@ -257,84 +268,96 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_RectDestroy(dst1);
             break;
         }
-        case 11: {
+        case RAND_INDEX_11: {
             OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_CanvasDrawRect(canvas, rect1);
             OH_Drawing_RectDestroy(rect1);
             break;
         }
-        case 12: {
+        case RAND_INDEX_12: {
+            // 100, 50.0 for test
             OH_Drawing_Point* point1 = OH_Drawing_PointCreate(100, 50.0);
+            // 5.0 for test
             OH_Drawing_CanvasDrawCircle(canvas, point1, 5.0);
             OH_Drawing_PointDestroy(point1);
             break;
         }
-        case 13: {
+        case RAND_INDEX_13: {
             OH_Drawing_CanvasDrawColor(canvas, 0xFFFF0000, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             break;
         }
-        case 14: {
+        case RAND_INDEX_14: {
             OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_CanvasDrawOval(canvas, rect2);
             OH_Drawing_RectDestroy(rect2);
             break;
         }
-        case 15: {
+        case RAND_INDEX_15: {
             OH_Drawing_Rect* rect3 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
+            //367 > 360
             OH_Drawing_CanvasDrawArc(canvas, rect3, 0, 367);
             OH_Drawing_RectDestroy(rect3);
             break;
         }
-        case 16: {
-            OH_Drawing_Rect* rect4 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
+        case RAND_INDEX_16: {
+            // 0, 0, 256, 256 创建矩形
+            OH_Drawing_Rect* rect4 = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //5.0, 10.0 for test
             OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(rect4, 5.0, 10.0);
             OH_Drawing_CanvasDrawRoundRect(canvas, roundRect);
             OH_Drawing_RectDestroy(rect4);
             OH_Drawing_RoundRectDestroy(roundRect);
             break;
         }
-        case 17: {
+        case RAND_INDEX_17: {
             OH_Drawing_Font* font = OH_Drawing_FontCreate();
+            // 20 font size for test
             OH_Drawing_FontSetTextSize(font, 20);
+            // 100,100 position for test
             OH_Drawing_CanvasDrawSingleCharacter(canvas, "c", font, 100, 100);
             OH_Drawing_FontDestroy(font);
             break;
         }
-        case 18: {
+        case RAND_INDEX_18: {
             OH_Drawing_Font* font1 = OH_Drawing_FontCreate();
             OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobCreateFromString(
                 "test textBlob", font1, DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
+            // 100, position x,y for test
             OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 100, 100);
             OH_Drawing_FontDestroy(font1);
             OH_Drawing_TextBlobDestroy(textBlob);
             break;
         }
 
-        case 19: {
+        case RAND_INDEX_19: {
             OH_Drawing_CanvasSave(canvas);
             OH_Drawing_Rect* rect5 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
+            // 2 for test,rand true or false
             OH_Drawing_CanvasClipRect(canvas, rect5, DrawGetEnum(DIFFERENCE, INTERSECT, i), i % 2 == 0);
             OH_Drawing_RectDestroy(rect5);
             OH_Drawing_CanvasRestore(canvas);
             break;
         }
-        case 20: {
+        case RAND_INDEX_20: {
             OH_Drawing_CanvasSave(canvas);
             OH_Drawing_Rect* rect6 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_RoundRect* roundRect1 = OH_Drawing_RoundRectCreate(rect6, 5.0, 10.0);
+            // 2 for test,rand true or false
             OH_Drawing_CanvasClipRoundRect(canvas, roundRect1, DrawGetEnum(DIFFERENCE, INTERSECT, i), i % 2 == 0);
             OH_Drawing_RectDestroy(rect6);
             OH_Drawing_RoundRectDestroy(roundRect1);
             break;
         }
-        case 21: {
+        case RAND_INDEX_21: {
             OH_Drawing_Path* path1 = OH_Drawing_PathCreate();
+            // 100,100,40 for test
             OH_Drawing_PathAddCircle(path1, 100, 100, 40, PATH_DIRECTION_CW);
+            // 2 for test,rand true or false
             OH_Drawing_CanvasClipPath(canvas, path1, DrawGetEnum(DIFFERENCE, INTERSECT, i), i % 2 == 0);
             OH_Drawing_PathDestroy(path1);
             break;
         }
-        case 22: {
+        case RAND_INDEX_22: {
             OH_Drawing_Rect* regionRect1 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_Region* region1 = OH_Drawing_RegionCreate();
             OH_Drawing_RegionSetRect(region1, regionRect1);
@@ -343,33 +366,36 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_RectDestroy(regionRect1);
             break;
         }
-        case 23: {
+        case RAND_INDEX_23: {
+            // 50.0, 100,100 for test
             OH_Drawing_CanvasRotate(canvas, 50.0, 100, 100);
             break;
         }
-        case 24: {
+        case RAND_INDEX_24: {
+            // 100, 100 for test
             OH_Drawing_CanvasTranslate(canvas, 100, 100);
             break;
         }
-        case 25: {
+        case RAND_INDEX_25: {
+            // 2, 3 for test
             OH_Drawing_CanvasScale(canvas, 2, 3);
             break;
         }
-        case 26: {
+        case RAND_INDEX_26: {
             OH_Drawing_CanvasGetWidth(canvas);
             break;
         }
-        case 27: {
+        case RAND_INDEX_27: {
             OH_Drawing_CanvasGetHeight(canvas);
             break;
         }
-        case 28: {
+        case RAND_INDEX_28: {
             OH_Drawing_Rect* rect7 = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
             OH_Drawing_CanvasGetLocalClipBounds(canvas, rect7);
             OH_Drawing_RectDestroy(rect7);
             break;
         }
-        case 29: {
+        case RAND_INDEX_29: {
             OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
             OH_Drawing_CanvasGetTotalMatrix(canvas, matrix);
             OH_Drawing_CanvasConcatMatrix(canvas, matrix);
@@ -377,33 +403,37 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             break;
         }
 
-        case 30: {
+        case RAND_INDEX_30: {
             OH_Drawing_Path* path2 = OH_Drawing_PathCreate();
+            // 100,100,40 for test
             OH_Drawing_PathAddCircle(path2, 100, 100, 40, PATH_DIRECTION_CW);
+            // 100,10,10.f,for test
             OH_Drawing_CanvasDrawShadow(canvas, path2, { 100, 100, 10 }, { 100, 100, 10 }, 10.f, 0xFF000000, 0xFFFF0000,
                 DrawGetEnum(SHADOW_FLAGS_NONE, SHADOW_FLAGS_ALL, i));
             OH_Drawing_PathDestroy(path2);
             break;
         }
-        case 31: {
+        case RAND_INDEX_31: {
             OH_Drawing_CanvasClear(canvas, 0xFFFFFFFA);
             break;
         }
-        case 32: {
+        case RAND_INDEX_32: {
             OH_Drawing_Matrix* matrix1 = OH_Drawing_MatrixCreate();
             OH_Drawing_CanvasSetMatrix(canvas, matrix1);
             OH_Drawing_MatrixDestroy(matrix1);
             OH_Drawing_CanvasResetMatrix(canvas);
             break;
         }
-        case 33: {
+        case RAND_INDEX_33: {
             int32_t imageWidth = width;
             int32_t imageHeight = height;
             size_t bufferSize1 = imageWidth * imageHeight * 4;
             void* bitmapAddr1 = malloc(bufferSize1);
             for (int i = 0; i < imageWidth * imageHeight; i++) {
+                // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
+                // 2,3 for test    
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -411,12 +441,15 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
                 }
             }
             OH_Drawing_Image_Info imageInfo { imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888,
-                ALPHA_FORMAT_PREMUL }; // 100 用于宽高
+                ALPHA_FORMAT_PREMUL };
+            // 4 rgba
             OH_Drawing_Bitmap* bitmap3 = OH_Drawing_BitmapCreateFromPixels(&imageInfo, bitmapAddr1, imageWidth * 4);
             OH_Drawing_Image* image = OH_Drawing_ImageCreate();
             OH_Drawing_ImageBuildFromBitmap(image, bitmap3);
-            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);     // 0, 0, 256, 256 创建矩形
-            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256); // 指定区域
+            // 0, 0, 256, 256 创建矩形
+            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //100, 100, 256, 256 指定区域
+            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256);
             OH_Drawing_SamplingOptions* samplingOptions1 =
                 OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_NEAREST);
             OH_Drawing_CanvasDrawImageRectWithSrc(canvas, image, src2, dst2, samplingOptions1,
@@ -427,14 +460,16 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             free(bitmapAddr1);
             break;
         }
-        case 34: {
+        case RAND_INDEX_34: {
             int32_t imageWidth = width;
             int32_t imageHeight = height;
             size_t bufferSize1 = imageWidth * imageHeight * 4;
             void* bitmapAddr1 = malloc(bufferSize1);
             for (int i = 0; i < imageWidth * imageHeight; i++) {
+                // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
+                // 2,3 for test    
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -442,12 +477,14 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
                 }
             }
             OH_Drawing_Image_Info imageInfo { imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888,
-                ALPHA_FORMAT_PREMUL }; // 100 用于宽高
+                ALPHA_FORMAT_PREMUL };
             OH_Drawing_Bitmap* bitmap3 = OH_Drawing_BitmapCreateFromPixels(&imageInfo, bitmapAddr1, imageWidth * 4);
             OH_Drawing_Image* image = OH_Drawing_ImageCreate();
             OH_Drawing_ImageBuildFromBitmap(image, bitmap3);
-            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);     // 0, 0, 256, 256 创建矩形
-            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256); // 指定区域
+            // 0, 0, 256, 256 创建矩形
+            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //100, 100, 256, 256 指定区域
+            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256); 
             OH_Drawing_SamplingOptions* samplingOptions1 =
                 OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_NEAREST);
             OH_Drawing_CanvasDrawImageRect(canvas, image, dst2, samplingOptions1);
@@ -457,14 +494,16 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             free(bitmapAddr1);
             break;
         }
-        case 35: {
+        case RAND_INDEX_35: {
             int32_t imageWidth = width;
             int32_t imageHeight = height;
             size_t bufferSize1 = imageWidth * imageHeight * 4;
             void* bitmapAddr1 = malloc(bufferSize1);
             for (int i = 0; i < imageWidth * imageHeight; i++) {
+                // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
+                // 2,3 for test
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -476,10 +515,13 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_Bitmap* bitmap3 = OH_Drawing_BitmapCreateFromPixels(&imageInfo, bitmapAddr1, imageWidth * 4);
             OH_Drawing_Image* image = OH_Drawing_ImageCreate();
             OH_Drawing_ImageBuildFromBitmap(image, bitmap3);
-            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);     // 0, 0, 256, 256 创建矩形
-            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256); // 指定区域
+            // 0, 0, 256, 256 创建矩形
+            OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);
+            //100, 100, 256, 256 指定区域
+            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256);
             OH_Drawing_SamplingOptions* samplingOptions1 =
                 OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_NEAREST);
+            //4 rgba
             OH_Drawing_CanvasReadPixels(canvas, &imageInfo, bitmapAddr1, imageWidth * 4, 0, 0);
             OH_Drawing_SamplingOptionsDestroy(samplingOptions1);
             OH_Drawing_ImageDestroy(image);
@@ -487,13 +529,13 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             free(bitmapAddr1);
             break;
         }
-        case 36: {
+        case RAND_INDEX_36: {
             OH_Drawing_Image_Info imageInfo { 0, 0, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL }; // 100 用于宽高
             OH_Drawing_CanvasGetImageInfo(canvas, &imageInfo);
 
             break;
         }
-        case 37: {
+        case RAND_INDEX_37: {
             int32_t imageWidth = width;
             int32_t imageHeight = height;
 
@@ -502,8 +544,10 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             size_t bufferSize1 = imageWidth * imageHeight * 4;
             void* bitmapAddr1 = malloc(bufferSize1);
             for (int i = 0; i < imageWidth * imageHeight; i++) {
+                // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
+                // 2,3 for test
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -517,7 +561,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             free(bitmapAddr1);
             break;
         }
-        case 38: {
+        case RAND_INDEX_38: {
             OH_Drawing_Point2D positions[] = { { 100, 100 }, { 200, 100 },
                 { 150, 200 } }; // 100, 200, 150, 200 这些数字用于指定要在画布上绘制的三角形的顶点位置
             OH_Drawing_Point2D texs[] = { { 0.0f, 0.0f }, { 1.0f, 0.0f },
@@ -531,9 +575,13 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
                 DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
             break;
         }
-        case 39: {
+        case RAND_INDEX_39: {
             bool isClipEmpty = false;
             OH_Drawing_CanvasIsClipEmpty(canvas, &isClipEmpty);
+            break;
+        }
+        default:
+        {
             break;
         }
     }
@@ -549,6 +597,7 @@ void StabilityCanvasRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_PenSetAlpha(pen, 0xF0);
+    // 5 for test
     OH_Drawing_PenSetWidth(pen, 5);
     OH_Drawing_PenSetAntiAlias(pen, true);
     OH_Drawing_BlendMode model = BLEND_MODE_SRC;
@@ -559,22 +608,30 @@ void StabilityCanvasRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateBlendMode(0xFFFF00FF, BLEND_MODE_DST_IN);
     OH_Drawing_FilterSetColorFilter(filter, colorFilter);
+    // 10.0 for test
     OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, 10.0, true);
     OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
     OH_Drawing_PenSetFilter(pen, filter);
     OH_Drawing_PenLineJoinStyle lineJoinStyle = LINE_ROUND_JOIN;
     OH_Drawing_PenSetJoin(pen, lineJoinStyle);
+    // 10.0 for test
     OH_Drawing_PenSetMiterLimit(pen, 10.0);
     float intervals[] = { 1.0, 1.0 };
+    // 2 for test
     OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateDashPathEffect(intervals, 2, 0);
     OH_Drawing_PenSetPathEffect(pen, pathEffect);
+    // 100, 100 for test
     OH_Drawing_Point* styleCenter = OH_Drawing_PointCreate(100, 100);
     uint32_t styleColors[] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF };
+    // 0.5, 1.0 for test
     float pos[] = { 0, 0.5, 1.0 };
+    // 100, 3 for test
     OH_Drawing_ShaderEffect* shaderEffect =
         OH_Drawing_ShaderEffectCreateRadialGradient(styleCenter, 100, styleColors, pos, 3, OH_Drawing_TileMode::CLAMP);
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect);
+    // 3 pen width for test
     OH_Drawing_PenSetWidth(pen, 3);
+    // 4.0, 3, 3 for test
     OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
     OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
     OH_Drawing_BrushSetAlpha(brush, 0xF0);

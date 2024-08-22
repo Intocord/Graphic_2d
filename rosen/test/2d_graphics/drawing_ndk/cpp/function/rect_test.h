@@ -18,42 +18,55 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 
 class FunctionRectCopy : public TestBase {
 public:
-    FunctionRectCopy() { fileName_ = "FunctionRectCopy"; }
-    ~FunctionRectCopy() override{};
+    FunctionRectCopy()
+    {
+        fileName_ = "FunctionRectCopy";
+    }
+    ~FunctionRectCopy() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-}; 
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
 
 class FunctionRectSetAndGet : public TestBase {
 public:
-    FunctionRectSetAndGet() { fileName_ = "FunctionRectSetAndGet"; }
-    ~FunctionRectSetAndGet() override{};
+    FunctionRectSetAndGet()
+    {
+        fileName_ = "FunctionRectSetAndGet";
+    }
+    ~FunctionRectSetAndGet() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class FunctionRectIntersect : public TestBase {
 public:
-    FunctionRectIntersect() { fileName_ = "FunctionRectIntersect"; }
-    ~FunctionRectIntersect() override{};
+    FunctionRectIntersect()
+    {
+        fileName_ = "FunctionRectIntersect";
+    }
+    ~FunctionRectIntersect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class FunctionRegionSetRect : public TestBase {
 public:
-    FunctionRegionSetRect() { fileName_ = "FunctionRegionSetRect"; }
-    ~FunctionRegionSetRect() override{};
+    FunctionRegionSetRect()
+    {
+        fileName_ = "FunctionRegionSetRect";
+    }
+    ~FunctionRegionSetRect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 #endif // FUNCTION_RECT_TEST_H
