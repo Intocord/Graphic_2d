@@ -44,9 +44,16 @@ void RSApplicationAgentProxy::OnTransaction(std::shared_ptr<RSTransactionData> t
 
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(IApplicationAgentInterfaceCode::COMMIT_TRANSACTION);
+
+    auto remote = Remote();
+    if (remote == nullptr) {
+        ROSEN_LOGE("RSApplicationAgentProxy::OnTransaction remote is null!");
+        return;
+    }
+
     int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        // [PLANNING]: Error log
+        ROSEN_LOGE("RSApplicationAgentProxy::OnTransaction error = %d", err);
     }
 }
 } // namespace Rosen
