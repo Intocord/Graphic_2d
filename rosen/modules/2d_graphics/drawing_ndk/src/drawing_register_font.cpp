@@ -105,13 +105,9 @@ uint32_t OH_Drawing_RegisterFont(
         return ERROR_SEEK_FAILED;
     }
     auto size = ifs.tellg();
-    if (ifs.fail()) {
+    if (ifs.fail() || size <= 0) {
         ifs.close();
-        return ERROR_GET_SIZE_FAILED;
-    }
-    if (size <= 0) {
-        ifs.close();
-        return ERROR_BUFFER_SIZE_ZERO;
+        return size <= 0 ? ERROR_BUFFER_SIZE_ZERO : ERROR_GET_SIZE_FAILED;
     }
     ifs.seekg(ifs.beg);
     if (!ifs.good()) {

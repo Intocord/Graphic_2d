@@ -37,6 +37,7 @@ std::string TypefaceFontAssetProvider::GetFamilyName(int index) const
         TEXT_LOGW("Array bounds exceeded, familyName Index: %d", index);
         return "";
     }
+    return familyNames_[index];
 }
 
 SkFontStyleSet* TypefaceFontAssetProvider::MatchFamily(const std::string& familyName)
