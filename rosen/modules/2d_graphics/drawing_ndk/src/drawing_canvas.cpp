@@ -24,6 +24,7 @@
 #include "pixelmap_native_impl.h"
 #include "recording/recording_canvas.h"
 #include "utils/log.h"
+#include "drawing_helper.h"
 
 using namespace OHOS;
 using namespace Rosen;
@@ -863,5 +864,19 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawColor(OH_Drawing_Canvas* cCanvas, uint
     }
 
     canvas->DrawColor(color, static_cast<BlendMode>(cBlendMode));
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas, OH_Drawing_RecordCmd* cRecordCmd)
+{
+    if (cCanvas == nullptr || cRecordCmd == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    auto recordCmdHandle = Helper::CastTo<const OH_Drawing_RecordCmd*, const NativeHandle<RecordCmd>*>(cRecordCmd);
+    if (recordCmdHandle->value == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    canvas->DrawRecordCmd(recordCmdHandle->value);
     return OH_DRAWING_SUCCESS;
 }

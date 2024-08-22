@@ -829,6 +829,7 @@ void RSPaintFilterCanvasBase::Discard()
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachPen(const Pen& pen)
 {
+    RS_LOGE("RSPaintFilterCanvasBase::AttachPen");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -845,6 +846,7 @@ CoreCanvas& RSPaintFilterCanvasBase::AttachPen(const Pen& pen)
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachBrush(const Brush& brush)
 {
+    RS_LOGE("RSPaintFilterCanvasBase::AttachBrush");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -861,6 +863,7 @@ CoreCanvas& RSPaintFilterCanvasBase::AttachBrush(const Brush& brush)
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachPaint(const Drawing::Paint& paint)
 {
+    RS_LOGE("RSPaintFilterCanvasBase::AttachPaint");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -877,6 +880,7 @@ CoreCanvas& RSPaintFilterCanvasBase::AttachPaint(const Drawing::Paint& paint)
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachPen()
 {
+    RS_LOGE("RSPaintFilterCanvasBase::DetachPen");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -893,6 +897,7 @@ CoreCanvas& RSPaintFilterCanvasBase::DetachPen()
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachBrush()
 {
+    RS_LOGE("RSPaintFilterCanvasBase::DetachBrush");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -909,6 +914,7 @@ CoreCanvas& RSPaintFilterCanvasBase::DetachBrush()
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachPaint()
 {
+    RS_LOGE("RSPaintFilterCanvasBase::DetachPaint");
 #ifdef ENABLE_RECORDING_DCL
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
         if ((*iter) != nullptr) {
@@ -995,6 +1001,7 @@ Drawing::Surface* RSPaintFilterCanvas::GetSurface() const
 
 CoreCanvas& RSPaintFilterCanvas::AttachPen(const Pen& pen)
 {
+    RS_LOGE("RSPaintFilterCanvas::AttachPen");
     if (canvas_ == nullptr) {
         return *this;
     }
@@ -1034,6 +1041,7 @@ CoreCanvas& RSPaintFilterCanvas::AttachPen(const Pen& pen)
 
 CoreCanvas& RSPaintFilterCanvas::AttachBrush(const Brush& brush)
 {
+    RS_LOGE("RSPaintFilterCanvas::AttachBrush");
     if (canvas_ == nullptr) {
         return *this;
     }
@@ -1092,6 +1100,7 @@ void RSPaintFilterCanvas::PaintFilter(T& paint)
 
 CoreCanvas& RSPaintFilterCanvas::AttachPaint(const Drawing::Paint& paint)
 {
+    RS_LOGE("RSPaintFilterCanvas::AttachPaint");
     if (canvas_ == nullptr) {
         return *this;
     }

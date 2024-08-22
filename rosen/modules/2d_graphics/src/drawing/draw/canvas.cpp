@@ -14,10 +14,56 @@
  */
 
 #include "draw/canvas.h"
+#include "recording/record_cmd.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+AutoCanvasMatrixBrush::AutoCanvasMatrixBrush(Canvas* canvas,
+    const Matrix* matrix, const Brush* brush, const Rect& bounds)
+    : canvas_(canvas), saveCount_(canvas->GetSaveCount()),
+    paintPen_(canvas->GetMutablePen()), paintBrush_(canvas->GetMutableBrush())
+{
+    LOGE("AutoCanvasMatrixBrush, DrawingType[%{public}d], saveCount_[%{public}u]", canvas->GetDrawingType(), canvas->GetSaveCount());
+    if (brush) {
+        Rect newBounds = bounds;
+        if (matrix) {
+            matrix->MapRect(newBounds, bounds);
+        }
+        LOGE("brush is not nullptr, alpha[%{public}d], newBound[%{public}f, %{public}f, %{public}f, %{public}f]",
+            brush->GetAlpha(), newBounds.GetLeft(), newBounds.GetTop(), newBounds.GetRight(), newBounds.GetBottom());
+        SaveLayerOps slr(&newBounds, brush);
+        canvas->SaveLayer(slr);
+    } else if (matrix) {
+        canvas->Save();
+    }
+
+    if (matrix) {
+        Matrix totalMatrix = canvas->GetTotalMatrix();
+        for (int i = 0; i < 9; i++) {
+            LOGE("canvas before matrix[%{public}d]: %{public}f", i, totalMatrix.Get(i));
+        }
+        for (int i = 0; i < 9; i++) {
+            LOGE("matrix[%{public}d]: %{public}f", i, matrix->Get(i));
+        }
+
+        canvas->ConcatMatrix(*matrix);
+        Matrix totalMatrix2 = canvas->GetTotalMatrix();
+        for (int i = 0; i < 9; i++) {
+            LOGE("canvas after matrix[%{public}d]: %{public}f", i, totalMatrix2.Get(i));
+        }
+    }
+}
+
+AutoCanvasMatrixBrush::~AutoCanvasMatrixBrush()
+{
+    canvas_->GetMutablePen() = paintPen_;
+    canvas_->GetMutableBrush() = paintBrush_;
+    canvas_->RestoreToCount(saveCount_);
+    LOGE("~AutoCanvasMatrixBrush, saveCount_[%{public}u]", canvas_->GetSaveCount());
+}
+
 Canvas* Canvas::GetRecordingCanvas() const
 {
     return nullptr;
@@ -45,6 +91,22 @@ void Canvas::RestoreToCount(uint32_t count)
     for (uint32_t i = this->GetSaveCount(); i > count; i--) {
         this->Restore();
     }
+}
+
+void Canvas::DrawRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd,
+    const Matrix* matrix, const Brush* brush)
+{
+    LOGE("Canvas::DrawRecordCmd, clear xiaoguo 2");
+    if (recordCmd == nullptr) {
+        LOGE("Canvas::DrawRecordCmd, recordCmd is nullptr!");
+        return;
+    }
+    if (matrix && matrix->IsIdentity()) {
+        matrix = nullptr;
+    }
+
+    AutoCanvasMatrixBrush autoCanvasMatrixBrush(this, matrix, brush, recordCmd->GetCullRect());
+    recordCmd->Playback(this);
 }
 
 bool Canvas::GetRecordingState() const
