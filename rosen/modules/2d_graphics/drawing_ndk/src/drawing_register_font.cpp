@@ -79,15 +79,15 @@ uint32_t OH_Drawing_GetFontData(const std::string& path, std::unique_ptr<char[]>
 {
 #ifdef BUILD_NON_SDK_VER
     std::error_code ec;
-    auto ret = StdFilesystemExists(path, ec);
+    bool ret = StdFilesystemExists(path, ec);
     if (ec) {
         return ERROR_OPEN_FILE_FAILED;
     }
 #else
-    auto ret = StdFilesystemExists(path);
+    bool ret = StdFilesystemExists(path);
 #endif
     char tmpPath[PATH_MAX] = { 0 };
-    if (ret == nullptr || realpath(path.c_str(), tmpPath) == nullptr) {
+    if (ret == false || realpath(path.c_str(), tmpPath) == nullptr) {
         return ERROR_FILE_NOT_EXISTS;
     }
     std::ifstream ifs(tmpPath, std::ios_base::in);
