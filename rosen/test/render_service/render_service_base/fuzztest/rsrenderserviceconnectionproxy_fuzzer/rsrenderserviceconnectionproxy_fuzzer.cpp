@@ -85,6 +85,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     int32_t uid = GetData<int32_t>();
     uint32_t width = GetData<uint32_t>();
     uint32_t height = GetData<uint32_t>();
+    uint32_t offset = GetData<uint32_t>();
     Drawing::Bitmap bitmap;
     RSScreenHDRCapability screenHdrCapability;
     GraphicCM_ColorSpaceType colorSpace = GraphicCM_ColorSpaceType::GRAPHIC_CM_SRGB_FULL;
@@ -210,6 +211,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.ReportGameStateData(gameStateDataInfo);
     rsRenderServiceConnectionProxy.SetHardwareEnabled(id1, true, SelfDrawingNodeType::DEFAULT);
     rsRenderServiceConnectionProxy.SetCacheEnabledForRotation(true);
+    rsRenderServiceConnectionProxy.SetDefaultDeviceRotationOffset(offset);
     rsRenderServiceConnectionProxy.SetOnRemoteDiedCallback(onRemoteDiedCallback);
     rsRenderServiceConnectionProxy.RunOnRemoteDiedCallback();
     rsRenderServiceConnectionProxy.GetActiveDirtyRegionInfo();
