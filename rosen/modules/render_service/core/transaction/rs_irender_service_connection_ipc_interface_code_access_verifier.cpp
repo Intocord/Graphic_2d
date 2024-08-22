@@ -250,7 +250,7 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             break;
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::TAKE_SURFACE_CAPTURE): {
-            hasPermission = CheckPermission(code) && IsSystemCalling(codeEnumTypeName_ + "::TAKE_SURFACE_CAPTURE");
+            hasPermission = CheckPermission(code);
             break;
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::GET_MEMORY_GRAPHICS): {
@@ -296,8 +296,7 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             break;
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST): {
-            hasPermission = IsSystemCalling(codeEnumTypeName_ +
-                "::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST");
+            hasPermission = IsFoundationCalling(codeEnumTypeName_ + "::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST");
             break;
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_ROTATION_CACHE_ENABLED): {

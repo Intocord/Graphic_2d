@@ -839,16 +839,24 @@ void TakeSurfaceCaptureForUIWithUni(NodeId id, sptr<RSISurfaceCaptureCallback> c
 }
 
 void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
-    const RSSurfaceCaptureConfig& captureConfig, bool accessible)
+    const RSSurfaceCaptureConfig& captureConfig, RSSurfaceCapturePermissions permissions)
 {
     if (!mainThread_) {
         return;
     }
-    std::function<void()> captureTask = [id, callback, captureConfig, accessible]() -> void {
+    std::function<void()> captureTask = [id, callback, captureConfig,
+        screenCapturePermission = permissions.screenCapturePermission,
+        isSystemCalling = permissions.isSystemCalling,
+        selfCapture = permissions.selfCapture]() -> void {
         auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id);
-        if (node == nullptr || (!accessible &&
-            node->GetType() == RSRenderNodeType::DISPLAY_NODE)) {
-            RS_LOGE("RSRenderServiceConnection::TakeSurfaceCapture no permission or node is nullptr");
+        if (node == nullptr || (node->GetType() == RSRenderNodeType::DISPLAY_NODE &&
+            (!screenCapturePermission || !isSystemCalling)) || (node->GetType() == RSRenderNodeType::SURFACE_NODE &&
+            !selfCapture && !isSystemCalling)) {
+            RS_LOGE("RSRenderServiceConnection::TakeSurfaceCapture failed, (node == nullptr): %{public}u, "
+                "node type: %{public}u, screenCapturePermission: %{public}u, isSystemCalling: %{public}u, "
+                "selfCapture: %{public}u", node == nullptr,
+                (node == nullptr) ? RSRenderNodeType::UNKNOW : node->GetType(), screenCapturePermission,
+                isSystemCalling, selfCapture);
             callback->OnSurfaceCapture(id, nullptr);
             return;
         }
