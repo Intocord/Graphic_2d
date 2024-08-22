@@ -19,11 +19,12 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <fstream>
 
 #include "log_wrapper.h"
 #include "font_config.h"
 
-#define INSTALL_FONT_CONFIG_FILE "/system/etc/install_fontconfig.json"
+#define INSTALL_FONT_CONFIG_FILE "/data/fonts/install_fontconfig.json"
 
 namespace OHOS::Rosen {
 namespace {
@@ -52,17 +53,16 @@ void ParserFontSource::ClearFontFileCache()
 void ParserFontSource::ParserSystemFonts()
 {
     for (auto& item : parser_.GetSystemFonts()) {
-        FontDescriptorScatter(item);    
-	}
-	Dump();
+        FontDescriptorScatter(item);
+    }
+    Dump();
 }
 
 void ParserFontSource::ParserStylishFonts()
 {
     std::vector<TextEngine::FontParser::FontDescriptor> descriptors = 
         parser_.GetVisibilityFonts();
-    for(const auto& descriptor : descriptors)
-    {
+    for (const auto& descriptor : descriptors) {
         auto descriptorPtr = std::make_shared<TextEngine::FontParser::FontDescriptor>(descriptor);
         CreateStylishFullNameMap(descriptorPtr);
     }
@@ -71,10 +71,18 @@ void ParserFontSource::ParserStylishFonts()
 void ParserFontSource::ParserInstallFonts()
 {
     std::vector<std::string> fontPathList;
-    TextEngine::FontConfigJson fontConfigJson;
-    fontConfigJson.ParseInstallConfig(INSTALL_FONT_CONFIG_FILE, fontPathList);
-    for(const auto& path : fontPathList) {
-        HandleInstallFontFile(path);
+    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateInstallFontMgr();
+    std::string fontPath = INSTALL_FONT_CONFIG_FILE;
+    std::ifstream configFile(fontPath);
+    if (configFile.is_open()) {
+        configFile.close();
+        if (fontMgr->ParseInstallFontConfig(fontPath, fontPathList) == 0) {
+             for(const auto& path : fontPathList) {
+                HandleInstallFontFile(path);
+            }
+        }
+    } else {
+        TEXT_LOGE("%{public}s ParserInstallFonts failed", fontPath.c_str());
     }
 }
 
@@ -95,7 +103,6 @@ void ParserFontSource::HandleInstallFontFile(const std::string& path)
         }
         for (auto& item : descriptors) {
             CreateInstallFullNameMap(item);
-            i++;
         }
     } else {
         TextEngine::FontParser::FontDescriptor desc;
@@ -104,7 +111,6 @@ void ParserFontSource::HandleInstallFontFile(const std::string& path)
             return;
         }
         CreateInstallFullNameMap(std::make_shared<TextEngine::FontParser::FontDescriptor>(desc));
-        i++;
     }
 }
 
@@ -149,7 +155,7 @@ void ParserFontSource::CreateInstallFullNameMap(FontDescriptorPtr desc)
             map[key].emplace(desc);
     };
 
-    if(desc->fullName.size() > 0) {
+    if (desc->fullName.size() > 0) {
         handleMapScatter(installFullNameMap_, desc->fullName);
     }
 }
@@ -160,7 +166,7 @@ void ParserFontSource::CreateStylishFullNameMap(FontDescriptorPtr desc)
             map[key].emplace(desc);
     };
 
-    if(desc->fullName.size() > 0) {
+    if (desc->fullName.size() > 0) {
         handleMapScatter(stylishFullNameMap_, desc->fullName);
     }
 }
@@ -170,7 +176,7 @@ std::set<std::string> ParserFontSource::GetInstallFontList()
     std::set<std::string> fullNameList;
     installFullNameMap_.clear();
     ParserInstallFonts();
-    for(const auto& temp : installFullNameMap_) {
+    for (const auto& temp : installFullNameMap_) {
         fullNameList.emplace(temp.first);
     }
     return fullNameList;
@@ -179,8 +185,7 @@ std::set<std::string> ParserFontSource::GetInstallFontList()
 std::set<std::string> ParserFontSource::GetStylishFontList()
 {
     std::set<std::string> fullNameList;
-    for(const auto& temp : stylishFullNameMap_)
-    {
+    for (const auto& temp : stylishFullNameMap_) {
         fullNameList.emplace(temp.first);
     }
     return fullNameList;
@@ -189,8 +194,7 @@ std::set<std::string> ParserFontSource::GetStylishFontList()
 std::set<std::string> ParserFontSource::GetGenericFontList()
 {
     std::set<std::string> fullNameList;
-    for(const auto& temp : allFontDescriptor_)
-    {
+    for (const auto& temp : allFontDescriptor_) {
         fullNameList.emplace(temp->fullName);
     }
     return fullNameList;
@@ -198,25 +202,32 @@ std::set<std::string> ParserFontSource::GetGenericFontList()
 
 void ParserFontSource::GetSystemFontList(const int32_t& systemFontType, std::set<std::string>& fontList)
 {
+    if ((systemFontType & (TextEngine::FontParser::SystemFontType::ALL 
+        | TextEngine::FontParser::SystemFontType::GENERIC | TextEngine::FontParser::SystemFontType::STYLISH 
+        | TextEngine::FontParser::SystemFontType::INSTALLED)) != systemFontType) {
+        TEXT_LOGE("%{public}d systemFontType is invalid", systemFontType);
+        return;
+    }
+
     auto flags = systemFontType;
 
-    if(systemFontType == TextEngine::FontParser::SystemFontType::ALL) {
+    if (systemFontType == TextEngine::FontParser::SystemFontType::ALL) {
         flags = TextEngine::FontParser::SystemFontType::GENERIC | 
             TextEngine::FontParser::SystemFontType::STYLISH |
             TextEngine::FontParser::SystemFontType::INSTALLED;
     }
 
-    if(flags & TextEngine::FontParser::SystemFontType::GENERIC) {
+    if (flags & TextEngine::FontParser::SystemFontType::GENERIC) {
         auto fullNameList = GetGenericFontList();
         fontList.insert(fullNameList.begin(), fullNameList.end());
     }
 
-    if(flags & TextEngine::FontParser::SystemFontType::STYLISH) {
+    if (flags & TextEngine::FontParser::SystemFontType::STYLISH) {
         auto fullNameList = GetStylishFontList();
         fontList.insert(fullNameList.begin(), fullNameList.end());
     }
 
-    if(flags & TextEngine::FontParser::SystemFontType::INSTALLED) {
+    if (flags & TextEngine::FontParser::SystemFontType::INSTALLED) {
         auto fullNameList = GetInstallFontList();
         fontList.insert(fullNameList.begin(), fullNameList.end());
     }
@@ -247,7 +258,7 @@ void ParserFontSource::GetFontDescriptorByName(const std::string& fullName, Font
         return;
     } else {
         TEXT_LOGI("Font descriptor not found for this fullName");
-        result.reset();
+        result = nullptr;
         return;
     }
 }

@@ -51,6 +51,8 @@ public:
      */
     std::string GetFamilyName() const;
 
+    std::string GetFontPath() const;
+
     /**
      * @brief   Get the fontStyle for this typeface.
      * @return  FontStyle.

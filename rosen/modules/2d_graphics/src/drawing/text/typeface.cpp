@@ -61,6 +61,11 @@ std::string Typeface::GetFamilyName() const
     return std::string();
 }
 
+std::string Typeface::GetFontPath() const
+{
+    return typefaceImpl_ == nullptr ? "" : typefaceImpl_->GetFontPath();
+}
+
 FontStyle Typeface::GetFontStyle() const
 {
     if (typefaceImpl_) {

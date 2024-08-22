@@ -34,7 +34,7 @@ public:
     void ParserInstallFonts();
     void MatchFromFontDescriptor(FontDescriptorPtr desc, std::set<FontDescriptorPtr>& result);
     void ClearFontFileCache();
-	void Dump();
+    void Dump();
     void GetFontDescriptorByName(const std::string& fullName, FontDescriptorPtr& result);
     void GetSystemFontList(const int32_t& systemFontType, std::set<std::string>& fontList);
 
@@ -46,7 +46,7 @@ private:
     std::set<std::string> GetInstallFontList();
     std::set<std::string> GetStylishFontList();
     std::set<std::string> GetGenericFontList();
-	bool HandleMapIntersection(std::set<FontDescriptorPtr>& finishRet, const std::string& name,
+    bool HandleMapIntersection(std::set<FontDescriptorPtr>& finishRet, const std::string& name,
         std::unordered_map<std::string, std::set<FontDescriptorPtr>>& map);
     bool FilterBoldCache(int weight, std::set<FontDescriptorPtr>& finishRet);
     bool FilterWidthCache(int width, std::set<FontDescriptorPtr>& finishRet);
@@ -59,7 +59,8 @@ private:
     TextEngine::FontParser parser_;
 
     struct FontDescriptorEqual {
-        bool operator()(const FontDescriptorPtr& lhs, const FontDescriptorPtr& rhs) const {
+        bool operator()(const FontDescriptorPtr& lhs, const FontDescriptorPtr& rhs) const
+        {
             if (lhs->fontFamily == rhs->fontFamily) {
                 return lhs->fullName < rhs->fullName;
             }
