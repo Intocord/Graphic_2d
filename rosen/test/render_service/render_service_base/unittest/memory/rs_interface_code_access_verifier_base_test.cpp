@@ -33,32 +33,6 @@ void RSInterfaceCodeAccessVerifierBaseTest::SetUp() {}
 void RSInterfaceCodeAccessVerifierBaseTest::TearDown() {}
 
 /**
- * @tc.name: IsSystemCallingTest
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsSystemCallingTest, testing::ext::TestSize.Level1)
-{
-    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    const std::string callingCode = "test";
-    ASSERT_EQ(verifier->IsSystemCalling(callingCode), true);
-}
-
-/**
- * @tc.name: CheckPermissionTest001
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckPermissionTest001, testing::ext::TestSize.Level1)
-{
-    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    CodeUnderlyingType code = 0;
-    ASSERT_EQ(verifier->CheckPermission(code), true);
-}
-
-/**
  * @tc.name: IsCommonVerificationPassedTest
  * @tc.desc: test
  * @tc.type: FUNC
@@ -71,33 +45,47 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsCommonVerificationPassedTest, 
     ASSERT_EQ(verifier->IsCommonVerificationPassed(code), true);
 }
 
+/**
+ * @tc.name: IsAccessTimesVerificationPassed
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsAccessTimesVerificationPassedTest, testing::ext::TestSize.Level1)
+{
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    CodeUnderlyingType code = 0;
+    uint32_t times = 0;
+    ASSERT_EQ(verifier->IsAccessTimesVerificationPassed(code, times), true);
+}
+
+/**
+ * @tc.name: CheckPermissionTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckPermissionTest, testing::ext::TestSize.Level1)
+{
+    CodeUnderlyingType code = 0;
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    ASSERT_EQ(verifier->CheckPermission(code), true);
+}
+
+/**
+ * @tc.name: IsInterfaceCodeAccessibleTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsInterfaceCodeAccessibleTest, testing::ext::TestSize.Level1)
+{
+    CodeUnderlyingType code = 0;
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    ASSERT_EQ(verifier->IsInterfaceCodeAccessible(code), true);
+}
+
 #ifdef ENABLE_IPC_SECURITY
-/**
- * @tc.name: IsInterfaceCodeAccessibleTest001
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsInterfaceCodeAccessibleTest001, testing::ext::TestSize.Level1)
-{
-    CodeUnderlyingType code = 0;
-    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    ASSERT_EQ(verifier->IsInterfaceCodeAccessible(code), true);
-}
-
-/**
- * @tc.name: IsInterfaceCodeAccessibleTest002
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsInterfaceCodeAccessibleTest002, testing::ext::TestSize.Level1)
-{
-    CodeUnderlyingType code = 0;
-    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    ASSERT_EQ(verifier->IsInterfaceCodeAccessible(code), true);
-}
-
 /**
  * @tc.name: CheckNativePermissionTest
  * @tc.desc: test
@@ -108,10 +96,13 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckNativePermissionTest, testi
 {
     CodeUnderlyingType interfaceName = 1.0;
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    verifier->AddPermission(interfaceName, verifier->PermissionEnumToString(PermissionType::GET_RUNNING_INFO));
     auto permissions = verifier->GetPermissions(interfaceName);
     auto tokenID = verifier->GetTokenID();
     for (auto& permission : permissions) {
         ASSERT_EQ(verifier->CheckNativePermission(tokenID, permission), true);
+        // empty permission name
+        ASSERT_EQ(verifier->CheckNativePermission(tokenID, ""), false);
     }
 }
 
@@ -125,24 +116,14 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckHapPermissionTest, testing:
 {
     CodeUnderlyingType interfaceName = 1.0;
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    verifier->AddPermission(interfaceName, verifier->PermissionEnumToString(PermissionType::GET_RUNNING_INFO));
     auto permissions = verifier->GetPermissions(interfaceName);
     auto tokenID = verifier->GetTokenID();
     for (auto& permission : permissions) {
         ASSERT_EQ(verifier->CheckHapPermission(tokenID, permission), true);
+        // empty permission name
+        ASSERT_EQ(verifier->CheckHapPermission(tokenID, ""), false);
     }
-}
-
-/**
- * @tc.name: CheckPermissionTest002
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckPermissionTest002, testing::ext::TestSize.Level1)
-{
-    CodeUnderlyingType code = 0;
-    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    ASSERT_EQ(verifier->CheckPermission(code), true);
 }
 
 /**
@@ -153,11 +134,15 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, CheckPermissionTest002, testing:
  */
 HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, PermissionEnumToStringTest001, testing::ext::TestSize.Level1)
 {
+    static const std::string UNKNOWN = "unknown";
     PermissionType permission = PermissionType::CAPTURE_SCREEN;
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
-    ASSERT_TRUE(verifier->PermissionEnumToString(permission) != "unknown");
+    ASSERT_NE(UNKNOWN, verifier->PermissionEnumToString(permission));
+    // negative scenario
+    uint32_t tmp = static_cast<uint32_t>(PermissionType::GET_RUNNING_INFO);
+    PermissionType unknownPermission = static_cast<PermissionType>(++tmp);
+    ASSERT_EQ(UNKNOWN, verifier->PermissionEnumToString(unknownPermission));
 }
-
 
 /**
  * @tc.name: AddPermissionTest
@@ -171,6 +156,11 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, AddPermissionTest, testing::ext:
     const std::string newPermission = "CAPTURE_SCREEN";
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
     ASSERT_EQ(verifier->AddPermission(interfaceName, newPermission), true);
+    // add twice
+    ASSERT_EQ(verifier->AddPermission(interfaceName, newPermission), false);
+    // add new permission to the same interface
+    const std::string newSecondPermission = "UPDATE_CONFIGURATION";
+    ASSERT_EQ(verifier->AddPermission(interfaceName, newSecondPermission), true);
 }
 
 /**
@@ -201,6 +191,11 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, GetInterfacePermissionSizeTest, 
 {
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
     ASSERT_EQ(verifier->GetInterfacePermissionSize(), 0);
+    // add at least one permission
+    CodeUnderlyingType interfaceName = 1.0;
+    const std::string newPermission = "CAPTURE_SCREEN";
+    verifier->AddPermission(interfaceName, newPermission);
+    ASSERT_EQ(verifier->GetInterfacePermissionSize(), 1);
 }
 
 /**
@@ -216,17 +211,89 @@ HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsSystemAppTest, testing::ext::T
 }
 
 /**
- * @tc.name: IsSystemCallingTest001
+ * @tc.name: IsSystemCallingTest
  * @tc.desc: test
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsSystemCallingTest001, testing::ext::TestSize.Level1)
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsSystemCallingTest, testing::ext::TestSize.Level1)
 {
     const std::string callingCode = "RSIOcclusionChangeCallbackInterfaceCode::ON_OCCLUSION_VISIBLE_CHANGED";
     auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
     bool res = verifier->IsSystemCalling(callingCode);
     ASSERT_EQ(res, true);
+}
+
+/**
+ * @tc.name: IsAncoCallingTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsAncoCallingTest, testing::ext::TestSize.Level1)
+{
+    const std::string callingCode = "Test";
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    bool res = verifier->IsAncoCalling(callingCode);
+    // check a negative scenario, just to increase coverage
+    ASSERT_EQ(res, false);
+}
+
+/**
+ * @tc.name: GetAccessType
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, GetAccessTypeTest, testing::ext::TestSize.Level1)
+{
+    bool isTokenTypeValid, isNonSystemAppCalling;
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    verifier->GetAccessType(isTokenTypeValid, isNonSystemAppCalling);
+    ASSERT_EQ(isTokenTypeValid, true);
+    ASSERT_EQ(isNonSystemAppCalling, false);
+}
+#else
+/**
+ * @tc.name: IsSystemCallingTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsSystemCallingTest, testing::ext::TestSize.Level1)
+{
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    const std::string callingCode = "Test";
+    ASSERT_EQ(verifier->IsSystemCalling(callingCode), true);
+}
+
+/**
+ * @tc.name: IsAncoCallingTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, IsAncoCallingTest, testing::ext::TestSize.Level1)
+{
+    const std::string callingCode = "Test";
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    bool res = verifier->IsAncoCalling(callingCode);
+    ASSERT_EQ(res, true);
+}
+
+/**
+ * @tc.name: GetAccessType
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfaceCodeAccessVerifierBaseTest, GetAccessTypeTest, testing::ext::TestSize.Level1)
+{
+    bool isTokenTypeValid, isNonSystemAppCalling;
+    auto verifier = std::make_unique<RSIBufferAvailableCallbackInterfaceCodeAccessVerifier>();
+    verifier->GetAccessType(isTokenTypeValid, isNonSystemAppCalling);
+    ASSERT_EQ(isTokenTypeValid, true);
+    ASSERT_EQ(isNonSystemAppCalling, false);
 }
 #endif
 } // namespace OHOS::Rosen
