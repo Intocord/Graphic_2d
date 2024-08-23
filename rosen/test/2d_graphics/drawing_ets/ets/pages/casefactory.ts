@@ -34,6 +34,10 @@ import { MatrixSetPolyToPoly,MatrixSetRectToRect,MatrixSetRotate, MatrixSetTrans
 import { FontCountText, FontSetHinting } from '../testcase/function/fonttest';
 import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanvasDrawLine, PerformanceCanvasDrawTextBlob, PerformanceCanvasDrawPath,
   PerformanceCanvasPoint} from '../testcase/interface/performancetest';
+import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } from '../testcase/interface/roundrecttest';
+import { PenGetFillPath } from '../testcase/interface/pentest'
+import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
+import { ColorFilterCreateMatrix } from '../testcase/interface/colorfiltertests';
 import {
   ReliabilityAttachBrush,
   ReliabilityAttachBrushWorker,
