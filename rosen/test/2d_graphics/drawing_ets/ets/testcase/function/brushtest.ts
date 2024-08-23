@@ -20,7 +20,7 @@ import { OHRandom } from '../../utils/OHRandom';
 
 const TAG = '[BezierBench]';
 
-export class BrushConstructor extends TestBase {
+export class FunctionBrushConstructor extends TestBase {
   public constructor() {
     super();
   }
@@ -80,7 +80,7 @@ export class BrushConstructor extends TestBase {
   }
 }
 
-export class BrushGetAlpha extends TestBase {
+export class FunctionBrushGetAlpha extends TestBase {
   public constructor() {
     super();
   }
@@ -115,7 +115,7 @@ export class BrushGetAlpha extends TestBase {
   }
 }
 
-export class BrushIsAntiAlias extends TestBase {
+export class FunctionBrushIsAntiAlias extends TestBase {
   public constructor() {
     super();
   }
@@ -150,7 +150,7 @@ export class BrushIsAntiAlias extends TestBase {
   }
 }
 
-export class BrushGetColor extends TestBase {
+export class FunctionBrushGetColor extends TestBase {
   public constructor() {
     super();
   }
@@ -191,7 +191,7 @@ export class BrushGetColor extends TestBase {
   }
 }
 
-export class BrushReset extends TestBase {
+export class FunctionBrushReset extends TestBase {
   public constructor() {
     super();
   }
@@ -250,7 +250,7 @@ export class BrushReset extends TestBase {
   }
 }
 
-export class BrushSetShaderEffect extends TestBase {
+export class FunctionBrushSetShaderEffect extends TestBase {
   public constructor() {
     super();
   }

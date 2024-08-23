@@ -18,7 +18,7 @@ import drawing from "@ohos.graphics.drawing";
 import { common2D } from '@kit.ArkGraphics2D';
 import { RectModifier } from '@kit.ArkUI';
 
-export class PathConstructor extends TestBase {
+export class FunctionPathConstructor extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -68,7 +68,7 @@ export class PathConstructor extends TestBase {
   }
 }
 
-export class PathIsClosed extends TestBase {
+export class FunctionPathIsClosed extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     {
       let pen = new drawing.Pen();
@@ -99,7 +99,7 @@ export class PathIsClosed extends TestBase {
   }
 }
 
-export class PathGetPositionAndTangent extends TestBase {
+export class FunctionPathGetPositionAndTangent extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -118,7 +118,7 @@ export class PathGetPositionAndTangent extends TestBase {
   }
 }
 
-export class PathGetMatrix extends TestBase {
+export class FunctionPathGetMatrix extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -255,7 +255,7 @@ export class PathGetMatrix extends TestBase {
   }
 }
 
-export class PathConicTo extends TestBase {
+export class FunctionPathConicTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -295,7 +295,7 @@ export class PathConicTo extends TestBase {
   }
 }
 
-export class PathAddRect extends TestBase {
+export class FunctionPathAddRect extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -372,7 +372,7 @@ export class PathAddRect extends TestBase {
   }
 }
 
-export class PathAddRoundRect extends TestBase {
+export class FunctionPathAddRoundRect extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -476,7 +476,7 @@ export class PathAddRoundRect extends TestBase {
   }
 }
 
-export class PathAddArc extends TestBase {
+export class FunctionPathAddArc extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -577,7 +577,7 @@ export class PathAddArc extends TestBase {
   }
 }
 
-export class PathContains extends TestBase {
+export class FunctionPathContains extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let closedPath: drawing.Path = new drawing.Path();
@@ -625,7 +625,7 @@ export class PathContains extends TestBase {
   }
 }
 
-export class PathTransform extends TestBase {
+export class FunctionPathTransform extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let unitPath: drawing.Path = new drawing.Path();
@@ -700,7 +700,7 @@ export class PathTransform extends TestBase {
   }
 }
 
-export class PathSetFillType extends TestBase {
+export class FunctionPathSetFillType extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -778,7 +778,7 @@ export class PathSetFillType extends TestBase {
   }
 }
 
-export class PathAddOval extends TestBase {
+export class FunctionPathAddOval extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -855,7 +855,7 @@ export class PathAddOval extends TestBase {
   }
 }
 
-export class PathRMoveTo extends TestBase {
+export class FunctionPathRMoveTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -885,7 +885,7 @@ export class PathRMoveTo extends TestBase {
   }
 }
 
-export class PathRLineTo extends TestBase {
+export class FunctionPathRLineTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -915,7 +915,7 @@ export class PathRLineTo extends TestBase {
   }
 }
 
-export class PathRQuadTo extends TestBase {
+export class FunctionPathRQuadTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -939,7 +939,7 @@ export class PathRQuadTo extends TestBase {
   }
 }
 
-export class PathRConicTo extends TestBase {
+export class FunctionPathRConicTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -979,7 +979,7 @@ export class PathRConicTo extends TestBase {
   }
 }
 
-export class PathRCubicTo extends TestBase {
+export class FunctionPathRCubicTo extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -1019,7 +1019,7 @@ export class PathRCubicTo extends TestBase {
   }
 }
 
-export class PathAddPath extends TestBase {
+export class FunctionPathAddPath extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -1087,7 +1087,7 @@ export class PathAddPath extends TestBase {
   }
 }
 
-export class PathOffset extends TestBase {
+export class FunctionPathOffset extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -1136,7 +1136,7 @@ export class PathOffset extends TestBase {
   }
 }
 
-export class PathAddCircle extends TestBase {
+export class FunctionPathAddCircle extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -1167,7 +1167,7 @@ export class PathAddCircle extends TestBase {
   }
 }
 
-export class PathAddPolygon extends TestBase {
+export class FunctionPathAddPolygon extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     let path: drawing.Path = new drawing.Path();
@@ -1190,7 +1190,7 @@ export class PathAddPolygon extends TestBase {
   }
 }
 
-export class PathGetBounds extends TestBase {
+export class FunctionPathGetBounds extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -1229,7 +1229,7 @@ export class PathGetBounds extends TestBase {
   }
 }
 
-export class PathOp extends TestBase {
+export class FunctionPathOp extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);
@@ -1338,7 +1338,7 @@ export class PathOp extends TestBase {
   }
 }
 
-export class PathGetLength extends TestBase {
+export class FunctionPathGetLength extends TestBase {
   public OnTestFunction(canvas: drawing.Canvas) {
     let pen = new drawing.Pen();
     pen.setColor(0XFF0000FF);

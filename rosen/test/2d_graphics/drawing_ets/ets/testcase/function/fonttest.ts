@@ -28,7 +28,7 @@ function displayTestResult(canvas: drawing.Canvas, isPassed: Boolean) {
   canvas.drawTextBlob(blob, 10, 100);
 }
 
-export class FontCountText extends TestBase {
+export class FunctionFontCountText extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -95,7 +95,7 @@ export class FontCountText extends TestBase {
   }
 }
 
-export class FontSetHinting extends TestBase {
+export class FunctionFontSetHinting extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();

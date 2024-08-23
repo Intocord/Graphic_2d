@@ -135,7 +135,7 @@ function createRect(): ArrayList<common2D.Rect> {
   return array;
 }
 
-export class CanvasDrawRect extends TestBase {
+export class FunctionCanvasDrawRect extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -243,7 +243,7 @@ export class CanvasDrawRect extends TestBase {
   }
 }
 
-export class CanvasDrawLine extends TestBase {
+export class FunctionCanvasDrawLine extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -304,7 +304,7 @@ export class CanvasDrawLine extends TestBase {
   }
 }
 
-export class CanvasDrawPath extends TestBase {
+export class FunctionCanvasDrawPath extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -396,7 +396,7 @@ export class CanvasDrawPath extends TestBase {
   }
 }
 
-export class CanvasDrawPoint extends TestBase {
+export class FunctionCanvasDrawPoint extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -461,7 +461,7 @@ export class CanvasDrawPoint extends TestBase {
   }
 }
 
-export class CanvasDrawImage extends TestBase {
+export class FunctionCanvasDrawImage extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -528,7 +528,7 @@ export class CanvasDrawImage extends TestBase {
   }
 }
 
-export class CanvasDrawCircle extends TestBase {
+export class FunctionCanvasDrawCircle extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -593,7 +593,7 @@ export class CanvasDrawCircle extends TestBase {
   }
 }
 
-export class CanvasDrawTextBlob extends TestBase {
+export class FunctionCanvasDrawTextBlob extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -690,7 +690,7 @@ export class CanvasDrawTextBlob extends TestBase {
   }
 }
 
-export class CanvasDrawPixelMapMesh extends TestBase {
+export class FunctionCanvasDrawPixelMapMesh extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
     this.styleType_ = styleType;
@@ -710,8 +710,7 @@ export class CanvasDrawPixelMapMesh extends TestBase {
   }
 }
 
-
-export class CanvasDrawColor extends TestBase {
+export class FunctionCanvasDrawColor extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -764,7 +763,7 @@ export class CanvasDrawColor extends TestBase {
   }
 }
 
-export class CanvasSetMatrix extends TestBase {
+export class FunctionCanvasSetMatrix extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -851,7 +850,7 @@ export class CanvasSetMatrix extends TestBase {
   }
 }
 
-export class CanvasIsClipEmpty extends TestBase {
+export class FunctionCanvasIsClipEmpty extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -876,7 +875,7 @@ export class CanvasIsClipEmpty extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect1 extends TestBase {
+export class FunctionCanvasClipRoundRect1 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -905,7 +904,7 @@ export class CanvasClipRoundRect1 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect2 extends TestBase {
+export class FunctionCanvasClipRoundRect2 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -934,7 +933,7 @@ export class CanvasClipRoundRect2 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect3 extends TestBase {
+export class FunctionCanvasClipRoundRect3 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -963,7 +962,7 @@ export class CanvasClipRoundRect3 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect4 extends TestBase {
+export class FunctionCanvasClipRoundRect4 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -992,7 +991,7 @@ export class CanvasClipRoundRect4 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect5 extends TestBase {
+export class FunctionCanvasClipRoundRect5 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1019,7 +1018,7 @@ export class CanvasClipRoundRect5 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect6 extends TestBase {
+export class FunctionCanvasClipRoundRect6 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1046,7 +1045,7 @@ export class CanvasClipRoundRect6 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect7 extends TestBase {
+export class FunctionCanvasClipRoundRect7 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1073,7 +1072,7 @@ export class CanvasClipRoundRect7 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect8 extends TestBase {
+export class FunctionCanvasClipRoundRect8 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1100,7 +1099,7 @@ export class CanvasClipRoundRect8 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect9 extends TestBase {
+export class FunctionCanvasClipRoundRect9 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1127,7 +1126,7 @@ export class CanvasClipRoundRect9 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect10 extends TestBase {
+export class FunctionCanvasClipRoundRect10 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1164,7 +1163,7 @@ export class CanvasClipRoundRect10 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect11 extends TestBase {
+export class FunctionCanvasClipRoundRect11 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1201,7 +1200,7 @@ export class CanvasClipRoundRect11 extends TestBase {
   }
 }
 
-export class CanvasClipRoundRect extends TestBase {
+export class FunctionCanvasClipRoundRect extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1228,7 +1227,7 @@ export class CanvasClipRoundRect extends TestBase {
   }
 }
 
-export class CanvasClipRegion1 extends TestBase {
+export class FunctionCanvasClipRegion1 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1245,7 +1244,7 @@ export class CanvasClipRegion1 extends TestBase {
   }
 }
 
-export class CanvasClipRegion2 extends TestBase {
+export class FunctionCanvasClipRegion2 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1265,7 +1264,7 @@ export class CanvasClipRegion2 extends TestBase {
   }
 }
 
-export class CanvasClipRegion3 extends TestBase {
+export class FunctionCanvasClipRegion3 extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1285,7 +1284,7 @@ export class CanvasClipRegion3 extends TestBase {
   }
 }
 
-export class CanvasClipRegion extends TestBase {
+export class FunctionCanvasClipRegion extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1305,7 +1304,7 @@ export class CanvasClipRegion extends TestBase {
   }
 }
 
-export class CanvasDrawArc extends TestBase {
+export class FunctionCanvasDrawArc extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1347,7 +1346,7 @@ export class CanvasDrawArc extends TestBase {
   }
 }
 
-export class CanvasDrawRoundRect extends TestBase {
+export class FunctionCanvasDrawRoundRect extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1393,7 +1392,7 @@ export class CanvasDrawRoundRect extends TestBase {
   }
 }
 
-export class CanvasGetLocalClipBounds extends TestBase {
+export class FunctionCanvasGetLocalClipBounds extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1418,7 +1417,7 @@ export class CanvasGetLocalClipBounds extends TestBase {
   }
 }
 
-export class CanvasGetTotalMatrix extends TestBase {
+export class FunctionCanvasGetTotalMatrix extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1545,7 +1544,7 @@ export class CanvasGetTotalMatrix extends TestBase {
   }
 }
 
-export class CanvasConcatMatrix extends TestBase {
+export class FunctionCanvasConcatMatrix extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1662,7 +1661,7 @@ function createPath(): ArrayList<drawing.Path> {
 
 }
 
-export class CanvasDrawShadow extends TestBase {
+export class FunctionCanvasDrawShadow extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1759,7 +1758,7 @@ export class CanvasDrawShadow extends TestBase {
   }
 }
 
-export class CanvasDrawBackground extends TestBase {
+export class FunctionCanvasDrawBackground extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1810,7 +1809,7 @@ export class CanvasDrawBackground extends TestBase {
   }
 }
 
-export class CanvasDrawPoints extends TestBase {
+export class FunctionCanvasDrawPoints extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -1853,7 +1852,7 @@ export class CanvasDrawPoints extends TestBase {
   }
 }
 
-export class CanvasDrawNestedRoundRect extends TestBase {
+export class FunctionCanvasDrawNestedRoundRect extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();

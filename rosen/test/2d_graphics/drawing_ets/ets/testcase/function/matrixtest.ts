@@ -28,7 +28,7 @@ function displayTestResult(canvas: drawing.Canvas, isPassed: Boolean) {
   canvas.drawTextBlob(blob, 10, 100);
 }
 
-export class MatrixGetValue extends TestBase {
+export class FunctionMatrixGetValue extends TestBase {
   public constructor() {
     super();
   }
@@ -43,7 +43,7 @@ export class MatrixGetValue extends TestBase {
   }
 }
 
-export class MatrixGetAll extends TestBase {
+export class FunctionMatrixGetAll extends TestBase {
   public constructor() {
     super();
   }
@@ -60,7 +60,7 @@ export class MatrixGetAll extends TestBase {
 }
 
 
-export class MatrixReset extends TestBase {
+export class FunctionMatrixReset extends TestBase {
   public constructor() {
     super();
   }
@@ -90,7 +90,7 @@ export class MatrixReset extends TestBase {
   }
 }
 
-export class MatrixMapPoints extends TestBase {
+export class FunctionMatrixMapPoints extends TestBase {
   public constructor() {
     super();
   }
@@ -155,7 +155,7 @@ export class MatrixMapPoints extends TestBase {
   }
 }
 
-export class MatrixMapRect extends TestBase {
+export class FunctionMatrixMapRect extends TestBase {
   public constructor() {
     super();
   }
@@ -241,7 +241,7 @@ export class MatrixMapRect extends TestBase {
   }
 }
 
-export class MatrixConstructor extends TestBase {
+export class FunctionMatrixConstructor extends TestBase {
   public constructor() {
     super();
   }
@@ -254,7 +254,7 @@ export class MatrixConstructor extends TestBase {
   }
 }
 
-export class MatrixSetMatrix extends TestBase {
+export class FunctionMatrixSetMatrix extends TestBase {
   public constructor() {
     super();
   }
@@ -297,7 +297,7 @@ export class MatrixSetMatrix extends TestBase {
   }
 }
 
-export class MatrixPreConcat extends TestBase {
+export class FunctionMatrixPreConcat extends TestBase {
   public constructor() {
     super();
   }
@@ -333,7 +333,7 @@ export class MatrixPreConcat extends TestBase {
   }
 }
 
-export class MatrixSetPolyToPoly extends TestBase {
+export class FunctionMatrixSetPolyToPoly extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -482,7 +482,7 @@ export class MatrixSetPolyToPoly extends TestBase {
   }
 }
 
-export class MatrixSetRectToRect extends TestBase {
+export class FunctionMatrixSetRectToRect extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -589,7 +589,7 @@ export class MatrixSetRectToRect extends TestBase {
   }
 }
 
-export class MatrixSetRotate extends TestBase {
+export class FunctionMatrixSetRotate extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -669,7 +669,7 @@ export class MatrixSetRotate extends TestBase {
   }
 }
 
-export class MatrixSetTranslate extends TestBase {
+export class FunctionMatrixSetTranslate extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -723,7 +723,7 @@ export class MatrixSetTranslate extends TestBase {
   }
 }
 
-export class MatrixSetScale extends TestBase {
+export class FunctionMatrixSetScale extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
@@ -793,7 +793,7 @@ export class MatrixSetScale extends TestBase {
   }
 }
 
-export class MatrixInvert extends TestBase {
+export class FunctionMatrixInvert extends TestBase {
   public constructor() {
     // 根据需求，如果与默认值不一样，请继承重写
     super();
