@@ -164,6 +164,8 @@ void RSFilterCacheManager::DrawFilter(RSPaintFilterCanvas& canvas, const std::sh
     RS_TRACE_NAME_FMT("RSFilterCacheManager::DrawFilter status: %s", GetCacheState());
     if (!IsCacheValid()) {
         TakeSnapshot(canvas, filter, src);
+    } else {
+        AdjustCachedImage(canvas);
     }
 
     if (cachedFilteredSnapshot_ == nullptr || cachedFilteredSnapshot_->cachedImage_ == nullptr) {
@@ -191,6 +193,8 @@ const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData> RSFilterCacheManage
     RS_TRACE_NAME_FMT("RSFilterCacheManager::GeneratedCachedEffectData status: %s", GetCacheState());
     if (!IsCacheValid()) {
         TakeSnapshot(canvas, filter, src);
+    } else {
+        AdjustCachedImage(canvas);
     }
 
     if (cachedFilteredSnapshot_ == nullptr || cachedFilteredSnapshot_->cachedImage_ == nullptr) {
@@ -235,7 +239,8 @@ void RSFilterCacheManager::TakeSnapshot(RSPaintFilterCanvas& canvas, const std::
 
     // Update the cache state.
     snapshotRegion_ = RectI(srcRect.GetLeft(), srcRect.GetTop(), srcRect.GetWidth(), srcRect.GetHeight());
-    cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>(std::move(snapshot), snapshotIBounds);
+    cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>(std::move(snapshot), snapshotIBounds,
+        canvas.GetBrightnessRatio());
     cachedFilterHash_ = 0;
 }
 
@@ -287,7 +292,8 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
         }
     }
     cachedFilteredSnapshot_ =
-        std::make_shared<RSPaintFilterCanvas::CachedEffectData>(std::move(filteredSnapshot), offscreenRect);
+        std::make_shared<RSPaintFilterCanvas::CachedEffectData>(std::move(filteredSnapshot), offscreenRect,
+            cachedSnapshot_->cachedBrightnessRatio_);
 }
 
 void RSFilterCacheManager::DrawCachedFilteredSnapshot(RSPaintFilterCanvas& canvas, const Drawing::RectI& dstRect,
@@ -408,6 +414,58 @@ void RSFilterCacheManager::CheckCachedImages(RSPaintFilterCanvas& canvas)
         ROSEN_LOGE("RSFilterCacheManager::CheckCachedImages cachedFilteredSnapshot_ is invalid");
         cachedFilteredSnapshot_.reset();
     }
+}
+
+void RSFilterCacheManager::AdjustCachedImage(RSPaintFilterCanvas& canvas)
+{
+    auto cachedData = cachedSnapshot_ != nullptr ? cachedSnapshot_ : cachedFilteredSnapshot_;
+    if (cachedSnapshot_ != nullptr && cachedFilteredSnapshot_ != nullptr) {
+        ROSEN_LOGE("RSFilterCacheManager::AdjustCachedImage "
+            "Neither cachedSnapshot_ nor cachedFilteredSnapshot_ is nullptr");
+        return;
+    }
+    if (cachedData == nullptr || cachedData->cachedImage_ == nullptr
+        || ROSEN_EQ(cachedData->cachedBrightnessRatio_, canvas.GetBrightnessRatio())) {
+        return;
+    }
+    auto surface = canvas.GetSurface();
+    if (surface == nullptr) {
+        return;
+    }
+    auto offscreenSurface = surface->MakeSurface(cachedData->cachedImage_->GetWidth(),
+        cachedData->cachedImage_->GetHeight());
+    if (offscreenSurface == nullptr) {
+        ROSEN_LOGE("RSFilterCacheManager::AdjustCachedImage offscreenSurface is nullptr");
+        return;
+    }
+    if (ROSEN_EQ(cachedData->cachedBrightnessRatio_, 0.f)) {
+        ROSEN_LOGE("RSFilterCacheManager::AdjustCachedImage cachedBrightnessRatio_ is equal zero");
+        return;
+    }
+
+    float ratio = canvas.GetBrightnessRatio() / cachedData->cachedBrightnessRatio_;
+    RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::AdjustCachedImage cached brightness ratio %lf, "
+        "new brightness ratio: %lf", cachedData->cachedBrightnessRatio_, canvas.GetBrightnessRatio());
+    Drawing::Brush brush;
+    Drawing::Filter filter;
+    Drawing::ColorMatrix scaleMatrix;
+    scaleMatrix.SetScale(ratio, ratio, ratio, 1.f);
+    filter.SetColorFilter(std::make_shared<Drawing::ColorFilter>(
+        Drawing::ColorFilter::FilterType::MATRIX, scaleMatrix));
+    brush.SetFilter(filter);
+    RSPaintFilterCanvas offscreenCanvas(offscreenSurface.get());
+    auto clipBounds = offscreenCanvas.GetDeviceClipBounds();
+    offscreenCanvas.AttachBrush(brush);
+    offscreenCanvas.DrawImageRect(*cachedData->cachedImage_, clipBounds, Drawing::SamplingOptions());
+    offscreenCanvas.DetachBrush();
+    auto snapshot = offscreenSurface->GetImageSnapshot();
+    if (snapshot == nullptr) {
+        ROSEN_LOGD("RSFilterCacheManager::AdjustCachedImage failed to make an image snapshot.");
+        return;
+    }
+    snapshot->HintCacheGpuResource();
+    cachedData->cachedImage_ = snapshot;
+    cachedData->cachedBrightnessRatio_ = canvas.GetBrightnessRatio();
 }
 
 std::tuple<Drawing::RectI, Drawing::RectI> RSFilterCacheManager::ValidateParams(RSPaintFilterCanvas& canvas,
