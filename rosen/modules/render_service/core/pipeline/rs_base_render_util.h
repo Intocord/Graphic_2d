@@ -85,6 +85,7 @@ struct BufferDrawParam {
     uint32_t threadIndex = UNI_MAIN_THREAD_INDEX; // use to decide eglimage unmap thread index
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     float screenBrightnessNits = DEFAULT_SCREEN_LIGHT_NITS;
+    float brightnessRatio = 1.0f;
 #endif
 };
 
