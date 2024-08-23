@@ -36,6 +36,7 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_system_properties.h"
 
 using namespace testing::ext;
@@ -104,6 +105,10 @@ public:
         usleep(SLEEP_TIME_FOR_PROXY);
 
         RSUniRenderThread::Instance().InitGrContext();
+
+        auto& renderNodeGC = RSRenderNodeGC::Instance();
+        renderNodeGC.nodeBucket_ = std::queue<std::vector<RSRenderNode*>>();
+        renderNodeGC.drawableBucket_ = std::queue<std::vector<DrawableV2::RSRenderNodeDrawableAdapter*>>();
     }
 
     static void TearDownTestCase()
@@ -578,6 +583,33 @@ HWTEST_F(RSUiCaptureTaskParallelTest, RSUiCaptureTaskParallel_CreatePixelMapByNo
     auto handle = std::make_shared<RSUiCaptureTaskParallel>(id, captureConfig);
     auto node = RSTestUtil::CreateSurfaceNode();
     ASSERT_EQ(handle->CreatePixelMapByNode(node), nullptr);
+}
+
+/*
+ * @tc.name: RSUiCaptureTaskParallel_CreateSurfaceSyncCopyTask
+ * @tc.desc: Test RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask
+ * @tc.type: FUNC
+ * @tc.require:
+*/
+HWTEST_F(RSUiCaptureTaskParallelTest, RSUiCaptureTaskParallel_CreateSurfaceSyncCopyTask, Function | SmallTest | Level2)
+{
+    auto node = RSTestUtil::CreateSurfaceNode();
+    auto mainThread = RSMainThread::Instance();
+
+    mainThread->context_->nodeMap.RegisterRenderNode(node);
+
+    auto mockCallback = sptr<MockSurfaceCaptureCallback>(new MockSurfaceCaptureCallback);
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    ASSERT_NE(pixelMap, nullptr);
+    auto surface = std::make_shared<Drawing::Surface>();
+    ASSERT_NE(surface, nullptr);
+#ifdef RS_ENABLE_UNI_RENDER
+    auto copytask =
+        RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask(surface, std::move(pixelMap), node->GetId(), mockCallback);
+
+    ASSERT_FALSE(copytask);
+    mainThread->context_->nodeMap.UnregisterRenderNode(node->GetId());
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

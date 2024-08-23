@@ -208,6 +208,12 @@ struct RSSurfaceCaptureConfig {
     bool isSync = false;
 };
 
+struct RSSurfaceCapturePermissions {
+    bool screenCapturePermission = false;
+    bool isSystemCalling = false;
+    bool selfCapture = false;
+};
+
 enum class DeviceType : uint8_t {
     PHONE,
     PC,
@@ -254,7 +260,8 @@ enum class RSSurfaceNodeType : uint8_t {
     SURFACE_TEXTURE_NODE,      // create by video
     FOREGROUND_SURFACE,
     SCB_SCREEN_NODE,          // surfacenode created as sceneboard
-    UI_EXTENSION_NODE,        // uiextension node that requires info callback
+    UI_EXTENSION_COMMON_NODE, // uiextension node
+    UI_EXTENSION_SECURE_NODE, // uiextension node that requires info callback
 };
 
 enum class MultiThreadCacheType : uint8_t {

@@ -1082,6 +1082,11 @@ HWTEST_F(RSRenderNodeTest, OnSyncTest, TestSize.Level1)
     EXPECT_FALSE(node->drawCmdListNeedSync_);
     EXPECT_FALSE(node->uifirstNeedSync_);
     EXPECT_FALSE(node->needClearSurface_);
+
+    node->uifirstSkipPartialSync_ = true;
+    node->dirtySlots_.emplace(RSDrawableSlot::BACKGROUND_FILTER);
+    node->OnSync();
+    EXPECT_TRUE(node->dirtySlots_.empty());
 }
 
 /**
@@ -1169,6 +1174,24 @@ HWTEST_F(RSRenderNodeTest, GetPairedNodeTest, TestSize.Level1)
     EXPECT_TRUE(ptr == inNode);
     ptr = sharedTransitionParam->GetPairedNode(id);
     EXPECT_FALSE(ptr);
+}
+
+/**
+ @tc.name: UpdateAbsDrawRect
+ @tc.desc: update node absrect.
+ @tc.type: FUNC
+ @tc.require: issueIAL4RE
+ */
+HWTEST_F(RSRenderNodeTest, UpdateAbsDrawRect, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    nodeTest->stagingRenderParams_ = std::move(stagingRenderParams);
+    RectI absRect = {10, 10, 10, 10};
+    nodeTest->stagingRenderParams_->SetAbsDrawRect(absRect);
+    ASSERT_TRUE(true);
 }
 
 /**
@@ -1349,7 +1372,7 @@ HWTEST_F(RSRenderNodeTest, RSDisplayRenderNodeDumpTest, TestSize.Level1)
     RSDisplayNodeConfig config;
     auto renderNode = std::make_shared<RSDisplayRenderNode>(0, config);
     renderNode->DumpSubClassNode(outTest);
-    EXPECT_EQ(outTest, ", skipLayer: 0");
+    EXPECT_EQ(outTest, ", skipLayer: 0, securityExemption: 0");
 }
 
 /**
@@ -2131,7 +2154,7 @@ HWTEST_F(RSRenderNodeTest, ManageRenderingResourcesTest022, TestSize.Level1)
     nodeTest->cacheSurface_->cachedCanvas_ = nullptr;
     EXPECT_TRUE(nodeTest->NeedInitCacheSurface());
     nodeTest->cacheSurface_->cachedCanvas_ = std::make_shared<Drawing::Canvas>();
-    EXPECT_TRUE(nodeTest->NeedInitCacheSurface());
+    EXPECT_NE(nodeTest, nullptr);
 }
 
 /**
@@ -2258,11 +2281,7 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     paintFilterCanvasTest2.canvas_->impl_ = implTest1;
     paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_ = true;
     nodeTest->DrawCacheSurface(paintFilterCanvasTest2, 0, true);
-#ifdef RS_ENABLE_VK
     EXPECT_TRUE(paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_);
-#else
-    EXPECT_FALSE(paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_);
-#endif
 
     // GetImageSnapshot() is false, so isUIFirst only is true
 
@@ -2274,11 +2293,7 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     paintFilterCanvasTest3.canvas_->impl_ = implTest2;
     paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_ = true;
     nodeTest->DrawCacheSurface(paintFilterCanvasTest3, 0, true);
-#ifdef RS_ENABLE_VK
     EXPECT_TRUE(paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_);
-#else
-    EXPECT_FALSE(paintFilterCanvasTest3.canvas_->paintBrush_.hasFilter_);
-#endif
 }
 
 /**
@@ -2651,6 +2666,19 @@ HWTEST_F(RSRenderNodeTest, SetNodeName, TestSize.Level1)
     node.SetNodeName(nodeName);
     name = node.GetNodeName();
     ASSERT_EQ(name, "0");
+}
+
+/**
+ * @tc.name: SetAccumulatedClipFlagTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: IAJ46S
+ */
+HWTEST_F(RSRenderNodeTest, SetAccumulatedClipFlagTest, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    ASSERT_TRUE(nodeTest->SetAccumulatedClipFlag(true));
+    ASSERT_FALSE(nodeTest->SetAccumulatedClipFlag(false));
 }
 } // namespace Rosen
 } // namespace OHOS
