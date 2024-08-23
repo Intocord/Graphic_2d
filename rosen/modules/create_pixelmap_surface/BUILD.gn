@@ -36,7 +36,9 @@ ohos_source_set("create_pixelmap_surface_src") {
   }
 
   public_configs = [ ":create_pixelmap_surface_public_config" ]
-  sources = [ "src/pixel_map_from_surface.cpp" ]
+  if (ace_enable_gpu) {
+    sources = [ "src/pixel_map_from_surface.cpp" ]
+  }
 
   deps = [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",

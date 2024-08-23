@@ -161,9 +161,11 @@ bool RSClipToFrameDrawable::OnUpdate(const RSRenderNode& node)
 
 RSFilterDrawable::RSFilterDrawable()
 {
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (RSProperties::FilterCacheEnabled) {
         cacheManager_ = std::make_unique<RSFilterCacheManager>();
     }
+#endif
 }
 
 void RSFilterDrawable::OnSync()
@@ -178,7 +180,9 @@ void RSFilterDrawable::OnSync()
     renderIsEffectNode_ = stagingIsEffectNode_;
     renderIsSkipFrame_ = stagingIsSkipFrame_;
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     ClearFilterCache();
+#endif
 
     stagingFilterHashChanged_ = false;
     stagingFilterRegionChanged_ = false;
@@ -199,6 +203,7 @@ void RSFilterDrawable::OnSync()
 
 Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
 {
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     auto ptr = std::static_pointer_cast<const RSFilterDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
         if (canvas && ptr && ptr->filter_) {
@@ -216,12 +221,17 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
                 ptr->cacheManager_, ptr->IsForeground(), ptr->renderClearFilteredCacheAfterDrawing_);
         }
     };
+#endif
+    // ??? to doo
+    return [](Drawing::Canvas*, const Drawing::Rect*) {};
 }
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 const RectI RSFilterDrawable::GetFilterCachedRegion() const
 {
     return cacheManager_ == nullptr ? RectI() : cacheManager_->GetCachedImageRegion();
 }
+#endif
 
 void RSFilterDrawable::MarkFilterRegionChanged()
 {
@@ -263,6 +273,7 @@ void RSFilterDrawable::ForceClearCacheWithLastFrame()
     stagingForceClearCacheForLastFrame_ = true;
 }
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 void RSFilterDrawable::MarkNeedClearFilterCache()
 {
     if (cacheManager_ == nullptr) {
@@ -314,6 +325,7 @@ void RSFilterDrawable::MarkNeedClearFilterCache()
     UpdateFlags(stagingFilterHashChanged_ ?
         FilterCacheType::FILTERED_SNAPSHOT : FilterCacheType::NONE, true);
 }
+#endif
 
 bool RSFilterDrawable::IsFilterCacheValid() const
 {
@@ -359,6 +371,7 @@ void RSFilterDrawable::RecordFilterInfos(const std::shared_ptr<RSFilter>& rsFilt
     canSkipFrame_ = filter->CanSkipFrame();
 }
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 void RSFilterDrawable::ClearFilterCache()
 {
     if (!RSProperties::FilterCacheEnabled || cacheManager_ == nullptr || filter_ == nullptr) {
@@ -397,6 +410,7 @@ void RSFilterDrawable::ClearFilterCache()
         nodeId_, clearType_, stagingIsOccluded_, lastCacheType_, needClearMemoryForGpu,
         renderClearFilteredCacheAfterDrawing_);
 }
+#endif
 
 void RSFilterDrawable::UpdateFlags(FilterCacheType type, bool cacheValid)
 {

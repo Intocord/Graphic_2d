@@ -36,6 +36,7 @@ namespace Rosen {
 const bool RSColorPickerCacheTask::ColorPickerPartialEnabled =
     RSSystemProperties::GetColorPickerPartialEnabled() && RSUniRenderJudgement::IsUniRender();
 
+#ifdef ACE_ENABLE_GPU
 bool RSColorPickerCacheTask::InitSurface(Drawing::GPUContext* gpuContext)
 {
     RS_TRACE_NAME("RSColorPickerCacheTask InitSurface");
@@ -51,6 +52,7 @@ bool RSColorPickerCacheTask::InitSurface(Drawing::GPUContext* gpuContext)
 
     return cacheSurface_ != nullptr;
 }
+#endif
 
 bool RSColorPickerCacheTask::InitTask(const std::shared_ptr<Drawing::Image> imageSnapshot)
 {
@@ -58,12 +60,14 @@ bool RSColorPickerCacheTask::InitTask(const std::shared_ptr<Drawing::Image> imag
         ROSEN_LOGE("RSColorPickerCacheTask imageSnapshot is null");
         return false;
     }
+#ifdef ACE_ENABLE_GPU
     if (imageSnapshotCache_) {
         cacheBackendTexture_ = imageSnapshotCache_->GetBackendTexture(false, nullptr);
         cacheBitmapFormat_ = Drawing::BitmapFormat { imageSnapshotCache_->GetColorType(),
             imageSnapshotCache_->GetAlphaType() };
         return true;
     }
+#endif
     ROSEN_LOGD("RSColorPickerCacheTask InitTask:%{public}p", this);
 #ifdef IS_OHOS
     auto runner = AppExecFwk::EventRunner::Current();
@@ -88,6 +92,7 @@ void RSColorPickerCacheTask::Reset()
     }
 }
 
+#ifdef ACE_ENABLE_GPU
 bool RSColorPickerCacheTask::GpuScaleImage(std::shared_ptr<RSPaintFilterCanvas> cacheCanvas,
     const std::shared_ptr<Drawing::Image> threadImage, std::shared_ptr<Drawing::Pixmap>& dst)
 {
@@ -170,6 +175,7 @@ bool RSColorPickerCacheTask::Render()
             ROSEN_LOGE("RSColorPickerCacheTask cacheCanvas is null or cacheBackendTexture not valid");
             return false;
         }
+
         SharedTextureContext* sharedContext = new SharedTextureContext(imageSnapshotCache_);
         if (cacheCanvas->GetGPUContext() == nullptr || !threadImage->BuildFromTexture(*cacheCanvas->GetGPUContext(),
             cacheBackendTexture_.GetTextureInfo(), Drawing::TextureOrigin::BOTTOM_LEFT, cacheBitmapFormat_, nullptr,
@@ -178,10 +184,12 @@ bool RSColorPickerCacheTask::Render()
             ROSEN_LOGE("RSColorPickerCacheTask::Render BuildFromTexture failed");
             return false;
         }
+
     }
     if (cacheProcessStatus_.load() == CacheProcessStatus::WAITING) {
         return false;
     }
+
     Drawing::ColorQuad color;
     std::shared_ptr<Drawing::Pixmap> dst;
     if (GpuScaleImage(cacheCanvas, threadImage, dst)) {
@@ -207,6 +215,7 @@ bool RSColorPickerCacheTask::Render()
     } else {
         valid_ = false;
     }
+
     if (pixelPtr_ != nullptr) {
         delete [] pixelPtr_;
         pixelPtr_ = nullptr;
@@ -220,6 +229,8 @@ bool RSColorPickerCacheTask::Render()
     Notify();
     return true;
 }
+#endif
+
 bool RSColorPickerCacheTask::GetColor(RSColor& color)
 {
     std::unique_lock<std::mutex> lock(colorMutex_);

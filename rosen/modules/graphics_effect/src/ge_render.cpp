@@ -41,6 +41,7 @@ void GERender::DrawImageEffect(Drawing::Canvas& canvas, Drawing::GEVisualEffectC
     }
 
     auto resImage = ApplyImageEffect(canvas, veContainer, image, src, dst, sampling);
+    // ???????
     Drawing::Brush brush;
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*resImage, src, dst, Drawing::SamplingOptions());
@@ -74,6 +75,7 @@ std::vector<std::shared_ptr<GEShaderFilter>> GERender::GenerateShaderFilter(
 {
     LOGD("GERender::shaderFilters %{public}d", (int)veContainer.GetFilters().size());
     std::vector<std::shared_ptr<GEShaderFilter>> shaderFilters;
+#ifdef ACE_ENABLE_GPU // ???????
     for (auto vef : veContainer.GetFilters()) {
         auto ve = vef->GetImpl();
         std::shared_ptr<GEShaderFilter> shaderFilter;
@@ -123,6 +125,7 @@ std::vector<std::shared_ptr<GEShaderFilter>> GERender::GenerateShaderFilter(
         }
         shaderFilters.push_back(shaderFilter);
     }
+#endif
     return shaderFilters;
 }
 

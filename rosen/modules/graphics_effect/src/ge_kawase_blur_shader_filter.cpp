@@ -196,7 +196,7 @@ std::shared_ptr<Drawing::Image> GEKawaseBlurShaderFilter::ProcessImage(Drawing::
 
     auto tmpShader = Drawing::ShaderEffect::CreateImageShader(
         *input, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, linear, blurMatrix);
-    
+
     Drawing::RuntimeShaderBuilder blurBuilder(shader->GetShader());
     if (GetBlurExtraFilterEnabled() && GEShaderStore::GetInstance()->GetShader(SHADER_SIMPLE) != nullptr) {
         tmpShader = ApplySimpleFilter(canvas, input, tmpShader, scaledInfo, linear);

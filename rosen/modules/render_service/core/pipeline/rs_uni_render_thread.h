@@ -95,7 +95,7 @@ public:
         frameCount_++;
     }
     bool GetWatermarkFlag();
-    
+
     bool IsCurtainScreenOn() const;
 
     static void SetCaptureParam(const CaptureParam& param);

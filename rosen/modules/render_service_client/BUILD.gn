@@ -18,6 +18,7 @@ import("render_service_client.gni")
 config("render_service_client_config") {
   include_dirs = [
     "$graphic_2d_root/rosen/modules",
+    "$graphic_2d_root/rosen/modules/platform/eventhandler",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/rosen/modules/render_service_base/include",
     "$graphic_2d_root/interfaces/inner_api/common",
@@ -183,6 +184,7 @@ template("render_service_client_source_set") {
     deps = [
       "$graphic_2d_root/rosen/modules/platform:ipc_core",
       "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
+      "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     ]
     public_deps = []
     if (enable_export_macro) {
@@ -332,7 +334,7 @@ ohos_source_set("librender_service_client_static") {
     debug = false
     blocklist = "./rs_client_blocklist.txt"
   }
-  public_deps = [ ":render_service_client_src_static" ]
+  public_deps = [ ":render_service_client_src_static", ]
   deps = [ "$rosen_root/modules/platform:eventhandler" ]
 
   public_external_deps = []

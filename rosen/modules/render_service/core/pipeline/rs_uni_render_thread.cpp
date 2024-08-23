@@ -25,7 +25,9 @@
 #include "common/rs_optional_trace.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "include/core/SkGraphics.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "static_factory.h"
 #include "surface.h"
 #include "sync_fence.h"
@@ -63,15 +65,19 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
+#ifdef ACE_ENABLE_GPU
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
 constexpr const char* DEFAULT_CLEAR_GPU_CACHE = "DefaultClearGpuCache";
+#endif
 constexpr const char* PURGE_CACHE_BETWEEN_FRAMES = "PurgeCacheBetweenFrames";
 constexpr const char* PRE_ALLOCATE_TEXTURE_BETWEEN_FRAMES = "PreAllocateTextureBetweenFrames";
 constexpr const char* ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES = "AsyncFreeVMAMemoryBetweenFrames";
 const std::string PERF_FOR_BLUR_IF_NEEDED_TASK_NAME = "PerfForBlurIfNeeded";
 constexpr uint32_t TIME_OF_EIGHT_FRAMES = 8000;
 constexpr uint32_t TIME_OF_THE_FRAMES = 1000;
+#ifdef ACE_ENABLE_GPU
 constexpr uint32_t TIME_OF_DEFAULT_CLEAR_GPU_CACHE = 5000;
+#endif
 constexpr uint32_t WAIT_FOR_RELEASED_BUFFER_TIMEOUT = 3000;
 constexpr uint32_t RELEASE_IN_HARDWARE_THREAD_TASK_NUM = 4;
 constexpr uint64_t PERF_PERIOD_BLUR = 480000000;
@@ -588,6 +594,26 @@ bool RSUniRenderThread::IsCurtainScreenOn() const
 
 void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
 {
+#ifndef ACE_ENABLE_GPU
+    auto task = [this, &dumpString, &type] {
+        if (type.empty()) {
+            SkGraphics::PurgeAllCaches();
+#ifdef NEW_RENDER_CONTEXT
+            MemoryHandler::ClearShader();
+#endif
+        } else if (type == "cpu") {
+            SkGraphics::PurgeAllCaches();
+        } else if (type == "shader") {
+#ifdef NEW_RENDER_CONTEXT
+            MemoryHandler::ClearShader();
+#endif
+        } else if (type == "flushcache") {
+            int ret = mallopt(M_FLUSH_THREAD_CACHE, 0);
+            dumpString.append("flushcache " + std::to_string(ret) + "\n");
+        }
+        dumpString.append("trimMem: " + type + "\n");
+    };
+#else
     auto task = [this, &dumpString, &type] {
         auto gpuContext = GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
         if (type.empty()) {
@@ -600,8 +626,8 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
 #else
             std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
             rendercontext->CleanAllShaderCache();
-#endif
             gpuContext->FlushAndSubmit(true);
+#endif
         } else if (type == "cpu") {
             gpuContext->Flush();
             SkGraphics::PurgeAllCaches();
@@ -635,6 +661,7 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
         }
         dumpString.append("trimMem: " + type + "\n");
     };
+#endif
     PostSyncTask(task);
 }
 
@@ -646,9 +673,11 @@ void RSUniRenderThread::DumpMem(DfxString& log)
         std::string name = node->GetName() + " " + std::to_string(node->GetId());
         nodeTags.push_back({node->GetId(), name});
     });
+#ifdef ACE_ENABLE_GPU
     PostSyncTask([&log, &nodeTags, this]() {
         MemoryManager::DumpDrawingGpuMemory(log, GetRenderEngine()->GetRenderContext()->GetDrGPUContext(), nodeTags);
     });
+#endif
 }
 
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
@@ -677,6 +706,7 @@ void RSUniRenderThread::DefaultClearMemoryCache()
 
 void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean)
 {
+#ifdef ACE_ENABLE_GPU
     auto task = [this, moment, deeply, isDefaultClean]() {
         auto grContext = GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
         if (UNLIKELY(!grContext)) {
@@ -718,15 +748,20 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
     } else {
         PostTask(task, DEFAULT_CLEAR_GPU_CACHE, TIME_OF_DEFAULT_CLEAR_GPU_CACHE);
     }
+#endif
 }
 
 void RSUniRenderThread::ResetClearMemoryTask()
 {
     if (!GetClearMemoryFinished()) {
+#ifdef ACE_ENABLE_GPU
         RemoveTask(CLEAR_GPU_CACHE);
+#endif
         ClearMemoryCache(clearMoment_, clearMemDeeply_);
     }
+#ifdef ACE_ENABLE_GPU
     RemoveTask(DEFAULT_CLEAR_GPU_CACHE);
+#endif
     DefaultClearMemoryCache();
 }
 
@@ -738,14 +773,16 @@ void RSUniRenderThread::PurgeCacheBetweenFrames()
     RS_TRACE_NAME_FMT("MEM PurgeCacheBetweenFrames add task");
     PostTask(
         [this]() {
+#ifdef ACE_ENABLE_GPU
             auto grContext = GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
             if (!grContext) {
                 return;
             }
             RS_TRACE_NAME_FMT("PurgeCacheBetweenFrames");
             std::set<int> protectedPidSet = { RSMainThread::Instance()->GetDesktopPidForRotationScene() };
-            MemoryManager::PurgeCacheBetweenFrames(grContext, true, this->exitedPidSet_, protectedPidSet);
+            MemoryManager::PurgeCacheBetweenFrames(grContext, true, thsis->exitedPidSet_, protectedPidSet);
             RemoveTask(PURGE_CACHE_BETWEEN_FRAMES);
+#endif
         },
         PURGE_CACHE_BETWEEN_FRAMES, 0, AppExecFwk::EventQueue::Priority::LOW);
 }
@@ -756,6 +793,7 @@ void RSUniRenderThread::PreAllocateTextureBetweenFrames()
         return;
     }
     RemoveTask(PRE_ALLOCATE_TEXTURE_BETWEEN_FRAMES);
+#ifdef ACE_ENABLE_GPU
     PostTask(
         [this]() {
             RS_TRACE_NAME_FMT("PreAllocateTextureBetweenFrames");
@@ -764,11 +802,13 @@ void RSUniRenderThread::PreAllocateTextureBetweenFrames()
         PRE_ALLOCATE_TEXTURE_BETWEEN_FRAMES,
         0,
         AppExecFwk::EventQueue::Priority::LOW);
+#endif
 }
 
 void RSUniRenderThread::AsyncFreeVMAMemoryBetweenFrames()
 {
     RemoveTask(ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES);
+#ifdef ACE_ENABLE_GPU
     PostTask(
         [this]() {
             RS_TRACE_NAME_FMT("AsyncFreeVMAMemoryBetweenFrames");
@@ -777,6 +817,7 @@ void RSUniRenderThread::AsyncFreeVMAMemoryBetweenFrames()
             });
         },
         ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES, 0, AppExecFwk::EventQueue::Priority::LOW);
+#endif
 }
 
 void RSUniRenderThread::MemoryManagementBetweenFrames()

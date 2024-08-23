@@ -15,8 +15,10 @@
 
 #include "image/image.h"
 
+#ifdef ACE_ENABLE_GPU
 #include "engine_adapter/skia_adapter/skia_gpu_context.h"
 #include "image/gpu_context.h"
+#endif
 #include "impl_factory.h"
 #include "skia_adapter/skia_image.h"
 #include "static_factory.h"
@@ -71,6 +73,11 @@ std::shared_ptr<Image> Image::MakeRasterData(const ImageInfo& info, std::shared_
     return StaticFactory::MakeRasterData(info, pixels, rowBytes);
 }
 
+bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
+{
+    return imageImplPtr->MakeFromEncoded(data);
+}
+
 #ifdef ACE_ENABLE_GPU
 std::shared_ptr<Image> Image::MakeFromYUVAPixmaps(GPUContext& gpuContext, const YUVInfo& info, void* memory)
 {
@@ -80,11 +87,6 @@ std::shared_ptr<Image> Image::MakeFromYUVAPixmaps(GPUContext& gpuContext, const 
 bool Image::BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap)
 {
     return imageImplPtr->BuildFromBitmap(gpuContext, bitmap);
-}
-
-bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
-{
-    return imageImplPtr->MakeFromEncoded(data);
 }
 
 bool Image::BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
@@ -219,10 +221,12 @@ bool Image::IsOpaque() const
     return imageImplPtr->IsOpaque();
 }
 
+#ifdef ACE_ENABLE_GPU
 void Image::HintCacheGpuResource() const
 {
     imageImplPtr->HintCacheGpuResource();
 }
+#endif
 
 std::shared_ptr<Data> Image::Serialize() const
 {

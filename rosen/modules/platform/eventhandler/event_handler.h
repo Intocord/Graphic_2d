@@ -17,6 +17,7 @@
 #define BASE_EVENTHANDLER_INTERFACES_INNER_API_EVENT_HANDLER_H
 
 #include "event_runner.h"
+#include "inner_event.h"
 #include "dumper.h"
 
 #ifndef __has_builtin
@@ -412,7 +413,8 @@ public:
     inline bool PostTask(const Callback &callback, const std::string &name = std::string(), int64_t delayTime = 0,
         Priority priority = Priority::LOW, Caller caller = {})
     {
-        return SendEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), delayTime, priority);
+        //return SendEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), delayTime, priority);
+        return false;
     }
 
     /**
@@ -641,7 +643,8 @@ public:
     inline bool PostSyncTask(const Callback &callback, const std::string &name, Priority priority = Priority::LOW,
                              Caller caller = {})
     {
-        return SendSyncEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), priority);
+        //return SendSyncEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), priority);
+        return false;
     }
 
     /**

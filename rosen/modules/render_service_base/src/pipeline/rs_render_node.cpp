@@ -1744,10 +1744,16 @@ void RSRenderNode::UpdateParentChildrenRect(std::shared_ptr<RSRenderNode> parent
 
 bool RSRenderNode::IsFilterCacheValid() const
 {
-    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
-        ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled or filter cache is disabled.");
+    if (!RSSystemProperties::GetBlurEnabled()) {
+        ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled");
         return false;
     }
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
+        ROSEN_LOGD("IsBackgroundFilterCacheValid::filter cache is disabled.");
+        return false;
+    }
+#endif
     auto filterDrawable = GetRenderProperties().GetFilter() != nullptr ?
         GetFilterDrawable(true) : GetFilterDrawable(false);
     if (filterDrawable == nullptr) {
@@ -1758,10 +1764,16 @@ bool RSRenderNode::IsFilterCacheValid() const
 
 bool RSRenderNode::IsAIBarFilterCacheValid() const
 {
-    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
-        ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled or filter cache is disabled.");
+    if (!RSSystemProperties::GetBlurEnabled()) {
+        ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled");
         return false;
     }
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
+        ROSEN_LOGD("IsBackgroundFilterCacheValid::filter cache is disabled.");
+        return false;
+    }
+#endif
     auto filterDrawable = GetRenderProperties().GetFilter() != nullptr ?
         GetFilterDrawable(true) : GetFilterDrawable(false);
     if (filterDrawable == nullptr) {
@@ -1902,7 +1914,7 @@ std::shared_ptr<DrawableV2::RSFilterDrawable> RSRenderNode::GetFilterDrawable(bo
 
 void RSRenderNode::UpdateFilterCacheWithBackgroundDirty()
 {
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (!RSProperties::FilterCacheEnabled) {
         return;
     }
@@ -1924,7 +1936,7 @@ void RSRenderNode::UpdateFilterCacheWithBackgroundDirty()
 
 void RSRenderNode::UpdateFilterCacheWithBelowDirty(RSDirtyRegionManager& dirtyManager, bool isForeground)
 {
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGE("RSRenderNode::UpdateFilterCacheWithBelowDirty filter cache is disabled.");
         return;
@@ -1945,7 +1957,7 @@ void RSRenderNode::UpdateFilterCacheWithBelowDirty(RSDirtyRegionManager& dirtyMa
 
 void RSRenderNode::UpdateFilterCacheWithSelfDirty()
 {
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGE("RSRenderNode::UpdateFilterCacheWithSelfDirty filter cache is disabled.");
         return;
@@ -1992,10 +2004,12 @@ inline static bool IsLargeArea(int width, int height)
 void RSRenderNode::PostPrepareForBlurFilterNode(RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync)
 {
     MarkFilterHasEffectChildren();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGE("RSRenderNode::PostPrepareForBlurFilterNode filter cache is disabled.");
         return;
     }
+#endif
     const auto& properties = GetRenderProperties();
     if (properties.GetBackgroundFilter()) {
         auto filterDrawable = GetFilterDrawable(false);
@@ -2048,7 +2062,9 @@ void RSRenderNode::CheckFilterCacheAndUpdateDirtySlots(
     if (filterDrawable == nullptr) {
         return;
     }
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     filterDrawable->MarkNeedClearFilterCache();
+#endif
     UpdateDirtySlotsAndPendingNodes(slot);
 }
 
@@ -2058,7 +2074,9 @@ void RSRenderNode::MarkForceClearFilterCacheWithInvisible()
         auto filterDrawable = GetFilterDrawable(false);
         if (filterDrawable != nullptr) {
             filterDrawable->MarkFilterForceClearCache();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
             filterDrawable->MarkNeedClearFilterCache();
+#endif
             UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_FILTER);
         }
     }
@@ -2066,7 +2084,9 @@ void RSRenderNode::MarkForceClearFilterCacheWithInvisible()
         auto filterDrawable = GetFilterDrawable(true);
         if (filterDrawable != nullptr) {
             filterDrawable->MarkFilterForceClearCache();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
             filterDrawable->MarkNeedClearFilterCache();
+#endif
             UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::COMPOSITING_FILTER);
         }
     }

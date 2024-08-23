@@ -157,11 +157,11 @@ ohos_shared_library("librender_service") {
     sources += [ "core/pipeline/pointer_render/rs_pointer_render_manager.cpp" ]
   }
 
-  if (rs_enable_eglimage) {
+  if (rs_enable_eglimage && ace_enable_gpu) {
     sources += [ "core/pipeline/rs_egl_image_manager.cpp" ]
   }
 
-  if (graphic_2d_feature_enable_vulkan) {
+  if (graphic_2d_feature_enable_vulkan && rs_enable_gpu) {
     sources += [ "core/pipeline/rs_vk_image_manager.cpp" ]
   }
 
@@ -364,6 +364,8 @@ ohos_shared_library("librender_service") {
   if (tp_feature_enable) {
     defines += tp_defines
   }
+
+  deps += [ "//foundation/graphic/graphic_2d/frameworks/opengl_wrapper:EGL" ]
 
   part_name = "graphic_2d"
   subsystem_name = "graphic"

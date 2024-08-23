@@ -117,7 +117,11 @@ private:
         if (!enable_) {
             return;
         }
+#ifdef ACE_ENABLE_GPU
         auto gpuContext = curCanvas_->GetGPUContext();
+#else
+        auto gpuContext = nullptr;
+#endif
         if (gpuContext == nullptr) {
             RS_LOGE("RSOverDrawDfx::StartOverDraw failed: need gpu canvas");
             return;

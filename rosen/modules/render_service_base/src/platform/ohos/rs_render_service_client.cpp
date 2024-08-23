@@ -17,7 +17,9 @@
 #include "surface_type.h"
 #include "surface_utils.h"
 
+#ifdef ACE_ENABLE_GPU
 #include "backend/rs_surface_ohos_gl.h"
+#endif
 #include "backend/rs_surface_ohos_raster.h"
 #ifdef RS_ENABLE_VK
 #include "backend/rs_surface_ohos_vulkan.h"

@@ -396,16 +396,18 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
 std::shared_ptr<Media::PixelMap> RSRenderServiceConnection::CreatePixelMapFromSurface(sptr<Surface> surface,
     const Rect &srcRect)
 {
+    std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
+#ifdef ACE_ENABLE_GP
     OHOS::Media::Rect rect = {
         .left = srcRect.x,
         .top = srcRect.y,
         .width = srcRect.w,
         .height = srcRect.h,
     };
-    std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
     RSBackgroundThread::Instance().PostSyncTask([surface, rect, &pixelmap]() {
         pixelmap = OHOS::Rosen::CreatePixelMapFromSurface(surface, rect);
     });
+#endif
     return pixelmap;
 }
 
@@ -911,7 +913,9 @@ RSScreenModeInfo RSRenderServiceConnection::GetScreenActiveMode(ScreenId id)
 bool RSRenderServiceConnection::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize)
 {
     RSMainThread::Instance()->GetAppMemoryInMB(cpuMemSize, gpuMemSize);
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
     gpuMemSize += RSSubThreadManager::Instance()->GetAppGpuMemoryInMB();
+#endif
     return true;
 }
 
@@ -1368,7 +1372,10 @@ int32_t RSRenderServiceConnection::GetScreenType(ScreenId id, RSScreenType& scre
 
 bool RSRenderServiceConnection::GetBitmap(NodeId id, Drawing::Bitmap& bitmap)
 {
+#ifdef ACE_ENABLE_GPU
+    auto node = mainThread_->GetContext().GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(id);
     if (!mainThread_) {
+        RS_LOGE("RSRenderServiceConnection::GetBitmap cannot find NodeId: [%{public}" PRIu64 "]", id);
         return false;
     }
     std::promise<bool> result;
@@ -1398,6 +1405,10 @@ bool RSRenderServiceConnection::GetBitmap(NodeId id, Drawing::Bitmap& bitmap)
     };
     mainThread_->PostTask(getBitmapTask);
     return future.get();
+#else
+    RS_LOGE("RSRenderServiceConnection::GetBitmap not supported without GPU");
+    return false;
+#endif
 }
 
 bool RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<Media::PixelMap> pixelmap,
@@ -1444,8 +1455,10 @@ bool RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<Med
         } else if (tid == UNI_RENDER_THREAD_INDEX) {
             renderThread->PostTask(getDrawablePixelmapTask);
         } else {
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
             RSTaskDispatcher::GetInstance().PostTask(
                 RSSubThreadManager::Instance()->GetReThreadIndexMap()[tid], getDrawablePixelmapTask, false);
+#endif
         }
     };
     mainThread_->PostTask(getPixelMapTask);

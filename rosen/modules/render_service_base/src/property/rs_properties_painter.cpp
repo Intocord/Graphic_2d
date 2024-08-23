@@ -408,6 +408,7 @@ void RSPropertiesPainter::GetDarkColor(RSColor& color)
 bool RSPropertiesPainter::PickColor(const RSProperties& properties, RSPaintFilterCanvas& canvas, Drawing::Path& drPath,
     Drawing::Matrix& matrix, Drawing::RectI& deviceClipBounds, RSColor& colorPicked)
 {
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     Drawing::Rect clipBounds = drPath.GetBounds();
     Drawing::RectI clipIBounds = { static_cast<int>(clipBounds.GetLeft()), static_cast<int>(clipBounds.GetTop()),
         static_cast<int>(clipBounds.GetRight()), static_cast<int>(clipBounds.GetBottom()) };
@@ -460,6 +461,9 @@ bool RSPropertiesPainter::PickColor(const RSProperties& properties, RSPaintFilte
     }
     colorPickerTask->GetColorAverage(colorPicked);
     return true;
+#else
+    return false;
+#endif
 }
 
 void RSPropertiesPainter::DrawShadowInner(
@@ -480,6 +484,7 @@ void RSPropertiesPainter::DrawShadowInner(
     canvas.SetMatrix(matrix);
 
     RSColor colorPicked;
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     auto colorPickerTask = properties.GetColorPickerCacheTaskShadow();
     if (colorPickerTask != nullptr &&
         properties.GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE) {
@@ -495,6 +500,10 @@ void RSPropertiesPainter::DrawShadowInner(
         shadowAlpha = spotColor.GetAlpha();
         colorPicked = spotColor;
     }
+#else
+    shadowAlpha = spotColor.GetAlpha();
+    colorPicked = spotColor;
+#endif
 
     if (properties.GetShadowElevation() > 0.f) {
         Drawing::Point3 planeParams = { 0.0f, 0.0f, properties.GetShadowElevation() };
@@ -593,6 +602,7 @@ std::shared_ptr<Drawing::Image> RSPropertiesPainter::DrawGreyAdjustment(Drawing:
         ROSEN_LOGE("RSPropertiesPainter::DrawGreyAdjustment greyAdjustEffect is null");
         return nullptr;
     }
+#ifdef ACE_ENABLE_GPU
     std::shared_ptr<Drawing::RuntimeShaderBuilder> builder =
         std::make_shared<Drawing::RuntimeShaderBuilder>(greyAdjustEffect);
     Drawing::Matrix matrix;
@@ -602,6 +612,9 @@ std::shared_ptr<Drawing::Image> RSPropertiesPainter::DrawGreyAdjustment(Drawing:
     builder->SetUniform("coefficient1", greyCoeff.x_);
     builder->SetUniform("coefficient2", greyCoeff.y_);
     return builder->MakeImage(canvas.GetGPUContext().get(), nullptr, image->GetImageInfo(), false);
+#else
+    return nullptr;
+#endif
 }
 
 void RSPropertiesPainter::DrawForegroundFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas)
@@ -696,7 +709,7 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
         imageClipIBounds.Offset(tmpFilter->GetMagnifierOffsetX(), tmpFilter->GetMagnifierOffsetY());
     }
 
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     // Optional use cacheManager to draw filter
     if (auto& cacheManager = properties.GetFilterCacheManager(filterType == FilterType::FOREGROUND_FILTER);
         cacheManager != nullptr && !canvas.GetDisableFilterCache()) {
@@ -730,7 +743,9 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
     if (RSSystemProperties::GetImageGpuResourceCacheEnable(imageSnapshot->GetWidth(), imageSnapshot->GetHeight())) {
         ROSEN_LOGD("DrawFilter cache image resource(width:%{public}d, height:%{public}d).",
             imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+#ifdef ACE_ENABLE_GPU
         imageSnapshot->HintCacheGpuResource();
+#endif
     }
 
     filter->PreProcess(imageSnapshot);
@@ -752,10 +767,10 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
 void RSPropertiesPainter::DrawBackgroundImageAsEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas)
 {
     RS_TRACE_FUNC();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     auto boundsRect = properties.GetBoundsRect();
 
     // Optional use cacheManager to draw filter, cache is valid, skip drawing background image
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (auto& cacheManager = properties.GetFilterCacheManager(false);
         cacheManager != nullptr && !canvas.GetDisableFilterCache() && cacheManager->IsCacheValid()) {
         // no need to validate parameters, the caller already do it
@@ -821,6 +836,7 @@ void RSPropertiesPainter::DrawBackgroundEffect(const RSProperties& properties, R
 bool RSPropertiesPainter::UseFilterCache(const RSProperties& properties, RSPaintFilterCanvas& canvas,
     const Drawing::RectI& bounds, const std::shared_ptr<RSDrawingFilter>& filter)
 {
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     // Optional use cacheManager to draw filter
     auto& cacheManager = properties.GetFilterCacheManager(false);
     if (cacheManager != nullptr && !canvas.GetDisableFilterCache()) {
@@ -838,6 +854,7 @@ bool RSPropertiesPainter::UseFilterCache(const RSProperties& properties, RSPaint
         canvas.SetEffectData(data);
         return true;
     }
+#endif
     return false;
 }
 
@@ -1724,7 +1741,9 @@ void RSPropertiesPainter::DrawColorFilter(const RSProperties& properties, RSPain
         ROSEN_LOGE("RSPropertiesPainter::DrawColorFilter image is null");
         return;
     }
+#ifdef ACE_ENABLE_GPU
     imageSnapshot->HintCacheGpuResource();
+#endif
     canvas.ResetMatrix();
     Drawing::SamplingOptions options(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE);
     canvas.AttachBrush(brush);

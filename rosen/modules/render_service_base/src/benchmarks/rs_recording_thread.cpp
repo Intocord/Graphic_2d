@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#ifdef ENABLE_RECORDING_DCL
+
 #include "benchmarks/rs_recording_thread.h"
 
 #include <thread>
@@ -228,3 +230,5 @@ void RSRecordingThread::RecordingToFile(const std::shared_ptr<Drawing::DrawCmdLi
     FinishRecordingOneFrame();
 }
 }
+
+#endif // ENABLE_RECORDING_DCL

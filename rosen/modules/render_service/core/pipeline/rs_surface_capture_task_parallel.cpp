@@ -45,6 +45,7 @@
 namespace OHOS {
 namespace Rosen {
 
+#ifdef ACE_ENABLE_GPU
 static inline void DrawCapturedImg(Drawing::Image& image,
     Drawing::Surface& surface, const Drawing::BackendTexture& backendTexture,
     Drawing::TextureOrigin& textureOrigin, Drawing::BitmapFormat& bitmapFormat)
@@ -59,7 +60,9 @@ static inline void DrawCapturedImg(Drawing::Image& image,
         textureOrigin, bitmapFormat, nullptr);
     canvas.DrawImage(image, 0.f, 0.f, Drawing::SamplingOptions());
     surface.FlushAndSubmit(true);
+    return;
 }
+#endif
 
 void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id)
 {
@@ -189,8 +192,7 @@ bool RSSurfaceCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback)
     }
     RSUniRenderThread::ResetCaptureParam();
 
-#if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
-#ifdef RS_ENABLE_UNI_RENDER
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)) && (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_UNI_RENDER))
     RSUniRenderUtil::OptimizedFlushAndSubmit(surface, gpuContext_.get(), !RSSystemProperties::IsPcType());
     if (curNodeParams && curNodeParams->IsNodeToBeCaptured()) {
         RSUifirstManager::Instance().AddCapturedNodes(curNodeParams->GetId());
@@ -215,7 +217,6 @@ bool RSSurfaceCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback)
             return false;
         }
     }
-#endif
 #endif
     if (finalRotationAngle_) {
         pixelMap_->rotate(finalRotationAngle_);
@@ -298,9 +299,13 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTaskParallel::CreateSurface(
     Drawing::ImageInfo info = Drawing::ImageInfo{pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL};
 
-#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_EGLIMAGE)
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {)
+#if (defined(ACE_ENABLE_GPU) && (defined(NEW_RENDER_CONTEXT) || defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)))
         auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
+#else
+        auto renderContext = nullptr;
+#endif
         if (renderContext == nullptr) {
             RS_LOGE("RSSurfaceCaptureTaskParallel::CreateSurface: renderContext is nullptr");
             return nullptr;
@@ -315,10 +320,10 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTaskParallel::CreateSurface(
         return Drawing::Surface::MakeRenderTarget(gpuContext_.get(), false, info);
     }
 #endif
-
     return Drawing::Surface::MakeRasterDirect(info, address, pixelmap->GetRowBytes());
 }
 
+#ifdef ACE_ENABLE_GPU
 void RSSurfaceCaptureTaskParallel::SetupGpuContext()
 {
     auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
@@ -327,6 +332,7 @@ void RSSurfaceCaptureTaskParallel::SetupGpuContext()
         RS_LOGW("RSSurfaceCaptureTaskParallel::SetupGpuContext gpuContext_ is nullptr");
     }
 }
+#endif
 
 int32_t RSSurfaceCaptureTaskParallel::CalPixelMapRotation()
 {

@@ -218,6 +218,7 @@ std::unique_ptr<RuntimeEffectImpl> ImplFactory::CreateRuntimeEffectImpl()
     return EngineImplFactory::CreateRuntimeEffect();
 }
 
+//#ifdef ACE_ENABLE_GPU
 std::unique_ptr<RuntimeShaderBuilderImpl> ImplFactory::CreateRuntimeShaderBuilderImpl(
     std::shared_ptr<RuntimeEffect> runtimeEffect)
 {
@@ -228,6 +229,7 @@ std::unique_ptr<RuntimeShaderBuilderImpl> ImplFactory::CreateRuntimeShaderBuilde
 #endif
     return EngineImplFactory::CreateRuntimeShaderBuilder(runtimeEffect);
 }
+//#endif
 
 std::unique_ptr<RuntimeBlenderBuilderImpl> ImplFactory::CreateRuntimeBlenderBuilderImpl(
     std::shared_ptr<RuntimeEffect> runtimeEffect)

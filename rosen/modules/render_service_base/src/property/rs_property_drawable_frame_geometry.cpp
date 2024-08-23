@@ -46,7 +46,9 @@ void RSColorFilterDrawable::Draw(const RSRenderContent& content, RSPaintFilterCa
         ROSEN_LOGD("RSColorFilterDrawable::Draw image is null");
         return;
     }
+#ifdef ACE_ENABLE_GPU
     imageSnapshot->HintCacheGpuResource();
+#endif
     Drawing::AutoCanvasRestore acr(canvas, true);
     canvas.ResetMatrix();
     static Drawing::SamplingOptions options(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE);

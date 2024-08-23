@@ -858,9 +858,11 @@ void RSUniRenderUtil::ReleaseColorPickerResource(std::shared_ptr<RSRenderNode>& 
         return;
     }
     auto& properties = node->GetRenderProperties();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (properties.GetColorPickerCacheTaskShadow() != nullptr) {
         properties.ReleaseColorPickerTaskShadow();
     }
+#endif
     if ((properties.GetFilter() != nullptr &&
         properties.GetFilter()->GetFilterType() == RSFilter::MATERIAL)) {
         ReleaseColorPickerFilter(properties.GetFilter());

@@ -217,6 +217,8 @@ bool RSPixelMapUtil::IsYUVFormat(std::shared_ptr<Media::PixelMap> pixelMap)
         || imageInfo.pixelFormat == PixelFormat::YCRCB_P010;
 }
 
+#ifdef ACE_ENABLE_GPU
+
 static Drawing::YUVInfo::PlaneConfig YUVPixelFormatToPlaneConfig(PixelFormat pixelFormat)
 {
     switch (pixelFormat) {
@@ -288,6 +290,7 @@ std::shared_ptr<Drawing::Image> RSPixelMapUtil::ConvertYUVPixelMapToDrawingImage
     }
     return nullptr;
 }
+#endif // ACE_ENABLE_GPU
 
 bool RSPixelMapUtil::IsSupportZeroCopy(std::shared_ptr<Media::PixelMap> pixelMap,
     const Drawing::SamplingOptions& sampling)

@@ -489,9 +489,10 @@ RSColor RSShadowDrawable::GetColorForShadow(const RSRenderContent& content, RSPa
     Drawing::Path& skPath, Drawing::Matrix& matrix, Drawing::RectI& deviceClipBounds) const
 {
     RSColor colorPicked;
-    const RSProperties& properties = content.GetRenderProperties();
     // shadow alpha follow setting
     auto shadowAlpha = color_.GetAlpha();
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    const RSProperties& properties = content.GetRenderProperties();
     auto colorPickerTask = properties.GetColorPickerCacheTaskShadow();
     if (colorPickerTask != nullptr &&
         properties.GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE) {
@@ -507,6 +508,10 @@ RSColor RSShadowDrawable::GetColorForShadow(const RSRenderContent& content, RSPa
         shadowAlpha = color_.GetAlpha();
         colorPicked = color_;
     }
+#else
+    shadowAlpha = color_.GetAlpha();
+    colorPicked = color_;
+#endif
     return RSColor(colorPicked.GetRed(), colorPicked.GetGreen(), colorPicked.GetBlue(), shadowAlpha);
 }
 

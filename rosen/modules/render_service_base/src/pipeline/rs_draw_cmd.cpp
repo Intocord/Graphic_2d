@@ -817,6 +817,7 @@ void DrawSurfaceBufferOpItem::DrawWithGles(Canvas* canvas)
 
 bool DrawSurfaceBufferOpItem::CreateEglTextureId()
 {
+#ifdef RS_ENABLE_GL
     EGLint attrs[] = { EGL_IMAGE_PRESERVED, EGL_TRUE, EGL_NONE };
 
     auto disp = eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -857,6 +858,9 @@ bool DrawSurfaceBufferOpItem::CreateEglTextureId()
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, wrapT);
 
     return true;
+#else
+    return false;
+#endif
 }
 
 void DrawSurfaceBufferOpItem::DumpItems(std::string& out) const

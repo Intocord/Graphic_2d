@@ -221,6 +221,7 @@ bool RSPropertyDrawableUtils::PickColorSyn(Drawing::Canvas* canvas, Drawing::Pat
 std::shared_ptr<Drawing::Image> RSPropertyDrawableUtils::GpuScaleImage(Drawing::Canvas* canvas,
     const std::shared_ptr<Drawing::Image> image)
 {
+#ifdef ACE_ENABLE_GPU
     std::string shaderString(R"(
         uniform shader imageInput;
 
@@ -255,6 +256,9 @@ std::shared_ptr<Drawing::Image> RSPropertyDrawableUtils::GpuScaleImage(Drawing::
         canvas->GetGPUContext().get(), nullptr, pcInfo, false);
 
     return tmpColorImg;
+#else
+    return nullptr;
+#endif
 }
 
 void RSPropertyDrawableUtils::GetDarkColor(RSColor& color)
@@ -385,6 +389,8 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
         cacheManager->CompactFilterCache(shouldClearFilteredCache); // flag for clear witch cache after drawing
         return;
     }
+#else
+    (void)cacheManager;
 #endif
 
     std::shared_ptr<RSShaderFilter> rsShaderFilter =
@@ -403,7 +409,9 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     if (RSSystemProperties::GetImageGpuResourceCacheEnable(imageSnapshot->GetWidth(), imageSnapshot->GetHeight())) {
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter cache image resource(w:%{public}d, h:%{public}d).",
             imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+#ifdef ACE_ENABLE_GPU
         imageSnapshot->HintCacheGpuResource();
+#endif
     }
 
     filter->PreProcess(imageSnapshot);
@@ -499,7 +507,10 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         canvas->SetEffectData(data);
         return;
     }
+#else
+    (void)cacheManager;
 #endif
+
     auto imageRect = clipIBounds;
     auto imageSnapshot = surface->GetImageSnapshot(imageRect);
     if (imageSnapshot == nullptr) {
@@ -558,7 +569,9 @@ void RSPropertyDrawableUtils::DrawColorFilter(
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawColorFilter image is null");
         return;
     }
+#ifdef ACE_ENABLE_GPU
     imageSnapshot->HintCacheGpuResource();
+#endif
     Drawing::AutoCanvasRestore acr(*canvas, true);
     canvas->ResetMatrix();
     Drawing::SamplingOptions options(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE);

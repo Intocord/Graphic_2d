@@ -43,6 +43,7 @@
 extern "C" {
 #endif
 
+#ifdef ACE_ENABLE_GPU
 /**
  * @brief Creates an <b>OH_Drawing_Surface</b> object on GPU indicated by context.
  *
@@ -56,6 +57,7 @@ extern "C" {
  */
 OH_Drawing_Surface* OH_Drawing_SurfaceCreateFromGpuContext(
     OH_Drawing_GpuContext*, bool, OH_Drawing_Image_Info);
+#endif
 
 /**
  * @brief Gets the canvas that draws into surface.

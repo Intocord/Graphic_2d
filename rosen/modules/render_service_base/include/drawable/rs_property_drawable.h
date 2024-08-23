@@ -112,12 +112,12 @@ class RSFilterDrawable : public RSDrawable {
 public:
     RSFilterDrawable();
     ~RSFilterDrawable() override = default;
- 
+
     virtual bool IsForeground() const
     {
         return false;
     }
- 
+
     // set flags for clearing filter cache
     void MarkFilterRegionChanged();
     void MarkFilterRegionInteractWithDirty();
@@ -128,7 +128,11 @@ public:
     void ForceClearCacheWithLastFrame();
     void MarkRotationChanged();
     void MarkNodeIsOccluded(bool isOccluded);
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void MarkNeedClearFilterCache();
+    const RectI GetFilterCachedRegion() const;
+#endif
+    Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
     bool IsFilterCacheValid() const;
     bool IsForceClearFilterCache() const;
@@ -136,13 +140,12 @@ public:
     bool NeedPendingPurge() const;
     bool IsSkippingFrame() const;
     bool IsAIBarCacheValid();
- 
-    void OnSync() override;
-    Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
-    const RectI GetFilterCachedRegion() const;
 
+    void OnSync() override;
 private:
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void ClearFilterCache();
+#endif
     void UpdateFlags(FilterCacheType type, bool cacheValid);
  
 protected:
@@ -164,18 +167,18 @@ protected:
     bool isAIBarInteractWithHWC_ = false;
     bool stagingIsEffectNode_ = false;
     bool renderIsSkipFrame_ = false;
- 
+
     // clear one of snapshot cache and filtered cache after drawing
     bool renderClearFilteredCacheAfterDrawing_ = false;
     bool renderFilterHashChanged_ = false;
     bool renderForceClearCacheForLastFrame_ = false;
     bool renderIsEffectNode_ = false;
- 
+
     // the type cache needed clear before drawing
     FilterCacheType clearType_ = FilterCacheType::NONE;
     FilterCacheType lastCacheType_ = FilterCacheType::NONE;
     bool stagingIsOccluded_ = false;
- 
+
     // force cache with cacheUpdateInterval_
     bool stagingIsLargeArea_ = false;
     bool canSkipFrame_ = false;
@@ -185,7 +188,9 @@ protected:
     bool isFilterCacheValid_ = false; // catch status in current frame
     bool pendingPurge_ = false;
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::unique_ptr<RSFilterCacheManager> cacheManager_;
+#endif
     NodeId nodeId_ = INVALID_NODEID;
 };
 } // namespace DrawableV2

@@ -304,9 +304,10 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
+#ifdef ACE_ENABLE_GPU
     Drawing::GPUContext* gpuContext = renderEngine->GetRenderContext()->GetDrGPUContext();
     RSTagTracker tagTracker(gpuContext, surfaceParams->GetId(), RSTagTracker::TAGTYPE::TAG_DRAW_SURFACENODE);
-
+#endif
     // Draw base pipeline start
     RSAutoCanvasRestore acr(rscanvas, RSPaintFilterCanvas::SaveType::kCanvasAndAlpha);
     bool needOffscreen = (gettid() == RSUniRenderThread::Instance().GetTid()) &&

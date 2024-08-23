@@ -15,14 +15,13 @@
 
 #include "skia_surface.h"
 
-#include "include/gpu/GrBackendSemaphore.h"
-
 #include "draw/surface.h"
 #include "utils/log.h"
 
 #include "skia_bitmap.h"
 #include "skia_canvas.h"
 #ifdef ACE_ENABLE_GPU
+#include "include/gpu/GrBackendSemaphore.h"
 #include "skia_gpu_context.h"
 #endif
 #include "skia_image.h"
@@ -38,7 +37,6 @@ static constexpr int TEXTURE_SAMPLE_COUNT = 0;
 static constexpr int FB_SAMPLE_COUNT = 0;
 static constexpr int STENCIL_BITS = 8;
 static constexpr uint32_t SURFACE_PROPS_FLAGS = 0;
-#endif
 
 namespace {
 SkSurface::BackendHandleAccess ConvertToSkiaBackendAccess(BackendAccess access)
@@ -56,11 +54,13 @@ SkSurface::BackendHandleAccess ConvertToSkiaBackendAccess(BackendAccess access)
     return SkSurface::BackendHandleAccess::kFlushRead_BackendHandleAccess;
 }
 }
+#endif // ACE_ENABLE_GPU
 
 SkiaSurface::SkiaSurface() {}
 
 void SkiaSurface::PostSkSurfaceToTargetThread()
 {
+#ifdef ACE_ENABLE_GPU
     auto canvas = GetCanvas();
     if (canvas == nullptr) {
         return;
@@ -83,6 +83,7 @@ void SkiaSurface::PostSkSurfaceToTargetThread()
         auto skImage = skImage_;
         func([skSurface, skImage]() {});
     }
+#endif // ACE_ENABLE_GPU
 }
 
 SkiaSurface::~SkiaSurface()
@@ -279,7 +280,7 @@ std::shared_ptr<Surface> SkiaSurface::MakeRenderTarget(GPUContext* gpuContext,
     surface->GetImpl<SkiaSurface>()->SetSkSurface(skSurface);
     return surface;
 }
-#endif
+#endif // ACE_ENABLE_GPU
 
 std::shared_ptr<Surface> SkiaSurface::MakeRaster(const ImageInfo& imageInfo)
 {
@@ -368,6 +369,7 @@ std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds) const
     return image;
 }
 
+#ifdef ACE_ENABLE_GPU
 BackendTexture SkiaSurface::GetBackendTexture(BackendAccess access) const
 {
     if (skSurface_ == nullptr) {
@@ -390,6 +392,7 @@ BackendTexture SkiaSurface::GetBackendTexture(BackendAccess access) const
 #endif
     return backendTexture;
 }
+#endif // ACE_ENABLE_GPU
 
 std::shared_ptr<Surface> SkiaSurface::MakeSurface(int width, int height) const
 {
@@ -428,12 +431,14 @@ void SkiaSurface::FlushAndSubmit(bool syncCpu)
     skSurface_->flushAndSubmit(syncCpu);
 }
 
+
 void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
 {
     if (skSurface_ == nullptr) {
         LOGD("skSurface is nullptr");
         return;
     }
+#ifdef ACE_ENABLE_GPU
     if (drawingflushInfo != nullptr) {
         GrFlushInfo flushInfo;
         flushInfo.fNumSemaphores = drawingflushInfo->numSemaphores;
@@ -446,6 +451,7 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
             SkSurface::BackendSurfaceAccess::kNoAccess : SkSurface::BackendSurfaceAccess::kPresent, flushInfo);
         return;
     }
+#endif
     skSurface_->flush();
 }
 

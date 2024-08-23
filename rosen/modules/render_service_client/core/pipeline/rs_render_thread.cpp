@@ -31,6 +31,8 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
+#include "platform/eventhandler/event_runner.h"
+#include "platform/eventhandler/event_handler.h"
 #include "property/rs_property_trace.h"
 #include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"
@@ -283,11 +285,12 @@ void RSRenderThread::RenderLoop()
     tid_ = gettid();
 #endif
     CreateAndInitRenderContextIfNeed();
-    std::string name = "RSRenderThread_" + std::to_string(GetRealPid());
-    runner_ = AppExecFwk::EventRunner::Create(false);
-    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
-    auto rsClient = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
-    receiver_ = rsClient->CreateVSyncReceiver(name, handler_);
+    //runner_ = AppExecFwk::EventRunner::Create(false);
+    //handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    //auto rsClient = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    //std::string name = "RSRenderThread_" + std::to_string(GetRealPid());
+    //receiver_ = rsClient->CreateVSyncReceiver(name, handler_);
+    receiver_ = nullptr;
     if (receiver_ == nullptr) {
         ROSEN_LOGE("RSRenderThread CreateVSyncReceiver Error");
         return;

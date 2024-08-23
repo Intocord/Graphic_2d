@@ -52,7 +52,11 @@ public:
     {
         ReleaseColorPicker();
     }
+#ifdef ACE_ENABLE_GPU
     bool InitSurface(Drawing::GPUContext* gpuContext);
+    bool GpuScaleImage(std::shared_ptr<RSPaintFilterCanvas> cacheCanvas,
+        const std::shared_ptr<Drawing::Image> threadImage, std::shared_ptr<Drawing::Pixmap>& dst);
+#endif
     bool Render();
 
     CacheProcessStatus GetStatus() const
@@ -76,8 +80,6 @@ public:
 
     bool GetColor(RSColor& color);
 
-    bool GpuScaleImage(std::shared_ptr<RSPaintFilterCanvas> cacheCanvas,
-        const std::shared_ptr<Drawing::Image> threadImage, std::shared_ptr<Drawing::Pixmap>& dst);
 #ifdef IS_OHOS
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> GetHandler()
     {

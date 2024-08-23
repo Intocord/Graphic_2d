@@ -170,6 +170,7 @@ bool RSMaskShadowDrawable::OnUpdate(const RSRenderNode& node)
     // shadow alpha follow setting
     auto shadowAlpha = spotColor.GetAlpha();
     RSColor colorPicked;
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (properties.GetColorPickerCacheTaskShadow() != nullptr &&
         properties.GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE) {
         if (!properties.GetColorPickerCacheTaskShadow()->GetFirstGetColorFinished()) {
@@ -179,6 +180,10 @@ bool RSMaskShadowDrawable::OnUpdate(const RSRenderNode& node)
         shadowAlpha = spotColor.GetAlpha();
         colorPicked = spotColor;
     }
+#else
+    shadowAlpha = spotColor.GetAlpha();
+    colorPicked = spotColor;
+#endif
 
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color::ColorQuadSetARGB(
@@ -630,6 +635,7 @@ void RSBackgroundEffectDrawable::OnSync()
     RSFilterDrawable::OnSync();
 }
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 Drawing::RecordingCanvas::DrawFunc RSBackgroundEffectDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSBackgroundEffectDrawable>(shared_from_this());
@@ -646,6 +652,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundEffectDrawable::CreateDrawFunc() 
             paintFilterCanvas, ptr->filter_, ptr->cacheManager_, ptr->renderClearFilteredCacheAfterDrawing_);
     };
 }
+#endif
 
 RSDrawable::Ptr RSUseEffectDrawable::OnGenerate(const RSRenderNode& node)
 {

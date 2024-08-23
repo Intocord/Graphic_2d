@@ -23,8 +23,11 @@
 #include "skia_adapter/rs_skia_memory_tracer.h"
 #include "skia_adapter/skia_graphics.h"
 #include "memory/rs_memory_graphic.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
 #include "src/gpu/GrDirectContextPriv.h"
+#include "image/gpu_context.h"
+#endif
 
 #include "common/rs_obj_abs_geometry.h"
 #include "memory/rs_tag_tracker.h"
@@ -34,9 +37,10 @@
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 
-#include "image/gpu_context.h"
+#if defined(ACE_ENABLE_GPU) && defined(RS_ENABLE_PARALLEL_RENDER)
+#include "pipeline/parallel_render/rs_sub_thread_manager.h"
+#endif
 
 #ifdef RS_ENABLE_VK
 #include "pipeline/rs_vk_image_manager.h"
@@ -201,11 +205,13 @@ void MemoryManager::DumpPidMemory(DfxString& log, int pid, const Drawing::GPUCon
 MemoryGraphic MemoryManager::CountSubMemory(int pid, const Drawing::GPUContext* gpuContext)
 {
     MemoryGraphic memoryGraphic;
+#if defined(RS_ENABLE_GPU) && defined(RS_ENABLE_PARALLEL_RENDER)
     auto subThreadManager = RSSubThreadManager::Instance();
     std::vector<MemoryGraphic> subMems = subThreadManager->CountSubMem(pid);
     for (const auto& mem : subMems) {
         memoryGraphic += mem;
     }
+#endif
     return memoryGraphic;
 }
 

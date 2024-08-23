@@ -20,6 +20,7 @@
 #include <mutex>
 #include "common/rs_rect.h"
 
+//#ifdef RS_ENABLE_GL
 #ifdef ROSEN_IOS
 #include "render_context_egl_defines.h"
 #else
@@ -27,6 +28,7 @@
 #include "EGL/eglext.h"
 #include "GLES3/gl32.h"
 #endif
+//#endif
 
 #include "draw/surface.h"
 #include "image/gpu_context.h"
@@ -34,6 +36,7 @@
 #include "surface_type.h"
 
 #define GLES_VERSION 2
+
 namespace OHOS {
 namespace Rosen {
 class RenderContext {
