@@ -344,13 +344,13 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     ScreenId id = displayParams->GetScreenId();
     drawable->SetHDRPresent(isHdrOn);
     if (isHdrOn) {
-        // 0 means defalut brightnessRatio
-        drawable->SetBrightnessRatio(RSLuminanceControl::Get().GetHdrBrightnessRatio(id, 0));
+        drawable->SetDisplayNit(RSLuminanceControl::Get().GetDisplayNits(id), *surfaceParams);
+        drawable->SetBrightnessRatio(RSLuminanceControl::Get().GetHdrBrightnessRatio(id, 0), *surfaceParams);
         drawable->SetScreenId(id);
         drawable->SetTargetColorGamut(displayParams->GetNewColorSpace());
     }
-    RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, ratio:%{public}f", drawable->GetHDRPresent(),
-        drawable->GetBrightnessRatio());
+    RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, displayNit:%{public}d, ratio:%{public}f",
+        drawable->GetHDRPresent(), drawable->GetDisplayNit(*surfaceParams), drawable->GetBrightnessRatio(*surfaceParams));
 }
 
 bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSurfaceRenderNode>& node)
