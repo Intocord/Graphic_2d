@@ -36,6 +36,8 @@ const uint32_t SET_RIGHT = 10;
 const uint32_t SET_TOP_BOTTOM = 80;
 const uint32_t SCALAR_XORY = 255;
 const uint32_t SET_COLOR = 0xFF000000;
+const int32_t SET_DISPLAY_NITS = 100;
+const float_t SET_BRIGHTNESS_RATIO = 0.5f;
 class RSPaintFilterCanvasTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -1347,6 +1349,30 @@ HWTEST_F(RSPaintFilterCanvasTest, SaveOrRestoreTest, TestSize.Level1)
     EXPECT_TRUE(paintFilterCanvas_->storedPCanvasList_.empty());
     paintFilterCanvas_->pCanvasList_.clear();
     EXPECT_TRUE(paintFilterCanvas_->pCanvasList_.empty());
+}
+
+/**
+ * @tc.name: DisplayNitTest
+ * @tc.desc: Test SetDisplayNit and GetDisplayNit
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSPaintFilterCanvasTest, DisplayNitTest, TestSize.Level1)
+{
+    paintFilterCanvas_->SetDisplayNit(SET_DISPLAY_NITS);
+    EXPECT_EQ(paintFilterCanvas_->GetDisplayNit(), SET_DISPLAY_NITS);
+}
+
+/**
+ * @tc.name: BrightnessRatioTest
+ * @tc.desc: Test SetBrightnessRatioT and GetBrightnessRatioT
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSPaintFilterCanvasTest, BrightnessRatioTest, TestSize.Level1)
+{
+    paintFilterCanvas_->SetBrightnessRatio(SET_BRIGHTNESS_RATIO);
+    EXPECT_EQ(paintFilterCanvas_->GetBrightnessRatio(), SET_BRIGHTNESS_RATIO);
 }
 
 /**
