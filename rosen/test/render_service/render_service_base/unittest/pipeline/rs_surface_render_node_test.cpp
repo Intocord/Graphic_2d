@@ -2032,7 +2032,9 @@ HWTEST_F(RSSurfaceRenderNodeTest, BufferClearCallbackProxy, TestSize.Level1)
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE); 
+    ASSERT_NE(remoteObject, nullptr);
     sptr<RSBufferClearCallbackProxy> callback = new RSBufferClearCallbackProxy(remoteObject);
+    ASSERT_NE(callback, nullptr);
     testNode->RegisterBufferClearListener(callback);
     testNode->SetNotifyRTBufferAvailable(true);
     ASSERT_TRUE(testNode->isNotifyRTBufferAvailable_);

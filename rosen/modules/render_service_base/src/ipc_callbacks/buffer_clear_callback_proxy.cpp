@@ -42,7 +42,7 @@ void RSBufferClearCallbackProxy::OnBufferClear()
 
     auto  remote = Remote();
     if (remote == nullptr) {
-        ROSEN_LOGE("remote is null!");
+        ROSEN_LOGE("RSBufferClearCallbackProxy::remote is null!");
         return;
     }
 
