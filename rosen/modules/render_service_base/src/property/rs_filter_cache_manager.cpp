@@ -419,10 +419,10 @@ void RSFilterCacheManager::AdjustCachedImage(RSPaintFilterCanvas& canvas)
     }
     auto surface = canvas.GetSurface();
     if (surface == nullptr) {
-        ROSEN_LOGE("RSFilterCacheManager::AdjustCachedImage surface is nullptr");
         return;
     }
-    auto offscreenSurface = surface->MakeSurface(cachedData->cachedImage_->GetWidth(), cachedData->cachedImage_->GetHeight());
+    auto offscreenSurface = surface->MakeSurface(cachedData->cachedImage_->GetWidth(),
+        cachedData->cachedImage_->GetHeight());
     if (offscreenSurface == nullptr) {
         ROSEN_LOGE("RSFilterCacheManager::AdjustCachedImage offscreenSurface is nullptr");
         return;
@@ -437,21 +437,18 @@ void RSFilterCacheManager::AdjustCachedImage(RSPaintFilterCanvas& canvas)
         "new brightness ratio: %lf", cachedData->cachedBrightnessRatio_, canvas.GetBrightnessRatio());
     Drawing::Brush brush;
     Drawing::Filter filter;
-    Drawing::ColorMatrix luminanceMatrix;
-    luminanceMatrix.SetScale(ratio, ratio, ratio, 1.f);
-    auto luminanceColorFilter = std::make_shared<Drawing::ColorFilter>(Drawing::ColorFilter::FilterType::MATRIX, luminanceMatrix);
-    filter.SetColorFilter(luminanceColorFilter);
+    Drawing::ColorMatrix scaleMatrix;
+    scaleMatrix.SetScale(ratio, ratio, ratio, 1.f);
+    filter.SetColorFilter(std::make_shared<Drawing::ColorFilter>(
+        Drawing::ColorFilter::FilterType::MATRIX, scaleMatrix));
     brush.SetFilter(filter);
     RSPaintFilterCanvas offscreenCanvas(offscreenSurface.get());
     auto clipBounds = offscreenCanvas.GetDeviceClipBounds();
-    Drawing::AutoCanvasRestore acr(offscreenCanvas, true);
-    offscreenCanvas.ResetMatrix();
-    Drawing::SamplingOptions options(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE);
     offscreenCanvas.AttachBrush(brush);
-    offscreenCanvas.DrawImageRect(*cachedData->cachedImage_, clipBounds, options);
+    offscreenCanvas.DrawImageRect(*cachedData->cachedImage_, clipBounds, Drawing::SamplingOptions());
     offscreenCanvas.DetachBrush();
     auto snapshot = offscreenSurface->GetImageSnapshot();
-    if (snasphot == nullptr) {
+    if (snapshot == nullptr) {
         ROSEN_LOGD("RSFilterCacheManager::AdjustCachedImage failed to make an image snapshot.");
         return;
     }
