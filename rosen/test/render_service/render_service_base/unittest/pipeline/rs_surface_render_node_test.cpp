@@ -2024,14 +2024,13 @@ HWTEST_F(RSSurfaceRenderNodeTest, CheckUpdateHwcNodeLayerInfo, TestSize.Level1)
  * @tc.name: BufferClearCallbackProxy
  * @tc.desc: test results of BufferClearCallbackProxy
  * @tc.type: FUNC
- * @tc.require: 
  */
 HWTEST_F(RSSurfaceRenderNodeTest, BufferClearCallbackProxy, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     ASSERT_NE(samgr, nullptr);
-    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE); 
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     ASSERT_NE(remoteObject, nullptr);
     sptr<RSBufferClearCallbackProxy> callback = new RSBufferClearCallbackProxy(remoteObject);
     ASSERT_NE(callback, nullptr);
