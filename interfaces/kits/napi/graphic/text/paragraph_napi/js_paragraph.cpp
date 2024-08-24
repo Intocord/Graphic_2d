@@ -22,6 +22,7 @@
 #include "path_napi/js_path.h"
 #include "text_line_napi/js_text_line.h"
 #include "utils/text_log.h"
+#include "utils/text_trace.h"
 
 namespace OHOS::Rosen {
 std::unique_ptr<Typography> g_Typography = nullptr;
@@ -126,6 +127,7 @@ napi_value JsParagraph::Layout(napi_env env, napi_callback_info info)
 
 napi_value JsParagraph::OnLayout(napi_env env, napi_callback_info info)
 {
+    TEXT_TRACE_FUNC();
     if (paragraph_ == nullptr) {
         TEXT_LOGE("JsParagraph::OnLayout paragraph_ is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
@@ -154,6 +156,7 @@ napi_value JsParagraph::Paint(napi_env env, napi_callback_info info)
 
 napi_value JsParagraph::OnPaint(napi_env env, napi_callback_info info)
 {
+    TEXT_TRACE("testPaint");
     if (paragraph_ == nullptr) {
         TEXT_LOGE("JsParagraph::OnPaint paragraph_ is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
@@ -806,7 +809,7 @@ napi_value JsParagraph::OnLayoutAsync(napi_env env, napi_callback_info info)
     };
 
     context->GetCbInfo(env, info, inputParser);
-
+    context->taskId = LAYOUT_ASYNC_TASK_ID;
     auto executor = [context]() {
         TEXT_ERROR_CHECK(context != nullptr, return, "JsParagraph::OnLayoutAsync executor error, context is nullptr");
 

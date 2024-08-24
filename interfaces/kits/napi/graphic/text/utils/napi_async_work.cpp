@@ -16,6 +16,7 @@
 #include "napi_async_work.h"
 #include "napi_common.h"
 #include "utils/text_log.h"
+#include "utils/text_trace.h"
 
 namespace OHOS::Rosen {
 ContextBase::~ContextBase()
@@ -77,6 +78,7 @@ napi_value NapiAsyncWork::Enqueue(napi_env env, std::shared_ptr<ContextBase> con
     TEXT_ERROR_CHECK(contextBase, return nullptr, "NapiAsyncWork::Enqueue contextBase nullptr");
     contextBase->execute = std::move(execute);
     contextBase->complete = std::move(complete);
+    contextBase->taskName = name;
     napi_value promise = nullptr;
     if (contextBase->callbackRef == nullptr) {
         napi_create_promise(contextBase->env, &contextBase->deferred, &promise);
@@ -91,6 +93,9 @@ napi_value NapiAsyncWork::Enqueue(napi_env env, std::shared_ptr<ContextBase> con
         [](napi_env env, void* data) {
             TEXT_ERROR_CHECK(data, return, "NapiAsyncWork::Enqueue napi_async_execute_callback nullptr");
             auto contextBase = reinterpret_cast<ContextBase*>(data);
+            if (!contextBase->taskName.empty() && contextBase->taskId > INVALID_TASK_ID) {
+                TEXT_ASYNC_TRACE_BEGIN(contextBase->taskName, contextBase->taskId);
+            }
             if (contextBase && contextBase->execute && contextBase->status == napi_ok) {
                 contextBase->execute();
             }
@@ -105,6 +110,9 @@ napi_value NapiAsyncWork::Enqueue(napi_env env, std::shared_ptr<ContextBase> con
             }
             if (contextBase && (contextBase->complete) && (status == napi_ok) && (contextBase->status == napi_ok)) {
                 contextBase->complete(contextBase->output);
+            }
+            if (!contextBase->taskName.empty() && contextBase->taskId > INVALID_TASK_ID) {
+                TEXT_ASYNC_TRACE_END(contextBase->taskName, contextBase->taskId);
             }
             GenerateOutput(*contextBase);
         },
