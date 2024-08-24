@@ -15,11 +15,13 @@
 #include "canvas_napi/js_canvas.h"
 #include "draw/canvas.h"
 #include "recording/recording_canvas.h"
+#include "log_wrapper.h"
 #include "js_paragraph.h"
 #include "napi_async_work.h"
 #include "napi_common.h"
 #include "paragraph_builder_napi/js_paragraph_builder.h"
 #include "path_napi/js_path.h"
+#include "utils/log.h"
 #include "text_line_napi/js_text_line.h"
 #include "utils/text_log.h"
 
@@ -791,7 +793,7 @@ napi_value JsParagraph::OnLayoutAsync(napi_env env, napi_callback_info info)
     struct ConcreteContext : public ContextBase {
         double width = 0.0;
     };
-    auto context = std::make_shared<ConcreteContext>();
+    sptr<ConcreteContext> context = new (std::nothrow) ConcreteContext();
     NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY,
         "JsParagraph::OnLayoutAsync failed, no memory");
 
