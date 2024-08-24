@@ -244,8 +244,13 @@ void RSUniRenderVisitor::MergeRemovedChildDirtyRegion(RSRenderNode& node, bool n
 
 void RSUniRenderVisitor::CheckColorSpace(RSSurfaceRenderNode& node)
 {
-    if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetBuffer()) {
-        const sptr<SurfaceBuffer>& buffer = node.GetRSSurfaceHandler()->GetBuffer();
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGE("RSUniRenderVisitor::CheckColorSpace surface handler is empty");
+        return;
+    }
+    const sptr<SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
+    if (buffer != nullptr) {
         using namespace HDI::Display::Graphic::Common::V1_0;
         CM_ColorSpaceInfo colorSpaceInfo;
         if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
@@ -304,13 +309,17 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormat hasFingerprint is true.");
         return;
     }
-    if (!node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer()) {
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGE("RSUniRenderVisitor::CheckPixelFormat node(%{public}s) did not have surface handler .",
+            node.GetName().c_str());
+        return;
+    }
+    const sptr<SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
+    if (!buffer) {
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormat node(%{public}s) did not have buffer.", node.GetName().c_str());
         return;
     }
-
-    const sptr<SurfaceBuffer>& buffer = node.GetRSSurfaceHandler()->GetBuffer();
-
     if (node.GetFingerprint()) {
         hasFingerprint_ = true;
         newPixelFormat_ = GRAPHIC_PIXEL_FMT_RGBA_1010102;
@@ -1423,8 +1432,13 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableBySrcRect(RSSurfaceRenderNode& node)
         return;
     }
     bool hasRotation = false;
-    if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetConsumer()) {
-        const auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGE("RSUniRenderVisitor::UpdateHwcNodeEnableBySrcRect surface handler is empty");
+        return;
+    }
+    const auto consumer = surfaceHandler->GetConsumer();
+    if (consumer) {
         auto rotation = RSBaseRenderUtil::GetRotateTransform(consumer->GetTransform());
         hasRotation = rotation == GRAPHIC_ROTATE_90 || rotation == GRAPHIC_ROTATE_270;
     }
@@ -1654,9 +1668,10 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
         RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by prevalidate",
             node->GetName().c_str(), node->GetId());
         node->SetHardwareForcedDisabledState(true);
-        if (node->GetRSSurfaceHandler()) {
-            node->GetRSSurfaceHandler()->SetGlobalZOrder(-1.f);
+        if (!node->GetRSSurfaceHandler()) {
+            continue;
         }
+        node->GetRSSurfaceHandler()->SetGlobalZOrder(-1.f);
         hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node->GetId(),
             HwcDisabledReasons::DISABLED_BY_PREVALIDATE, node->GetName());
     }
