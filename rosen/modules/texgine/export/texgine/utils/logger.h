@@ -136,7 +136,7 @@ private:
     Logger *logger_ = nullptr;
 };
 
-#define LOGGER_ARG(level) __FILE__, __func__, __LINE__, (Logger::LOG_LEVEL::level)
+#define LOGGER_ARG(level) __func__, __LINE__, (Logger::LOG_LEVEL::level)
 #define LOGSYSERR " failed, because " << strerror(errno)
 
 #define LOGSCOPED(name, logger, ...) ScopedLogger name(logger, ##__VA_ARGS__)
