@@ -137,6 +137,7 @@ private:
     ~RSJankStats() = default;
     DISALLOW_COPY_AND_MOVE(RSJankStats);
 
+    void LogJankVsync();
     void UpdateEndTime();
     void SetRSJankStats(bool skipJankStats, uint32_t dynamicRefreshRate);
     size_t GetJankRangeType(int64_t missedVsync) const;
@@ -203,6 +204,8 @@ private:
     int32_t implicitAnimationTotal_ = 0;
     uint16_t animationTraceCheckCnt_ = 0;
     int accumulatedBufferCount_ = 0;
+    int64_t jankVsyncBatchTime = 0;
+    int64_t jankVsyncBatchCount = 0;
     std::vector<uint16_t> rsJankStats_ = std::vector<uint16_t>(JANK_STATS_SIZE, 0);
     std::queue<pid_t> firstFrameAppPids_;
     std::map<int32_t, AnimationTraceStats> animationAsyncTraces_;

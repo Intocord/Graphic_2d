@@ -36,6 +36,9 @@ constexpr float S_TO_MS = 1000.f;                    // s to ms
 constexpr int64_t ANIMATION_TIMEOUT = 5000;          // 5s
 constexpr int64_t S_TO_NS = 1000000000;              // s to ns
 constexpr int64_t VSYNC_JANK_LOG_THRESHOLED = 6;     // 6 times vsync
+constexpr int64_t VSYNC_JANK_VSYNC_THRESHOLED = 5000;
+constexpr int64_t MS_DAY = 86400* 1000;
+constexpr int64_t HISYS_LIMIT = 100;
 }
 
 RSJankStats& RSJankStats::GetInstance()
@@ -132,6 +135,7 @@ void RSJankStats::SetEndTime(bool skipJankAnimatorFrame, bool discardJankFrames,
         jankFrames.isFirstFrameTemp_ = false;
     }
     ReportEventFirstFrame();
+    LogJankVsync();
     CheckAnimationTraceTimeout();
     isLastFrameDoDirectComposition_ = doDirectComposition;
     isFirstSetEnd_ = false;
@@ -157,6 +161,31 @@ void RSJankStats::UpdateEndTime()
     if (IS_CALCULATE_PRECISE_HITCH_TIME) {
         rtLastEndTimeSteadyFloat_ = rtEndTimeSteadyFloat_;
         rtEndTimeSteadyFloat_ = GetCurrentSteadyTimeMsFloat();
+    }
+}
+
+void RSJankStats::LogJankVsync()
+{
+    const int64_t frameTime = GetEffectiveFrameTime(true);
+    if (frameTime < VSYNC_JANK_VSYNC_THRESHOLED) {
+        return;
+    }
+
+    int64_t current = GetCurrentSystimeMs();
+    if (jankVsyncBatchTime == 0 || current > jankVsyncBatchTime + MS_DAY) {
+        jankVsyncBatchTime = current;
+        jankVsyncBatchCount = 0;
+    }
+
+    jankVsyncBatchCount++;
+    if (jankVsyncBatchCount < HISYS_LIMIT) {
+        auto reportName = "JANK_VSYNC";
+        auto effectiveStartTime = std::max<int64_t>(rtLastEndTimeSteady_, rsStartTimeSteady_);
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC,
+            reportName,
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC,
+            "STARTTIME", static_cast<uint64_t>(effectiveStartTime),
+            "DURATION", static_cast<uint64_t>(frameTime));
     }
 }
 
