@@ -170,3 +170,8 @@ GPU_SUBHEALTH_MONITORING:
   __BASE: {type: STATISTIC, level: MINOR, desc: GPU subhealth monitoring statistics}
   WAIT_ACQUIRE_FENCE_TIME: {type: UINT64, desc: wait acquire fence time}
   FRAME_RATE: {type: INT32, desc: real frame rate}
+
+JANK_VSYNC_EVENT:
+  __BASE: {type: STATISTIC, level: MINOR, desc: jank vsync report}
+  STARTTIME: {type: UINT64, desc: vsync jank start time}
+  DURATION: {type: UINT64, desc: duration of jank vsync}
