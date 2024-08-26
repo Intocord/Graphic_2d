@@ -17,6 +17,10 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+RSNodeCommandHelper::DumpNodeTreeProcessor gDumpNodeTreeProcessor = nullptr;
+}
+
 void RSNodeCommandHelper::AddModifier(RSContext& context, NodeId nodeId,
     const std::shared_ptr<RSRenderModifier>& modifier)
 {
@@ -33,6 +37,15 @@ void RSNodeCommandHelper::RemoveModifier(RSContext& context, NodeId nodeId, Prop
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (node) {
         node->RemoveModifier(propertyId);
+    }
+}
+
+void RSNodeCommandHelper::RemoveAllModifiers(RSContext& context, NodeId nodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->RemoveAllModifiers();
     }
 }
 
@@ -109,15 +122,6 @@ void RSNodeCommandHelper::SetOutOfParent(RSContext& context, NodeId nodeId, OutO
     }
 }
 
-void RSNodeCommandHelper::SetTakeSurfaceForUIFlag(RSContext& context, NodeId nodeId)
-{
-    auto& nodeMap = context.GetNodeMap();
-    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->ExecuteSurfaceCaptureCommand();
-    }
-}
-
 void RSNodeCommandHelper::RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId)
 {
     auto& nodeMap = context.GetNodeMap();
@@ -141,6 +145,19 @@ void RSNodeCommandHelper::UnregisterGeometryTransitionPair(RSContext& context, N
         inNode->SetSharedTransitionParam(nullptr);
         outNode->SetSharedTransitionParam(nullptr);
     }
+}
+
+void RSNodeCommandHelper::DumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
+    const std::string& result)
+{
+    if (gDumpNodeTreeProcessor) {
+        gDumpNodeTreeProcessor(nodeId, pid, taskId, result);
+    }
+}
+
+void RSNodeCommandHelper::SetDumpNodeTreeProcessor(DumpNodeTreeProcessor processor)
+{
+    gDumpNodeTreeProcessor = processor;
 }
 } // namespace Rosen
 } // namespace OHOS

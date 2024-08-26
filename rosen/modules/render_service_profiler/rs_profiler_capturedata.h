@@ -33,6 +33,7 @@ public:
     inline static const std::string KEY_RS_PIXEL_IMAGE_ADDED = "rs_pixelimage_added";
     inline static const std::string KEY_RS_DIRTY_REGION = "rs_dirty_region";
     inline static const std::string KEY_RS_CPU_ID = "rs_cpu_id";
+    inline static const std::string KEY_RS_VSYNC_ID = "rs_vsync_id";
 
     // every frame rendered
     inline static const std::string KEY_RENDER_FRAME_NUMBER = "render_frame_number";
@@ -56,6 +57,7 @@ public:
 
     float GetTime() const;
 
+    void Serialize(class Archive& archive);
     void Serialize(std::vector<char>& out);
     void Deserialize(const std::vector<char>& in);
 
@@ -78,9 +80,6 @@ public:
     uint32_t GetPropertyUint32(const std::string& name) const;
     int64_t GetPropertyInt64(const std::string& name) const;
     uint64_t GetPropertyUint64(const std::string& name) const;
-
-protected:
-    void Serialize(class Archive& archive);
 
 private:
     float time_ = 0.0f;

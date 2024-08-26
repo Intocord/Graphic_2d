@@ -57,6 +57,11 @@ void RSMotionBlurFilter::DrawImageRect(Drawing::Canvas& canvas, const std::share
         return;
     }
 
+    if (disableMotionBlur_) {
+        OutputOriginalImage(canvas, image, src, dst);
+        return;
+    }
+
     Drawing::Matrix mat = canvas.GetTotalMatrix();
     Drawing::Rect rect = Drawing::Rect(0.f, 0.f, image->GetWidth(), image->GetHeight());
     mat.MapRect(rect, rect);
@@ -73,6 +78,10 @@ void RSMotionBlurFilter::DrawImageRect(Drawing::Canvas& canvas, const std::share
 void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
+    if (image == nullptr) {
+        return;
+    }
+    
     if (motionBlurPara_ == nullptr) {
         lastRect_ = Drawing::Rect(0.f, 0.f, 0.f, 0.f);
         OutputOriginalImage(canvas, image, src, dst);
@@ -240,6 +249,12 @@ void RSMotionBlurFilter::OutputOriginalImage(Drawing::Canvas& canvas, const std:
 std::string RSMotionBlurFilter::GetDescription()
 {
     return "RSMotionBlurFilter";
+}
+
+void MotionBlurParam::Dump(std::string& out) const
+{
+    out += "[radius:" + std::to_string(radius) + " scaleAnchor[x:";
+    out += std::to_string(scaleAnchor.x_) + " y:" + std::to_string(scaleAnchor.y_) + "]]";
 }
 } // namespace Rosen
 } // namespace OHOS

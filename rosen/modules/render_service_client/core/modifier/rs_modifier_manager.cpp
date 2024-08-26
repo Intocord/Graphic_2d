@@ -38,7 +38,7 @@ void RSModifierManager::Draw()
     }
 
     RS_TRACE_NAME("RSModifierManager Draw num:[" + std::to_string(modifiers_.size()) + "]");
-    for (auto modifier : modifiers_) {
+    for (auto& modifier : modifiers_) {
         RS_TRACE_NAME("RSModifier::Draw");
         modifier->UpdateToRender();
         modifier->SetDirty(false);
@@ -72,14 +72,20 @@ void RSModifierManager::RemoveAnimation(AnimationId keyId)
     displaySyncs_.erase(keyId);
 }
 
-bool RSModifierManager::HasUIAnimation()
+bool RSModifierManager::HasUIRunningAnimation()
 {
-    return !animations_.empty();
+    for (auto& iter : animations_) {
+        auto animation = iter.second.lock();
+        if (animation && animation->IsRunning()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool RSModifierManager::Animate(int64_t time, int64_t vsyncPeriod)
 {
-    RS_TRACE_NAME("RunningCustomAnimation num:[" + std::to_string(animations_.size()) + "]");
+    RS_TRACE_NAME_FMT("RunningCustomAnimation num:[%d] time:[%lld]", animations_.size(), time);
     // process animation
     bool hasRunningAnimation = false;
     rateDecider_.Reset();

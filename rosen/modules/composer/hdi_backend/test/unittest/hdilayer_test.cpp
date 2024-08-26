@@ -34,6 +34,7 @@ public:
     static inline std::shared_ptr<HdiLayer> hdiLayer_;
     static inline LayerInfoPtr layerInfo_;
     static inline Mock::HdiDeviceMock* hdiDeviceMock_;
+    static inline std::vector<std::string> paramKey_{};
 };
 
 void HdiLayerTest::SetUpTestCase()
@@ -62,7 +63,6 @@ void HdiLayerTest::SetUpTestCase()
     layerInfo_->SetBuffer(buffer, fence);
 
     hdiDeviceMock_ = Mock::HdiDeviceMock::GetInstance();
-    std::vector<std::string> paramKey;
     EXPECT_CALL(*hdiDeviceMock_, SetLayerAlpha(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, SetLayerSize(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, SetTransformMode(_, _, _)).WillRepeatedly(testing::Return(0));
@@ -79,7 +79,7 @@ void HdiLayerTest::SetUpTestCase()
     EXPECT_CALL(*hdiDeviceMock_, GetLayerColorDataSpace(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, SetLayerMetaData(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, SetLayerMetaDataSet(_, _, _, _)).WillRepeatedly(testing::Return(0));
-    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey));
+    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
     EXPECT_CALL(*hdiDeviceMock_, SetLayerPerFrameParameter(_, _, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, SetLayerTunnelHandle(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, GetSupportedPresentTimestampType(_, _, _)).WillRepeatedly(testing::Return(0));
@@ -145,21 +145,6 @@ HWTEST_F(HdiLayerTest, GetReleaseFence001, Function | MediumTest| Level1)
 }
 
 /*
-* Function: SetHdiLayerInfo001
-* Type: Function
-* Rank: Important(1)
-* EnvConditions: N/A
-* CaseDescription: 1. call SetHdiLayerInfo()
-*                  2. check ret
-*/
-HWTEST_F(HdiLayerTest, SetHdiLayerInfo001, Function | MediumTest| Level1)
-{
-    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetHdiLayerInfo(), GRAPHIC_DISPLAY_SUCCESS);
-    hdiLayer_->SavePrevLayerInfo();
-    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetHdiLayerInfo(), GRAPHIC_DISPLAY_SUCCESS);
-}
-
-/*
 * Function: SetLayerTunnelHandle001
 * Type: Function
 * Rank: Important(3)
@@ -198,6 +183,9 @@ HWTEST_F(HdiLayerTest, GetLayerStatus001, Function | MediumTest| Level3)
     isUsing = false;
     HdiLayerTest::hdiLayer_->SetLayerStatus(isUsing);
     ASSERT_EQ(HdiLayerTest::hdiLayer_->GetLayerStatus(), false);
+    std::string ret = "";
+    hdiLayer_->SelectHitchsInfo("", ret);
+    hdiLayer_->SelectHitchsInfo("surface", ret);
 
     sptr<SyncFence> fbAcquireFence = nullptr;
     hdiLayer_->MergeWithFramebufferFence(fbAcquireFence);
@@ -206,8 +194,15 @@ HWTEST_F(HdiLayerTest, GetLayerStatus001, Function | MediumTest| Level3)
     hdiLayer_->MergeWithFramebufferFence(fbAcquireFence);
     hdiLayer_->MergeWithLayerFence(fbAcquireFence);
     hdiLayer_->UpdateCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT);
+    hdiLayer_->SetLayerPresentTimestamp();
+    sptr<SyncFence> releaseFence = new SyncFence(-1);
+    hdiLayer_->SetReleaseFence(releaseFence);
+    hdiLayer_->SetReleaseFence(nullptr);
     std::string dumpStr = "";
     hdiLayer_->Dump(dumpStr);
+    hdiLayer_->DumpByName("surface", dumpStr);
+    hdiLayer_->DumpMergedResult(ret);
+    hdiLayer_->ClearBufferCache();
 }
 
 /*
@@ -223,6 +218,10 @@ HWTEST_F(HdiLayerTest, CreateLayer001, Function | MediumTest| Level1)
     uint32_t layerId = 1;
     EXPECT_CALL(*hdiDeviceMock_, CreateLayer(_, _, _, layerId)).WillRepeatedly(testing::Return(0));
     ASSERT_EQ(HdiLayerTest::hdiLayer_->Init(HdiLayerTest::layerInfo_), true);
+    auto tmpSurface = HdiLayerTest::hdiLayer_->GetLayerInfo()->GetSurface();
+    HdiLayerTest::layerInfo_->SetSurface(nullptr);
+    EXPECT_CALL(*hdiDeviceMock_, CreateLayer(_, _, _, layerId)).WillRepeatedly(testing::Return(0));
+    HdiLayerTest::layerInfo_->SetSurface(tmpSurface);
     EXPECT_CALL(*hdiDeviceMock_, CloseLayer(_, _)).WillRepeatedly(testing::Return(1));
     HdiLayerTest::hdiLayer_ = nullptr;
 }

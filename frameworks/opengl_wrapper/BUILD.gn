@@ -107,16 +107,12 @@ if (current_os != "ohos") {
       external_deps += gameservice_render_slice_report_external_deps
     }
 
-    if (defined(graphic_2d_ext_configs.vendor_root)) {
-      install_enable = false
-    }
     if (is_emulator) {
       defines += [ "IS_EMULATOR" ]
     }
     output_name = "EGL"
     output_extension = "so"
 
-    innerapi_tags = [ "platformsdk" ]
     part_name = "graphic_2d"
     subsystem_name = "graphic"
   }
@@ -240,14 +236,9 @@ if (current_os != "ohos") {
 
     external_deps = [ "hilog:libhilog" ]
 
-    if (defined(graphic_2d_ext_configs.vendor_root)) {
-      install_enable = false
-    }
-
     output_name = "GLESv3"
     output_extension = "so"
 
-    innerapi_tags = [ "platformsdk" ]
     part_name = "graphic_2d"
     subsystem_name = "graphic"
   }

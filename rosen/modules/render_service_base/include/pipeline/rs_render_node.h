@@ -38,7 +38,6 @@
 #include "image/gpu_context.h"
 #include "memory/rs_dfx_string.h"
 #include "modifier/rs_render_modifier.h"
-#include "params/rs_render_params.h"
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_content.h"
@@ -54,6 +53,7 @@ class RSChildrenDrawable;
 class RSRenderNodeDrawableAdapter;
 class RSRenderNodeShadowDrawable;
 }
+class RSRenderParams;
 class RSContext;
 class RSNodeVisitor;
 class RSCommand;
@@ -66,7 +66,6 @@ class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode
 public:
     using WeakPtr = std::weak_ptr<RSRenderNode>;
     using SharedPtr = std::shared_ptr<RSRenderNode>;
-    using ClearSurfaceTask = std::function<void()>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::RS_NODE;
     std::atomic<int32_t> cacheCnt_ = -1;
     virtual RSRenderNodeType GetType() const
@@ -137,8 +136,6 @@ public:
     {
         return parent_;
     }
-    void RegisterClearSurfaceFunc(ClearSurfaceTask task);
-    void ResetClearSurfaeFunc();
 
     inline NodeId GetId() const
     {
@@ -151,7 +148,6 @@ public:
     }
 
     bool IsFirstLevelNode();
-    bool SubSurfaceNodeNeedDraw(PartialRenderType opDropType);
     void AddSubSurfaceNode(SharedPtr parent);
     void RemoveSubSurfaceNode(SharedPtr parent);
     void UpdateChildSubSurfaceNode();
@@ -251,17 +247,19 @@ public:
         return firstLevelNodeId_;
     }
     const std::shared_ptr<RSRenderNode> GetFirstLevelNode() const;
+    // only use for ARKTS_CARD
     inline NodeId GetUifirstRootNodeId() const
     {
         return uifirstRootNodeId_;
     }
+    const std::shared_ptr<RSRenderNode> GetUifirstRootNode() const;
     void UpdateTreeUifirstRootNodeId(NodeId id);
 
     // reset accumulated vals before traverses children
     void ResetChildRelevantFlags();
     // accumulate all valid children's area
     void UpdateChildrenRect(const RectI& subRect);
-    void UpdateCurCornerRadius(Vector4f& curCornerRadius, bool isSubNodeInSurface);
+    void UpdateCurCornerRadius(Vector4f& curCornerRadius);
     void SetDirty(bool forceAddToActiveList = false);
 
     virtual void AddDirtyType(RSModifierType type)
@@ -275,11 +273,13 @@ public:
     // clipRect has value in UniRender when calling PrepareCanvasRenderNode, else it is nullopt
     const RectF& GetSelfDrawRect() const;
     const RectI& GetAbsDrawRect() const;
+    void UpdateAbsDrawRect();
 
     void ResetChangeState();
     bool UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManager, bool accumGeoDirty, const RectI& clipRect,
         const Drawing::Matrix& parentSurfaceMatrix);
     void UpdateDirtyRegionInfoForDFX(RSDirtyRegionManager& dirtyManager);
+    void UpdateSubTreeSkipDirtyForDFX(RSDirtyRegionManager& dirtyManager, const RectI& rect);
     // update node's local draw region (based on node itself, including childrenRect)
     bool UpdateLocalDrawRect();
 
@@ -316,13 +316,19 @@ public:
         return shouldPaint_;
     }
 
+    // dirty rect of current frame after update dirty, last frame before update
     RectI GetOldDirty() const;
+    // dirty rect in display of current frame after update dirty, last frame before update
     RectI GetOldDirtyInSurface() const;
+    // clip rect of last frame before post prepare, current frame after post prepare
+    RectI GetOldClipRect() const;
+
     bool IsDirtyRegionUpdated() const;
     void CleanDirtyRegionUpdated();
 
     void AddModifier(const std::shared_ptr<RSRenderModifier>& modifier, bool isSingleFrameComposer = false);
     void RemoveModifier(const PropertyId& id);
+    void RemoveAllModifiers();
     std::shared_ptr<RSRenderModifier> GetModifier(const PropertyId& id);
 
     bool IsShadowValidLastFrame() const;
@@ -434,7 +440,6 @@ public:
 
     bool HasFilter() const;
     void SetHasFilter(bool hasFilter);
-    void ExecuteSurfaceCaptureCommand();
     bool GetCommandExecuted() const
     {
         return commandExecuted_;
@@ -505,7 +510,7 @@ public:
         std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable, RSDrawableSlot slot);
     bool IsFilterCacheValid() const;
     bool IsAIBarFilterCacheValid() const;
-    void MarkForceClearFilterCacheWhenWithInvisible();
+    void MarkForceClearFilterCacheWithInvisible();
 
     void CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd);
     bool IsForcedDrawInGroup() const;
@@ -703,7 +708,7 @@ public:
     virtual void MarkClearFilterCacheIfEffectChildrenChanged() {}
     bool HasBlurFilter() const;
     void SetChildrenHasSharedTransition(bool hasSharedTransition);
-    virtual bool SkipFrame(uint32_t skipFrameInterval) { return false; }
+    virtual bool SkipFrame(uint32_t refreshRate, uint32_t skipFrameInterval) { return false; }
     void RemoveChildFromFulllist(NodeId nodeId);
     void SetStartingWindowFlag(bool startingFlag);
     bool GetStartingWindowFlag() const
@@ -716,7 +721,7 @@ public:
         return childrenHasUIExtension_;
     }
 
-    // Used to collect renderDrawable for UniRenderThread.
+    // temporary used for dfx/surfaceHandler/canvas drawing render node
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr GetRenderDrawable() const
     {
         return renderDrawable_;
@@ -741,8 +746,7 @@ protected:
 
     void DumpSubClassNode(std::string& out) const;
     void DumpDrawCmdModifiers(std::string& out) const;
-    void DumpDrawCmdModifier(std::string& propertyDesc, RSModifierType type,
-        std::shared_ptr<RSRenderModifier>& modifier) const;
+    void DumpModifiers(std::string& out) const;
 
     virtual void OnTreeStateChanged();
     // recursive update subSurfaceCnt
@@ -775,7 +779,6 @@ protected:
     ModifierDirtyTypes dirtyTypes_;
     ModifierDirtyTypes curDirtyTypes_;
     bool isBootAnimation_ = false;
-    ClearSurfaceTask clearSurfaceTask_ = nullptr;
 
     inline void DrawPropertyDrawable(RSPropertyDrawableSlot slot, RSPaintFilterCanvas& canvas)
     {
@@ -803,6 +806,9 @@ protected:
     bool lastFrameHasVisibleEffect_ = false;
     RectI filterRegion_;
     void UpdateDirtySlotsAndPendingNodes(RSDrawableSlot slot);
+    mutable bool isFullChildrenListValid_ = true;
+    NodeDirty dirtyStatus_ = NodeDirty::CLEAN;
+    NodeDirty curDirtyStatus_ = NodeDirty::CLEAN;
 private:
     NodeId id_;
     NodeId instanceRootNodeId_ = INVALID_NODEID;
@@ -824,7 +830,6 @@ private:
     // When an empty list is needed, use EmptyChildrenList instead.
     static const inline auto EmptyChildrenList = std::make_shared<const std::vector<std::shared_ptr<RSRenderNode>>>();
     ChildrenListSharedPtr fullChildrenList_ = EmptyChildrenList ;
-    bool isFullChildrenListValid_ = true;
     bool isChildrenSorted_ = true;
 
     void GenerateFullChildrenList();
@@ -832,8 +837,7 @@ private:
     bool ShouldClearSurface();
 
     std::weak_ptr<RSContext> context_ = {};
-    NodeDirty dirtyStatus_ = NodeDirty::CLEAN;
-    NodeDirty curDirtyStatus_ = NodeDirty::CLEAN;
+
     bool isContentDirty_ = false;
     bool isNewOnTree_ = false;
     bool isOnlyBasicGeoTransform_ = true;
@@ -887,7 +891,6 @@ private:
     bool isDirtyRegionUpdated_ = false;
     bool isContainBootAnimation_ = false;
     bool isLastVisible_ = false;
-    bool fallbackAnimationOnDestroy_ = true;
     uint32_t disappearingTransitionCount_ = 0;
     RectI oldDirty_;
     RectI oldDirtyInSurface_;
@@ -1051,6 +1054,7 @@ private:
     friend class RSRenderThread;
     friend class RSRenderTransition;
     friend class DrawableV2::RSRenderNodeDrawableAdapter;
+    friend class DrawableV2::RSChildrenDrawable;
     friend class DrawableV2::RSRenderNodeShadowDrawable;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;

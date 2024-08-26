@@ -194,6 +194,11 @@ void KawaseBlurFilter::CheckInputImage(Drawing::Canvas& canvas, const std::share
     auto srcRect = Drawing::RectI(src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom());
     if (image->GetImageInfo().GetBound() != srcRect) {
         auto resizedImage = std::make_shared<Drawing::Image>();
+        if ((canvas.GetGPUContext() == nullptr) || (resizedImage == nullptr)) {
+            ROSEN_LOGE("KawaseBlurFilter::canvas context or resizedImage is null.");
+            return;
+        }
+
         if (resizedImage->BuildSubset(image, srcRect, *canvas.GetGPUContext())) {
             checkedImage = resizedImage;
             ROSEN_LOGD("KawaseBlurFilter::resize image success");
@@ -345,6 +350,10 @@ std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::C
 bool KawaseBlurFilter::ApplyBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const std::shared_ptr<Drawing::Image>& blurImage, const KawaseParameter& param) const
 {
+    if (!mixEffect_ || !image || !blurImage) {
+        ROSEN_LOGE("KawaseBlurFilter::ApplyBlur input error, use Gauss instead");
+        return false;
+    }
     auto src = param.src;
     auto dst = param.dst;
     Drawing::SamplingOptions linear(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);

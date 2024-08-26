@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "include/command/rs_node_command.h"
+#include "params/rs_render_params.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -192,24 +193,6 @@ HWTEST_F(RSNodeCommandTest, SetNodeName001, TestSize.Level1)
 }
 
 /**
- * @tc.name: MarkNodeGroup001
- * @tc.desc: test results of MarkNodeGroup
- * @tc.type: FUNC
- * @tc.require: issueI9P2KH
- */
-HWTEST_F(RSNodeCommandTest, MarkNodeGroup001, TestSize.Level1)
-{
-    RSContext context;
-    NodeId nodeId = 1;
-    RSNodeCommandHelper::MarkNodeGroup(context, nodeId, true, true, true);
-    EXPECT_EQ(1, nodeId);
-
-    nodeId = 0;
-    RSNodeCommandHelper::MarkNodeGroup(context, nodeId, true, true, true);
-    EXPECT_EQ(0, nodeId);
-}
-
-/**
  * @tc.name: MarkNodeSingleFrameComposer001
  * @tc.desc: test results of MarkNodeSingleFrameComposer
  * @tc.type: FUNC
@@ -285,24 +268,6 @@ HWTEST_F(RSNodeCommandTest, SetOutOfParent001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetTakeSurfaceForUIFlag001
- * @tc.desc: test results of SetTakeSurfaceForUIFlag
- * @tc.type: FUNC
- * @tc.require: issueI9P2KH
- */
-HWTEST_F(RSNodeCommandTest, SetTakeSurfaceForUIFlag001, TestSize.Level1)
-{
-    RSContext context;
-    NodeId nodeId = 0;
-    RSNodeCommandHelper::SetTakeSurfaceForUIFlag(context, nodeId);
-    EXPECT_EQ(0, nodeId);
-
-    nodeId = 1;
-    RSNodeCommandHelper::SetTakeSurfaceForUIFlag(context, nodeId);
-    EXPECT_EQ(1, nodeId);
-}
-
-/**
  * @tc.name: RegisterGeometryTransitionPair001
  * @tc.desc: test results of RegisterGeometryTransitionPair
  * @tc.type: FUNC
@@ -342,5 +307,22 @@ HWTEST_F(RSNodeCommandTest, UnregisterGeometryTransitionPair001, TestSize.Level1
     NodeId outNodeId = 0;
     RSNodeCommandHelper::UnregisterGeometryTransitionPair(context, inNodeId, outNodeId);
     EXPECT_EQ(0, inNodeId);
+}
+
+/**
+ * @tc.name: DumpClientNodeTree001
+ * @tc.desc: test results of DumpClientNodeTree
+ * @tc.type: FUNC
+ * @tc.require: issueIAKME2
+ */
+HWTEST_F(RSNodeCommandTest, DumpClientNodeTree001, TestSize.Level1)
+{
+    RSContext context;
+    auto func = [] (NodeId, pid_t, uint32_t, const std::string&) {};
+    RSNodeCommandHelper::SetDumpNodeTreeProcessor(func);
+    RSNodeCommandHelper::DumpClientNodeTree(context, 0, 0, 0, "");
+    RSNodeCommandHelper::SetDumpNodeTreeProcessor(nullptr);
+    RSNodeCommandHelper::DumpClientNodeTree(context, 0, 0, 0, "");
+    SUCCEED();
 }
 } // namespace OHOS::Rosen

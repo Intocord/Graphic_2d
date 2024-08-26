@@ -46,6 +46,9 @@
 #include "roundRect_napi/js_roundrect.h"
 #include "js_drawing_utils.h"
 #include "utils/performanceCaculate.h"
+#ifdef OHOS_PLATFORM
+#include "pipeline/rs_recording_canvas.h"
+#endif
 
 namespace OHOS::Rosen {
 #ifdef ROSEN_OHOS
@@ -163,7 +166,7 @@ bool ExtracetDrawingBitmap(std::shared_ptr<Media::PixelMap> pixelMap, Drawing::B
         PixelFormatToDrawingColorType(imageInfo.pixelFormat),
         AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
         ColorSpaceToDrawingColorSpace(imageInfo.colorSpace) };
-    bitmap.SetInfo(drawingImageInfo);
+    bitmap.Build(drawingImageInfo, pixelMap->GetRowStride());
     bitmap.SetPixels(const_cast<void*>(reinterpret_cast<const void*>(pixelMap->GetPixels())));
     return true;
 }
@@ -264,74 +267,9 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
 namespace Drawing {
 thread_local napi_ref JsCanvas::constructor_ = nullptr;
 static std::mutex g_constructorInitMutex;
-
-Canvas* g_drawingCanvas = nullptr;
 const std::string CLASS_NAME = "Canvas";
-napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
-{
-    DRAWING_PERFORMANCE_START_CACULATE;
-    napi_value jsThis = nullptr;
-    size_t argc = ARGC_ONE;
-    napi_value argv[ARGC_ONE] = {nullptr};
-    napi_status status = napi_get_cb_info(env, info, &argc, argv, &jsThis, nullptr);
-    if (status != napi_ok) {
-        ROSEN_LOGE("Drawing_napi: failed to napi_get_cb_info");
-        return nullptr;
-    }
-    if (argc == 0) {
-        if (g_drawingCanvas == nullptr) {
-            ROSEN_LOGE("Drawing_napi: m_canvas is nullptr");
-            return nullptr;
-        }
-        JsCanvas *jsCanvas = new(std::nothrow) JsCanvas(g_drawingCanvas);
-        if (!jsCanvas) {
-            ROSEN_LOGE("Drawing_napi: Failed to create JsCanvas");
-            return nullptr;
-        }
-        status = napi_wrap(env, jsThis, jsCanvas, JsCanvas::Destructor, nullptr, nullptr);
-        if (status != napi_ok) {
-            delete jsCanvas;
-            ROSEN_LOGE("Drawing_napi: Failed to wrap native instance");
-            return nullptr;
-        }
-    } else {
-#ifdef ROSEN_OHOS
-        napi_value argv[ARGC_ONE] = {nullptr};
-        CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
-        PixelMapNapi* pixelMapNapi = nullptr;
-        GET_UNWRAP_PARAM(ARGC_ZERO, pixelMapNapi);
-
-        if (pixelMapNapi->GetPixelNapiInner() == nullptr) {
-            return nullptr;
-        }
-
-        Bitmap bitmap;
-        if (!ExtracetDrawingBitmap(pixelMapNapi->GetPixelNapiInner(), bitmap)) {
-            return nullptr;
-        }
-
-        Canvas* canvas = new Canvas();
-        canvas->Bind(bitmap);
-        JsCanvas *jsCanvas = new(std::nothrow) JsCanvas(canvas, true);
-        if (!jsCanvas) {
-            ROSEN_LOGE("Drawing_napi: Failed to create JsCanvas");
-            return nullptr;
-        }
-        status = napi_wrap(env, jsThis, jsCanvas, JsCanvas::Destructor, nullptr, nullptr);
-        if (status != napi_ok) {
-            delete jsCanvas;
-            ROSEN_LOGE("Drawing_napi: Failed to wrap native instance");
-            return nullptr;
-        }
-#else
-        return nullptr;
-#endif
-    }
-    return jsThis;
-}
-
-napi_property_descriptor JsCanvas::properties_[] = {
+static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("clear", JsCanvas::Clear),
     DECLARE_NAPI_FUNCTION("drawArc", JsCanvas::DrawArc),
     DECLARE_NAPI_FUNCTION("drawRect", JsCanvas::DrawRect),
@@ -347,8 +285,14 @@ napi_property_descriptor JsCanvas::properties_[] = {
     DECLARE_NAPI_FUNCTION("drawLine", JsCanvas::DrawLine),
     DECLARE_NAPI_FUNCTION("drawTextBlob", JsCanvas::DrawText),
     DECLARE_NAPI_FUNCTION("drawSingleCharacter", JsCanvas::DrawSingleCharacter),
+    DECLARE_NAPI_FUNCTION("getTotalMatrix", JsCanvas::GetTotalMatrix),
+    DECLARE_NAPI_FUNCTION("getLocalClipBounds", JsCanvas::GetLocalClipBounds),
     DECLARE_NAPI_FUNCTION("drawPixelMapMesh", JsCanvas::DrawPixelMapMesh),
     DECLARE_NAPI_FUNCTION("drawRegion", JsCanvas::DrawRegion),
+    DECLARE_NAPI_FUNCTION("drawShadow", JsCanvas::DrawShadow),
+    DECLARE_NAPI_FUNCTION("drawBackground", JsCanvas::DrawBackground),
+    DECLARE_NAPI_FUNCTION("drawRoundRect", JsCanvas::DrawRoundRect),
+    DECLARE_NAPI_FUNCTION("drawNestedRoundRect", JsCanvas::DrawNestedRoundRect),
     DECLARE_NAPI_FUNCTION("attachPen", JsCanvas::AttachPen),
     DECLARE_NAPI_FUNCTION("attachBrush", JsCanvas::AttachBrush),
     DECLARE_NAPI_FUNCTION("detachPen", JsCanvas::DetachPen),
@@ -374,11 +318,57 @@ napi_property_descriptor JsCanvas::properties_[] = {
     DECLARE_NAPI_FUNCTION("isClipEmpty", JsCanvas::IsClipEmpty),
 };
 
+napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_START_CACULATE;
+    napi_value jsThis = nullptr;
+    size_t argc = ARGC_ONE;
+    napi_value argv[ARGC_ONE] = {nullptr};
+    napi_status status = napi_get_cb_info(env, info, &argc, argv, &jsThis, nullptr);
+    if (status != napi_ok) {
+        ROSEN_LOGE("Drawing_napi: failed to napi_get_cb_info");
+        return nullptr;
+    }
+
+#ifdef ROSEN_OHOS
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    PixelMapNapi* pixelMapNapi = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, pixelMapNapi);
+
+    if (pixelMapNapi->GetPixelNapiInner() == nullptr) {
+        return nullptr;
+    }
+
+    Bitmap bitmap;
+    if (!ExtracetDrawingBitmap(pixelMapNapi->GetPixelNapiInner(), bitmap)) {
+        return nullptr;
+    }
+
+    Canvas* canvas = new Canvas();
+    canvas->Bind(bitmap);
+    JsCanvas *jsCanvas = new(std::nothrow) JsCanvas(canvas, true);
+    if (!jsCanvas) {
+        ROSEN_LOGE("Drawing_napi: Failed to create JsCanvas");
+        return nullptr;
+    }
+    status = napi_wrap(env, jsThis, jsCanvas, JsCanvas::Destructor, nullptr, nullptr);
+    if (status != napi_ok) {
+        delete jsCanvas;
+        ROSEN_LOGE("Drawing_napi: Failed to wrap native instance");
+        return nullptr;
+    }
+#else
+    return nullptr;
+#endif
+    return jsThis;
+}
+
 bool JsCanvas::CreateConstructor(napi_env env)
 {
     napi_value constructor = nullptr;
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
-        sizeof(properties_) / sizeof(properties_[0]), properties_, &constructor);
+        sizeof(g_properties) / sizeof(g_properties[0]), g_properties, &constructor);
     if (status != napi_ok) {
         ROSEN_LOGE("Drawing_napi: CreateConstructor Failed, define class fail");
         return false;
@@ -412,12 +402,29 @@ napi_value JsCanvas::CreateJsCanvas(napi_env env, Canvas* canvas)
         ROSEN_LOGE("Drawing_napi: CreateJsCanvas napi_get_reference_value failed");
         return nullptr;
     }
-    g_drawingCanvas = canvas;
-    status = napi_new_instance(env, constructor, 0, nullptr, &result);
-    if (status != napi_ok) {
-        ROSEN_LOGE("Drawing_napi: New instance could not be obtained");
+
+    if (canvas == nullptr) {
+        ROSEN_LOGE("Drawing_napi: canvas is nullptr");
         return nullptr;
     }
+    JsCanvas *jsCanvas = new(std::nothrow) JsCanvas(canvas);
+    if (!jsCanvas) {
+        ROSEN_LOGE("Drawing_napi: Failed to create JsCanvas");
+        return nullptr;
+    }
+    napi_create_object(env, &result);
+    if (result == nullptr) {
+        delete jsCanvas;
+        ROSEN_LOGE("jsCanvas::CreateJsCanvas Create canvas object failed!");
+        return nullptr;
+    }
+    status = napi_wrap(env, result, jsCanvas, JsCanvas::Destructor, nullptr, nullptr);
+    if (status != napi_ok) {
+        delete jsCanvas;
+        ROSEN_LOGE("Drawing_napi: Failed to wrap native instance");
+        return nullptr;
+    }
+    napi_define_properties(env, result, sizeof(g_properties) / sizeof(g_properties[0]), g_properties);
     return result;
 }
 
@@ -464,7 +471,6 @@ JsCanvas::~JsCanvas()
         delete m_canvas;
     }
     m_canvas = nullptr;
-    g_drawingCanvas = nullptr;
 }
 
 napi_value JsCanvas::Clear(napi_env env, napi_callback_info info)
@@ -479,19 +485,99 @@ napi_value JsCanvas::OnClear(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnClear canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-    
+
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
-    int32_t argb[ARGC_FOUR] = {0};
-    if (!ConvertFromJsColor(env, argv[ARGC_ZERO], argb, ARGC_FOUR)) {
-        ROSEN_LOGE("JsCanvas::OnClear Argv[0] is invalid");
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
-            "Parameter verification failed. The range of color channels must be [0, 255].");
+    ColorQuad color;
+
+    bool isJsColor = false;
+    napi_has_named_property(env, argv[ARGC_ZERO], JSPROPERTY[0], &isJsColor);
+    if (isJsColor) {
+        int32_t argb[ARGC_FOUR] = {0};
+        if (!ConvertFromJsColor(env, argv[ARGC_ZERO], argb, ARGC_FOUR)) {
+            ROSEN_LOGE("JsCanvas::SetColor Argv[0] is invalid");
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Parameter verification failed. The range of color channels must be [0, 255].");
+        }
+        color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+    } else {
+        uint32_t hexNumber = 0;
+        GET_UINT32_PARAM(ARGC_ZERO, hexNumber);
+        uint32_t alpha = (hexNumber >> 24) & 0xFF;
+        uint32_t red = (hexNumber >> 16) & 0xFF;
+        uint32_t green = (hexNumber >> 8) & 0xFF;
+        uint32_t blue = hexNumber & 0xFF;
+        color = Color::ColorQuadSetARGB(alpha, red, green, blue);
     }
-    auto color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
 
     JS_CALL_DRAWING_FUNC(m_canvas->Clear(color));
+    return nullptr;
+}
+
+napi_value JsCanvas::DrawShadow(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawShadow(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawShadow canvas is null.");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_SEVEN] = { nullptr };
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_SEVEN);
+    
+    JsPath* jsPath = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsPath);
+
+    Point3 offset, lightPos;
+    if (!ConvertFromJsPoint3d(env, argv[ARGC_ONE], offset) || !ConvertFromJsPoint3d(env, argv[ARGC_TWO], lightPos)) {
+        ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_ONE] or argv[ARGC_TWO] is invalid.");
+        return nullptr;
+    }
+
+    double lightRadius = 0.0f;
+    GET_DOUBLE_PARAM(ARGC_THREE, lightRadius);
+    int32_t ambientColor[ARGC_FOUR] = {0}, spotColor[ARGC_FOUR] = {0};
+
+    napi_valuetype argvFourType, argvFiveType;
+    napi_typeof(env, argv[ARGC_FOUR], &argvFourType);
+    napi_typeof(env, argv[ARGC_FIVE], &argvFiveType);
+
+    if (argvFourType == napi_number && argvFiveType == napi_number) {
+        if (!ConvertFromJsColorWithNumber(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR, ARGC_FOUR) ||
+            !ConvertFromJsColorWithNumber(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR, ARGC_FIVE)) {
+            return nullptr;
+        }
+    } else {
+        if (!ConvertFromJsColor(env, argv[ARGC_FOUR], ambientColor, ARGC_FOUR) ||
+            !ConvertFromJsColor(env, argv[ARGC_FIVE], spotColor, ARGC_FOUR)) {
+            return nullptr;
+        }
+    }
+
+    int32_t shadowFlag = 0;
+    GET_ENUM_PARAM(ARGC_SIX, shadowFlag, 0, static_cast<int32_t>(ShadowFlags::ALL));
+    OHOS::Rosen::Drawing::ShadowFlags shadowFlags = static_cast<OHOS::Rosen::Drawing::ShadowFlags>(shadowFlag);
+    if (!ConvertFromJsShadowFlag(env, argv[ARGC_SIX], shadowFlags)) {
+        ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_SIX] is invalid.");
+        return nullptr;
+    }
+    if (jsPath->GetPath() == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawShadow GetPath is nullptr.");
+        return nullptr;
+    }
+
+    auto ambientColorPara = Color::ColorQuadSetARGB(ambientColor[ARGC_ZERO], ambientColor[ARGC_ONE],
+        ambientColor[ARGC_TWO], ambientColor[ARGC_THREE]);
+    auto spotColorPara = Color::ColorQuadSetARGB(spotColor[ARGC_ZERO], spotColor[ARGC_ONE],
+        spotColor[ARGC_TWO], spotColor[ARGC_THREE]);
+    m_canvas->DrawShadow(*jsPath->GetPath(), offset, lightPos, lightRadius, ambientColorPara, spotColorPara,
+        static_cast<ShadowFlags>(shadowFlag));
     return nullptr;
 }
 
@@ -627,19 +713,26 @@ napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
     PixelMapNapi* pixelMapNapi = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, pixelMapNapi);
 
-    if (pixelMapNapi->GetPixelNapiInner() == nullptr) {
+    auto pixel = pixelMapNapi->GetPixelNapiInner();
+    if (pixel == nullptr) {
         ROSEN_LOGE("JsCanvas::OnDrawImage pixelmap GetPixelNapiInner is nullptr");
-        return nullptr;
-    }
-
-    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMapNapi->GetPixelNapiInner());
-    if (image == nullptr) {
-        ROSEN_LOGE("JsCanvas::OnDrawImage image is nullptr");
         return nullptr;
     }
 
     if (argc == ARGC_THREE) {
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+            ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+            Drawing::Rect src(0, 0, pixel->GetWidth(), pixel->GetHeight());
+            Drawing::Rect dst(px, py, px + pixel->GetWidth(), py + pixel->GetHeight());
+            canvas_->DrawPixelMapRect(pixel, src, dst, Drawing::SamplingOptions());
+            return nullptr;
+        }
+        std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixel);
+        if (image == nullptr) {
+            ROSEN_LOGE("JsCanvas::OnDrawImage image is nullptr");
+            return nullptr;
+        }
         m_canvas->DrawImage(*image, px, py, Drawing::SamplingOptions());
     } else {
         JsSamplingOptions* jsSamplingOptions = nullptr;
@@ -650,7 +743,19 @@ napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
             ROSEN_LOGE("JsCanvas::OnDrawImage get samplingOptions is nullptr");
             return nullptr;
         }
+        if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+            ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+            Drawing::Rect src(0, 0, pixel->GetWidth(), pixel->GetHeight());
+            Drawing::Rect dst(px, py, px + pixel->GetWidth(), py + pixel->GetHeight());
+            canvas_->DrawPixelMapRect(pixel, src, dst, *samplingOptions.get());
+            return nullptr;
+        }
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixel);
+        if (image == nullptr) {
+            ROSEN_LOGE("JsCanvas::OnDrawImage image is nullptr");
+            return nullptr;
+        }
         m_canvas->DrawImage(*image, px, py, *samplingOptions.get());
     }
 
@@ -702,9 +807,9 @@ napi_value JsCanvas::OnDrawColor(napi_env env, napi_callback_info info)
             m_canvas->DrawColor(color);
         } else {
             int32_t jsMode = 0;
-            GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, jsMode);
+            GET_ENUM_PARAM(ARGC_ONE, jsMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
             DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
-            m_canvas->DrawColor(color, BlendMode(jsMode));
+            m_canvas->DrawColor(color, static_cast<BlendMode>(jsMode));
         }
     } else if (argc == ARGC_FOUR || argc == ARGC_FIVE) {
         int32_t alpha = 0;
@@ -721,9 +826,9 @@ napi_value JsCanvas::OnDrawColor(napi_env env, napi_callback_info info)
             m_canvas->DrawColor(color);
         } else {
             int32_t jsMode = 0;
-            GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, jsMode);
+            GET_ENUM_PARAM(ARGC_FOUR, jsMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
             DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
-            m_canvas->DrawColor(color, BlendMode(jsMode));
+            m_canvas->DrawColor(color, static_cast<BlendMode>(jsMode));
         }
     } else {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
@@ -823,7 +928,27 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
 
     napi_value array = argv[ARGC_ZERO];
     uint32_t size = 0;
-    napi_get_array_length(env, array, &size);
+    if (napi_get_array_length(env, array, &size) != napi_ok || (size == 0)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect src array size.");
+    }
+
+    if (argc == ARGC_ONE) {
+        Point* points = new(std::nothrow) Point[size];
+        if (points == nullptr) {
+            return nullptr;
+        }
+        if (!OnMakePoints(env, points, size, array)) {
+            delete [] points;
+            ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
+            return nullptr;
+        }
+        JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
+        delete [] points;
+        return nullptr;
+    }
+
+    int32_t pointMode = 0;
+    GET_ENUM_PARAM(ARGC_ONE, pointMode, 0, static_cast<int32_t>(PointMode::POLYGON_POINTMODE));
 
     Point* points = new(std::nothrow) Point[size];
     if (points == nullptr) {
@@ -834,16 +959,6 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
         return nullptr;
     }
-
-    if (argc == ARGC_ONE) {
-        JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
-        delete [] points;
-        return nullptr;
-    }
-
-    int32_t pointMode = 0;
-    GET_ENUM_PARAM(ARGC_ONE, pointMode, 0, static_cast<int32_t>(PointMode::POLYGON_POINTMODE));
-
     JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(static_cast<PointMode>(pointMode), size, points));
     delete [] points;
     return nullptr;
@@ -1124,6 +1239,101 @@ napi_value JsCanvas::OnDrawRegion(napi_env env, napi_callback_info info)
     return nullptr;
 }
 
+napi_value JsCanvas::DrawBackground(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawBackground(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawBackground(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawBackground canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsBrush* jsBrush = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsBrush);
+    if (jsBrush->GetBrush() == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawBackground brush is nullptr");
+        return nullptr;
+    }
+
+    m_canvas->DrawBackground(*jsBrush->GetBrush());
+    return nullptr;
+}
+
+napi_value JsCanvas::DrawRoundRect(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawRoundRect(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawRoundRect(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawRoundRect canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsRoundRect* jsRoundRect = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsRoundRect);
+
+    m_canvas->DrawRoundRect(jsRoundRect->GetRoundRect());
+    return nullptr;
+}
+
+napi_value JsCanvas::DrawNestedRoundRect(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawNestedRoundRect(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawNestedRoundRect(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawNestedRoundRect canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_TWO] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
+
+    JsRoundRect* jsOuter = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsOuter);
+
+    JsRoundRect* jsInner = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, jsInner);
+
+    m_canvas->DrawNestedRoundRect(jsOuter->GetRoundRect(), jsInner->GetRoundRect());
+    return nullptr;
+}
+
+napi_value JsCanvas::GetTotalMatrix(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnGetTotalMatrix(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnGetTotalMatrix(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::GetTotalMatrix canvas is null");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    Matrix matrix = m_canvas->GetTotalMatrix();
+    std::shared_ptr<Matrix> matrixPtr = std::make_shared<Matrix>(matrix);
+
+    return JsMatrix::CreateJsMatrix(env, matrixPtr);
+}
+
 napi_value JsCanvas::AttachPen(napi_env env, napi_callback_info info)
 {
     DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
@@ -1385,7 +1595,7 @@ napi_value JsCanvas::OnClipRegion(napi_env env, napi_callback_info info)
     }
 
     int32_t jsClipOp = 0;
-    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, jsClipOp);
+    GET_ENUM_PARAM(ARGC_ONE, jsClipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT));
 
     m_canvas->ClipRegion(*region, static_cast<ClipOp>(jsClipOp));
     return nullptr;
@@ -1614,7 +1824,7 @@ napi_value JsCanvas::OnClipRoundRect(napi_env env, napi_callback_info info)
     }
 
     int32_t clipOpInt = 0;
-    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, clipOpInt);
+    GET_ENUM_PARAM(ARGC_ONE, clipOpInt, 0, static_cast<int32_t>(ClipOp::INTERSECT));
 
     if (argc == ARGC_TWO) {
         m_canvas->ClipRoundRect(jsRoundRect->GetRoundRect(), static_cast<ClipOp>(clipOpInt));
@@ -1725,6 +1935,25 @@ napi_value JsCanvas::OnIsClipEmpty(napi_env env, napi_callback_info info)
     return CreateJsValue(env, m_canvas->IsClipEmpty());
 }
 
+napi_value JsCanvas::GetLocalClipBounds(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnGetLocalClipBounds(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnGetLocalClipBounds(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnGetLocalClipBounds canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    Rect rect = m_canvas->GetLocalClipBounds();
+    std::shared_ptr<Rect> rectPtr = std::make_shared<Rect>(rect.GetLeft(),
+        rect.GetTop(), rect.GetRight(), rect.GetBottom());
+
+    return GetRectAndConvertToJsValue(env, rectPtr);
+}
 
 Canvas* JsCanvas::GetCanvas()
 {
@@ -1733,7 +1962,6 @@ Canvas* JsCanvas::GetCanvas()
 
 void JsCanvas::ResetCanvas()
 {
-    g_drawingCanvas = nullptr;
     m_canvas = nullptr;
 }
 

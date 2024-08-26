@@ -15,6 +15,7 @@
 
 #include "drawable/rs_misc_drawable.h"
 
+#include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
@@ -48,6 +49,9 @@ bool RSChildrenDrawable::OnUpdate(const RSRenderNode& node)
                 continue;
             }
             if (auto childDrawable = RSRenderNodeDrawableAdapter::OnGenerate(child)) {
+                if (childDrawable->GetSkipType() == SkipType::SKIP_SHADOW) {
+                    childDrawable->SetSkip(SkipType::NONE);
+                }
                 stagingChildrenDrawableVec_.push_back(std::move(childDrawable));
             }
         }
@@ -211,7 +215,7 @@ Drawing::RecordingCanvas::DrawFunc RSCustomModifierDrawable::CreateDrawFunc() co
                 canvas->ConcatMatrix(mat);
             }
             drawCmdList->Playback(*canvas, rect);
-            if (ptr->needClearOp_) {
+            if (ptr->needClearOp_ && ptr->type_ == RSModifierType::CONTENT_STYLE) {
                 drawCmdList->ClearOp();
             }
         }
@@ -282,6 +286,7 @@ bool RSBeginBlenderDrawable::OnUpdate(const RSRenderNode& node)
         if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= TRACE_LEVEL_TWO) {
             stagingPropertyDescription_ = properties.GetFgBrightnessDescription();
         }
+        stagingFgBrightnessParams_ = properties.GetFgBrightnessParams().value();
         stagingBlender_ = RSPropertyDrawableUtils::MakeDynamicBrightnessBlender(
             properties.GetFgBrightnessParams().value());
         stagingIsDangerous_ = false;
@@ -308,6 +313,7 @@ void RSBeginBlenderDrawable::OnSync()
         return;
     }
     blender_ = stagingBlender_;
+    fgBrightnessParams_ = stagingFgBrightnessParams_;
     blendApplyType_ = stagingBlendApplyType_;
     propertyDescription_ = stagingPropertyDescription_;
     stagingPropertyDescription_.clear();
@@ -319,9 +325,17 @@ Drawing::RecordingCanvas::DrawFunc RSBeginBlenderDrawable::CreateDrawFunc() cons
     auto ptr = std::static_pointer_cast<const RSBeginBlenderDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
         auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+        if (paintFilterCanvas == nullptr) {
+            return;
+        }
         RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "RSBeginBlenderDrawable:: %s, bounds: %s",
             ptr->propertyDescription_.c_str(), rect->ToString().c_str());
-        RSPropertyDrawableUtils::BeginBlender(*paintFilterCanvas, ptr->blender_, ptr->blendApplyType_,
+        std::shared_ptr<Drawing::Blender> blender = ptr->blender_;
+        if (ptr->fgBrightnessParams_.IsValid() && paintFilterCanvas->GetHDRPresent()) {
+            blender = RSPropertyDrawableUtils::MakeDynamicBrightnessBlender(ptr->fgBrightnessParams_,
+            paintFilterCanvas->GetBrightnessRatio());
+        }
+        RSPropertyDrawableUtils::BeginBlender(*paintFilterCanvas, blender, ptr->blendApplyType_,
             ptr->isDangerous_);
     };
 }

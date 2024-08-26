@@ -97,17 +97,10 @@ void RSCanvasRenderNode::OnTreeStateChanged()
             ClearCacheSurfaceInThread();
             SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
         }
-        if (clearSurfaceTask_) {
-            needClearSurface_ = true;
-            AddToPendingSyncList();
-        }
+        needClearSurface_ = true;
+        AddToPendingSyncList();
     }
     RSRenderNode::OnTreeStateChanged();
-}
-
-void RSRenderNode::RegisterClearSurfaceFunc(ClearSurfaceTask task)
-{
-    clearSurfaceTask_ = task;
 }
 
 bool RSCanvasRenderNode::OpincGetNodeSupportFlag()
@@ -166,8 +159,9 @@ void RSCanvasRenderNode::PropertyDrawableRender(RSPaintFilterCanvas& canvas, boo
         DrawPropertyDrawableRange(
             RSPropertyDrawableSlot::TRANSITION, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
         if (includeProperty) {
+            // Just need to skip RSPropertyDrawableSlot::SHADOW
             DrawPropertyDrawableRange(
-                RSPropertyDrawableSlot::BG_SAVE_BOUNDS, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+                RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
         } else {
             DrawPropertyDrawableRange(
                 RSPropertyDrawableSlot::SAVE_FRAME, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
@@ -196,7 +190,17 @@ void RSCanvasRenderNode::ProcessRenderContents(RSPaintFilterCanvas& canvas)
 
 void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas)
 {
-    DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+    auto parent = GetParent().lock();
+    if (parent &&
+        parent->GetRenderProperties().GetUseShadowBatching()) {
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
+        // Just need to skip RSPropertyDrawableSlot::SHADOW
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+    } else {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+    }
 }
 
 void RSCanvasRenderNode::ProcessAnimatePropertyAfterChildren(RSPaintFilterCanvas& canvas)
@@ -242,21 +246,28 @@ void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModi
     }
 }
 
-void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas)
+void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix)
 {
     RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    canvas.Translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
 
-    if (GetRenderProperties().GetClipToFrame()) {
-        RSPropertiesPainter::Clip(canvas, GetRenderProperties().GetFrameRect());
+    if (needApplyMatrix) {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CONTENT_STYLE, canvas);
+    } else {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::OUTLINE, RSPropertyDrawableSlot::CONTENT_STYLE, canvas);
     }
-    ApplyDrawCmdModifier(context, RSModifierType::CONTENT_STYLE);
 
-    // temporary solution for drawing children
     for (auto& child : *GetSortedChildren()) {
         if (auto canvasChild = ReinterpretCast<RSCanvasRenderNode>(child)) {
-            canvasChild->InternalDrawContent(canvas);
+            canvasChild->InternalDrawContent(canvas, true);
         }
+    }
+
+    if (needApplyMatrix) {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::RESTORE_ALL,
+            canvas);
+    } else {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::PIXEL_STRETCH,
+            canvas);
     }
 }
 } // namespace Rosen

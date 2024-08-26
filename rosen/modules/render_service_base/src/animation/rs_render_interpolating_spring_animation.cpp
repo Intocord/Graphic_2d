@@ -152,9 +152,9 @@ float RSRenderInterpolatingSpringAnimation::CalculateTimeFraction(float targetFr
     if (secondTime <= 0) {
         return FRACTION_MIN;
     }
-    auto frameTimes = MAX_FRAME_TIME_FRACTION * secondTime;
+    int64_t frameTimes = MAX_FRAME_TIME_FRACTION * secondTime;
     float lastFraction = FRACTION_MIN;
-    for (uint32_t time = 1; time <= frameTimes; time++) {
+    for (int time = 1; time <= frameTimes; time++) {
         float frameFraction = static_cast<float>(time) / frameTimes;
         frameFraction = std::clamp(frameFraction, 0.0f, 1.0f);
         auto mappedTime = frameFraction * GetDuration() * MILLISECOND_TO_SECOND;
@@ -190,10 +190,10 @@ void RSRenderInterpolatingSpringAnimation::OnAnimate(float fraction)
         auto endValue = animationFraction_.GetCurrentIsReverseCycle() ? startValue_ : endValue_;
         auto velocity = CalculateVelocity(mappedTime);
         auto zeroValue = startValue_ - startValue_;
-        if (!interpolationValue->IsNearEqual(endValue, zeroThreshold_)) {
+        if (interpolationValue != nullptr && !interpolationValue->IsNearEqual(endValue, zeroThreshold_)) {
             return;
         }
-        if ((velocity * FRAME_TIME_INTERVAL)->IsNearEqual(zeroValue, zeroThreshold_)) {
+        if (velocity != nullptr && (velocity * FRAME_TIME_INTERVAL)->IsNearEqual(zeroValue, zeroThreshold_)) {
             CallLogicallyFinishCallback();
             needLogicallyFinishCallback_ = false;
         }
@@ -217,12 +217,16 @@ void RSRenderInterpolatingSpringAnimation::InitValueEstimator()
     if (valueEstimator_ == nullptr) {
         valueEstimator_ = property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
     }
-    valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
+    if (valueEstimator_) {
+        valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
+    } else {
+        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
+    }
 }
 
 std::shared_ptr<RSRenderPropertyBase> RSRenderInterpolatingSpringAnimation::CalculateVelocity(float time) const
 {
-    float TIME_INTERVAL = 1e-6f; // 1e-6f : 1 microsecond
+    constexpr float TIME_INTERVAL = 1e-6f; // 1e-6f : 1 microsecond
     float currentDisplacement = 1.0f + CalculateDisplacement(time);
     float nextDisplacement = 1.0f + CalculateDisplacement(time + TIME_INTERVAL);
     auto velocity = (valueEstimator_->Estimate(nextDisplacement, startValue_, endValue_) -

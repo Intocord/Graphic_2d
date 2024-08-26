@@ -22,9 +22,6 @@
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "memory/rs_memory_manager.h"
-#include "pipeline/round_corner_display/rs_round_corner_display.h"
-#include "pipeline/round_corner_display/rs_sub_thread_rcd.h"
-#include "pipeline/round_corner_display/rs_message_bus.h"
 
 namespace OHOS::Rosen {
 static constexpr uint32_t SUB_THREAD_NUM = 3;
@@ -43,7 +40,6 @@ void RSSubThreadManager::Start(RenderContext *context)
     if (!threadList_.empty()) {
         return;
     }
-    renderContext_ = context;
     if (context) {
         for (uint32_t i = 0; i < SUB_THREAD_NUM; ++i) {
             auto curThread = std::make_shared<RSSubThread>(context, i);
@@ -51,55 +47,11 @@ void RSSubThreadManager::Start(RenderContext *context)
             threadIndexMap_.emplace(tid, i);
             reThreadIndexMap_.emplace(i, tid);
             threadList_.push_back(curThread);
-            auto taskDispatchFunc = [tid, this](const RSTaskDispatcher::RSTask& task, bool isSyncTask = false) {
-                RSSubThreadManager::Instance()->PostTask(task, threadIndexMap_[tid], isSyncTask);
+            auto taskDispatchFunc = [i](const RSTaskDispatcher::RSTask& task, bool isSyncTask = false) {
+                RSSubThreadManager::Instance()->PostTask(task, i, isSyncTask);
             };
             RSTaskDispatcher::GetInstance().RegisterTaskDispatchFunc(tid, taskDispatchFunc);
         }
-    }
-}
-
-void RSSubThreadManager::StartColorPickerThread(RenderContext* context)
-{
-#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    if (!RSSystemProperties::GetColorPickerPartialEnabled() || !RSUniRenderJudgement::IsUniRender()) {
-        RS_LOGD("RSSubThreadManager::StartColorPickerThread:Filter thread not run");
-        return;
-    }
-    if (colorPickerThread_ != nullptr) {
-        return;
-    }
-    renderContext_ = context;
-    if (context) {
-        colorPickerThread_ = std::make_shared<RSFilterSubThread>(context);
-        colorPickerThread_->StartColorPicker();
-    }
-#endif
-}
-
-void RSSubThreadManager::StartRCDThread(RenderContext* context)
-{
-    renderContext_ = context;
-    if (context) {
-        RS_LOGD("RSSubThreadManager::StartRCDThread");
-        auto threadRcd = &(RSSingleton<RSSubThreadRCD>::GetInstance());
-        threadRcd->Start(context);
-        if (!isRcdServiceRegister_) {
-            auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
-            auto& msgBus = RSSingleton<RsMessageBus>::GetInstance();
-            msgBus.RegisterTopic<uint32_t, uint32_t>(
-                TOPIC_RCD_DISPLAY_SIZE, &rcdInstance,
-                &RoundCornerDisplay::UpdateDisplayParameter);
-            msgBus.RegisterTopic<ScreenRotation>(
-                TOPIC_RCD_DISPLAY_ROTATION, &rcdInstance,
-                &RoundCornerDisplay::UpdateOrientationStatus);
-            msgBus.RegisterTopic<int>(
-                TOPIC_RCD_DISPLAY_NOTCH, &rcdInstance,
-                &RoundCornerDisplay::UpdateNotchStatus);
-            isRcdServiceRegister_ = true;
-            RS_LOGD("RSSubThreadManager::StartRCDThread Registed rcd renderservice end");
-        }
-        RS_LOGD("RSSubThreadManager::StartRCDThread Registed rcd renderservice already.");
     }
 }
 
@@ -127,9 +79,6 @@ void RSSubThreadManager::DumpMem(DfxString& log)
         }
         subThread->DumpMem(log);
     }
-    if (colorPickerThread_) {
-        colorPickerThread_->DumpMem(log);
-    }
 }
 
 std::shared_ptr<Drawing::GPUContext> RSSubThreadManager::GetGrContextFromSubThread(pid_t tid)
@@ -156,9 +105,6 @@ float RSSubThreadManager::GetAppGpuMemoryInMB()
             continue;
         }
         total += subThread->GetAppGpuMemoryInMB();
-    }
-    if (colorPickerThread_) {
-        total += colorPickerThread_->GetAppGpuMemoryInMB();
     }
     return total;
 }
@@ -253,8 +199,8 @@ void RSSubThreadManager::SubmitSubThreadTask(const std::shared_ptr<RSDisplayRend
 
     for (uint32_t i = 0; i < SUB_THREAD_NUM; i++) {
         auto subThread = threadList_[i];
-        subThread->PostTask([subThread, superRenderTaskList, i]() {
-            subThread->RenderCache(superRenderTaskList[i]);
+        subThread->PostTask([subThread, renderTask = superRenderTaskList[i]]() {
+            subThread->RenderCache(renderTask);
         });
     }
     needResetContext_ = true;
@@ -474,7 +420,6 @@ void RSSubThreadManager::ScheduleReleaseCacheSurfaceOnly(
     auto nowIdx = threadIndexMap_[bindThreadIdx];
 
     auto subThread = threadList_[nowIdx];
-    auto tid = reThreadIndexMap_[nowIdx];
     subThread->PostTask([subThread, nodeDrawable]() { subThread->ReleaseCacheSurfaceOnly(nodeDrawable); });
 }
 } // namespace OHOS::Rosen

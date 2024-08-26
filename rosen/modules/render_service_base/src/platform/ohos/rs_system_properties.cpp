@@ -104,12 +104,11 @@ bool RSSystemProperties::GetProfilerEnabled()
     return ConvertToInt(CachedParameterGetChanged(handle, &changed), 0) != 0;
 }
 
-bool RSSystemProperties::GetVkQueueDividedEnable()
+bool RSSystemProperties::GetVkQueuePriorityEnable()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("persist.sys.graphic.q.divided.enalbed", "0");
-    int changed = 0;
-    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, 0) != 0;
+    static bool vkQueuePriorityEnabled =
+        std::atoi((system::GetParameter("persist.vkqueue.priority.enalbed", "1")).c_str()) != 0;
+    return vkQueuePriorityEnabled;
 }
 
 bool RSSystemProperties::GetInstantRecording()
@@ -247,6 +246,14 @@ bool RSSystemProperties::GetVirtualDirtyEnabled()
     return ConvertToInt(enable, 0) != 0;
 }
 
+bool RSSystemProperties::GetExpandScreenDirtyEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.expandscreendirty.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
+}
+
 bool RSSystemProperties::GetReleaseResourceEnabled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("persist.release.gpuresource.enabled", "1");
@@ -273,7 +280,7 @@ bool RSSystemProperties::GetHardwareComposerEnabled()
 bool RSSystemProperties::GetHardwareComposerEnabledForMirrorMode()
 {
     static bool hardwareComposerMirrorEnabled =
-        !IsFoldScreenFlag() && system::GetParameter("persist.rosen.hardwarecomposer.mirror.enabled", "1") != "0";
+        system::GetParameter("persist.rosen.hardwarecomposer.mirror.enabled", "0") != "0";
     return hardwareComposerMirrorEnabled;
 }
 
@@ -282,6 +289,14 @@ bool RSSystemProperties::GetHwcRegionDfxEnabled()
     static bool hwcRegionDfxEnabled = system::GetParameter(
         "persist.rosen.hwcRegionDfx.enabled", "0") != "0";
     return hwcRegionDfxEnabled;
+}
+
+bool RSSystemProperties::GetDrawMirrorCacheImageEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.cacheimage.mirror.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
 }
 
 bool RSSystemProperties::GetAFBCEnabled()
@@ -330,7 +345,7 @@ bool RSSystemProperties::GetTargetDirtyRegionDfxEnabled(std::vector<std::string>
     static CachedHandle g_Handle = CachedParameterCreate("rosen.dirtyregiondebug.surfacenames", "0");
     int changed = 0;
     const char *targetSurfacesStr = CachedParameterGetChanged(g_Handle, &changed);
-    if (strcmp(targetSurfacesStr, "0") == 0) {
+    if (targetSurfacesStr == nullptr || strcmp(targetSurfacesStr, "0") == 0) {
         dfxTargetSurfaceNames_.clear();
         return false;
     }
@@ -414,6 +429,16 @@ void RSSystemProperties::SetCacheEnabledForRotation(bool flag)
 bool RSSystemProperties::GetCacheEnabledForRotation()
 {
     return cacheEnabledForRotation_;
+}
+
+void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
+{
+    defaultDeviceRotationOffset_ = offset;
+}
+
+uint32_t RSSystemProperties::GetDefaultDeviceRotationOffset()
+{
+    return defaultDeviceRotationOffset_;
 }
 
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
@@ -509,15 +534,6 @@ int RSSystemProperties::GetFilterCacheSizeThreshold()
     return filterCacheSizeThreshold;
 }
 
-bool RSSystemProperties::GetColorPickerPartialEnabled()
-{
-    // Determine whether the color picker partial render should be enabled. The default value is 0,
-    // which means that it is unenabled.
-    static bool enabled =
-        std::atoi((system::GetParameter("persist.sys.graphic.colorPickerPartialEnabled", "1")).c_str()) != 0;
-    return enabled;
-}
-
 bool RSSystemProperties::GetMaskLinearBlurEnabled()
 {
     // Determine whether the mask LinearBlur render should be enabled. The default value is 0,
@@ -592,14 +608,6 @@ bool RSSystemProperties::GetKawaseOriginalEnabled()
     static bool kawaseOriginalEnabled =
         std::atoi((system::GetParameter("persist.sys.graphic.kawaseOriginalEnable", "0")).c_str()) != 0;
     return kawaseOriginalEnabled;
-}
-
-// this will migrate to rs_system_parameters.cpp
-bool RSSystemProperties::GetQuickPrepareEnabled()
-{
-    static bool quickPrepareEnabled =
-        std::atoi((system::GetParameter("persist.sys.graphic.quickPrepareEnabled", "1")).c_str()) != 0;
-    return quickPrepareEnabled;
 }
 
 bool RSSystemProperties::GetRenderParallelEnabled()
@@ -840,6 +848,12 @@ bool RSSystemProperties::IsPcType()
     return isPc;
 }
 
+bool RSSystemProperties::IsBetaRelease()
+{
+    static bool isBetaRelease = system::GetParameter("const.logsystem.versiontype", "") == "beta";
+    return isBetaRelease;
+}
+
 bool RSSystemProperties::GetSyncTransactionEnabled()
 {
     static bool syncTransactionEnabled =
@@ -870,9 +884,9 @@ bool RSSystemProperties::GetSingleFrameComposerCanvasNodeEnabled()
 
 bool RSSystemProperties::GetDrawFilterWithoutSnapshotEnabled()
 {
-    static bool drawFilterWithoutSnahpshotEnabled =
-        (std::atoi(system::GetParameter("persist.sys.graphic.drawFilterWithoutSnahpshot", "0").c_str()) != 0);
-        return drawFilterWithoutSnahpshotEnabled;
+    static bool drawFilterWithoutSnapshotEnabled =
+        (std::atoi(system::GetParameter("persist.sys.graphic.drawFilterWithoutSnapshot", "0").c_str()) != 0);
+    return drawFilterWithoutSnapshotEnabled;
 }
 
 bool RSSystemProperties::GetBlurExtraFilterEnabled()
@@ -880,6 +894,13 @@ bool RSSystemProperties::GetBlurExtraFilterEnabled()
     static bool blurExtraFilterEnabled =
         (std::atoi(system::GetParameter("persist.sys.graphic.blurExtraFilter", "0").c_str()) != 0);
     return blurExtraFilterEnabled;
+}
+
+bool RSSystemProperties::GetDiscardCanvasBeforeFilterEnabled()
+{
+    static bool discardCanvasBeforeFilterEnabled =
+        (std::atoi(system::GetParameter("persist.sys.graphic.discardCanvasBeforeFilter", "1").c_str()) != 0);
+    return discardCanvasBeforeFilterEnabled;
 }
 
 bool RSSystemProperties::GetPurgeBetweenFramesEnabled()
@@ -895,6 +916,14 @@ bool RSSystemProperties::GetPreAllocateTextureBetweenFramesEnabled()
         (std::atoi(system::GetParameter("persist.sys.graphic.mem.pre_allocate_texture_between_frames_enabled", "1")
                        .c_str()) != 0);
     return PreAllocateTextureBetweenFramesEnabled;
+}
+
+bool RSSystemProperties::GetAsyncFreeVMAMemoryBetweenFramesEnabled()
+{
+    static bool AsyncFreeVMAMemoryBetweenFramesEnabled =
+        (std::atoi(system::GetParameter("persist.sys.graphic.mem.async_free_between_frames_enabled", "1").c_str()) !=
+            0);
+    return AsyncFreeVMAMemoryBetweenFramesEnabled;
 }
 
 const DdgrOpincType RSSystemProperties::ddgrOpincType_ =

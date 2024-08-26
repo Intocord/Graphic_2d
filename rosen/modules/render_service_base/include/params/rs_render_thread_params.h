@@ -68,6 +68,11 @@ public:
         return isVirtualDirtyEnabled_;
     }
 
+    bool IsExpandScreenDirtyEnabled() const
+    {
+        return isExpandScreenDirtyEnabled_;
+    }
+
     bool IsVirtualDirtyDfxEnabled() const
     {
         return isVirtualDirtyDfxEnabled_;
@@ -88,6 +93,16 @@ public:
         return isUIFirstDebugEnable_;
     }
 
+    void SetUIFirstCurrentFrameCanSkipFirstWait(bool canSkip)
+    {
+        isUIFirstCurrentFrameCanSkipFirstWait_ = canSkip;
+    }
+
+    bool GetUIFirstCurrentFrameCanSkipFirstWait() const
+    {
+        return isUIFirstCurrentFrameCanSkipFirstWait_;
+    }
+
     void SetTimestamp(uint64_t timestamp)
     {
         timestamp_ = timestamp;
@@ -98,15 +113,16 @@ public:
         return timestamp_;
     }
 
-    const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& GetSelfDrawingNodes() const
+    const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetSelfDrawables() const
     {
-        return selfDrawingNodes_;
+        return selfDrawables_;
     }
 
-    const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& GetHardwareEnabledTypeNodes() const
+    const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetHardwareEnabledTypeDrawables() const
     {
-        return hardwareEnabledTypeNodes_;
+        return hardwareEnabledTypeDrawables_;
     }
+
 
     void SetPendingScreenRefreshRate(uint32_t rate)
     {
@@ -235,31 +251,7 @@ public:
         return isUniRenderAndOnVsync_;
     }
 
-    // To be deleted after captureWindow being deleted
-    void SetStartVisit(bool startVisit)
-    {
-        startVisit_ = startVisit;
-    }
-
-    // To be deleted after captureWindow being deleted
-    bool GetStartVisit() const
-    {
-        return startVisit_;
-    }
-
-    // To be deleted after captureWindow being deleted
-    void SetHasCaptureImg(bool hasCaptureImg)
-    {
-        hasCaptureImg_ = hasCaptureImg;
-    }
-
-    // To be deleted after captureWindow being deleted
-    bool GetHasCaptureImg() const
-    {
-        return hasCaptureImg_;
-    }
-
-    void SetBlackList(std::unordered_set<NodeId> blackList)
+    void SetBlackList(const std::unordered_set<NodeId>& blackList)
     {
         std::lock_guard<std::mutex> lock(mutex_);
         blackList_ = blackList;
@@ -281,18 +273,6 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         return whiteList_;
-    }
-
-    // To be deleted after captureWindow being deleted
-    void SetRootIdOfCaptureWindow(NodeId rootIdOfCaptureWindow)
-    {
-        rootIdOfCaptureWindow_ = rootIdOfCaptureWindow;
-    }
-
-    // To be deleted after captureWindow being deleted
-    NodeId GetRootIdOfCaptureWindow() const
-    {
-        return rootIdOfCaptureWindow_;
     }
 
     void SetContext(std::shared_ptr<RSContext> context)
@@ -350,13 +330,30 @@ public:
         return hasMirrorDisplay_;
     }
 
+    void SetSecExemption(bool isSecurityExemption)
+    {
+        isSecurityExemption_ = isSecurityExemption;
+    }
+
+    bool GetSecExemption() const
+    {
+        return isSecurityExemption_;
+    }
+
+    bool IsOverDrawEnabled() const
+    {
+        return isOverDrawEnabled_;
+    }
+
+    bool IsDrawingCacheDfxEnabled() const
+    {
+        return isDrawingCacheDfxEnabled_;
+    }
+
 private:
     mutable std::mutex mutex_;
-    bool startVisit_ = false;     // To be deleted after captureWindow being deleted
-    bool hasCaptureImg_ = false;  // To be deleted after captureWindow being deleted
     std::unordered_set<NodeId> blackList_ = {};
     std::unordered_set<NodeId> whiteList_ = {};
-    NodeId rootIdOfCaptureWindow_ = INVALID_NODEID;  // To be deleted after captureWindow being deleted
     // Used by hardware thred
     uint64_t timestamp_ = 0;
     uint32_t pendingScreenRefreshRate_ = 0;
@@ -374,12 +371,14 @@ private:
     bool isOpDropped_ = false;
     bool isOcclusionEnabled_ = false;
     bool isUIFirstDebugEnable_ = false;
+    bool isUIFirstCurrentFrameCanSkipFirstWait_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
     bool isVirtualDirtyEnabled_ = false;
+    bool isExpandScreenDirtyEnabled_ = false;
     bool isMirrorScreenDirty_ = false;
     DirtyRegionDebugType dirtyRegionDebugType_ = DirtyRegionDebugType::DISABLED;
-    std::vector<std::shared_ptr<RSSurfaceRenderNode>> selfDrawingNodes_;
-    std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledTypeNodes_;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledTypeDrawables_;
     bool isForceCommitLayer_ = false;
     bool hasMirrorDisplay_ = false;
     // accumulatedDirtyRegion to decide whether to skip tranasparent nodes.
@@ -388,6 +387,8 @@ private:
     std::shared_ptr<Drawing::Image> watermarkImg_ = nullptr;
 
     bool needRequestNextVsyncAnimate_ = false;
+    bool isOverDrawEnabled_ = false;
+    bool isDrawingCacheDfxEnabled_ = false;
 
     int64_t onVsyncStartTime_ = TIMESTAMP_INITIAL;
     int64_t onVsyncStartTimeSteady_ = TIMESTAMP_INITIAL;
@@ -399,6 +400,8 @@ private:
     Drawing::Region clipRegion_;
     bool isImplicitAnimationEnd_ = false;
     bool discardJankFrames_ = false;
+
+    bool isSecurityExemption_ = false;
 
     friend class RSMainThread;
     friend class RSUniRenderVisitor;

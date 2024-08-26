@@ -67,6 +67,7 @@ template("render_service_client_source_set") {
       include_dirs += [
         "$graphic_2d_root/utils/color_manager/export",
         "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+        "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
       ]
     }
 
@@ -139,16 +140,12 @@ template("render_service_client_source_set") {
     if (is_cross_platform) {
       #ui
       sources -= [ "core/ui/rs_display_node.cpp" ]
-    }
-
-    if (defined(graphic_2d_ext_configs.vendor_root)) {
-      sources += graphic_2d_ext_configs.librender_service_client_ext_sources
-      sources -= graphic_2d_ext_configs.librender_service_client_ext_sources_del
+      defines += [ "CROSS_PLATFORM" ]
     }
 
     if (rosen_is_ohos) {
       sources += [ "$rosen_root/modules/frame_report/src/rs_frame_report.cpp" ]
-    } else {
+    } else if (!is_arkui_x) {
       sources +=
           [ "$rosen_root/modules/frame_report/src/mingw/rs_frame_report.cpp" ]
     }
@@ -307,8 +304,6 @@ ohos_shared_library("librender_service_client") {
 
   external_deps = [ "hilog:libhilog" ]
 
-  innerapi_tags = [ "platformsdk" ]
-
   if (enhanced_opt) {
     configs = [ ":render_service_client_link_config" ]
   }
@@ -340,6 +335,9 @@ ohos_source_set("librender_service_client_static") {
     public_external_deps += [ "graphic_surface:surface" ]
   } else if (rosen_preview) {
     public_external_deps += [ "graphic_surface:surface_headers" ]
+  } else if (is_arkui_x) {
+    public_deps +=
+        [ "//foundation/graphic/graphic_surface/surface:surface_headers" ]
   }
 
   part_name = "graphic_2d"

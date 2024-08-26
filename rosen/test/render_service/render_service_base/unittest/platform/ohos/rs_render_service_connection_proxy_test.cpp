@@ -225,22 +225,6 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualScreenSurface, TestSize.L
 }
 
 /**
- * @tc.name: Set2DRenderCtrl Test
- * @tc.desc: Set2DRenderCtrl Test
- * @tc.type:FUNC
- * @tc.require: issueI9NA1T
- */
-#ifdef RS_ENABLE_VK
-HWTEST_F(RSRenderServiceConnectionProxyTest, Set2DRenderCtrl, TestSize.Level1)
-{
-    proxy->Set2DRenderCtrl(false);
-    ASSERT_TRUE(true);
-    proxy->Set2DRenderCtrl(true);
-    ASSERT_TRUE(true);
-}
-#endif
-
-/**
  * @tc.name: RemoveVirtualScreen Test
  * @tc.desc: RemoveVirtualScreen Test
  * @tc.type:FUNC
@@ -253,6 +237,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RemoveVirtualScreen, TestSize.Level
     ASSERT_TRUE(true);
 }
 
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 /**
  * @tc.name: SetPointerColorInversionConfig Test
  * @tc.desc: SetPointerColorInversionConfig Test
@@ -264,7 +249,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetPointerColorInversionConfig, Tes
     float darkBuffer = 0.5f;
     float brightBuffer = 0.5f;
     int64_t interval = 50;
-    proxy->SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval);
+    int32_t rangeSize = 20;
+    proxy->SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval, rangeSize);
     ASSERT_TRUE(true);
 }
 
@@ -298,6 +284,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterPointerLuminanceChangeCallb
     proxy->RegisterPointerLuminanceChangeCallback(callback);
     ASSERT_NE(proxy->transactionDataIndex_, 5);
 }
+#endif
 
 /**
  * @tc.name: SetScreenChangeCallback Test
@@ -789,7 +776,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterSurfaceOcclusionChangeCallb
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIOcclusionChangeCallback> callback = iface_cast<RSIOcclusionChangeCallback>(remoteObject);
-    EXPECT_EQ(proxy->RegisterOcclusionChangeCallback(callback), 2);
+    EXPECT_EQ(proxy->RegisterOcclusionChangeCallback(callback), 0);
     NodeId id = 1;
     proxy->UnRegisterSurfaceOcclusionChangeCallback(id);
     sptr<RSISurfaceOcclusionChangeCallback> callbackTwo = iface_cast<RSISurfaceOcclusionChangeCallback>(remoteObject);

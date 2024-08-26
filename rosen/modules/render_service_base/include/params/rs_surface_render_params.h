@@ -16,9 +16,11 @@
 #ifndef RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H
 #define RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H
 
+#include <memory>
 #include <string>
 
 #include "common/rs_occlusion_region.h"
+#include "drawable/rs_render_node_drawable_adapter.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_base_render_node.h"
 #ifndef ROSEN_CROSS_PLATFORM
@@ -40,6 +42,7 @@ struct RSLayerInfo {
     float alpha = 1.f;
     GraphicBlendType blendType;
     GraphicTransformType transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    GraphicLayerType layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     int32_t layerSource;
     bool operator==(const RSLayerInfo& layerInfo) const
     {
@@ -47,7 +50,7 @@ struct RSLayerInfo {
             (boundRect == layerInfo.boundRect) && (matrix == layerInfo.matrix) && (gravity == layerInfo.gravity) &&
             (zOrder == layerInfo.zOrder) && (blendType == layerInfo.blendType) &&
             (transformType == layerInfo.transformType) && (ROSEN_EQ(alpha, layerInfo.alpha)) &&
-            (layerSource == layerInfo.layerSource);
+            (layerSource == layerInfo.layerSource) && (layerType == layerInfo.layerType);
     }
 #endif
 };
@@ -59,11 +62,11 @@ public:
     {
         return isMainWindowType_;
     }
-    inline bool IsLeashWindow() const
+    inline bool IsLeashWindow() const override
     {
         return isLeashWindow_;
     }
-    bool IsAppWindow() const
+    bool IsAppWindow() const override
     {
         return isAppWindow_;
     }
@@ -78,10 +81,17 @@ public:
     void SetAncestorDisplayNode(const RSRenderNode::WeakPtr& ancestorDisplayNode)
     {
         ancestorDisplayNode_ = ancestorDisplayNode;
+        auto node = ancestorDisplayNode.lock();
+        ancestorDisplayDrawable_ = node ? node->GetRenderDrawable() : nullptr;
     }
+  
     RSRenderNode::WeakPtr GetAncestorDisplayNode() const
     {
         return ancestorDisplayNode_;
+    }
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetAncestorDisplayDrawable() const
+    {
+        return ancestorDisplayDrawable_;
     }
 
     float GetAlpha() const
@@ -104,7 +114,7 @@ public:
     {
         return backgroundColor_;
     }
-    const RectI& GetAbsDrawRect() const
+    const RectI& GetAbsDrawRect() const override
     {
         return absDrawRect_;
     }
@@ -128,6 +138,10 @@ public:
     bool GetAnimateState() const
     {
         return animateState_;
+    }
+    bool GetForceClientForDRMOnly() const
+    {
+        return forceClientForDRMOnly_;
     }
     const std::set<NodeId>& GetSecurityLayerIds() const
     {
@@ -262,7 +276,7 @@ public:
     }
 
     void SetOcclusionVisible(bool visible);
-    bool GetOcclusionVisible() const;
+    bool GetOcclusionVisible() const override;
 
     void SetIsParentScaling(bool isParentScaling);
     bool IsParentScaling() const;
@@ -270,11 +284,11 @@ public:
     void SetTransparentRegion(const Occlusion::Region& transparentRegion);
     const Occlusion::Region& GetTransparentRegion() const;
 
-    void SetOldDirtyInSurface(const RectI& oldDirtyInSurface);
-    RectI GetOldDirtyInSurface() const;
+    void SetOldDirtyInSurface(const RectI& oldDirtyInSurface) override;
+    RectI GetOldDirtyInSurface() const override;
 
     void SetVisibleRegion(const Occlusion::Region& visibleRegion);
-    Occlusion::Region GetVisibleRegion() const;
+    Occlusion::Region GetVisibleRegion() const override;
 
     void SetVisibleRegionInVirtual(const Occlusion::Region& visibleRegion);
     Occlusion::Region GetVisibleRegionInVirtual() const;
@@ -282,14 +296,24 @@ public:
     void SetOccludedByFilterCache(bool val);
     bool GetOccludedByFilterCache() const;
 
+    void SetFilterCacheFullyCovered(bool val);
+    bool GetFilterCacheFullyCovered() const;
+
+    const std::vector<NodeId>& GetVisibleFilterChild() const;
+    bool IsTransparent() const;
+    void CheckValidFilterCacheFullyCoverTarget(
+        bool isFilterCacheValidForOcclusion, const RectI& filterCachedRect, const RectI& targetRect);
+
     void SetLayerInfo(const RSLayerInfo& layerInfo);
     const RSLayerInfo& GetLayerInfo() const override;
     void SetHardwareEnabled(bool enabled);
-    bool GetHardwareEnabled() const;
+    bool GetHardwareEnabled() const override;
     void SetLastFrameHardwareEnabled(bool enabled);
-    bool GetLastFrameHardwareEnabled() const;
-    void SetForceHardwareByUser(bool flag);
-    bool GetForceHardwareByUser() const;
+    bool GetLastFrameHardwareEnabled() const override;
+    void SetFixRotationByUser(bool flag);
+    bool GetFixRotationByUser() const;
+    void SetInFixedRotation(bool flag);
+    bool IsInFixedRotation() const;
     // source crop tuning
     void SetLayerSourceTuning(int32_t needSourceTuning);
     int32_t GetLayerSourceTuning() const;
@@ -308,9 +332,14 @@ public:
     void SetSkipDraw(bool skip);
     bool GetSkipDraw() const;
 
-    bool IsVisibleRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const;
+    bool IsVisibleDirtyRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const;
+    
+    void SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark);
+    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
+    std::map<std::string, std::pair<bool, std::shared_ptr<Media::PixelMap>>> GetWatermark() const;
+    size_t GetWatermarkSize() const;
 
-    void SetPreScalingMode(ScalingMode scalingMode)
+    void SetPreScalingMode(ScalingMode scalingMode) override
     {
         if (preScalingMode_ == scalingMode) {
             return;
@@ -318,18 +347,19 @@ public:
         preScalingMode_ = scalingMode;
         needSync_ = true;
     }
-    ScalingMode GetPreScalingMode() const
+    ScalingMode GetPreScalingMode() const override
     {
         return preScalingMode_;
     }
 
 #ifndef ROSEN_CROSS_PLATFORM
-    void SetBuffer(const sptr<SurfaceBuffer>& buffer) override;
+    void SetBuffer(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect) override;
     sptr<SurfaceBuffer> GetBuffer() const override;
     void SetPreBuffer(const sptr<SurfaceBuffer>& preBuffer) override;
     sptr<SurfaceBuffer> GetPreBuffer() override;
     void SetAcquireFence(const sptr<SyncFence>& acquireFence) override;
     sptr<SyncFence> GetAcquireFence() const override;
+    const Rect& GetBufferDamage() const override;
 #endif
 
     virtual void OnSync(const std::unique_ptr<RSRenderParams>& target) override;
@@ -354,14 +384,37 @@ public:
         return RSSystemProperties::GetSurfaceOffscreenEnadbled() ? needOffscreen_ : false;
     }
 
-    void SetLayerCreated(bool layerCreated)
+    void SetLayerCreated(bool layerCreated) override
     {
         layerCreated_ = layerCreated;
     }
 
-    bool GetLayerCreated() const
+    bool GetLayerCreated() const override
     {
         return layerCreated_;
+    }
+    void SetTotalMatrix(const Drawing::Matrix& totalMatrix) override
+    {
+        if (totalMatrix_ == totalMatrix) {
+            return;
+        }
+        totalMatrix_ = totalMatrix;
+        needSync_ = true;
+    }
+    const Drawing::Matrix& GetTotalMatrix() override
+    {
+        return totalMatrix_;
+    }
+    void SetFingerprint(bool hasFingerprint) override
+    {
+        if (hasFingerprint_ == hasFingerprint) {
+            return;
+        }
+        hasFingerprint_ = hasFingerprint;
+        needSync_ = true;
+    }
+    bool GetFingerprint() override {
+        return false;
     }
 
 protected:
@@ -372,6 +425,7 @@ private:
     RSSurfaceNodeType rsSurfaceNodeType_ = RSSurfaceNodeType::DEFAULT;
     SelfDrawingNodeType selfDrawingType_ = SelfDrawingNodeType::DEFAULT;
     RSRenderNode::WeakPtr ancestorDisplayNode_;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorDisplayDrawable_;
 
     float alpha_ = 0;
     bool isTransparent_ = false;
@@ -401,21 +455,27 @@ private:
     Occlusion::Region visibleRegion_;
     Occlusion::Region visibleRegionInVirtual_;
     bool isOccludedByFilterCache_ = false;
+    // if current surfaceNode has filter cache to occlude the back surfaceNode
+    bool isFilterCacheFullyCovered_ = false;
+    std::vector<NodeId> visibleFilterChild_;
     RSLayerInfo layerInfo_;
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<SurfaceBuffer> buffer_ = nullptr;
     sptr<SurfaceBuffer> preBuffer_ = nullptr;
     sptr<SurfaceBuffer> preBufferFence_ = nullptr;
     sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;
+    Rect damageRect_ = {0, 0, 0, 0};
 #endif
     bool isHardwareEnabled_ = false;
     bool isLastFrameHardwareEnabled_ = false;
-    bool isForceHardwareByUser_ = false;
+    bool isFixRotationByUser_ = false;
+    bool isInFixedRotation_ = false;
     int32_t releaseInHardwareThreadTaskNum_ = 0;
     bool isSecurityLayer_ = false;
     bool isSkipLayer_ = false;
     bool isProtectedLayer_ = false;
     bool animateState_ = false;
+    bool forceClientForDRMOnly_ = false;
     bool isSubSurfaceNode_ = false;
     Gravity uiFirstFrameGravity_ = Gravity::TOP_LEFT;
     bool isNodeToBeCaptured_ = false;
@@ -431,7 +491,11 @@ private:
     bool needOffscreen_ = false;
     bool layerCreated_ = false;
     int32_t layerSource_ = 0;
+    std::map<std::string, std::pair<bool, std::shared_ptr<Media::PixelMap>>> watermarkHandles_ = {};
 
+    Drawing::Matrix totalMatrix_;
+    float globalAlpha_ = 1.0f;
+    bool hasFingerprint_ = false;
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;
     friend class RSUniRenderThread;

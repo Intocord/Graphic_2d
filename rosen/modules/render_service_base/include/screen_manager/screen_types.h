@@ -41,6 +41,7 @@ constexpr int32_t RS_ROTATION_0 = 0;
 constexpr int32_t RS_ROTATION_90 = 90;
 constexpr int32_t RS_ROTATION_180 = 180;
 constexpr int32_t RS_ROTATION_270 = 270;
+constexpr int32_t RS_ROTATION_360 = 360;
 
 inline constexpr ScreenId ToScreenId(ScreenPhysicalId physicalId)
 {
@@ -73,6 +74,7 @@ enum class ScreenConstraintType : uint32_t {
     CONSTRAINT_NONE = 0,      /**< No constraint */
     CONSTRAINT_ABSOLUTE,      /**< Absolute timestamp */
     CONSTRAINT_RELATIVE,      /**< Relative timestamp */
+    CONSTRAINT_ADAPTIVE,      /**< Adaptive vsync mode */
 };
 
 enum class ScreenScaleMode : uint32_t {
@@ -185,6 +187,12 @@ typedef enum : uint32_t {
     HDI_ERROR,
     SCREEN_MANAGER_NULL,
 } StatusCode;
+
+typedef enum {
+    VIRTUAL_SCREEN_PLAY = 0,
+    VIRTUAL_SCREEN_PAUSE,
+    VIRTUAL_SCREEN_INVALID_STATUS,
+} VirtualScreenStatus;
 
 /*
  * @brief Enumerates screen color key types supported by hardware acceleration.

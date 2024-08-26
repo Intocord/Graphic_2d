@@ -97,6 +97,16 @@ enum RSRenderParamsDirtyType {
     MAX_DIRTY_TYPE,
 };
 
+enum class NodeDirtyType : uint32_t {
+    NOT_DIRTY           = 0x0000u,
+    GEOMETRY            = 0x0001u,
+    BACKGROUND          = 0x0002u,
+    CONTENT             = 0x0004u,
+    FOREGROUND          = 0x0008u,
+    OVERLAY             = 0x0010u,
+    APPEARANCE          = 0x0020u,
+};
+
 enum class CacheType : uint8_t {
     NONE = 0,
     CONTENT,
@@ -198,6 +208,12 @@ struct RSSurfaceCaptureConfig {
     bool isSync = false;
 };
 
+struct RSSurfaceCapturePermissions {
+    bool screenCapturePermission = false;
+    bool isSystemCalling = false;
+    bool selfCapture = false;
+};
+
 enum class DeviceType : uint8_t {
     PHONE,
     PC,
@@ -244,7 +260,8 @@ enum class RSSurfaceNodeType : uint8_t {
     SURFACE_TEXTURE_NODE,      // create by video
     FOREGROUND_SURFACE,
     SCB_SCREEN_NODE,          // surfacenode created as sceneboard
-    UI_EXTENSION_NODE,        // uiextension node that requires info callback
+    UI_EXTENSION_COMMON_NODE, // uiextension node
+    UI_EXTENSION_SECURE_NODE, // uiextension node that requires info callback
 };
 
 enum class MultiThreadCacheType : uint8_t {
@@ -267,7 +284,6 @@ enum class SurfaceWindowType : uint8_t {
 struct RSSurfaceRenderNodeConfig {
     NodeId id = 0;
     std::string name = "SurfaceNode";
-    std::string bundleName = "";
     RSSurfaceNodeType nodeType = RSSurfaceNodeType::DEFAULT;
     void* additionalData = nullptr;
     bool isTextureExportNode = false;
@@ -389,6 +405,10 @@ inline typename Container::size_type EraseIf(Container& container, Predicate pre
     }
     return oldSize - container.size();
 }
+
+enum class AncoFlags : int32_t {
+    IS_ANCO_NODE = 0x0001
+};
 
 } // namespace Rosen
 } // namespace OHOS

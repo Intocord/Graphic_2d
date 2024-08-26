@@ -65,9 +65,9 @@ public:
     /**
      * @brief Set the Color object
      *
-     * @param c color int value to set
+     * @param c color uint32_t value to set
      */
-    void SetColor(int c);
+    void SetColor(uint32_t c);
     
     /**
      * @brief set ARGB of pen
@@ -321,6 +321,8 @@ public:
 
     friend DRAWING_API bool operator==(const Pen& p1, const Pen& p2);
     friend DRAWING_API bool operator!=(const Pen& p1, const Pen& p2);
+
+    void Dump(std::string& out) const;
 
 private:
     scalar width_;

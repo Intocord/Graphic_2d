@@ -40,6 +40,7 @@
 #include "ui_effect/filter/include/filter_pixel_stretch_para.h"
 #include "ui_effect/filter/include/filter_blur_para.h"
 #include "ui_effect/filter/include/filter_water_ripple_para.h"
+#include "ui_effect/filter/include/filter_fly_out_para.h"
 
 #include "recording/recording_canvas.h"
 
@@ -52,6 +53,7 @@ class RSCommand;
 class RSImplicitAnimParam;
 class RSImplicitAnimator;
 class RSModifier;
+class RSObjAbsGeometry;
 
 class RSC_EXPORT RSNode : public std::enable_shared_from_this<RSNode> {
 public:
@@ -122,6 +124,9 @@ public:
     {
         return (IsInstanceOf<T>()) ? std::static_pointer_cast<const T>(shared_from_this()) : nullptr;
     }
+
+    void DumpTree(int depth, std::string& out) const;
+    virtual void Dump(std::string& out) const;
 
     virtual std::string DumpNode(int depth) const;
     SharedPtr GetParent();
@@ -289,12 +294,14 @@ public:
     void SetForegroundEffectRadius(const float blurRadius);
     void SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter);
     void SetFilter(const std::shared_ptr<RSFilter>& filter);
+    std::string GetBackgroundFilterDescription();
     void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
     void SetMotionBlurPara(const float radius, const Vector2f& anchor);
-    void SetMagnifierParams(const Vector2f& para);
+    void SetMagnifierParams(const std::shared_ptr<RSMagnifierParams>& para);
     void SetDynamicLightUpRate(const float rate);
     void SetDynamicLightUpDegree(const float lightUpDegree);
     void SetDynamicDimDegree(const float dimDegree);
+    void SetBlender(const Blender* blender);
     void SetFgBrightnessParams(const RSDynamicBrightnessPara& params);
     void SetFgBrightnessRates(const Vector4f& rates);
     void SetFgBrightnessSaturation(const float& saturation);
@@ -344,6 +351,7 @@ public:
         Drawing::TileMode stretchTileMode = Drawing::TileMode::CLAMP);
     
     void SetWaterRippleParams(const RSWaterRipplePara& params, float progress);
+    void SetFlyOutParams(const RSFlyOutPara& params, float degree);
 
     void SetPaintOrder(bool drawContentLast);
 
@@ -445,6 +453,18 @@ public:
         return isTextureExportNode_;
     }
 
+    bool IsGeometryDirty() const;
+    bool IsAppearanceDirty() const;
+    void MarkDirty(NodeDirtyType type, bool isDirty);
+
+    float GetGlobalPositionX() const;
+    float GetGlobalPositionY() const;
+
+    std::shared_ptr<RSObjAbsGeometry> GetLocalGeometry() const;
+    std::shared_ptr<RSObjAbsGeometry> GetGlobalGeometry() const;
+    void UpdateLocalGeometry();
+    void UpdateGlobalGeometry(const std::shared_ptr<RSObjAbsGeometry>& parentGlobalGeometry);
+
     std::mutex childrenNodeLock_; // lock for map operation
     // key: symbolSpanID, value:nodeid and symbol animation node list
     std::unordered_map<uint64_t, std::unordered_map<NodeId, SharedPtr>> canvasNodesListMap;
@@ -501,6 +521,7 @@ private:
     int32_t frameNodeId_ = -1;
     std::string frameNodeTag_;
     std::string nodeName_ = "";
+    std::string bgFilterDescription_ = "";
     std::vector<NodeId> children_;
     void SetParent(NodeId parent);
     void RemoveChildById(NodeId childId);
@@ -540,6 +561,14 @@ private:
 
     // Planning: refactor RSUIAnimationManager and remove this method
     void ClearAllModifiers();
+
+    uint32_t dirtyType_ = static_cast<uint32_t>(NodeDirtyType::NOT_DIRTY);
+
+    std::shared_ptr<RSObjAbsGeometry> localGeometry_;
+    std::shared_ptr<RSObjAbsGeometry> globalGeometry_;
+
+    float globalPositionX_ = 0.f;
+    float globalPositionY_ = 0.f;
 
     pid_t implicitAnimatorTid_ = 0;
     bool extendModifierIsDirty_ { false };

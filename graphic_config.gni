@@ -11,6 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import("//build/config/components/multimodalinput/cursor_config.gni")
 declare_args() {
   graphic_2d_feature_product = "default"
   graphic_2d_feature_enable_pgo = false
@@ -59,6 +60,7 @@ declare_args() {
 
 declare_args() {
   graphic_2d_feature_enable_stack_culling = false
+  graphic_2d_feature_vkqueue_priority_enable = false
 }
 
 if (graphic_2d_feature_product == "phone" ||
@@ -70,7 +72,9 @@ if (graphic_2d_feature_product == "phone" ||
   graphic_2d_feature_enable_stack_culling = true
 }
 
-if (graphic_2d_feature_product == "phone") {
+if (graphic_2d_feature_product == "phone" ||
+    graphic_2d_feature_product == "tablet" ||
+    graphic_2d_feature_product == "wearable") {
   graphic_2d_feature_enable_opinc = true
 }
 
@@ -127,6 +131,11 @@ if (graphic_2d_feature_ace_enable_gpu) {
   rs_enable_gpu = false
   surface_enable_gpu = false
   libvulkan = []
+}
+
+if (graphic_2d_feature_enable_vulkan &&
+    graphic_2d_feature_vkqueue_priority_enable) {
+  gpu_defines += [ "RS_ENABLE_VKQUEUE_PRIORITY" ]
 }
 
 if (graphic_2d_feature_parallel_upload_enable &&
@@ -189,13 +198,7 @@ if (graphic_2d_feature_tp_switch_enbale) {
   tp_defines = [ "TP_FEATURE_ENABLE" ]
 }
 
-graphic_2d_ext_configs = {
-}
 check_graphic_ext_file_script = "//build/ohos/file_exists.py"
-check_graphic_ext_file_args = [
-  "--filename",
-  rebase_path("//foundation/graphic/graphic_2d_ext/ohcore/build/config.gni"),
-]
 
 check_ddgr_ext_file_args = [
   "--filename",
@@ -224,14 +227,11 @@ check_broker_ext_file_args = [
   rebase_path(
       "//foundation/graphic/graphic_2d_ext/ohcore/build/broker_config.gni"),
 ]
-
-if (exec_script(check_graphic_ext_file_script,
-                check_graphic_ext_file_args,
-                "string") == "True" && "${product_name}" == "ohcore") {
-  graphic_2d_ext_configs = {
-    import("//foundation/graphic/graphic_2d_ext/ohcore/build/config.gni")
-  }
-}
+check_hgm_ext_file_args = [
+  "--filename",
+  rebase_path(
+      "//foundation/graphic/graphic_2d_ext/hgm_manager/build/hgm_config.gni"),
+]
 
 if (exec_script(check_graphic_ext_file_script,
                 check_ddgr_ext_file_args,
@@ -275,6 +275,17 @@ if (exec_script(check_graphic_ext_file_script,
                 "string") == "True") {
   graphic_2d_broker_configs = {
     import("//foundation/graphic/graphic_2d_ext/ohcore/build/broker_config.gni")
+  }
+}
+
+graphic_2d_hgm_configs = {
+}
+if (exec_script(check_graphic_ext_file_script,
+                check_hgm_ext_file_args,
+                "string") == "True") {
+  graphic_2d_hgm_configs = {
+    import(
+        "//foundation/graphic/graphic_2d_ext/hgm_manager/build/hgm_config.gni")
   }
 }
 
@@ -359,4 +370,9 @@ adapters = exec_script("$ace_root/build/search.py",
                        "list lines")
 if (defined(use_clang_coverage) && use_clang_coverage) {
   graphic_2d_feature_rs_enable_profiler = false
+  graphic_2d_feature_enable_recording_dcl = false
+}
+
+if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
+  gpu_defines += [ "OHOS_BUILD_ENABLE_MAGICCURSOR" ]
 }

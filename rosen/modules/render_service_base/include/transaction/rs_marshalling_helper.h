@@ -38,6 +38,7 @@ class RSExtendImageObject;
 class RSExtendImageBaseObj;
 namespace Drawing {
 class DrawCmdList;
+class RecordCmd;
 class MaskCmdList;
 class Data;
 class Image;
@@ -51,6 +52,7 @@ class RSMask;
 class RSPath;
 class RSLinearGradientBlurPara;
 class MotionBlurParam;
+class RSMagnifierParams;
 class EmitterUpdater;
 class ParticleNoiseField;
 class ParticleNoiseFields;
@@ -235,6 +237,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSPath>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSLinearGradientBlurPara>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<MotionBlurParam>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSMagnifierParams>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<EmitterUpdater>)
     DECLARE_FUNCTION_OVERLOAD(std::vector<std::shared_ptr<EmitterUpdater>>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleNoiseField>)
@@ -250,6 +253,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleRenderParams>)
     DECLARE_FUNCTION_OVERLOAD(std::vector<std::shared_ptr<ParticleRenderParams>>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<Drawing::DrawCmdList>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<Drawing::RecordCmd>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSExtendImageObject>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSExtendImageBaseObj>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<Drawing::MaskCmdList>)

@@ -41,7 +41,10 @@
 
 namespace OHOS {
 namespace Rosen {
-
+static std::mutex drawingMutex_;
+namespace {
+constexpr uint32_t DRAWCMDLIST_COUNT_LIMIT = 50;
+}
 RSCanvasDrawingRenderNode::RSCanvasDrawingRenderNode(
     NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
     : RSCanvasRenderNode(id, context, isTextureExportNode)
@@ -64,6 +67,10 @@ void RSCanvasDrawingRenderNode::InitRenderContent()
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 bool RSCanvasDrawingRenderNode::ResetSurfaceWithTexture(int width, int height, RSPaintFilterCanvas& canvas)
 {
+    if (canvas_ == nullptr) {
+        RS_LOGE("canvas_ is nullptr");
+        return false;
+    }
     auto preMatrix = canvas_->GetTotalMatrix();
     auto preSurface = surface_;
     if (!ResetSurface(width, height, canvas)) {
@@ -113,7 +120,7 @@ void RSCanvasDrawingRenderNode::ProcessRenderContents(RSPaintFilterCanvas& canva
 {
     int width = 0;
     int height = 0;
-    RS_TRACE_NAME_FMT("RSCanvasDrawingRenderNode::ProcessRenderContents %llu", GetId());
+    RS_TRACE_NAME_FMT("RSCanvasDrawingRenderNode::ProcessRenderContents  %" PRIu64 "", GetId());
     std::lock_guard<std::mutex> lockTask(taskMutex_);
     if (!GetSizeFromDrawCmdModifiers(width, height)) {
         return;
@@ -161,7 +168,6 @@ void RSCanvasDrawingRenderNode::ProcessRenderContents(RSPaintFilterCanvas& canva
         if (cmds && !cmds->IsEmpty()) {
             recordingCanvas_ = std::make_shared<ExtendRecordingCanvas>(width, height, false);
             canvas_ = std::make_unique<RSPaintFilterCanvas>(recordingCanvas_.get());
-            ProcessCPURenderInBackgroundThread(cmds);
         }
     }
     std::lock_guard<std::mutex> lock(imageMutex_);
@@ -210,6 +216,9 @@ void RSCanvasDrawingRenderNode::PlaybackInCorrespondThread()
 {
     auto nodeId = GetId();
     auto ctx = GetContext().lock();
+    if (ctx == nullptr) {
+        return;
+    }
     auto task = [nodeId, ctx, this]() {
         std::lock_guard<std::mutex> lockTask(taskMutex_);
         auto node = ctx->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(nodeId);
@@ -221,38 +230,6 @@ void RSCanvasDrawingRenderNode::PlaybackInCorrespondThread()
         isNeedProcess_ = false;
     };
     RSTaskDispatcher::GetInstance().PostTask(threadId_, task, false);
-}
-
-void RSCanvasDrawingRenderNode::ProcessCPURenderInBackgroundThread(std::shared_ptr<Drawing::DrawCmdList> cmds)
-{
-    // todo fix
-    return;
-    auto surface = surface_;
-    auto nodeId = GetId();
-    auto ctx = GetContext().lock();
-    RSBackgroundThread::Instance().PostTask([cmds, surface, nodeId, ctx]() {
-        if (!cmds || cmds->IsEmpty() || !surface || !ctx) {
-            return;
-        }
-        auto node = ctx->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(nodeId);
-        if (!node || surface != node->surface_) {
-            return;
-        }
-        cmds->Playback(*surface->GetCanvas());
-        auto image = surface->GetImageSnapshot();
-        if (image) {
-            SKResourceManager::Instance().HoldResource(image);
-        }
-        std::lock_guard<std::mutex> lock(node->imageMutex_);
-        node->image_ = image;
-        ctx->PostRTTask([ctx, nodeId]() {
-            if (auto node = ctx->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(nodeId)) {
-                ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, process in background", node->GetId());
-                node->SetDirty();
-                ctx->RequestVsync();
-            }
-        });
-    });
 }
 
 bool RSCanvasDrawingRenderNode::ResetSurface(int width, int height, RSPaintFilterCanvas& canvas)
@@ -393,6 +370,9 @@ bool RSCanvasDrawingRenderNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pix
     std::shared_ptr<Drawing::Surface> surface;
     std::unique_ptr<RSPaintFilterCanvas> canvas;
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    if (!canvas_) {
+        return false;
+    }
     auto gpuContext = canvas_->GetGPUContext();
     if (gpuContext == nullptr) {
         if (!WriteSkImageToPixelmap(image, info, pixelmap, rect)) {
@@ -420,6 +400,9 @@ bool RSCanvasDrawingRenderNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pix
     canvas->DrawImage(*image, 0, 0, Drawing::SamplingOptions());
     drawCmdList->Playback(*canvas, rect);
     auto pixelmapImage = surface->GetImageSnapshot();
+    if (!pixelmapImage) {
+        return false;
+    }
     if (!WriteSkImageToPixelmap(pixelmapImage, info, pixelmap, rect)) {
         RS_LOGE("RSCanvasDrawingRenderNode::GetPixelmap: readPixels failed");
         return false;
@@ -465,12 +448,13 @@ void RSCanvasDrawingRenderNode::InitRenderParams()
     }
 }
 
-void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType type)
+void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType modifierType)
 {
-    dirtyTypes_.set(static_cast<int>(type), true);
+    ClearResource();
+    dirtyTypes_.set(static_cast<int>(modifierType), true);
     std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
     for (auto& [type, list]: GetDrawCmdModifiers()) {
-        if (list.empty()) {
+        if (modifierType != type || list.empty()) {
             continue;
         }
         for (const auto& modifier : list) {
@@ -486,7 +470,18 @@ void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType type)
                 continue;
             }
             drawCmdLists_[type].emplace_back(cmd);
-            SetNeedProcess(true);
+            if (cmd->GetOpItemSize() > 0) {
+                SetNeedProcess(true);
+            }
+        }
+        // If such nodes are not drawn, The drawcmdlists don't clearOp during recording, As a result, there are
+        // too many drawOp, so we need to add the limit of drawcmdlists.
+        while ((GetOldDirtyInSurface().IsEmpty() || !IsDirty() ||
+            ((renderDrawable_ && !renderDrawable_->IsDrawCmdListsVisited()))) &&
+            drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT) {
+            RS_LOGD("This Node[%{public}" PRIu64 "] with Modifier[%{public}hd] have drawcmdlist:%{public}zu", GetId(),
+                type, drawCmdLists_[type].size());
+            drawCmdLists_[type].pop_front();
         }
     }
 }
@@ -516,21 +511,12 @@ const std::map<RSModifierType, std::list<Drawing::DrawCmdListPtr>>& RSCanvasDraw
 
 void RSCanvasDrawingRenderNode::ClearResource()
 {
-    std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
-    if (drawCmdListsVisited_) {
+    if (renderDrawable_ && renderDrawable_->IsDrawCmdListsVisited()) {
+        std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
         drawCmdLists_.clear();
-        drawCmdListsVisited_ = false;
+        renderDrawable_->SetDrawCmdListsVisited(false);
     }
 }
 
-bool RSCanvasDrawingRenderNode::IsDrawCmdListsVisited() const
-{
-    return drawCmdListsVisited_;
-}
-
-void RSCanvasDrawingRenderNode::SetDrawCmdListsVisited(bool flag)
-{
-    drawCmdListsVisited_ = flag;
-}
 } // namespace Rosen
 } // namespace OHOS

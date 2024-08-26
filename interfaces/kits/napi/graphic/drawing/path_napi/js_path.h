@@ -32,6 +32,7 @@ public:
     static napi_value Init(napi_env env, napi_value exportObj);
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
+    static napi_value CreateJsPath(napi_env env, Path* path);
     static napi_value MoveTo(napi_env env, napi_callback_info info);
     static napi_value LineTo(napi_env env, napi_callback_info info);
     static napi_value ArcTo(napi_env env, napi_callback_info info);
@@ -57,6 +58,7 @@ public:
     static napi_value Close(napi_env env, napi_callback_info info);
     static napi_value Offset(napi_env env, napi_callback_info info);
     static napi_value Reset(napi_env env, napi_callback_info info);
+    static napi_value Op(napi_env env, napi_callback_info info);
     static napi_value GetLength(napi_env env, napi_callback_info info);
     static napi_value GetPositionAndTangent(napi_env env, napi_callback_info info);
     static napi_value GetMatrix(napi_env env, napi_callback_info info);
@@ -90,6 +92,7 @@ private:
     napi_value OnClose(napi_env env, napi_callback_info info);
     napi_value OnOffset(napi_env env, napi_callback_info info);
     napi_value OnReset(napi_env env, napi_callback_info info);
+    napi_value OnOp(napi_env env, napi_callback_info info);
     napi_value OnGetLength(napi_env env, napi_callback_info info);
     napi_value OnGetPositionAndTangent(napi_env env, napi_callback_info info);
     napi_value OnGetMatrix(napi_env env, napi_callback_info info);

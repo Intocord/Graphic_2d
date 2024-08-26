@@ -132,6 +132,11 @@ void ParsePartTextStyle(napi_env env, napi_value argValue, TextStyle& textStyle)
     uint32_t fontStyle = 0;
     if (tempValue != nullptr && napi_get_value_uint32(env, tempValue, &fontStyle) == napi_ok) {
         textStyle.fontStyle = FontStyle(fontStyle);
+
+        // Let OBLIQUE be equal to ITALIC, it's a temp modify.
+        if (textStyle.fontStyle == FontStyle::OBLIQUE) {
+            textStyle.fontStyle = FontStyle::ITALIC;
+        }
     }
     napi_get_named_property(env, argValue, "baseline", &tempValue);
     uint32_t baseline = 0;
@@ -260,6 +265,8 @@ void SetTextStyleBaseType(napi_env env, napi_value argValue, TextStyle& textStyl
     SetDoubleValueFromJS(env, argValue, "heightScale", textStyle.heightScale);
     SetBoolValueFromJS(env, argValue, "halfLeading", textStyle.halfLeading);
     SetBoolValueFromJS(env, argValue, "heightOnly", textStyle.heightOnly);
+
+    textStyle.heightScale = textStyle.heightScale < 0 ? 0 : textStyle.heightScale;
 }
 
 void ScanShadowValue(napi_env env, napi_value allShadowValue, uint32_t arrayLength, TextStyle& textStyle)
@@ -278,14 +285,16 @@ void ScanShadowValue(napi_env env, napi_value allShadowValue, uint32_t arrayLeng
 
         napi_value pointValue = nullptr;
         if (napi_get_named_property(env, element, "point", &pointValue) != napi_ok) {
-            TEXT_LOGD("The parameter of as private point is unvaild");
+            TEXT_LOGE("The parameter of as private point is unvaild");
+            return;
         }
         GetPointFromJsValue(env, pointValue, offset);
 
         napi_value radius = nullptr;
         if (napi_get_named_property(env, element, "blurRadius", &radius) != napi_ok ||
             napi_get_value_double(env, radius, &runTimeRadius) != napi_ok) {
-            TEXT_LOGD("The parameter of as private blur radius is unvaild");
+            TEXT_LOGE("The parameter of as private blur radius is unvaild");
+            return;
         }
         textStyle.shadows.emplace_back(TextShadow(colorSrc, offset, runTimeRadius));
     }
@@ -351,9 +360,9 @@ bool GetParagraphStyleFromJS(napi_env env, napi_value argValue, TypographyStyle&
     }
 
     napi_get_named_property(env, argValue, "maxLines", &tempValue);
-    uint32_t maxLines = 0;
-    if (tempValue != nullptr && napi_get_value_uint32(env, tempValue, &maxLines) == napi_ok) {
-        pographyStyle.maxLines = maxLines;
+    int32_t maxLines = 0;
+    if (tempValue != nullptr && napi_get_value_int32(env, tempValue, &maxLines) == napi_ok) {
+        pographyStyle.maxLines = maxLines < 0 ? 0 : maxLines;
     }
 
     napi_get_named_property(env, argValue, "breakStrategy", &tempValue);
@@ -366,6 +375,9 @@ bool GetParagraphStyleFromJS(napi_env env, napi_value argValue, TypographyStyle&
     if (GetNamePropertyFromJS(env, argValue, "strutStyle", strutStyleValue)) {
         SetStrutStyleFromJS(env, strutStyleValue, pographyStyle);
     }
+
+    pographyStyle.ellipsis = textStyle.ellipsis;
+    pographyStyle.ellipsisModal = textStyle.ellipsisModal;
 
     SetEnumValueFromJS(env, argValue, "textHeightBehavior", pographyStyle.textHeightBehavior);
 
@@ -382,30 +394,40 @@ bool GetPlaceholderSpanFromJS(napi_env env, napi_value argValue, PlaceholderSpan
     double width = 0;
     if (tempValue != nullptr && napi_get_value_double(env, tempValue, &width) == napi_ok) {
         placeholderSpan.width = width;
+    } else {
+        return false;
     }
 
     napi_get_named_property(env, argValue, "height", &tempValue);
     double height = 0;
     if (tempValue != nullptr && napi_get_value_double(env, tempValue, &height) == napi_ok) {
         placeholderSpan.height = height;
+    } else {
+        return false;
     }
 
     napi_get_named_property(env, argValue, "align", &tempValue);
     uint32_t align = 0;
     if (tempValue != nullptr && napi_get_value_uint32(env, tempValue, &align) == napi_ok) {
         placeholderSpan.alignment = PlaceholderVerticalAlignment(align);
+    } else {
+        return false;
     }
 
     napi_get_named_property(env, argValue, "baseline", &tempValue);
     uint32_t baseline = 0;
     if (tempValue != nullptr && napi_get_value_uint32(env, tempValue, &baseline) == napi_ok) {
         placeholderSpan.baseline = TextBaseline(baseline);
+    } else {
+        return false;
     }
 
     napi_get_named_property(env, argValue, "baselineOffset", &tempValue);
     double baselineOffset = 0;
     if (tempValue != nullptr && napi_get_value_double(env, tempValue, &baselineOffset) == napi_ok) {
         placeholderSpan.baselineOffset = baselineOffset;
+    } else {
+        return false;
     }
     return true;
 }

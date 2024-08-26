@@ -35,19 +35,22 @@ public:
     static napi_value LoadFontSync(napi_env env, napi_callback_info info);
     static napi_value GetGlobalInstance(napi_env env, napi_callback_info info);
     static napi_value ClearCaches(napi_env env, napi_callback_info info);
+    static napi_value LoadFontAsync(napi_env env, napi_callback_info info);
 
     std::shared_ptr<FontCollection> GetFontCollection();
 private:
     static thread_local napi_ref constructor_;
     napi_value OnLoadFont(napi_env env, napi_callback_info info);
     napi_value OnClearCaches(napi_env env, napi_callback_info info);
-    std::unique_ptr<Global::Resource::ResourceManager> GetResourManager(const std::string& moudleName);
+    std::shared_ptr<Global::Resource::ResourceManager> GetResourceManager() const;
     bool SpiltAbsoluteFontPath(std::string& absolutePath);
-    bool ParseResourcePath(napi_env env, napi_value value, const std::string familyName);
+    bool ParseResourcePath(const std::string familyName, ResourceInfo& info);
     bool ParseResourceType(napi_env env, napi_value value, ResourceInfo& info);
     bool GetResourcePartData(napi_env env, ResourceInfo& info, napi_value paramsNApi,
         napi_value bundleNameNApi, napi_value moduleNameNApi);
     bool GetFontFileProperties(const std::string path, const std::string familyName);
+    napi_value OnLoadFontAsync(napi_env env, napi_callback_info info);
+
     std::shared_ptr<FontCollection> fontcollection_ = nullptr;
 };
 } // namespace OHOS::Rosen

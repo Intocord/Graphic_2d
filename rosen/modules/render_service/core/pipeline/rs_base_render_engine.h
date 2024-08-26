@@ -48,6 +48,10 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace DrawableV2 {
+class RSDisplayRenderNodeDrawable;
+class RSSurfaceRenderNodeDrawable;
+}
 struct FrameContextConfig {
 public:
     FrameContextConfig(bool isProtected, bool independentContext)
@@ -57,6 +61,8 @@ public:
     }
     bool isProtected = false;
     bool independentContext = false;
+    bool isVirtual = false;
+    int32_t timeOut = 3000; // ms
 };
 // The RenderFrame can do auto flush
 class RSRenderFrame {
@@ -177,6 +183,9 @@ public:
         const BufferRequestConfig& config, bool forceCPU = false, bool useAFBC = true,
         const FrameContextConfig& frameContextConfig = {false, false});
 
+    void DrawImageRect(RSPaintFilterCanvas& canvas, std::shared_ptr<Drawing::Image> image,
+        BufferDrawParam& params, Drawing::SamplingOptions& samplingOptions);
+
     // There would only one user(thread) to renderFrame(request frame) at one time.
 #ifdef NEW_RENDER_CONTEXT
     std::unique_ptr<RSRenderFrame> RequestFrame(const std::shared_ptr<RSRenderSurfaceOhos>& rsSurface,
@@ -196,6 +205,9 @@ public:
 
     virtual void DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node,
         BufferDrawParam& params, PreProcessFunc preProcess = nullptr, PostProcessFunc postProcess = nullptr) = 0;
+    virtual void DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
+        DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& params,
+        PreProcessFunc preProcess = nullptr, PostProcessFunc postProcess = nullptr) {}
 
     virtual void DrawUIFirstCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params) = 0;
 
@@ -206,8 +218,13 @@ public:
     void RegisterDeleteBufferListener(const sptr<IConsumerSurface>& consumer, bool isForUniRedraw = false);
     void RegisterDeleteBufferListener(RSSurfaceHandler& handler);
 
-    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers,
-        bool forceCPU = false, const ScreenInfo& screenInfo = {}) = 0;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU = false,
+        const ScreenInfo& screenInfo = {}, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB) = 0;
+#else
+    virtual void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU = false,
+        const ScreenInfo& screenInfo = {}) = 0;
+#endif
 
     static void DrawBuffer(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
@@ -215,14 +232,9 @@ public:
     void ClearCacheSet(const std::set<int32_t> unmappedCache);
     static void SetColorFilterMode(ColorFilterMode mode);
     static ColorFilterMode GetColorFilterMode();
-    static void SetHighContrast(bool enabled)
-    {
-        isHighContrastEnabled_  = enabled;
-    }
-    static bool IsHighContrastEnabled()
-    {
-        return isHighContrastEnabled_;
-    }
+    static void SetHighContrast(bool enabled);
+    static bool IsHighContrastEnabled();
+
 #if defined(NEW_RENDER_CONTEXT)
     const std::shared_ptr<RenderContextBase>& GetRenderContext() const
     {
@@ -268,20 +280,21 @@ public:
 #endif
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToDrawingColorSpace(GraphicColorGamut colorGamut);
-    void ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> &inputShader, BufferDrawParam& params);
+    void ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> &inputShader, BufferDrawParam& params,
+        Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter);
 #endif
 protected:
     void DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
     static inline std::mutex colorFilterMutex_;
     static inline ColorFilterMode colorFilterMode_ = ColorFilterMode::COLOR_FILTER_END;
+    static inline std::atomic_bool isHighContrastEnabled_ = false;
 
 private:
     std::shared_ptr<Drawing::Image> CreateEglImageFromBuffer(RSPaintFilterCanvas& canvas,
         const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& acquireFence,
         const uint32_t threadIndex = UNI_MAIN_THREAD_INDEX, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB);
 
-    static inline std::atomic_bool isHighContrastEnabled_ = false;
 #if defined(NEW_RENDER_CONTEXT)
     std::shared_ptr<RenderContextBase> renderContext_ = nullptr;
     std::shared_ptr<DrawingContext> drawingContext_ = nullptr;

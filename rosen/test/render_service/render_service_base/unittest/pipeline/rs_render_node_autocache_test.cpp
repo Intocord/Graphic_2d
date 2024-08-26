@@ -14,6 +14,7 @@
  */
 #include "gtest/gtest.h"
 
+#include "params/rs_render_params.h"
 #include "pipeline/rs_render_node.h"
 
 using namespace testing;
@@ -312,7 +313,7 @@ HWTEST_F(RSRenderNodeAutocacheTest, NodeCacheStateReset001, TestSize.Level1)
 
     renderNode.isOpincRootFlag_ = true;
     renderNode.NodeCacheStateReset(NodeCacheState::STATE_CHANGE);
-    EXPECT_TRUE(renderNode.isOpincRootFlag_);
+    EXPECT_FALSE(renderNode.isOpincRootFlag_);
 }
 } // namespace Rosen
 } // namespace OHOS

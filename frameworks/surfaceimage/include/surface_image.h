@@ -27,6 +27,7 @@
 #include <GLES3/gl32.h>
 #include "buffer_log.h"
 #include "consumer_surface.h"
+#include "native_window.h"
 
 namespace OHOS {
 struct ImageCacheSeq {
@@ -41,6 +42,7 @@ typedef void (*OnBufferAvailableListener)(void *context);
 class SurfaceImage : public ConsumerSurface {
 public:
     SurfaceImage(uint32_t textureId, uint32_t textureTarget = GL_TEXTURE_EXTERNAL_OES);
+    SurfaceImage();
     virtual ~SurfaceImage();
 
     void InitSurfaceImage();
@@ -49,8 +51,6 @@ public:
     {
         return surfaceImageName_;
     }
-
-    SurfaceError SetDefaultSize(int32_t width, int32_t height);
 
     SurfaceError UpdateSurfaceImage();
     int64_t GetTimeStamp();
@@ -76,32 +76,39 @@ public:
     OnBufferAvailableListener listener_ = nullptr;
     void *context_ = nullptr;
 
+    SurfaceError AcquireNativeWindowBuffer(OHNativeWindowBuffer** nativeWindowBuffer, int32_t* fenceFd);
+    SurfaceError ReleaseNativeWindowBuffer(OHNativeWindowBuffer* nativeWindowBuffer, int32_t fenceFd);
+
 private:
     SurfaceError ValidateEglState();
     EGLImageKHR CreateEGLImage(EGLDisplay disp, const sptr<SurfaceBuffer>& buffer);
-    SurfaceError UpdateEGLImageAndTexture(EGLDisplay disp, const sptr<SurfaceBuffer>& buffer);
+    SurfaceError UpdateEGLImageAndTexture(const sptr<SurfaceBuffer>& buffer);
     void UpdateSurfaceInfo(uint32_t seqNum, sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
                            int64_t timestamp, Rect damage);
     void CheckImageCacheNeedClean(uint32_t seqNum);
-    void DestroyEGLImage(uint32_t seqNum);
+    void DestroyEGLImage(EGLImageKHR &eglImage);
+    void DestroyEGLSync(EGLSyncKHR &eglSync);
+    void NewBufferDestroyEGLImage(bool isNewBuffer, uint32_t seqNum);
+    void DestroyEGLImageBySeq(uint32_t seqNum);
 
-    uint32_t textureId_;
-    uint32_t textureTarget_;
+    uint32_t textureId_ = 0;
+    uint32_t textureTarget_ = 0;
     std::string surfaceImageName_;
 
     std::mutex opMutex_;
     std::atomic<bool> updateSurfaceImage_;
 
-    EGLDisplay eglDisplay_;
-    EGLContext eglContext_;
+    EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
+    EGLContext eglContext_ = EGL_NO_CONTEXT;
     std::map<uint32_t, ImageCacheSeq> imageCacheSeqs_;
-    uint32_t currentSurfaceImage_;
+    uint32_t currentSurfaceImage_ = UINT_MAX;
     sptr<SurfaceBuffer> currentSurfaceBuffer_;
     int64_t currentTimeStamp_;
     Rect currentCrop_ = {};
     GraphicTransformType currentTransformType_ = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     float currentTransformMatrix_[TRANSFORM_MATRIX_ELE_COUNT] = {0.0};
     float currentTransformMatrixV2_[TRANSFORM_MATRIX_ELE_COUNT] = {0.0};
+    uint64_t uniqueId_ = 0;
 };
 
 class SurfaceImageListener : public IBufferConsumerListener {

@@ -19,7 +19,9 @@
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_render_node.h"
 #include "property/rs_properties.h"
-
+#include "property/rs_properties_painter.h"
+#include "screen_manager/rs_screen_info.h"
+#include "drawable/rs_render_node_drawable_adapter.h"
 namespace OHOS::Rosen {
 namespace {
 thread_local Drawing::Matrix parentSurfaceMatrix_;
@@ -80,7 +82,7 @@ void RSRenderParams::ApplyAlphaAndMatrixToCanvas(RSPaintFilterCanvas& canvas, bo
             canvas.ConcatMatrix(matrix_);
         }
         if (alpha_ < 1.0f && (drawingCacheType_ == RSDrawingCacheType::FORCED_CACHE || alphaOffScreen_)) {
-            auto rect = GetBounds();
+            auto rect = RSPropertiesPainter::Rect2DrawingRect(GetLocalDrawRect());
             Drawing::Brush brush;
             brush.SetAlpha(static_cast<uint32_t>(std::clamp(alpha_, 0.f, 1.f) * UINT8_MAX));
             Drawing::SaveLayerOps slr(&rect, &brush);
@@ -343,6 +345,51 @@ void RSRenderParams::SetNeedFilter(bool needFilter)
     needSync_ = true;
 }
 
+void RSRenderParams::SetNodeType(RSRenderNodeType type)
+{
+    if (renderNodeType_ == type) {
+        return;
+    }
+    renderNodeType_ = type;
+    needSync_ = true;
+}
+
+void RSRenderParams::SetEffectNodeShouldPaint(bool effectNodeShouldPaint)
+{
+    if (effectNodeShouldPaint_ == effectNodeShouldPaint) {
+        return;
+    }
+    effectNodeShouldPaint_ = effectNodeShouldPaint;
+    needSync_ = true;
+}
+
+void RSRenderParams::SetHasGlobalCorner(bool hasGlobalCorner)
+{
+    if (hasGlobalCorner_ == hasGlobalCorner) {
+        return;
+    }
+    hasGlobalCorner_ = hasGlobalCorner;
+    needSync_ = true;
+}
+
+void RSRenderParams::SetHasBlurFilter(bool hasBlurFilter)
+{
+    if (hasBlurFilter_ == hasBlurFilter) {
+        return;
+    }
+    hasBlurFilter_ = hasBlurFilter;
+    needSync_ = true;
+}
+
+void RSRenderParams::SetGlobalAlpha(float alpha)
+{
+    if (ROSEN_EQ(globalAlpha_, alpha)) {
+        return;
+    }
+    globalAlpha_ = alpha;
+    needSync_ = true;
+}
+
 bool RSRenderParams::NeedSync() const
 {
     return needSync_;
@@ -414,6 +461,7 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     target->contentEmpty_ = contentEmpty_;
     target->hasSandBox_ = hasSandBox_;
     target->localDrawRect_ = localDrawRect_;
+    target->absDrawRect_ = absDrawRect_;
     target->id_ = id_;
     target->cacheSize_ = cacheSize_;
     target->frameGravity_ = frameGravity_;
@@ -427,12 +475,21 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     target->dirtyRegionInfoForDFX_ = dirtyRegionInfoForDFX_;
     target->alphaOffScreen_ = alphaOffScreen_;
     target->needFilter_ = needFilter_;
+    target->renderNodeType_ = renderNodeType_;
+    target->globalAlpha_ = globalAlpha_;
+    target->effectNodeShouldPaint_ = effectNodeShouldPaint_;
+    target->hasGlobalCorner_ = hasGlobalCorner_;
+    target->hasBlurFilter_ = hasBlurFilter_;
     target->foregroundFilterCache_ = foregroundFilterCache_;
     OnCanvasDrawingSurfaceChange(target);
     target->isOpincRootFlag_ = isOpincRootFlag_;
     target->isOpincStateChanged_ = OpincGetCacheChangeState();
     target->startingWindowFlag_ = startingWindowFlag_;
     target->freezeFlag_ = freezeFlag_;
+    target->firstLevelNodeId_ = firstLevelNodeId_;
+    target->firstLevelNodeDrawable_ = firstLevelNodeDrawable_;
+    target->uifirstRootNodeId_ = uifirstRootNodeId_;
+    target->uifirstRootNodeDrawable_ = uifirstRootNodeDrawable_;
     needSync_ = false;
 }
 
@@ -464,6 +521,38 @@ const Drawing::Matrix& RSRenderParams::GetParentSurfaceMatrix()
     return parentSurfaceMatrix_;
 }
 
+void RSRenderParams::SetFirstLevelNode(NodeId firstLevelNodeId)
+{
+    firstLevelNodeId_ = firstLevelNodeId;
+    firstLevelNodeDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(firstLevelNodeId);
+}
+
+const NodeId& RSRenderParams::GetFirstLevelNodeId() const
+{
+    return firstLevelNodeId_;
+}
+
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetFirstLevelNodeDrawable() const
+{
+    return firstLevelNodeDrawable_;
+}
+
+void RSRenderParams::SetUiFirstRootNode(NodeId uifirstRootNodeId)
+{
+    uifirstRootNodeId_ = uifirstRootNodeId;
+    uifirstRootNodeDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(uifirstRootNodeId);
+}
+
+const NodeId& RSRenderParams::GetUifirstRootNodeId() const
+{
+    return uifirstRootNodeId_;
+}
+
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetUiFirstRootNodeDrawable() const
+{
+    return uifirstRootNodeDrawable_;
+}
+
 // overrided surface params
 const RSLayerInfo& RSRenderParams::GetLayerInfo() const
 {
@@ -472,9 +561,21 @@ const RSLayerInfo& RSRenderParams::GetLayerInfo() const
 }
 
 // overrided by displayNode
-ScreenRotation RSRenderParams::GetScreenRotation() const
+const ScreenInfo& RSRenderParams::GetScreenInfo() const
 {
-    static const ScreenRotation defaultRotation = ScreenRotation::ROTATION_0;
-    return defaultRotation;
+    static ScreenInfo defalutScreenInfo;
+    return defalutScreenInfo;
+}
+
+const Drawing::Matrix& RSRenderParams::GetTotalMatrix()
+{
+    static const Drawing::Matrix defaultMatrix;
+    return defaultMatrix;
+}
+// virtual display params
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetMirrorSourceDrawable()
+{
+    static DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr defaultPtr;
+    return defaultPtr;
 }
 } // namespace OHOS::Rosen

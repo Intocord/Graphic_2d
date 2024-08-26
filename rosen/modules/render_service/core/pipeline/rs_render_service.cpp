@@ -34,10 +34,14 @@
 
 #include "common/rs_singleton.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
+#include "pipeline/round_corner_display/rs_message_bus.h"
 #include "pipeline/round_corner_display/rs_round_corner_display.h"
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_uni_render_judgement.h"
+#include "system/rs_system_parameters.h"
+
+#include "text/font_mgr.h"
 
 #ifdef TP_FEATURE_ENABLE
 #include "touch_screen/touch_screen.h"
@@ -48,6 +52,13 @@ namespace Rosen {
 namespace {
 constexpr uint32_t UNI_RENDER_VSYNC_OFFSET = 5000000;
 const std::string BOOTEVENT_RENDER_SERVICE_READY = "bootevent.renderservice.ready";
+constexpr size_t CLIENT_DUMP_TREE_TIMEOUT = 2000; // 2000ms
+
+uint32_t GenerateTaskId()
+{
+    static std::atomic<uint32_t> id;
+    return id.fetch_add(1, std::memory_order::memory_order_relaxed);
+}
 }
 RSRenderService::RSRenderService() {}
 
@@ -55,11 +66,18 @@ RSRenderService::~RSRenderService() noexcept {}
 
 bool RSRenderService::Init()
 {
-    // enable cache
-    mallopt(M_OHOS_CONFIG, M_TCACHE_NORMAL_MODE);
-    mallopt(M_OHOS_CONFIG, M_ENABLE_OPT_TCACHE);
-    mallopt(M_SET_THREAD_CACHE, M_THREAD_CACHE_ENABLE);
-    mallopt(M_DELAYED_FREE, M_DELAYED_FREE_ENABLE);
+    std::thread preLoadSysTTFThread([]() {
+        Drawing::FontMgr::CreateDefaultFontMgr();
+    });
+    preLoadSysTTFThread.detach();
+
+    if (RSSystemParameters::GetTcacheEnabled()) {
+        // enable cache
+        mallopt(M_OHOS_CONFIG, M_TCACHE_NORMAL_MODE);
+        mallopt(M_OHOS_CONFIG, M_ENABLE_OPT_TCACHE);
+        mallopt(M_SET_THREAD_CACHE, M_THREAD_CACHE_ENABLE);
+        mallopt(M_DELAYED_FREE, M_DELAYED_FREE_ENABLE);
+    }
 
     RSMainThread::Instance();
     RSUniRenderJudgement::InitUniRenderConfig();
@@ -76,7 +94,7 @@ bool RSRenderService::Init()
     } else {
         RSUniRenderThread::Instance().Start();
         RSHardwareThread::Instance().Start();
-        StartRCDUpdateThread(RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext().get());
+        RegisterRcdMsg();
     }
 
     auto generator = CreateVSyncGenerator();
@@ -136,20 +154,44 @@ bool RSRenderService::Init()
 
 void RSRenderService::Run()
 {
+    if (!mainThread_) {
+        RS_LOGE("RSRenderService::Run failed, mainThread is nullptr");
+        return;
+    }
     RS_LOGE("RSRenderService::Run");
     mainThread_->Start();
 }
 
-void RSRenderService::StartRCDUpdateThread(RenderContext* context) const
+void RSRenderService::RegisterRcdMsg()
 {
-    auto subThreadManager = RSSubThreadManager::Instance();
     if (RSSingleton<RoundCornerDisplay>::GetInstance().GetRcdEnable()) {
-        subThreadManager->StartRCDThread(context);
+        RS_LOGD("RSSubThreadManager::RegisterRcdMsg");
+        if (!isRcdServiceRegister_) {
+            auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
+            auto& msgBus = RSSingleton<RsMessageBus>::GetInstance();
+            msgBus.RegisterTopic<uint32_t, uint32_t>(
+                TOPIC_RCD_DISPLAY_SIZE, &rcdInstance,
+                &RoundCornerDisplay::UpdateDisplayParameter);
+            msgBus.RegisterTopic<ScreenRotation>(
+                TOPIC_RCD_DISPLAY_ROTATION, &rcdInstance,
+                &RoundCornerDisplay::UpdateOrientationStatus);
+            msgBus.RegisterTopic<int>(
+                TOPIC_RCD_DISPLAY_NOTCH, &rcdInstance,
+                &RoundCornerDisplay::UpdateNotchStatus);
+            isRcdServiceRegister_ = true;
+            RS_LOGD("RSSubThreadManager::RegisterRcdMsg Registed rcd renderservice end");
+            return;
+        }
+        RS_LOGD("RSSubThreadManager::RegisterRcdMsg Registed rcd renderservice already.");
     }
 }
 
 sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RSIConnectionToken>& token)
 {
+    if (!mainThread_ || !token) {
+        RS_LOGE("RSRenderService::CreateConnection failed, mainThread or token is nullptr");
+        return nullptr;
+    }
     pid_t remotePid = GetCallingPid();
     RS_PROFILER_ON_CREATE_CONNECTION(remotePid);
 
@@ -160,8 +202,9 @@ sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RS
     sptr<RSIRenderServiceConnection> tmp;
     std::unique_lock<std::mutex> lock(mutex_);
     // if connections_ has the same token one, replace it.
-    if (connections_.count(tokenObj) > 0) {
-        tmp = connections_.at(tokenObj);
+    auto it = connections_.find(tokenObj);
+    if (it != connections_.end()) {
+        tmp = it->second;
     }
     connections_[tokenObj] = newConn;
     lock.unlock();
@@ -195,7 +238,10 @@ int RSRenderService::Dump(int fd, const std::vector<std::u16string>& args)
     if (dumpString.size() == 0) {
         return OHOS::INVALID_OPERATION;
     }
-    write(fd, dumpString.c_str(), dumpString.size());
+    if (write(fd, dumpString.c_str(), dumpString.size()) < 0) {
+        RS_LOGE("RSRenderService::DumpNodesNotOnTheTree write failed");
+        return UNKNOWN_ERROR;
+    }
     return OHOS::NO_ERROR;
 }
 
@@ -504,6 +550,10 @@ void RSRenderService::DumpJankStatsRs(std::string& dumpString) const
 
 void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::string& dumpString) const
 {
+    if (!mainThread_ || !screenManager_) {
+        RS_LOGE("RSRenderService::DoDump failed, mainThread or screenManager is nullptr");
+        return;
+    }
     std::u16string arg1(u"screen");
     std::u16string arg2(u"surface");
     std::u16string arg3(u"fps");
@@ -524,6 +574,7 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
     std::u16string arg17(u"hitchs");
     std::u16string arg18(u"rsLogFlag");
     std::u16string arg19(u"flushJankStatsRs");
+    std::u16string arg20(u"clientNodeTree");
     if (argSets.count(arg9) || argSets.count(arg1) != 0) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
@@ -607,6 +658,14 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
     if (argSets.count(arg19) != 0) {
         mainThread_->ScheduleTask(
             [this, &dumpString]() { DumpJankStatsRs(dumpString); }).wait();
+    }
+    if (argSets.count(arg9) || argSets.count(arg20)) {
+        auto taskId = GenerateTaskId();
+        mainThread_->ScheduleTask(
+            [this, taskId]() {
+                mainThread_->SendClientDumpNodeTreeCommands(taskId);
+            }).wait();
+        mainThread_->CollectClientNodeTreeResult(taskId, dumpString, CLIENT_DUMP_TREE_TIMEOUT);
     }
 }
 } // namespace Rosen

@@ -55,7 +55,7 @@ public:
     // get default/primary screen id.
     virtual ScreenId GetDefaultScreenId() const = 0;
 
-    virtual std::vector<ScreenId> GetAllScreenIds() = 0;
+    virtual std::vector<ScreenId> GetAllScreenIds() const = 0;
 
     virtual void SetDefaultScreenId(ScreenId id) = 0;
 
@@ -72,17 +72,18 @@ public:
 
     virtual int32_t SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
 
+    virtual int32_t SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<uint64_t>& securityExemptionList) = 0;
+
+    virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
+
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
-
-    virtual void GetCastScreenBlackList(std::unordered_set<uint64_t>& screenBlackList) = 0;
-
-    virtual bool GetCastScreenEnableSkipWindow(ScreenId id) = 0;
     
-    virtual std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) = 0;
+    virtual std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
 
     virtual int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) = 0;
 
-    virtual bool GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) = 0;
+    virtual bool GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const = 0;
 
     virtual void RemoveVirtualScreen(ScreenId id) = 0;
 
@@ -113,6 +114,8 @@ public:
     virtual ScreenRotation GetScreenCorrection(ScreenId id) const = 0;
 
     virtual RSScreenData GetScreenData(ScreenId id) const = 0;
+
+    virtual ScreenInfo QueryDefaultScreenInfo() const = 0;
 
     virtual ScreenInfo QueryScreenInfo(ScreenId id) const = 0;
 
@@ -146,7 +149,7 @@ public:
 
     virtual int32_t ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height) = 0;
 
-    virtual int32_t GetScreenBacklight(ScreenId id) = 0;
+    virtual int32_t GetScreenBacklight(ScreenId id) const = 0;
 
     virtual void SetScreenBacklight(ScreenId id, uint32_t level) = 0;
 
@@ -207,7 +210,7 @@ public:
     virtual int GetDisableRenderControlScreensCount() const = 0;
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    virtual float GetScreenBrightnessNits(ScreenId id) = 0;
+    virtual float GetScreenBrightnessNits(ScreenId id) const = 0;
 #endif
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
@@ -218,6 +221,10 @@ public:
     virtual void ClearFrameBufferIfNeed() = 0;
 
     virtual int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) = 0;
+
+    virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
+    virtual VirtualScreenStatus GetVirtualScreenStatus(ScreenId id) const = 0;
+    virtual uint32_t GetDefaultScreenRefreshRate() const = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -249,7 +256,7 @@ public:
         return defaultScreenId_;
     }
 
-    std::vector<ScreenId> GetAllScreenIds() override;
+    std::vector<ScreenId> GetAllScreenIds() const override;
 
     void SetDefaultScreenId(ScreenId id) override;
 
@@ -266,17 +273,18 @@ public:
 
     int32_t SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) override;
 
+    int32_t SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<uint64_t>& securityExemptionList) override;
+
+    const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
+
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
-
-    void GetCastScreenBlackList(std::unordered_set<uint64_t>& screenBlackList) override;
-
-    bool GetCastScreenEnableSkipWindow(ScreenId id) override;
     
-    std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) override;
+    std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const override;
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) override;
 
-    bool GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) override;
+    bool GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const override;
 
     void RemoveVirtualScreen(ScreenId id) override;
 
@@ -305,6 +313,8 @@ public:
     ScreenRotation GetScreenCorrection(ScreenId id) const override;
 
     RSScreenData GetScreenData(ScreenId id) const  override;
+
+    ScreenInfo QueryDefaultScreenInfo() const override;
 
     ScreenInfo QueryScreenInfo(ScreenId id) const override;
 
@@ -336,7 +346,7 @@ public:
 
     int32_t ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height) override;
 
-    int32_t GetScreenBacklight(ScreenId id) override;
+    int32_t GetScreenBacklight(ScreenId id) const override;
 
     void SetScreenBacklight(ScreenId id, uint32_t level) override;
 
@@ -406,7 +416,7 @@ public:
     int GetDisableRenderControlScreensCount() const override;
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    float GetScreenBrightnessNits(ScreenId id) override;
+    float GetScreenBrightnessNits(ScreenId id) const override;
 #endif
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
@@ -418,12 +428,18 @@ public:
 
     int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) override;
 
+    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) override;
+    VirtualScreenStatus GetVirtualScreenStatus(ScreenId id) const override;
+    uint32_t GetDefaultScreenRefreshRate() const override;
+
 private:
     RSScreenManager();
     ~RSScreenManager() noexcept override;
 
     static void OnHotPlug(std::shared_ptr<HdiOutput> &output, bool connected, void *data);
     void OnHotPlugEvent(std::shared_ptr<HdiOutput> &output, bool connected);
+    static void OnRefresh(ScreenId id, void *data);
+    void OnRefreshEvent(ScreenId id);
     static void OnHwcDead(void *data);
     void OnHwcDeadEvent();
     static void OnScreenVBlankIdle(uint32_t devId, uint64_t ns, void *data);
@@ -445,7 +461,6 @@ private:
     ScreenRotation GetScreenCorrectionLocked(ScreenId id) const;
     int32_t GetScreenBacklightLocked(ScreenId id) const;
 
-    void SetCastScreenBlackList(std::unordered_set<uint64_t>& screenBlackList);
     void RemoveVirtualScreenLocked(ScreenId id);
     ScreenId GenerateVirtualScreenIdLocked();
     void ReuseVirtualScreenIdLocked(ScreenId id);
@@ -468,6 +483,8 @@ private:
     int32_t GetScreenSupportedColorSpacesLocked(ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces) const;
     int32_t GetScreenColorSpaceLocked(ScreenId id, GraphicCM_ColorSpaceType& colorSpace) const;
     int32_t SetScreenColorSpaceLocked(ScreenId id, GraphicCM_ColorSpaceType colorSpace);
+    ScreenInfo QueryScreenInfoLocked(ScreenId id) const;
+    bool GetCastScreenEnableSkipWindow(ScreenId id) const;
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     void RegisterSensorCallback();
@@ -482,11 +499,13 @@ private:
     ScreenId defaultScreenId_ = INVALID_SCREEN_ID;
     std::map<ScreenId, std::unique_ptr<OHOS::Rosen::RSScreen>> screens_;
     std::queue<ScreenId> freeVirtualScreenIds_;
-    uint32_t maxVirtualScreenNum_ = 0;
+    uint32_t virtualScreenCount_ = 0;
+    uint32_t currentVirtualScreenNum_ = 0;
     std::vector<sptr<RSIScreenChangeCallback>> screenChangeCallbacks_;
     bool mipiCheckInFirstHotPlugEvent_ = false;
     bool isHwcDead_ = false;
     std::vector<ScreenId> connectedIds_;
+    std::unordered_map<ScreenId, ScreenRotation> screenCorrection_;
     std::unordered_map<ScreenId, uint32_t> screenPowerStatus_;
     std::unordered_map<ScreenId, uint32_t> screenBacklight_;
     std::unordered_set<uint64_t> castScreenBlackLists_ = {};

@@ -72,20 +72,23 @@ public:
 
     int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) override;
 
+    int32_t SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<NodeId>& securityExemptionList) override;
+
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
 
-#ifdef RS_ENABLE_VK
-    bool Set2DRenderCtrl(bool enable) override;
-#endif
     void RemoveVirtualScreen(ScreenId id) override;
 
-    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer, int64_t interval) override;
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
+        int64_t interval, int32_t rangeSize) override;
  
     int32_t SetPointerColorInversionEnabled(bool enable) override;
  
     int32_t RegisterPointerLuminanceChangeCallback(sptr<RSIPointerLuminanceChangeCallback> callback) override;
  
     int32_t UnRegisterPointerLuminanceChangeCallback() override;
+#endif
 
     int32_t SetScreenChangeCallback(sptr<RSIScreenChangeCallback> callback) override;
 
@@ -121,7 +124,8 @@ public:
     void RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app) override;
 
     void TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
-        const RSSurfaceCaptureConfig& captureConfig, bool accessible = true) override;
+        const RSSurfaceCaptureConfig& captureConfig,
+        RSSurfaceCapturePermissions permissions = RSSurfaceCapturePermissions()) override;
 
     RSVirtualScreenResolution GetVirtualScreenResolution(ScreenId id) override;
 
@@ -236,9 +240,9 @@ public:
 
     void SetCacheEnabledForRotation(bool isEnabled) override;
 
-    void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) override;
+    void SetDefaultDeviceRotationOffset(uint32_t offset) override;
 
-    void ChangeSyncCount(uint64_t syncId, int32_t parentPid, int32_t childPid) override;
+    void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) override;
 
     void RunOnRemoteDiedCallback() override;
 
@@ -250,6 +254,8 @@ public:
 
     HwcDisabledReasonInfos GetHwcDisabledReasonInfo() override;
 
+    void SetVmaCacheStatus(bool flag) override;
+
     int32_t RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback) override;
 
 #ifdef TP_FEATURE_ENABLE
@@ -257,6 +263,8 @@ public:
 #endif
     void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) override;
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) override;
+
+    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) override;
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
@@ -264,6 +272,8 @@ private:
     void ReportDataBaseRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, DataBaseRs info);
 
     void ReportGameStateDataRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, GameStateData info);
+
+    bool SetAncoForceDoDirect(bool direct) override;
 
     static inline BrokerDelegator<RSRenderServiceConnectionProxy> delegator_;
 

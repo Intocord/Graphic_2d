@@ -65,6 +65,10 @@ void Output::EncodeToFile(ProcessData& data)
         return;
     }
     imagePacker.StartPacking(dstImagePath_, option);
+    if (pixelMap_ == nullptr) {
+        LOGE("The pixelMap is null.");
+        return;
+    }
     imagePacker.AddImage(*pixelMap_);
     int64_t packedSize = 0;
     imagePacker.FinalizePacking(packedSize);
@@ -79,6 +83,10 @@ void Output::EncodeToPixelMap(ProcessData& data)
     opts.size.height = std::ceil(data.textureHeight);
     opts.editable = true;
     pixelMap_ = Media::PixelMap::Create(opts);
+    if (pixelMap_ == nullptr) {
+        LOGE("The pixelMap create failed.");
+        return;
+    }
     pixelMap_->WritePixels(colorBuffer_.get(), pixelMap_->GetByteCount());
 }
 

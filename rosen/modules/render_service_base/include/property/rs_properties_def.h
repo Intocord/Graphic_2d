@@ -136,6 +136,11 @@ struct RSDynamicBrightnessPara {
         fraction_ = 1.0f;
     }
 
+    inline bool IsValid() const
+    {
+        return ROSEN_LNE(fraction_, 1.0);
+    }
+
     bool operator==(const RSDynamicBrightnessPara& other) const
     {
         return (rates_ == other.rates_ && saturation_ == other.saturation_ && posCoeff_ == other.posCoeff_ &&
@@ -144,13 +149,22 @@ struct RSDynamicBrightnessPara {
 };
 
 struct RSWaterRipplePara {
-    float waveCount = 0.0f;
+    uint32_t waveCount = 0;
     float rippleCenterX = 0.5f;
     float rippleCenterY = 0.7f;
+    uint32_t rippleMode = 1;
     bool operator==(const RSWaterRipplePara& other) const
     {
-        return (waveCount == other.waveCount && rippleCenterX == other.rippleCenterX &&
-        rippleCenterY == other.rippleCenterY);
+        return (waveCount == other.waveCount && ROSEN_EQ(rippleCenterX, other.rippleCenterX) &&
+        ROSEN_EQ(rippleCenterY, other.rippleCenterY) && rippleMode == other.rippleMode);
+    }
+};
+
+struct RSFlyOutPara {
+    uint32_t flyMode = 0;
+    bool operator==(const RSFlyOutPara& other) const
+    {
+        return (flyMode == other.flyMode);
     }
 };
 
@@ -182,6 +196,9 @@ enum class IlluminatedType : uint32_t {
     BORDER_CONTENT,
     BLOOM_BORDER,
     BLOOM_BORDER_CONTENT,
+    BLEND_BORDER,
+    BLEND_CONTENT,
+    BLEND_BORDER_CONTENT,
 };
 
 class RSLightSource final {

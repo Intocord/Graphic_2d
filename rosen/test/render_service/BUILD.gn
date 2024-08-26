@@ -34,7 +34,6 @@ group("test") {
     "render_service_base/fuzztest/pipeline/rspipelinerender_fuzzer:fuzztest",
     "render_service_base/fuzztest/pipeline/rsrendernode_fuzzer:fuzztest",
     "render_service_base/fuzztest/render/rspixelmapshader_fuzzer:fuzztest",
-    "render_service_base/fuzztest/rsaibarfilter_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsanimationfraction_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsanimationratedecider_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsapplicationagentstub_fuzzer:fuzztest",
@@ -52,10 +51,9 @@ group("test") {
     "render_service_base/fuzztest/rsdisplayrendernode_fuzzer:fuzztest",
     "render_service_base/fuzztest/rseventdetector_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsframereport_fuzzer:fuzztest",
-    "render_service_base/fuzztest/rsfuntionaldelegate_fuzzer:fuzztest",
+    "render_service_base/fuzztest/rsfunctionaldelegate_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsgpuoverdrawcanvaslistener_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsisurfaceocclusionchangecallbackipcinterfacecodeaccessverifier_fuzzer:fuzztest",
-    "render_service_base/fuzztest/rslineargradientblurfilter_fuzzer:fuzztest",
     "render_service_base/fuzztest/rslistenedcanvas_fuzzer:fuzztest",
     "render_service_base/fuzztest/rslog_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsmarshallinghelper_fuzzer:fuzztest",
@@ -95,11 +93,11 @@ group("test") {
     "render_service_base/fuzztest/rsvsyncclientohos_fuzzer:fuzztest",
     "render_service_base/fuzztest/skresourcemanager_fuzzer:fuzztest",
     "render_service_base/unittest/animation:unittest",
-    "render_service_base/unittest/benchmarks:unittest",
     "render_service_base/unittest/command:unittest",
     "render_service_base/unittest/common:unittest",
     "render_service_base/unittest/delegate:unittest",
     "render_service_base/unittest/drawable:unittest",
+    "render_service_base/unittest/ipc_callbacks:unittest",
     "render_service_base/unittest/luminance:unittest",
     "render_service_base/unittest/memory:unittest",
     "render_service_base/unittest/modifier:unittest",
@@ -113,13 +111,13 @@ group("test") {
     "render_service_base/unittest/render:unittest",
     "render_service_base/unittest/screen_manager:unittest",
     "render_service_base/unittest/transaction:unittest",
+    "render_service_client/fuzztest/rsclientproperty_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsextendedmodifier_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsinterfaces_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsmodifier_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsmodifierextractor_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsmodifiermanager_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsnodemap_fuzzer:fuzztest",
-    "render_service_client/fuzztest/rsproperty_fuzzer:fuzztest",
     "render_service_client/fuzztest/rspropertymodifier_fuzzer:fuzztest",
     "render_service_client/fuzztest/rsshowingpropertiesfreezer_fuzzer:fuzztest",
     "render_service_client/fuzztest/ui/rscanvasdrawingnode_fuzzer:fuzztest",
@@ -160,5 +158,8 @@ group("test") {
 
   if (graphic_2d_feature_rs_enable_profiler) {
     deps += [ "render_service_profiler/unittest:unittest" ]
+  }
+  if (graphic_2d_feature_enable_recording_dcl) {
+    deps += [ "render_service_base/unittest/benchmarks:unittest" ]
   }
 }

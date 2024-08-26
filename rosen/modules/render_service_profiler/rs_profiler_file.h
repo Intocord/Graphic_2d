@@ -21,13 +21,18 @@
 #include "rs_profiler_capturedata.h"
 #include "rs_profiler_utils.h"
 
-#ifdef REPLAY_TOOL_CLIENT // adapt to windows on client side
+#ifdef RENDER_PROFILER_APPLICATION
 #include <memory>
 
 #include "rs_adapt.h"
 #endif
 
 namespace OHOS::Rosen {
+
+#define RSFILE_VERSION_RENDER_METRICS_ADDED 0x240701
+#define RSFILE_VERSION_RENDER_ANIMESTARTTIMES_ADDED 0x240723
+#define RSFILE_VERSION_RENDER_TYPEFACE_FIX 0x240801
+#define RSFILE_VERSION_LATEST RSFILE_VERSION_RENDER_TYPEFACE_FIX
 
 struct RSFileLayer final {
     std::pair<uint32_t, uint32_t> layerHeader; // to put in GLOBAL HEADER
@@ -66,6 +71,9 @@ public:
 
     const std::string& GetHeaderFirstFrame() const;
     void AddHeaderFirstFrame(const std::string& dataFirstFrame);
+
+    const std::vector<std::pair<uint64_t, int64_t>>& GetAnimeStartTimes() const;
+    void AddAnimeStartTimes(const std::vector<std::pair<uint64_t, int64_t>>& dataFirstFrame);
 
     void AddHeaderPid(pid_t pid);
     const std::vector<pid_t>& GetHeaderPids() const;
@@ -108,6 +116,9 @@ public:
     void GetPreparedHeader(std::vector<uint8_t>& headerData);
     void SetPreparedHeaderMode(bool mode);
     void Close();
+
+    uint32_t GetVersion() const;
+    void SetVersion(uint32_t version);
 
     static const std::string& GetDefaultPath();
 
@@ -165,6 +176,7 @@ private:
     std::vector<RSFileLayer> layerData_;
     uint32_t writeDataOff_ = 0u; // last byte of file where we can continue writing
     std::string headerFirstFrame_;
+    std::vector<std::pair<uint64_t, int64_t>> headerAnimeStartTimes_;
     std::mutex writeMutex_;
     bool wasChanged_ = false;
     std::vector<uint8_t> preparedHeader_;

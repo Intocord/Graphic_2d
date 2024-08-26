@@ -64,24 +64,24 @@ public:
 
     int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector);
 
+    int32_t SetVirtualScreenSecurityExemptionList(ScreenId id, const std::vector<NodeId>& securityExemptionList);
+
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable);
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface);
 #endif
 
-#ifdef RS_ENABLE_VK
-    bool Set2DRenderCtrl(bool enable);
-#endif
-
     void RemoveVirtualScreen(ScreenId id);
 
-    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer, int64_t interval);
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer, int64_t interval, int32_t rangeSize);
  
     int32_t SetPointerColorInversionEnabled(bool enable);
  
     int32_t RegisterPointerLuminanceChangeCallback(const PointerLuminanceChangeCallback &callback);
  
     int32_t UnRegisterPointerLuminanceChangeCallback();
+#endif
 
     int32_t SetScreenChangeCallback(const ScreenChangeCallback &callback);
 
@@ -254,9 +254,9 @@ public:
 
     void ReportGameStateData(GameStateData info);
 
-    void EnableCacheForRotation();
+    void SetDefaultDeviceRotationOffset(uint32_t offset);
 
-    void ChangeSyncCount(uint64_t syncId, int32_t parentPid, int32_t childPid);
+    void EnableCacheForRotation();
 
     void DisableCacheForRotation();
 
@@ -272,12 +272,18 @@ public:
 
     HwcDisabledReasonInfos GetHwcDisabledReasonInfo() const;
 
+    void SetVmaCacheStatus(bool flag);
+
 #ifdef TP_FEATURE_ENABLE
     void SetTpFeatureConfig(int32_t feature, const char* config);
 #endif
     void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus);
 
     int32_t RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback);
+
+    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus);
+
+    bool SetAncoForceDoDirect(bool direct);
 
 private:
     RSInterfaces();

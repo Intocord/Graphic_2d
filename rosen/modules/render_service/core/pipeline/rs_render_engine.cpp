@@ -28,10 +28,6 @@ namespace Rosen {
 void RSRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node,
     BufferDrawParam& params, PreProcessFunc preProcess, PostProcessFunc postProcess)
 {
-    if (!params.useCPU) {
-        RegisterDeleteBufferListener(node.GetRSSurfaceHandler()->GetConsumer());
-    }
-
     auto nodePreProcessFunc = [&preProcess, &node](RSPaintFilterCanvas& canvas, BufferDrawParam& params) {
         // call the preprocess func passed in first.
         if (preProcess != nullptr) {
@@ -60,10 +56,18 @@ void RSRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSu
     DrawWithParams(canvas, params, nodePreProcessFunc, nodePostProcessFunc);
 }
 
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+void RSRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
+    const ScreenInfo& screenInfo, GraphicColorGamut colorGamut)
+#else
 void RSRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
     const ScreenInfo& screenInfo)
+#endif
 {
     (void) screenInfo;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    (void) colorGamut;
+#endif
     for (const auto& layer : layers) {
         if (layer == nullptr) {
             continue;

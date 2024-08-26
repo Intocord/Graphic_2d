@@ -95,6 +95,20 @@ bool RSDisplayRenderParams::GetHDRPresent() const
     return hasHdrPresent_;
 }
 
+void RSDisplayRenderParams::SetBrightnessRatio (float brightnessRatio)
+{
+    if (ROSEN_EQ(brightnessRatio_, brightnessRatio)) {
+        return;
+    }
+    brightnessRatio_ = brightnessRatio;
+    needSync_ = true;
+}
+
+float RSDisplayRenderParams::GetBrightnessRatio() const
+{
+    return brightnessRatio_;
+}
+
 void RSDisplayRenderParams::SetNewColorSpace(const GraphicColorGamut& newColorSpace)
 {
     if (newColorSpace_ == newColorSpace) {
@@ -150,9 +164,9 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->screenRotation_ = screenRotation_;
     targetDisplayParams->screenId_ = screenId_;
     targetDisplayParams->isSecurityDisplay_ = isSecurityDisplay_;
+    targetDisplayParams->isSecurityExemption_ = isSecurityExemption_;
     targetDisplayParams->mirroredId_ = mirroredId_;
     targetDisplayParams->compositeType_ = compositeType_;
-    targetDisplayParams->mirrorSource_ = mirrorSource_;
     targetDisplayParams->mirrorSourceDrawable_ = mirrorSourceDrawable_;
     targetDisplayParams->mirrorSourceId_ = mirrorSourceId_;
     targetDisplayParams->screenInfo_ = std::move(screenInfo_);
@@ -162,6 +176,7 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->newColorSpace_ = newColorSpace_;
     targetDisplayParams->newPixelFormat_ = newPixelFormat_;
     targetDisplayParams->hasHdrPresent_ = hasHdrPresent_;
+    targetDisplayParams->brightnessRatio_ = brightnessRatio_;
     targetDisplayParams->zOrder_ = zOrder_;
     RSRenderParams::OnSync(target);
 }
@@ -181,6 +196,11 @@ std::string RSDisplayRenderParams::ToString() const
     ret += RENDER_PARAM_TO_STRING(screenInfo_);
     ret += "}";
     return ret;
+}
+
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSDisplayRenderParams::GetMirrorSourceDrawable()
+{
+    return mirrorSourceDrawable_;
 }
 
 bool RSDisplayRenderParams::HasSecurityLayer() const

@@ -60,7 +60,7 @@ public:
 
     bool FlushAnimation(uint64_t timeStamp, int64_t vsyncPeriod = 0);
     void FlushModifier();
-    bool HasUIAnimation();
+    bool HasUIRunningAnimation();
     void FlushAnimationStartTime(uint64_t timeStamp);
 
     void SetAppFreeze(bool isAppFreeze);
@@ -72,12 +72,15 @@ public:
     int32_t GetCurrentRefreshRateMode();
     int32_t GetAnimateExpectedRate() const;
 
+    uint32_t GetIndex() const;
+
 private:
     void AttachSurface();
     static void RecvMessages();
     static void RecvMessages(std::shared_ptr<RSTransactionData> cmds);
     static void ProcessMessages(std::shared_ptr<RSTransactionData> cmds); // receive message
     static void AnimationCallbackProcessor(NodeId nodeId, AnimationId animId, AnimationCallbackEvent event);
+    static void DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskId, const std::string& result);
     static void PostTask(const std::function<void()>& task, int32_t instanceId = INSTANCE_ID_UNDEFINED);
     static void PostDelayTask(
         const std::function<void()>& task, uint32_t delay = 0, int32_t instanceId = INSTANCE_ID_UNDEFINED);
@@ -96,6 +99,7 @@ private:
     bool isUniRenderEnabled_ = false;
     uint64_t refreshPeriod_ = 16666667;
     uint64_t timeStamp_ = 0;
+    uint32_t index_ = 0;
     std::string abilityName_;
     std::weak_ptr<RSSurfaceNode> surfaceNode_;
     int surfaceWidth_ = 0;

@@ -102,14 +102,36 @@ std::shared_ptr<Drawing::Typeface> FontCollection::LoadFont(
     std::shared_ptr<Drawing::Typeface> typeface(dfmanager_->LoadDynamicFont(familyName, data, datalen));
     if (!RegisterTypeface(typeface)) {
         LOGE("register typeface failed.");
+        return nullptr;
     }
     fontCollection_->ClearFontFamilyCache();
     return typeface;
 }
 
+static std::shared_ptr<Drawing::Typeface> CreateTypeFace(const uint8_t *data, size_t datalen)
+{
+    if (datalen != 0 && data != nullptr) {
+        auto stream = std::make_unique<Drawing::MemoryStream>(data, datalen, true);
+        return Drawing::Typeface::MakeFromStream(std::move(stream));
+    }
+    return nullptr;
+}
+
 std::shared_ptr<Drawing::Typeface> FontCollection::LoadThemeFont(
     const std::string &familyName, const uint8_t *data, size_t datalen)
 {
+    std::shared_ptr<Drawing::Typeface> face = CreateTypeFace(data, datalen);
+    if (face != nullptr) {
+        std::string name = face->GetFamilyName();
+        for (auto item : typefaces_) {
+            if (name == item.second->GetFamilyName()) {
+                dfmanager_->LoadThemeFont(OHOS_THEME_FONT, item.second);
+                fontCollection_->ClearFontFamilyCache();
+                return item.second;
+            }
+        }
+    }
+
     std::shared_ptr<Drawing::Typeface> typeface(dfmanager_->LoadThemeFont(familyName, OHOS_THEME_FONT, data, datalen));
     if (!RegisterTypeface(typeface)) {
         LOGE("register typeface failed.");

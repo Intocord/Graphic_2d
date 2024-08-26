@@ -38,15 +38,15 @@ Drawing::Matrix HpsBlurFilter::GetShaderTransform(const Drawing::Rect& blurRect,
 }
 
 bool HpsBlurFilter::ApplyHpsBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::HpsBlurParameter& param, float alpha) const
+    const Drawing::HpsBlurParameter& param, float alpha, std::shared_ptr<Drawing::ColorFilter> colorFilter) const
 {
     auto surface = canvas.GetSurface();
     if (surface == nullptr || image == nullptr) {
         return false;
     }
     std::array<int, 2> dimension = canvas.CalcHpsBluredImageDimension(param); // There are 2 variables
-    if (dimension[0] <= 1e-6 || dimension[1] <= 1e-6 || dimension[0] >= MAX_SURFACE_SIZE
-        || dimension[1] >= MAX_SURFACE_SIZE) {
+    if (dimension[0] <= 0 || dimension[1] <= 0 || dimension[0] >= static_cast<int>(MAX_SURFACE_SIZE)
+        || dimension[1] >= static_cast<int>(MAX_SURFACE_SIZE)) {
         ROSEN_LOGD("HpsBlurFilter::ApplyHpsBlur CalcHpsBluredImageDimension error");
         return false;
     }
@@ -77,6 +77,11 @@ bool HpsBlurFilter::ApplyHpsBlur(Drawing::Canvas& canvas, const std::shared_ptr<
     const auto blurShader = Drawing::ShaderEffect::CreateImageShader(*imageCache, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, linear, blurMatrix);
     Drawing::Brush brush;
+    if (colorFilter != nullptr) {
+        Drawing::Filter filter;
+        filter.SetColorFilter(colorFilter);
+        brush.SetFilter(filter);
+    }
     brush.SetAlphaF(alpha);
     brush.SetShaderEffect(blurShader);
     canvas.AttachBrush(brush);

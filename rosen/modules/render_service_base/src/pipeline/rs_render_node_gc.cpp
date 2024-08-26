@@ -14,6 +14,8 @@
  */
 
 #include "pipeline/rs_render_node_gc.h"
+
+#include "params/rs_render_params.h"
 #include "pipeline/rs_render_node.h"
 #include "rs_trace.h"
 
@@ -56,7 +58,7 @@ void RSRenderNodeGC::ReleaseNodeBucket()
         toDele.swap(nodeBucket_.front());
         nodeBucket_.pop();
     }
-    RS_TRACE_NAME_FMT("ReleaseNodeMemory %d", toDele.size());
+    RS_TRACE_NAME_FMT("ReleaseNodeMemory %zu", toDele.size());
     for (auto ptr : toDele) {
         if (ptr) {
             delete ptr;
@@ -74,9 +76,12 @@ void RSRenderNodeGC::ReleaseNodeMemory()
         }
     }
     if (mainTask_) {
-        auto task = []() {
-            RSRenderNodeGC::Instance().ReleaseNodeBucket();
-            RSRenderNodeGC::Instance().ReleaseNodeMemory();
+        auto task = [this]() {
+            if (isEnable_.load() == false) {
+                return;
+            }
+            ReleaseNodeBucket();
+            ReleaseNodeMemory();
         };
         mainTask_(task, DELETE_NODE_TASK, 0, AppExecFwk::EventQueue::Priority::IDLE);
     } else {
@@ -115,7 +120,7 @@ void RSRenderNodeGC::ReleaseDrawableBucket()
         toDele.swap(drawableBucket_.front());
         drawableBucket_.pop();
     }
-    RS_TRACE_NAME_FMT("ReleaseDrawableMemory %d", toDele.size());
+    RS_TRACE_NAME_FMT("ReleaseDrawableMemory %zu", toDele.size());
     for (auto ptr : toDele) {
         if (ptr) {
             delete ptr;

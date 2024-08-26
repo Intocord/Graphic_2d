@@ -87,7 +87,7 @@ static bool IsPcType()
 static bool IsPCRefreshRateLock60()
 {
     static bool isPCRefreshRateLock60 =
-        (std::atoi(system::GetParameter("persist.pc.refreshrate.lock60", "1").c_str()) != 0);
+        (std::atoi(system::GetParameter("persist.pc.refreshrate.lock60", "0").c_str()) != 0);
     return isPCRefreshRateLock60;
 }
 }
@@ -98,8 +98,7 @@ sptr<OHOS::Rosen::VSyncGenerator> VSyncGenerator::instance_ = nullptr;
 sptr<OHOS::Rosen::VSyncGenerator> VSyncGenerator::GetInstance() noexcept
 {
     std::call_once(createFlag_, []() {
-        auto vsyncGenerator = new VSyncGenerator();
-        instance_ = vsyncGenerator;
+        instance_ = new VSyncGenerator();
     });
 
     return instance_;
@@ -111,11 +110,11 @@ void VSyncGenerator::DeleteInstance() noexcept
 }
 
 VSyncGenerator::VSyncGenerator()
-    : period_(DEFAULT_SOFT_VSYNC_PERIOD), phase_(0), referenceTime_(0), wakeupDelay_(0),
-      pulse_(0), currRefreshRate_(0), referenceTimeOffsetPulseNum_(0), defaultReferenceTimeOffsetPulseNum_(0)
 {
     if (IsPcType() && IsPCRefreshRateLock60()) {
         period_ = REFRESH_PERIOD;
+    } else {
+        period_ = DEFAULT_SOFT_VSYNC_PERIOD;
     }
     vsyncThreadRunning_ = true;
     thread_ = std::thread([this] { this->ThreadLoop(); });
@@ -128,6 +127,10 @@ VSyncGenerator::~VSyncGenerator()
         std::unique_lock<std::mutex> locker(mutex_);
         vsyncThreadRunning_ = false;
     }
+    if (std::this_thread::get_id() == thread_.get_id()) {
+        return;
+    }
+
     if (thread_.joinable()) {
         con_.notify_all();
         thread_.join();
@@ -156,7 +159,9 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
         listeners.size(), periodRecord_, currRefreshRate_, vsyncMode_);
     for (uint32_t i = 0; i < listeners.size(); i++) {
         RS_TRACE_NAME_FMT("listener phase is %ld", listeners[i].phase_);
-        listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_, periodRecord_, currRefreshRate_, vsyncMode_);
+        if (listeners[i].callback_ != nullptr) {
+            listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_, periodRecord_, currRefreshRate_, vsyncMode_);
+        }
     }
 }
 
@@ -256,7 +261,9 @@ bool VSyncGenerator::ChangeListenerOffsetInternal()
     if (it == listenersRecord_.end()) {
         return false;
     }
-    it->callback_->OnPhaseOffsetChanged(phaseOffset);
+    if (it->callback_ != nullptr) {
+        it->callback_->OnPhaseOffsetChanged(phaseOffset);
+    }
     changingPhaseOffset_ = {}; // reset
     return true;
 }
@@ -275,7 +282,9 @@ bool VSyncGenerator::ChangeListenerRefreshRatesInternal()
     if (it == listenersRecord_.end()) {
         return false;
     }
-    it->callback_->OnConnsRefreshRateChanged(changingRefreshRates_.refreshRates);
+    if (it->callback_ != nullptr) {
+        it->callback_->OnConnsRefreshRateChanged(changingRefreshRates_.refreshRates);
+    }
     // reset
     changingRefreshRates_.cb = nullptr;
     changingRefreshRates_.refreshRates.clear();
@@ -336,7 +345,7 @@ bool VSyncGenerator::UpdateChangeDataLocked(int64_t now, int64_t referenceTime, 
     // update generate refreshRate
     if (needChangeGeneratorRefreshRate_) {
         currRefreshRate_ = changingGeneratorRefreshRate_;
-        period_ = pulse_ * static_cast<int64_t>(VSYNC_MAX_REFRESHRATE / currRefreshRate_);
+        period_ = pulse_ * static_cast<int64_t>(vsyncMaxRefreshRate_ / currRefreshRate_);
         referenceTime_ = nextVSyncTime;
         changingGeneratorRefreshRate_ = 0; // reset
         needChangeGeneratorRefreshRate_ = false;
@@ -566,11 +575,14 @@ uint32_t VSyncGenerator::JudgeRefreshRateLocked(int64_t period)
         return 0;
     }
     int32_t actualRefreshRate = round(1.0/((double)period/1000000000.0)); // 1.0s == 1000000000.0ns
+    if (actualRefreshRate == 0) {
+        return 0;
+    }
     int32_t refreshRate = actualRefreshRate;
     int32_t diff = 0;
-    // 在actualRefreshRate附近找一个能被VSYNC_MAX_REFRESHRATE整除的刷新率作为训练pulse的参考刷新率
+    // 在actualRefreshRate附近找一个能被vsyncMaxRefreshRate_整除的刷新率作为训练pulse的参考刷新率
     while ((abs(refreshRate - actualRefreshRate) < MAX_REFRESHRATE_DEVIATION) &&
-           (VSYNC_MAX_REFRESHRATE % refreshRate != 0)) {
+           (vsyncMaxRefreshRate_ % refreshRate != 0)) {
         if (diff < 0) {
             diff = -diff;
         } else {
@@ -578,11 +590,11 @@ uint32_t VSyncGenerator::JudgeRefreshRateLocked(int64_t period)
         }
         refreshRate = actualRefreshRate + diff;
     }
-    if (VSYNC_MAX_REFRESHRATE % refreshRate != 0) {
+    if (vsyncMaxRefreshRate_ % refreshRate != 0) {
         VLOGE("Not Support this refresh rate: %{public}d, update pulse failed.", actualRefreshRate);
         return 0;
     }
-    pulse_ = period / (VSYNC_MAX_REFRESHRATE / refreshRate);
+    pulse_ = period / (vsyncMaxRefreshRate_ / refreshRate);
     return static_cast<uint32_t>(refreshRate);
 }
 
@@ -613,8 +625,13 @@ VsyncError VSyncGenerator::SetExpectNextVsyncTimeInternal(int64_t expectNextVsyn
 
 VsyncError VSyncGenerator::ChangeGeneratorRefreshRateModel(const ListenerRefreshRateData &listenerRefreshRates,
                                                            const ListenerPhaseOffsetData &listenerPhaseOffset,
-                                                           uint32_t generatorRefreshRate, int64_t expectNextVsyncTime)
+                                                           uint32_t generatorRefreshRate,
+                                                           int64_t &rsVsyncCount,
+                                                           int64_t expectNextVsyncTime)
 {
+    if (rsVSyncDistributor_ != nullptr) {
+        rsVsyncCount = rsVSyncDistributor_->GetVsyncCount();
+    }
     std::string refreshrateStr = "refreshRates[";
     for (std::pair<uint64_t, uint32_t> rateVec : listenerRefreshRates.refreshRates) {
         uint64_t linkerId = rateVec.first;
@@ -637,7 +654,7 @@ VsyncError VSyncGenerator::ChangeGeneratorRefreshRateModel(const ListenerRefresh
 
     VsyncError ret = SetExpectNextVsyncTimeInternal(expectNextVsyncTime);
 
-    if ((generatorRefreshRate <= 0 || (VSYNC_MAX_REFRESHRATE % generatorRefreshRate != 0))) {
+    if ((generatorRefreshRate <= 0 || (vsyncMaxRefreshRate_ % generatorRefreshRate != 0))) {
         RS_TRACE_NAME_FMT("Not support this refresh rate: %u", generatorRefreshRate);
         VLOGE("Not support this refresh rate: %{public}u", generatorRefreshRate);
         return VSYNC_ERROR_NOT_SUPPORT;
@@ -708,6 +725,22 @@ VsyncError VSyncGenerator::SetVSyncPhaseByPulseNum(int32_t phaseByPulseNum)
     std::lock_guard<std::mutex> locker(mutex_);
     referenceTimeOffsetPulseNum_ = phaseByPulseNum;
     defaultReferenceTimeOffsetPulseNum_ = phaseByPulseNum;
+    return VSYNC_ERROR_OK;
+}
+
+uint32_t VSyncGenerator::GetVSyncMaxRefreshRate()
+{
+    return vsyncMaxRefreshRate_;
+}
+
+VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
+{
+    if (refreshRate < VSYNC_MAX_REFRESHRATE_RANGE_MIN ||
+        refreshRate > VSYNC_MAX_REFRESHRATE_RANGE_MAX) {
+        VLOGE("Not support max refresh rate: %{public}u", refreshRate);
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+    vsyncMaxRefreshRate_ = refreshRate;
     return VSYNC_ERROR_OK;
 }
 

@@ -61,11 +61,14 @@ public:
     virtual VsyncError ChangeGeneratorRefreshRateModel(const ListenerRefreshRateData &listenerRefreshRates,
                                                        const ListenerPhaseOffsetData &listenerPhaseOffset,
                                                        uint32_t generatorRefreshRate,
+                                                       int64_t &rsVsyncCount,
                                                        int64_t expectNextVsyncTime = 0) = 0;
     virtual int64_t GetVSyncPulse() = 0;
     virtual VsyncError SetVSyncMode(VSyncMode vsyncMode) = 0;
     virtual VSyncMode GetVSyncMode() = 0;
     virtual VsyncError SetVSyncPhaseByPulseNum(int32_t phaseByPulseNum) = 0;
+    virtual uint32_t GetVSyncMaxRefreshRate() = 0;
+    virtual VsyncError SetVSyncMaxRefreshRate(uint32_t refreshRate) = 0;
     virtual void Dump(std::string &result) = 0;
     virtual bool GetFrameRateChaingStatus() = 0;
     virtual VsyncError SetReferenceTimeOffset(int32_t phaseByPulseNum) = 0;
@@ -98,11 +101,14 @@ public:
     VsyncError ChangeGeneratorRefreshRateModel(const ListenerRefreshRateData &listenerRefreshRates,
                                                const ListenerPhaseOffsetData &listenerPhaseOffset,
                                                uint32_t generatorRefreshRate,
+                                               int64_t &rsVsyncCount,
                                                int64_t expectNextVsyncTime = 0) override;
     int64_t GetVSyncPulse() override;
     VsyncError SetVSyncMode(VSyncMode vsyncMode) override;
     VSyncMode GetVSyncMode() override;
     VsyncError SetVSyncPhaseByPulseNum(int32_t phaseByPulseNum) override;
+    uint32_t GetVSyncMaxRefreshRate() override;
+    VsyncError SetVSyncMaxRefreshRate(uint32_t refreshRate) override;
     void Dump(std::string &result) override;
     bool GetFrameRateChaingStatus() override;
     VsyncError SetReferenceTimeOffset(int32_t phaseByPulseNum) override;
@@ -154,10 +160,10 @@ private:
     void CalculateReferenceTimeOffsetPulseNumLocked(int64_t referenceTime);
 
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
-    int64_t period_;
-    int64_t phase_;
-    int64_t referenceTime_;
-    int64_t wakeupDelay_;
+    int64_t period_ = 0;
+    int64_t phase_ = 0;
+    int64_t referenceTime_ = 0;
+    int64_t wakeupDelay_ = 0;
 
     std::vector<Listener> listeners_;
 
@@ -169,10 +175,10 @@ private:
     bool vsyncThreadRunning_;
     static std::once_flag createFlag_;
     static sptr<OHOS::Rosen::VSyncGenerator> instance_;
-    int64_t pulse_; // by ns
-    uint32_t currRefreshRate_; // by Hz
-    int32_t referenceTimeOffsetPulseNum_;
-    int32_t defaultReferenceTimeOffsetPulseNum_;
+    int64_t pulse_ = 0; // by ns
+    uint32_t currRefreshRate_ = 0; // by Hz
+    int32_t referenceTimeOffsetPulseNum_ = 0;
+    int32_t defaultReferenceTimeOffsetPulseNum_ = 0;
     ListenerRefreshRateData changingRefreshRates_ = {};
     ListenerPhaseOffsetData changingPhaseOffset_ = {};
     uint32_t changingGeneratorRefreshRate_ = 0;
@@ -197,6 +203,7 @@ private:
     sptr<VSyncDistributor> appVSyncDistributor_;
     int64_t targetPeriod_ = 0;
     bool clearAllSamplesFlag_ = false;
+    std::atomic<uint32_t> vsyncMaxRefreshRate_ = 360; // default max TE
 };
 } // impl
 } // namespace Rosen

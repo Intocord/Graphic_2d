@@ -99,6 +99,36 @@ bool RSSurfaceRenderParams::GetOccludedByFilterCache() const
     return isOccludedByFilterCache_;
 }
 
+void RSSurfaceRenderParams::SetFilterCacheFullyCovered(bool val)
+{
+    isFilterCacheFullyCovered_ = val;
+}
+
+bool RSSurfaceRenderParams::GetFilterCacheFullyCovered() const
+{
+    return isFilterCacheFullyCovered_;
+}
+
+const std::vector<NodeId>& RSSurfaceRenderParams::GetVisibleFilterChild() const
+{
+    return visibleFilterChild_;
+}
+
+bool RSSurfaceRenderParams::IsTransparent() const
+{
+    return isTransparent_;
+}
+
+void RSSurfaceRenderParams::CheckValidFilterCacheFullyCoverTarget(
+    bool isFilterCacheValidForOcclusion, const RectI& filterCachedRect, const RectI& targetRect)
+{
+    if (isFilterCacheFullyCovered_ || !isFilterCacheValidForOcclusion) {
+        return;
+    }
+    // AbsRect may not update here, so use filterCachedRegion to occlude
+    isFilterCacheFullyCovered_ = targetRect.IsInsideOf(filterCachedRect);
+}
+
 void RSSurfaceRenderParams::SetLayerInfo(const RSLayerInfo& layerInfo)
 {
 #ifndef ROSEN_CROSS_PLATFORM
@@ -154,24 +184,39 @@ bool RSSurfaceRenderParams::GetLastFrameHardwareEnabled() const
     return isLastFrameHardwareEnabled_;
 }
 
-void RSSurfaceRenderParams::SetForceHardwareByUser(bool flag)
+void RSSurfaceRenderParams::SetFixRotationByUser(bool flag)
 {
-    if (isForceHardwareByUser_ == flag) {
+    if (isFixRotationByUser_ == flag) {
         return;
     }
-    isForceHardwareByUser_ = flag;
+    isFixRotationByUser_ = flag;
     needSync_ = true;
 }
 
-bool RSSurfaceRenderParams::GetForceHardwareByUser() const
+bool RSSurfaceRenderParams::GetFixRotationByUser() const
 {
-    return isForceHardwareByUser_;
+    return isFixRotationByUser_;
+}
+
+void RSSurfaceRenderParams::SetInFixedRotation(bool flag)
+{
+    if (isInFixedRotation_ == flag) {
+        return;
+    }
+    isInFixedRotation_ = flag;
+    needSync_ = true;
+}
+
+bool RSSurfaceRenderParams::IsInFixedRotation() const
+{
+    return isInFixedRotation_;
 }
 
 #ifndef ROSEN_CROSS_PLATFORM
-void RSSurfaceRenderParams::SetBuffer(const sptr<SurfaceBuffer>& buffer)
+void RSSurfaceRenderParams::SetBuffer(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect)
 {
     buffer_ = buffer;
+    damageRect_ = damageRect;
     needSync_ = true;
     dirtyType_.set(RSRenderParamsDirtyType::BUFFER_INFO_DIRTY);
 }
@@ -179,6 +224,11 @@ void RSSurfaceRenderParams::SetBuffer(const sptr<SurfaceBuffer>& buffer)
 sptr<SurfaceBuffer> RSSurfaceRenderParams::GetBuffer() const
 {
     return buffer_;
+}
+
+const Rect& RSSurfaceRenderParams::GetBufferDamage() const
+{
+    return damageRect_;
 }
 
 void RSSurfaceRenderParams::SetPreBuffer(const sptr<SurfaceBuffer>& preBuffer)
@@ -308,6 +358,34 @@ bool RSSurfaceRenderParams::GetSkipDraw() const
     return isSkipDraw_;
 }
 
+void RSSurfaceRenderParams::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
+{
+    auto iter = watermarkHandles_.find(name);
+    if (iter == watermarkHandles_.end()) {
+        std::tie(iter, std::ignore) = watermarkHandles_.insert({name, {false, nullptr}});
+    }
+    (iter->second).second = watermark;
+}
+
+void RSSurfaceRenderParams::SetWatermarkEnabled(const std::string& name, bool isEnabled)
+{
+    auto iter = watermarkHandles_.find(name);
+    if (iter == watermarkHandles_.end()) {
+        return;
+    }
+    (iter->second).first = isEnabled;
+}
+
+std::map<std::string, std::pair<bool, std::shared_ptr<Media::PixelMap>>> RSSurfaceRenderParams::GetWatermark() const
+{
+    return watermarkHandles_;
+}
+
+size_t RSSurfaceRenderParams::GetWatermarkSize() const
+{
+    return watermarkHandles_.size();
+}
+
 void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
 {
     auto targetSurfaceParams = static_cast<RSSurfaceRenderParams*>(target.get());
@@ -326,6 +404,7 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
         targetSurfaceParams->buffer_ = buffer_;
         targetSurfaceParams->preBuffer_ = preBuffer_;
         targetSurfaceParams->acquireFence_ = acquireFence_;
+        targetSurfaceParams->damageRect_ = damageRect_;
         dirtyType_.reset(RSRenderParamsDirtyType::BUFFER_INFO_DIRTY);
     }
 #endif
@@ -336,6 +415,7 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->rsSurfaceNodeType_ = rsSurfaceNodeType_;
     targetSurfaceParams->selfDrawingType_ = selfDrawingType_;
     targetSurfaceParams->ancestorDisplayNode_ = ancestorDisplayNode_;
+    targetSurfaceParams->ancestorDisplayDrawable_ = ancestorDisplayDrawable_;
     targetSurfaceParams->alpha_ = alpha_;
     targetSurfaceParams->isSpherizeValid_ = isSpherizeValid_;
     targetSurfaceParams->isAttractionValid_ = isAttractionValid_;
@@ -351,7 +431,8 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->transparentRegion_ = transparentRegion_;
     targetSurfaceParams->isHardwareEnabled_ = isHardwareEnabled_;
     targetSurfaceParams->isLastFrameHardwareEnabled_ = isLastFrameHardwareEnabled_;
-    targetSurfaceParams->isForceHardwareByUser_ = isForceHardwareByUser_;
+    targetSurfaceParams->isFixRotationByUser_ = isFixRotationByUser_;
+    targetSurfaceParams->isInFixedRotation_ = isInFixedRotation_;
     targetSurfaceParams->uiFirstFlag_ = uiFirstFlag_;
     targetSurfaceParams->uiFirstParentFlag_ = uiFirstParentFlag_;
     targetSurfaceParams->uifirstUseStarting_ = uifirstUseStarting_;
@@ -361,6 +442,7 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->isSkipLayer_ = isSkipLayer_;
     targetSurfaceParams->isProtectedLayer_ = isProtectedLayer_;
     targetSurfaceParams->animateState_ = animateState_;
+    targetSurfaceParams->forceClientForDRMOnly_ = forceClientForDRMOnly_;
     targetSurfaceParams->skipLayerIds_= skipLayerIds_;
     targetSurfaceParams->securityLayerIds_= securityLayerIds_;
     targetSurfaceParams->protectedLayerIds_ = protectedLayerIds_;
@@ -380,6 +462,12 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->preScalingMode_ = preScalingMode_;
     targetSurfaceParams->needOffscreen_ = needOffscreen_;
     targetSurfaceParams->layerSource_ = layerSource_;
+    targetSurfaceParams->totalMatrix_ = totalMatrix_;
+    targetSurfaceParams->visibleFilterChild_ = visibleFilterChild_;
+    targetSurfaceParams->isTransparent_ = isTransparent_;
+    targetSurfaceParams->globalAlpha_ = globalAlpha_;
+    targetSurfaceParams->hasFingerprint_ = hasFingerprint_;
+    targetSurfaceParams->watermarkHandles_ = watermarkHandles_;
     RSRenderParams::OnSync(target);
 }
 
@@ -400,13 +488,13 @@ std::string RSSurfaceRenderParams::ToString() const
     return ret;
 }
 
-bool RSSurfaceRenderParams::IsVisibleRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const
+bool RSSurfaceRenderParams::IsVisibleDirtyRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const
 {
     if (IsMainWindowType()) {
         return curSurfaceDrawRegion.IsEmpty();
     }
     if (IsLeashWindow()) {
-        return GetUifirstNodeEnableParam() != MultiThreadCacheType::NONE && GetLeashWindowVisibleRegionEmptyParam();
+        return GetLeashWindowVisibleRegionEmptyParam();
     }
     return false;
 }
@@ -420,4 +508,5 @@ const Occlusion::Region& RSSurfaceRenderParams::GetOpaqueRegion() const
 {
     return opaqueRegion_;
 }
+
 } // namespace OHOS::Rosen

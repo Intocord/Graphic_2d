@@ -159,6 +159,10 @@ if (enable_text_gine) {
       "$rosen_root/modules/2d_engine/rosen_text/skia_txt/txt/src",
     ]
 
+    if (is_arkui_x) {
+      include_dirs += [ "//third_party/bounds_checking_function/include" ]
+    }
+
     defines += [
       "USE_GRAPHIC_TEXT_GINE",
       "WINDOWS_PLATFORM",
@@ -203,7 +207,11 @@ if (enable_text_gine) {
         current_os == "android" || current_os == "ios"
 
     if (!is_cross_platform) {
-      external_deps += [ "hitrace:hitrace_meter" ]
+      external_deps += [
+        "hitrace:hitrace_meter",
+        "init:libbegetutil",
+      ]
+      defines += [ "OHOS_TEXT_ENABLE" ]
     }
 
     part_name = "graphic_2d"
