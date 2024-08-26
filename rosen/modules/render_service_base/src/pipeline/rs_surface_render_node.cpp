@@ -1117,6 +1117,9 @@ void RSSurfaceRenderNode::RegisterBufferClearListener(
 void RSSurfaceRenderNode::SetNotifyRTBufferAvailable(bool isNotifyRTBufferAvailable)
 {
     isNotifyRTBufferAvailable_ = isNotifyRTBufferAvailable;
+    if (GetIsTextureExportNode()) {
+        SetContentDirty();
+    }
     std::lock_guard<std::mutex> lock(mutexClear_);
     if (clearBufferCallback_) {
         clearBufferCallback_->OnBufferClear();
@@ -2694,6 +2697,8 @@ void RSSurfaceRenderNode::UpdateRenderParams()
     surfaceParams->overDrawBufferNodeCornerRadius_ = GetOverDrawBufferNodeCornerRadius();
     surfaceParams->isGpuOverDrawBufferOptimizeNode_ = isGpuOverDrawBufferOptimizeNode_;
     surfaceParams->SetSkipDraw(isSkipDraw_);
+    surfaceParams->visibleFilterChild_ = GetVisibleFilterChild();
+    surfaceParams->isTransparent_ = IsTransparent();
     surfaceParams->SetNeedSync(true);
 
     RSRenderNode::UpdateRenderParams();
