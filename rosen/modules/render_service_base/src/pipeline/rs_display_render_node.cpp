@@ -224,6 +224,7 @@ void RSDisplayRenderNode::UpdateRenderParams()
         displayParams->mirrorSourceId_ = mirroredNode->GetId();
     }
     displayParams->isSecurityExemption_ = isSecurityExemption_;
+    displayParams->specialLayerChanged_ = specialLayerChanged_;
     displayParams->offsetX_ = GetDisplayOffsetX();
     displayParams->offsetY_ = GetDisplayOffsetY();
     displayParams->nodeRotation_ = GetRotation();
@@ -246,7 +247,6 @@ void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRen
     displayParams->displayHasSecSurface_ = std::move(screenRenderParams.displayHasSecSurface);
     displayParams->displayHasSkipSurface_ = std::move(screenRenderParams.displayHasSkipSurface);
     displayParams->displayHasProtectedSurface_ = std::move(screenRenderParams.displayHasProtectedSurface);
-    displayParams->displaySpecailSurfaceChanged_ = std::move(screenRenderParams.displaySpecailSurfaceChanged);
     displayParams->hasCaptureWindow_ = std::move(screenRenderParams.hasCaptureWindow);
 }
 

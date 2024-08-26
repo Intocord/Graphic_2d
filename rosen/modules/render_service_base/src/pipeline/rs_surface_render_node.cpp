@@ -14,6 +14,7 @@
  */
 
 #include "pipeline/rs_surface_render_node.h"
+#include "pipeline/rs_display_render_node.h"
 
 #include "command/rs_surface_node_command.h"
 #include "common/rs_common_def.h"
@@ -357,6 +358,15 @@ void RSSurfaceRenderNode::ClearChildrenCache()
 
 void RSSurfaceRenderNode::OnTreeStateChanged()
 {
+    if (isSecurityLayer_ || isSkipLayer_ || isProtectedLayer_) {
+        auto ancestorNode = GetAncestorDisplayNode().lock();
+        auto ancestorDisplayNode = ancestorNode ? ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>() : nullptr;
+        if (ancestorDisplayNode) {
+            ancestorDisplayNode->SetSpecialLayerChanged(true);
+            ROSEN_LOGD("RSSurfaceRenderNode::OnTreeStateChanged, SpecialLayerChanged,
+                NodeId %{public}" PRIu64"", GetId());
+        }
+    }
     NotifyTreeStateChange();
     RSRenderNode::OnTreeStateChanged();
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
@@ -788,7 +798,13 @@ void RSSurfaceRenderNode::SetSecurityLayer(bool isSecurityLayer)
     if (isSecurityLayer_ == isSecurityLayer) {
         return;
     }
-    specialLayerChanged_ = true;
+    auto ancestorNode = GetAncestorDisplayNode().lock();
+    auto ancestorDisplayNode = ancestorNode ? ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>() : nullptr;
+    if (ancestorDisplayNode) {
+        ancestorDisplayNode->SetSpecialLayerChanged(true);
+        ROSEN_LOGD("RSSurfaceRenderNode::SetSecurityLayer, SpecialLayerChanged, NodeId %{public}" PRIu64"", GetId());
+    }
+    
     isSecurityLayer_ = isSecurityLayer;
     ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, set security layer", GetId());
     SetDirty();
@@ -807,7 +823,12 @@ void RSSurfaceRenderNode::SetSkipLayer(bool isSkipLayer)
     if (isSkipLayer_ == isSkipLayer) {
         return;
     }
-    specialLayerChanged_ = true;
+    auto ancestorNode = GetAncestorDisplayNode().lock();
+    auto ancestorDisplayNode = ancestorNode ? ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>() : nullptr;
+    if (ancestorDisplayNode) {
+        ancestorDisplayNode->SetSpecialLayerChanged(true);
+        ROSEN_LOGD("RSSurfaceRenderNode::SetSkipLayer, SpecialLayerChanged, NodeId %{public}" PRIu64"", GetId());
+    }
     isSkipLayer_ = isSkipLayer;
     ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, set skip layer", GetId());
     SetDirty();
@@ -824,7 +845,12 @@ void RSSurfaceRenderNode::SetProtectedLayer(bool isProtectedLayer)
     if (isProtectedLayer_ == isProtectedLayer) {
         return;
     }
-    specialLayerChanged_ = true;
+    auto ancestorNode = GetAncestorDisplayNode().lock();
+    auto ancestorDisplayNode = ancestorNode ? ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>() : nullptr;
+    if (ancestorDisplayNode) {
+        ancestorDisplayNode->SetSpecialLayerChanged(true);
+        ROSEN_LOGD("RSSurfaceRenderNode::SetProtectedLayer, SpecialLayerChanged, NodeId %{public}" PRIu64"", GetId());
+    }
     isProtectedLayer_ = isProtectedLayer;
     ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, set protected layer", GetId());
     SetDirty();

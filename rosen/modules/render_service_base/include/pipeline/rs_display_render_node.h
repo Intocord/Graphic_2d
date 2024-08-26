@@ -50,7 +50,6 @@ public:
         std::map<ScreenId, bool> displayHasSecSurface;
         std::map<ScreenId, bool> displayHasSkipSurface;
         std::map<ScreenId, bool> displayHasProtectedSurface;
-        std::map<ScreenId, bool> displaySpecailSurfaceChanged;
         std::map<ScreenId, bool> hasCaptureWindow;
     };
 
@@ -423,6 +422,11 @@ public:
     }
 
     bool IsZoomStateChange() const;
+
+    void SetSpecialLayerChanged(bool specialLayerChanged)
+    {
+        specialLayerChanged_ = specialLayerChanged;
+    }
 protected:
     void OnSync() override;
 private:
@@ -495,6 +499,7 @@ private:
 
     bool curZoomState_ = false;
     bool preZoomState_ = false;
+    bool specialLayerChanged_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -132,8 +132,7 @@ public:
 
     bool IsSpecialLayerChanged() const
     {
-        auto iter = displaySpecailSurfaceChanged_.find(screenId_);
-        return iter == displaySpecailSurfaceChanged_.end() ? false : iter->second;
+        return specialLayerChanged_;
     }
 
     bool GetSecurityExemption() const
@@ -149,7 +148,7 @@ private:
     std::map<ScreenId, bool> displayHasSecSurface_;
     std::map<ScreenId, bool> displayHasSkipSurface_;
     std::map<ScreenId, bool> displayHasProtectedSurface_;
-    std::map<ScreenId, bool> displaySpecailSurfaceChanged_;
+    bool specialLayerChanged_ = false;
     std::map<ScreenId, bool> hasCaptureWindow_;
     std::vector<RSBaseRenderNode::SharedPtr> allMainAndLeashSurfaces_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> allMainAndLeashSurfaceDrawables_;
