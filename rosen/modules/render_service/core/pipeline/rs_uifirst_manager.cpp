@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-
 #include "pipeline/rs_uifirst_manager.h"
 
 #include "luminance/rs_luminance_control.h"
@@ -24,27 +23,27 @@
 #include "params/rs_display_render_params.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/rs_uni_render_util.h"
 #include "pipeline/rs_main_thread.h"
+#include "pipeline/rs_uni_render_util.h"
 #include "platform/common/rs_log.h"
 
 // use in mainthread, post subthread, not affect renderthread
 namespace OHOS {
 namespace Rosen {
 namespace {
-    constexpr int EVENT_START_TIMEOUT = 500;
-    constexpr int EVENT_STOP_TIMEOUT = 150;
-    constexpr int EVENT_DISABLE_UIFIRST_GAP = 100;
-    constexpr int CLEAR_CACHE_DELAY = 400;
-    const std::string CLEAR_CACHE_TASK_PREFIX = "uifirst_clear_cache_";
-    constexpr std::string_view ARKTSCARDNODE_NAME = "ArkTSCardNode";
-    constexpr std::string_view EVENT_DISABLE_UIFIRST = "APP_LIST_FLING";
-    inline int64_t GetCurSysTime()
-    {
-        auto curTime = std::chrono::system_clock::now().time_since_epoch();
-        return std::chrono::duration_cast<std::chrono::milliseconds>(curTime).count();
-    }
-};
+constexpr int EVENT_START_TIMEOUT = 500;
+constexpr int EVENT_STOP_TIMEOUT = 150;
+constexpr int EVENT_DISABLE_UIFIRST_GAP = 100;
+constexpr int CLEAR_CACHE_DELAY = 400;
+const std::string CLEAR_CACHE_TASK_PREFIX = "uifirst_clear_cache_";
+constexpr std::string_view ARKTSCARDNODE_NAME = "ArkTSCardNode";
+constexpr std::string_view EVENT_DISABLE_UIFIRST = "APP_LIST_FLING";
+inline int64_t GetCurSysTime()
+{
+    auto curTime = std::chrono::system_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(curTime).count();
+}
+}; // namespace
 
 RSUifirstManager& RSUifirstManager::Instance()
 {
@@ -52,12 +51,13 @@ RSUifirstManager& RSUifirstManager::Instance()
     return instance;
 }
 
-RSUifirstManager::RSUifirstManager() :
+RSUifirstManager::RSUifirstManager()
+    :
 #if defined(RS_ENABLE_VK)
-    useDmaBuffer_(RSSystemParameters::GetUIFirstDmaBufferEnabled() &&
-        RSSystemProperties::IsPhoneType() && RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN)
+      useDmaBuffer_(RSSystemParameters::GetUIFirstDmaBufferEnabled() && RSSystemProperties::IsPhoneType() &&
+                    RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN)
 #else
-    useDmaBuffer_(false)
+      useDmaBuffer_(false)
 #endif
 {}
 
@@ -104,7 +104,7 @@ void RSUifirstManager::AddProcessDoneNode(NodeId id)
     if (id == INVALID_NODEID) {
         return;
     }
-    RS_OPTIONAL_TRACE_NAME_FMT("sub done %" PRIu64"", id);
+    RS_OPTIONAL_TRACE_NAME_FMT("sub done %" PRIu64 "", id);
     std::lock_guard<std::mutex> lock(childernDrawableMutex_);
     subthreadProcessDoneNode_.push_back(id);
 }
@@ -178,7 +178,7 @@ void RSUifirstManager::RenderGroupUpdate(std::shared_ptr<DrawableV2::RSSurfaceRe
             break;
         }
         if (node->IsSuggestedDrawInGroup()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("cache_changed by uifirst card %" PRIu64"", node->GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("cache_changed by uifirst card %" PRIu64 "", node->GetId());
             node->SetDrawingCacheChanged(true);
             node->AddToPendingSyncList();
         }
@@ -245,8 +245,8 @@ void RSUifirstManager::NotifyUIStartingWindow(NodeId id, bool wait)
         if (surfaceChild && surfaceChild->IsMainWindowType()) {
             surfaceChild->SetWaitUifirstFirstFrame(wait);
             RS_TRACE_NAME_FMT("uifirst NotifyUIStartingWindow id:%llu, wait:%d", surfaceChild->GetId(), wait);
-            RS_LOGI("uifirst NotifyUIStartingWindow id:%{public}" PRIu64 ", wait:%{public}d",
-                surfaceChild->GetId(), wait);
+            RS_LOGI(
+                "uifirst NotifyUIStartingWindow id:%{public}" PRIu64 ", wait:%{public}d", surfaceChild->GetId(), wait);
         }
     }
 }
@@ -263,10 +263,9 @@ void RSUifirstManager::ProcessDoneNodeInner()
     }
     RS_TRACE_NAME_FMT("ProcessDoneNode num%d", tmp.size());
     for (auto& id : tmp) {
-        RS_OPTIONAL_TRACE_NAME_FMT("Done %" PRIu64"", id);
+        RS_OPTIONAL_TRACE_NAME_FMT("Done %" PRIu64 "", id);
         auto drawable = GetSurfaceDrawableByID(id);
-        if (drawable && drawable->GetCacheSurfaceNeedUpdated() &&
-            drawable->CheckCacheSurface()) {
+        if (drawable && drawable->GetCacheSurfaceNeedUpdated() && drawable->CheckCacheSurface()) {
             drawable->UpdateCompletedCacheSurface();
             RenderGroupUpdate(drawable);
             SetHasDoneNodeFlag(true);
@@ -388,8 +387,8 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
     return false;
 }
 
-void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
-    std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
+void RSUifirstManager::DoPurgePendingPostNodes(
+    std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
 {
     auto deviceType = RSMainThread::Instance()->GetDeviceType();
     for (auto it = pendingNode.begin(); it != pendingNode.end();) {
@@ -411,11 +410,11 @@ void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
             ++it;
             continue;
         }
-        bool staticContent = node->GetLastFrameUifirstFlag() == MultiThreadCacheType::ARKTS_CARD ?
-            node->GetForceUpdateByUifirst() : drawable->IsCurFrameStatic(deviceType);
+        bool staticContent = node->GetLastFrameUifirstFlag() == MultiThreadCacheType::ARKTS_CARD
+                                 ? node->GetForceUpdateByUifirst()
+                                 : drawable->IsCurFrameStatic(deviceType);
         if (drawable->HasCachedTexture() && (staticContent || CheckVisibleDirtyRegionIsEmpty(node)) &&
-            (subthreadProcessingNode_.find(id) == subthreadProcessingNode_.end()) &&
-            !drawable->IsSubThreadSkip()) {
+            (subthreadProcessingNode_.find(id) == subthreadProcessingNode_.end()) && !drawable->IsSubThreadSkip()) {
             RS_OPTIONAL_TRACE_NAME_FMT("Purge node name %s", surfaceParams->GetName().c_str());
             it = pendingNode.erase(it);
         } else {
@@ -440,7 +439,7 @@ void RSUifirstManager::PostSubTask(NodeId id)
     RS_TRACE_NAME("post UpdateCacheSurface");
 
     if (subthreadProcessingNode_.find(id) != subthreadProcessingNode_.end()) { // drawable is doing, do not send
-        RS_TRACE_NAME_FMT("node %" PRIu64" is doing", id);
+        RS_TRACE_NAME_FMT("node %" PRIu64 " is doing", id);
         RS_LOGE("RSUifirstManager ERROR: post task twice");
         return;
     }
@@ -451,7 +450,7 @@ void RSUifirstManager::PostSubTask(NodeId id)
         // ref drawable
         subthreadProcessingNode_.emplace(id, drawable);
         // post task
-        RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64"", id);
+        RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64 "", id);
         RSSubThreadManager::Instance()->ScheduleRenderNodeDrawable(
             std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable));
     }
@@ -477,7 +476,7 @@ void RSUifirstManager::PostReleaseCacheSurfaceSubTask(NodeId id)
     RS_OPTIONAL_TRACE_NAME_FMT("post ReleaseCacheSurface %d", id);
 
     if (subthreadProcessingNode_.find(id) != subthreadProcessingNode_.end()) { // drawable is doing, do not send
-        RS_TRACE_NAME_FMT("node %" PRIu64" is doing", id);
+        RS_TRACE_NAME_FMT("node %" PRIu64 " is doing", id);
         RS_LOGE("RSUifirstManager ERROR: try to clean running node");
         return;
     }
@@ -486,7 +485,7 @@ void RSUifirstManager::PostReleaseCacheSurfaceSubTask(NodeId id)
     auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(id);
     if (drawable) {
         // post task
-        RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64"", id);
+        RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64 "", id);
         RSSubThreadManager::Instance()->ScheduleReleaseCacheSurfaceOnly(
             std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable));
     }
@@ -505,7 +504,7 @@ void RSUifirstManager::UpdateSkipSyncNode()
         return;
     }
     for (auto it = subthreadProcessingNode_.begin(); it != subthreadProcessingNode_.end(); it++) {
-        RS_OPTIONAL_TRACE_NAME_FMT("doning%" PRIu64"", it->first);
+        RS_OPTIONAL_TRACE_NAME_FMT("doning%" PRIu64 "", it->first);
         auto node = mainThread_->GetContext().GetNodeMap().GetRenderNode(it->first);
         if (!node) {
             continue;
@@ -561,7 +560,7 @@ void RSUifirstManager::ConvertPendingNodeToDrawable()
     }
 }
 
-bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRenderNode> &node)
+bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRenderNode>& node)
 {
     if (!node) {
         return false;
@@ -577,8 +576,9 @@ bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRenderNode> &
         return true;
     }
     auto& params = drawable->GetRenderParams();
-    auto uifirstRootNodeDrawable = params->GetUifirstRootNodeId() != INVALID_NODEID ?
-        params->GetUiFirstRootNodeDrawable().lock() : params->GetFirstLevelNodeDrawable().lock();
+    auto uifirstRootNodeDrawable = params->GetUifirstRootNodeId() != INVALID_NODEID
+                                       ? params->GetUiFirstRootNodeDrawable().lock()
+                                       : params->GetFirstLevelNodeDrawable().lock();
     if (uifirstRootNodeDrawable && uifirstRootNodeDrawable->GetNodeType() == RSRenderNodeType::SURFACE_NODE) {
         auto drawableNode = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(uifirstRootNodeDrawable);
         if (drawableNode->GetCacheSurfaceProcessedStatus() == CacheProcessStatus::DOING) {
@@ -599,12 +599,12 @@ bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRenderNode> &
     if (NodeIsInCardWhiteList(*node) && processingCardNodeSkipSync_.count(node->GetUifirstRootNodeId())) {
         pendingSyncForSkipBefore_[node->GetUifirstRootNodeId()].push_back(node);
         if (node->GetUifirstRootNodeId() == node->GetId()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("set partial_sync card %" PRIu64" root%" PRIu64"",
-                node->GetId(), node->GetUifirstRootNodeId());
+            RS_OPTIONAL_TRACE_NAME_FMT(
+                "set partial_sync card %" PRIu64 " root%" PRIu64 "", node->GetId(), node->GetUifirstRootNodeId());
             node->SetUifirstSkipPartialSync(true);
             return false;
         } else {
-            RS_OPTIONAL_TRACE_NAME_FMT("CollectSkipSyncNode card root %" PRIu64", node %" PRIu64"",
+            RS_OPTIONAL_TRACE_NAME_FMT("CollectSkipSyncNode card root %" PRIu64 ", node %" PRIu64 "",
                 node->GetUifirstRootNodeId(), node->GetId());
             return true;
         }
@@ -612,18 +612,18 @@ bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRenderNode> &
     if (processingNodePartialSync_.count(node->GetInstanceRootNodeId()) > 0) {
         pendingSyncForSkipBefore_[node->GetInstanceRootNodeId()].push_back(node);
         if (node->GetInstanceRootNodeId() == node->GetId()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("set partial_sync %" PRIu64" root%" PRIu64"",
-                node->GetId(), node->GetInstanceRootNodeId());
+            RS_OPTIONAL_TRACE_NAME_FMT(
+                "set partial_sync %" PRIu64 " root%" PRIu64 "", node->GetId(), node->GetInstanceRootNodeId());
             node->SetUifirstSkipPartialSync(true);
             return false;
         } else {
-            RS_OPTIONAL_TRACE_NAME_FMT("CollectSkipSyncNode root %" PRIu64", node %" PRIu64"",
-                node->GetInstanceRootNodeId(), node->GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT(
+                "CollectSkipSyncNode root %" PRIu64 ", node %" PRIu64 "", node->GetInstanceRootNodeId(), node->GetId());
             return true;
         }
     } else if (processingNodeSkipSync_.count(node->GetInstanceRootNodeId()) > 0) {
-        RS_OPTIONAL_TRACE_NAME_FMT("CollectSkipSyncNode root %" PRIu64", node %" PRIu64"",
-            node->GetInstanceRootNodeId(), node->GetId());
+        RS_OPTIONAL_TRACE_NAME_FMT(
+            "CollectSkipSyncNode root %" PRIu64 ", node %" PRIu64 "", node->GetInstanceRootNodeId(), node->GetId());
         pendingSyncForSkipBefore_[node->GetInstanceRootNodeId()].push_back(node);
         return true;
     } else {
@@ -638,7 +638,7 @@ void RSUifirstManager::RestoreSkipSyncNode()
         if (processingNodeSkipSync_.count(it.first) == 0 && processingNodePartialSync_.count(it.first) == 0 &&
             processingCardNodeSkipSync_.count(it.first) == 0) {
             todele.push_back(it.first);
-            RS_OPTIONAL_TRACE_NAME_FMT("RestoreSkipSyncNode %" PRIu64" num%d", it.first, it.second.size());
+            RS_OPTIONAL_TRACE_NAME_FMT("RestoreSkipSyncNode %" PRIu64 " num%d", it.first, it.second.size());
             for (auto& node : it.second) {
                 node->SetUifirstSkipPartialSync(false);
                 node->AddToPendingSyncList();
@@ -653,8 +653,7 @@ void RSUifirstManager::RestoreSkipSyncNode()
 void RSUifirstManager::ClearSubthreadRes()
 {
     RS_OPTIONAL_TRACE_NAME_FMT("ClearSubthreadRes");
-    if (subthreadProcessingNode_.size() == 0 &&
-        pendingSyncForSkipBefore_.size() == 0) {
+    if (subthreadProcessingNode_.size() == 0 && pendingSyncForSkipBefore_.size() == 0) {
         noUifirstNodeFrameCount_.fetch_add(1);
         if (noUifirstNodeFrameCount_.load() == CLEAR_RES_THRESHOLD) {
             RSSubThreadManager::Instance()->ResetSubThreadGrContext();
@@ -672,8 +671,8 @@ void RSUifirstManager::ForceClearSubthreadRes()
     RSSubThreadManager::Instance()->ReleaseTexture();
 }
 
-void RSUifirstManager::SetNodePriorty(std::list<NodeId>& result,
-    std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
+void RSUifirstManager::SetNodePriorty(
+    std::list<NodeId>& result, std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
 {
     bool isFocusNodeFound = false;
     auto isFocusId = RSMainThread::Instance()->GetFocusNodeId();
@@ -714,7 +713,7 @@ void RSUifirstManager::SortSubThreadNodesPriority()
         auto drawable2 = GetSurfaceDrawableByID(second);
         if (drawable1 == nullptr || drawable2 == nullptr) {
             ROSEN_LOGE("RSUifirstManager::SortSubThreadNodesPriority sort nullptr found in pendingPostNodes_, "
-                "this should not happen");
+                       "this should not happen");
             return false;
         }
         auto surfaceParams1 = static_cast<RSSurfaceRenderParams*>(drawable1->GetRenderParams().get());
@@ -783,8 +782,8 @@ static inline bool LeashWindowContainMainWindow(RSSurfaceRenderNode& node)
     return false;
 }
 
-void RSUifirstManager::AddPendingPostNode(NodeId id, std::shared_ptr<RSSurfaceRenderNode>& node,
-    MultiThreadCacheType currentFrameCacheType)
+void RSUifirstManager::AddPendingPostNode(
+    NodeId id, std::shared_ptr<RSSurfaceRenderNode>& node, MultiThreadCacheType currentFrameCacheType)
 {
     if (id == INVALID_NODEID || !node) {
         return;
@@ -834,8 +833,8 @@ NodeId RSUifirstManager::LeashWindowContainMainWindowAndStarting(RSSurfaceRender
         if (!child) {
             continue;
         }
-        RS_TRACE_NAME_FMT("nID:%" PRIu64" , nType:%d, support:%d, canvasNodeNum:%d, mainwindowNum:%d",
-            child->GetId(), static_cast<int>(child->GetType()), support, canvasNodeNum, mainwindowNum);
+        RS_TRACE_NAME_FMT("nID:%" PRIu64 " , nType:%d, support:%d, canvasNodeNum:%d, mainwindowNum:%d", child->GetId(),
+            static_cast<int>(child->GetType()), support, canvasNodeNum, mainwindowNum);
         auto canvasChild = child->ReinterpretCastTo<RSCanvasRenderNode>();
         if (canvasChild && canvasChild->GetChildrenCount() == 0 && mainwindowNum > 0) {
             canvasNodeNum++;
@@ -849,8 +848,8 @@ NodeId RSUifirstManager::LeashWindowContainMainWindowAndStarting(RSSurfaceRender
         }
         support = false;
     }
-    RS_TRACE_NAME_FMT("uifirst_node support:%d, canvasNodeNum:%d, mainwindowNum:%d, startingWindow:%d",
-        support, canvasNodeNum, mainwindowNum, startingWindow != nullptr);
+    RS_TRACE_NAME_FMT("uifirst_node support:%d, canvasNodeNum:%d, mainwindowNum:%d, startingWindow:%d", support,
+        canvasNodeNum, mainwindowNum, startingWindow != nullptr);
     if (support && canvasNodeNum == 1 && mainwindowNum > 0 && startingWindow) { // starting window & appwindow
         startingWindow->SetStartingWindowFlag(true);
         return startingWindow->GetId();
@@ -895,9 +894,9 @@ void RSUifirstManager::AddReuseNode(NodeId id)
 
 void RSUifirstManager::OnProcessEventResponse(DataBaseRs& info)
 {
-    RS_OPTIONAL_TRACE_NAME_FMT("uifirst uniqueId:%" PRId64", appPid:%" PRId32", sceneId:%s",
-        info.uniqueId, info.appPid, info.sceneId.c_str());
-    EventInfo eventInfo = {GetCurSysTime(), 0, info.uniqueId, info.appPid, info.sceneId, {}};
+    RS_OPTIONAL_TRACE_NAME_FMT("uifirst uniqueId:%" PRId64 ", appPid:%" PRId32 ", sceneId:%s", info.uniqueId,
+        info.appPid, info.sceneId.c_str());
+    EventInfo eventInfo = { GetCurSysTime(), 0, info.uniqueId, info.appPid, info.sceneId, {} };
     std::lock_guard<std::mutex> lock(globalFrameEventMutex_);
     for (auto it = globalFrameEvent_.begin(); it != globalFrameEvent_.end(); it++) {
         it->disableNodes.clear();
@@ -1086,9 +1085,9 @@ bool RSUifirstManager::IsArkTsCardCache(RSSurfaceRenderNode& node, bool animatio
         return false;
     }
     bool flag = ((RSMainThread::Instance()->GetDeviceType() == DeviceType::PHONE) &&
-        (node.GetSurfaceNodeType() == RSSurfaceNodeType::ABILITY_COMPONENT_NODE) &&
-        RSUifirstManager::Instance().NodeIsInCardWhiteList(node) &&
-        (node.ShouldPaint()) && (node.GetName().find(ARKTSCARDNODE_NAME) != std::string::npos));
+                 (node.GetSurfaceNodeType() == RSSurfaceNodeType::ABILITY_COMPONENT_NODE) &&
+                 RSUifirstManager::Instance().NodeIsInCardWhiteList(node) && (node.ShouldPaint()) &&
+                 (node.GetName().find(ARKTSCARDNODE_NAME) != std::string::npos));
     if (flag) { // Planning: mark by arkui or app
         return true;
     }
@@ -1102,8 +1101,7 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
         return true;
     }
     bool isNeedAssignToSubThread = false;
-    if ((RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) ||
-        (node.GetFirstLevelNodeId() != node.GetId()) ||
+    if ((RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) || (node.GetFirstLevelNodeId() != node.GetId()) ||
         (RSUifirstManager::Instance().NodeIsInCardWhiteList(node)) ||
         (RSUifirstManager::Instance().CheckIfAppWindowHasAnimation(node))) {
         return false;
@@ -1115,8 +1113,9 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
             isNeedAssignToSubThread = animation;
         }
         // 1: Planning: support multi appwindows
-        isNeedAssignToSubThread = (isNeedAssignToSubThread || ROSEN_EQ(node.GetGlobalAlpha(), 0.0f) ||
-                node.GetForceUIFirst()) && !node.HasFilter() && !RSUifirstManager::Instance().rotationChanged_;
+        isNeedAssignToSubThread =
+            (isNeedAssignToSubThread || ROSEN_EQ(node.GetGlobalAlpha(), 0.0f) || node.GetForceUIFirst()) &&
+            !node.HasFilter() && !RSUifirstManager::Instance().rotationChanged_;
     }
 
     bool needFilterSCB = node.GetSurfaceWindowType() == SurfaceWindowType::SYSTEM_SCB_WINDOW;
@@ -1125,9 +1124,9 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
         return false;
     }
     RS_TRACE_NAME_FMT("IsLeashWindowCache: toSubThread[%d] IsScale[%d]"
-        " filter:[%d] rotate[%d] captured[%d]",
-        isNeedAssignToSubThread, node.IsScale(),
-        node.HasFilter(), RSUifirstManager::Instance().rotationChanged_, node.IsNodeToBeCaptured());
+                      " filter:[%d] rotate[%d] captured[%d]",
+        isNeedAssignToSubThread, node.IsScale(), node.HasFilter(), RSUifirstManager::Instance().rotationChanged_,
+        node.IsNodeToBeCaptured());
     return isNeedAssignToSubThread;
 }
 
@@ -1135,8 +1134,7 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
 bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool animation)
 {
     bool isDisplayRotation = RSUifirstManager::Instance().rotationChanged_;
-    if ((RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) ||
-        (node.GetFirstLevelNodeId() != node.GetId()) ||
+    if ((RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) || (node.GetFirstLevelNodeId() != node.GetId()) ||
         (RSUifirstManager::Instance().NodeIsInCardWhiteList(node))) {
         return false;
     }
@@ -1147,7 +1145,7 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
         return false;
     }
     if ((node.IsFocusedNode(RSMainThread::Instance()->GetFocusNodeId()) ||
-        node.IsFocusedNode(RSMainThread::Instance()->GetFocusLeashWindowId())) &&
+            node.IsFocusedNode(RSMainThread::Instance()->GetFocusLeashWindowId())) &&
         node.GetHasSharedTransitionNode()) {
         return false;
     }
@@ -1157,14 +1155,20 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
 void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancestorNodeHasAnimation)
 {
     RS_TRACE_NAME_FMT("UpdateUifirstNodes: Id[%llu] name[%s] FLId[%llu] Ani[%d] Support[%d] isUiFirstOn[%d]",
-        node.GetId(), node.GetName().c_str(), node.GetFirstLevelNodeId(),
-        ancestorNodeHasAnimation, node.GetUifirstSupportFlag(), isUiFirstOn_);
+        node.GetId(), node.GetName().c_str(), node.GetFirstLevelNodeId(), ancestorNodeHasAnimation,
+        node.GetUifirstSupportFlag(), isUiFirstOn_);
     if (!isUiFirstOn_ || !node.GetUifirstSupportFlag()) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
-        if (!node.isUifirstNode_) {
-            node.isUifirstDelay_++;
-            if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
-                node.isUifirstNode_ = true;
+        if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+            if (ancestorNodeHasAnimation && !node.isuifirstNode_) {
+                node.MarkUifirstNode(true);
+            }
+        } else {
+            if (!node.isUifirstNode_) {
+                node.isUifirstDelay_++;
+                if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
+                    node.isUifirstNode_ = true;
+                }
             }
         }
         return;
@@ -1212,10 +1216,10 @@ void RSUifirstManager::UifirstStateChange(RSSurfaceRenderNode& node, MultiThread
         // not support cache type switch, just disable multithread cache
         currentFrameCacheType = MultiThreadCacheType::NONE;
     }
-    if (lastFrameCacheType == MultiThreadCacheType::NONE) { // likely branch: last is disable
+    if (lastFrameCacheType == MultiThreadCacheType::NONE) {        // likely branch: last is disable
         if (currentFrameCacheType != MultiThreadCacheType::NONE) { // switch: disable -> enable
             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
-            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch disable -> enable %" PRIu64"", node.GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch disable -> enable %" PRIu64 "", node.GetId());
             SetUifirstNodeEnableParam(node, currentFrameCacheType);
             if (currentFrameCacheType == MultiThreadCacheType::ARKTS_CARD) { // now only update ArkTSCardNode
                 node.UpdateTreeUifirstRootNodeId(node.GetId());
@@ -1230,16 +1234,16 @@ void RSUifirstManager::UifirstStateChange(RSSurfaceRenderNode& node, MultiThread
             AddPendingPostNode(node.GetId(), surfaceNode, currentFrameCacheType); // clear pending reset status
             AddCardNodes(node.GetId(), currentFrameCacheType);
         } else { // keep disable
-            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_keep disable  %" PRIu64"", node.GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_keep disable  %" PRIu64 "", node.GetId());
         }
     } else { // last is enable
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
         if (currentFrameCacheType != MultiThreadCacheType::NONE) { // keep enable
-            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_keep enable  %" PRIu64"", node.GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_keep enable  %" PRIu64 "", node.GetId());
             MergeOldDirty(node);
             AddPendingPostNode(node.GetId(), surfaceNode, currentFrameCacheType);
         } else { // switch: enable -> disable
-            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch enable -> disable %" PRIu64"", node.GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch enable -> disable %" PRIu64 "", node.GetId());
             node.SetUifirstStartTime(-1); // -1: default start time
             NotifyUIStartingWindow(node.GetId(), false);
             AddPendingResetNode(node.GetId(), surfaceNode); // set false onsync when task done
@@ -1343,8 +1347,8 @@ void RSUifirstManager::SetUseDmaBuffer(bool val)
 {
     std::lock_guard<std::mutex> lock(useDmaBufferMutex_);
 #if defined(RS_ENABLE_VK)
-    useDmaBuffer_ = val && RSSystemParameters::GetUIFirstDmaBufferEnabled() &&
-        RSSystemProperties::IsPhoneType() && RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN;
+    useDmaBuffer_ = val && RSSystemParameters::GetUIFirstDmaBufferEnabled() && RSSystemProperties::IsPhoneType() &&
+                    RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN;
 #else
     useDmaBuffer_ = false;
 #endif
@@ -1370,8 +1374,8 @@ void RSUifirstManager::CheckCurrentFrameHasCardNodeReCreate(const RSSurfaceRende
     }
     if (!node.IsOnTheTree()) {
         currentFrameDeletedCardNodes_.emplace_back(node.GetId());
-    } else if (std::find(currentFrameDeletedCardNodes_.begin(), currentFrameDeletedCardNodes_.end(),
-        node.GetId()) != currentFrameDeletedCardNodes_.end()) {
+    } else if (std::find(currentFrameDeletedCardNodes_.begin(), currentFrameDeletedCardNodes_.end(), node.GetId()) !=
+               currentFrameDeletedCardNodes_.end()) {
         isCurrentFrameHasCardNodeReCreate_ = true;
     }
 }
