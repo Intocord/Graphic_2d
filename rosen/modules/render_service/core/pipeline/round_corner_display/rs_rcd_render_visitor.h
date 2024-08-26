@@ -55,6 +55,7 @@ public:
 private:
     std::shared_ptr<RSBaseRenderEngine> renderEngine_ = nullptr;
     std::shared_ptr<RSProcessor> uniProcessor_ = nullptr;
+    bool processSucceeded_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
