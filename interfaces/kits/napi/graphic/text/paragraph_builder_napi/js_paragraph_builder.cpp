@@ -29,7 +29,7 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
     napi_value argv[ARGC_TWO] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argCount, argv, &jsThis, nullptr);
     if (status != napi_ok || argCount != ARGC_TWO) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor Argc is invalid: %{public}zu", argCount);
+        TEXT_LOGE("Argc is invalid: %{public}zu", argCount);
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     TypographyStyle typographyStyle;
@@ -48,12 +48,12 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
     std::unique_ptr<TypographyCreate> typographyCreate = TypographyCreate::Create(typographyStyle, fontCollection);
 
     if (!typographyCreate) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor TypographyCreate Create error");
+        TEXT_LOGE("TypographyCreate Create error");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "TypographyCreate Create error.");
     }
     JsParagraphBuilder* jsParagraphBuilder = new(std::nothrow) JsParagraphBuilder();
     if (!jsParagraphBuilder) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor jsParagraphBuilder Create error");
+        TEXT_LOGE("JsParagraphBuilder Create error");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "JsParagraphBuilder Create error.");
     }
     jsParagraphBuilder->SetTypographyCreate(std::move(typographyCreate));
@@ -62,7 +62,7 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
         JsParagraphBuilder::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
         delete jsParagraphBuilder;
-        TEXT_LOGE("JsParagraphBuilder::Constructor Failed to wrap native instance");
+        TEXT_LOGE("Failed to wrap native instance");
         return nullptr;
     }
 
@@ -89,19 +89,19 @@ napi_value JsParagraphBuilder::Init(napi_env env, napi_value exportObj)
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
         sizeof(properties) / sizeof(properties[0]), properties, &constructor);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to define FontCollection class");
+        TEXT_LOGE("Failed to define FontCollection class");
         return nullptr;
     }
 
     status = napi_create_reference(env, constructor, 1, &constructor_);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to create reference of constructor");
+        TEXT_LOGE("Failed to create reference of constructor");
         return nullptr;
     }
 
     status = napi_set_named_property(env, exportObj, CLASS_NAME.c_str(), constructor);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to set constructor");
+        TEXT_LOGE("Failed to set constructor");
         return nullptr;
     }
     return exportObj;
@@ -195,19 +195,19 @@ napi_value JsParagraphBuilder::AddPlaceholder(napi_env env, napi_callback_info i
 napi_value JsParagraphBuilder::OnAddPlaceholder(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("OnAddPlaceholder typographyCreate_ is null");
+        TEXT_LOGE("typographyCreate_ is null");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (status != napi_ok || argc < ARGC_ONE) {
-        TEXT_LOGE("JsParagraphBuilder::AddPlaceholder Argc is invalid: %{public}zu", argc);
+        TEXT_LOGE("Argc is invalid: %{public}zu", argc);
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     napi_valuetype valueType = napi_undefined;
     if (argv[0] == nullptr || napi_typeof(env, argv[0], &valueType) != napi_ok || valueType != napi_object) {
-        TEXT_LOGE("JsParagraphBuilder::AddPlaceholder Argv[0] is invalid");
+        TEXT_LOGE("Argv[0] is invalid");
         return NapiGetUndefined(env);
     }
     PlaceholderSpan placeholderSpan;

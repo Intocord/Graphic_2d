@@ -28,19 +28,19 @@ napi_value JsTextLine::Constructor(napi_env env, napi_callback_info info)
     napi_value jsThis = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argCount, nullptr, &jsThis, nullptr);
     if (status != napi_ok) {
-        TEXT_LOGE("failed to napi_get_cb_info");
+        TEXT_LOGE("Failed to napi_get_cb_info");
         return nullptr;
     }
     JsTextLine *jsTextLineBase = new(std::nothrow) JsTextLine();
     if (!jsTextLineBase) {
-        TEXT_LOGE("failed to create JsTextLine");
+        TEXT_LOGE("Failed to create JsTextLine");
         return nullptr;
     }
     status = napi_wrap(env, jsThis, jsTextLineBase,
                        JsTextLine::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
         delete jsTextLineBase;
-        TEXT_LOGE("JsTextLine::Constructor Failed to wrap native instance");
+        TEXT_LOGE("Failed to wrap native instance");
         return nullptr;
     }
     return jsThis;
@@ -140,7 +140,7 @@ napi_value JsTextLine::Paint(napi_env env, napi_callback_info info)
 napi_value JsTextLine::OnGetGlyphCount(napi_env env, napi_callback_info info)
 {
     if (textLine_ == nullptr) {
-        TEXT_LOGE("JsTextLine::OnGetGlyphCount textLine_ is nullptr");
+        TEXT_LOGE("textLine_ is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
@@ -151,12 +151,12 @@ napi_value JsTextLine::OnGetGlyphCount(napi_env env, napi_callback_info info)
 napi_value JsTextLine::OnGetGlyphRuns(napi_env env, napi_callback_info info)
 {
     if (textLine_ == nullptr) {
-        TEXT_LOGE("JsTextLine::OnGetGlyphRuns TextLine is nullptr");
+        TEXT_LOGE("textLine_ is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     std::vector<std::unique_ptr<Run>> runs = textLine_->GetGlyphRuns();
     if (runs.empty()) {
-        TEXT_LOGE("JsTextLine::OnGetGlyphRuns runs is empty");
+        TEXT_LOGE("runs is empty");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     napi_value array = nullptr;
@@ -165,13 +165,13 @@ napi_value JsTextLine::OnGetGlyphRuns(napi_env env, napi_callback_info info)
     for (std::unique_ptr<Run>& item : runs) {
         napi_value itemObject = JsRun::CreateRun(env, info);
         if (!itemObject) {
-            TEXT_LOGE("JsTextLine::OnGetGlyphRuns itemObject is null");
+            TEXT_LOGE("itemObject is null");
             continue;
         }
         JsRun* jsRun = nullptr;
         napi_unwrap(env, itemObject, reinterpret_cast<void**>(&jsRun));
         if (!jsRun) {
-            TEXT_LOGE("JsTextLine::OnGetGlyphRuns napi_unwrap jsRun is null");
+            TEXT_LOGE("napi_unwrap jsRun is null");
             continue;
         }
         jsRun->SetRun(std::move(item));
@@ -184,7 +184,7 @@ napi_value JsTextLine::OnGetGlyphRuns(napi_env env, napi_callback_info info)
 napi_value JsTextLine::OnGetTextRange(napi_env env, napi_callback_info info)
 {
     if (textLine_ == nullptr) {
-        TEXT_LOGE("JsTextLine::OnGetTextRange TextLine is nullptr");
+        TEXT_LOGE("TextLine is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
@@ -201,20 +201,20 @@ napi_value JsTextLine::OnGetTextRange(napi_env env, napi_callback_info info)
 napi_value JsTextLine::OnPaint(napi_env env, napi_callback_info info)
 {
     if (textLine_ == nullptr) {
-        TEXT_LOGE("JsTextLine::OnPaint TextLine is nullptr");
+        TEXT_LOGE("TextLine is nullptr");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     size_t argc = ARGC_THREE;
     napi_value argv[ARGC_THREE] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (status != napi_ok || argc < ARGC_THREE) {
-        TEXT_LOGE("JsTextLine::OnPaint Argc is invalid: %{public}zu", argc);
+        TEXT_LOGE("Argc is invalid: %{public}zu", argc);
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     Drawing::JsCanvas* jsCanvas = nullptr;
     napi_unwrap(env, argv[0], reinterpret_cast<void**>(&jsCanvas));
     if (!jsCanvas || !jsCanvas->GetCanvas()) {
-        TEXT_LOGE("JsTextLine::OnPaint jsCanvas is nullptr");
+        TEXT_LOGE("jsCanvas is nullptr");
         return NapiGetUndefined(env);
     }
     double x = 0.0;
