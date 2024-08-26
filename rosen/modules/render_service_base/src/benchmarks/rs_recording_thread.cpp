@@ -14,7 +14,6 @@
  */
 
 #ifdef ENABLE_RECORDING_DCL
-
 #include "benchmarks/rs_recording_thread.h"
 
 #include <thread>

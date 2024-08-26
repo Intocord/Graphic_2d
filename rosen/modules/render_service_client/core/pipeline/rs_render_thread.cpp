@@ -31,8 +31,6 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
-#include "platform/eventhandler/event_runner.h"
-#include "platform/eventhandler/event_handler.h"
 #include "property/rs_property_trace.h"
 #include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"

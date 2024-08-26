@@ -28,7 +28,9 @@
 #include "render_context_factory.h"
 #include "rs_surface_factory.h"
 #endif
+#ifdef ACE_ENABLE_GPU
 #include <render_context/render_context.h>
+#endif
 #include <ui/rs_display_node.h>
 #include <ui/rs_surface_extractor.h>
 #include "util.h"

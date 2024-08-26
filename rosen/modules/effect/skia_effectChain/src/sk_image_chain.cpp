@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#ifdef ACE_ENABLE_GPU
 #include "egl_manager.h"
 #if defined(NEW_SKIA)
 #include <include/gpu/GrDirectContext.h>
@@ -20,6 +21,7 @@
 #include <include/gpu/GrContext.h>
 #endif
 #include "include/gpu/gl/GrGLInterface.h"
+#endif // ACE_ENABLE_GPU
 #include "rs_trace.h"
 #include "sk_image_chain.h"
 #include "platform/common/rs_system_properties.h"

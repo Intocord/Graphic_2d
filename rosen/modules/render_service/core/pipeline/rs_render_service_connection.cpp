@@ -396,18 +396,17 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
 std::shared_ptr<Media::PixelMap> RSRenderServiceConnection::CreatePixelMapFromSurface(sptr<Surface> surface,
     const Rect &srcRect)
 {
-    std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
-#ifdef ACE_ENABLE_GP
     OHOS::Media::Rect rect = {
         .left = srcRect.x,
         .top = srcRect.y,
         .width = srcRect.w,
         .height = srcRect.h,
     };
+    std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
     RSBackgroundThread::Instance().PostSyncTask([surface, rect, &pixelmap]() {
         pixelmap = OHOS::Rosen::CreatePixelMapFromSurface(surface, rect);
     });
-#endif
+
     return pixelmap;
 }
 

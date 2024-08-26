@@ -60,7 +60,6 @@ static inline void DrawCapturedImg(Drawing::Image& image,
         textureOrigin, bitmapFormat, nullptr);
     canvas.DrawImage(image, 0.f, 0.f, Drawing::SamplingOptions());
     surface.FlushAndSubmit(true);
-    return;
 }
 #endif
 

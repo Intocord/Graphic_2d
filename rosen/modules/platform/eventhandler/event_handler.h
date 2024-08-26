@@ -17,7 +17,6 @@
 #define BASE_EVENTHANDLER_INTERFACES_INNER_API_EVENT_HANDLER_H
 
 #include "event_runner.h"
-#include "inner_event.h"
 #include "dumper.h"
 
 #ifndef __has_builtin

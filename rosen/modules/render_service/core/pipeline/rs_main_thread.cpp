@@ -81,7 +81,6 @@
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "pipeline/pointer_render/rs_pointer_render_manager.h"
 #endif
-#include "event_handler.h"
 #include "platform/common/rs_innovation.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"

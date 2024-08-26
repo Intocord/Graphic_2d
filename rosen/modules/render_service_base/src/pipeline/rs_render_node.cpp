@@ -1749,7 +1749,7 @@ bool RSRenderNode::IsFilterCacheValid() const
         return false;
     }
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
+    if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGD("IsBackgroundFilterCacheValid::filter cache is disabled.");
         return false;
     }
@@ -1769,7 +1769,7 @@ bool RSRenderNode::IsAIBarFilterCacheValid() const
         return false;
     }
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
+    if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGD("IsBackgroundFilterCacheValid::filter cache is disabled.");
         return false;
     }

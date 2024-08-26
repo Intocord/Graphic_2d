@@ -222,7 +222,6 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
         }
     };
 #endif
-    // ??? to doo
     return [](Drawing::Canvas*, const Drawing::Rect*) {};
 }
 

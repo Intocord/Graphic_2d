@@ -132,7 +132,6 @@ public:
     void MarkNeedClearFilterCache();
     const RectI GetFilterCachedRegion() const;
 #endif
-    Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
     bool IsFilterCacheValid() const;
     bool IsForceClearFilterCache() const;
@@ -142,6 +141,8 @@ public:
     bool IsAIBarCacheValid();
 
     void OnSync() override;
+    Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
+
 private:
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void ClearFilterCache();

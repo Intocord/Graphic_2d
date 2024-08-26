@@ -161,7 +161,7 @@ ohos_shared_library("librender_service") {
     sources += [ "core/pipeline/rs_egl_image_manager.cpp" ]
   }
 
-  if (graphic_2d_feature_enable_vulkan && rs_enable_gpu) {
+  if (graphic_2d_feature_enable_vulkan) {
     sources += [ "core/pipeline/rs_vk_image_manager.cpp" ]
   }
 

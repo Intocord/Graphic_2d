@@ -94,11 +94,11 @@ void RSBaseRenderEngine::Init(bool independentContext)
 #endif
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
 
-#if defined(RS_ENABLE_EGLIMAGE)
+#if defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GL)
 #if defined(NEW_RENDER_CONTEXT)
     std::shared_ptr<RSRenderSurfaceFrame> frame = renderContext_->GetRSRenderSurfaceFrame();
     eglImageManager_ = std::make_shared<RSEglImageManager>(frame->eglState->eglDisplay);
-#elif (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
+#else
     eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
 #endif
 #endif // RS_ENABLE_EGLIMAGE

@@ -151,13 +151,11 @@ std::unique_ptr<RuntimeEffectImpl> SkiaImplFactory::CreateRuntimeEffect()
     return std::make_unique<SkiaRuntimeEffect>();
 }
 
-//#ifdef ACE_ENABLE_GPU
 std::unique_ptr<RuntimeShaderBuilderImpl> SkiaImplFactory::CreateRuntimeShaderBuilder(
     std::shared_ptr<RuntimeEffect> runtimeEffect)
 {
     return std::make_unique<SkiaRuntimeShaderBuilder>(runtimeEffect);
 }
-//#endif
 
 std::unique_ptr<RuntimeBlenderBuilderImpl> SkiaImplFactory::CreateRuntimeBlenderBuilder(
     std::shared_ptr<RuntimeEffect> runtimeEffect)
