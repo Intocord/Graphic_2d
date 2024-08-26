@@ -21,6 +21,7 @@
 #include "animation/rs_implicit_animation_param.h"
 #include "animation/rs_path_animation.h"
 #include "common/rs_optional_trace.h"
+#include "hisysevent.h"
 #include "modifier/rs_property.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
@@ -150,6 +151,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
         CloseImplicitAnimationInner();
         return {};
     }
+    bool hasUiAnimation = false;
     std::vector<std::shared_ptr<RSAnimation>> resultAnimations;
     [[maybe_unused]] auto& [isDurationKeyframe, totalDuration, currentDuration] = durationKeyframeParams_.top();
     for (const auto& [animationInfo, keyframeAnimation] : currentKeyframeAnimations) {
@@ -169,6 +171,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
         }
         target->AddAnimation(keyframeAnimation, !isAddInteractiveAnimator_);
         resultAnimations.emplace_back(keyframeAnimation);
+        hasUiAnimation = hasUiAnimation || keyframeAnimation->IsUiAnimation();
     }
 
     for (const auto& [animation, nodeId] : currentAnimations) {
@@ -177,10 +180,60 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
         if (isAddInteractiveAnimator_) {
             interactiveImplicitAnimations_.top().emplace_back(animation, nodeId);
         }
+        hasUiAnimation = hasUiAnimation || animation->IsUiAnimation();
     }
 
+    if (!hasUiAnimation) {
+        ProcessAnimationFinishCallbackGuaranteeTask();
+    }
     CloseImplicitAnimationInner();
     return resultAnimations;
+}
+
+void RSImplicitAnimator::ProcessAnimationFinishCallbackGuaranteeTask()
+{
+    const auto& [protocol, curve, finishCallback, unused] = globalImplicitParams_.top();
+    if (finishCallback && finishCallback->finishCallbackType_ != FinishCallbackType::TIME_INSENSITIVE &&
+        protocol.GetRepeatCount() != -1) {
+        constexpr float SECOND_TO_MILLISECOND = 1e3;
+        constexpr float MIN_DURATION = 500.0f;
+        constexpr int MULTIPLES_DURATION = 2;
+
+        // estimate duration
+        float duration = 0;
+        if (curve.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING) {
+            // Interpolating curves
+            duration = protocol.GetDuration() * protocol.GetRepeatCount() + protocol.GetStartDelay();
+        } else if (const auto& params = curve.springParams_) {
+            // Spring curves
+            auto model = std::make_unique<RSSpringModel<float>>(params->response_, params->dampingRatio_, 1.0f,
+                params->initialVelocity_, params->minimumAmplitudeRatio_);
+            duration = std::lroundf(model->EstimateDuration() * SECOND_TO_MILLISECOND) * protocol.GetRepeatCount() +
+                       protocol.GetStartDelay();
+        }
+        duration *= RSSystemProperties::GetAnimationScale();
+        if (duration > EPSILON) {
+            auto callbackSafetyNetLambda = [weakCallback = std::weak_ptr<AnimationFinishCallback>(finishCallback),
+                type = curve.type_, duration]() -> void {
+                    auto callback = weakCallback.lock();
+                    if (callback) {
+                        callback->Execute();
+                        ROSEN_LOGE(
+                            "RSImplicitAnimator::CloseImplicitAnimation, animation finish callback is not executed "
+                            "in estimated time, executing it manually. Animation params : type[%{public}d] "
+                            "duration[%{public}f]", type, duration);
+                        auto reportName = "ANIMATION_FINISH_CALLBACK";
+                        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
+                            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "CURVE_TYPE", static_cast<int>(type),
+                            "DURATION", duration);
+                    }
+            };
+            auto estimateDuration = std::max(duration * MULTIPLES_DURATION, MIN_DURATION);
+            // Double-check the finish callback is called by the timing when the estimateDuration. This is a safety net
+            // to ensure that the callback is executed even if the timing is not triggered due to some reason.
+            RSUIDirector::PostDelayTask(callbackSafetyNetLambda, estimateDuration);
+        }
+    }
 }
 
 int RSImplicitAnimator::OpenInterActiveImplicitAnimation(bool isAddImplictAnimation,
@@ -606,13 +659,6 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         startValue->GetRenderProperty(), endValue->GetRenderProperty(), animation->GetStartDelay(),
         animation->GetDuration(), protocol.GetRepeatCount());
 
-    if (protocol.GetRepeatCount() == -1) {
-        ROSEN_LOGI("Create an Infinite implicitAnimation,where the node [%{public}" PRIu64 "] name[%s] "
-                   "curve [%{public}d] property[%{public}d] duration[%{public}d] tag[%s]",
-            target->GetId(), target->GetNodeName().c_str(), static_cast<int>(params->GetType()),
-            static_cast<int>(property->type_), animation->GetDuration(), target->GetFrameNodeTag().c_str());
-    }
-
     if (params->GetType() == ImplicitAnimationParamType::TRANSITION ||
         params->GetType() == ImplicitAnimationParamType::KEYFRAME) {
         // for transition this will create custom transition animation, there is no need to add it to target.
@@ -697,13 +743,6 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
         animation->GetId(), static_cast<int>(params->GetType()), static_cast<int>(property->type_),
         startValue->GetRenderProperty(), endValue->GetRenderProperty(), animation->GetStartDelay(),
         animation->GetDuration(), protocol.GetRepeatCount());
-
-    if (protocol.GetRepeatCount() == -1) {
-        ROSEN_LOGI("Create an Infinite implicitAnimation,where the node [%{public}" PRIu64 "] name[%s] "
-                   "curve [%{public}d] property[%{public}d] duration[%{public}d] tag[%s]",
-            target->GetId(), target->GetNodeName().c_str(), static_cast<int>(params->GetType()),
-            static_cast<int>(property->type_), animation->GetDuration(), target->GetFrameNodeTag().c_str());
-    }
 
     target->AddAnimation(animation);
     implicitAnimations_.top().emplace_back(animation, target->GetId());
