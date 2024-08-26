@@ -137,6 +137,7 @@ private:
     ~RSJankStats() = default;
     DISALLOW_COPY_AND_MOVE(RSJankStats);
 
+    void LogJankVsync();
     void UpdateEndTime();
     void SetRSJankStats(bool skipJankStats, uint32_t dynamicRefreshRate);
     size_t GetJankRangeType(int64_t missedVsync) const;

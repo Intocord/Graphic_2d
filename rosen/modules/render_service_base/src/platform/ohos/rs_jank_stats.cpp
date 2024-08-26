@@ -36,6 +36,7 @@ constexpr float S_TO_MS = 1000.f;                    // s to ms
 constexpr int64_t ANIMATION_TIMEOUT = 5000;          // 5s
 constexpr int64_t S_TO_NS = 1000000000;              // s to ns
 constexpr int64_t VSYNC_JANK_LOG_THRESHOLED = 6;     // 6 times vsync
+constexpr int64_t VSYNC_JANK_VSYNC_THRESHOLED = 100;
 }
 
 RSJankStats& RSJankStats::GetInstance()
@@ -129,9 +130,25 @@ void RSJankStats::SetEndTime(bool skipJankAnimatorFrame, bool discardJankFrames,
         jankFrames.isFirstFrameTemp_ = false;
     }
     ReportEventFirstFrame();
+    LogJankVsync();
     CheckAnimationTraceTimeout();
     isLastFrameDoDirectComposition_ = doDirectComposition;
     isFirstSetEnd_ = false;
+}
+
+void RSJankStats::LogJankVsync()
+{
+    const int64_t frameTime = GetEffectiveFrameTime(true);
+    if (frameTime > VSYNC_JANK_VSYNC_THRESHOLED) {
+        auto reportName = "JANK_STATS_RS_JANK_VSYNC";
+        auto effectiveStartTime = std::max<int64_t>(rtLastEndTimeSteady_, rsStartTimeSteady_);
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC,
+            reportName,
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC,
+            "STARTTIME", static_cast<uint64_t>(effectiveStartTime),
+            "DURATION", static_cast<uint64_t>(frameTime),
+            "JANK_STATS_VER", JANK_RANGE_VERSION);
+    }
 }
 
 void RSJankStats::UpdateEndTime()
