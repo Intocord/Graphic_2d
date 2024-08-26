@@ -19,6 +19,7 @@
 #include "pipeline/rs_base_render_node.h"
 #include "pipeline/rs_render_thread_visitor.h"
 #include "platform/common/rs_log.h"
+
 using namespace testing;
 using namespace testing::ext;
 
@@ -1073,6 +1074,48 @@ HWTEST_F(RSBaseRenderNodeTest, DumpDrawCmdModifiers, TestSize.Level1)
     node->renderContent_->drawCmdModifiers_ = map;
     node->DumpDrawCmdModifiers(out);
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: DumpModifiers
+ * @tc.desc: test results of DumpModifiers
+ * @tc.type:FUNC
+ * @tc.require: issueIAJS8B
+ */
+HWTEST_F(RSBaseRenderNodeTest, DumpModifiers, TestSize.Level1)
+{
+    auto node = std::make_shared<RSBaseRenderNode>(id, context);
+    PropertyId id {0};
+    for (int16_t i = 0; i < static_cast<int16_t>(RSmodifierType::MAX_RS_MODIFIER_TYPE); ++i) {
+        auto modStr = typeString.GetModifierTypeString(static_cast<RSModifierType>(i));
+        if (modStr != "UNKNOWN" &&
+            i != static_cast<int16_t>(RSModifierType::GEOMETRYTRANS) &&
+            i != static_cast<int16_t>(RSModifierType::ENV_FOREGROUND_COLOR) &&
+            i != static_cast<int16_t>(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY)) {
+            auto mod = std::make_shared<RSDrawCmdListRenderModifier>(nullptr);
+            mod->SetType(static_cast<RSModifierType>(i));
+            node->modifiers_.emplace(id++, mod);
+        }
+    }
+
+    auto modGeometry = std::make_shared<RSGeometryTransRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modGeometry);
+
+    auto modColor = std::make_shared<RSEnvForegroundColorRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modColor);
+
+    auto modColorStrategy = std::make_shared<RSEnvForegroundColorStrategyRenderModifier>(nullptr);
+    node->modifiers_.emplace(id++, modColorStrategy);
+
+    std::string out;
+    node->DumpModifiers(out);
+    RSModifierTypeString typeString;
+    for (int16_t i = 0; i < static_cast<int16_t>(RSModifierType::MAX_RS_MODIFIER_TYPE); ++i) {
+        auto modStr = typeString.GetModifierTypeString(static_cast<RSModifierType>(i));
+        if (modStr != "UNKNOWN") {
+            ASSERT_NE(std::string::npos, out.find(modStr)) << "Failed to find output for " << modStr;
+        }
+    }
 }
 
 /**
