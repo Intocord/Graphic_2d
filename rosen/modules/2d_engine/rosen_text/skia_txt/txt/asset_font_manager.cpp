@@ -16,9 +16,15 @@
 #include "txt/asset_font_manager.h"
 
 #include <memory>
+#include <algorithm>
+#include <fstream>
 
 #include "include/core/SkString.h"
 #include "include/core/SkTypeface.h"
+#include "font_config.h"
+#include "skia_adapter/skia_typeface.h"
+#include "skia_adapter/skia_font_mgr.h"
+#include "text/typeface.h"
 
 namespace txt {
 AssetFontManager::AssetFontManager(std::unique_ptr<FontAssetProvider> fontProvider)
@@ -111,5 +117,63 @@ SkFontStyleSet* TestFontManager::onMatchFamily(const char familyName[]) const
         }
     }
     return AssetFontManager::onMatchFamily(sanitizedName.c_str());
+}
+
+InstallFontManager::~InstallFontManager() = default;
+
+std::unordered_map<std::string, sk_sp<TypefaceFontStyleSet>> InstallFontManager::installFontMap;
+
+SkFontStyleSet* InstallFontManager::onMatchFamily(const char familyName[]) const
+{
+    if (familyName == nullptr) {
+        return nullptr;
+    }
+    std::unique_lock lock(installMutex_);
+    std::string requestedName(familyName);
+    auto it = installFontMap.find(requestedName);
+    if (it == installFontMap.end()) {
+        return nullptr;
+    }
+    return it->second.get();
+}
+
+std::shared_ptr<OHOS::Rosen::Drawing::Typeface> InstallFontManager::GetDrawingTypeface(sk_sp<SkTypeface> skTypeface)
+{
+    using namespace OHOS::Rosen::Drawing;
+    skTypeface->setIsCustomTypeface(true);
+    std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(skTypeface);
+    return std::make_shared<Typeface>(typefaceImpl);
+}
+
+int InstallFontManager::ParseInstallFontConfig(const std::string& configPath,
+    std::vector<std::string>& fontPathVec)
+{
+    namespace RSDrawing = OHOS::Rosen::Drawing;
+    std::unique_lock lock(installMutex_);
+    OHOS::Rosen::TextEngine::FontConfigJson fontConfigJson;
+    int ret = fontConfigJson.ParseInstallConfig(configPath.c_str(), fontPathVec);
+    if (ret != SUCCESSED) {
+        return ERROR_TYPE_OTHER;
+    }
+    installFontMap.clear();
+    if (!fontCollection) {
+        fontCollection = OHOS::Rosen::FontCollection::Create();
+    }
+    for (std::string &fontPath : fontPathVec) {
+        sk_sp<SkTypeface> skTypeface = SkTypeface::MakeFromFile(fontPath.c_str(), 0);
+        std::shared_ptr<RSDrawing::SkiaTypeface> skiaTypeface = std::make_shared<RSDrawing::SkiaTypeface>(skTypeface);
+        std::string familyName = skiaTypeface->GetFamilyName();
+        sk_sp<TypefaceFontStyleSet> fontStyleSet = sk_make_sp<TypefaceFontStyleSet>();
+        if (familyName.empty() || !skTypeface || !fontStyleSet) {
+            continue;
+        }
+        fontStyleSet->registerTypeface(skTypeface);
+        installFontMap[familyName] = fontStyleSet;
+        std::shared_ptr<RSDrawing::Typeface> drawingTypeface = GetDrawingTypeface(skTypeface);
+        if (drawingTypeface && fontCollection) {
+            fontCollection->RegisterTypeface(drawingTypeface);
+        }
+    }
+    return SUCCESSED;
 }
 } // namespace txt

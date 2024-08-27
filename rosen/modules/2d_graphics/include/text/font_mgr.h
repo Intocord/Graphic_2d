@@ -74,6 +74,12 @@ public:
 #endif
 
     /**
+     * @brief   Create a install fontMgr.
+     * @return  A shared pointer to install fontMgr.
+     */
+    static std::shared_ptr<FontMgr> CreateInstallFontMgr();
+
+    /**
      * @brief             Use the system fallback to find a typeface for the given character.
      * @param familyName  A const char array of familyName.
      * @param fontStyle   FontStyle.
@@ -113,6 +119,21 @@ public:
 
     FontStyleSet* CreateStyleSet(int index) const;
 
+    /**
+     * @brief             Get the font of fullname
+     * @param fontFd      Open the font file to get the file descriptor, with readable permissions
+     * @param fullnameVec The dynamic array of fullname, the retrieved fullname is filled into this array
+     * @return            Returns Whether the fullnameVec was successfully obtained, 0 means success
+     *                    See FontCheckCode for details
+     */
+    int GetFontFullname(const int fontFd, std::vector<std::string>& fullnameVec) const;
+
+    /**
+     * @brief             Parse the Installed font configuration file and get the font path list
+     * @param configPath  The path to the configuration file
+     * @return            Returns Whether the configuration file is parsed successfully, 0 means success
+     */
+    int ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec);
 private:
     std::shared_ptr<FontMgrImpl> fontMgrImpl_;
 };
