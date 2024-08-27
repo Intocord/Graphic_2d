@@ -64,7 +64,7 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
 
 void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNodeMainThread(RSRcdSurfaceRenderNode& node, bool resourceChanged)
 {
-    if (uniProcessor_ == nullptr || node.IsInvalidSurface() || resourceChanged) {
+    if (uniProcessor_ == nullptr || node.IsInvalidSurface() || resourceChanged || !processSucceeded_) {
         RS_LOGE("RSRcdRenderVisitor RSProcessor is null or node invalid or resource is changed!");
         return;
     }
@@ -85,7 +85,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
     }
 
     sptr<SurfaceBuffer> buffer = node.GetBuffer();
-    if (!resourceChanged && buffer != nullptr) {
+    if (!resourceChanged && processSucceeded_ && buffer != nullptr) {
         uniProcessor_->ProcessRcdSurface(node);
         return;
     }
@@ -95,6 +95,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
         sptr<IBufferConsumerListener> listener = new RSRcdRenderListener(surfaceNodePtr);
         if (listener == nullptr || (!node.CreateSurface(listener))) {
             RS_LOGE("RSRcdRenderVisitor::RenderExpandedFrame CreateSurface failed");
+            processSucceeded_ = false;
             return;
         }
     }
@@ -102,11 +103,13 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
     auto rsSurface = node.GetRSSurface();
     if (rsSurface == nullptr) {
         RS_LOGE("RSRcdRenderVisitor::RenderExpandedFrame no RSSurface found");
+        processSucceeded_ = false;
         return;
     }
 
     if (layerInfo == nullptr || (!node.PrepareHardwareResourceBuffer(layerInfo))) {
         RS_LOGE("PrepareHardwareResourceBuffer is wrong");
+        processSucceeded_ = false;
         return;
     }
 
@@ -119,13 +122,16 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
 #endif
     if (renderFrame == nullptr) {
         RS_LOGE("RSRcdRenderVisitor Request Frame Failed");
+        processSucceeded_ = false;
         return;
     }
     renderFrame->Flush();
     if (!ConsumeAndUpdateBuffer(node)) {
         RS_LOGE("RSRcdRenderVisitor ConsumeAndUpdateBuffer Failed");
+        processSucceeded_ = false;
         return;
     }
+    processSucceeded_ = true;
     ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     if (node.GetConsumer() && node.GetBuffer()) {
         node.GetConsumer()->SetScalingMode(node.GetBuffer()->GetSeqNum(), scalingMode);
