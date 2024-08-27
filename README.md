@@ -50,6 +50,7 @@ foundataion/graphic/graphic_2d
 │   ├── innerkits                # internal native interface storage directory
 │   └── kits                     # js/napi external interface storage directory
 └── utils                        # widget storage directory
+
 ```
 
 
