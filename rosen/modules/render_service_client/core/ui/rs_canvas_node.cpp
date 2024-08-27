@@ -45,10 +45,14 @@ RSCanvasNode::SharedPtr RSCanvasNode::Create(bool isRenderServiceNode, bool isTe
 }
 
 RSCanvasNode::RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode)
-    : RSNode(isRenderServiceNode, isTextureExportNode) {}
+    : RSNode(isRenderServiceNode, isTextureExportNode)
+{
+    tid_ = gettid();
+}
 
 RSCanvasNode::~RSCanvasNode()
 {
+    CheckThread();
     if (hdrPresent_) {
         RSHDRManager::Instance().ReduceHDRNum();
     }
@@ -56,6 +60,7 @@ RSCanvasNode::~RSCanvasNode()
 
 ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
 {
+    CheckThread();
     recordingCanvas_ = new ExtendRecordingCanvas(width, height);
     recordingCanvas_->SetIsCustomTextType(isCustomTextType_);
     recordingCanvas_->SetIsCustomTypeface(isCustomTypeface_);
@@ -79,6 +84,7 @@ bool RSCanvasNode::IsRecording() const
 
 void RSCanvasNode::CreateTextureExportRenderNodeInRT()
 {
+    CheckThread();
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeCreate>(GetId(), true);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
@@ -88,6 +94,7 @@ void RSCanvasNode::CreateTextureExportRenderNodeInRT()
 
 void RSCanvasNode::FinishRecording()
 {
+    CheckThread();
     if (!IsRecording()) {
         return;
     }
@@ -114,6 +121,7 @@ void RSCanvasNode::FinishRecording()
 
 void RSCanvasNode::DrawOnNode(RSModifierType type, DrawFunc func)
 {
+    CheckThread();
     auto recordingCanvas = std::make_shared<ExtendRecordingCanvas>(GetPaintWidth(), GetPaintHeight());
     recordingCanvas->SetIsCustomTextType(isCustomTextType_);
     recordingCanvas->SetIsCustomTypeface(isCustomTypeface_);
@@ -154,6 +162,7 @@ void RSCanvasNode::SetFreeze(bool isFreeze)
         ROSEN_LOGE("SetFreeze is not supported in separate render");
         return;
     }
+    CheckThread();
     std::unique_ptr<RSCommand> command = std::make_unique<RSSetFreeze>(GetId(), isFreeze);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
@@ -187,5 +196,11 @@ void RSCanvasNode::SetBoundsChangedCallback(BoundsChangedCallback callback)
   boundsChangedCallback_ = callback;
 }
 
+void RSCanvasNode::CheckThread()
+{
+    if (tid_ != gettid()) {
+        ROSEN_LOGE("RSCanvasNode::CheckThread Must be called on same thread");
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
