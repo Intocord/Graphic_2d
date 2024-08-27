@@ -309,9 +309,6 @@ public:
     // virtual display params
     virtual DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetMirrorSourceDrawable();
     virtual bool GetSecurityDisplay() const { return true; }
-    // canvas drawing node
-    virtual bool IsNeedProcess() const { return true; }
-    virtual void SetNeedProcess(bool isNeedProcess) {}
 protected:
     bool needSync_ = false;
     std::bitset<RSRenderParamsDirtyType::MAX_DIRTY_TYPE> dirtyType_;

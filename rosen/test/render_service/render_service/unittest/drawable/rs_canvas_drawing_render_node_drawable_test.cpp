@@ -153,12 +153,12 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, InitSurfaceTest, TestSize.Level1
     int width = 1;
     int height = 1;
     drawable->surface_ = nullptr;
-    auto result = drawable->InitSurface(width, height, canvas);
+    auto result = drawable->InitSurface(width, height, &canvas);
     EXPECT_EQ(result, true);
 
     drawable->surface_ = std::make_shared<Drawing::Surface>();
     drawable->surface_->cachedCanvas_ = std::make_shared<Drawing::Canvas>(0, 0);
-    result = drawable->InitSurface(width, height, canvas);
+    result = drawable->InitSurface(width, height, &canvas);
     EXPECT_EQ(result, true);
 }
 
@@ -178,7 +178,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, InitSurfaceForVKTest, TestSize.L
     int height = 1;
     drawable->surface_ = std::make_shared<Drawing::Surface>();
     drawable->surface_->cachedCanvas_ = std::make_shared<Drawing::Canvas>(0, 0);
-    bool result = drawable->InitSurfaceForVK(width, height, canvas);
+    bool result = drawable->InitSurfaceForVK(width, height, &canvas);
     EXPECT_EQ(result, true);
 }
 
@@ -457,12 +457,12 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, ResetSurfaceTest002, TestSize.Le
     int width = 1;
     int height = 1;
     canvas.recordingState_ = true;
-    auto result = drawable->ResetSurfaceForGL(width, height, canvas);
+    auto result = drawable->ResetSurfaceForGL(width, height, &canvas);
     EXPECT_EQ(result, true);
 
     canvas.recordingState_ = false;
     drawable->image_ = std::make_shared<Drawing::Image>();
-    result = drawable->ResetSurfaceForGL(width, height, canvas);
+    result = drawable->ResetSurfaceForGL(width, height, &canvas);
     EXPECT_EQ(result, true);
 }
 
@@ -481,18 +481,18 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, ResetSurfaceForGLTest, TestSize.
     int width = 1;
     int height = 1;
     canvas.recordingState_ = true;
-    bool result = drawable->ResetSurfaceForGL(width, height, canvas);
+    bool result = drawable->ResetSurfaceForGL(width, height, &canvas);
     ASSERT_TRUE(result);
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     canvas.recordingState_ = false;
     auto drawCanvas = std::make_shared<Drawing::Canvas>();
     canvas.canvas_ = drawCanvas.get();
-    result = drawable->ResetSurfaceForGL(width, height, canvas);
+    result = drawable->ResetSurfaceForGL(width, height, &canvas);
     ASSERT_TRUE(result);
     canvas.canvas_->gpuContext_ = std::make_shared<Drawing::GPUContext>();
     ASSERT_TRUE(canvas.GetGPUContext());
     drawable->backendTexture_.isValid_ = true;
-    result = drawable->ResetSurfaceForGL(width, height, canvas);
+    result = drawable->ResetSurfaceForGL(width, height, &canvas);
     ASSERT_TRUE(result);
 #endif
 }
@@ -515,7 +515,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, ReuseBackendTextureTest, TestSiz
     auto drawCanvas = std::make_shared<Drawing::Canvas>();
     drawable->canvas_ = std::make_shared<RSPaintFilterCanvas>(drawCanvas.get());
     drawable->surface_ = std::make_shared<Drawing::Surface>();
-    bool res = drawable->ReuseBackendTexture(width, height, canvas);
+    bool res = drawable->ReuseBackendTexture(width, height, &canvas);
     ASSERT_TRUE(res);
 }
 
@@ -561,7 +561,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, ResetSurfaceWithTextureTest, Tes
     drawable->canvas_ = std::make_shared<RSPaintFilterCanvas>(drawCanvas.get());
     drawable->surface_ = std::make_shared<Drawing::Surface>();
     drawable->image_ = std::make_shared<Drawing::Image>();
-    auto result = drawable->ResetSurfaceWithTexture(width, height, canvas);
+    auto result = drawable->ResetSurfaceWithTexture(width, height, &canvas);
     ASSERT_EQ(result, false);
 }
 #endif
