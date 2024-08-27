@@ -34,9 +34,8 @@
 #include "common/log_common.h"
 
 static void DrawRoundRectOffset(
-    OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom, float dx, float dy)
+    OH_Drawing_Canvas* canvas, OH_Drawing_Rect* rect, float dx, float dy)
 {
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
     // 5, 5 for test
     OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(rect, 5, 5);
     OH_Drawing_RoundRectOffset(roundRect, dx, dy);
@@ -63,13 +62,41 @@ void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRoundRectOffset OnTestFunction");
     // reference, -50, 30, 150, 80, 0, 0 for test
-    DrawRoundRectOffset(canvas, -50, 30, 150, 80, 0, 0);
+    float left_1 = -50;
+    float top_1 = 30;
+    float right_1 = 150;
+    float bottom_1 = 80;
+    float dx_1 = 0;
+    float dy_1 = 0;
+    OH_Drawing_Rect* rect_1 = OH_Drawing_RectCreate(left_1, top_1, right_1, bottom_1);
+    DrawRoundRectOffset(canvas, rect_1, dx_1, dy_1);
     // reference,  300, 100, 400, 200, 0, 0 for test
-    DrawRoundRectOffset(canvas, 300, 100, 400, 200, 0, 0);
-    // 300, 100, 400, 200, 0, 0 for test
-    DrawRoundRectOffset(canvas, -50, 100, 150, 200, 20, 30);
+    float left_2 = 300;
+    float top_2 = 100;
+    float right_2 = 400;
+    float bottom_2 = 200;
+    float dx_2 = 0;
+    float dy_2 = 0;
+    OH_Drawing_Rect* rect_2 = OH_Drawing_RectCreate(left_2, top_2, right_2, bottom_2);
+    DrawRoundRectOffset(canvas, rect_2, dx_2, dy_2);
+    // -50, 100, 150, 200, 20, 30 for test
+    float left_3 = -50;
+    float top_3 = 100;
+    float right_3 = 150;
+    float bottom_3 = 100;
+    float dx_3 = 20;
+    float dy_3 = 30;
+    OH_Drawing_Rect* rect_3 = OH_Drawing_RectCreate(left_3, top_3, right_3, bottom_3);
+    DrawRoundRectOffset(canvas, rect_3, dx_3, dx_3);
     // 100, -100, 300, -10, 20, 30 for test
-    DrawRoundRectOffset(canvas, 100, -100, 300, -10, 20, 30);
+    float left_4 = 100;
+    float top_4 = -100;
+    float right_4 = 300;
+    float bottom_4 = -10;
+    float dx_4 = 20;
+    float dy_4 = 30;
+    OH_Drawing_Rect* rect_4 = OH_Drawing_RectCreate(left_4, top_4, right_4, bottom_4);
+    DrawRoundRectOffset(canvas, rect_4, dx_4, dy_4);
 }
 
 /*

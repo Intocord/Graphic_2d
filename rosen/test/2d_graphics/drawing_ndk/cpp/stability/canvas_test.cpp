@@ -254,7 +254,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
             OH_Drawing_BitmapFormat format = { colorFormat,
                 DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-            // 0, 0, 256, 256 创建矩形    
+            // 0, 0, 256, 256 创建矩形
             OH_Drawing_Rect* src1 = OH_Drawing_RectCreate(0, 0, 256, 256);
             //100, 100, 256, 256 指定区域
             OH_Drawing_Rect* dst1 = OH_Drawing_RectCreate(100, 100, 256, 256);
@@ -433,7 +433,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
                 // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
-                // 2,3 for test    
+                // 2,3 for test
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -469,7 +469,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
                 // 3 for test
                 if (i < imageWidth * imageHeight / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF5500FF;
-                // 2,3 for test    
+                // 2,3 for test
                 } else if (i < imageWidth * imageHeight * 2 / 3) {
                     ((uint32_t*)bitmapAddr1)[i] = 0xFF0055FF;
                 } else {
@@ -484,7 +484,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             // 0, 0, 256, 256 创建矩形
             OH_Drawing_Rect* src2 = OH_Drawing_RectCreate(0, 0, 256, 256);
             //100, 100, 256, 256 指定区域
-            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256); 
+            OH_Drawing_Rect* dst2 = OH_Drawing_RectCreate(100, 100, 256, 256);
             OH_Drawing_SamplingOptions* samplingOptions1 =
                 OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_NEAREST);
             OH_Drawing_CanvasDrawImageRect(canvas, image, dst2, samplingOptions1);
@@ -581,9 +581,7 @@ static void RandInvoke(OH_Drawing_Canvas* canvas, uint32_t width, uint32_t heigh
             break;
         }
         default:
-        {
             break;
-        }
     }
 }
 

@@ -71,7 +71,7 @@
 
 #include "stability/bitmap_test.h"
 #include "stability/typeface_test.h"
-#include "stability/textBlob_test.h"
+#include "stability/text_blob_test.h"
 #include "stability/surface_test.h"
 #include "stability/shadow_layer_test.h"
 #include "stability/shader_effect_test.h"

@@ -37,7 +37,7 @@
 template <typename ENUM>
 ENUM DrawGetEnum(ENUM start, ENUM end, int index)
 {
-    return (ENUM)(start + index % (end - start + 1));
+    return static_cast<ENUM>(start + index % (end - start + 1));
 }
 
 typedef enum RAND_INDEX {
@@ -92,7 +92,7 @@ typedef enum RAND_INDEX {
     RAND_INDEX_48,
     RAND_INDEX_49,
     RAND_INDEX_50,
-}
+};
 
 class TestRend {
 public:

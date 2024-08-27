@@ -149,13 +149,11 @@ static void RandInvoke(OH_Drawing_Brush* brush)
             break;
         }
         default:
-        {
             break;
-        }
     }
 }
 
-////Brush相关操作随机循环调用
+// Brush相关操作随机循环调用
 void StabilityBrushRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;

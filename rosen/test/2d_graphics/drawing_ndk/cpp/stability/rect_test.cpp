@@ -30,7 +30,7 @@ void RectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
-        float sMin = 0;
+        float sMin = 0; // 0 for test
         float sMax = 100; // 100 for test
         float endMin = 200; // 200 for test
         float endMax = 300; // 300 for test
@@ -122,13 +122,13 @@ void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
 void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     // 13 max function index
-    int interfaceCount = 13;
+    uint32_t  interfaceCount = 13;
     TestRend rand = TestRend();
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, DRAW_COLORGREEN);
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     for (int i = 0; i < testCount_; i++) {
-        float sMin = 0;
+        float sMin = 0; // 0 for test
         float sMax = 100; // 100 for test
         float endMin = 200; // 200 for test
         float endMax = 300; // 300 for test
@@ -146,7 +146,7 @@ void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         float bottom1 = rand.nextRangeF(endMin1, endMax1);
         OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(left, top, right, bottom);
         OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(left1, top1, right1, bottom1);
-        switch (rand.nextRangeU(0, InterfaceCount)) {
+        switch (rand.nextRangeU(0, interfaceCount)) {
             case RAND_INDEX_0: {
                 OH_Drawing_CanvasDrawRect(canvas, rectSrc);
                 OH_Drawing_CanvasDrawRect(canvas, rectDst);
@@ -213,14 +213,12 @@ void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
                 break;
             }
             default:
-            {
                 break;
-            }
         }
         OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_BrushDestroy(brush);
         OH_Drawing_RectDestroy(rectSrc);
         OH_Drawing_RectDestroy(rectDst);
         DRAWING_LOGI("RectRandomStability OnTestStability %{public}d", i);
     }
+     OH_Drawing_BrushDestroy(brush);
 }

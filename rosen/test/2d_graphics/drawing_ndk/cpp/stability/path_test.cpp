@@ -70,7 +70,8 @@ void PathAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     float angleMin = 0;
     float angleMax = 360; // 360 for test
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    OH_Drawing_PenSetWidth(pen, 2);  // 2 for test
+    float penWidth = 2;
+    OH_Drawing_PenSetWidth(pen, penWidth);  // 2 for test
     OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
@@ -174,6 +175,7 @@ void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
     float angleMin = 0;
     float angleMax = 360; // 360 for test
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    float penWidth = 2;
     OH_Drawing_PenSetWidth(pen, 2);
     OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
     OH_Drawing_CanvasAttachPen(canvas, pen);
@@ -367,9 +369,7 @@ void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
                 break;
             }
             default:
-            {
-            break;
-            }
+                break;
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
         OH_Drawing_CanvasDrawPath(canvas, pathCopy);

@@ -65,7 +65,7 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
         OH_Drawing_RectGetLeft(rect), top, OH_Drawing_RectGetTop(rect));
     if (ret == 0) {
         return;
-    }    
+    }
     DRAWING_LOGI("%{public}s", buf);
     // 30 for test
     int32_t space = 30;
@@ -79,7 +79,7 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
         OH_Drawing_RectGetHeight(rect));
     if (ret == 0) {
         return;
-    } 
+    }
     DRAWING_LOGI("%{public}s", buf);
     textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, std::max(top, bottom) + space + space);
@@ -123,7 +123,7 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
         OH_Drawing_RectGetTop(rect), OH_Drawing_RectGetRight(rect), OH_Drawing_RectGetBottom(rect));
     if (ret == 0) {
         return;
-    } 
+    }
     DRAWING_LOGI("%{public}s", buf);
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     // 16 default for test

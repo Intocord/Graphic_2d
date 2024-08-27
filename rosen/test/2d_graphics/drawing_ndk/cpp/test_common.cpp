@@ -207,43 +207,69 @@ bool ConvertIntFromJsValue(napi_env env, napi_value jsValue, uint32_t &value)
 void DrawingFunc(OH_Drawing_Canvas *canvas)
 {
     // 1.圆弧
-    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
-    OH_Drawing_CanvasTranslate(canvas, 0, -100);
-    OH_Drawing_CanvasDrawArc(canvas, rect, 0, 180);
+    float left = 0; // 0 for test
+    float top = 0; // 0 for test
+    float right = 256; // 256 for test
+    float bottom = 256; // 256 for test
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(left, top, right, bottom); // 0, 0, 256, 256 创建矩形
+    float dx = 0; // 0 for test
+    float dy = -100; // -100 for test
+    OH_Drawing_CanvasTranslate(canvas, dx, dy);
+    float startAngle = 0; // 0 for test
+    float sweepAngle = 180; // 180 for test
+    OH_Drawing_CanvasDrawArc(canvas, rect, startAngle, sweepAngle);
     OH_Drawing_RectDestroy(rect);
     // 2.圆形
+    // 450.f, 220.f for test
     OH_Drawing_Point *point = OH_Drawing_PointCreate(450.f, 220.f);
-    OH_Drawing_CanvasDrawCircle(canvas, point, 100);
+    float radius = 100; // 100 for test
+    OH_Drawing_CanvasDrawCircle(canvas, point, radius);
     OH_Drawing_PointDestroy(point);
     // 3.画线
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
-    OH_Drawing_PathMoveTo(path, 0, 350);
-    OH_Drawing_PathLineTo(path, 100, 450);
-    OH_Drawing_PathLineTo(path, 200, 350);
-    OH_Drawing_PathLineTo(path, 300, 450);
-    OH_Drawing_PathLineTo(path, 400, 350);
-    OH_Drawing_PathLineTo(path, 420, 450);
-    OH_Drawing_PathLineTo(path, 600, 350);
+    float y1 = 350; // 350 for test
+    float y2 = 450; // 450 for test
+    float moveX = 0; // 0 for test
+    float lineX1 = 100; // 100 for test
+    float lineX2 = 200; // 200 for test
+    float lineX3 = 300; // 300 for test
+    float lineX4 = 400; // 400 for test
+    float lineX5 = 420; // 420 for test
+    float lineX6 = 600; // 600 for test
+    OH_Drawing_PathMoveTo(path, moveX, y1);
+    OH_Drawing_PathLineTo(path, lineX1, y2);
+    OH_Drawing_PathLineTo(path, lineX2, y1);
+    OH_Drawing_PathLineTo(path, lineX3, y2);
+    OH_Drawing_PathLineTo(path, lineX4, y1);
+    OH_Drawing_PathLineTo(path, lineX5, y2);
+    OH_Drawing_PathLineTo(path, lineX6, y1);
     OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_PathDestroy(path);
     // 4.字体
-    const char *text = "NDK_RELIABILITY";
+    const char *text = "NDK_STABILITY";
     size_t len = strlen(text);
     OH_Drawing_Font *font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, 75);
+    float fontSize = 75; // 75 for test
+    OH_Drawing_FontSetTextSize(font, fontSize);
     OH_Drawing_TextBlob *textblob =
         OH_Drawing_TextBlobCreateFromText(text, len, font, OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8);
-    OH_Drawing_CanvasDrawTextBlob(canvas, textblob, 30, 540);
+    float x = 30; // 30 for test
+    float y = 540; // 540 for test
+    OH_Drawing_CanvasDrawTextBlob(canvas, textblob, x, y);
     OH_Drawing_FontDestroy(font);
     OH_Drawing_TextBlobDestroy(textblob);
     // 5.OH_Drawing_CanvasDrawBitmapRect
     OH_Drawing_BitmapFormat format = {COLOR_FORMAT_ARGB_4444, ALPHA_FORMAT_OPAQUE};
+    // 0, 0, 700, 200 for test
     OH_Drawing_Rect *src1 = OH_Drawing_RectCreate(0, 0, 700, 200);    // 创建矩形
+    // 10, 600, 710, 800 for test
     OH_Drawing_Rect *dst1 = OH_Drawing_RectCreate(10, 600, 710, 800); // 指定区域
     OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreate();
     OH_Drawing_SamplingOptions *sampling = OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode::FILTER_MODE_LINEAR,
                                                                             OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
-    OH_Drawing_BitmapBuild(bitmap, 720, 720, &format);
+    uint32_t width = 720; // 720 for test
+    uint32_t height = 720; // 720 for test
+    OH_Drawing_BitmapBuild(bitmap, width, height, &format);
     OH_Drawing_CanvasDrawBitmapRect(canvas, bitmap, src1, dst1, sampling);
     OH_Drawing_SamplingOptionsDestroy(sampling);
     OH_Drawing_BitmapDestroy(bitmap);

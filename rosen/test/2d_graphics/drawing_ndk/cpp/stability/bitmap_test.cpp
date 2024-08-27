@@ -77,7 +77,7 @@ void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
         OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
             DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        //4 rgba    
+        //4 rgba
         OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         OH_Drawing_BitmapGetWidth(bm);
         OH_Drawing_BitmapGetHeight(bm);
@@ -165,9 +165,7 @@ static void RandInvoke(OH_Drawing_Bitmap* bitmap)
             break;
         }
         default:
-        {
             break;
-        }
     }
 }
 
@@ -252,9 +250,7 @@ static void ImageRandInvoke(OH_Drawing_Image* image)
             break;
         }
         default:
-        {
             break;
-        }
     }
 }
 

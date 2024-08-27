@@ -175,7 +175,7 @@ void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
     // 20,200 for test
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
     // 21 function max index
-    int interfaceCount = 21;
+    uint32_t  interfaceCount = 21;
     TestRend rand = TestRend();
     float min = 0;
     float max = 100;
@@ -192,7 +192,7 @@ void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Matrix* rotationMatrix = OH_Drawing_MatrixCreateRotation(deg, x, y);
         OH_Drawing_Matrix* scaleMatrix = OH_Drawing_MatrixCreateScale(sx, sy, px, py);
         OH_Drawing_Matrix* translationMatrix = OH_Drawing_MatrixCreateTranslation(dx, dy);
-        switch (rand.nextRangeU(0, InterfaceCount)) {
+        switch (rand.nextRangeU(0, interfaceCount)) {
             case RAND_INDEX_0: {
                 OH_Drawing_MatrixSetRectToRect(
                     rotationMatrix, rectSrc, rectDst, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, i));

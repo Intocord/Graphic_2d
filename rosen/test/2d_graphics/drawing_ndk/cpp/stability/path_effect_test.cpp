@@ -28,7 +28,8 @@ void CreateDashPathEffectStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, DRAW_COLORGREEN);
-    OH_Drawing_PenSetWidth(pen, 5);
+    float penWidth = 5;
+    OH_Drawing_PenSetWidth(pen, penWidth);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     TestRend rand = TestRend();
     float intervals[2] = { 1, 1 };

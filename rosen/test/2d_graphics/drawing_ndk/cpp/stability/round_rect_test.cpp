@@ -12,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#include "test_base.h"
 #include "round_rect_test.h"
 
 #include <native_drawing/drawing_brush.h>
@@ -47,9 +49,7 @@ void RoundRectRandom(
             OH_Drawing_RoundRectGetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, i));
         }
         default:
-        {
             break;
-        }
     }
 }
 // RoundRectCreate-RoundRectDestroy循环
@@ -100,7 +100,7 @@ void RoundRectRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
             OH_Drawing_RectCreate(0, 0, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
         OH_Drawing_RoundRect* roundRect =
             OH_Drawing_RoundRectCreate(rect, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
-        RoundRectRandom(roundRect, rand, rand.nextULessThan(randNumber), bitmapWidth_, bitmapHeight_, i);
+        RoundRectRandom(roundRect, rand, rand.nextULessThan(randNumber), bitmapWidth_,bitmapHeight_, i);
         OH_Drawing_RectDestroy(rect);
         OH_Drawing_RoundRectDestroy(roundRect);
     }

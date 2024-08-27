@@ -15,6 +15,7 @@
 
 #include "pen_test.h"
 
+#include <cstdint>
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -72,6 +73,7 @@ void PenRandom(OH_Drawing_Pen* pen, TestRend rand, int randNumber, uint32_t widt
             OH_Drawing_PenGetWidth(pen);
         }
         case RAND_INDEX_9: {
+            uint32_t miter = 10;
             OH_Drawing_PenSetMiterLimit(pen, rand.nextULessThan(10));
         }
         case RAND_INDEX_10: {
@@ -219,9 +221,7 @@ void PenRandom(OH_Drawing_Pen* pen, TestRend rand, int randNumber, uint32_t widt
             OH_Drawing_PenReset(pen);
         }
         default:
-        {
             break;
-        }
     }
 }
 // PenCreate-PenDestroy循环
@@ -247,6 +247,7 @@ void PenCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 // PenCreate-相关配置接口全调用-PenDestroy循环-PenAllFunc
+       
 void PenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PathCopyStability OnTestStability");
@@ -255,7 +256,7 @@ void PenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
         DRAWING_LOGI("PathCopyStability=%{public}d ", i);
         OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
         OH_Drawing_Pen* pen1 = OH_Drawing_PenCopy(pen);
-        // 2 for test,rand true or false
+         // 2 for test,rand true or false
         OH_Drawing_PenSetAntiAlias(pen, (i % 2 == 0));
         OH_Drawing_PenIsAntiAlias(pen);
         OH_Drawing_PenSetColor(pen, rand.nextULessThan(0xffffffff));
@@ -377,7 +378,6 @@ void PenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
         // 30 OH_Drawing_BlendMode enum max
         OH_Drawing_PenSetBlendMode(pen, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
         OH_Drawing_PenReset(pen);
-
         OH_Drawing_PenDestroy(pen1);
         OH_Drawing_PenDestroy(pen);
     }
