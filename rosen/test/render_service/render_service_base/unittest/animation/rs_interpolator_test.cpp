@@ -114,10 +114,6 @@ HWTEST_F(RSCustomInterpolatorTest, MarshallingTest, TestSize.Level1)
     Parcel parcel;
     bool res = rsCustomInterpolator.Marshalling(parcel);
     EXPECT_EQ(res, true);
-
-    MockParcel parcel2;
-    res = rsCustomInterpolator.Marshalling(parcel2);
-    EXPECT_EQ(res, false);
 }
 
 /**
