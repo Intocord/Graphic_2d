@@ -15,6 +15,7 @@
 
 #include "testcasefactory.h"
 
+#include "common/log_common.h"
 #include "dm/aa_rect_modes.h"
 #include "dm/add_arc.h"
 #include "dm/alpha_gradients.h"
@@ -47,6 +48,8 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/rect_test.h"
+#include "function/round_rect_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -62,11 +65,108 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
+#include "reliability/bitmap_test.h"
+#include "reliability/reliability_brush_test.h"
+#include "reliability/pen_exception_test.h"
 
-#include "common/log_common.h"
+#include "stability/bitmap_test.h"
+#include "stability/typeface_test.h"
+#include "stability/text_blob_test.h"
+#include "stability/surface_test.h"
+#include "stability/shadow_layer_test.h"
+#include "stability/shader_effect_test.h"
+#include "stability/sampling_options_test.h"
+#include "stability/round_rect_test.h"
+#include "stability/region_test.h"
+#include "stability/pen_test.h"
+#include "stability/mask_filter_test.h"
+#include "stability/matrix_test.h"
+#include "stability/memory_stream_test.h"
+#include "stability/path_effect_test.h"
+#include "stability/path_test.h"
+#include "stability/point_test.h"
+#include "stability/rect_test.h"
+#include "stability/brush_test.h"
+#include "stability/canvas_test.h"
+#include "stability/color_test.h"
+#include "stability/filter_test.h"
 
 namespace {
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> FunctionalCpuMap = {
+    //Reliability
+    { "reliabilityDeleteBitmap", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityDeleteBitmap>(false); } },
+    { "reliabilityDeletePixel", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityDeletePixel>(false); } },
+    { "reliabilityDeleteBitmapJoinThread", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityDeleteBitmapJoinThread>(false); } },
+    { "reliabilityDeletePixelJoinThread", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityDeletePixelJoinThread>(false); } },
+    { "reliabilityDetachPen", []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityDetachPen>(); } },
+    { "reliabilityDestroyPen", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityDestroyPen>(); } },
+    { "reliabilitySetShaderEffect", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilitySetShaderEffect>(); } },
+    { "reliabilitySetShadowLayer", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilitySetShadowLayer>(); } },
+    { "reliabilitySetPathEffect", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilitySetPathEffect>(); } },
+    { "reliabilitySetFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilitySetFilter>(); } },
+    { "reliabilityImageFilterDestroy", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityImageFilterDestroy>(); } },
+    { "reliabilityMaskFilterDestroy", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityMaskFilterDestroy>(); } },
+    { "reliabilityColorFilterDestroy", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityColorFilterDestroy>(); } },
+    { "reliabilityThreadDetachPen", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDetachPen>(); } },
+    { "reliabilityThreadDestroyPen", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyPen>(); } },
+    { "reliabilityThreadDestroyShaderEffect", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyShaderEffect>(); } },
+    { "reliabilityThreadDestroyPathEffect", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyPathEffect>(); } },
+    { "reliabilityThreadDestroyFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyFilter>(); } },
+    { "reliabilityThreadDestroyImageFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyImageFilter>(); } },
+    { "reliabilityThreadDestroyMaskFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyMaskFilter>(); } },
+    { "reliabilityThreadDestroyColorFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ReliabilityThreadDestroyColorFilter>(); } },
+    {"reliabilityDetachBrush",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityDetachBrush>(); }},
+    {"reliabilityAttachBrush",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityAttachBrush>(); }},
+    {"reliabilityBrushSetShaderEffect",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetShaderEffect>(); }},
+    {"reliabilityBrushSetShadowLayer",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetShadowLayer>(); }},
+    {"reliabilityBrushSetFilter",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetFilter>(); }},
+    {"reliabilityBrushSetImageFilter",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetImageFilter>(); }},
+    {"reliabilityBrushSetMaskFilter",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetMaskFilter>(); }},
+    {"reliabilityBrushSetColorFilter",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetColorFilter>(); }},
+    {"reliabilityDetachBrushJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityDetachBrushJoinThread>(); }},
+    {"reliabilityAttachBrushJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityAttachBrushJoinThread>(); }},
+    {"reliabilityBrushSetShaderEffectJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetShaderEffectJoinThread>(); }},
+    {"reliabilityBrushSetShadowLayerJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetShadowLayerJoinThread>(); }},
+    {"reliabilityBrushSetFilterJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetFilterJoinThread>(); }},
+    {"reliabilityBrushSetImageFilterJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetImageFilterJoinThread>(); }},
+    {"reliabilityBrushSetMaskFilterJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetMaskFilterJoinThread>(); }},
+    {"reliabilityBrushSetColorFilterJoinThread",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<ReliabilityBrushSetColorFilterJoinThread>(); }},
     // DM
     { "aarectmodes", []() -> std::shared_ptr<TestBase> { return std::make_shared<AARectModes>(); } },
     { "blurcircles", []() -> std::shared_ptr<TestBase> { return std::make_shared<BlurCircles>(); } },
@@ -139,6 +239,24 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_0201
+    { "functionRectCopy",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRectCopy>(); } },
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_0201
+    { "functionRectSetAndGet",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRectSetAndGet>(); } },
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_0201
+    { "functionRectIntersect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRectIntersect>(); } },
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_REGION_0401
+    { "functionRegionSetRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRegionSetRect>(); } },
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_ROUND_RECT_0201
+    { "functionRoundRectOffset",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRoundRectOffset>(); } },
+    //SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_ROUND_RECT_0301
+    { "functionRoundRectCreate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRoundRectCreate>(); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
@@ -527,6 +645,218 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
     { "aarectmodes", []() -> std::shared_ptr<TestBase> { return std::make_shared<AARectModes>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0100
+    { "typefaceCreateDefaultStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TypefaceCreateDefaultStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0200
+    { "typefaceCreateFromFileStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TypefaceCreateFromFileStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0300
+    { "typefaceCreateFromStreamStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TypefaceCreateFromStreamStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0100
+    { "textBlobBuilderCreateStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobBuilderCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0200
+    { "textBlobCreateFromTextStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobCreateFromTextStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0400
+    { "textBlobCreateFromStringStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobCreateFromStringStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0300
+    { "textBlobCreateFromPosTextStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobCreateFromPosTextStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0500
+    { "textBlobBuilderAllocRunPosStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobBuilderAllocRunPosStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0600
+    { "textBlobRandomFuncStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<TextBlobRandomFuncStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0100
+    { "surfaceCreateFromGpuContextStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<SurfaceCreateFromGpuContextStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0200
+    { "surfaceFuncAllStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<SurfaceFuncAllStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADOW_LAYER_0100
+    { "shadowLayerCreateStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShadowLayerCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0100
+    { "shaderEffectCreateColorShaderStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateColorShaderStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0200
+    { "shaderEffectCreateLinearGradientStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateLinearGradientStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0300
+    { "shaderEffectCreateLinearGradientWithLocalMatrixStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateLinearGradientWithLocalMatrixStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0400
+    { "shaderEffectCreateRadialGradientStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateRadialGradientStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0500
+    { "shaderEffectCreateRadialGradientWithLocalMatrixStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateRadialGradientWithLocalMatrixStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0600
+    { "shaderEffectCreateSweepGradientStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateSweepGradientStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0700
+    { "shaderEffectCreateImageShaderStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateImageShaderStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0800
+    { "shaderEffectCreateTwoPointConicalGradientStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<ShaderEffectCreateTwoPointConicalGradientStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SAMPLING_OPTIONS_0100
+    { "samplingOptionsCreateStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<SamplingOptionsCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0100
+    { "roundRectCreateStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RoundRectCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0200
+    { "roundRectAllStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RoundRectAllStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0300
+    { "roundRectRandomFuncStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RoundRectRandomFuncStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0100
+    { "regionCreateStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RegionCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0200
+    { "regionAllStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionAllStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0300
+    { "regionRandomFuncStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RegionRandomFuncStability>(); } },
+    { "roundRectAllStability", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<RoundRectAllStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0100
+    { "penCreateStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PenCreateStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0200
+    { "penCopyStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PenCopyStability>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0300
+    { "penAllFunc", []() -> std::shared_ptr<TestBase> { return std::make_shared<PenAllFunc>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0400
+    { "penRandomFunc", []() -> std::shared_ptr<TestBase> { return std::make_shared<PenRandomFunc>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MASK_FILTER_0100
+    {"maskFilterCreateBlurStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<MaskFilterCreateBlurStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0100
+    {"matrixCreateStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixCreateStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0200
+    {"matrixCreateRotationStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixCreateRotationStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0300
+    {"matrixCreateScaleStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixCreateScaleStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0400
+    {"matrixCreateTranslationStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixCreateTranslationStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0500
+    {"matrixAllStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixAllStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0600
+    {"matrixRandomStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<MatrixRandomStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MEMORY_STREAM_0100
+    {"memoryStreamCreateStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<MemoryStreamCreateStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PATH_EFFECT_0100
+    {"createDashPathEffectStability",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<CreateDashPathEffectStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PATH_0100
+    {"pathCreateStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PathCreateStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PATH_0200
+    {"pathCopyStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PathCopyStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PATH_0300
+    {"pathAllStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PathAllStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PATH_0400
+    {"pathRandomStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PathRandomStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_POINT_0100
+    {"pointCreateStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<PointCreateStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0100
+    {"rectCreateStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<RectCreateStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0200
+    {"rectCopyStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<RectCopyStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0300
+    {"rectAllStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<RectAllStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0400
+    {"rectRandomStability", []() -> std::shared_ptr<TestBase> { return std::make_shared<RectRandomStability>(); }},
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0100
+    { "stabilityBitmapCreate", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityBitmapCreate>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0200
+    { "stabilityBitmapCreateFromPixels", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityBitmapCreateFromPixels>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0300
+    { "stabilityBitmapInit", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityBitmapInit>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0400
+    { "stabilityBitmapRandInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityBitmapRandInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0100
+    { "stabilityImageCreate", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityImageCreate>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0200
+    { "stabilityImageInvoke", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityImageInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0300
+    { "stabilityImageRandInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityImageRandInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0100
+    { "stabilityBrushCreate", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityBrushCreate>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0200
+    { "stabilityBrushCopy", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityBrushCopy>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0300
+    { "stabilityBrushRandInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityBrushRandInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0100
+    { "stabilityCanvasCreate", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityCanvasCreate>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0200
+    { "stabilityCanvasInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityCanvasInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0300
+    { "stabilityCanvasSave", []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityCanvasSave>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0400
+    { "stabilityCanvasAttach", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityCanvasAttach>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0500
+    { "stabilityCanvasRandInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityCanvasRandInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0100
+    { "stabilityColorFilterCreateBlendMode", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateBlendMode>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0200
+    { "stabilityColorFilterCreateCompose", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateCompose>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0300
+    { "stabilityColorFilterCreateMatrix", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateMatrix>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0400
+    { "stabilityColorFilterCreateLinearToSrgbGamma", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateLinearToSrgbGamma>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0500
+    { "StabilityColorFilterCreateSrgbGammaToLinear", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateSrgbGammaToLinear>(); } },
+    { "stabilityColorFilterCreateLuma", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorFilterCreateLuma>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORSPACE_0100
+    { "stabilityColorSpaceCreateSrgb", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorSpaceCreateSrgb>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORSPACE_0200
+    { "StabilityColorSpaceCreateSrgbLinear", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityColorSpaceCreateSrgbLinear>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0100
+    { "stabilityFilterCreate", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityFilterCreate>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0200
+    { "stabilityFilterInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityFilterInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0300
+    { "stabilityFilterRandInvoke", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityFilterRandInvoke>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_FILTER_0100
+    { "stabilityImageFilterCreateBlur", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityImageFilterCreateBlur>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_FILTER_0200
+    { "stabilityImageFilterCreateFromColorFilter", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityImageFilterCreateFromColorFilter>(); } },
+    //SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_GPU_CONTEXT_0100
+    { "stabilityGpuContextCreate", []() -> std::shared_ptr<TestBase> {
+        return std::make_shared<StabilityGpuContextCreate>(); } },
 };
 } // namespace
 

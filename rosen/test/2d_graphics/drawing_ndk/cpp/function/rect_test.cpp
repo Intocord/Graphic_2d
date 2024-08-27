@@ -1,0 +1,245 @@
+/*
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "rect_test.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <native_drawing/drawing_brush.h>
+#include <native_drawing/drawing_color.h>
+#include <native_drawing/drawing_filter.h>
+#include <native_drawing/drawing_font.h>
+#include <native_drawing/drawing_image.h>
+#include <native_drawing/drawing_matrix.h>
+#include <native_drawing/drawing_path.h>
+#include <native_drawing/drawing_path_effect.h>
+#include <native_drawing/drawing_pen.h>
+#include <native_drawing/drawing_point.h>
+#include <native_drawing/drawing_rect.h>
+#include <native_drawing/drawing_region.h>
+#include <native_drawing/drawing_round_rect.h>
+#include <native_drawing/drawing_sampling_options.h>
+#include <native_drawing/drawing_shader_effect.h>
+#include <native_drawing/drawing_text_blob.h>
+
+#include "interface/canvas_test.h"
+#include "test_common.h"
+
+#include "common/log_common.h"
+#include "common/log_draw.h"
+
+struct TestRect {
+    float left;
+    float top;
+    float right;
+    float bottom;
+};
+
+static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 0, 0);
+    OH_Drawing_RectSetLeft(rect, left);
+    OH_Drawing_RectSetTop(rect, top);
+    OH_Drawing_RectSetRight(rect, right);
+    OH_Drawing_RectSetBottom(rect, bottom);
+    OH_Drawing_CanvasDrawRect(canvas, rect);
+
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    // 16 default for test
+    OH_Drawing_FontSetTextSize(font, 16);
+    char* buf = new char[bufferSize];
+    int ret = sprintf(buf, "FunctionRectSetAndGet set left=%.1f,get left=%.1f;set top=%.1f,get top=%.1f;", left,
+        OH_Drawing_RectGetLeft(rect), top, OH_Drawing_RectGetTop(rect));
+    if (ret == 0) {
+        return;
+    }
+    DRAWING_LOGI("%{public}s", buf);
+    // 30 for test
+    int32_t space = 30;
+    OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
+    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, std::max(top, bottom) + space);
+    OH_Drawing_TextBlobDestroy(textBlob);
+    ret = sprintf(buf,
+        "set right=%.1f,get right=%.1f, set bottom=%.1f, get bottom=%.1f;"
+        "width=%.1f,height=%.1f",
+        right, OH_Drawing_RectGetRight(rect), bottom, OH_Drawing_RectGetBottom(rect), OH_Drawing_RectGetWidth(rect),
+        OH_Drawing_RectGetHeight(rect));
+    if (ret == 0) {
+        return;
+    }
+    DRAWING_LOGI("%{public}s", buf);
+    textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
+    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, std::max(top, bottom) + space + space);
+    OH_Drawing_TextBlobDestroy(textBlob);
+    OH_Drawing_FontDestroy(font);
+    free(buf);
+    OH_Drawing_RectDestroy(rect);
+}
+
+static bool DrawRectIntersect(OH_Drawing_Canvas* canvas, struct TestRect testRect1, struct TestRect testRect2)
+{
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(testRect1.left, testRect1.top, testRect1.right, testRect1.bottom);
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(testRect2.left, testRect2.top, testRect2.right, testRect2.bottom);
+
+    bool ret = OH_Drawing_RectIntersect(rect1, rect2);
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFF00FFFF);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawRect(canvas, rect2);
+    OH_Drawing_PenSetColor(pen, 0xFFFF00FF);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawRect(canvas, rect1);
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RectDestroy(rect2);
+    return ret;
+}
+// OH_Drawing_RectCopy一半画布内，一半画布外)
+void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionRectCopy OnTestFunction");
+    OH_Drawing_CanvasDetachBrush(canvas);
+    // -10, -50, 200, 200 for test
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-10, -50, 200, 180);
+    // 300, 200, 400, 100 for test, will be override by rect
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(300, 200, 400, 100);
+    OH_Drawing_RectCopy(rect, rect1);
+    OH_Drawing_CanvasDrawRect(canvas, rect1);
+    char* buf = new char[bufferSize];
+    int ret = sprintf(buf, "FunctionRectCopy left=%.1f,top=%.1f,right=%.1f,bottom=%.1f", OH_Drawing_RectGetLeft(rect),
+        OH_Drawing_RectGetTop(rect), OH_Drawing_RectGetRight(rect), OH_Drawing_RectGetBottom(rect));
+    if (ret == 0) {
+        return;
+    }
+    DRAWING_LOGI("%{public}s", buf);
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    // 16 default for test
+    OH_Drawing_FontSetTextSize(font, 16);
+    OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
+    // 20 space
+    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, OH_Drawing_RectGetBottom(rect) + 20);
+    OH_Drawing_TextBlobDestroy(textBlob);
+    OH_Drawing_FontDestroy(font);
+    free(buf);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+}
+
+/*
+ * OH_Drawing_RectGetWidth接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetWidth接口绘制图形全部画布外
+ * OH_Drawing_RectGetHeight接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetHeight接口绘制图形全部画布外
+ * OH_Drawing_RectGetBottom接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetBottom接口绘制图形全部画布外
+ * OH_Drawing_RectGetRight接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetRight接口绘制图形全部画布外
+ * OH_Drawing_RectGetTop接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetTop接口绘制图形全部画布外
+ * OH_Drawing_RectGetLeft接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectGetLeft接口绘制图形全部画布外
+ * OH_Drawing_RectSetBottom接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectSetBottom接口绘制图形全部画布外
+ * OH_Drawing_RectSetRight接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectSetRight接口绘制图形全部画布外
+ * OH_Drawing_RectSetTop接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectSetTop接口绘制图形全部画布外
+ * OH_Drawing_RectSetLeft接口绘制图形，一半画布内，一半画布外
+ * OH_Drawing_RectSetLeft接口绘制图形全部画布外
+ */
+void FunctionRectSetAndGet::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionRectSetAndGet OnTestFunction");
+    OH_Drawing_CanvasDetachBrush(canvas);
+    //-50,-30,100,100 test, rect part in canvas
+    DrawRect(canvas, -50, -30, 100, 100);
+    //-30,200,-100,300 test, rect out of canvas
+    DrawRect(canvas, -30, 200, -100, 300);
+}
+
+/*
+ * OH_Drawing_RectIntersect接口正常入参验证（大矩形包含小矩形，参数1，2互换验证)
+ * OH_Drawing_RectIntersect接口正常入参验证（左右相交判断，上下相交判断）
+ * OH_Drawing_RectIntersect接口正常入参验证（rect的left >right 的情况判断，top >bottom的情况判断）
+ * OH_Drawing_RectIntersect接口正常入参验证（rect1.left = rect2.right情况判断,rect1.top = rect2.bottom情况判断）
+ */
+void FunctionRectIntersect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionRectIntersect OnTestFunction");
+    OH_Drawing_CanvasDetachBrush(canvas);
+    OH_Drawing_CanvasDetachPen(canvas);
+    // 5 space for test
+    float space = 5;
+    // 10 left for test
+    float left = 10;
+    // 100 itemHeight for test
+    float itemWidth = 100;
+    float right = left + itemWidth;
+    // 10 left for test
+    float top = space;
+    // 100 itemHeight for test
+    float itemHeight = 100;
+    float bottom = top + itemHeight;
+    bool res = DrawRectIntersect(
+        canvas, { left, top, right, bottom }, { left + space, top + space, right - space, bottom - space });
+    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "大矩形包含小矩形:%s", res ? "正确" : "错误");
+    top = bottom + space;
+    bottom = top + itemHeight;
+    res = DrawRectIntersect(
+        canvas, { left + space, top + space, right - space, bottom - space }, { left, top, right, bottom });
+    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "小矩形包含大矩形:%s", res ? "正确" : "错误");
+    top = bottom + space;
+    bottom = top + itemHeight;
+    res = DrawRectIntersect(canvas, { left, top, right, bottom }, { right - space, top, right + itemWidth, bottom });
+    DRAWING_LOGI("FunctionRectIntersect:左右相交判断%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "左右相交判断:%s", res ? "正确" : "错误");
+    top = bottom + space;
+    bottom = top + itemHeight;
+    res = DrawRectIntersect(canvas, { left, top, right, bottom },
+        { left, bottom - space, right, bottom + itemHeight });
+    DRAWING_LOGI("FunctionRectIntersect:上下相交判断%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom - space - space, "上下相交判断:%s", res ? "正确" : "错误");
+    // 2, get middle of bitmap width, for test
+    left = this->GetBitmapWidth() / 2;
+    right = left + itemWidth;
+    top = space;
+    bottom = top + itemHeight;
+    res = DrawRectIntersect(canvas, { right, top, left, bottom }, { left + space, top, right - space, bottom });
+    DRAWING_LOGI("FunctionRectIntersect:rect的left >right 的情况判断%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(
+        canvas, left, bottom + space + space, "rect的left >right 的情况判断:%s", res ? "正确" : "错误");
+    top = bottom + space + itemHeight;
+    bottom = top + itemHeight;
+    res = DrawRectIntersect(canvas, { left, bottom, right, top }, { left, top + space, right, bottom - space });
+    DRAWING_LOGI("FunctionRectIntersect:top >bottom的情况判断%{public}s", res ? "正确" : "错误");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom的情况判断:%s", res ? "正确" : "错误");
+}
+
+// OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外
+void FunctionRegionSetRect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionRegionSetRect OnTestFunction");
+    OH_Drawing_CanvasDetachBrush(canvas);
+    // -50, 0, 150, 200 for test,part out of canvas
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-50, 0, 150, 200);
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_CanvasDrawRegion(canvas, region);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RegionDestroy(region);
+}
