@@ -365,7 +365,9 @@ void RSSubThread::DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurface
     rscanvas->SetDisableFilterCache(true);
     rscanvas->SetParallelThreadIdx(threadIndex_);
     rscanvas->SetHDRPresent(nodeDrawable->GetHDRPresent());
-    rscanvas->SetBrightnessRatio(nodeDrawable->GetBrightnessRatio());
+    const auto curRenderParam = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
+    rscanvas->SetDisplayNit(curRenderParam->GetDisplayNit());
+    rscanvas->SetBrightnessRatio(curRenderParam->GetBrightnessRatio());
     rscanvas->SetScreenId(nodeDrawable->GetScreenId());
     rscanvas->SetTargetColorGamut(nodeDrawable->GetTargetColorGamut());
     rscanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
@@ -411,7 +413,9 @@ void RSSubThread::DrawableCacheWithDma(std::shared_ptr<DrawableV2::RSSurfaceRend
     rsCanvas->SetDisableFilterCache(true);
     rsCanvas->SetParallelThreadIdx(threadIndex_);
     rsCanvas->SetHDRPresent(nodeDrawable->GetHDRPresent());
-    rsCanvas->SetBrightnessRatio(nodeDrawable->GetBrightnessRatio());
+    const auto curRenderParam = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
+    rsCanvas->SetDisplayNit(curRenderParam->GetDisplayNit());
+    rsCanvas->SetBrightnessRatio(curRenderParam->GetBrightnessRatio());
     rsCanvas->SetScreenId(nodeDrawable->GetScreenId());
     rsCanvas->SetTargetColorGamut(nodeDrawable->GetTargetColorGamut());
     nodeDrawable->ClipRoundRect(*rsCanvas);

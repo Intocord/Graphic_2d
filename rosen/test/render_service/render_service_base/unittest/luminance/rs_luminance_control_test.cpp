@@ -52,7 +52,9 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
     std::ignore = luminCtrl.IsHdrOn(screenId);
     std::ignore = luminCtrl.IsNeedUpdateLuminance(screenId);
     std::ignore = luminCtrl.GetHdrTmoNits(screenId, mode);
+    std::ignore = luminCtrl.GetSdrDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrDisplayNits(screenId);
+    std::ignore = luminCtrl.GetDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrBrightnessRatio(screenId, mode);
     std::ignore = luminCtrl.GetNewHdrLuminance(screenId);
     luminCtrl.SetNowHdrLuminance(screenId, level);
@@ -65,13 +67,15 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
     std::ignore = luminCtrl.IsHdrOn(screenId);
     std::ignore = luminCtrl.IsNeedUpdateLuminance(screenId);
     std::ignore = luminCtrl.GetHdrTmoNits(screenId, mode);
+    std::ignore = luminCtrl.GetSdrDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrDisplayNits(screenId);
+    std::ignore = luminCtrl.GetDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrBrightnessRatio(screenId, mode);
     std::ignore = luminCtrl.GetNewHdrLuminance(screenId);
     luminCtrl.SetNowHdrLuminance(screenId, level);
     luminCtrl.SetSdrLuminance(screenId, level);
     luminCtrl.SetHdrStatus(screenId, false);
-    
+
     ASSERT_NE((&luminCtrl), nullptr);
 }
 

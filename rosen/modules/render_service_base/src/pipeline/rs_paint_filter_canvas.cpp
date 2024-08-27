@@ -1318,6 +1318,7 @@ bool RSPaintFilterCanvas::IsDirtyRegionStackEmpty()
 void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
 {
     hasHdrPresent_ = other.hasHdrPresent_;
+    displayNit_ = other.displayNit_;
     brightnessRatio_ = other.brightnessRatio_;
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
@@ -1571,6 +1572,16 @@ GraphicColorGamut RSPaintFilterCanvas::GetTargetColorGamut() const
 void RSPaintFilterCanvas::SetTargetColorGamut(GraphicColorGamut colorGamut)
 {
     targetColorGamut_ = colorGamut;
+}
+
+int32_t RSPaintFilterCanvas::GetDisplayNit() const
+{
+    return displayNit_;
+}
+
+void RSPaintFilterCanvas::SetDisplayNit(int32_t displayNit)
+{
+    displayNit_ = displayNit;
 }
 
 float RSPaintFilterCanvas::GetBrightnessRatio() const

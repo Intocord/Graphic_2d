@@ -296,6 +296,8 @@ public:
     void SetScreenId(ScreenId screenId);
     GraphicColorGamut GetTargetColorGamut() const;
     void SetTargetColorGamut(GraphicColorGamut colorGamut);
+    int32_t GetDisplayNit() const;
+    void SetDisplayNit(int32_t displayNit);
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
     template <typename T>
@@ -359,6 +361,7 @@ private:
     Drawing::Rect visibleRect_ = Drawing::Rect();
 
     GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    int32_t displayNit_ = 500; // default sdr luminance
     float brightnessRatio_ = 1.0f; // Default 1.0f means no discount
     ScreenId screenId_ = INVALID_SCREEN_ID;
 
