@@ -21,18 +21,6 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class MockParcel : public Parcel {
-public:
-    MockParcel() {}
-
-    ~MockParcel() {}
-
-    bool WriteUint16(uint16_t value)
-    {
-        return value != InterpolatorType::CUSTOM;
-    }
-};
-
 class RSInterpolatorTest : public testing::Test {
 public:
     static void SetUpTestCase();
