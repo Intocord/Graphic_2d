@@ -24,9 +24,13 @@ namespace Drawing {
 DrawingSymbolLayersGroups SkiaHmSymbolConfigOhos::GetSymbolLayersGroups(uint16_t glyphId)
 {
 #if !defined(CROSS_PLATFORM)
-    SymbolLayersGroups groups = HmSymbolConfig_OHOS::GetInstance()->GetSymbolLayersGroups(glyphId);
-
     DrawingSymbolLayersGroups drawingGroups;
+    auto hmSymbolConfig = HmSymbolConfig_OHOS::GetInstance();
+    if (hmSymbolConfig == nullptr) {
+        LOGD("SkiaHmSymbolConfigOhos::GetSymbolLayersGroups, hmSymbolConfig nullptr");
+        return drawingGroups;
+    }
+    SymbolLayersGroups groups = hmSymbolConfig->GetSymbolLayersGroups(glyphId);
     drawingGroups.symbolGlyphId = groups.symbolGlyphId;
     drawingGroups.layers = groups.layers;
     std::vector<DrawingAnimationSetting> drawingSettings;
@@ -131,10 +135,15 @@ std::vector<std::vector<DrawingPiecewiseParameter>> SkiaHmSymbolConfigOhos::GetG
 {
     auto animationType = static_cast<AnimationType>(type);
     auto subType = static_cast<CommonSubType>(commonSubType);
-    auto parametersPtr = HmSymbolConfig_OHOS::GetInstance()->GetGroupParameters(
+    std::vector<std::vector<DrawingPiecewiseParameter>> parameters;
+    auto hmSymbolConfig = HmSymbolConfig_OHOS::GetInstance();
+    if (hmSymbolConfig == nullptr) {
+        LOGD("SkiaHmSymbolConfigOhos::GetGroupParameters, hmSymbolConfig nullptr");
+        return parameters;
+    }
+    auto parametersPtr = hmSymbolConfig->GetGroupParameters(
         animationType, groupSum, animationMode, subType);
 
-    std::vector<std::vector<DrawingPiecewiseParameter>> parameters;
     for (auto& paraTmp : parametersPtr) {
         parameters.push_back(ConvertPiecewiseParametersVec(paraTmp));
     }

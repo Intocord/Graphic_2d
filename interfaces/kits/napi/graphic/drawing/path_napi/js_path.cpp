@@ -161,7 +161,6 @@ napi_value JsPath::CreateJsPath(napi_env env, Path* path)
     if (status == napi_ok) {
         auto jsPath = new(std::nothrow) JsPath(path);
         if (jsPath == nullptr) {
-            delete path;
             ROSEN_LOGE("JsPath::CreateJsPath allocation failed!");
             return nullptr;
         }
@@ -185,10 +184,10 @@ napi_value JsPath::CreateJsPath(napi_env env, Path* path)
 
 JsPath::~JsPath()
 {
-    if (m_path != nullptr) {
+    if (m_path && owned_) {
         delete m_path;
-        m_path = nullptr;
     }
+    m_path = nullptr;
 }
 
 napi_value JsPath::MoveTo(napi_env env, napi_callback_info info)

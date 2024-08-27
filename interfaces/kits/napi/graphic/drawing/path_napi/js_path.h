@@ -26,7 +26,7 @@ namespace OHOS::Rosen {
 namespace Drawing {
 class JsPath final {
 public:
-    explicit JsPath(Path* path) : m_path(path) {};
+    explicit JsPath(Path* path, bool owned = false) : m_path(path), owned_(owned) {};
     ~JsPath();
 
     static napi_value Init(napi_env env, napi_value exportObj);
@@ -101,6 +101,7 @@ private:
 
     static thread_local napi_ref constructor_;
     Path* m_path = nullptr;
+    bool owned_ = false;
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen
