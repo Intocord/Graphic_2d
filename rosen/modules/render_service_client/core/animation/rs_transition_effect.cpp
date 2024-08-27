@@ -18,7 +18,7 @@
 #include "animation/rs_render_transition_effect.h"
 #include "modifier/rs_extended_modifier.h"
 #include "modifier/rs_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -53,7 +53,7 @@ RSTransitionEffect::RSTransitionEffect(
 std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Opacity(float opacity)
 {
     if (opacity == 1.0f) {
-        ROSEN_LOGI("RSTransitionEffect::Opacity: Skip empty transition effect");
+        RS_ANIMATION_LOGI("RSTransitionEffect::Opacity: Skip empty transition effect");
         return shared_from_this();
     }
     auto opacityEffect = std::make_shared<RSTransitionFade>(opacity);
@@ -65,7 +65,7 @@ std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Opacity(float opacity)
 std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Scale(const Vector3f& scale)
 {
     if (scale.x_ == 1.0f && scale.y_ == 1.0f && scale.z_ == 1.0f) {
-        ROSEN_LOGI("RSTransitionEffect::Scale: Skip empty transition effect");
+        RS_ANIMATION_LOGI("RSTransitionEffect::Scale: Skip empty transition effect");
         return shared_from_this();
     }
     auto scaleEffect = std::make_shared<RSTransitionScale>(scale.x_, scale.y_, scale.z_);
@@ -77,7 +77,7 @@ std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Scale(const Vector3f& sc
 std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Translate(const Vector3f& translate)
 {
     if (translate.x_ == 0.0f && translate.y_ == 0.0f && translate.z_ == 0.0f) {
-        ROSEN_LOGI("RSTransitionEffect::Translate: Skip empty transition effect");
+        RS_ANIMATION_LOGI("RSTransitionEffect::Translate: Skip empty transition effect");
         return shared_from_this();
     }
     auto translateEffect = std::make_shared<RSTransitionTranslate>(translate.x_, translate.y_, translate.z_);
@@ -89,7 +89,7 @@ std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Translate(const Vector3f
 std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Rotate(const Vector4f& axisAngle)
 {
     if (axisAngle.w_ == 0.0f) {
-        ROSEN_LOGI("RSTransitionEffect::Rotate: Skip empty transition effect");
+        RS_ANIMATION_LOGI("RSTransitionEffect::Rotate: Skip empty transition effect");
         return shared_from_this();
     }
     auto angleRadian = axisAngle.w_ * DEGREE_TO_RADIAN;
@@ -102,7 +102,7 @@ std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Rotate(const Vector4f& a
 std::shared_ptr<RSTransitionEffect> RSTransitionEffect::Custom(const std::shared_ptr<RSTransitionModifier>& modifier)
 {
     if (modifier == nullptr) {
-        ROSEN_LOGI("RSTransitionEffect::Custom: Skip empty transition effect case modifier is nullptr");
+        RS_ANIMATION_LOGI("RSTransitionEffect::Custom: Skip empty transition effect case modifier is nullptr");
         return shared_from_this();
     }
     auto customEffect = std::make_shared<RSCustomTransitionEffect>(modifier);

@@ -19,7 +19,7 @@
 #include "command/rs_animation_command.h"
 #include "command/rs_message_processor.h"
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -57,7 +57,7 @@ void RSRenderSpringAnimation::SetZeroThreshold(float zeroThreshold)
 {
     constexpr float ZERO = 0.0f;
     if (zeroThreshold < ZERO) {
-        ROSEN_LOGE("RSRenderSpringAnimation::SetZeroThreshold: invalid threshold value.");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::SetZeroThreshold: invalid threshold value.");
         needLogicallyFinishCallback_ = false;
         return;
     }
@@ -69,12 +69,12 @@ void RSRenderSpringAnimation::SetZeroThreshold(float zeroThreshold)
 bool RSRenderSpringAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderPropertyAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderSpringAnimation::Marshalling, RenderPropertyAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::Marshalling, RenderPropertyAnimation failed");
         return false;
     }
     if (!(RSRenderPropertyBase::Marshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Marshalling(parcel, endValue_))) {
-        ROSEN_LOGE("RSRenderSpringAnimation::Marshalling, MarshallingHelper failed");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::Marshalling, MarshallingHelper failed");
         return false;
     }
 
@@ -98,7 +98,7 @@ RSRenderSpringAnimation* RSRenderSpringAnimation::Unmarshalling(Parcel& parcel)
 {
     auto* renderSpringAnimation = new RSRenderSpringAnimation();
     if (!renderSpringAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderSpringAnimation::Unmarshalling, failed");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::Unmarshalling, failed");
         delete renderSpringAnimation;
         return nullptr;
     }
@@ -108,7 +108,7 @@ RSRenderSpringAnimation* RSRenderSpringAnimation::Unmarshalling(Parcel& parcel)
 bool RSRenderSpringAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderPropertyAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderSpringAnimation::ParseParam, ParseParam Fail");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::ParseParam, ParseParam Fail");
         return false;
     }
 
@@ -142,7 +142,7 @@ void RSRenderSpringAnimation::OnAnimate(float fraction)
         return;
     }
     if (springValueEstimator_ == nullptr) {
-        ROSEN_LOGE("RSRenderSpringAnimation::OnAnimate, springValueEstimator is null");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::OnAnimate, springValueEstimator is null");
         return;
     }
     if (ROSEN_EQ(fraction, 1.0f, FRACTION_THRESHOLD)) {
@@ -157,7 +157,7 @@ void RSRenderSpringAnimation::OnAnimate(float fraction)
     if (GetNeedLogicallyFinishCallback() && (animationFraction_.GetRemainingRepeatCount() == 1)) {
         auto currentValue = springValueEstimator_->GetAnimationProperty();
         if (currentValue == nullptr) {
-            ROSEN_LOGE("RSRenderSpringAnimation::OnAnimate, failed to get current animation value");
+            RS_ANIMATION_LOGE("RSRenderSpringAnimation::OnAnimate, failed to get current animation value");
             return;
         }
         auto targetValue = animationFraction_.GetCurrentIsReverseCycle() ? startValue_ : endValue_;
@@ -177,7 +177,7 @@ void RSRenderSpringAnimation::OnAttach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderSpringAnimation::OnAttach, target is nullptr");
+        RS_ANIMATION_LOGE("RSRenderSpringAnimation::OnAttach, target is nullptr");
         return;
     }
     // check if any other spring animation running on this property
@@ -198,7 +198,7 @@ void RSRenderSpringAnimation::InheritSpringAnimation(const std::shared_ptr<RSRen
     }
 
     if (springValueEstimator_ == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringAnimation failed, springValueEstimator is null");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InheritSpringAnimation failed, springValueEstimator is null");
         return;
     }
 
@@ -215,7 +215,7 @@ void RSRenderSpringAnimation::InheritSpringAnimation(const std::shared_ptr<RSRen
     if (previousValueEstimator) {
         springValueEstimator_->SetResponse(previousValueEstimator->GetResponse());
     } else {
-        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringAnimation, the springValueEstimator of previous "
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InheritSpringAnimation, the springValueEstimator of previous "
                    "animation is null");
         blendDuration_ = 0;
     }
@@ -239,7 +239,7 @@ void RSRenderSpringAnimation::OnDetach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::OnDetach, target is nullptr");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::OnDetach, target is nullptr");
         return;
     }
     auto propertyId = GetPropertyId();
@@ -250,7 +250,7 @@ void RSRenderSpringAnimation::OnDetach()
 void RSRenderSpringAnimation::OnInitialize(int64_t time)
 {
     if (springValueEstimator_ == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::OnInitialize failed, springValueEstimator is null");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::OnInitialize failed, springValueEstimator is null");
         RSRenderPropertyAnimation::OnInitialize(time);
         return;
     }
@@ -309,7 +309,7 @@ RSRenderSpringAnimation::GetSpringStatus() const
     }
 
     if (springValueEstimator_ == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::GetSpringStatus failed, springValueEstimator is null");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::GetSpringStatus failed, springValueEstimator is null");
         return { startValue_, endValue_, initialVelocity_ };
     }
 
@@ -322,24 +322,24 @@ RSRenderSpringAnimation::GetSpringStatus() const
 bool RSRenderSpringAnimation::InheritSpringStatus(const RSRenderSpringAnimation* from)
 {
     if (from == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, from is null!");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, from is null!");
         return false;
     }
 
     if (springValueEstimator_ == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, springValueEstimator is null!");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, springValueEstimator is null!");
         return false;
     }
 
     auto [lastValue, endValue, velocity] = from->GetSpringStatus();
     if (lastValue == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus, unexpected lastValue null pointer!");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InheritSpringStatus, unexpected lastValue null pointer!");
         return false;
     }
 
     if (startValue_ && !startValue_->IsEqual(endValue) && !(from == this)) {
         // means property values may change due to direct setting or other animations
-        ROSEN_LOGD(
+        RS_ANIMATION_LOGD(
             "RSRenderSpringAnimation::InheritSpringStatus, current animation can't continue with last animation");
         return false;
     }
@@ -372,7 +372,7 @@ void RSRenderSpringAnimation::CallLogicallyFinishCallback() const
 void RSRenderSpringAnimation::SetInitialVelocity(const std::shared_ptr<RSRenderPropertyBase>& velocity)
 {
     if (!velocity) {
-        ROSEN_LOGD("RSRenderSpringAnimation::SetInitialVelocity: velocity is a nullptr.");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::SetInitialVelocity: velocity is a nullptr.");
         return;
     }
     // if inheritance happens, this velocity will be replace again
@@ -382,7 +382,7 @@ void RSRenderSpringAnimation::SetInitialVelocity(const std::shared_ptr<RSRenderP
 void RSRenderSpringAnimation::InitValueEstimator()
 {
     if (property_ == nullptr) {
-        ROSEN_LOGD("RSRenderSpringAnimation::InitValueEstimator failed, the property is null");
+        RS_ANIMATION_LOGD("RSRenderSpringAnimation::InitValueEstimator failed, the property is null");
         return;
     }
     if (springValueEstimator_ == nullptr) {

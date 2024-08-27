@@ -18,7 +18,7 @@
 #include "command/rs_animation_command.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "command/rs_message_processor.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "rs_profiler.h"
 
 namespace OHOS {
@@ -28,7 +28,7 @@ bool RSRenderAnimation::Marshalling(Parcel& parcel) const
 {
     // animationId, targetId
     if (!(parcel.WriteUint64(id_))) {
-        ROSEN_LOGE("RSRenderAnimation::Marshalling, write id failed");
+        RS_ANIMATION_LOGE("RSRenderAnimation::Marshalling, write id failed");
         return false;
     }
     // RSAnimationTimingProtocol
@@ -43,7 +43,7 @@ bool RSRenderAnimation::Marshalling(Parcel& parcel) const
         parcel.WriteInt32(animationFraction_.GetFrameRateRange().min_) &&
         parcel.WriteInt32(animationFraction_.GetFrameRateRange().max_) &&
         parcel.WriteInt32(animationFraction_.GetFrameRateRange().preferred_))) {
-        ROSEN_LOGE("RSRenderAnimation::Marshalling, write param failed");
+        RS_ANIMATION_LOGE("RSRenderAnimation::Marshalling, write param failed");
         return false;
     }
     return true;
@@ -90,7 +90,7 @@ bool RSRenderAnimation::ParseParam(Parcel& parcel)
             parcel.ReadFloat(speed) && parcel.ReadInt32(repeatCount) && parcel.ReadBool(autoReverse) &&
             parcel.ReadBool(direction) && parcel.ReadInt32(fillMode) && parcel.ReadBool(isRepeatCallbackEnable) &&
             parcel.ReadInt32(fpsMin) && parcel.ReadInt32(fpsMax) && parcel.ReadInt32(fpsPreferred))) {
-        ROSEN_LOGE("RSRenderAnimation::ParseParam, read param failed");
+        RS_ANIMATION_LOGE("RSRenderAnimation::ParseParam, read param failed");
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, id_);
@@ -175,7 +175,7 @@ const std::string& RSRenderAnimation::GetTargetName() const
 void RSRenderAnimation::Start()
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to start animation, animation has started!");
+        RS_ANIMATION_LOGE("Failed to start animation, animation has started!");
         return;
     }
 
@@ -187,7 +187,7 @@ void RSRenderAnimation::Start()
 void RSRenderAnimation::Finish()
 {
     if (!IsPaused() && !IsRunning()) {
-        ROSEN_LOGD("Failed to finish animation, animation is not running!");
+        RS_ANIMATION_LOGD("Failed to finish animation, animation is not running!");
         return;
     }
 
@@ -198,7 +198,7 @@ void RSRenderAnimation::Finish()
 void RSRenderAnimation::FinishOnPosition(RSInteractiveAnimationPosition pos)
 {
     if (!IsPaused() && !IsRunning()) {
-        ROSEN_LOGD("Failed to finish animation, animation is not running!");
+        RS_ANIMATION_LOGD("Failed to finish animation, animation is not running!");
         return;
     }
 
@@ -214,7 +214,7 @@ void RSRenderAnimation::FinishOnPosition(RSInteractiveAnimationPosition pos)
 void RSRenderAnimation::FinishOnCurrentPosition()
 {
     if (!IsPaused() && !IsRunning()) {
-        ROSEN_LOGD("Failed to finish animation, animation is not running!");
+        RS_ANIMATION_LOGD("Failed to finish animation, animation is not running!");
         return;
     }
 
@@ -224,7 +224,7 @@ void RSRenderAnimation::FinishOnCurrentPosition()
 void RSRenderAnimation::Pause()
 {
     if (!IsRunning()) {
-        ROSEN_LOGE("Failed to pause animation, animation is not running!");
+        RS_ANIMATION_LOGE("Failed to pause animation, animation is not running!");
         return;
     }
 
@@ -234,7 +234,7 @@ void RSRenderAnimation::Pause()
 void RSRenderAnimation::Resume()
 {
     if (!IsPaused()) {
-        ROSEN_LOGE("Failed to resume animation, animation is not paused!");
+        RS_ANIMATION_LOGE("Failed to resume animation, animation is not paused!");
         return;
     }
 
@@ -247,7 +247,7 @@ void RSRenderAnimation::Resume()
 void RSRenderAnimation::SetFraction(float fraction)
 {
     if (!IsPaused()) {
-        ROSEN_LOGE("Failed to set fraction, animation is not paused!");
+        RS_ANIMATION_LOGE("Failed to set fraction, animation is not paused!");
         return;
     }
 
@@ -258,7 +258,7 @@ void RSRenderAnimation::SetFraction(float fraction)
 void RSRenderAnimation::SetReversedAndContinue()
 {
     if (!IsPaused()) {
-        ROSEN_LOGE("Failed to reverse animation, animation is not running!");
+        RS_ANIMATION_LOGE("Failed to reverse animation, animation is not running!");
         return;
     }
     SetReversed(true);
@@ -270,7 +270,7 @@ void RSRenderAnimation::SetReversedAndContinue()
 void RSRenderAnimation::SetReversed(bool isReversed)
 {
     if (!IsPaused() && !IsRunning()) {
-        ROSEN_LOGE("Failed to reverse animation, animation is not running!");
+        RS_ANIMATION_LOGE("Failed to reverse animation, animation is not running!");
         return;
     }
 
@@ -345,7 +345,7 @@ bool RSRenderAnimation::Animate(int64_t time)
     if (isInStartDelay) {
         calculateAnimationValue_ = false;
         ProcessFillModeOnStart(fraction);
-        ROSEN_LOGD("RSRenderAnimation::Animate, isInStartDelay is true");
+        RS_ANIMATION_LOGD("RSRenderAnimation::Animate, isInStartDelay is true");
         return false;
     }
 
@@ -359,7 +359,7 @@ bool RSRenderAnimation::Animate(int64_t time)
     }
     if (isFinished) {
         ProcessFillModeOnFinish(fraction);
-        ROSEN_LOGD("RSRenderAnimation::Animate, isFinished is true");
+        RS_ANIMATION_LOGD("RSRenderAnimation::Animate, isFinished is true");
         return true;
     }
     return isFinished;

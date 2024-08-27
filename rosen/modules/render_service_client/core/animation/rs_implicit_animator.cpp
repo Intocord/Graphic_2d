@@ -23,7 +23,7 @@
 #include "common/rs_optional_trace.h"
 #include "modifier/rs_property.h"
 #include "pipeline/rs_node_map.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "ui/rs_node.h"
 #include "ui/rs_ui_director.h"
 
@@ -55,7 +55,7 @@ int RSImplicitAnimator::OpenImplicitAnimation(const RSAnimationTimingProtocol& t
             BeginImplicitInterpolatingSpringAnimation();
             break;
         default:
-            ROSEN_LOGE("Wrong type of timing curve!");
+            RS_ANIMATION_LOGE("Wrong type of timing curve!");
             return 0;
     }
     return static_cast<int>(globalImplicitParams_.size()) - 1;
@@ -116,13 +116,13 @@ void RSImplicitAnimator::ProcessEmptyAnimations(const std::shared_ptr<AnimationF
     // we are the only one who holds the finish callback, if the callback is NOT timing sensitive, we need to
     // execute it asynchronously, in order to avoid timing issues.
     if (finishCallback->finishCallbackType_ == FinishCallbackType::TIME_INSENSITIVE || protocol.GetDuration() < 0) {
-        ROSEN_LOGI("RSImplicitAnimator::CloseImplicitAnimation, No implicit animations created, execute finish "
+        RS_ANIMATION_LOGI("RSImplicitAnimator::CloseImplicitAnimation, No implicit animations created, execute finish "
                    "callback asynchronously");
         RSUIDirector::PostTask([finishCallback]() { finishCallback->Execute(); }, protocol.GetInstanceId());
     } else {
         // we are the only one who holds the finish callback, if the callback is timing sensitive, we need to create
         // a delay task, in order to execute it on the right time.
-        ROSEN_LOGI("RSImplicitAnimator::CloseImplicitAnimation, No implicit animations created, execute finish "
+        RS_ANIMATION_LOGI("RSImplicitAnimator::CloseImplicitAnimation, No implicit animations created, execute finish "
                    "callback on delay duration");
         RSUIDirector::PostDelayTask([finishCallback]() { finishCallback->Execute(); },
             static_cast<uint32_t>(protocol.GetDuration()), protocol.GetInstanceId());
@@ -132,7 +132,7 @@ void RSImplicitAnimator::ProcessEmptyAnimations(const std::shared_ptr<AnimationF
 std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnimation()
 {
     if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
-        ROSEN_LOGD("Failed to close implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGD("Failed to close implicit animation, need to open implicit animation firstly!");
         return {};
     }
 
@@ -155,7 +155,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
     for (const auto& [animationInfo, keyframeAnimation] : currentKeyframeAnimations) {
         auto target = RSNodeMap::Instance().GetNode<RSNode>(animationInfo.first);
         if (target == nullptr) {
-            ROSEN_LOGE("Failed to start implicit keyframe animation[%{public}" PRIu64 "], target is null!",
+            RS_ANIMATION_LOGE("Failed to start implicit keyframe animation[%{public}" PRIu64 "], target is null!",
                 keyframeAnimation->GetId());
             continue;
         }
@@ -197,12 +197,12 @@ std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> RSImplicitAnimator:
     bool isAddImplictAnimation)
 {
     if (interactiveImplicitAnimations_.empty()) {
-        ROSEN_LOGD("Failed to close interactive implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGD("Failed to close interactive implicit animation, need to open implicit animation firstly!");
         return {};
     }
     if (isAddImplictAnimation) {
         if (globalImplicitParams_.empty()) {
-            ROSEN_LOGD("Failed to close interactive implicit animation, globalImplicitParams is empty!");
+            RS_ANIMATION_LOGD("Failed to close interactive implicit animation, globalImplicitParams is empty!");
             return {};
         }
 
@@ -232,18 +232,18 @@ std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> RSImplicitAnimator:
 void RSImplicitAnimator::BeginImplicitKeyFrameAnimation(float fraction, const RSAnimationTimingCurve& timingCurve)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
         return;
     }
 
     if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        ROSEN_LOGE("Wrong type of timing curve!");
+        RS_ANIMATION_LOGE("Wrong type of timing curve!");
         return;
     }
 
     [[maybe_unused]] const auto& [protocol, unused_curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (protocol.GetDuration() <= 0) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, total duration is 0!");
+        RS_ANIMATION_LOGE("Failed to begin keyframe implicit animation, total duration is 0!");
         return;
     }
     auto keyframeAnimationParam =
@@ -254,7 +254,7 @@ void RSImplicitAnimator::BeginImplicitKeyFrameAnimation(float fraction, const RS
 void RSImplicitAnimator::BeginImplicitKeyFrameAnimation(float fraction)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
         return;
     }
 
@@ -265,7 +265,8 @@ void RSImplicitAnimator::EndImplicitKeyFrameAnimation()
 {
     if (implicitAnimationParams_.empty() ||
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::KEYFRAME) {
-        ROSEN_LOGD("Failed to end keyframe implicit animation, need to begin keyframe implicit animation firstly!");
+        RS_ANIMATION_LOGD("Failed to end keyframe implicit animation, "
+            "need to begin keyframe implicit animation firstly!");
         return;
     }
 
@@ -275,18 +276,18 @@ void RSImplicitAnimator::EndImplicitKeyFrameAnimation()
 void RSImplicitAnimator::BeginImplicitDurationKeyFrameAnimation(int duration, const RSAnimationTimingCurve& timingCurve)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
         return;
     }
 
     if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        ROSEN_LOGE("Wrong type of timing curve!");
+        RS_ANIMATION_LOGE("Wrong type of timing curve!");
         return;
     }
 
     [[maybe_unused]] const auto& [protocol, unused_curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (protocol.GetDuration() <= 0) {
-        ROSEN_LOGE("Failed to begin duration keyframe implicit animation, total duration is 0!");
+        RS_ANIMATION_LOGE("Failed to begin duration keyframe implicit animation, total duration is 0!");
         return;
     }
     [[maybe_unused]] auto& [isDurationKeyframe, totalDuration, currentDuration] = durationKeyframeParams_.top();
@@ -301,7 +302,8 @@ void RSImplicitAnimator::EndImplicitDurationKeyFrameAnimation()
 {
     if (implicitAnimationParams_.empty() ||
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::KEYFRAME) {
-        ROSEN_LOGE("Failed to end keyframe implicit animation, need to begin keyframe implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to end keyframe implicit animation, "
+            "need to begin keyframe implicit animation firstly!");
         return;
     }
     [[maybe_unused]] auto& [isDurationKeyframe, totalDuration, currentDuration] = durationKeyframeParams_.top();
@@ -331,7 +333,7 @@ void RSImplicitAnimator::EndImplicitAnimation()
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::CURVE &&
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::SPRING &&
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::INTERPOLATING_SPRING)) {
-        ROSEN_LOGE("Failed to end implicit animation, need to begin implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to end implicit animation, need to begin implicit animation firstly!");
         return;
     }
 
@@ -341,18 +343,18 @@ void RSImplicitAnimator::EndImplicitAnimation()
 void RSImplicitAnimator::BeginImplicitPathAnimation(const std::shared_ptr<RSMotionPathOption>& motionPathOption)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin path implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to begin path implicit animation, need to open implicit animation firstly!");
         return;
     }
 
     [[maybe_unused]] const auto& [protocol, curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (curve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        ROSEN_LOGE("Wrong type of timing curve!");
+        RS_ANIMATION_LOGE("Wrong type of timing curve!");
         return;
     }
 
     if (protocol.GetDuration() <= 0) {
-        ROSEN_LOGE("Failed to begin path implicit animation, total duration is 0!");
+        RS_ANIMATION_LOGE("Failed to begin path implicit animation, total duration is 0!");
         return;
     }
     auto pathAnimationParam = std::make_shared<RSImplicitPathAnimationParam>(protocol, curve, motionPathOption);
@@ -363,7 +365,7 @@ void RSImplicitAnimator::EndImplicitPathAnimation()
 {
     if (implicitAnimationParams_.empty() ||
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::PATH) {
-        ROSEN_LOGE("Failed to end path implicit animation, need to begin path implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to end path implicit animation, need to begin path implicit animation firstly!");
         return;
     }
 
@@ -397,13 +399,13 @@ void RSImplicitAnimator::BeginImplicitTransition(
     const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin implicit transition, need to open implicit transition firstly!");
+        RS_ANIMATION_LOGE("Failed to begin implicit transition, need to open implicit transition firstly!");
         return;
     }
 
     [[maybe_unused]] const auto& [protocol, curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (curve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        ROSEN_LOGE("Wrong type of timing curve!");
+        RS_ANIMATION_LOGE("Wrong type of timing curve!");
         return;
     }
     auto transitionParam = std::make_shared<RSImplicitTransitionParam>(protocol, curve, effect, isTransitionIn);
@@ -414,7 +416,7 @@ void RSImplicitAnimator::EndImplicitTransition()
 {
     if (implicitAnimationParams_.empty() ||
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::TRANSITION) {
-        ROSEN_LOGE("Failed to end implicit transition, need to begin implicit transition firstly!");
+        RS_ANIMATION_LOGE("Failed to end implicit transition, need to begin implicit transition firstly!");
         return;
     }
 
@@ -429,7 +431,7 @@ void RSImplicitAnimator::PushImplicitParam(const std::shared_ptr<RSImplicitAnima
 void RSImplicitAnimator::PopImplicitParam()
 {
     if (implicitAnimationParams_.empty()) {
-        ROSEN_LOGE("Failed to pop implicit params, params stack is empty!");
+        RS_ANIMATION_LOGE("Failed to pop implicit params, params stack is empty!");
         return;
     }
 
@@ -439,12 +441,12 @@ void RSImplicitAnimator::PopImplicitParam()
 void RSImplicitAnimator::CreateImplicitTransition(RSNode& target)
 {
     if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
-        ROSEN_LOGE("Failed to create implicit transition, need to open implicit transition firstly!");
+        RS_ANIMATION_LOGE("Failed to create implicit transition, need to open implicit transition firstly!");
         return;
     }
     auto& params = implicitAnimationParams_.top();
     if (params->GetType() != ImplicitAnimationParamType::TRANSITION) {
-        ROSEN_LOGE("Failed to create transition, unknow type!");
+        RS_ANIMATION_LOGE("Failed to create transition, unknow type!");
         return;
     }
     auto transitionImplicitParam = std::static_pointer_cast<RSImplicitTransitionParam>(params);
@@ -487,7 +489,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
     const std::shared_ptr<RSPropertyBase>& endValue)
 {
     if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
-        ROSEN_LOGE("Failed to create implicit animation, need to open implicit animation firstly!");
+        RS_ANIMATION_LOGE("Failed to create implicit animation, need to open implicit animation firstly!");
         return;
     }
 
@@ -497,7 +499,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
 
     [[maybe_unused]] const auto& [protocol, curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (protocol.GetRepeatCount() == -1 && property->id_ == 0) {
-        ROSEN_LOGE("Failed to create infinite empty animation!");
+        RS_ANIMATION_LOGE("Failed to create infinite empty animation!");
         return;
     }
 
@@ -587,12 +589,12 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
             return;
         }
         default:
-            ROSEN_LOGE("Failed to create animation, unknow type!");
+            RS_ANIMATION_LOGE("Failed to create animation, unknow type!");
             break;
     }
 
     if (animation == nullptr) {
-        ROSEN_LOGE("Failed to create animation!");
+        RS_ANIMATION_LOGE("Failed to create animation!");
         return;
     }
     if (repeatCallback != nullptr) {
@@ -640,13 +642,13 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
     const std::shared_ptr<RSPropertyBase>& endValue, const std::shared_ptr<RSPropertyBase>& velocity)
 {
     if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
-        ROSEN_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:Failed to create implicit "
+        RS_ANIMATION_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:Failed to create implicit "
                    "animation, need to open implicit animation firstly!");
         return;
     }
 
     if (target == nullptr || property == nullptr) {
-        ROSEN_LOGE(
+        RS_ANIMATION_LOGE(
             "RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:target node or property is a nullptr.");
         return;
     }
@@ -654,21 +656,22 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
     std::shared_ptr<RSAnimation> animation;
     auto params = implicitAnimationParams_.top();
     if (!params || params->GetType() != ImplicitAnimationParamType::SPRING) {
-        ROSEN_LOGE(
+        RS_ANIMATION_LOGE(
             "RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:the parameters of animations are invalid.");
         return;
     }
 
     auto springImplicitParam = static_cast<RSImplicitSpringAnimationParam*>(params.get());
     if (!springImplicitParam) {
-        ROSEN_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:the parameter of spring animations "
-                   "is null.");
+        RS_ANIMATION_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:"
+            "the parameter of spring animations is null.");
         return;
     }
 
     animation = springImplicitParam->CreateAnimation(property, startValue, endValue);
     if (!animation) {
-        ROSEN_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity: failed to create animation.");
+        RS_ANIMATION_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity: "
+            "failed to create animation.");
         return;
     }
 

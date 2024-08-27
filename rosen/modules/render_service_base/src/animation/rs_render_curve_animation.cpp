@@ -16,7 +16,7 @@
 #include "animation/rs_render_curve_animation.h"
 
 #include "animation/rs_value_estimator.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -45,13 +45,13 @@ const std::shared_ptr<RSInterpolator>& RSRenderCurveAnimation::GetInterpolator()
 bool RSRenderCurveAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderPropertyAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderCurveAnimation::Marshalling, RenderPropertyAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderCurveAnimation::Marshalling, RenderPropertyAnimation failed");
         return false;
     }
     if (!(RSRenderPropertyBase::Marshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Marshalling(parcel, endValue_) && interpolator_ != nullptr &&
             interpolator_->Marshalling(parcel))) {
-        ROSEN_LOGE("RSRenderCurveAnimation::Marshalling, MarshallingHelper failed");
+        RS_ANIMATION_LOGE("RSRenderCurveAnimation::Marshalling, MarshallingHelper failed");
         return false;
     }
     return true;
@@ -61,7 +61,7 @@ RSRenderCurveAnimation* RSRenderCurveAnimation::Unmarshalling(Parcel& parcel)
 {
     RSRenderCurveAnimation* renderCurveAnimation = new RSRenderCurveAnimation();
     if (!renderCurveAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderCurveAnimation::Unmarshalling, failed");
+        RS_ANIMATION_LOGE("RSRenderCurveAnimation::Unmarshalling, failed");
         delete renderCurveAnimation;
         return nullptr;
     }
@@ -71,13 +71,13 @@ RSRenderCurveAnimation* RSRenderCurveAnimation::Unmarshalling(Parcel& parcel)
 bool RSRenderCurveAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderPropertyAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderCurveAnimation::ParseParam, ParseParam Fail");
+        RS_ANIMATION_LOGE("RSRenderCurveAnimation::ParseParam, ParseParam Fail");
         return false;
     }
 
     if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Unmarshalling(parcel, endValue_))) {
-        ROSEN_LOGE("RSRenderCurveAnimation::ParseParam, Unmarshalling Fail");
+        RS_ANIMATION_LOGE("RSRenderCurveAnimation::ParseParam, Unmarshalling Fail");
         return false;
     }
 

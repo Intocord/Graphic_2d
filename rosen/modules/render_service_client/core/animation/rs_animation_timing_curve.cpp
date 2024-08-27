@@ -20,7 +20,7 @@
 #include "animation/rs_spring_interpolator.h"
 #include "animation/rs_steps_interpolator.h"
 #include "common/rs_common_def.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -85,7 +85,7 @@ RSAnimationTimingCurve RSAnimationTimingCurve::CreateSpringCurve(
     if (stiffness <= 0.0f || mass * stiffness <= 0.0f) {
         constexpr float response = 0.55f;
         constexpr float dampingRatio = 0.825f;
-        ROSEN_LOGE("RSAnimationTimingCurve::CreateSpringCurve, invalid parameters.");
+        RS_ANIMATION_LOGE("RSAnimationTimingCurve::CreateSpringCurve, invalid parameters.");
         return RSAnimationTimingCurve(std::make_shared<RSSpringInterpolator>(response, dampingRatio, velocity));
     }
     float response = 2 * PI * sqrt(mass / stiffness);
@@ -99,7 +99,7 @@ RSAnimationTimingCurve RSAnimationTimingCurve::CreateInterpolatingSpring(
     if (stiffness <= 0.0f || mass * stiffness <= 0.0f) {
         constexpr float response = 0.55f;
         constexpr float dampingRatio = 0.825f;
-        ROSEN_LOGE("RSAnimationTimingCurve::CreateInterpolatingSpring, invalid parameters.");
+        RS_ANIMATION_LOGE("RSAnimationTimingCurve::CreateInterpolatingSpring, invalid parameters.");
         return RSAnimationTimingCurve(
             response, dampingRatio, velocity, CurveType::INTERPOLATING_SPRING, minimumAmplitudeRatio);
     }

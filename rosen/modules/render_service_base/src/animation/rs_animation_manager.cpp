@@ -26,7 +26,7 @@
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -53,18 +53,18 @@ void RSAnimationManager::DumpAnimations(std::string& out) const
 void RSAnimationManager::AddAnimation(const std::shared_ptr<RSRenderAnimation>& animation)
 {
     if (animation == nullptr) {
-        ROSEN_LOGE("RSAnimationManager::AddAnimation, The animation is nullptr");
+        RS_ANIMATION_LOGE("RSAnimationManager::AddAnimation, The animation is nullptr");
         return;
     }
     AnimationId key = animation->GetAnimationId();
     if (animations_.find(key) != animations_.end()) {
-        ROSEN_LOGE("RSAnimationManager::AddAnimation, The animation already exists when is added");
+        RS_ANIMATION_LOGE("RSAnimationManager::AddAnimation, The animation already exists when is added");
         return;
     }
     auto it = std::find(pendingCancelAnimation_.begin(), pendingCancelAnimation_.end(), key);
     if (it != pendingCancelAnimation_.end()) {
         pendingCancelAnimation_.erase(it);
-        ROSEN_LOGE("RSAnimationManager::AddAnimation, animation is a pendingCancelAnimation");
+        RS_ANIMATION_LOGE("RSAnimationManager::AddAnimation, animation is a pendingCancelAnimation");
         return;
     }
     animations_.emplace(key, animation);
@@ -74,7 +74,7 @@ void RSAnimationManager::RemoveAnimation(AnimationId keyId)
 {
     auto animationItr = animations_.find(keyId);
     if (animationItr == animations_.end()) {
-        ROSEN_LOGE("RSAnimationManager::RemoveAnimation, The Animation does not exist when is deleted");
+        RS_ANIMATION_LOGE("RSAnimationManager::RemoveAnimation, The Animation does not exist when is deleted");
         return;
     }
     animationItr->second->Finish();
@@ -111,7 +111,7 @@ void RSAnimationManager::AttemptCancelAnimationByAnimationId(const std::vector<A
 
 void RSAnimationManager::FilterAnimationByPid(pid_t pid)
 {
-    ROSEN_LOGD("RSAnimationManager::FilterAnimationByPid removing all animations belong to pid %{public}llu",
+    RS_ANIMATION_LOGD("RSAnimationManager::FilterAnimationByPid removing all animations belong to pid %{public}llu",
         (unsigned long long)pid);
     // remove all animations belong to given pid (by matching higher 32 bits of animation id)
     EraseIf(animations_, [pid, this](const auto& pair) -> bool {
@@ -209,7 +209,7 @@ const std::shared_ptr<RSRenderAnimation> RSAnimationManager::GetAnimation(Animat
 {
     auto animationItr = animations_.find(id);
     if (animationItr == animations_.end()) {
-        ROSEN_LOGD("RSAnimationManager::GetAnimation, animation [%{public}" PRIu64 "] not found", id);
+        RS_ANIMATION_LOGD("RSAnimationManager::GetAnimation, animation [%{public}" PRIu64 "] not found", id);
         return nullptr;
     }
     return animationItr->second;

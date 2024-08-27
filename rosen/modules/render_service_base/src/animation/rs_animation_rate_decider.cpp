@@ -20,7 +20,7 @@
 
 #include "common/rs_optional_trace.h"
 #include "modifier/rs_render_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -152,7 +152,7 @@ int32_t RSAnimationRateDecider::ProcessFloat(const PropertyValue& property, cons
         // let w = propertyValue => w *= H * FLOAT_PI / 360
         // 360 means 360 angle, relative to 2 * pi radian.
         propertyValue *= height * FLOAT_PI / 360;
-        ROSEN_LOGD("%{public}s, ANGLE_ROTATION scene, propertyValue: %{public}f", __func__, propertyValue);
+        RS_ANIMATION_LOGD("%{public}s, ANGLE_ROTATION scene, propertyValue: %{public}f", __func__, propertyValue);
     }
     return func(propertyUnit, propertyValue);
 }

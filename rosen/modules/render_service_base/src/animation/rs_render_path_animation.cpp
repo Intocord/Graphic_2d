@@ -17,7 +17,7 @@
 
 #include "animation/rs_value_estimator.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "render/rs_path.h"
 #include "rs_profiler.h"
 
@@ -50,7 +50,7 @@ const std::shared_ptr<RSInterpolator>& RSRenderPathAnimation::GetInterpolator() 
 void RSRenderPathAnimation::SetRotationMode(const RotationMode& rotationMode)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to enable rotate, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to enable rotate, path animation has started!");
         return;
     }
 
@@ -65,12 +65,12 @@ RotationMode RSRenderPathAnimation::GetRotationMode() const
 void RSRenderPathAnimation::SetBeginFraction(float fraction)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set begin fraction, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set begin fraction, path animation has started!");
         return;
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction > endFraction_) {
-        ROSEN_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
+        RS_ANIMATION_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -85,12 +85,12 @@ float RSRenderPathAnimation::GetBeginFraction() const
 void RSRenderPathAnimation::SetEndFraction(float fraction)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set end fraction, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set end fraction, path animation has started!");
         return;
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction < beginFraction_) {
-        ROSEN_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
+        RS_ANIMATION_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -110,7 +110,7 @@ void RSRenderPathAnimation::SetIsNeedPath(const bool isNeedPath)
 void RSRenderPathAnimation::SetPathNeedAddOrigin(bool needAddOrigin)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set need Add Origin, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set need Add Origin, path animation has started!");
         return;
     }
 
@@ -125,7 +125,7 @@ void RSRenderPathAnimation::SetRotationId(const PropertyId id)
 bool RSRenderPathAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderPropertyAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderPathAnimation::Marshalling, RenderPropertyAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::Marshalling, RenderPropertyAnimation failed");
         return false;
     }
     if (!(parcel.WriteFloat(originRotation_) && parcel.WriteFloat(beginFraction_) && parcel.WriteFloat(endFraction_) &&
@@ -134,7 +134,7 @@ bool RSRenderPathAnimation::Marshalling(Parcel& parcel) const
             parcel.WriteBool(isNeedPath_) && parcel.WriteBool(needAddOrigin_) && interpolator_ != nullptr &&
             interpolator_->Marshalling(parcel) && RSRenderPropertyBase::Marshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Marshalling(parcel, endValue_) && parcel.WriteUint64(rotationId_))) {
-        ROSEN_LOGE("RSRenderPathAnimation::Marshalling, write failed");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::Marshalling, write failed");
         return false;
     }
     return true;
@@ -145,7 +145,7 @@ RSRenderPathAnimation* RSRenderPathAnimation::Unmarshalling(Parcel& parcel)
     RSRenderPathAnimation* renderPathAnimation = new RSRenderPathAnimation();
 
     if (!renderPathAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderPathAnimation::Unmarshalling, Parse RenderProperty Fail");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::Unmarshalling, Parse RenderProperty Fail");
         delete renderPathAnimation;
         return nullptr;
     }
@@ -155,7 +155,7 @@ RSRenderPathAnimation* RSRenderPathAnimation::Unmarshalling(Parcel& parcel)
 bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderPropertyAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Parse RenderProperty Fail");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::ParseParam, Parse RenderProperty Fail");
         return false;
     }
 
@@ -164,19 +164,19 @@ bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
     if (!(parcel.ReadFloat(originRotation_) && parcel.ReadFloat(beginFraction_) &&
             parcel.ReadFloat(endFraction_) && RSMarshallingHelper::Unmarshalling(parcel, animationPath_) &&
             parcel.ReadInt32(rotationMode) && parcel.ReadBool(isNeedPath) && parcel.ReadBool(needAddOrigin_))) {
-        ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Parse PathAnimation Failed");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::ParseParam, Parse PathAnimation Failed");
         return false;
     }
 
     std::shared_ptr<RSInterpolator> interpolator(RSInterpolator::Unmarshalling(parcel));
     if (interpolator == nullptr) {
-        ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Unmarshalling interpolator failed");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::ParseParam, Unmarshalling interpolator failed");
         return false;
     }
 
     if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Unmarshalling(parcel, endValue_) && parcel.ReadUint64(rotationId_))) {
-        ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Parse values failed");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::ParseParam, Parse values failed");
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, rotationId_);
@@ -189,7 +189,7 @@ bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
 void RSRenderPathAnimation::OnAnimate(float fraction)
 {
     if (animationPath_ == nullptr) {
-        ROSEN_LOGE("Failed to animate motion path, path is null!");
+        RS_ANIMATION_LOGE("Failed to animate motion path, path is null!");
         return;
     }
 
@@ -224,7 +224,7 @@ void RSRenderPathAnimation::OnRemoveOnCompletion()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to remove on completion, target is null!");
+        RS_ANIMATION_LOGE("Failed to remove on completion, target is null!");
         return;
     }
 
@@ -236,7 +236,7 @@ void RSRenderPathAnimation::OnAttach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderPathAnimation::OnAttach, target is nullptr");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::OnAttach, target is nullptr");
         return;
     }
     // check if any other path animation running on this property
@@ -257,7 +257,7 @@ void RSRenderPathAnimation::OnDetach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderPathAnimation::OnDetach, target is nullptr");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::OnDetach, target is nullptr");
         return;
     }
     auto propertyId = GetPropertyId();
@@ -295,7 +295,7 @@ void RSRenderPathAnimation::SetRotationValue(const float tangent)
         case RotationMode::ROTATE_NONE:
             break;
         default:
-            ROSEN_LOGE("Unknow rotate mode!");
+            RS_ANIMATION_LOGE("Unknow rotate mode!");
             break;
     }
 }
@@ -304,7 +304,7 @@ void RSRenderPathAnimation::SetRotation(const float tangent)
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to set rotation value, target is null!");
+        RS_ANIMATION_LOGE("Failed to set rotation value, target is null!");
         return;
     }
 
@@ -354,7 +354,7 @@ void RSRenderPathAnimation::InitValueEstimator()
     }
 
     if (valueEstimator_ == nullptr) {
-        ROSEN_LOGE("RSRenderPathAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
+        RS_ANIMATION_LOGE("RSRenderPathAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
     }
     valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
 }

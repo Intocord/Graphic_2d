@@ -16,7 +16,7 @@
 #include "animation/rs_interactive_implict_animator.h"
 
 #include "modifier/rs_extended_modifier.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "sandbox_utils.h"
 
 namespace OHOS {
@@ -37,7 +37,7 @@ InteractiveImplictAnimatorId RSInteractiveImplictAnimator::GenerateId()
 
     auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
     if (currentId == UINT32_MAX) {
-        ROSEN_LOGE("InteractiveImplictAnimatorId Id overflow");
+        RS_ANIMATION_LOGE("InteractiveImplictAnimatorId Id overflow");
     }
 
     // concat two 32-bit numbers to one 64-bit number
@@ -62,7 +62,7 @@ RSInteractiveImplictAnimator::~RSInteractiveImplictAnimator()
 {
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorDestory>(id_);
@@ -84,7 +84,7 @@ void RSInteractiveImplictAnimator::InitUniRenderEnabled()
     if (!inited) {
         inited = true;
         g_isUniRenderEnabled = RSSystemProperties::GetUniRenderEnabled();
-        ROSEN_LOGD("RSInteractiveImplictAnimator::InitUniRenderEnabled:%{public}d", g_isUniRenderEnabled);
+        RS_ANIMATION_LOGD("RSInteractiveImplictAnimator::InitUniRenderEnabled:%{public}d", g_isUniRenderEnabled);
     }
 }
 
@@ -107,13 +107,13 @@ std::shared_ptr<InteractiveAnimatorFinishCallback> RSInteractiveImplictAnimator:
 size_t RSInteractiveImplictAnimator::AddImplictAnimation(std::function<void()> callback)
 {
     if (state_ != RSInteractiveAnimationState::INACTIVE && state_ != RSInteractiveAnimationState::ACTIVE) {
-        ROSEN_LOGE("AddAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("AddAnimation failed, state_ is error");
         return 0;
     }
 
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+        RS_ANIMATION_LOGE("Failed to open implicit animation, implicit animator is null!");
         return 0;
     }
 
@@ -141,13 +141,13 @@ size_t RSInteractiveImplictAnimator::AddImplictAnimation(std::function<void()> c
 size_t RSInteractiveImplictAnimator::AddAnimation(std::function<void()> callback)
 {
     if (state_ != RSInteractiveAnimationState::INACTIVE && state_ != RSInteractiveAnimationState::ACTIVE) {
-        ROSEN_LOGE("AddAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("AddAnimation failed, state_ is error");
         return 0;
     }
 
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+        RS_ANIMATION_LOGE("Failed to open implicit animation, implicit animator is null!");
         return 0;
     }
 
@@ -171,12 +171,12 @@ size_t RSInteractiveImplictAnimator::AddAnimation(std::function<void()> callback
 int32_t RSInteractiveImplictAnimator::StartAnimation()
 {
     if (state_ != RSInteractiveAnimationState::ACTIVE) {
-        ROSEN_LOGE("StartAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("StartAnimation failed, state_ is error");
         return static_cast<int32_t>(StartAnimationErrorCode::INVALID_STATUS);
     }
 
     if (animations_.empty()) {
-        ROSEN_LOGE("StartAnimation failed, animations size is error");
+        RS_ANIMATION_LOGE("StartAnimation failed, animations size is error");
         return static_cast<int32_t>(StartAnimationErrorCode::INVALID_ANIMATIONS);
     }
     std::vector<std::pair<NodeId, AnimationId>> renderAnimations;
@@ -194,7 +194,7 @@ int32_t RSInteractiveImplictAnimator::StartAnimation()
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return static_cast<int32_t>(StartAnimationErrorCode::INVALID_PROXY);
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorCreate>(id_, renderAnimations, true);
@@ -210,7 +210,7 @@ int32_t RSInteractiveImplictAnimator::StartAnimation()
 void RSInteractiveImplictAnimator::PauseAnimation()
 {
     if (state_ != RSInteractiveAnimationState::RUNNING) {
-        ROSEN_LOGE("PauseAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("PauseAnimation failed, state_ is error");
         return;
     }
     state_ = RSInteractiveAnimationState::PAUSED;
@@ -224,7 +224,7 @@ void RSInteractiveImplictAnimator::PauseAnimation()
     }
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorPause>(id_);
@@ -238,7 +238,7 @@ void RSInteractiveImplictAnimator::PauseAnimation()
 void RSInteractiveImplictAnimator::ContinueAnimation()
 {
     if (state_ != RSInteractiveAnimationState::PAUSED) {
-        ROSEN_LOGE("ContinueAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("ContinueAnimation failed, state_ is error");
         return;
     }
 
@@ -254,7 +254,7 @@ void RSInteractiveImplictAnimator::ContinueAnimation()
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorContinue>(id_);
@@ -268,7 +268,7 @@ void RSInteractiveImplictAnimator::ContinueAnimation()
 void RSInteractiveImplictAnimator::FinishAnimation(RSInteractiveAnimationPosition position)
 {
     if (state_ != RSInteractiveAnimationState::RUNNING && state_ != RSInteractiveAnimationState::PAUSED) {
-        ROSEN_LOGE("FinishAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("FinishAnimation failed, state_ is error");
         return;
     }
     state_ = RSInteractiveAnimationState::INACTIVE;
@@ -283,7 +283,7 @@ void RSInteractiveImplictAnimator::FinishAnimation(RSInteractiveAnimationPositio
         }
         auto transactionProxy = RSTransactionProxy::GetInstance();
         if (transactionProxy == nullptr) {
-            ROSEN_LOGE("RSTransactionProxy is nullptr");
+            RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
             return;
         }
         std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorFinish>(id_, position);
@@ -346,7 +346,7 @@ void RSInteractiveImplictAnimator::FinishOnCurrent()
 void RSInteractiveImplictAnimator::ReverseAnimation()
 {
     if (state_ != RSInteractiveAnimationState::PAUSED) {
-        ROSEN_LOGE("ReverseAnimation failed, state_ is error");
+        RS_ANIMATION_LOGE("ReverseAnimation failed, state_ is error");
         return;
     }
 
@@ -362,7 +362,7 @@ void RSInteractiveImplictAnimator::ReverseAnimation()
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorReverse>(id_);
@@ -376,7 +376,7 @@ void RSInteractiveImplictAnimator::ReverseAnimation()
 void RSInteractiveImplictAnimator::SetFraction(float fraction)
 {
     if (state_ != RSInteractiveAnimationState::PAUSED) {
-        ROSEN_LOGE("SetFraction failed, state_ is error");
+        RS_ANIMATION_LOGE("SetFraction failed, state_ is error");
         return;
     }
 
@@ -390,7 +390,7 @@ void RSInteractiveImplictAnimator::SetFraction(float fraction)
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
-        ROSEN_LOGE("RSTransactionProxy is nullptr");
+        RS_ANIMATION_LOGE("RSTransactionProxy is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSInteractiveAnimatorSetFraction>(id_, fraction);
@@ -405,18 +405,18 @@ void RSInteractiveImplictAnimator::SetFraction(float fraction)
 float RSInteractiveImplictAnimator::GetFraction()
 {
     if (state_ != RSInteractiveAnimationState::PAUSED) {
-        ROSEN_LOGE("GetFraction failed, state_ is error");
+        RS_ANIMATION_LOGE("GetFraction failed, state_ is error");
         return 0.0f;
     }
     if (fractionAnimationId_ == 0 || fractionNodeId_ == 0) {
-        ROSEN_LOGE("GetFraction failed, id is error");
+        RS_ANIMATION_LOGE("GetFraction failed, id is error");
         return 0.0f;
     }
     auto task = std::make_shared<RSNodeGetAnimationsValueFraction>(1e8, fractionNodeId_, fractionAnimationId_);
     RSTransactionProxy::GetInstance()->ExecuteSynchronousTask(task, IsUniRenderEnabled());
 
     if (!task || !task->IsSuccess()) {
-        ROSEN_LOGE("RSInteractiveImplictAnimator::ExecuteSyncGetFractionTask failed to execute task.");
+        RS_ANIMATION_LOGE("RSInteractiveImplictAnimator::ExecuteSyncGetFractionTask failed to execute task.");
         return 0.0f;
     }
     return task->GetFraction();

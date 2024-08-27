@@ -22,7 +22,7 @@
 #include "command/rs_animation_command.h"
 #include "modifier/rs_modifier_manager.h"
 #include "modifier/rs_modifier_manager_map.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 #include "sandbox_utils.h"
@@ -37,7 +37,7 @@ AnimationId RSAnimation::GenerateId()
 
     auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
     if (currentId == UINT32_MAX) {
-        ROSEN_LOGE("Animation Id overflow");
+        RS_ANIMATION_LOGE("Animation Id overflow");
     }
 
     // concat two 32-bit numbers to one 64-bit number
@@ -54,7 +54,7 @@ RSAnimation::~RSAnimation()
 void RSAnimation::SetFinishCallback(const std::function<void()>& finishCallback)
 {
     if (finishCallback == nullptr) {
-        ROSEN_LOGE("Failed to set finish callback, callback is null!");
+        RS_ANIMATION_LOGE("Failed to set finish callback, callback is null!");
         return;
     }
 
@@ -136,12 +136,12 @@ bool RSAnimation::IsFinished() const
 void RSAnimation::Start(const std::shared_ptr<RSNode>& target)
 {
     if (state_ != AnimationState::INITIALIZED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when start.", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when start.", state_);
         return;
     }
 
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start animation, target is null!");
         return;
     }
 
@@ -151,7 +151,7 @@ void RSAnimation::Start(const std::shared_ptr<RSNode>& target)
 void RSAnimation::StartInner(const std::shared_ptr<RSNode>& target)
 {
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start animation, target is null!");
         return;
     }
 
@@ -174,13 +174,13 @@ const std::weak_ptr<RSNode> RSAnimation::GetTarget() const
 void RSAnimation::Pause()
 {
     if (state_ != AnimationState::RUNNING) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when pause", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when pause", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
 
@@ -197,7 +197,7 @@ void RSAnimation::OnPause()
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
 
@@ -221,13 +221,13 @@ bool RSAnimation::IsUiAnimation() const
 void RSAnimation::InteractivePause()
 {
     if (state_ != AnimationState::RUNNING) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when pause", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when pause", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
 
@@ -241,13 +241,13 @@ void RSAnimation::InteractivePause()
 void RSAnimation::InteractiveContinue()
 {
     if (state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when pause", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when pause", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
 
@@ -261,12 +261,12 @@ void RSAnimation::InteractiveContinue()
 void RSAnimation::InteractiveFinish(RSInteractiveAnimationPosition pos)
 {
     if (state_ != AnimationState::RUNNING && state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("Animation is in [%{public}d] when Finish", state_);
+        RS_ANIMATION_LOGD("Animation is in [%{public}d] when Finish", state_);
         return;
     }
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
     state_ = AnimationState::FINISHED;
@@ -280,13 +280,13 @@ void RSAnimation::InteractiveFinish(RSInteractiveAnimationPosition pos)
 void RSAnimation::InteractiveReverse()
 {
     if (state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("Animation is in [%{public}d] when Reverse", state_);
+        RS_ANIMATION_LOGD("Animation is in [%{public}d] when Reverse", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
     isReversed_ = true;
@@ -303,13 +303,13 @@ void RSAnimation::InteractiveReverse()
 void RSAnimation::InteractiveSetFraction(float fraction)
 {
     if (state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when pause", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when pause", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to pause animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to pause animation, target is null!");
         return;
     }
 
@@ -321,13 +321,13 @@ void RSAnimation::InteractiveSetFraction(float fraction)
 void RSAnimation::Resume()
 {
     if (state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when Resume", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when Resume", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to resume animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to resume animation, target is null!");
         return;
     }
 
@@ -344,7 +344,7 @@ void RSAnimation::OnResume()
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to resume animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to resume animation, target is null!");
         return;
     }
 
@@ -363,13 +363,13 @@ void RSAnimation::OnResume()
 void RSAnimation::Finish()
 {
     if (state_ != AnimationState::RUNNING && state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("Animation is in [%{public}d] when Finish", state_);
+        RS_ANIMATION_LOGD("Animation is in [%{public}d] when Finish", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to finish animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to finish animation, target is null!");
         return;
     }
 
@@ -386,7 +386,7 @@ void RSAnimation::OnFinish()
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to finish animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to finish animation, target is null!");
         return;
     }
 
@@ -405,13 +405,13 @@ void RSAnimation::OnFinish()
 void RSAnimation::Reverse()
 {
     if (state_ != AnimationState::RUNNING && state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when Reverse", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when Reverse", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to reverse animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to reverse animation, target is null!");
         return;
     }
 
@@ -429,7 +429,7 @@ void RSAnimation::OnReverse()
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to reverse animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to reverse animation, target is null!");
         return;
     }
 
@@ -448,18 +448,18 @@ void RSAnimation::OnReverse()
 void RSAnimation::SetFraction(float fraction)
 {
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX) {
-        ROSEN_LOGE("Fraction[%{public}f] is invalid!", fraction);
+        RS_ANIMATION_LOGE("Fraction[%{public}f] is invalid!", fraction);
         return;
     }
 
     if (state_ != AnimationState::PAUSED) {
-        ROSEN_LOGD("State error, animation is in [%{public}d] when SetFraction", state_);
+        RS_ANIMATION_LOGD("State error, animation is in [%{public}d] when SetFraction", state_);
         return;
     }
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to set fraction, target is null!");
+        RS_ANIMATION_LOGE("Failed to set fraction, target is null!");
         return;
     }
 
@@ -475,7 +475,7 @@ void RSAnimation::OnSetFraction(float fraction)
 
     auto target = target_.lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to set fraction, target is null!");
+        RS_ANIMATION_LOGE("Failed to set fraction, target is null!");
         return;
     }
 
@@ -504,7 +504,7 @@ void RSAnimation::UpdateStagingValue(bool isFirstStart)
 void RSAnimation::UpdateParamToRenderAnimation(const std::shared_ptr<RSRenderAnimation>& animation)
 {
     if (animation == nullptr) {
-        ROSEN_LOGD("Animation is null, failed to update param.");
+        RS_ANIMATION_LOGD("Animation is null, failed to update param.");
         return;
     }
     animation->SetDuration(GetDuration());
@@ -528,8 +528,8 @@ void RSAnimation::StartCustomAnimation(const std::shared_ptr<RSRenderAnimation>&
 {
     auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager == nullptr || animation == nullptr) {
-        ROSEN_LOGE("Failed to start custom animation, modifier manager is null  animationId: %{public}" PRIu64 "!",
-            GetId());
+        RS_ANIMATION_LOGE("Failed to start custom animation, modifier manager is null "
+            "animationId: %{public}" PRIu64 "!", GetId());
         return;
     }
 
