@@ -18,12 +18,15 @@
 
 #include <memory>
 #include <utility>
+#include <mutex>
+#include <unordered_map>
 
 #include "utils.h"
 #include "include/core/SkFontMgr.h"
 #include "include/core/SkStream.h"
 #include "txt/font_asset_provider.h"
 #include "txt/typeface_font_asset_provider.h"
+#include "rosen_text/font_collection.h"
 
 namespace txt {
 class AssetFontManager : public SkFontMgr {
@@ -86,6 +89,23 @@ private:
 
     DISALLOW_COPY_AND_ASSIGN(TestFontManager);
 };
+
+class InstallFontManager : public AssetFontManager {
+public:
+    InstallFontManager() : AssetFontManager(std::make_unique<TypefaceFontAssetProvider>()), fontCollection(nullptr) {}
+    ~InstallFontManager() override;
+#ifdef OHOS_SUPPORT
+    int ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec) override;
+#endif
+private:
+    SkFontStyleSet* onMatchFamily(const char familyName[]) const override;
+    std::shared_ptr<OHOS::Rosen::Drawing::Typeface> GetDrawingTypeface(sk_sp<SkTypeface> skTypeface);
+
+    static std::unordered_map<std::string, sk_sp<TypefaceFontStyleSet>> installFontMap;
+    mutable std::mutex installMutex_;
+    std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection;
+};
+
 } // namespace txt
 
 #endif // ROSEN_MODULES_SPTEXT_ASSET_FONT_MANAGER_H

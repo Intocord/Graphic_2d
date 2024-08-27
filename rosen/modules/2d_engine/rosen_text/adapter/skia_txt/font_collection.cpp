@@ -36,13 +36,15 @@ std::shared_ptr<FontCollection> FontCollection::From(std::shared_ptr<txt::FontCo
 
 namespace AdapterTxt {
 FontCollection::FontCollection(std::shared_ptr<txt::FontCollection> fontCollection)
-    : fontCollection_(fontCollection), dfmanager_(Drawing::FontMgr::CreateDynamicFontMgr())
+    : fontCollection_(fontCollection), dfmanager_(Drawing::FontMgr::CreateDynamicFontMgr()),
+    installFontManager_(Drawing::FontMgr::CreateInstallFontMgr())
 {
     if (fontCollection_ == nullptr) {
         fontCollection_ = std::make_shared<txt::FontCollection>();
     }
     fontCollection_->SetupDefaultFontManager();
     fontCollection_->SetDynamicFontManager(dfmanager_);
+    fontCollection_->SetInstallFontManager(installFontManager_);
 }
 
 FontCollection::~FontCollection()
