@@ -386,6 +386,12 @@ void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
     }
 }
 
+void RSDisplayRenderNode::MarkForceClearFilterCache()
+{
+    RSRenderNode::MarkForceClearFilterCacheWithInvisible();
+    RS_LOGI("mark force clear filter cache");
+}
+
 RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() const
 {
     int32_t currentScbPid = GetCurrentScbPid();
@@ -398,8 +404,10 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
             auto& child = *it;
             auto childPid = ExtractPid(child->GetId());
             if (childPid == currentScbPid) {
-                RS_LOGI("child scb pid equals current scb pid");
                 isNeedWaitNewScbPid_ = false;
+                isFullChildrenListValid_ = false;
+                const_cast<RSDisplayRenderNode*>(this)->MarkForceClearFilterCache();
+                RS_LOGI("child scb pid equals current scb pid and set valid false");
                 break;
             }
         }
@@ -417,7 +425,6 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
         }
         currentChildrenList_->emplace_back(child);
     }
-    isFullChildrenListValid_ = false;
     return std::atomic_load_explicit(&currentChildrenList_, std::memory_order_acquire);
 }
 
