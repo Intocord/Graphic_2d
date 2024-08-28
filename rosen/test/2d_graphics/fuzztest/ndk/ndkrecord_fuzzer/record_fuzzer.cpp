@@ -30,6 +30,7 @@
 #include "drawing_pen.h"
 #include "drawing_pixel_map.h"
 #include "drawing_point.h"
+#include "drawing_record_cmd.h"
 #include "drawing_rect.h"
 #include "drawing_region.h"
 #include "drawing_round_rect.h"
@@ -39,19 +40,11 @@
 #include "drawing_text_blob.h"
 #include "image/pixelmap_native.h"
 
-constexpr uint32_t MAX_ARRAY_MAX = 5000;
-constexpr uint32_t ENUM_RANGE_ONE = 1;
-constexpr uint32_t ENUM_RANGE_TWO = 2;
-constexpr uint32_t ENUM_RANGE_THREE = 3;
-constexpr uint32_t ENUM_RANGE_FIVE = 5;
-constexpr uint32_t ENUM_RANGE_TWENTY_EIGHT = 28;
-constexpr uint32_t WIDTH_FACTOR = 4;
 constexpr size_t DATA_MIN_SIZE = 2;
-
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-void CanvasFuzzTest001(const uint8_t* data, size_t size)
+void RecordFuzzTest001(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
         return;
@@ -60,12 +53,12 @@ void CanvasFuzzTest001(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
-    OH_Drawing_RecordCmdUtils* cRecordCmdUtils;
-    OH_Drawing_RecordCmdUtilsCreate(cRecordCmdUtils);
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
+    code = OH_Drawing_RecordCmdUtilsDestroy(nullptr);
 }
 
-void CanvasFuzzTest002(const uint8_t* data, size_t size)
+void RecordFuzzTest002(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
         return;
@@ -74,10 +67,18 @@ void CanvasFuzzTest002(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    int32_t width = 10; // canvas width is 10
+    int32_t height = 20; // canvas height is 20
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_Canvas* canvas = nullptr;
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(nullptr, width, height, &canvas);
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, nullptr);
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(nullptr, width, height, nullptr);
+    code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
 }
 
-void CanvasFuzzTest003(const uint8_t* data, size_t size)
+void RecordFuzzTest003(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
         return;
@@ -86,7 +87,75 @@ void CanvasFuzzTest003(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    int32_t width = -1; // canvas width is -1
+    int32_t height = 20; // canvas height is 20
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_Canvas* canvas = nullptr;
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    width = 10; // canvas width is 10
+    height = -1; // canvas height is -1
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    width = -1; // canvas width is -1
+    height = -2; // canvas height is -2
+    canvas = nullptr;
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
+}
+
+void RecordFuzzTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    int32_t width = 0; // canvas width is 0
+    int32_t height = 20; // canvas height is 20
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_Canvas* canvas = nullptr;
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+
+    width = 10; // canvas width is 10
+    height = 0; // canvas width is 0
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+
+    width = -1; // canvas width is -1
+    height = 0; // canvas width is 0
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+
+    width = 0; // canvas width is 0
+    height = -1; // canvas width is -1
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+
+    width = 0; // canvas width is 0
+    height = 0; // canvas width is -1
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
+}
+
+void RecordFuzzTest005(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    int32_t width = 10;
+    int32_t height = 20;
+    OH_Drawing_RecordCmd* recordCmd = nullptr;
+    OH_Drawing_Canvas* canvas = nullptr;
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
+    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
+    code = OH_Drawing_RecordCmdDestroy(recordCmd);
+    code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, nullptr);
+    code = OH_Drawing_RecordCmdUtilsFinishRecording(nullptr, &recordCmd);
+    code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
 }
 
 } // namespace Drawing
@@ -97,8 +166,10 @@ void CanvasFuzzTest003(const uint8_t* data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::Rosen::Drawing::CanvasFuzzTest001(data, size);
-    OHOS::Rosen::Drawing::CanvasFuzzTest002(data, size);
-    OHOS::Rosen::Drawing::CanvasFuzzTest003(data, size);
+    OHOS::Rosen::Drawing::RecordFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::RecordFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::RecordFuzzTest003(data, size);
+    OHOS::Rosen::Drawing::RecordFuzzTest004(data, size);
+    OHOS::Rosen::Drawing::RecordFuzzTest005(data, size);
     return 0;
 }

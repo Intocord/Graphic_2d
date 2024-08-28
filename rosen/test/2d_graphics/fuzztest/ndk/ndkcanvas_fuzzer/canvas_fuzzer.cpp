@@ -555,8 +555,6 @@ void CanvasFuzzTest011(const uint8_t* data, size_t size)
     OH_Drawing_Canvas* canvas = nullptr;
     OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
     OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
-    int32_t width1 = OH_Drawing_CanvasGetWidth(canvas);
-    int32_t height2 = OH_Drawing_CanvasGetHeight(canvas);
     OH_Drawing_RecordCmd* recordCmd = nullptr;
     code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
     OH_Drawing_Canvas* recordCanvas = OH_Drawing_CanvasCreate();

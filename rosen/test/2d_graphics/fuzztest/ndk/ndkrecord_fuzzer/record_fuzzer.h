@@ -13,14 +13,14 @@
  * limitations under the License.
  */
 
-#ifndef TEST_FUZZTEST_CANVAS_FUZZER_H
-#define TEST_FUZZTEST_CANVAS_FUZZER_H
+#ifndef TEST_FUZZTEST_RECORD_FUZZER_H
+#define TEST_FUZZTEST_RECORD_FUZZER_H
 
 #include <climits>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 
-#define FUZZ_PROJECT_NAME "canvas_fuzzer"
+#define FUZZ_PROJECT_NAME "record_fuzzer"
 
-#endif // TEST_FUZZTEST_CANVAS_FUZZER_H
+#endif // TEST_FUZZTEST_RECORD_FUZZER_H

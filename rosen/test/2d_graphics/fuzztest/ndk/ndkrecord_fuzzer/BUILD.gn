@@ -18,10 +18,10 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 module_out_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
-ohos_fuzztest("NdkCanvasFuzzTest") {
+ohos_fuzztest("NdkRecordFuzzTest") {
   module_out_path = module_out_path
   fuzz_config_file =
-      "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/ndk/ndkcanvas_fuzzer"
+      "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/ndk/ndkrecord_fuzzer"
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export",
@@ -38,7 +38,7 @@ ohos_fuzztest("NdkCanvasFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [
-    "canvas_fuzzer.cpp",
+    "record_fuzzer.cpp",
     "get_object.h",
   ]
 
@@ -62,7 +62,7 @@ group("fuzztest") {
   deps = []
   deps += [
     # deps file
-    ":NdkCanvasFuzzTest",
+    ":NdkRecordFuzzTest",
   ]
 }
 ###############################################################################
