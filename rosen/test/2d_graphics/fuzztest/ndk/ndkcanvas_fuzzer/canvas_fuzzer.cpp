@@ -30,6 +30,7 @@
 #include "drawing_pen.h"
 #include "drawing_pixel_map.h"
 #include "drawing_point.h"
+#include "drawing_record_cmd.h"
 #include "drawing_rect.h"
 #include "drawing_region.h"
 #include "drawing_round_rect.h"
@@ -538,6 +539,34 @@ void CanvasFuzzTest010(const uint8_t* data, size_t size)
     }
 
     OH_Drawing_CanvasDestroy(canvas);
+}
+
+void CanvasFuzzTest011(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    int32_t width = 10; // canvas width is 10
+    int32_t height = 20; // canvas width is 20
+    OH_Drawing_Canvas* canvas = nullptr;
+    OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
+    OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    int32_t width1 = OH_Drawing_CanvasGetWidth(canvas);
+    int32_t height2 = OH_Drawing_CanvasGetHeight(canvas);
+    OH_Drawing_RecordCmd* recordCmd = nullptr;
+    code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
+    OH_Drawing_Canvas* recordCanvas = OH_Drawing_CanvasCreate();
+    code = OH_Drawing_CanvasDrawRecordCmd(recordCanvas, recordCmd);
+    code = OH_Drawing_CanvasDrawRecordCmd(nullptr, recordCmd);
+    code = OH_Drawing_CanvasDrawRecordCmd(recordCanvas, nullptr);
+    code = OH_Drawing_CanvasDrawRecordCmd(nullptr, nullptr);
+    code = OH_Drawing_RecordCmdDestroy(recordCmd);
+    code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
+    OH_Drawing_CanvasDestroy(recordCanvas);
 }
 } // namespace Drawing
 } // namespace Rosen
