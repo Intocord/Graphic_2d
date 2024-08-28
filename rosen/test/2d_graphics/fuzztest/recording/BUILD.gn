@@ -15,6 +15,7 @@ group("fuzztest") {
   testonly = true
 
   deps = [
+    "maskcmdlist_fuzzer:fuzztest",
     "memallocator_fuzzer:fuzztest",
     "opitem_fuzzer:fuzztest",
   ]
