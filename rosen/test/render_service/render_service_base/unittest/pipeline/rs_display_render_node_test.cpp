@@ -501,4 +501,18 @@ HWTEST_F(RSDisplayRenderNodeTest, SetSecurityExemption001, TestSize.Level1)
     displayNode->SetSecurityExemption(true);
     EXPECT_EQ(displayNode->GetSecurityExemption(), true);
 }
+
+/**
+ * @tc.name: SetVisiableRegionIsSecurity001
+ * @tc.desc: test results of SetVisiableRegionIsSecurity001
+ * @tc.type: FUNC
+ * @tc.require: issuesIAKMJP
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetVisiableRegionIsSecurity001, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    displayNode->SetVisiableRegionIsSecurity(true);
+    EXPECT_EQ(displayNode->GetVisiableRegionIsSecurity(), true);
+}
 } // namespace OHOS::Rosen

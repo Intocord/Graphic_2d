@@ -224,6 +224,7 @@ void RSDisplayRenderNode::UpdateRenderParams()
         displayParams->mirrorSourceId_ = mirroredNode->GetId();
     }
     displayParams->isSecurityExemption_ = isSecurityExemption_;
+    displayParams->visiableRegionIsSecurity_ = visiableRegionIsSecurity_;
     displayParams->offsetX_ = GetDisplayOffsetX();
     displayParams->offsetY_ = GetDisplayOffsetY();
     displayParams->nodeRotation_ = GetRotation();

@@ -274,7 +274,7 @@ private:
     void HandlePixelFormat(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager);
 
     bool IsHardwareComposerEnabled();
-    void UpdateSecuritySkipAndProtectedLayersRecord(RSSurfaceRenderNode& node);
+    void UpdateSpecialLayersRecord(RSSurfaceRenderNode& node);
     void SendRcdMessage(RSDisplayRenderNode& node);
 
     bool ForcePrepareSubTree()
@@ -294,7 +294,9 @@ private:
     void CollectVSyncRate(RSSurfaceRenderNode& node, RSVisibleLevel visibleLevel);
     void CollectEffectInfo(RSRenderNode& node);
 
-    void UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node);
+    void UpdateVirtualScreenInfo(RSDisplayRenderNode& node);
+    void UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node, RSDisplayRenderNode& mirrorNode);
+    void UpdateVirtualScreenVisiableRegionIsSecurity(RSDisplayRenderNode& node, RSDisplayRenderNode& mirrorNode);
 
     /* Check whether gpu overdraw buffer feature can be enabled on the RenderNode
      * 1. is leash window

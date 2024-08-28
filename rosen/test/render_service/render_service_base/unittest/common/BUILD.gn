@@ -36,6 +36,55 @@ ohos_unittest("RSRenderServiceBaseCommonTest") {
     "rs_vector3_test.cpp",
     "rs_vector4_test.cpp",
     "rs_xcollie_test.cpp",
+    "rs_special_layer_manager_test.cpp",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":common_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_base/src/common/",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
+  ]
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    public_deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+  }
+  deps = [
+    "../../../../../modules/render_service_base:librender_service_base",
+    "../../../../../modules/render_service_base:render_service_base_src",
+    "//third_party/googletest:gtest_main",
+  ]
+  include_dirs += [ "//third_party/skia/src" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "image_framework:image_native",
+    "init:libbegetutil",
+    "ipc:ipc_core",
+    "skia:skia_canvaskit",
+  ]
+
+  subsystem_name = "graphic"
+}
+
+##############################  RSRenderServiceBaseCommonTest  ##################################
+ohos_unittest("RSSpecialLayerManagerTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "rs_special_layer_manager_test.cpp",
   ]
 
   cflags = [
