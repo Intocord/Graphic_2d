@@ -22,7 +22,6 @@
 #include "platform/common/rs_log.h"
 
 namespace {
-constexpr float HDR_DEFAULT_TMO_NIT = 1000.0f;
 constexpr int32_t DEFAULT_LEVEL = 255;
 constexpr std::string_view EXT_LIB_PATH = "system/lib64/libluminance_ext.z.so";
 }
@@ -218,12 +217,12 @@ bool RSLuminanceControl::IsNeedUpdateLuminance(ScreenId screenId)
 
 float RSLuminanceControl::GetHdrTmoNits(ScreenId screenId, int32_t mode)
 {
-    return (initStatus_ && getHdrTmoNits_ != nullptr) ? getHdrTmoNits_(screenId, mode) : HDR_DEFAULT_TMO_NIT;
+    return (initStatus_ && getHdrTmoNits_ != nullptr) ? getHdrTmoNits_(screenId, mode) : DEFAULT_TMO_NIT;
 }
 
 float RSLuminanceControl::GetHdrDisplayNits(ScreenId screenId)
 {
-    return (initStatus_ && getHdrDisplayNits_ != nullptr) ? getHdrDisplayNits_(screenId) : HDR_DEFAULT_TMO_NIT;
+    return (initStatus_ && getHdrDisplayNits_ != nullptr) ? getHdrDisplayNits_(screenId) : DEFAULT_TMO_NIT;
 }
 
 double RSLuminanceControl::GetHdrBrightnessRatio(ScreenId screenId, int32_t mode)

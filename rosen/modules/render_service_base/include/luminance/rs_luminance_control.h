@@ -54,6 +54,9 @@ public:
     RSB_EXPORT float GetHdrDisplayNits(ScreenId screenId);
     RSB_EXPORT double GetHdrBrightnessRatio(ScreenId screenId, int32_t mode);
 
+    static constexpr int DEFAULT_TMO_NIT = 500;
+    static constexpr float DEFAULT_BRIGHTNESS_RATIO = 1.0f;
+
 private:
     RSLuminanceControl() = default;
     ~RSLuminanceControl();

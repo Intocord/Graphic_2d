@@ -22,6 +22,7 @@
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "luminance/rs_luminance_control.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_uni_render_util.h"
 #include "pipeline/rs_uni_render_listener.h"
@@ -39,8 +40,6 @@ namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr uint32_t FLAT_ANGLE = 180;
-constexpr int32_t DEFAULT_BRIGHTNESS = 500;
-constexpr float NO_RATIO = 1.0f;
 static const int GLOBAL_ALPHA_MAX = 255;
 }
 
@@ -200,8 +199,8 @@ ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(RSRcdSurfaceRenderNode&
     info.matrix = GraphicMatrix {1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f};
     info.gravity = static_cast<int32_t>(Gravity::RESIZE);
 
-    info.displayNit = DEFAULT_BRIGHTNESS;
-    info.brightnessRatio = NO_RATIO;
+    info.displayNit = RSLuminanceControl::DEFAULT_TMO_NIT;
+    info.brightnessRatio = RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO;
     RS_LOGD("RSUniRenderComposerAdapter::BuildCInfo id:%{public}" PRIu64
         " zOrder:%{public}d blendType:%{public}d needClient:%{public}d displayNit:%{public}d brightnessRatio:%{public}f"
         " alpha[%{public}d %{public}d] boundRect[%{public}d %{public}d %{public}d %{public}d]"

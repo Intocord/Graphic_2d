@@ -29,6 +29,7 @@
 #include "common/rs_vector4.h"
 #include "ipc_callbacks/buffer_available_callback.h"
 #include "ipc_callbacks/buffer_clear_callback.h"
+#include "luminance/rs_luminance_control.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_node.h"
@@ -1346,8 +1347,8 @@ private:
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> drawingCacheNodes_;
 
     // hdr
-    int32_t displayNit_ = 500; // default sdr luminance
-    float brightnessRatio_ = 1.0f; // no ratio by default
+    int32_t displayNit_ = RSLuminanceControl::DEFAULT_TMO_NIT; // default sdr luminance
+    float brightnessRatio_ = RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO; // no ratio by default
 
     struct OpaqueRegionBaseInfo
     {
