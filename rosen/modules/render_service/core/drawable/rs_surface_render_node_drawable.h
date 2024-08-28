@@ -260,10 +260,9 @@ public:
     }
     void RegisterDeleteBufferListenerOnSync(sptr<IConsumerSurface> consumer) override;
 #endif
-    bool IsHardwareEnabledTopSurface(RSSurfaceRenderParams& surfaceParams) const
+    bool IsHardwareEnabledTopSurface() const
     {
-        return (nodeType_ == RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE && GetName() == "pointer window") ||
-            surfaceParams.IsLayerTop();
+        return nodeType_ == RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE && GetName() == "pointer window";
     }
 
     inline bool CheckCacheSurface()
