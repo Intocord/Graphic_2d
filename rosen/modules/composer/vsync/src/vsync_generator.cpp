@@ -101,6 +101,10 @@ sptr<OHOS::Rosen::VSyncGenerator> VSyncGenerator::GetInstance() noexcept
         instance_ = new VSyncGenerator();
     });
 
+    if (!instance_->IsRunning()) {
+        return nullptr;
+    }
+
     return instance_;
 }
 
@@ -126,9 +130,6 @@ VSyncGenerator::~VSyncGenerator()
     {
         std::unique_lock<std::mutex> locker(mutex_);
         vsyncThreadRunning_ = false;
-    }
-    if (std::this_thread::get_id() == thread_.get_id()) {
-        return;
     }
 
     if (thread_.joinable()) {
@@ -234,6 +235,11 @@ void VSyncGenerator::WaitForTimeout(int64_t occurTimestamp, int64_t nextTimeStam
         }
     }
     ListenerVsyncEventCB(occurTimestamp, nextTimeStamp, occurReferenceTime, isWakeup);
+}
+
+bool VSyncGenerator::IsRunning()
+{
+    return vsyncThreadRunning_;
 }
 
 bool VSyncGenerator::ChangeListenerOffsetInternal()
