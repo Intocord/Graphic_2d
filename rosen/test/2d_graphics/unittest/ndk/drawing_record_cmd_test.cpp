@@ -175,7 +175,7 @@ HWTEST_F(NativeDrawingRecordCmdTest, NativeRecordCmdTest_RecordCmdUtilsFinishRec
     OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
     EXPECT_TRUE(code != OH_DRAWING_SUCCESS);
 
-    code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
+    code = cs(recordCmdUtils, width, height, &canvas);
     EXPECT_TRUE(canvas != nullptr);
     code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
     EXPECT_TRUE(code == OH_DRAWING_SUCCESS);
