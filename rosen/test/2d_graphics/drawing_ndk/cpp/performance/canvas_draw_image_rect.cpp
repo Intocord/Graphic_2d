@@ -14,7 +14,7 @@
  */
 
 #include "canvas_draw_image_rect.h"
-#include "common/drawing_type.h"
+
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -35,13 +35,15 @@
 #include "performance.h"
 #include "test_common.h"
 
-const int g_size = -500;
+#include "common/drawing_type.h"
+
+const int g_Size = -500;
 const int g_ten = 10;
 const int g_fifty = 50;
-const int g_thirty = 30;
-const float g_sixFour = 64.f;
-const float g_zero = 0.f;
-const float g_threeTwo = 32.f;
+const int g_Thirty = 30;
+const float g_SixFour = 64.f;
+const float g_Zero = 0.f;
+const float g_ThreeTwo = 32.f;
 const int g_hundred = 100;
 OH_Drawing_Image* precondItion()
 {
@@ -56,8 +58,8 @@ OH_Drawing_Image* precondItion()
     OH_Drawing_CanvasClear(bitcanvas, OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0x00, 0x00));
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetAntiAlias(brush, true);
-    OH_Drawing_Point* startPt = OH_Drawing_PointCreate(g_zero, g_zero);
-    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(g_sixFour, g_sixFour);
+    OH_Drawing_Point* startPt = OH_Drawing_PointCreate(g_Zero, g_Zero);
+    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(g_SixFour, g_SixFour);
     const uint32_t Color[] = {
         0xFFFFFFFF,
         0xFF0000FF,
@@ -66,7 +68,7 @@ OH_Drawing_Image* precondItion()
         OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, nullptr, 2, OH_Drawing_TileMode::CLAMP);
     OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);
     OH_Drawing_CanvasAttachBrush(bitcanvas, brush);
-    OH_Drawing_Point* center = OH_Drawing_PointCreate(g_threeTwo, g_threeTwo);
+    OH_Drawing_Point* center = OH_Drawing_PointCreate(g_ThreeTwo, g_ThreeTwo);
     float radius = 32;
     OH_Drawing_CanvasDrawCircle(bitcanvas, center, radius);
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
@@ -108,7 +110,7 @@ void CanvasDrawImageRectTest(OH_Drawing_Canvas* canvas, DrawingType drawingType,
     OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, g_hundred, g_hundred, g_hundred);
     for (size_t i = 0; i < testCount; ++i) {
         if ((i + 1) % g_fifty == 0) {
-            OH_Drawing_CanvasTranslate(canvas, g_size, g_thirty);
+            OH_Drawing_CanvasTranslate(canvas, g_Size, g_Thirty);
         }
         OH_Drawing_CanvasDrawImageRect(canvas, image, dst, option);
         OH_Drawing_CanvasTranslate(canvas, g_ten, 0);

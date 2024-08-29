@@ -14,7 +14,7 @@
  */
 
 #include "canvas_draw_shadow_test.h"
-#include "common/drawing_type.h"
+
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -37,12 +37,14 @@
 #include "performance.h"
 #include "test_common.h"
 
+#include "common/drawing_type.h"
+
 const int g_four = 4;
-const int g_two = 2;
-const int g_size = 1000;
+const int g_Two = 2;
+const int g_Size = 1000;
 const int g_hundred = 100;
 const int g_eight = 180;
-const int g_zero = 0;
+const int g_Zero = 0;
 const float g_fifty = 50.f;
 const float g_hundredf = 100.f;
 
@@ -66,8 +68,8 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
     }
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = g_zero;
-    planeParams.y = g_zero;
+    planeParams.x = g_Zero;
+    planeParams.y = g_Zero;
     planeParams.z = g_fifty;
     devLightPos.x = g_hundredf;
     devLightPos.y = g_hundredf;
@@ -79,10 +81,10 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
     TestRend rand = TestRend();
     for (int j = 1; j <= testCount; j++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
-        OH_Drawing_PathMoveTo(path, 0, g_two * (j - 1));
-        for (int i = 0; i <= g_size; i++) {
-            int x = rand.nextUScalar1() * g_two;
-            OH_Drawing_PathLineTo(path, i * g_two + x, (i % g_two) * g_two + g_two * (j - 1));
+        OH_Drawing_PathMoveTo(path, 0, g_Two * (j - 1));
+        for (int i = 0; i <= g_Size; i++) {
+            int x = rand.nextUScalar1() * g_Two;
+            OH_Drawing_PathLineTo(path, i * g_Two + x, (i % g_Two) * g_Two + g_Two * (j - 1));
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
@@ -116,8 +118,8 @@ void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
 
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
-    planeParams.x = g_zero;
-    planeParams.y = g_zero;
+    planeParams.x = g_Zero;
+    planeParams.y = g_Zero;
     planeParams.z = g_fifty;
     devLightPos.x = g_hundredf;
     devLightPos.y = g_hundredf;
@@ -130,9 +132,9 @@ void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
     for (int j = 0; j < testCount; j++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         for (int i = 0; i < g_hundred; i++) {
-            OH_Drawing_PathMoveTo(path, (i + 1) * g_four, 1 + j * g_two);
-            OH_Drawing_PathArcTo(path, i * g_four, j * g_two, (i + 1) * g_four, (j + 1) * g_two, 0, g_eight);
-            OH_Drawing_PathQuadTo(path, g_two + i * g_four, j * g_two, (i + 1) * g_four, 1 + j * g_two);
+            OH_Drawing_PathMoveTo(path, (i + 1) * g_four, 1 + j * g_Two);
+            OH_Drawing_PathArcTo(path, i * g_four, j * g_Two, (i + 1) * g_four, (j + 1) * g_Two, 0, g_eight);
+            OH_Drawing_PathQuadTo(path, g_Two + i * g_four, j * g_Two, (i + 1) * g_four, 1 + j * g_Two);
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
