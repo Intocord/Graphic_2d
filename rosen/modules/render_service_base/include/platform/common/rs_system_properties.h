@@ -189,6 +189,7 @@ public:
     static bool GetKawaseEnabled();
     static void SetForceHpsBlurDisabled(bool flag);
     static bool GetHpsBlurEnabled();
+    static bool GetMESABlurFuzedEnabled();
     static float GetKawaseRandomColorFactor();
     static bool GetRandomColorEnabled();
     static bool GetImageReleaseUsingPostTask();
@@ -259,6 +260,8 @@ public:
     static bool GetDumpUIPixelmapEnabled();
     static bool GetDumpImgEnabled();
 
+    static bool GetTransactionTerminateEnabled();
+
     static int GetVirtualScreenScaleModeDFX();
     static bool GetTextBlobAsPixelMap();
     static inline GpuApiType GetGpuApiType()
@@ -272,6 +275,7 @@ public:
     }
 
     static int GetRSNodeLimit();
+    static bool GetMemoryOverTreminateEnabled();
 
 private:
     RSSystemProperties() = default;

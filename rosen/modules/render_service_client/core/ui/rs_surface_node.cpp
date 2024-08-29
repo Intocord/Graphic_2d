@@ -779,7 +779,7 @@ void RSSurfaceNode::SetForceUIFirst(bool forceUIFirst)
     }
 }
 
-void RSSurfaceNode::SetAncoFlags(int32_t flags)
+void RSSurfaceNode::SetAncoFlags(uint32_t flags)
 {
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSSurfaceNodeSetAncoFlags>(GetId(), flags);
@@ -815,6 +815,23 @@ void RSSurfaceNode::SetSkipDraw(bool skip)
 bool RSSurfaceNode::GetSkipDraw() const
 {
     return isSkipDraw_;
+}
+
+void RSSurfaceNode::SetLayerTop(const std::string& targetName, bool isTop)
+{
+    isLayerTop_ = isTop;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetLayerTop>(GetId(), targetName, isTop);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        ROSEN_LOGD("SetLayerTop  RSSurfaceNode");
+        transactionProxy->AddCommand(command, true);
+    }
+}
+
+bool RSSurfaceNode::IsLayerTop() const
+{
+    return isLayerTop_;
 }
 
 void RSSurfaceNode::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
