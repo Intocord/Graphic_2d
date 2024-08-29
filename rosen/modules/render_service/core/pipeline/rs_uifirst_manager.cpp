@@ -1210,6 +1210,15 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         ancestorNodeHasAnimation, node.GetUifirstSupportFlag(), isUiFirstOn_);
     if (!isUiFirstOn_ || !node.GetUifirstSupportFlag()) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
+        if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC &&
+            ancestorNodeHasAnimation &&
+            !node.isuifirstNode_) {
+                /* If window scaling behavior is interrupted by animation, the tag can't be reset, so next vsync
+                   need to mark uifirst on the next frame
+                */
+                node.MarkUifirstNode(true);
+                return;
+        }
         if (!node.isUifirstNode_) {
             node.isUifirstDelay_++;
             if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
