@@ -550,21 +550,21 @@ void CanvasFuzzTest011(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    int32_t width = 10; // canvas width is 10
-    int32_t height = 20; // canvas width is 20
-    OH_Drawing_Canvas* canvas = nullptr;
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    OH_Drawing_Canvas* canvas = GetObject<OH_Drawing_Canvas*>();
     OH_Drawing_RecordCmdUtils* recordCmdUtils = OH_Drawing_RecordCmdUtilsCreate();
     OH_Drawing_ErrorCode code = OH_Drawing_RecordCmdUtilsBeginRecording(recordCmdUtils, width, height, &canvas);
-    OH_Drawing_RecordCmd* recordCmd = nullptr;
-    code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
-    OH_Drawing_Canvas* recordCanvas = OH_Drawing_CanvasCreate();
-    code = OH_Drawing_CanvasDrawRecordCmd(recordCanvas, recordCmd);
-    code = OH_Drawing_CanvasDrawRecordCmd(nullptr, recordCmd);
-    code = OH_Drawing_CanvasDrawRecordCmd(recordCanvas, nullptr);
-    code = OH_Drawing_CanvasDrawRecordCmd(nullptr, nullptr);
-    code = OH_Drawing_RecordCmdDestroy(recordCmd);
+    if (code == OH_DRAWING_SUCCESS) {
+        OH_Drawing_RecordCmd* recordCmd = GetObject<OH_Drawing_RecordCmd*>();
+        code = OH_Drawing_RecordCmdUtilsFinishRecording(recordCmdUtils, &recordCmd);
+        if (code == OH_DRAWING_SUCCESS) {
+            OH_Drawing_Canvas* recordCanvas = OH_Drawing_CanvasCreate();
+            code = OH_Drawing_CanvasDrawRecordCmd(recordCanvas, recordCmd);
+        }
+        OH_Drawing_CanvasDestroy(recordCanvas);
+    }
     code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
-    OH_Drawing_CanvasDestroy(recordCanvas);
 }
 } // namespace Drawing
 } // namespace Rosen
@@ -584,5 +584,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::CanvasFuzzTest008(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest009(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest010(data, size);
+    OHOS::Rosen::Drawing::CanvasFuzzTest011(data, size);
     return 0;
 }
