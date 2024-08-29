@@ -313,6 +313,7 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
         ROSEN_LOGE("RSDrawingFilter::DrawImageRect outImage is null");
         return;
     }
+    CreateColorFilterForMaskColor(canvas);
     auto brush = GetBrush();
     std::shared_ptr<RSShaderFilter> kawaseShaderFilter = GetShaderFilterWithType(RSShaderFilter::KAWASE);
     if (kawaseShaderFilter != nullptr) {
@@ -361,7 +362,6 @@ void RSDrawingFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_p
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
-    CreateColorFilterForMaskColor(canvas);
     auto brush = GetBrush();
     if (discardCanvas && kawaseHpsFilter && brush.GetColor().GetAlphaF() == 1.0) {
         canvas.Discard();
