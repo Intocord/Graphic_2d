@@ -177,7 +177,6 @@ private:
     void CalculateOcclusion(RSSurfaceRenderNode& node);
 
     void CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node);
-    void CheckFilterCacheFullyCovered(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void UpdateOccludedStatusWithFilterNode(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void PartialRenderOptionInit();
     RSVisibleLevel GetRegionVisibleLevel(const Occlusion::Region& visibleRegion,
@@ -237,6 +236,7 @@ private:
         std::shared_ptr<RSSurfaceRenderNode>& hwcNode, bool isIntersectWithRoundCorner);
     void UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<RSSurfaceRenderNode>& node);
     void UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceRenderNode>& pointWindow);
+    void UpdateTopLayersDirtyStatus(std::vector<std::shared_ptr<RSSurfaceRenderNode>> topLayers);
     void UpdateHwcNodeEnable();
     void PrevalidateHwcNode();
 
@@ -260,8 +260,6 @@ private:
     bool IfSkipInCalcGlobalDirty(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentFilter(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
         Occlusion::Region& accumulatedDirtyRegion);
-    // If reusable filter cache covers whole screen, mark lower layer to skip process
-    void CheckAndUpdateFilterCacheOcclusion(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces) const;
     void CheckMergeGlobalFilterForDisplay(Occlusion::Region& accumulatedDirtyRegion);
     void CheckMergeDebugRectforRefreshRate(std::vector<RSBaseRenderNode::SharedPtr>& surfaces);
 
@@ -382,6 +380,8 @@ private:
     bool isUIFirstDebugEnable_ = false;
     bool ancestorNodeHasAnimation_ = false;
     bool hasAccumulatedClip_ = false;
+    // [planning] this will be deleted by hdr solution
+    bool hasNotFullScreenWindow_ = false;
     uint32_t threadIndex_ = UNI_MAIN_THREAD_INDEX;
 
     bool isPrevalidateHwcNodeEnable_ = false;

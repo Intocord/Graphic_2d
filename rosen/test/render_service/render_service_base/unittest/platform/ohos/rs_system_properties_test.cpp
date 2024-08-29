@@ -624,6 +624,17 @@ HWTEST_F(RSSystemPropertiesTest, GetKawaseEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetMESABlurFuzedEnabled
+ * @tc.desc: GetMESABlurFuzedEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSystemPropertiesTest, GetMESABlurFuzedEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetMESABlurFuzedEnabled());
+}
+
+/**
  * @tc.name: SetForceHpsBlurDisabled
  * @tc.desc: SetForceHpsBlurDisabled Test
  * @tc.type:FUNC
@@ -789,6 +800,11 @@ HWTEST_F(RSSystemPropertiesTest, GetDumpImgEnabled, TestSize.Level1)
  */
 HWTEST_F(RSSystemPropertiesTest, FindNodeInTargetListSucess, TestSize.Level1)
 {
+    std::string targetStr1("");
+    system::SetParameter("persist.sys.graphic.traceTargetList", targetStr1);
+    std::string nodeStr1("A");
+    RSSystemProperties::FindNodeInTargetList(nodeStr1);
+
     std::string targetStr("A;B;C;D");
     system::SetParameter("persist.sys.graphic.traceTargetList", targetStr);
     std::string nodeStr("A");

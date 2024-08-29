@@ -306,6 +306,11 @@ bool RSSystemProperties::GetHpsBlurEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetMESABlurFuzedEnabled()
+{
+    return false;
+}
+
 float RSSystemProperties::GetKawaseRandomColorFactor()
 {
     return 0.f;
@@ -447,6 +452,11 @@ bool RSSystemProperties::GetDumpUIPixelmapEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetTransactionTerminateEnabled()
+{
+    return false;
+}
+
 int RSSystemProperties::GetVirtualScreenScaleModeDFX()
 {
     return {};
@@ -502,5 +512,9 @@ bool RSSystemProperties::GetSkipDisplayIfScreenOffEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetMemoryOverTreminateEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS
