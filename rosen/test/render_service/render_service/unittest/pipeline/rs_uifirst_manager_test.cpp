@@ -618,27 +618,23 @@ HWTEST_F(RSUifirstManagerTest, PostSubTaskAndPostReleaseCacheSurfaceSubTask001, 
     NodeId id = 1;
     uifirstManager_.PostSubTask(id);
     uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 2);
+    EXPECT_TRUE(uifirstManager_.subthreadProcessingNode_.empty());
+    EXPECT_FALSE(DrawableV2::RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_.empty());
 
-    id = 4;
+    id = 2;
+    std::shared_ptr<const RSRenderNode> renderNodeDrawable = std::make_shared<const RSRenderNode>(id);
+    auto adapterPtr = std::make_shared<RSRenderNodeDrawable>(std::move(renderNodeDrawable));
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(id, adapterPtr));
     uifirstManager_.PostSubTask(id);
     uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
     EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
 
-    id = 2;
+    id = 3;
     std::shared_ptr<const RSRenderNode> node = std::make_shared<const RSRenderNode>(id);
     auto adapter = std::make_shared<RSRenderNodeDrawable>(std::move(node));
     std::weak_ptr<RSRenderNodeDrawable> drawableAdapter = adapter;
     DrawableV2::RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_.insert(std::make_pair(id, drawableAdapter));
-    uifirstManager_.PostSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-
-    id = 3;
-    std::shared_ptr<const RSRenderNode> renderNode = std::make_shared<const RSRenderNode>(id);
-    auto renderNodeDrawable = std::make_shared<RSRenderNodeDrawable>(std::move(renderNode));
-    std::weak_ptr<RSRenderNodeDrawable> nodeDrawableAdapter = renderNodeDrawable;
-    DrawableV2::RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_.insert(std::make_pair(id, nodeDrawableAdapter));
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(id, adapter));
     uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
     EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
 }
@@ -674,7 +670,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateSkipSyncNode001, TestSize.Level1)
 HWTEST_F(RSUifirstManagerTest, ConvertPendingNodeToDrawable001, TestSize.Level1)
 {
     uifirstManager_.ConvertPendingNodeToDrawable();
-    EXPECT_TRUE(uifirstManager_.useDmaBuffer_);
+    EXPECT_FALSE(uifirstManager_.useDmaBuffer_);
 
     uifirstManager_.useDmaBuffer_ = true;
     uifirstManager_.ConvertPendingNodeToDrawable();

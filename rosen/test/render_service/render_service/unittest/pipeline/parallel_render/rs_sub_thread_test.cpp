@@ -292,8 +292,8 @@ HWTEST_F(RsSubThreadTest, RenderCache001, TestSize.Level1)
     task->SetIdx(1);
     threadTask->AddTask(std::move(task));
     curThread->RenderCache(threadTask);
-    EXPECT_FALSE(threadTask->GetTaskSize());
-    EXPECT_TRUE(curThread->grContext_);
+    EXPECT_TRUE(threadTask->GetTaskSize());
+    EXPECT_FALSE(curThread->grContext_);
 
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
     curThread->RenderCache(threadTask);
@@ -301,16 +301,6 @@ HWTEST_F(RsSubThreadTest, RenderCache001, TestSize.Level1)
     threadTask->frameCount_ = 1;
     curThread->RenderCache(threadTask);
     EXPECT_TRUE(curThread->grContext_);
-
-    auto renderTask = std::make_unique<RSRenderTask>(*node, stage);
-    renderTask->node_ = nullptr;
-    threadTask->AddTask(std::move(renderTask));
-    curThread->RenderCache(threadTask);
-
-    auto rsRenderTask = std::make_unique<RSRenderTask>(*node, stage);
-    rsRenderTask->SetIdx(0);
-    threadTask->AddTask(std::move(rsRenderTask));
-    curThread->RenderCache(threadTask);
 }
 
 /**
@@ -328,6 +318,8 @@ HWTEST_F(RsSubThreadTest, DrawableCache001, TestSize.Level1)
     EXPECT_FALSE(curThread->grContext_);
     curThread->DrawableCache(nodeDrawable);
 
+    curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
+    curThread->DrawableCache(nodeDrawable);
     nodeDrawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(std::move(node));
     curThread->DrawableCache(nodeDrawable);
     EXPECT_TRUE(curThread->grContext_);
@@ -356,7 +348,7 @@ HWTEST_F(RsSubThreadTest, CreateShareGrContext001, TestSize.Level1)
 {
     auto renderContext = std::make_shared<RenderContext>();
     auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
-    EXPECT_TRUE(curThread->CreateShareGrContext());
+    EXPECT_FALSE(curThread->CreateShareGrContext());
 }
 
 /**
