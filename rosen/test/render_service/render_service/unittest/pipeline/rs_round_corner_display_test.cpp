@@ -143,7 +143,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RSLoadImgTest, TestSize.Level1)
         return;
     }
 
-    std::shared_ptr<Drawing::Image> imgNoneImageLoaded = new Drawing::Image();
+    std::shared_ptr<Drawing::Image> imgNoneImageLoaded = std::make_shared<Drawing::Image>();
     rcdInstance.DecodeBitmap(imgNoneImageLoaded, bitmapBottomPortrait);
 }
 
@@ -192,18 +192,6 @@ HWTEST_F(RSRoundCornerDisplayTest, RSGetSurfaceSourceTest, TestSize.Level1)
 
     rcdInstance.GetTopSurfaceSource();
     rcdInstance.GetBottomSurfaceSource();
-
-    int width = 0;
-    int height = 0;
-    std::shared_ptr<rs_rcd::ROGSetting> rog = GetRogFromLcdModel(lcdModel, width, height);
-    if (rog == nullptr) {
-        std::cout << "RSRoundCornerDisplayTest: current os less rog source" << std::endl;
-        return;
-    }
-    rcdInstance.rog_ = rog;
-    rcdInstance.GetTopSurfaceSource();
-    rcdInstance.GetBottomSurfaceSource();
-    rcdInstance.rog_ = nullptr;
 }
 
 /*
@@ -321,6 +309,10 @@ HWTEST_F(RSRoundCornerDisplayTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1
         std::cout << "RSRoundCornerDisplayTest: current os less rog source" << std::endl;
         return;
     }
+    rcdInstance.rog_ = rog;
+    rcdInstance.GetTopSurfaceSource();
+    rcdInstance.GetBottomSurfaceSource();
+    rcdInstance.rog_ = nullptr;
 
     rs_rcd::RoundCornerHardware hardInfo;
     hardInfo.bottomLayer = &rog->portraitMap[rs_rcd::NODE_PORTRAIT].layerDown;
