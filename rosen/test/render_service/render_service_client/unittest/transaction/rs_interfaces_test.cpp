@@ -315,6 +315,26 @@ HWTEST_F(RSInterfacesTest, SetVmaCacheStatus001, TestSize.Level1)
     EXPECT_TRUE(instance.renderServiceClient_ != nullptr);
 }
 
+/**
+ * @tc.name: SetWatermark
+ * @tc.desc: test results of SetWatermark
+ * @tc.type: FUNC
+ * @tc.require: issueIANMLP
+ */
+HWTEST_F(RSInterfacesTest, SetWatermark001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+
+    std::string watermark = "watermark";
+    auto pixelMap = std::make_shared<Media::PixelMap>();
+    auto flag = instance.SetWatermark(watermark, pixelMap);
+    EXPECT_TRUE(flag);
+
+    auto flag1 = instance.SetWatermark(watermark, nullptr);
+    EXPECT_TRUE(!flag1);
+}
+
 #ifdef TP_FEATURE_ENABLE
 /**
  * @tc.name: SetTpFeatureConfig001
