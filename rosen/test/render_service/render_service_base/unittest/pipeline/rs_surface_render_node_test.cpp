@@ -15,6 +15,12 @@
 
 #include <gtest/gtest.h>
 
+#include <if_system_ability_manager.h>
+#include <iservice_registry.h>
+#include <memory>
+#include <system_ability_definition.h>
+
+#include "ipc_callbacks/buffer_available_callback_proxy.h"
 #include "pipeline/rs_context.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_render_thread_visitor.h"
@@ -2025,6 +2031,25 @@ HWTEST_F(RSSurfaceRenderNodeTest, CheckUpdateHwcNodeLayerInfo, TestSize.Level1)
     node->UpdateHwcNodeLayerInfo(transform);
     auto layer = node->stagingRenderParams_->GetLayerInfo();
     ASSERT_TRUE(layer.layerType == GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC);
+}
+
+/**
+ * @tc.name: BufferAvailableCallbackProxy
+ * @tc.desc: test results of BufferAvailableCallbackProxy
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, BufferAvailableCallbackProxy, TestSize.Level1)
+{
+    std::unique_ptr<RSSurfaceRenderNode> testNode = std::make_unique<RSSurfaceRenderNode>(id, context);
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    ASSERT_NE(samgr, nullptr);
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    ASSERT_NE(remoteObject, nullptr);
+    sptr<RSBufferAvailableCallbackProxy> callback = new RSBufferAvailableCallbackProxy(remoteObject);
+    ASSERT_NE(callback, nullptr);
+    testNode->RegisterBufferAvailableListener(callback, true);
+    testNode->NotifyRTBufferAvailable(false);
+    ASSERT_TRUE(testNode->isNotifyRTBufferAvailable_);
 }
 } // namespace Rosen
 } // namespace OHOS
