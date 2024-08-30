@@ -104,10 +104,9 @@ private:
     RSColor maskColor_ = RSColor();
     std::optional<Vector2f> greyCoef_;
 
-    static std::shared_ptr<Drawing::ColorFilter> GetColorFilter(float sat, float brightness, RSColor maskColor);
+    std::shared_ptr<Drawing::ColorFilter> GetColorFilter(float sat, float brightness);
     std::shared_ptr<Drawing::ImageFilter> CreateMaterialStyle(MATERIAL_BLUR_STYLE style, float dipScale, float ratio);
-    std::shared_ptr<Drawing::ImageFilter> CreateMaterialFilter(float radius, float sat,
-        float brightness, RSColor maskColor);
+    std::shared_ptr<Drawing::ImageFilter> CreateMaterialFilter(float radius, float sat, float brightness);
     static float RadiusVp2Sigma(float radiusVp, float dipScale);
 
     std::shared_ptr<Drawing::ColorFilter> colorFilter_;
