@@ -178,6 +178,11 @@ COMMIT_TRANSACTION_DATA:
   BUNDLE_NAME: {type: STRING, desc: application package name}
   TRANSACTION_DATA_SIZE: {type: UINT64, desc: total received transaction data size}
 
+ANIMATION_CALLBACK_MISSING:
+  __BASE: {type: STATISTIC, level: MINOR, desc: animation finish callback guarantee}
+  CURVE_TYPE: {type: INT32, desc: curve type}
+  DURATION: {type: FLOAT, desc: animation duration}
+
 MEMORY_OVER_WARNING:
   __BASE: {type: BEHAVIOR, level: MINOR, desc: warning of the memory applied by an application the threshold}
   PID: {type: INT32, desc: application pid}
