@@ -97,8 +97,7 @@ RSMaterialFilter::RSMaterialFilter(MaterialParam materialParam, BLUR_COLOR_MODE 
       radius_(materialParam.radius), saturation_(materialParam.saturation),
       brightness_(materialParam.brightness), maskColor_(materialParam.maskColor)
 {
-    imageFilter_ = RSMaterialFilter::CreateMaterialFilter(
-        materialParam.radius, materialParam.saturation, materialParam.brightness);
+    imageFilter_ = RSMaterialFilter::CreateMaterialFilter(radius_, saturation_, brightness_, maskColor_);
     type_ = FilterType::MATERIAL;
     if (colorMode_ == FASTAVERAGE) {
         colorMode_ = AVERAGE;
@@ -159,14 +158,14 @@ std::shared_ptr<RSDrawingFilterOriginal> RSMaterialFilter::Compose(
     return result;
 }
 
-std::shared_ptr<Drawing::ColorFilter> RSMaterialFilter::GetColorFilter(float sat, float brightness)
+std::shared_ptr<Drawing::ColorFilter> RSMaterialFilter::GetColorFilter(float sat, float brightness, RSColor maskColor)
 {
     float normalizedDegree = brightness - 1.0;
     const float brightnessMat[] = {
-        1.000000f, 0.000000f, 0.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 1.000000f, 0.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 0.000000f, 1.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 0.000000f, 0.000000f, 1.000000f, 0.000000f,
+        1.f, 0.f, 0.f, 0.f, normalizedDegree,
+        0.f, 1.f, 0.f, 0.f, normalizedDegree,
+        0.f, 0.f, 1.f, 0.f, normalizedDegree,
+        0.f, 0.f, 0.f, 1.f, 0.f,
     };
 
     Drawing::ColorMatrix cm;
@@ -175,12 +174,27 @@ std::shared_ptr<Drawing::ColorFilter> RSMaterialFilter::GetColorFilter(float sat
     cm.GetArray(cmArray);
     std::shared_ptr<Drawing::ColorFilter> filterCompose =
         Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat);
+
+    if (auto maskColorAlpha = maskColor.GetAlpha()) {
+        auto oneMinusAlpha = 1.f - maskColor.GetAlpha() / 255.f;
+        auto premulCoeff = maskColorAlpha / 255.f / 255.f;
+        const float maskColorMat[] = {
+            oneMinusAlpha, 0.f, 0.f, 0.f, maskColor.GetRed() * premulCoeff,
+            0.f, oneMinusAlpha, 0.f, 0.f, maskColor.GetGreen() * premulCoeff,
+            0.f, 0.f, oneMinusAlpha, 0.f, maskColor.GetBlue() * premulCoeff,
+            0.f, 0.f, 0.f, 1.f, 0.f,
+        };
+        auto maskColor = Drawing::ColorFilter::CreateFloatColorFilter(maskColorMat);
+        filterCompose->Compose(*maskColor);
+    }
+
     return filterCompose;
 }
 
-std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialFilter(float radius, float sat, float brightness)
+std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialFilter(float radius, float sat,
+    float brightness, RSColor maskColor)
 {
-    colorFilter_ = GetColorFilter(sat, brightness);
+    colorFilter_ = GetColorFilter(sat, brightness, maskColor);
     auto blurType = KAWASE_BLUR_ENABLED ? Drawing::ImageBlurType::KAWASE : Drawing::ImageBlurType::GAUSS;
     if (colorFilter_) {
         return Drawing::ImageFilter::CreateColorBlurImageFilter(*colorFilter_, radius, radius, blurType);
@@ -199,7 +213,7 @@ std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialStyle(
         radius_ = RSMaterialFilter::RadiusVp2Sigma(materialParam.radius, dipScale) * ratio;
         saturation_ = (materialParam.saturation - 1) * ratio + 1.0;
         brightness_ = (materialParam.brightness - 1) * ratio + 1.0;
-        return RSMaterialFilter::CreateMaterialFilter(radius_, saturation_, brightness_);
+        return RSMaterialFilter::CreateMaterialFilter(radius_, saturation_, brightness_, maskColor_);
     }
     return nullptr;
 }
@@ -216,13 +230,14 @@ void RSMaterialFilter::PreProcess(std::shared_ptr<Drawing::Image> imageSnapshot)
 
 void RSMaterialFilter::PostProcess(Drawing::Canvas& canvas)
 {
-    Drawing::Brush brush;
-    brush.SetColor(maskColor_.AsArgbInt());
+    //Drawing::Brush brush;
+    //brush.SetColor(maskColor_.AsArgbInt());
     // Missed from copying snapshot to canvas if doesn't use snapshot
     // Not used without cache
-    if (RSSystemProperties::GetDrawFilterWithoutSnapshotEnabled())
-        brush.SetAntiAlias(true);
-    canvas.DrawBackground(brush);
+    //if (RSSystemProperties::GetDrawFilterWithoutSnapshotEnabled())
+    //    brush.SetAntiAlias(true);
+    //canvas.DrawBackground(brush);
+    return;
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::TransformFilter(float fraction) const
