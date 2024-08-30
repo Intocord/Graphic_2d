@@ -140,7 +140,8 @@ HWTEST_F(RSMaterialFilterTest, GetColorFilterTest001, TestSize.Level1)
 {
     MaterialParam materialParam;
     auto rsMaterialFilter = std::make_shared<RSMaterialFilter>(materialParam, BLUR_COLOR_MODE::DEFAULT);
-    EXPECT_NE(rsMaterialFilter->GetColorFilter(1.f, 1.f), nullptr);
+    auto maskColor = RSColor(materialParam.maskColor.AsRgbaInt());
+    EXPECT_NE(rsMaterialFilter->GetColorFilter(1.f, 1.f, maskColor), nullptr);
 }
 
 /**
@@ -152,7 +153,8 @@ HWTEST_F(RSMaterialFilterTest, CreateMaterialFilterTest001, TestSize.Level1)
 {
     MaterialParam materialParam;
     auto rsMaterialFilter = std::make_shared<RSMaterialFilter>(materialParam, BLUR_COLOR_MODE::DEFAULT);
-    EXPECT_NE(rsMaterialFilter->CreateMaterialFilter(1.f, 1.f, 1.f), nullptr);
+    auto maskColor = RSColor(materialParam.maskColor.AsRgbaInt());
+    EXPECT_NE(rsMaterialFilter->CreateMaterialFilter(1.f, 1.f, 1.f, maskColor), nullptr);
 }
 
 /**
