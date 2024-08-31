@@ -399,6 +399,7 @@ if (!is_arkui_x) {
     if (is_arkui_x) {
       include_dirs = [ "//third_party/bounds_checking_function/include" ]
       deps += [ "//third_party/bounds_checking_function:libsec_static" ]
+      external_deps += [ "hilog:libhilog" ]
     } else {
       external_deps += [ "bounds_checking_function:libsec_static" ]
     }
