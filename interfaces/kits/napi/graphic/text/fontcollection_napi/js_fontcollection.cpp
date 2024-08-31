@@ -40,7 +40,7 @@ bool ParseContextFilePath(napi_env env, napi_value* argv, std::shared_ptr<FontAr
         return false;
     } else if (valueType == napi_string) {
         if (!ConvertFromJsValue(env, argv[ARGC_ONE], context->filePath)) {
-            std::string errMessage("ParseContextFilePath ConvertFromJsValue failed, context->filePath = ");
+            std::string errMessage("ConvertFromJsValue failed, context->filePath = ");
             errMessage += context->filePath;
             context->status = napi_invalid_arg;
             context->errMessage = errMessage;
@@ -384,14 +384,14 @@ napi_value JsFontCollection::OnLoadFont(napi_env env, napi_callback_info info)
     std::string familyName;
     std::string familySrc;
     if (!ConvertFromJsValue(env, argv[0], familyName)) {
-        TEXT_LOGE("OnLoadFont argv[0] convert fail");
+        TEXT_LOGE("argv[0] convert fail");
         return nullptr;
     }
     napi_valuetype valueType = napi_undefined;
     napi_typeof(env, argv[1], &valueType);
     if (valueType != napi_object) {
         if (!ConvertFromJsValue(env, argv[1], familySrc)) {
-            TEXT_LOGE("OnLoadFont argv[1] convert fail");
+            TEXT_LOGE("argv[1] convert fail");
             return nullptr;
         }
         if (!SpiltAbsoluteFontPath(familySrc) || !GetFontFileProperties(familySrc, familyName)) {
@@ -437,20 +437,20 @@ napi_value JsFontCollection::OnLoadFontAsync(napi_env env, napi_callback_info in
     NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY, "OnLoadFontAsync failed, no memory");
 
     auto inputParser = [env, context](size_t argc, napi_value* argv) {
-        TEXT_ERROR_CHECK(argv != nullptr, return, "OnLoadFontAsync inputParser argv is nullptr");
+        TEXT_ERROR_CHECK(argv != nullptr, return, "inputParser argv is nullptr");
         NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, napi_invalid_arg,
-            "OnLoadFontAsync inputParser status error", TextErrorCode::ERROR_INVALID_PARAM);
+            "inputParser status error", TextErrorCode::ERROR_INVALID_PARAM);
         NAPI_CHECK_ARGS_RETURN_VOID(context, argc >= ARGC_TWO, napi_invalid_arg,
-            "OnLoadFontAsync inputParser argc is invalid", TextErrorCode::ERROR_INVALID_PARAM);
+            "inputParser argc is invalid", TextErrorCode::ERROR_INVALID_PARAM);
         NAPI_CHECK_ARGS_RETURN_VOID(context, ConvertFromJsValue(env, argv[0], context->familyName), napi_invalid_arg,
-            "OnLoadFontAsync inputParser familyName is invalid", TextErrorCode::ERROR_INVALID_PARAM);
+            "inputParser familyName is invalid", TextErrorCode::ERROR_INVALID_PARAM);
 
         if (!ParseContextFilePath(env, argv, context)) {
             auto* fontCollection = reinterpret_cast<JsFontCollection*>(context->native);
             NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection != nullptr, napi_invalid_arg,
-                "OnLoadFontAsync inputParser failed fontCollection is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
+                "inputParser failed fontCollection is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
             NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection->ParseResourceType(env, argv[ARGC_ONE], context->info),
-                napi_invalid_arg, "OnLoadFontAsync inputParser failed parse resource error",
+                napi_invalid_arg, "inputParser failed parse resource error",
                 TextErrorCode::ERROR_INVALID_PARAM);
         }
     };
@@ -458,25 +458,25 @@ napi_value JsFontCollection::OnLoadFontAsync(napi_env env, napi_callback_info in
     context->GetCbInfo(env, info, inputParser);
 
     auto executor = [context]() {
-        TEXT_ERROR_CHECK(context != nullptr, return, "OnLoadFontAsync executor error, context is nullptr");
+        TEXT_ERROR_CHECK(context != nullptr, return, "executor error, context is nullptr");
 
         auto* fontCollection = reinterpret_cast<JsFontCollection*>(context->native);
         NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection != nullptr, napi_generic_failure,
-            "OnLoadFontAsync executor error, fontCollection is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
+            "executor error, fontCollection is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
         NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection->fontcollection_ != nullptr, napi_generic_failure,
-            "OnLoadFontAsync executor error, fontcollection_ is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
+            "executor error, fontcollection_ is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
 
         if (!context->filePath.empty()) {
             NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection->SpiltAbsoluteFontPath(context->filePath),
-                napi_invalid_arg, "OnLoadFontAsync executor SpiltAbsoluteFontPath failed",
+                napi_invalid_arg, "executor SpiltAbsoluteFontPath failed",
                 TextErrorCode::ERROR_INVALID_PARAM);
 
             NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection->GetFontFileProperties(context->filePath,
-                context->familyName), napi_invalid_arg, "OnLoadFontAsync executor GetFontFileProperties failed",
+                context->familyName), napi_invalid_arg, "executor GetFontFileProperties failed",
                 TextErrorCode::ERROR_INVALID_PARAM);
         } else {
             NAPI_CHECK_ARGS_RETURN_VOID(context, fontCollection->ParseResourcePath(context->familyName, context->info),
-                napi_invalid_arg, "OnLoadFontAsync executor load font failed, path is invalid",
+                napi_invalid_arg, "executor load font failed, path is invalid",
                 TextErrorCode::ERROR_INVALID_PARAM);
         }
     };
