@@ -42,6 +42,41 @@ void RSRoundCornerDisplayTest::TearDownTestCase() {}
 void RSRoundCornerDisplayTest::SetUp() {}
 void RSRoundCornerDisplayTest::TearDown() {}
 
+struct XMLProperty {
+    std::string name;
+    std::string value;
+};
+
+xmlNodePtr CreateNodeWithProperty(const std::string& nodeName, const XMLProperty& property)
+{
+    auto xmlptr = xmlNewNode(NULL, BAD_CAST(nodeName.c_str()));
+    xmlNewProp(xmlptr, BAD_CAST(property.name.c_str()), BAD_CAST(property.value.c_str()));
+    return xmlptr;
+}
+
+xmlNodePtr CreateNodeWithProperties(const std::string& nodeName, const std::vector<XMLProperty>& properties)
+{
+    auto xmlptr = xmlNewNode(NULL, BAD_CAST(nodeName.c_str()));
+    for (auto& property : properties) {
+        xmlNewProp(xmlptr, BAD_CAST(property.name.c_str()), BAD_CAST(property.value.c_str()));
+    }
+    return xmlptr;
+}
+
+xmlNodePtr CreateRCDLayer(const std::string& nodeName, const rs_rcd::RoundCornerLayer& layer)
+{
+    std::vector<XMLProperty> properties = {
+        {rs_rcd::ATTR_FILENAME, layer.fileName},
+        {rs_rcd::ATTR_OFFSET_X, std::to_string(layer.offsetX)},
+        {rs_rcd::ATTR_OFFSET_Y, std::to_string(layer.offsetY)},
+        {rs_rcd::ATTR_BINFILENAME, layer.binFileName},
+        {rs_rcd::ATTR_BUFFERSIZE, std::to_string(layer.bufferSize)},
+        {rs_rcd::ATTR_CLDWIDTH, std::to_string(layer.cldWidth)},
+        {rs_rcd::ATTR_CLDHEIGHT, std::to_string(layer.cldHeight)}
+    };
+    return CreateNodeWithProperties(nodeName, properties);
+}
+
 /*
  * @tc.name: RCDLoadConfigFileTest
  * @tc.desc: Test RSRoundCornerDisplayTest.RCDLoadConfigFileTest
@@ -577,6 +612,15 @@ HWTEST_F(RSRoundCornerDisplayTest, HardwareComposerConfig, TestSize.Level1)
     rs_rcd::HardwareComposerConfig cfg;
     xmlNodePtr xmlptr = nullptr;
     cfg.ReadXmlNode(xmlptr);
+    xmlptr = xmlNewNode(NULL, BAD_CAST(rs_rcd::NODE_HARDWARECOMPOSERCONFIG));
+    auto child = xmlNewNode(NULL, BAD_CAST(rs_rcd::NODE_HARDWARECOMPOSER));
+    xmlNewProp(child, BAD_CAST(rs_rcd::ATTR_SUPPORT), BAD_CAST("true"));
+    xmlAddChild(xmlptr, child);
+
+    if (xmlptr != nullptr) {
+        xmlFreeNode(xmlptr);
+        xmlptr = nullptr;
+    }
 }
 
 /*
@@ -668,6 +712,41 @@ HWTEST_F(RSRoundCornerDisplayTest, RoundCornerLayer, TestSize.Level1)
     rs_rcd::RoundCornerLayer cfg;
     xmlNodePtr xmlptr = nullptr;
     cfg.ReadXmlNode(xmlptr, {"a", "b"});
+
+    std::vector<std::string> properties = {
+        rs_rcd::ATTR_FILENAME,
+        rs_rcd::ATTR_OFFSET_X,
+        rs_rcd::ATTR_OFFSET_Y,
+        rs_rcd::ATTR_BINFILENAME,
+        rs_rcd::ATTR_BUFFERSIZE,
+        rs_rcd::ATTR_CLDWIDTH,
+        rs_rcd::ATTR_CLDHEIGHT
+    };
+
+    rs_rcd::RoundCornerLayer cfgData = {
+        "test", // fileName
+        1, // offsetX
+        1, // offsetY
+        "test.bin", // binFileName
+        10000, // bufferSize
+        2, // cldWidth
+        2, // cldHeight
+        0,
+        0,
+        nullptr
+    };
+    auto nodePtr = CreateRCDLayer(std::string("layer"), cfgData);
+    cfg.ReadXmlNode(nodePtr, properties);
+
+    EXPECT_EQ(cfg.fileName.compare(cfgData.fileName), int{0});
+    EXPECT_EQ(cfg.binFileName.compare(cfgData.binFileName), int{0});
+    EXPECT_EQ(cfg.bufferSize, cfgData.bufferSize);
+    EXPECT_EQ(cfg.offsetX, cfgData.offsetX);
+    EXPECT_EQ(cfg.offsetY, cfgData.offsetY);
+    EXPECT_EQ(cfg.cldWidth, cfgData.cldWidth);
+    EXPECT_EQ(cfg.cldHeight, cfgData.cldHeight);
+    xmlFreeNode(nodePtr);
+    nodePtr = nullptr;
 }
 
 /*
