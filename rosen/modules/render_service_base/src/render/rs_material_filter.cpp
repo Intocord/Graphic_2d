@@ -213,6 +213,9 @@ std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialStyle(
         radius_ = RSMaterialFilter::RadiusVp2Sigma(materialParam.radius, dipScale) * ratio;
         saturation_ = (materialParam.saturation - 1) * ratio + 1.0;
         brightness_ = (materialParam.brightness - 1) * ratio + 1.0;
+        RS_OPTIONAL_TRACE_NAME("RSMaterialFilter::CreateMaterialStyle maskColor_:" +
+                               std::to_string(maskColor_.GetAlpha()) + "," std::to_string(maskColor_.GetRed()) + "," +
+                               std::to_string(maskColor_.GetGreen()) + "," + std::to_string(maskColor_.GetBlue()));
         return RSMaterialFilter::CreateMaterialFilter(radius_, saturation_, brightness_, maskColor_);
     }
     return nullptr;
