@@ -138,6 +138,8 @@ public:
     void PostReleaseCacheSurfaceSubTasks();
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
+    void CollectSkipSyncBuffer(std::vector<std::function<void()>>& tasks, NodeId id);
+    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
 
 private:
     RSUifirstManager();
@@ -183,6 +185,7 @@ private:
     void ConvertPendingNodeToDrawable();
     void CheckCurrentFrameHasCardNodeReCreate(const RSSurfaceRenderNode& node);
     void ResetCurrentFrameDeletedCardNodes();
+    bool IsPreFirstLevelNodeDoing(std::shared_ptr<RSRenderNode> node);
 
     // only use in mainThread & RT onsync
     std::vector<NodeId> pendingForceUpdateNode_;

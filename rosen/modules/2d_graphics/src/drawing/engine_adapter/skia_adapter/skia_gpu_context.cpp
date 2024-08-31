@@ -241,7 +241,7 @@ void SkiaGPUContext::PurgeUnlockedResourcesByTag(bool scratchResourcesOnly, cons
         LOGD("SkiaGPUContext::PurgeUnlockedResourcesByTag, grContext_ is nullptr");
         return;
     }
-    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid);
+    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid, tag.fName);
     grContext_->purgeUnlockedResourcesByTag(scratchResourcesOnly, grTag);
 }
 
@@ -279,7 +279,7 @@ void SkiaGPUContext::ReleaseByTag(const GPUResourceTag &tag)
         LOGD("SkiaGPUContext::ReleaseByTag, grContext_ is nullptr");
         return;
     }
-    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid);
+    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid, tag.fName);
     grContext_->releaseByTag(grTag);
 }
 
@@ -308,7 +308,7 @@ void SkiaGPUContext::DumpMemoryStatisticsByTag(TraceMemoryDump* traceMemoryDump,
         LOGD("SkiaGPUContext::DumpMemoryStatisticsByTag, sktraceMemoryDump is nullptr");
         return;
     }
-    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid);
+    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid, tag.fName);
     grContext_->dumpMemoryStatisticsByTag(skTraceMemoryDump, grTag);
 }
 
@@ -337,7 +337,7 @@ void SkiaGPUContext::SetCurrentGpuResourceTag(const GPUResourceTag &tag)
         LOGD("SkiaGPUContext::ReleaseByTag, grContext_ is nullptr");
         return;
     }
-    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid);
+    GrGpuResourceTag grTag(tag.fPid, tag.fTid, tag.fWid, tag.fFid, tag.fName);
     grContext_->setCurrentGrResourceTag(grTag);
 }
 
@@ -349,6 +349,20 @@ sk_sp<GrDirectContext> SkiaGPUContext::GetGrContext() const
 void SkiaGPUContext::SetGrContext(const sk_sp<GrDirectContext>& grContext)
 {
     grContext_ = grContext;
+}
+
+void SkiaGPUContext::SetMemoryOverCheck(MemoryOverCheckCallback func)
+{
+    if (grContext_ != nullptr) {
+        grContext_->setMemoryOverCheck(func);
+    }
+}
+
+void SkiaGPUContext::SetRemoveMemoryFromSnapshotInfo(RemoveMemoryFromSnapshotInfoCallback func)
+{
+    if (grContext_ != nullptr) {
+        grContext_->setRemoveMemoryFromSnapshotInfo(func);
+    }
 }
 
 #ifdef RS_ENABLE_VK
@@ -386,7 +400,6 @@ void SkiaGPUContext::VmaDefragment()
         grContext_->vmaDefragment();
     }
 }
-
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -94,9 +94,11 @@ public:
     {
         frameCount_++;
     }
-    bool GetWatermarkFlag();
+    bool GetWatermarkFlag() const;
     
     bool IsCurtainScreenOn() const;
+    bool IsColorFilterModeOn() const;
+    bool IsHighContrastTextModeOn() const;
 
     static void SetCaptureParam(const CaptureParam& param);
     static CaptureParam& GetCaptureParam();
@@ -161,7 +163,6 @@ private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
     void Inittcache();
-    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
     void PerfForBlurIfNeeded();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
@@ -204,7 +205,7 @@ private:
 
     std::vector<Callback> imageReleaseTasks_;
     std::mutex imageReleaseMutex_;
-    bool postImageReleaseTaskFlag_;
+    bool postImageReleaseTaskFlag_ = false;
     int imageReleaseCount_ = 0;
 
     sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;

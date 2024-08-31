@@ -31,21 +31,23 @@ struct OH_NativeImage {
 OH_NativeImage* OH_NativeImage_Create(uint32_t textureId, uint32_t textureTarget)
 {
     OHOS::sptr<OHOS::SurfaceImage> surfaceImage = new SurfaceImage(textureId, textureTarget);
-    if (surfaceImage == nullptr) {
-        return nullptr;
-    }
     sptr<OHOS::IBufferProducer> producer = surfaceImage->GetProducer();
     OH_NativeImage* nativeImage = new OH_NativeImage();
-    if (nativeImage == nullptr) {
-        return nullptr;
-    }
     nativeImage->consumer = surfaceImage;
     nativeImage->producer = producer;
     sptr<IBufferConsumerListener> listener = new SurfaceImageListener(surfaceImage);
-    if (listener == nullptr) {
-        delete nativeImage;
-        return nullptr;
-    }
+    nativeImage->consumer->RegisterConsumerListener(listener);
+    return nativeImage;
+}
+
+OH_NativeImage* OH_ConsumerSurface_Create()
+{
+    OHOS::sptr<OHOS::SurfaceImage> surfaceImage = new SurfaceImage();
+    sptr<OHOS::IBufferProducer> producer = surfaceImage->GetProducer();
+    OH_NativeImage* nativeImage = new OH_NativeImage();
+    nativeImage->consumer = surfaceImage;
+    nativeImage->producer = producer;
+    sptr<IBufferConsumerListener> listener = new SurfaceImageListener(surfaceImage);
     nativeImage->consumer->RegisterConsumerListener(listener);
     return nativeImage;
 }
@@ -192,4 +194,23 @@ int32_t OH_NativeImage_ReleaseNativeWindowBuffer(OH_NativeImage* image,
         return SURFACE_ERROR_INVALID_PARAM;
     }
     return image->consumer->ReleaseNativeWindowBuffer(nativeWindowBuffer, fenceFd);
+}
+
+
+int32_t OH_ConsumerSuface_SetDefaultUsage(OH_NativeImage* image, uint64_t usage)
+{
+    if (image == nullptr || image->consumer == nullptr) {
+        BLOGE("parameter error");
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    return image->consumer->SetDefaultUsage(usage);
+}
+
+int32_t OH_ConsumerSuface_SetDefaultSize(OH_NativeImage* image, int32_t width, int32_t height)
+{
+    if (image == nullptr || image->consumer == nullptr || width <= 0 || height <= 0) {
+        BLOGE("parameter error");
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    return image->consumer->SetDefaultSize(width, height);
 }

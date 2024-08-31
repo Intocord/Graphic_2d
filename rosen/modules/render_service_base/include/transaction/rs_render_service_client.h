@@ -120,6 +120,7 @@ public:
     bool GetUniRenderEnabled();
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
+    bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
 #ifdef NEW_RENDER_CONTEXT
     std::shared_ptr<RSRenderSurface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config);
 #else
@@ -185,6 +186,8 @@ public:
 
     void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
         int32_t animatorExpectedFrameRate);
+
+    void UnregisterFrameRateLinker(FrameRateLinkerId id);
 
     uint32_t GetScreenCurrentRefreshRate(ScreenId id);
 
@@ -327,6 +330,8 @@ public:
     void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType);
 
     void SetCacheEnabledForRotation(bool isEnabled);
+
+    void SetDefaultDeviceRotationOffset(uint32_t offset);
 
     void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback);
 

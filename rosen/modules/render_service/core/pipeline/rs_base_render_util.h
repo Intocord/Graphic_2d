@@ -43,10 +43,10 @@ struct ComposeInfo {
     int32_t gravity { 0 };
     int32_t zOrder { 0 };
     GraphicLayerAlpha alpha;
-    sptr<SurfaceBuffer> buffer;
-    sptr<SurfaceBuffer> preBuffer;
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SurfaceBuffer> preBuffer = nullptr;
     sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
-    GraphicBlendType blendType;
+    GraphicBlendType blendType = GraphicBlendType::GRAPHIC_BLEND_NONE;
     bool needClient = false;
     int32_t displayNit { 0 };
     float brightnessRatio { 0.0 };
@@ -96,12 +96,6 @@ using WriteToPngParam = struct {
     const uint8_t *data;
 };
 
-using ControlBufferConsumeParam = struct ControlBufferConsumeParam {
-    std::string surfaceName = "";
-    bool isDisplaySurface = true;
-    uint64_t vsyncTimestamp = 0;
-};
-
 enum class ColorFilterMode {
     INVERT_COLOR_DISABLE_MODE = 0,
     INVERT_COLOR_ENABLE_MODE = 1,
@@ -125,16 +119,19 @@ public:
         GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB,
         GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888);
 
-    static Drawing::Matrix GetSurfaceTransformMatrix(GraphicTransformType rotationTransform, const RectF& bounds);
+    static Drawing::Matrix GetSurfaceTransformMatrix(GraphicTransformType rotationTransform, const RectF &bounds,
+        const RectF &bufferBounds = {0.0f, 0.0f, 0.0f, 0.0f}, Gravity gravity = Gravity::RESIZE);
     static Drawing::Matrix GetGravityMatrix(Gravity gravity, const sptr<SurfaceBuffer>& buffer, const RectF& bounds);
+        
     static void SetPropertiesForCanvas(RSPaintFilterCanvas& canvas, const BufferDrawParam& params);
     static Drawing::ColorType GetColorTypeFromBufferFormat(int32_t pixelFmt);
     static Drawing::BitmapFormat GenerateDrawingBitmapFormat(const sptr<OHOS::SurfaceBuffer>& buffer);
 
     static GSError DropFrameProcess(RSSurfaceHandler& surfaceHandler);
     static Rect MergeBufferDamages(const std::vector<Rect>& damages);
-    static bool ConsumeAndUpdateBuffer(
-        RSSurfaceHandler& surfaceHandler, const ControlBufferConsumeParam& param = { "", true, 0});
+    static bool ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, const std::string& surfaceName = "",
+        const bool& isDisplaySurface = true, const uint64_t& vsyncTimestamp = 0);
+
     static bool ReleaseBuffer(RSSurfaceHandler& surfaceHandler);
 
     static std::unique_ptr<RSTransactionData> ParseTransactionData(MessageParcel& parcel);
