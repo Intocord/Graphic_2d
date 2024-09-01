@@ -345,10 +345,15 @@ napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
-    Canvas* canvas = new Canvas();
+    Canvas* canvas = new(std::nothrow) Canvas();
+    if (!canvas) {
+        ROSEN_LOGE("Drawing_napi: Failed to create canvas");
+        return nullptr;
+    }
     canvas->Bind(bitmap);
     JsCanvas *jsCanvas = new(std::nothrow) JsCanvas(canvas, true);
     if (!jsCanvas) {
+        delete canvas;
         ROSEN_LOGE("Drawing_napi: Failed to create JsCanvas");
         return nullptr;
     }
@@ -467,7 +472,7 @@ napi_value JsCanvas::Init(napi_env env, napi_value exportObj)
 
 JsCanvas::~JsCanvas()
 {
-    if (owned_) {
+    if (owned_ && m_canvas) {
         delete m_canvas;
     }
     m_canvas = nullptr;
