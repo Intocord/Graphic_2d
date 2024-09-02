@@ -310,6 +310,7 @@ void SurfaceNodeCommandHelper::SetWatermarkEnabled(RSContext& context, NodeId no
 
 void SurfaceNodeCommandHelper::SetLayerTop(RSContext& context, NodeId nodeId, std::string nodeIdStr, bool isTop)
 {
+#ifndef ROSEN_CROSS_PLATFORM
     const auto& nodeMap = context.GetNodeMap();
     nodeMap.TraverseSurfaceNodes(
         [&nodeIdStr, &isTop](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
@@ -322,6 +323,7 @@ void SurfaceNodeCommandHelper::SetLayerTop(RSContext& context, NodeId nodeId, st
             return;
         }
     });
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

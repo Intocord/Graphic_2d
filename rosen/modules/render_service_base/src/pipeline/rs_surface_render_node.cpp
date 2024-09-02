@@ -1010,6 +1010,7 @@ void RSSurfaceRenderNode::NotifyTreeStateChange()
 
 void RSSurfaceRenderNode::SetLayerTop(bool isTop)
 {
+#ifndef ROSEN_CROSS_PLATFORM
     if (!RSInterfaceCodeAccessVerifierBase::IsSystemCalling("SetLayerTop")) {
         // System calls only
         return;
@@ -1022,6 +1023,7 @@ void RSSurfaceRenderNode::SetLayerTop(bool isTop)
     }
     surfaceParams->SetLayerTop(isTop);
     AddToPendingSyncList();
+#endif
 }
 
 void RSSurfaceRenderNode::SetColorSpace(GraphicColorGamut colorSpace)

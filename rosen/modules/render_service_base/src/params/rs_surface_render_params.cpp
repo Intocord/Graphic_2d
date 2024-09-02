@@ -360,11 +360,13 @@ bool RSSurfaceRenderParams::GetSkipDraw() const
 
 void RSSurfaceRenderParams::SetLayerTop(bool isTop)
 {
+#ifndef ROSEN_CROSS_PLATFORM
     if (isLayerTop_ == isTop) {
         return;
     }
     isLayerTop_ = isTop;
     needSync_ = true;
+#endif
 }
 
 bool RSSurfaceRenderParams::IsLayerTop() const
