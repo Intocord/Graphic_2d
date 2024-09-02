@@ -80,6 +80,8 @@ static int g_nodeSetPerfCalcIndex = -1;
 static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 
+static pid_t g_replayCallingPid = 0;
+
 #pragma pack(push, 1)
 struct AlignedMessageParcel {
     uint8_t pad = 0u;
@@ -203,10 +205,14 @@ void RSProfiler::OnCreateConnection(pid_t pid)
 }
 
 void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
-    MessageParcel& /*reply*/, MessageOption& option)
+    MessageParcel& /*reply*/, MessageOption& option, pid_t& callingPid)
 {
     if (!IsEnabled()) {
         return;
+    }
+
+    if (IsPlaying()) {
+        callingPid = g_replayCallingPid;
     }
 
     if (IsRecording() && (g_recordStartTime > 0.0)) {
@@ -233,12 +239,14 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
             stream.write(reinterpret_cast<const char*>(&flags), sizeof(flags));
             const int32_t waitTime = option.GetWaitTime();
             stream.write(reinterpret_cast<const char*>(&waitTime), sizeof(waitTime));
+            stream.write(reinterpret_cast<const char*>(&callingPid), sizeof(callingPid));
 
             const std::string out = stream.str();
             constexpr size_t headerOffset = 8 + 1;
             if (out.size() >= headerOffset) {
                 g_recordFile.WriteRSData(deltaTime, out.data() + headerOffset, out.size() - headerOffset);
             }
+
             Network::SendBinary(out.data(), out.size());
         }
     }
@@ -1562,6 +1570,8 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
             int32_t waitTime = 0;
             stream.read(reinterpret_cast<char*>(&waitTime), sizeof(waitTime));
 
+            stream.read(reinterpret_cast<char*>(&g_replayCallingPid), sizeof(g_replayCallingPid));
+
             AlignedMessageParcel parcel;
             parcel.parcel.SetMaxCapacity(dataSize + 1);
             parcel.parcel.WriteBuffer(data, dataSize);
@@ -1571,6 +1581,8 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
             MessageOption option;
             option.SetFlags(flags);
             option.SetWaitTime(waitTime);
+
+            g_replayCallingPid = Utils::GetMockPid(g_replayCallingPid);
 
             MessageParcel reply;
             connection->OnRemoteRequest(code, parcel.parcel, reply, option);

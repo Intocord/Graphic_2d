@@ -32,8 +32,8 @@
 #define RS_PROFILER_ON_RENDER_END() RSProfiler::OnRenderEnd()
 #define RS_PROFILER_ON_PROCESS_COMMAND() RSProfiler::OnProcessCommand()
 #define RS_PROFILER_ON_CREATE_CONNECTION(pid) RSProfiler::OnCreateConnection(pid)
-#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option) \
-    RSProfiler::OnRemoteRequest(connection, code, data, reply, option)
+#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option, callingPid) \
+    RSProfiler::OnRemoteRequest(connection, code, data, reply, option, callingPid)
 #define RS_PROFILER_ON_PARCEL_RECEIVE(parcel, data) RSProfiler::OnRecvParcel(parcel, data)
 #define RS_PROFILER_COPY_PARCEL(parcel) RSProfiler::CopyParcel(parcel)
 #define RS_PROFILER_PATCH_NODE_ID(parcel, id) id = RSProfiler::PatchNodeId(parcel, id)
@@ -63,7 +63,7 @@
 #define RS_PROFILER_ON_RENDER_END()
 #define RS_PROFILER_ON_PROCESS_COMMAND()
 #define RS_PROFILER_ON_CREATE_CONNECTION(pid)
-#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option)
+#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option, callingPid)
 #define RS_PROFILER_ON_PARCEL_RECEIVE(parcel, data)
 #define RS_PROFILER_COPY_PARCEL(parcel) std::make_shared<MessageParcel>()
 #define RS_PROFILER_PATCH_NODE_ID(parcel, id)
@@ -140,7 +140,7 @@ public:
 
     // see RenderServiceConnection::OnRemoteRequest
     static void OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
-        MessageParcel& reply, MessageOption& option);
+        MessageParcel& reply, MessageOption& option, pid_t& callingPid);
 
     // see UnmarshalThread::RecvParcel
     static void OnRecvParcel(const MessageParcel* parcel, RSTransactionData* data);
