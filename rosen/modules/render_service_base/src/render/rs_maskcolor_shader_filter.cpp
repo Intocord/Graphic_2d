@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "render/rs_maskcolor_shader_filter.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -81,7 +82,7 @@ void RSMaskColorShaderFilter::PostProcess(Drawing::Canvas& canvas)
             paintFilterCanvas->PaintFilter(brush);
         }
     }
-
+    ROSEN_LOGE("filter->DrawImageRect 9");
     canvas.DrawBackground(brush);
 }
 } // namespace Rosen

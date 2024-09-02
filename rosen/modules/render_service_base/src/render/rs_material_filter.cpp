@@ -223,6 +223,7 @@ void RSMaterialFilter::PostProcess(Drawing::Canvas& canvas)
     if (RSSystemProperties::GetDrawFilterWithoutSnapshotEnabled())
         brush.SetAntiAlias(true);
     canvas.DrawBackground(brush);
+    ROSEN_LOGE("filter->DrawImageRect 11");
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::TransformFilter(float fraction) const

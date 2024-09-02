@@ -357,6 +357,7 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     Drawing::Rect srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
     Drawing::Rect dstRect = clipIBounds;
     filter->DrawImageRect(*canvas, imageSnapshot, srcRect, dstRect);
+    ROSEN_LOGE("filter->DrawImageRect 1");
 }
 
 void RSPropertyDrawableUtils::BeginForegroundFilter(RSPaintFilterCanvas& canvas, const RectF& bounds)
@@ -413,6 +414,7 @@ void RSPropertyDrawableUtils::DrawForegroundFilter(RSPaintFilterCanvas& canvas,
 
     foregroundFilter->DrawImageRect(canvas, imageSnapshot, Drawing::Rect(0, 0, imageSnapshot->GetWidth(),
         imageSnapshot->GetHeight()), Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight()));
+    ROSEN_LOGE("filter->DrawImageRect 2");
 }
 
 int RSPropertyDrawableUtils::GetAndResetBlurCnt()
@@ -477,7 +479,7 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         offscreenCanvas.SetBrightnessRatio(paintFilterCanvas->GetBrightnessRatio());
     }
     filter->DrawImageRect(offscreenCanvas, imageSnapshot, imageSnapshotBounds, clipBounds);
-
+    ROSEN_LOGE("filter->DrawImageRect 3");
     auto imageCache = offscreenSurface->GetImageSnapshot();
     if (imageCache == nullptr) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawBackgroundEffect imageCache snapshot null");
