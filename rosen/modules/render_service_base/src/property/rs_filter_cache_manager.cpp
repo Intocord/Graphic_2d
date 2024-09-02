@@ -148,6 +148,7 @@ bool RSFilterCacheManager::DrawFilterWithoutSnapshot(RSPaintFilterCanvas& canvas
         canvas.GetBrightnessRatio());
     filter->SetColorFilterForHDR(colorFilter);
     filter->DrawImageRect(canvas, cachedSnapshot_->cachedImage_, srcRect, dstRect, discardCanvas);
+    ROSEN_LOGE("filter->DrawImageRect 4");
     filter->ResetColorFilterForHDR();
     cachedFilterHash_ = filter->Hash();
     return true;
@@ -278,6 +279,7 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
         offscreenCanvas.SetBrightnessRatio(paintFilterCanvas->GetBrightnessRatio());
     }
     filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst);
+    ROSEN_LOGE("filter->DrawImageRect 5");
     filter->ResetColorFilterForHDR();
 
     // Update the cache state with the filtered snapshot.
