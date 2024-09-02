@@ -182,6 +182,7 @@ Drawing::Brush RSDrawingFilter::GetBrush() const
         filter.SetColorFilter(colorFilterForHDR_);
     } else {
         filter.SetColorFilter(colorFilterForMaskColor_);
+        ROSEN_LOGE("RSDrawingFilter::GetBrush(),filter.SetColorFilter(colorFilterForMaskColor_)");
     }
     brush.SetFilter(filter);
     return brush;
@@ -391,9 +392,15 @@ void RSDrawingFilter::CreateColorFilterForMaskColor(Drawing::Canvas& canvas)
                 0.f, 0.f, oneMinusAlpha, 0.f, maskColor.GetBlue() * premulCoeff * ratio,
                 0.f, 0.f, 0.f, 1.f, 0.f,
             };
+            ROSEN_LOGE("RSDrawingFilter::CreateColorFilterForMaskColor maskColorAlpha is %{public}d", maskColorAlpha);
+            ROSEN_LOGE("RSDrawingFilter::CreateColorFilterForMaskColor red is %{public}d", maskColor.GetRed());
+            ROSEN_LOGE("RSDrawingFilter::CreateColorFilterForMaskColor green is %{public}d", maskColor.GetGreen());
+            ROSEN_LOGE("RSDrawingFilter::CreateColorFilterForMaskColor blue is %{public}d", maskColor.GetBlue());
             auto maskColor = Drawing::ColorFilter::CreateFloatColorFilter(maskColorMat);
             colorFilterForMaskColor_ = maskColor;
         }
+    } else {
+        ROSEN_LOGE("RSDrawingFilter::CreateColorFilterForMaskColor maskColorShaderFilter is nullptr");
     }
 }
 
