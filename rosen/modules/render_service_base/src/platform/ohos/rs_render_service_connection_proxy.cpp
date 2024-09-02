@@ -1925,25 +1925,27 @@ bool RSRenderServiceConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
     std::shared_ptr<Drawing::Typeface>& typeface)
 {
     MessageParcel data;
-    MessageParcel reply;
+    MessageParcel registerReply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return false;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t hash = typeface->GetHash();
+
     data.WriteUint64(globalUniqueId);
     data.WriteUint32(hash);
 
     if (hash) { // if adapter does not provide hash, use old path
-        MessageParcel reply2;
+        MessageParcel checkReply;
+        data.WriteBool(false);
         uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NEED_REGISTER_TYPEFACE);
-        int32_t err = Remote()->SendRequest(code, data, reply2, option);
+        int32_t err = Remote()->SendRequest(code, data, checkReply, option);
         if (err != NO_ERROR) {
             RS_LOGW("Check if RegisterTypeface is needed failed, err:%{public}d", err);
             return false;
         }
-        if (!reply2.ReadBool()) {
+        if (!checkReply.ReadBool()) {
             return true; // the hash exists on server, no need to resend full data
         }
     }
@@ -1951,12 +1953,25 @@ bool RSRenderServiceConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
     RSMarshallingHelper::Marshalling(data, typeface);
 
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TYPEFACE);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    int32_t err = Remote()->SendRequest(code, data, registerReply, option);
+
     if (err != NO_ERROR) {
         RS_LOGD("RSRenderServiceConnectionProxy::RegisterTypeface: RegisterTypeface failed");
+
+        //Clear the cached data of the current process
+        MessageParcel clearData;
+        MessageParcel clearReply;
+        clearData.WriteUint64(globalUniqueId);
+        clearData.WriteUint32(hash);
+        clearData.WriteBool(true);
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NEED_REGISTER_TYPEFACE);
+        int32_t err = Remote()->SendRequest(code, clearData, clearReply, option);
+        if (err != NO_ERROR) {
+            RS_LOGW("Check if RegisterTypeface is needed failed, err:%{public}d", err);
+        }
         return false;
     }
-    bool result = reply.ReadBool();
+    bool result = registerReply.ReadBool();
     return result;
 }
 

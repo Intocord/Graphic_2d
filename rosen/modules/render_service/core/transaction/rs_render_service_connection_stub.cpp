@@ -1298,8 +1298,25 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NEED_REGISTER_TYPEFACE): {
             uint64_t uniqueId = data.ReadUint64();
             uint32_t hash = data.ReadUint32();
-            bool ret = !RSTypefaceCache::Instance().HasTypeface(uniqueId, hash);
-            reply.WriteBool(ret);
+            bool clearCache = data.ReadBool();
+            bool result = false;
+
+            if (ExtractPid(uniqueId) == callingPid) {
+                if (clearCache) {
+                    RSTypefaceCache::Instance().RemoveDrawingTypefaceByGlobalUniqueId(uniqueId);
+                    result = true;
+                } else {
+                    result = !RSTypefaceCache::Instance().HasTypeface(uniqueId, hash);
+                }
+            } else {
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest callingPid[%{public}d] "
+                        "no permission NEED_REGISTER_TYPEFACE",
+                    callingPid);
+            }
+
+            if (!reply.WriteBool(result)) {
+                ret = ERR_INVALID_REPLY;
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TYPEFACE): {
