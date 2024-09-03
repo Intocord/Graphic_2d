@@ -9,7 +9,7 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
-# limitations under the License.bzq11
+# limitations under the License.    asa
 
 import("//build/ohos.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
@@ -31,6 +31,18 @@ group("socketpair") {
 
 group("test_header") {
   public_deps = [ "test_header:test_header" ]
+}
+
+group("libgslogger") {
+  public_deps = [ "gslogger:libgslogger" ]
+}
+
+group("matrix") {
+  public_deps = [ "matrix:matrix" ]
+}
+
+group("gl_utils") {
+  public_deps = [ "gl_utils:gl_utils" ]
 }
 
 group("sandbox_utils") {
@@ -59,6 +71,9 @@ ohos_shared_library("libgraphic_utils") {
 
   deps = [
     ":color_manager",
+    ":gl_utils",
+    ":libgslogger",
+    ":matrix",
     ":sandbox_utils",
     ":scoped_bytrace",
     ":test_header",
