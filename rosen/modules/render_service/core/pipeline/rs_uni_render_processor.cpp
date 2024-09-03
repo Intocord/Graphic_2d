@@ -94,17 +94,19 @@ void RSUniRenderProcessor::DealWithHdr(RSSurfaceRenderNode& node, LayerInfoPtr& 
     }
     auto screenId = ancestorDisplayNode->GetScreenId();
     if (!RSLuminanceControl::Get().IsHdrOn(screenId)) {
+        node.SetDisplayNit(RSLuminanceControl::DEFAULT_TMO_NIT);
+        node.SetBrightnessRatio(RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO);
         return;
     }
+    bool isHdrBuffer = false;
     Media::VideoProcessingEngine::CM_ColorSpaceInfo colorSpaceInfo;
-    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
-        return;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) == GSERROR_OK) {
+        isHdrBuffer = colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_PQ ||
+            colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_HLG;
     }
-    bool isHdrBuffer = colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_PQ ||
-        colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_HLG;
-
     node.SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId));
-    node.SetBrightnessRatio(isHdrBuffer ? 1.0f : RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
+    node.SetBrightnessRatio(isHdrBuffer ? RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO :
+        RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
 }
 #endif
 

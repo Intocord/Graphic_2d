@@ -302,7 +302,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     RS_LOGI("RSSurfaceRenderNodeDrawable ondraw name:%{public}s nodeId:[%" PRIu64 "]", name_.c_str(),
         surfaceParams->GetId());
-    
+
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (!renderEngine) {
         RS_LOGE("RSSurfaceRenderNodeDrawable::OnDraw renderEngine is nullptr");
@@ -672,6 +672,8 @@ void RSSurfaceRenderNodeDrawable::DealWithHdr(const RSSurfaceRenderParams& surfa
     }
     auto screenId = ancestorParam->GetScreenId();
     if (!RSLuminanceControl::Get().IsHdrOn(screenId)) {
+        SetDisplayNit(RSLuminanceControl::DEFAULT_TMO_NIT);
+        SetBrightnessRatio(RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO);
         return;
     }
     const sptr<SurfaceBuffer> buffer = surfaceParams.GetBuffer();
@@ -686,7 +688,8 @@ void RSSurfaceRenderNodeDrawable::DealWithHdr(const RSSurfaceRenderParams& surfa
     }
 
     SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId));
-    SetBrightnessRatio(isHdrBuffer ? 1.0f : RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
+    SetBrightnessRatio(isHdrBuffer ? RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO :
+        RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
 }
 #endif
 

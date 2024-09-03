@@ -19,6 +19,7 @@
 #include <memory>
 
 #include "common/rs_macros.h"
+#include "luminance/rs_luminance_control.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_node.h"
@@ -173,12 +174,12 @@ private:
     bool needOffscreen_ = false;
     bool isRotationChanged_ = false;
     bool hasHdrPresent_ = false;
-    float brightnessRatio_ = 1.0f;
+    float brightnessRatio_ = RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO;
     float zOrder_ = 0.0f;
     bool isZoomed_ = false;
     friend class RSUniRenderVisitor;
     friend class RSDisplayRenderNode;
-    
+
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledDrawables_;
     // vector of hardwareEnabled nodes above displayNodeSurface like pointer window

@@ -24,6 +24,7 @@
 #include "utils/rect.h"
 #include "draw/pen.h"
 
+#include "luminance/rs_luminance_control.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_surface_handler.h"
@@ -48,8 +49,8 @@ struct ComposeInfo {
     sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
     GraphicBlendType blendType = GraphicBlendType::GRAPHIC_BLEND_NONE;
     bool needClient = false;
-    int32_t displayNit { 0 };
-    float brightnessRatio { 0.0 };
+    int32_t displayNit { RSLuminanceControl::DEFAULT_TMO_NIT };
+    float brightnessRatio { RSLuminanceControl::DEFAULT_BRIGHTNESS_RATIO };
 };
 
 class RSSurfaceRenderParams;
