@@ -42,7 +42,7 @@ ohos_unittest("RSRenderServiceClientModifierTest") {
   ]
 
   deps = [
-    "../../../../../modules/render_service_client:librender_service_client",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
   ]
 

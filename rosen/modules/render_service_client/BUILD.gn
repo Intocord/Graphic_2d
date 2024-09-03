@@ -24,12 +24,6 @@ config("render_service_client_config") {
     "$graphic_2d_root/interfaces/inner_api/composer",
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export/rosen_text/",
     "$graphic_2d_root/rosen/modules/2d_graphics",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/animation",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/jank_detector",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/modifier",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/pipeline",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/transaction",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/ui",
   ]
   defines = rs_common_define
   if (defined(is_arkui_x) && is_arkui_x) {
@@ -320,8 +314,6 @@ ohos_shared_library("librender_service_client") {
 
   deps = [ ":render_service_client_src" ]
 
-  public_deps = [ ":render_service_client_src" ]
-
   external_deps = [ "hilog:libhilog" ]
 
   if (enhanced_opt) {
@@ -347,8 +339,10 @@ ohos_source_set("librender_service_client_static") {
     debug = false
     blocklist = "./rs_client_blocklist.txt"
   }
-  public_deps = [ ":render_service_client_src_static" ]
-  deps = [ "$rosen_root/modules/platform:eventhandler" ]
+  deps = [
+    "$rosen_root/modules/platform:eventhandler",
+    ":render_service_client_src_static",
+  ]
 
   public_external_deps = []
   if (rosen_is_ohos) {
