@@ -37,14 +37,14 @@
 
 #include "common/drawing_type.h"
 
-const int g_Size = -500;
-const int g_ten = 10;
-const int g_fifty = 50;
-const int g_Thirty = 30;
-const float g_SixFour = 64.f;
-const float g_Zero = 0.f;
-const float g_ThreeTwo = 32.f;
-const int g_hundred = 100;
+const int G_FIVE_HUNDRED_E = -500;
+const int G_TEN = 10;
+const int G_FIFTY = 50;
+const int G_THIRTY = 30;
+const float G_SIXTY_FOUR_F = 64.f;
+const float G_ZERO_F = 0.f;
+const float G_THIRTY_TWO_F = 32.f;
+const int G_HUNDRED = 100;
 OH_Drawing_Image* precondItion()
 {
     uint32_t w = 64;
@@ -58,8 +58,8 @@ OH_Drawing_Image* precondItion()
     OH_Drawing_CanvasClear(bitcanvas, OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0x00, 0x00));
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetAntiAlias(brush, true);
-    OH_Drawing_Point* startPt = OH_Drawing_PointCreate(g_Zero, g_Zero);
-    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(g_SixFour, g_SixFour);
+    OH_Drawing_Point* startPt = OH_Drawing_PointCreate(G_ZERO_F, G_ZERO_F);
+    OH_Drawing_Point* endPt = OH_Drawing_PointCreate(G_SIXTY_FOUR_F, G_SIXTY_FOUR_F);
     const uint32_t Color[] = {
         0xFFFFFFFF,
         0xFF0000FF,
@@ -68,7 +68,7 @@ OH_Drawing_Image* precondItion()
         OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, nullptr, 2, OH_Drawing_TileMode::CLAMP);
     OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);
     OH_Drawing_CanvasAttachBrush(bitcanvas, brush);
-    OH_Drawing_Point* center = OH_Drawing_PointCreate(g_ThreeTwo, g_ThreeTwo);
+    OH_Drawing_Point* center = OH_Drawing_PointCreate(G_THIRTY_TWO_F, G_THIRTY_TWO_F);
     float radius = 32;
     OH_Drawing_CanvasDrawCircle(bitcanvas, center, radius);
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
@@ -106,14 +106,14 @@ void CanvasDrawImageRectTest(OH_Drawing_Canvas* canvas, DrawingType drawingType,
     OH_Drawing_SamplingOptions* option = OH_Drawing_SamplingOptionsCreate(
         OH_Drawing_FilterMode::FILTER_MODE_NEAREST, OH_Drawing_MipmapMode::MIPMAP_MODE_NONE);
     auto image = precondItion();
-    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, g_hundred, g_hundred);
-    OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, g_hundred, g_hundred, g_hundred);
+    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(0, 0, G_HUNDRED, G_HUNDRED);
+    OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, G_HUNDRED, G_HUNDRED, G_HUNDRED);
     for (size_t i = 0; i < testCount; ++i) {
-        if ((i + 1) % g_fifty == 0) {
-            OH_Drawing_CanvasTranslate(canvas, g_Size, g_Thirty);
+        if ((i + 1) % G_FIFTY == 0) {
+            OH_Drawing_CanvasTranslate(canvas, G_FIVE_HUNDRED_E, G_THIRTY);
         }
         OH_Drawing_CanvasDrawImageRect(canvas, image, dst, option);
-        OH_Drawing_CanvasTranslate(canvas, g_ten, 0);
+        OH_Drawing_CanvasTranslate(canvas, G_TEN, 0);
         OH_Drawing_CanvasDrawRect(canvas, dstR);
     }
     DESTROY_EFFECT;

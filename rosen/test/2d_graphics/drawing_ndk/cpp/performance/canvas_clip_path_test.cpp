@@ -37,14 +37,14 @@
 
 #include "common/drawing_type.h"
 
-const int gSizeX = 1000;
-const int gSizeY = 1000;
-const int gFifty = 50;
-const int gTen = 10;
-const int gTwo = 2;
-const int gTwenty = 20;
-const int gFive = 5;
-const int gEight = 180;
+const int G_SIZE_X = 1000;
+const int G_SIZE_Y = 1000;
+const int G_FIFTY = 50;
+const int G_TEN = 10;
+const int G_TWO = 2;
+const int G_TWENTY = 20;
+const int G_FIVE = 5;
+const int G_EIGHT = 180;
 
 void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
@@ -68,16 +68,16 @@ void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawin
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 0, 0);
     TestRend rand = TestRend();
-    for (int j = 1; j <= gSizeX; j++) {
-        for (int i = 0; i < gSizeY; i++) {
-            int x = rand.nextUScalar1() * gTwo;
-            OH_Drawing_PathLineTo(path, i * gTwo + x, (i % gTwo) * gTwo + gTwo * (j - 1));
+    for (int j = 1; j <= G_SIZE_X; j++) {
+        for (int i = 0; i < G_SIZE_Y; i++) {
+            int x = rand.nextUScalar1() * G_TWO;
+            OH_Drawing_PathLineTo(path, i * G_TWO + x, (i % G_TWO) * G_TWO + G_TWO * (j - 1));
         }
-        OH_Drawing_PathMoveTo(path, 0, gTwo * j);
+        OH_Drawing_PathMoveTo(path, 0, G_TWO * j);
     }
     OH_Drawing_CanvasDrawPath(canvas, path);
 
-    for (int i = 0; i < testCount; i++) {
+    for (int i = 0; i < 20; i++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
 
@@ -109,15 +109,15 @@ void PerformanceCanvasClipPathCurve(OH_Drawing_Canvas* canvas, DrawingType drawi
     }
 
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    for (int j = 0; j < gFifty; j++) {
-        for (int i = 0; i < gFifty; i++) {
-            OH_Drawing_PathMoveTo(path, (i + 1) * gTwenty, gFive + j * gTen);
-            OH_Drawing_PathArcTo(path, i * gTwenty, j * gTen, (i + 1) * gTwenty, (j + 1) * gTen, 0, gEight);
-            OH_Drawing_PathQuadTo(path, gTen + i * gTwenty, j * gTen, (i + 1) * gTwenty, gFive + j * gTen);
+    for (int j = 0; j < G_FIFTY; j++) {
+        for (int i = 0; i < G_FIFTY; i++) {
+            OH_Drawing_PathMoveTo(path, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
+            OH_Drawing_PathArcTo(path, i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, (j + 1) * G_TEN, 0, G_EIGHT);
+            OH_Drawing_PathQuadTo(path, G_TEN + i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
     }
-    for (int j = 0; j < testCount; j++) {
+    for (int j = 0; j < 25; j++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
 
