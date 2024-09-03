@@ -358,7 +358,6 @@ void RSDrawingFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_p
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
-    CreateColorFilterForMaskColor(canvas);
     auto brush = GetBrush();
     if (discardCanvas && kawaseHpsFilter && brush.GetColor().GetAlphaF() == 1.0) {
         canvas.Discard();
