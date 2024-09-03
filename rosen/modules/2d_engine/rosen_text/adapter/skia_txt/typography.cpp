@@ -250,7 +250,6 @@ Boundary Typography::GetActualTextRange(int lineNumber, bool includeSpaces)
 }
 
 Boundary GetEllipsisTextRange() {
-
     std::shared_lock<std::shared_mutex> readLock(mutex_);
     auto range = paragraph_->GetEllipsisTextRange(lineNumber, includeSpaces);
     return Convert(range);
