@@ -43,6 +43,8 @@ void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
     OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     SET_PEN_AND_BRUSH_EFFECT;
+    OH_Drawing_BrushSetAntiAlias(brush, false);
+    OH_Drawing_BrushSetFilter(brush, nullptr);
     OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
     float textSize = 12;
     OH_Drawing_FontSetTextSize(titleFont, textSize);
@@ -50,7 +52,7 @@ void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
     float y = 600;
     if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
         OH_Drawing_TextBlob *textBlob =
-            OH_Drawing_TextBlobCreateFromString("pen && brush", titleFont, TEXT_ENCODING_UTF8);
+            OH_Drawing_TextBlobCreateFromString("pen && brush ", titleFont, TEXT_ENCODING_UTF8);
         OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, x, y);
         OH_Drawing_TextBlobDestroy(textBlob);
         OH_Drawing_CanvasAttachBrush(canvas, brush);
@@ -69,6 +71,8 @@ void CanvasDrawPointsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawPoints(canvas, testCount);
+    DESTROY_EFFECT;
+    OH_Drawing_FontDestroy(titleFont);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
@@ -151,6 +155,7 @@ void CanvasDrawBrokenLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingTyp
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawBrokenLine(canvas, testCount);
+    DESTROY_EFFECT;
     OH_Drawing_FontDestroy(titleFont);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
@@ -175,7 +180,7 @@ void CanvasDrawBrokenLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *
 void DrawCurveLine(OH_Drawing_Canvas *canvas, int32_t testCount)
 {
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
-    int drawCount = 1000;
+    int drawCount = 10;
     float xInterval = 20;
     float yInterval = 30;
     for (int i = 0; i < drawCount; i++) {
@@ -225,6 +230,7 @@ void CanvasDrawCurveLineOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawCurveLine(canvas, testCount);
+    DESTROY_EFFECT;
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
@@ -307,6 +313,7 @@ void CanvasDrawRegionOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawRegion(canvas, testCount);
+//     DESTROY_EFFECT;
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
@@ -379,6 +386,7 @@ void CanvasDrawBitMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawBitMap(canvas, testCount);
+    DESTROY_EFFECT;
     OH_Drawing_FontDestroy(titleFont);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_BrushDestroy(brush);
@@ -459,6 +467,7 @@ void CanvasDrawBitMapRectOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingTyp
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawBitMapRect(canvas, testCount);
+    DESTROY_EFFECT;
     OH_Drawing_FontDestroy(titleFont);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_BrushDestroy(brush);
@@ -637,6 +646,7 @@ void CanvasDrawPiexlMapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType 
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawPiexlMap(canvas, testCount);
+    DESTROY_EFFECT;
     OH_Drawing_FontDestroy(titleFont);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
