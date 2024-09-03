@@ -237,23 +237,24 @@ std::shared_ptr<MessageParcel> CopyParcelIfNeed(MessageParcel& old, pid_t callin
 //         return false;
 //     }
 
-//     bool isTokenTypeValid = true;
-//     bool isNonSystemAppCalling = false;
-//     RSInterfaceCodeAccessVerifierBase::GetAccessType(isTokenTypeValid, isNonSystemAppCalling);
-//     if (isNonSystemAppCalling) {
-//         if (nodeType != RSSurfaceNodeType::DEFAULT &&
-//             nodeType != RSSurfaceNodeType::APP_WINDOW_NODE &&
-//             nodeType != RSSurfaceNodeType::SELF_DRAWING_NODE) {
-//             RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid RSSurfaceNodeType %{public}d, pid %d",
-//                 typeNum, pid);
-//             return false;
-//         }
-//         if (windowType != SurfaceWindowType::DEFAULT_WINDOW) {
-//             RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid SurfaceWindowType %{public}d, pid %d",
-//                 static_cast<int>(windowType), pid);
-//             return false;
-//         }
-//     }
+    bool isTokenTypeValid = true;
+    bool isNonSystemAppCalling = false;
+    RSInterfaceCodeAccessVerifierBase::GetAccessType(isTokenTypeValid, isNonSystemAppCalling);
+    if (isNonSystemAppCalling) {
+        if (nodeType != RSSurfaceNodeType::DEFAULT &&
+            nodeType != RSSurfaceNodeType::APP_WINDOW_NODE &&
+            nodeType != RSSurfaceNodeType::SELF_DRAWING_NODE &&
+            nodeType != RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE) {
+            RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid RSSurfaceNodeType %{public}d, pid %d",
+                typeNum, pid);
+            return false;
+        }
+        if (windowType != SurfaceWindowType::DEFAULT_WINDOW) {
+            RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid SurfaceWindowType %{public}d, pid %d",
+                static_cast<int>(windowType), pid);
+            return false;
+        }
+    }
 
 //     return true;
 // }
