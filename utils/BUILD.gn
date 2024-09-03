@@ -33,19 +33,6 @@ group("test_header") {
   public_deps = [ "test_header:test_header" ]
 }
 
-group("libgslogger") {
-  public_deps = [ "gslogger:libgslogger" ]
-}
-
-
-group("matrix") {
-  public_deps = [ "matrix:matrix" ]
-}
-
-group("gl_utils") {
-  public_deps = [ "gl_utils:gl_utils" ]
-}
-
 group("sandbox_utils") {
   public_deps = [ "sandbox:sandbox_utils" ]
 }
@@ -72,9 +59,6 @@ ohos_shared_library("libgraphic_utils") {
 
   deps = [
     ":color_manager",
-    ":gl_utils",
-    ":libgslogger",
-    ":matrix",
     ":sandbox_utils",
     ":scoped_bytrace",
     ":test_header",
