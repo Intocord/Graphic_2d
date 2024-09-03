@@ -268,7 +268,7 @@ Range<size_t> ParagraphImpl::GetActualTextRange(int lineNumber, bool includeSpac
     }
 }
 
-Range<size_t> GetEllipsisTextRange()
+Range<size_t> ParagraphImpl::GetEllipsisTextRange()
 {
     RecordDifferentPthreadCall(__FUNCTION__);
     skt::SkRange<size_t> range = paragraph_->getEllipsisTextRange();
