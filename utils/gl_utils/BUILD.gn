@@ -34,7 +34,7 @@ config("gl_utils_public_config") {
 }
 
 ohos_static_library("gl_utils") {
-  branch_protector_ret="pac_ret"
+  branch_protector_ret = "pac_ret"
 
   sources = []
 
