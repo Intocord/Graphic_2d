@@ -86,7 +86,7 @@ public:
         auto node = ancestorDisplayNode.lock();
         ancestorDisplayDrawable_ = node ? node->GetRenderDrawable() : nullptr;
     }
-  
+
     RSRenderNode::WeakPtr GetAncestorDisplayNode() const
     {
         return ancestorDisplayNode_;
@@ -342,7 +342,7 @@ public:
     bool IsLayerTop() const;
 
     bool IsVisibleDirtyRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const;
-    
+
     void SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark);
     void SetWatermarkEnabled(const std::string& name, bool isEnabled);
     std::map<std::string, std::pair<bool, std::shared_ptr<Media::PixelMap>>> GetWatermark() const;
@@ -425,6 +425,30 @@ public:
     bool GetFingerprint() override {
         return false;
     }
+    void SetDisplayNit(int32_t displayNit)
+    {
+        if (ROSEN_EQ(displayNit_, displayNit)) {
+            return;
+        }
+        displayNit_ = displayNit;
+        needSync_ = true;
+    }
+    int32_t GetDisplayNit() const
+    {
+        return displayNit_;
+    }
+    void SetBrightnessRatio(float brightnessRatio)
+    {
+        if (ROSEN_EQ(brightnessRatio_, brightnessRatio)) {
+            return;
+        }
+        brightnessRatio_ = brightnessRatio;
+        needSync_ = true;
+    }
+    float GetBrightnessRatio() const
+    {
+        return brightnessRatio_;
+    }
 
 protected:
 private:
@@ -506,6 +530,9 @@ private:
     Drawing::Matrix totalMatrix_;
     float globalAlpha_ = 1.0f;
     bool hasFingerprint_ = false;
+    // hdr
+    int32_t displayNit_ = 500; // default sdr luminance
+    float brightnessRatio_ = 1.0f; // 1.0f means no discount
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;
     friend class RSUniRenderThread;

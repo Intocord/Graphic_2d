@@ -103,8 +103,10 @@ void RSUniRenderProcessor::DealWithHdr(RSSurfaceRenderNode& node, LayerInfoPtr& 
     bool isHdrBuffer = colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_PQ ||
         colorSpaceInfo.transfunc == HDI::Display::Graphic::Common::V1_0::TRANSFUNC_HLG;
 
-    node.SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId));
-    node.SetBrightnessRatio(isHdrBuffer ? 1.0f : RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
+    if (!isHdrBuffer) {
+        node.SetDisplayNit(RSLuminanceControl::Get().GetHdrDisplayNits(screenId));
+        node.SetBrightnessRatio(RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0));
+    }
 }
 #endif
 
@@ -186,8 +188,8 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     LayerInfoPtr layer = GetLayerInfo(static_cast<RSSurfaceRenderParams&>(params), buffer, preBuffer,
         surfaceDrawable.GetConsumerOnDraw(), params.GetAcquireFence());
     layer->SetNodeId(surfaceDrawable.GetId());
-    layer->SetDisplayNit(surfaceDrawable.GetDisplayNit());
-    layer->SetBrightnessRatio(surfaceDrawable.GetBrightnessRatio());
+    layer->SetDisplayNit(surfaceDrawable.GetDisplayNit(static_cast<RSSurfaceRenderParams&>(params)));
+    layer->SetBrightnessRatio(surfaceDrawable.GetBrightnessRatio(static_cast<RSSurfaceRenderParams&>(params)));
     uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceDrawable.GetConsumerOnDraw());
     layers_.emplace_back(layer);
     params.SetLayerCreated(true);

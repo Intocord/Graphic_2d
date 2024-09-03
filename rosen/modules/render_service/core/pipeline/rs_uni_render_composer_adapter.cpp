@@ -801,8 +801,9 @@ ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(RSSurfaceRenderNode& no
     info.boundRect = { 0, 0,
         static_cast<int32_t>(property.GetBoundsWidth()), static_cast<int32_t>(property.GetBoundsHeight())};
 
-    info.displayNit = node.GetDisplayNit();
-    info.brightnessRatio = node.GetBrightnessRatio();
+    const auto curRenderParam = static_cast<RSSurfaceRenderParams*>(params.get());
+    info.displayNit = surfaceDrawable.GetDisplayNit(*curRenderParam);
+    info.brightnessRatio = surfaceDrawable.GetBrightnessRatio(*curRenderParam);
     RS_LOGD("RSUniRenderComposerAdapter::BuildCInfo id:%{public}" PRIu64
         " zOrder:%{public}d blendType:%{public}d needClient:%{public}d displayNit:%{public}d brightnessRatio:%{public}f"
         " alpha[%{public}d %{public}d] boundRect[%{public}d %{public}d %{public}d %{public}d]"

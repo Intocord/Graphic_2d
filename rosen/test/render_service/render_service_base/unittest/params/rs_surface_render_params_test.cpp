@@ -23,6 +23,8 @@ namespace OHOS::Rosen {
 namespace {
 const RectI DEFAULT_RECT = {0, 0, 100, 100};
 constexpr NodeId DEFAULT_NODEID = 1;
+constexpr int32_t SET_DISPLAY_NITS = 100;
+constexpr float_t SET_BRIGHTNESS_RATIO = 0.5f;
 } // namespace
 
 class RSSurfaceRenderParamsTest : public testing::Test {
@@ -226,5 +228,31 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetOverDrawBufferNodeCornerRadius, TestSize.
 
     params.SetOverDrawBufferNodeCornerRadius(true);
     EXPECT_EQ(params.needSync_, true);
+}
+
+/**
+ * @tc.name: DisplayNitTest
+ * @tc.desc: Test SetDisplayNit and GetDisplayNit
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, DisplayNitTest, TestSize.Level1)
+{
+    RSSurfaceRenderParams params(110);
+    params.SetDisplayNit(SET_DISPLAY_NITS);
+    EXPECT_EQ(params.GetDisplayNit(), SET_DISPLAY_NITS);
+}
+
+/**
+ * @tc.name: BrightnessRatioTest
+ * @tc.desc: Test SetBrightnessRatio and GetBrightnessRatio
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, BrightnessRatioTest, TestSize.Level1)
+{
+    RSSurfaceRenderParams params(110);
+    params.SetBrightnessRatio(SET_BRIGHTNESS_RATIO);
+    EXPECT_EQ(params.GetBrightnessRatiot(), SET_BRIGHTNESS_RATIO);
 }
 }

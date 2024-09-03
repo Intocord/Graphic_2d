@@ -30,6 +30,8 @@ using namespace OHOS::Rosen::DrawableV2;
 namespace OHOS::Rosen {
 constexpr int32_t DEFAULT_CANVAS_SIZE = 100;
 constexpr NodeId DEFAULT_ID = 0xFFFF;
+constexpr int32_t SET_DISPLAY_NITS = 100;
+constexpr float_t SET_BRIGHTNESS_RATIO = 0.5f;
 
 class RSSurfaceRenderNodeDrawableTest : public testing::Test {
 public:
@@ -1086,5 +1088,35 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, SetAndGetTest002, TestSize.Level1)
     surfaceDrawable_->SetDirtyRegionAlignedEnable(true);
     surfaceDrawable_->SetDirtyRegionBelowCurrentLayer(OccRegion);
     ASSERT_NE(surfaceDrawable_->GetSyncDirtyManager(), nullptr);
+}
+
+/**
+ * @tc.name: DisplayNitTest
+ * @tc.desc: Test SetDisplayNit and GetDisplayNit
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, DisplayNitTest, TestSize.Level1)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
+    ASSERT_NE(surfaceParams, nullptr);
+    surfaceDrawable_->SetDisplayNit(SET_DISPLAY_NITS, *surfaceParams);
+    ASSERT_EQ(surfaceDrawable_->GetDisplayNit(*surfaceParams), SET_DISPLAY_NITS);
+}
+
+/**
+ * @tc.name: BrightnessRatioTest
+ * @tc.desc: Test SetBrightnessRatioT and GetBrightnessRatioT
+ * @tc.type: FUNC
+ * @tc.require: issueIAM268
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, BrightnessRatioTest, TestSize.Level1)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
+    ASSERT_NE(surfaceParams, nullptr);
+    surfaceDrawable_->SetBrightnessRatio(SET_BRIGHTNESS_RATIO, *surfaceParams);
+    ASSERT_EQ(surfaceDrawable_->GetBrightnessRatio(*surfaceParams), SET_BRIGHTNESS_RATIO);
 }
 }
