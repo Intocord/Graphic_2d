@@ -18,6 +18,8 @@
 
 #include <memory>
 #include <utility>
+#include <mutex>
+#include <vector>
 
 #include "utils.h"
 #include "include/core/SkFontMgr.h"
@@ -71,6 +73,11 @@ public:
     {
         return static_cast<TypefaceFontAssetProvider&>(*fontProvider_);
     }
+#ifdef OHOS_SUPPORT
+    int ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec) override;
+#endif
+private:
+    mutable std::mutex parseConfigMutex;
 };
 
 class TestFontManager : public AssetFontManager {
