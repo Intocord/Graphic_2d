@@ -624,8 +624,8 @@ ohos_shared_library("librender_service_base") {
   deps = [
     "$rosen_root/modules/platform:eventhandler",
     "src/platform:platform",
-    ":render_service_base_src",
   ]
+  public_deps = [":render_service_base_src",]
 
   external_deps = [ "hilog:libhilog" ]
 
@@ -667,10 +667,9 @@ ohos_source_set("librender_service_base_static") {
 
   deps = [
     "$rosen_root/modules/platform:eventhandler",
-    ":render_service_base_src",
     "src/platform:platform",
   ]
-  public_deps = []
+  public_deps = [":render_service_base_src",]
 
   if (defined(use_new_render_context) && use_new_render_context) {
     public_deps += [ "src/render_backend:librender_backend" ]
