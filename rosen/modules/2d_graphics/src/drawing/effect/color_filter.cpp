@@ -111,7 +111,9 @@ std::shared_ptr<ColorFilter> ColorFilter::CreateComposeColorFilter(ColorFilter& 
     return std::make_shared<ColorFilter>(ColorFilter::FilterType::COMPOSE, f1, f2);
 }
 
-std::shared_ptr<ColorFilter> ColorFilter::CreateComposeColorFilter(
+std::shared_ptr<ColorFilter> ColorFilter::
+
+(
     const float (&f1)[MATRIX_SIZE], const float (&f2)[MATRIX_SIZE], Clamp clamp)
 {
     return std::make_shared<ColorFilter>(ColorFilter::FilterType::COMPOSE, f1, f2, clamp);

@@ -2740,6 +2740,7 @@ std::shared_ptr<Drawing::ColorFilter> RSProperties::GetMaterialColorFilter(float
     cm.GetArray(cmArray);
     std::shared_ptr<Drawing::ColorFilter> filterCompose =
         Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat, Drawing::Clamp::NO);
+    ROSEN_LOGD("RSProperties::GetMaterialColorFilter sat:%{pubilc}f,brightness:%{pubilc}f", sat, brightness);
     if (auto maskColorAlpha = maskColor.GetAlpha()) {
         auto oneMinusAlpha = 1.f - maskColor.GetAlpha() / 255.f;
         auto premulCoeff = maskColorAlpha / 255.f / 255.f;
@@ -2749,12 +2750,14 @@ std::shared_ptr<Drawing::ColorFilter> RSProperties::GetMaterialColorFilter(float
             0.f, 0.f, oneMinusAlpha, 0.f, maskColor.GetBlue() * premulCoeff,
             0.f, 0.f, 0.f, 1.f, 0.f,
         };
-        auto maskColor = Drawing::ColorFilter::CreateFloatColorFilter(maskColorMat);
-        if (maskColor != nullptr) {
-            maskColor->Compose(*filterCompose);
-            return maskColor;
+        auto maskColorFilter = Drawing::ColorFilter::CreateFloatColorFilter(maskColorMat);
+        if (maskColorFilter != nullptr) {
+            maskColorFilter->Compose(*filterCompose);
+            ROSEN_LOGD("WANSRSProperties::GetMaterialColorFilter 000 maskColor:%u", maskColor.AsArgbInt());
+            return maskColorFilter;
         }
     }
+    ROSEN_LOGD("WANSRSProperties::GetMaterialColorFilter 111 maskColor:%u", maskColor.AsArgbInt());
     return filterCompose;
 }
 

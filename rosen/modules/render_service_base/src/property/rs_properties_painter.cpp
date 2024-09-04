@@ -563,6 +563,7 @@ void RSPropertiesPainter::DrawForegroundFilter(const RSProperties& properties, R
 
     foregroundFilter->DrawImageRect(canvas, imageSnapshot, Drawing::Rect(0, 0, imageSnapshot->GetWidth(),
         imageSnapshot->GetHeight()), Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight()));
+    ROSEN_LOGE("WANSHUODrawImageRect 333");
 }
 
 void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas,
@@ -677,6 +678,7 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
     Drawing::Rect srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
     Drawing::Rect dstRect = clipIBounds;
     filter->DrawImageRect(canvas, imageSnapshot, srcRect, dstRect);
+    ROSEN_LOGE("WANSHUODrawImageRect 444");
 }
 
 void RSPropertiesPainter::DrawBackgroundImageAsEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas)
@@ -793,7 +795,7 @@ void RSPropertiesPainter::ProcessAndCacheImage(Drawing::Surface* surface, const 
     auto clipBounds = Drawing::Rect(0, 0, imageRect.GetWidth(), imageRect.GetHeight());
     auto imageSnapshotBounds = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
     filter->DrawImageRect(offscreenCanvas, imageSnapshot, imageSnapshotBounds, clipBounds);
-
+    ROSEN_LOGE("WANSHUODrawImageRect 444");
     auto imageCache = offscreenSurface->GetImageSnapshot();
     if (imageCache == nullptr) {
         ROSEN_LOGE("RSPropertiesPainter::DrawBackgroundEffect imageCache snapshot null");
@@ -858,6 +860,7 @@ void RSPropertiesPainter::ApplyBackgroundEffect(const RSProperties& properties, 
     srcRect.Offset(-effectData->cachedRect_.GetLeft(), -effectData->cachedRect_.GetTop());
     canvas.DrawImageRect(*effectData->cachedImage_, srcRect, dstRect,
                          Drawing::SamplingOptions(), Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
+    ROSEN_LOGE("WANSHUODrawImageRect 555");
     canvas.DetachBrush();
 }
 
@@ -1654,6 +1657,7 @@ void RSPropertiesPainter::DrawColorFilter(const RSProperties& properties, RSPain
     Drawing::SamplingOptions options(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE);
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*imageSnapshot, clipBounds, options);
+    ROSEN_LOGE("WANSHUODrawImageRect 666");
     canvas.DetachBrush();
 }
 
