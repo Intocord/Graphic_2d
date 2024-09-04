@@ -590,6 +590,7 @@ ohos_unittest("RSPixelMapUtilTest") {
   cflags = [
     "-Dprivate=public",
     "-Dprotected=public",
+    "-DIMAGE_COLORSPACE_FLAG",
   ]
 
   configs = [
