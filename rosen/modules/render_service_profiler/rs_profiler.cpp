@@ -13,23 +13,25 @@
  * limitations under the License.
  */
 
+#include "rs_profiler.h"
+
 #include <cstddef>
 #include <filesystem>
 #include <numeric>
 
 #include "foundation/graphic/graphic_2d/utils/log/rs_trace.h"
-#include "rs_profiler.h"
 #include "rs_profiler_archive.h"
 #include "rs_profiler_cache.h"
 #include "rs_profiler_capture_recorder.h"
 #include "rs_profiler_capturedata.h"
 #include "rs_profiler_file.h"
 #include "rs_profiler_json.h"
+#include "rs_profiler_log.h"
 #include "rs_profiler_network.h"
+#include "rs_profiler_packet.h"
 #include "rs_profiler_settings.h"
 #include "rs_profiler_telemetry.h"
 #include "rs_profiler_utils.h"
-#include "rs_profiler_packet.h"
 
 #include "params/rs_display_render_params.h"
 #include "pipeline/rs_main_thread.h"
@@ -351,7 +353,7 @@ void RSProfiler::OnRenderBegin()
     if (!IsEnabled()) {
         return;
     }
-    RS_LOGD("RSProfiler::OnRenderBegin(): enabled"); // NOLINT
+    HRPD("OnRenderBegin()");
     g_renderServiceCpuId = Utils::GetCpuId();
 }
 
@@ -881,7 +883,10 @@ void RSProfiler::RecordUpdate()
 
 void RSProfiler::Respond(const std::string& message)
 {
-    Network::SendMessage(message);
+    if (!message.empty()) {
+        Network::SendMessage(message);
+        HRPI("%s", message.data());
+    }
 }
 
 void RSProfiler::SetSystemParameter(const ArgList& args)
@@ -895,6 +900,17 @@ void RSProfiler::GetSystemParameter(const ArgList& args)
 {
     const auto parameter = SystemParameter::Find(args.String());
     Respond(parameter ? parameter->ToString() : "There is no such a system parameter");
+}
+
+void RSProfiler::Reset(const ArgList& args)
+{
+    const ArgList dummy;
+    RecordStop(dummy);
+    PlaybackStop(dummy);
+
+    Utils::FileDelete(RSFile::GetDefaultPath());
+
+    Respond("Reset");
 }
 
 void RSProfiler::DumpSystemParameters(const ArgList& args)
@@ -1435,8 +1451,13 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
         return;
     }
 
-    auto& fileAnimeStartTimes = g_playbackFile.GetAnimeStartTimes();
-    for (const auto item : fileAnimeStartTimes) {
+    if (args.String(0) == "VSYNC") {
+        g_playbackFile.CacheVsyncId2Time(0);
+        g_playbackPauseTime = g_playbackFile.ConvertVsyncId2Time(args.Int64(1));
+    }
+
+    const auto& fileAnimeStartTimes = g_playbackFile.GetAnimeStartTimes();
+    for (const auto& item : fileAnimeStartTimes) {
         if (animeMap.count(item.first)) {
             animeMap[Utils::PatchNodeId(item.first)].push_back(item.second);
         } else {
@@ -1455,6 +1476,17 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
     g_playbackWaitFrames = defaultWaitFrames;
     Respond("awake_frame " + std::to_string(g_playbackWaitFrames));
     AwakeRenderServiceThread();
+}
+
+void RSProfiler::RecordSendBinary(const ArgList& args)
+{
+    bool flag = args.Int8(0);
+    Network::SetBlockBinary(!flag);
+    if (flag) {
+        Respond("Result: data will be sent to client during recording");
+    } else {
+        Respond("Result: data will NOT be sent to client during recording");
+    }
 }
 
 void RSProfiler::PlaybackStart(const ArgList& args)
@@ -1510,7 +1542,7 @@ void RSProfiler::PlaybackStop(const ArgList& args)
     Respond("Playback stop");
 }
 
-double RSProfiler::PlaybackUpdate(const double deltaTime)
+double RSProfiler::PlaybackUpdate(double deltaTime)
 {
     std::vector<uint8_t> data;
     double readTime = 0.0;
@@ -1600,7 +1632,14 @@ void RSProfiler::PlaybackPauseAt(const ArgList& args)
         return;
     }
 
-    const double pauseTime = args.Fp64();
+    double pauseTime;
+    if (args.String(0) == "VSYNC") {
+        int64_t vsyncId = args.Int64(1);
+        pauseTime = g_playbackFile.ConvertVsyncId2Time(vsyncId);
+    } else {
+        pauseTime = args.Fp64();
+    }
+
     const double recordPlayTime = Now() - g_playbackStartTime;
     if (recordPlayTime > pauseTime) {
         return;
@@ -1657,6 +1696,7 @@ RSProfiler::Command RSProfiler::GetCommand(const std::string& command)
         { "rsrecord_pause_at", PlaybackPauseAt },
         { "rsrecord_pause_resume", PlaybackResume },
         { "rsrecord_pause_clear", PlaybackPauseClear },
+        { "rsrecord_sendbinary", RecordSendBinary },
         { "rssurface_pid", DumpNodeSurface },
         { "rscon_print", DumpConnections },
         { "save_rdc", SaveRdc },
@@ -1673,6 +1713,7 @@ RSProfiler::Command RSProfiler::GetCommand(const std::string& command)
         { "socket_shutdown", SocketShutdown },
         { "version", Version },
         { "file_version", FileVersion },
+        { "reset", Reset },
     };
 
     if (command.empty()) {

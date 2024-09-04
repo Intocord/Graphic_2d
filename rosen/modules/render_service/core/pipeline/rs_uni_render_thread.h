@@ -97,6 +97,8 @@ public:
     bool GetWatermarkFlag() const;
     
     bool IsCurtainScreenOn() const;
+    bool IsColorFilterModeOn() const;
+    bool IsHighContrastTextModeOn() const;
 
     static void SetCaptureParam(const CaptureParam& param);
     static CaptureParam& GetCaptureParam();
@@ -161,7 +163,6 @@ private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
     void Inittcache();
-    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
     void PerfForBlurIfNeeded();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;

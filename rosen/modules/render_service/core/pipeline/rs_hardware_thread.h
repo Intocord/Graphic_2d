@@ -80,7 +80,6 @@ private:
     void SubScribeSystemAbility();
     void ReportFrameToRSS();
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
-    uint64_t lastReportTime_ = 0;
 #endif
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
@@ -105,6 +104,7 @@ private:
     int64_t delayTime_ = 0;
 
     friend class RSUniRenderThread;
+    friend class RSUifirstManager;
 };
 }
 #endif // RS_HARDWARE_THREAD_H

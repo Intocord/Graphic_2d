@@ -21,7 +21,7 @@
 #include "rs_profiler_capturedata.h"
 #include "rs_profiler_utils.h"
 
-#ifdef REPLAY_TOOL_CLIENT // adapt to windows on client side
+#ifdef RENDER_PROFILER_APPLICATION
 #include <memory>
 
 #include "rs_adapt.h"
@@ -122,6 +122,9 @@ public:
 
     static const std::string& GetDefaultPath();
 
+    double ConvertVsyncId2Time(int64_t vsyncId);
+    void CacheVsyncId2Time(uint32_t layer);
+
 private:
     void WriteHeaders();
     void WriteHeader();
@@ -181,6 +184,7 @@ private:
     bool wasChanged_ = false;
     std::vector<uint8_t> preparedHeader_;
     bool preparedHeaderMode_ = false;
+    std::map<int64_t, double> mapVsyncId2Time_;
 };
 
 } // namespace OHOS::Rosen

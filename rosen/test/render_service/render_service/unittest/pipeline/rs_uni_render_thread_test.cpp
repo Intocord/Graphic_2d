@@ -273,28 +273,6 @@ HWTEST_F(RSUniRenderThreadTest, Render001, TestSize.Level1)
     EXPECT_TRUE(instance.rootNodeDrawable_);
 }
 
-/**
- * @tc.name: ReleaseSkipSyncBuffer001
- * @tc.desc: Test ReleaseSkipSyncBuffer
- * @tc.type: FUNC
- * @tc.require: issueIAE59W
- */
-HWTEST_F(RSUniRenderThreadTest, ReleaseSkipSyncBuffer001, TestSize.Level1)
-{
-    RSUniRenderThread& instance = RSUniRenderThread::Instance();
-    std::function<void()> task = []() {};
-    std::vector<std::function<void()>> tasks;
-    tasks.push_back(task);
-    instance.ReleaseSkipSyncBuffer(tasks);
-    EXPECT_TRUE(instance.rootNodeDrawable_);
-
-    RSContext::BufferInfo bufferInfo;
-    RSMainThread::Instance()->context_ = std::make_shared<RSContext>();
-    RSMainThread::Instance()->context_->skipSyncBuffer_.push_back(bufferInfo);
-    instance.ReleaseSkipSyncBuffer(tasks);
-    EXPECT_TRUE(instance.rootNodeDrawable_);
-}
-
 #ifdef RES_SCHED_ENABLE
 /**
  * @tc.name: SubScribeSystemAbility001
@@ -533,5 +511,39 @@ HWTEST_F(RSUniRenderThreadTest, ReleaseSelfDrawingNodeBuffer001, TestSize.Level1
     params->layerCreated_ = true;
     instance.ReleaseSelfDrawingNodeBuffer();
     EXPECT_TRUE(params->isHardwareEnabled_);
+}
+
+/**
+ * @tc.name: IsColorFilterModeOn
+ * @tc.desc: Test IsColorFilterModeOn
+ * @tc.type: FUNC
+ * @tc.require: issueIALVZN
+ */
+HWTEST_F(RSUniRenderThreadTest, IsColorFilterModeOn, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+    ASSERT_NE(instance.uniRenderEngine_, nullptr);
+    instance.uniRenderEngine_->SetColorFilterMode(ColorFilterMode::COLOR_FILTER_END);
+    ASSERT_FALSE(instance.IsColorFilterModeOn());
+    instance.uniRenderEngine_->SetColorFilterMode(ColorFilterMode::INVERT_COLOR_ENABLE_MODE);
+    ASSERT_TRUE(instance.IsColorFilterModeOn());
+}
+
+/**
+ * @tc.name: IsHighContrastTextModeOn
+ * @tc.desc: Test IsHighContrastTextModeOn
+ * @tc.type: FUNC
+ * @tc.require: issueIALVZN
+ */
+HWTEST_F(RSUniRenderThreadTest, IsHighContrastTextModeOn, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+    ASSERT_NE(instance.uniRenderEngine_, nullptr);
+    instance.uniRenderEngine_->SetHighContrast(true);
+    ASSERT_TRUE(instance.IsHighContrastTextModeOn());
+    instance.uniRenderEngine_->SetHighContrast(false);
+    ASSERT_FALSE(instance.IsHighContrastTextModeOn());
 }
 }

@@ -234,10 +234,13 @@ public:
     struct CachedEffectData {
         CachedEffectData() = default;
         CachedEffectData(std::shared_ptr<Drawing::Image>&& image, const Drawing::RectI& rect);
+        CachedEffectData(std::shared_ptr<Drawing::Image>&& image, const Drawing::RectI& rect,
+            float brightnessRatio);
         ~CachedEffectData() = default;
         std::shared_ptr<Drawing::Image> cachedImage_ = nullptr;
         Drawing::RectI cachedRect_ = {};
         Drawing::Matrix cachedMatrix_ = Drawing::Matrix();
+        float cachedBrightnessRatio_ = 1.f;
     };
     void SetEffectData(const std::shared_ptr<CachedEffectData>& effectData);
     const std::shared_ptr<CachedEffectData>& GetEffectData() const;
@@ -285,8 +288,6 @@ public:
     {
         return Drawing::DrawingType::PAINT_FILTER;
     }
-    bool GetHDRPresent() const;
-    void SetHDRPresent(bool hasHdrPresent);
     bool IsCapture() const;
     void SetCapture(bool isCapture);
     ScreenId GetScreenId() const;
@@ -295,8 +296,6 @@ public:
     void SetTargetColorGamut(GraphicColorGamut colorGamut);
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
-    template <typename T>
-    void PaintFilter(T& paint);
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
 
 protected:
@@ -364,7 +363,6 @@ private:
     bool disableFilterCache_ = false;
     bool recordingState_ = false;
     bool recordDrawable_ = false;
-    bool hasHdrPresent_ = false;
     bool isCapture_ = false;
 };
 

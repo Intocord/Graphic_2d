@@ -120,6 +120,7 @@ public:
     bool GetUniRenderEnabled();
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
+    bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
 #ifdef NEW_RENDER_CONTEXT
     std::shared_ptr<RSRenderSurface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config);
 #else
@@ -185,6 +186,8 @@ public:
 
     void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
         int32_t animatorExpectedFrameRate);
+
+    void UnregisterFrameRateLinker(FrameRateLinkerId id);
 
     uint32_t GetScreenCurrentRefreshRate(ScreenId id);
 
@@ -352,6 +355,8 @@ public:
     void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus);
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn);
     bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus);
+
+    void SetFreeMultiWindowStatus(bool enable);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     std::mutex mutex_;
