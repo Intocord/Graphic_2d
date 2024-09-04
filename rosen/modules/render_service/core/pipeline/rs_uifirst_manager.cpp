@@ -1132,7 +1132,7 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
 }
 
 // NonFocusWindow, may reuse last image cache
-bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool animation)
+bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ancestorNodeHasAnimation)
 {
     bool isDisplayRotation = RSUifirstManager::Instance().rotationChanged_;
     if ((RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) ||
@@ -1140,7 +1140,12 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
         (RSUifirstManager::Instance().NodeIsInCardWhiteList(node))) {
         return false;
     }
-
+    if (ancestorNodeHasAnimation && !node.isUifirstNode_) {
+         /* If window scaling behavior is interrupted by animation on pc, the tag can't be reset, so next
+          vsync need to mark uifirst on the next frame
+        */
+        node.MarkUifirstNode(true);
+    }
     std::string surfaceName = node.GetName();
     bool needFilterSCB = node.GetSurfaceWindowType() == SurfaceWindowType::SYSTEM_SCB_WINDOW;
     if (!node.GetForceUIFirst() && (needFilterSCB || node.IsSelfDrawingType())) {
@@ -1161,20 +1166,13 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         ancestorNodeHasAnimation, node.GetUifirstSupportFlag(), isUiFirstOn_);
     if (!isUiFirstOn_ || !node.GetUifirstSupportFlag()) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
-        if (!node.isUifirstNode_ && RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) {
+        if (!node.isUifirstNode_) {
             node.isUifirstDelay_++;
             if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
                 node.isUifirstNode_ = true;
             }
             return;
         }
-        if (ancestorNodeHasAnimation && !node.isUifirstNode_) {
-            /* If window scaling behavior is interrupted by animation on pc, the tag can't be reset, so next
-             vsync need to mark uifirst on the next frame
-            */
-            node.MarkUifirstNode(true);
-        }
-        return;
     }
     if (RSUifirstManager::IsLeashWindowCache(node, ancestorNodeHasAnimation)) {
         UifirstStateChange(node, MultiThreadCacheType::LEASH_WINDOW);
