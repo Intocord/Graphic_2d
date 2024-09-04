@@ -142,8 +142,6 @@ public:
 
     void SurfaceOcclusionCallbackToWMS();
 
-    const std::unordered_set<NodeId>& GetCurrentBlackList() const;
-
     static void ClearRenderGroupCache();
 
     const std::vector<NodeId>& GetAllMainAndLeashWindowNodesIds()
@@ -168,6 +166,7 @@ public:
 
     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
 private:
+    const std::unordered_set<NodeId> GetCurrentBlackList() const;
     /* Prepare relevant calculation */
     // considering occlusion info for app surface as well as widget
     bool IsSubTreeOccluded(RSRenderNode& node) const;
@@ -186,7 +185,14 @@ private:
         FILL,
         STROKE
     };
-
+    // check if surface name is in UIFirst dfx target list
+    inline bool CheckIfSurfaceForUIFirstDFX(std::string nodeName)
+    {
+        return std::find_if(dfxUIFirstSurfaceNames_.begin(), dfxUIFirstSurfaceNames_.end(),
+            [&](const std::string& str) {
+                return nodeName.find(str) != std::string::npos;
+            }) != dfxUIFirstSurfaceNames_.end();
+    }
     bool InitDisplayInfo(RSDisplayRenderNode& node);
 
     bool BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node);
@@ -201,7 +207,7 @@ private:
     bool CheckScreenPowerChange() const;
     bool CheckColorFilterChange() const;
     bool CheckCurtainScreenUsingStatusChange() const;
-    bool CheckLuminanceStatusChange() const;
+    bool CheckLuminanceStatusChange();
     bool IsFirstFrameOfPartialRender() const;
     bool IsFirstFrameOfOverdrawSwitch() const;
     bool IsFirstFrameOfDrawingCacheDfxSwitch() const;
@@ -218,6 +224,12 @@ private:
         std::shared_ptr<RSSurfaceRenderNode>& node, const RectI& filterRect, bool isReverseOrder = false);
     void CalcHwcNodeEnableByFilterRect(
         std::shared_ptr<RSSurfaceRenderNode>& node, const RectI& filterRect, bool isReverseOrder = false);
+    // This function is used for solving display problems caused by dirty blurfilter node half-obscured.
+    void UpdateDisplayDirtyAndExtendVisibleRegion();
+    // This function is used to update global dirty and visibleRegion
+    // by processing dirty blurfilter node obscured.
+    void ProcessFilterNodeObscured(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
+        Occlusion::Region& extendRegion, const RSRenderNodeMap& nodeMap);
     void UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableBySrcRect(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByBufferSize(RSSurfaceRenderNode& node);
@@ -228,6 +240,8 @@ private:
     void UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode> hwcNode);
     void UpdateHwcNodeByTransform(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByRotateAndAlpha(std::shared_ptr<RSSurfaceRenderNode>& node);
+    void ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr,
+        std::vector<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes, bool& ancoHasGpu);
     void UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(std::vector<RectI>& hwcRects,
         std::shared_ptr<RSSurfaceRenderNode>& hwcNode);
     void UpdateChildHwcNodeEnableByHwcNodeBelow(std::vector<RectI>& hwcRects,
@@ -235,7 +249,9 @@ private:
     void UpdateHwcNodeEnableByHwcNodeBelowSelf(std::vector<RectI>& hwcRects,
         std::shared_ptr<RSSurfaceRenderNode>& hwcNode, bool isIntersectWithRoundCorner);
     void UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<RSSurfaceRenderNode>& node);
+    void AllSurfacesDrawnInUniRender(const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes);
     void UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceRenderNode>& pointWindow);
+    void UpdateTopLayersDirtyStatus(const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& topLayers);
     void UpdateHwcNodeEnable();
     void PrevalidateHwcNode();
 
@@ -255,6 +271,7 @@ private:
     void CheckMergeDisplayDirtyByAttraction(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeSurfaceDirtysForDisplay(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentRegions(RSSurfaceRenderNode& surfaceNode) const;
+    void CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty);
 
     bool IfSkipInCalcGlobalDirty(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentFilter(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
@@ -302,6 +319,16 @@ private:
      */
     void CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node);
 
+    inline void RegScreenCallback(RSDisplayRenderNode& node)
+    {
+        std::call_once(regScreenCallbackFlag, [&node]() {
+            node.SetReleaseTask([](uint64_t screenId) {
+                RSMainThread::Instance()->RealeaseScreenDmaBuffer(screenId);
+            });
+        });
+    }
+
+    std::once_flag regScreenCallbackFlag;
     sptr<RSScreenManager> screenManager_;
     ScreenInfo screenInfo_;
     RectI screenRect_;
@@ -341,6 +368,7 @@ private:
     bool isOpDropped_ = false;
     bool isDirtyRegionDfxEnabled_ = false; // dirtyRegion DFX visualization
     bool isTargetDirtyRegionDfxEnabled_ = false;
+    bool isTargetUIFirstDfxEnabled_ = false;
     bool isOpaqueRegionDfxEnabled_ = false;
     bool isVisibleRegionDfxEnabled_ = false;
     bool isAllSurfaceVisibleDebugEnabled_ = false;
@@ -357,6 +385,7 @@ private:
     bool isScreenRotationAnimating_ = false;
     bool displayNodeRotationChanged_ = false;
     std::vector<std::string> dfxTargetSurfaceNames_;
+    std::vector<std::string> dfxUIFirstSurfaceNames_;
     PartialRenderType partialRenderType_;
     DirtyRegionDebugType dirtyRegionDebugType_;
     SurfaceRegionDebugType surfaceRegionDebugType_;
@@ -379,8 +408,6 @@ private:
     bool isUIFirstDebugEnable_ = false;
     bool ancestorNodeHasAnimation_ = false;
     bool hasAccumulatedClip_ = false;
-    // [planning] this will be deleted by hdr solution
-    bool hasNotFullScreenWindow_ = false;
     uint32_t threadIndex_ = UNI_MAIN_THREAD_INDEX;
 
     bool isPrevalidateHwcNodeEnable_ = false;
@@ -422,8 +449,10 @@ private:
     // to record and pass container node dirty to leash node.
     bool curContainerDirty_ = false;
 
-    // record nodes in surface which has filter may influence golbalDirty
+    // record nodes in surface which has filter may influence globalDirty
     OcclusionRectISet globalFilter_;
+    // record filter in current surface when there is no below dirty
+    OcclusionRectISet curSurfaceNoBelowDirtyFilter_;
     // record container nodes which need filter
     FilterRectISet containerFilter_;
     // record nodes which has transparent clean filter
