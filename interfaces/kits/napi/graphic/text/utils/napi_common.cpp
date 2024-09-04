@@ -478,8 +478,8 @@ bool GetRunMetricsFromJS(napi_env env, napi_value argValue, RunMetrics& runMetri
     }
     napi_value tempValue = nullptr;
     napi_get_named_property(env, argValue, "textStyle", &tempValue);
-    OHOS::Rosen::TextStyle* tempTextStyle = new OHOS::Rosen::TextStyle;
-    if (tempValue != nullptr && GetTextStyleFromJS(env, tempValue, *tempTextStyle)) {
+    OHOS::Rosen::TextStyle* tempTextStyle = new (std::nothrow) OHOS::Rosen::TextStyle;
+    if (tempValue && tempTextStyle && GetTextStyleFromJS(env, tempValue, *tempTextStyle)) {
         runMetrics.textStyle = tempTextStyle;
     }
 
