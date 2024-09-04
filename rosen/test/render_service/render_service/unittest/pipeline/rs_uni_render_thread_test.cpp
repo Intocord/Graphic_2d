@@ -395,12 +395,17 @@ HWTEST_F(RSUniRenderThreadTest, PurgeCacheBetweenFrames001, TestSize.Level1)
 HWTEST_F(RSUniRenderThreadTest, RenderServiceTreeDump001, TestSize.Level1)
 {
     RSUniRenderThread& instance = RSUniRenderThread::Instance();
-    std::string dumpString = "test";
-    instance.RenderServiceTreeDump(dumpString);
+    auto promise1 = std::make_shared<std::promise<std::string>>();
+    auto future1 = promise1->get_future();
+    instance.RenderServiceTreeDump(promise1);
+    future1.get();
     EXPECT_TRUE(instance.clearMemoryFinished_);
 
+    auto promise2 = std::make_shared<std::promise<std::string>>();
+    auto future2 = promise2->get_future();
     instance.rootNodeDrawable_ = nullptr;
-    instance.RenderServiceTreeDump(dumpString);
+    instance.RenderServiceTreeDump(promise2);
+    future2.get();
     EXPECT_TRUE(instance.uniRenderEngine_);
 }
 

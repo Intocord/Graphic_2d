@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <future>
 #include <list>
 #include <malloc.h>
 #include <securec.h>
@@ -3105,9 +3106,13 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
             return;
         }
         rootNode->DumpTree(0, dumpString);
-
         dumpString += "\n====================================\n";
-        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
+        auto promise = std::make_shared<std::promise<std::string>>();
+        if (promise) {
+            auto future = promise->get_future();
+            RSUniRenderThread::Instance().RenderServiceTreeDump(promise);
+            dumpString += future.get();
+        }
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";

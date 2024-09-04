@@ -861,14 +861,18 @@ void RSUniRenderThread::MemoryManagementBetweenFrames()
     }
 }
 
-void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
+void RSUniRenderThread::RenderServiceTreeDump(std::shared_ptr<std::promise<std::string>> out)
 {
-    PostSyncTask([this, &dumpString]() {
-        if (!rootNodeDrawable_) {
+    PostSyncTask([this, out]() mutable {
+        std::string dumpString("");
+        if (rootNodeDrawable_) {
+            rootNodeDrawable_->DumpDrawableTree(0, dumpString, RSMainThread::Instance()->GetContext());
+        } else {
             dumpString.append("rootNode is null\n");
-            return;
         }
-        rootNodeDrawable_->DumpDrawableTree(0, dumpString, RSMainThread::Instance()->GetContext());
+        if (out) {
+            out->set_value(dumpString);
+        }
     });
 }
 
