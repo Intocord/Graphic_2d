@@ -246,6 +246,18 @@ void RSUniRenderVisitor::MergeRemovedChildDirtyRegion(RSRenderNode& node, bool n
     node.ResetHasRemovedChild();
 }
 
+void RSUniRenderVisitor::CheckAllSurfaceColorSpaceForDisplay()
+{
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    nodeMap.TraverseSurfaceNodes([this](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) {
+            if (surfaceNode == nullptr || !surfaceNode->IsOnTheTree()) {
+                return;
+            }
+            CheckColorSpace(*surfaceNode);
+        }
+    );
+}
+
 void RSUniRenderVisitor::CheckColorSpace(RSSurfaceRenderNode& node)
 {
     if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetBuffer()) {
@@ -1148,7 +1160,9 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
         default:
             return false;
     }
-
+    
+    // 6. collect colorspace info for display
+    CheckAllSurfaceColorSpaceForDisplay();
     return true;
 }
 
@@ -1189,8 +1203,7 @@ bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node)
     if (autoCacheEnable_ && node.IsAppWindow()) {
         node.OpincSetInAppStateStart(unchangeMarkInApp_);
     }
-    // 3. check color space pixelFormat and update RelMatrix
-    CheckColorSpace(node);
+    // 3. check pixelFormat and update RelMatrix
     CheckPixelFormat(node);
     if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetBuffer()) {
         node.SetBufferRelMatrix(RSUniRenderUtil::GetMatrixOfBufferToRelRect(node));
