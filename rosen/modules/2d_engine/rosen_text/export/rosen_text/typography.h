@@ -70,6 +70,14 @@ public:
     RunMetrics(const TextStyle* style, const Drawing::FontMetrics& metrics)
         : textStyle(style), fontMetrics(metrics) {}
 
+    ~RunMetrics()
+    {
+        if (textStyle) {
+            delete textStyle;
+            textStyle = nullptr;
+        }
+    }
+
     const TextStyle* textStyle;
     Drawing::FontMetrics fontMetrics;
 };

@@ -112,9 +112,11 @@ void RSTypefaceCache::CacheDrawingTypeface(uint64_t uniqueId,
     uint32_t hash_value = typeface->GetHash();
     if (!hash_value) { // fallback to slow path if the adapter does not provide hash
         std::shared_ptr<Drawing::Data> data = typeface->Serialize();
-        const void* stream = data->GetData();
+        if (!data) {
+            return;
+        }
         size_t size = data->GetSize();
-        hash_value = SkOpts::hash_fn(stream, std::min(size, static_cast<size_t>(MAX_CHUNK_SIZE)), 0);
+        hash_value = SkOpts::hash_fn(data->GetData(), std::min(size, static_cast<size_t>(MAX_CHUNK_SIZE)), 0);
     }
     typefaceHashCode_[uniqueId] = hash_value;
     pid_t pid = GetTypefacePid(uniqueId);
