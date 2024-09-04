@@ -398,6 +398,7 @@ std::unique_ptr<Paragraph> ParagraphImpl::CloneSelf()
 
 void ParagraphImpl::UpdateColor(size_t from, size_t to, const RSColor& color)
 {
+#ifdef OHOS_SUPPORT
     RecordDifferentPthreadCall(__FUNCTION__);
     if (!paragraph_) {
         return;
@@ -407,6 +408,7 @@ void ParagraphImpl::UpdateColor(size_t from, size_t to, const RSColor& color)
     for (auto paintID : unresolvedPaintID) {
         paints_[paintID].SetColor(color);
     }
+#endif
 }
 
 void ParagraphImpl::RecordDifferentPthreadCall(const char* caller) const
