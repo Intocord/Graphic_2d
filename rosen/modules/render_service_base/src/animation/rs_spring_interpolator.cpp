@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,15 +40,15 @@ RSSpringInterpolator::RSSpringInterpolator(uint64_t id, float response, float da
 bool RSSpringInterpolator::Marshalling(Parcel& parcel) const
 {
     if (!parcel.WriteUint16(InterpolatorType::SPRING)) {
-        ROSEN_LOGE("RSSpringInterpolator::Marshalling, Write type failed");
+        RS_ANIMATION_LOGE("RSSpringInterpolator::Marshalling, Write type failed");
         return false;
     }
     if (!parcel.WriteUint64(id_)) {
-        ROSEN_LOGE("RSSpringInterpolator::Marshalling, Write id failed");
+        RS_ANIMATION_LOGE("RSSpringInterpolator::Marshalling, Write id failed");
         return false;
     }
     if (!(parcel.WriteFloat(response_) && parcel.WriteFloat(dampingRatio_) && parcel.WriteFloat(initialVelocity_))) {
-        ROSEN_LOGE("RSSpringInterpolator::Marshalling, Write value failed");
+        RS_ANIMATION_LOGE("RSSpringInterpolator::Marshalling, Write value failed");
         return false;
     }
     return true;
@@ -59,7 +59,7 @@ RSSpringInterpolator* RSSpringInterpolator::Unmarshalling(Parcel& parcel)
     uint64_t id = parcel.ReadUint64();
     float response, dampingRatio, initialVelocity;
     if (!(parcel.ReadFloat(response) && parcel.ReadFloat(dampingRatio) && parcel.ReadFloat(initialVelocity))) {
-        ROSEN_LOGE("RSSpringInterpolator::Unmarshalling, SpringInterpolator failed");
+        RS_ANIMATION_LOGE("RSSpringInterpolator::Unmarshalling, SpringInterpolator failed");
         return nullptr;
     }
     auto ret = new RSSpringInterpolator(id, response, dampingRatio, initialVelocity);

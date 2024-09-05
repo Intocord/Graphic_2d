@@ -18,7 +18,7 @@
 #include "animation/rs_animation_trace_utils.h"
 #include "modifier/rs_render_property.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "rs_profiler.h"
 
@@ -42,7 +42,7 @@ PropertyId RSRenderPropertyAnimation::GetPropertyId() const
 void RSRenderPropertyAnimation::SetAdditive(bool isAdditive)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set additive, animation has started!");
+        RS_ANIMATION_LOGE("Failed to set additive, animation has started!");
         return;
     }
 
@@ -69,16 +69,16 @@ void RSRenderPropertyAnimation::AttachRenderProperty(const std::shared_ptr<RSRen
 bool RSRenderPropertyAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::Marshalling, RenderAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::Marshalling, RenderAnimation failed");
         return false;
     }
     if (!parcel.WriteUint64(propertyId_)) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::Marshalling, write PropertyId failed");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::Marshalling, write PropertyId failed");
         return false;
     }
     if (!(RSMarshallingHelper::Marshalling(parcel, isAdditive_) &&
             RSRenderPropertyBase::Marshalling(parcel, originValue_))) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::Marshalling, write value failed");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::Marshalling, write value failed");
         return false;
     }
     return true;
@@ -87,12 +87,12 @@ bool RSRenderPropertyAnimation::Marshalling(Parcel& parcel) const
 bool RSRenderPropertyAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::ParseParam, RenderAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::ParseParam, RenderAnimation failed");
         return false;
     }
 
     if (!(parcel.ReadUint64(propertyId_) && RSMarshallingHelper::Unmarshalling(parcel, isAdditive_))) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::ParseParam, Unmarshalling failed");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::ParseParam, Unmarshalling failed");
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, propertyId_);
@@ -100,7 +100,7 @@ bool RSRenderPropertyAnimation::ParseParam(Parcel& parcel)
         return false;
     }
     if (originValue_ == nullptr) {
-        ROSEN_LOGE("RSRenderPropertyAnimation::ParseParam, originValue_ is nullptr!");
+        RS_ANIMATION_LOGE("RSRenderPropertyAnimation::ParseParam, originValue_ is nullptr!");
         return false;
     }
     lastValue_ = originValue_->Clone();
@@ -204,7 +204,7 @@ void RSRenderPropertyAnimation::UpdateAnimateVelocity(float frameInterval)
     if (property_->GetPropertyUnit() > RSPropertyUnit::UNKNOWN) {
         auto currAnimateValue = property_->Clone();
         animateVelocity_ = (currAnimateValue - lastAnimateValue_) * (1 / frameInterval);
-        ROSEN_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
+        RS_ANIMATION_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
             "animateVelocity: %{public}f", __func__, currAnimateValue->ToFloat(),
             lastAnimateValue_->ToFloat(), animateVelocity_->ToFloat());
     }
@@ -221,7 +221,7 @@ void RSRenderPropertyAnimation::ProcessAnimateVelocityUnderAngleRotation(float f
     int32_t factor = std::abs(diffFloatValue) / 150;
     if (factor > 0) {
         if (ROSEN_EQ<float>(currAnimateFloatValue, 0)) {
-            ROSEN_LOGE("%{public}s, currAnimateFloatValue is 0", __func__);
+            RS_ANIMATION_LOGE("%{public}s, currAnimateFloatValue is 0", __func__);
             return;
         }
         // 180 means 180 angle, relative to pi radian.
@@ -230,11 +230,11 @@ void RSRenderPropertyAnimation::ProcessAnimateVelocityUnderAngleRotation(float f
                     : currAnimateValue - (lastAnimateValue_ + circleValue);
     }
     if (ROSEN_EQ<float>(frameInterval, 0)) {
-        ROSEN_LOGE("%{public}s, frameInterval is 0", __func__);
+        RS_ANIMATION_LOGE("%{public}s, frameInterval is 0", __func__);
         return;
     }
     animateVelocity_ = diffValue * (1 / frameInterval);
-    ROSEN_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
+    RS_ANIMATION_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
         "diffFloatValue: %{public}f, factor: %{public}d, animateVelocity: %{public}f",
         __func__, currAnimateValue->ToFloat(), lastAnimateValue_->ToFloat(), diffFloatValue,
         factor, animateVelocity_->ToFloat());

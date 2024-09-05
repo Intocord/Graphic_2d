@@ -21,7 +21,7 @@
 #include "modifier/rs_modifier_manager.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "modifier/rs_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 
@@ -46,7 +46,7 @@ RSSpringAnimation::RSSpringAnimation(std::shared_ptr<RSPropertyBase> property,
 void RSSpringAnimation::SetTimingCurve(const RSAnimationTimingCurve& timingCurve)
 {
     if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::SPRING) {
-        ROSEN_LOGE("RSSpringAnimation::SetTimingCurve: invalid timing curve type");
+        RS_ANIMATION_LOGE("RSSpringAnimation::SetTimingCurve: invalid timing curve type");
         return;
     }
     timingCurve_ = timingCurve;
@@ -61,7 +61,7 @@ void RSSpringAnimation::SetZeroThreshold(const float zeroThreshold)
 {
     constexpr float ZERO = 0.0f;
     if (zeroThreshold_ < ZERO) {
-        ROSEN_LOGE("RSSpringAnimation::SetZeroThreshold: invalid threshold.");
+        RS_ANIMATION_LOGE("RSSpringAnimation::SetZeroThreshold: invalid threshold.");
         return;
     }
     zeroThreshold_ = zeroThreshold;
@@ -96,7 +96,7 @@ void RSSpringAnimation::StartRenderAnimation(const std::shared_ptr<RSRenderSprin
 {
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGD("Failed to start spring animation, target is null!");
+        RS_ANIMATION_LOGD("Failed to start spring animation, target is null!");
         return;
     }
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -118,7 +118,7 @@ void RSSpringAnimation::StartUIAnimation(const std::shared_ptr<RSRenderSpringAni
     StartCustomAnimation(animation);
     auto& modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager == nullptr) {
-        ROSEN_LOGE("RSSpringAnimation::StartUIAnimation: failed to get modifier manager, "
+        RS_ANIMATION_LOGE("RSSpringAnimation::StartUIAnimation: failed to get modifier manager, "
             "animationId: %{public}" PRIu64 "!", GetId());
         return;
     }
@@ -138,7 +138,7 @@ bool RSSpringAnimation::GetIsLogicallyFinishCallback() const
 void RSSpringAnimation::SetInitialVelocity(const std::shared_ptr<RSPropertyBase>& velocity)
 {
     if (!velocity) {
-        ROSEN_LOGE("RSSpringAnimation::SetInitialVelocity: velocity is a nullptr.");
+        RS_ANIMATION_LOGE("RSSpringAnimation::SetInitialVelocity: velocity is a nullptr.");
     }
     initialVelocity_ = velocity;
 }

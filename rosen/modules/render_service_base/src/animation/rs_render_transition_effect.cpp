@@ -20,7 +20,7 @@
 #include "animation/rs_animation_common.h"
 #include "animation/rs_value_estimator.h"
 #include "modifier/rs_render_modifier.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -44,7 +44,7 @@ PropertyId GenerateTransitionPropertyId()
     auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
     if (currentId == UINT32_MAX) {
         // [PLANNING]:process the overflow situations
-        ROSEN_LOGE("Property Id overflow");
+        RS_ANIMATION_LOGE("Property Id overflow");
     }
 
     return ((PropertyId)pid_ << PID_SHIFT) | currentId;
@@ -55,7 +55,7 @@ RSRenderTransitionEffect* RSRenderTransitionEffect::Unmarshalling(Parcel& parcel
 {
     uint16_t transitionType = 0;
     if (!parcel.ReadUint16(transitionType)) {
-        ROSEN_LOGE("RSRenderTransitionEffect::Unmarshalling, ParseParam Failed");
+        RS_ANIMATION_LOGE("RSRenderTransitionEffect::Unmarshalling, ParseParam Failed");
         return nullptr;
     }
     switch (transitionType) {
@@ -89,7 +89,7 @@ RSRenderTransitionEffect* RSTransitionFade::Unmarshalling(Parcel& parcel)
 {
     float alpha;
     if (!RSMarshallingHelper::Unmarshalling(parcel, alpha)) {
-        ROSEN_LOGE("RSTransitionFade::Unmarshalling, unmarshalling alpha failed");
+        RS_ANIMATION_LOGE("RSTransitionFade::Unmarshalling, unmarshalling alpha failed");
         return nullptr;
     }
     return new RSTransitionFade(alpha);
@@ -107,7 +107,7 @@ RSRenderTransitionEffect* RSTransitionScale::Unmarshalling(Parcel& parcel)
     float scaleY = 0.0;
     float scaleZ = 0.0;
     if (!parcel.ReadFloat(scaleX) || !parcel.ReadFloat(scaleY) || !parcel.ReadFloat(scaleZ)) {
-        ROSEN_LOGE("RSTransitionScale::Unmarshalling, unmarshalling failed");
+        RS_ANIMATION_LOGE("RSTransitionScale::Unmarshalling, unmarshalling failed");
         return nullptr;
     }
     return new RSTransitionScale(scaleX, scaleY, scaleZ);
@@ -125,7 +125,7 @@ RSRenderTransitionEffect* RSTransitionTranslate::Unmarshalling(Parcel& parcel)
     float translateY;
     float translateZ;
     if (!parcel.ReadFloat(translateX) || !parcel.ReadFloat(translateY) || !parcel.ReadFloat(translateZ)) {
-        ROSEN_LOGE("RSTransitionTranslate::Unmarshalling, unmarshalling failed");
+        RS_ANIMATION_LOGE("RSTransitionTranslate::Unmarshalling, unmarshalling failed");
         return nullptr;
     }
     return new RSTransitionTranslate(translateX, translateY, translateZ);
@@ -145,7 +145,7 @@ RSRenderTransitionEffect* RSTransitionRotate::Unmarshalling(Parcel& parcel)
     float dz;
     float radian;
     if (!parcel.ReadFloat(dx) || !parcel.ReadFloat(dy) || !parcel.ReadFloat(dz) || !parcel.ReadFloat(radian)) {
-        ROSEN_LOGE("RSTransitionRotate::Unmarshalling, unmarshalling failed");
+        RS_ANIMATION_LOGE("RSTransitionRotate::Unmarshalling, unmarshalling failed");
         return nullptr;
     }
     return new RSTransitionRotate(dx, dy, dz, radian);

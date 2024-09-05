@@ -18,7 +18,7 @@
 #include "animation/rs_animation_common.h"
 #include "animation/rs_render_curve_animation.h"
 #include "command/rs_animation_command.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 #include "modifier/rs_property.h"
@@ -44,7 +44,7 @@ RSCurveAnimation::RSCurveAnimation(std::shared_ptr<RSPropertyBase> property,
 void RSCurveAnimation::SetTimingCurve(const RSAnimationTimingCurve& timingCurve)
 {
     if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        ROSEN_LOGE("RSCurveAnimation::SetTimingCurve: invalid timing curve type");
+        RS_ANIMATION_LOGE("RSCurveAnimation::SetTimingCurve: invalid timing curve type");
         return;
     }
     timingCurve_ = timingCurve;
@@ -59,7 +59,7 @@ void RSCurveAnimation::StartRenderAnimation(const std::shared_ptr<RSRenderCurveA
 {
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start curve animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start curve animation, target is null!");
         return;
     }
 

@@ -21,7 +21,7 @@
 #include "command/rs_animation_command.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "render/rs_path.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
@@ -56,7 +56,7 @@ const RSAnimationTimingCurve& RSPathAnimation::GetTimingCurve() const
 void RSPathAnimation::SetRotationMode(const RotationMode& rotationMode)
 {
     if (RSAnimation::IsStarted()) {
-        ROSEN_LOGE("Failed to enable rotate, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to enable rotate, path animation has started!");
         return;
     }
 
@@ -71,12 +71,12 @@ RotationMode RSPathAnimation::GetRotationMode() const
 void RSPathAnimation::SetBeginFraction(float fraction)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set begin fraction, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set begin fraction, path animation has started!");
         return;
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction > endFraction_) {
-        ROSEN_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
+        RS_ANIMATION_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -91,12 +91,12 @@ float RSPathAnimation::GetBeginFraction() const
 void RSPathAnimation::SetEndFraction(float fraction)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set end fraction, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set end fraction, path animation has started!");
         return;
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction < beginFraction_) {
-        ROSEN_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
+        RS_ANIMATION_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -111,7 +111,7 @@ float RSPathAnimation::GetEndFraction() const
 void RSPathAnimation::SetPathNeedAddOrigin(bool needAddOrigin)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to set need Add Origin, path animation has started!");
+        RS_ANIMATION_LOGE("Failed to set need Add Origin, path animation has started!");
         return;
     }
 
@@ -126,14 +126,14 @@ bool RSPathAnimation::GetPathNeedAddOrigin() const
 void RSPathAnimation::OnStart()
 {
     if (!animationPath_) {
-        ROSEN_LOGE("Failed to start path animation, path is null!");
+        RS_ANIMATION_LOGE("Failed to start path animation, path is null!");
         return;
     }
 
     RSPropertyAnimation::OnStart();
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start curve animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start curve animation, target is null!");
         return;
     }
 
@@ -170,7 +170,7 @@ void RSPathAnimation::OnStart()
 void RSPathAnimation::InitInterpolationValue()
 {
     if (!animationPath_) {
-        ROSEN_LOGE("Failed to update interpolation value, path is null!");
+        RS_ANIMATION_LOGE("Failed to update interpolation value, path is null!");
         return;
     }
 
@@ -192,7 +192,7 @@ void RSPathAnimation::OnUpdateStagingValue(bool isFirstStart)
 {
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to update staging value, target is null!");
+        RS_ANIMATION_LOGE("Failed to update staging value, target is null!");
         return;
     }
 
@@ -212,7 +212,7 @@ void RSPathAnimation::OnUpdateStagingValue(bool isFirstStart)
             endTangent = endTangent_ + 180.0f;
             break;
         default:
-            ROSEN_LOGE("Unknow rotation mode!");
+            RS_ANIMATION_LOGE("Unknow rotation mode!");
             return;
     }
     if (!GetDirection()) {
@@ -300,7 +300,7 @@ void RSPathAnimation::ReplaceSubString(std::string& sourceStr, const std::string
         sourceStr.replace(position, subStr.length(), newStr);
     }
 
-    ROSEN_LOGD("SVG path:%{public}s", sourceStr.c_str());
+    RS_ANIMATION_LOGD("SVG path:%{public}s", sourceStr.c_str());
 }
 
 const std::shared_ptr<RSPath> RSPathAnimation::ProcessPath(const std::string& path, const float startX,
@@ -341,7 +341,7 @@ void RSPathAnimation::InitNeedPath(const std::shared_ptr<RSPropertyBase>& startV
     const std::shared_ptr<RSPropertyBase>& endValue)
 {
     if (startValue == nullptr || endValue == nullptr) {
-        ROSEN_LOGD("Input is invaild, failed to InitNeedPath.");
+        RS_ANIMATION_LOGD("Input is invaild, failed to InitNeedPath.");
         return;
     }
     auto startVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(startValue);

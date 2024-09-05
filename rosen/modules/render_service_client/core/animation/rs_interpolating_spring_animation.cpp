@@ -19,7 +19,7 @@
 #include "animation/rs_render_interpolating_spring_animation.h"
 #include "command/rs_animation_command.h"
 #include "modifier/rs_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 
@@ -45,7 +45,7 @@ RSInterpolatingSpringAnimation::RSInterpolatingSpringAnimation(std::shared_ptr<R
 void RSInterpolatingSpringAnimation::SetTimingCurve(const RSAnimationTimingCurve& timingCurve)
 {
     if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING_SPRING) {
-        ROSEN_LOGE("RSInterpolatingSpringAnimation::SetTimingCurve: invalid timing curve type");
+        RS_ANIMATION_LOGE("RSInterpolatingSpringAnimation::SetTimingCurve: invalid timing curve type");
         return;
     }
     timingCurve_ = timingCurve;
@@ -60,7 +60,7 @@ void RSInterpolatingSpringAnimation::SetZeroThreshold(const float zeroThreshold)
 {
     constexpr float ZERO = 0.0f;
     if (zeroThreshold_ < ZERO) {
-        ROSEN_LOGE("RSInterpolatingSpringAnimation::SetZeroThreshold: invalid threshold.");
+        RS_ANIMATION_LOGE("RSInterpolatingSpringAnimation::SetZeroThreshold: invalid threshold.");
         return;
     }
     zeroThreshold_ = zeroThreshold;
@@ -94,7 +94,7 @@ void RSInterpolatingSpringAnimation::StartRenderAnimation(
 {
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start interpolating spring animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start interpolating spring animation, target is null!");
         return;
     }
     auto transactionProxy = RSTransactionProxy::GetInstance();

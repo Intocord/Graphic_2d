@@ -16,7 +16,7 @@
 #include "animation/rs_symbol_animation.h"
 #include "animation/rs_keyframe_animation.h"
 #include "draw/paint.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "utils/point.h"
 
 namespace OHOS {
@@ -108,7 +108,7 @@ bool RSSymbolAnimation::SetSymbolAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
     if (rsNode_ == nullptr || symbolAnimationConfig == nullptr) {
-        ROSEN_LOGD("HmSymbol RSSymbolAnimation::getNode or get symbolAnimationConfig:failed");
+        RS_ANIMATION_LOGD("HmSymbol RSSymbolAnimation::getNode or get symbolAnimationConfig:failed");
         return false;
     }
 
@@ -173,7 +173,7 @@ bool RSSymbolAnimation::SetDisappearConfig(
     std::shared_ptr<TextEngine::SymbolAnimationConfig>& disappearConfig)
 {
     if (symbolAnimationConfig == nullptr || disappearConfig == nullptr) {
-        ROSEN_LOGD("[%{public}s]: symbolAnimationConfig or disappearConfig is nullptr \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s]: symbolAnimationConfig or disappearConfig is nullptr \n", __func__);
         return false;
     }
 
@@ -218,7 +218,7 @@ bool RSSymbolAnimation::SetReplaceDisappear(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
     if (symbolAnimationConfig->numNodes == 0) {
-        ROSEN_LOGD("[%{public}s] numNodes in symbolAnimationConfig is 0 \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] numNodes in symbolAnimationConfig is 0 \n", __func__);
         return false;
     }
 
@@ -228,12 +228,12 @@ bool RSSymbolAnimation::SetReplaceDisappear(
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters, effectStrategy);
     for (const auto& [id, config] : disappearNodes) {
         if (!res || (config.symbolNode.animationIndex < 0)) {
-            ROSEN_LOGD("[%{public}s] invalid initial parameter \n", __func__);
+            RS_ANIMATION_LOGD("[%{public}s] invalid initial parameter \n", __func__);
             continue;
         }
         if (static_cast<int>(parameters.size()) <= config.symbolNode.animationIndex ||
             parameters.at(config.symbolNode.animationIndex).empty()) {
-            ROSEN_LOGD("[%{public}s] invalid parameter \n", __func__);
+            RS_ANIMATION_LOGD("[%{public}s] invalid parameter \n", __func__);
             continue;
         }
         auto canvasNode = rsNode_->canvasNodesListMap[symbolAnimationConfig->symbolSpanId][id];
@@ -288,7 +288,7 @@ bool RSSymbolAnimation::SetReplaceAppear(
         }
         if (static_cast<int>(parameters.size()) <= symbolNode.animationIndex ||
             parameters[symbolNode.animationIndex].empty()) {
-            ROSEN_LOGD("[%{public}s] invalid parameter \n", __func__);
+            RS_ANIMATION_LOGD("[%{public}s] invalid parameter \n", __func__);
             continue;
         }
         SpliceAnimation(canvasNode, parameters[symbolNode.animationIndex], Drawing::DrawingEffectStrategy::APPEAR);
@@ -326,7 +326,7 @@ bool RSSymbolAnimation::GetAnimationGroupParameters(
     }
 
     if (animationLevelNum < 0) {
-        ROSEN_LOGD("[%{public}s] HmSymbol: this symbol does not have an animated layer\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] HmSymbol: this symbol does not have an animated layer\n", __func__);
         return false;
     }
     animationLevelNum = animationLevelNum + 1;
@@ -345,7 +345,7 @@ bool RSSymbolAnimation::GetAnimationGroupParameters(
             symbolAnimationConfig->animationMode);
     }
     if (parameters.empty()) {
-        ROSEN_LOGD("[%{public}s] HmSymbol: GetGroupParameters failed\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] HmSymbol: GetGroupParameters failed\n", __func__);
         return false;
     }
     return true;
@@ -367,7 +367,7 @@ bool RSSymbolAnimation::ChooseAnimation(const std::shared_ptr<RSNode>& rsNode,
         case Drawing::DrawingEffectStrategy::PULSE:
             return SetKeyframeAlphaAnimation(rsNode, parameters, symbolAnimationConfig);
         default:
-            ROSEN_LOGD("[%{public}s] not support input animation type \n", __func__);
+            RS_ANIMATION_LOGD("[%{public}s] not support input animation type \n", __func__);
             return false;
     }
 }
@@ -377,7 +377,7 @@ bool RSSymbolAnimation::SetPublicAnimation(
 {
     uint32_t nodeNum = symbolAnimationConfig->numNodes;
     if (nodeNum <= 0) {
-        ROSEN_LOGD("HmSymbol SetDisappearAnimation::getNode or get symbolAnimationConfig:failed");
+        RS_ANIMATION_LOGD("HmSymbol SetDisappearAnimation::getNode or get symbolAnimationConfig:failed");
         return false;
     }
 
@@ -414,7 +414,7 @@ bool RSSymbolAnimation::SetPublicAnimation(
 
         if (static_cast<int>(parameters.size()) <= symbolNode.animationIndex ||
             parameters[symbolNode.animationIndex].empty()) {
-            ROSEN_LOGD("[%{public}s] invalid parameter \n", __func__);
+            RS_ANIMATION_LOGD("[%{public}s] invalid parameter \n", __func__);
             continue;
         }
         ChooseAnimation(canvasNode, parameters[symbolNode.animationIndex], symbolAnimationConfig);
@@ -426,7 +426,7 @@ void RSSymbolAnimation::GroupAnimationStart(
     const std::shared_ptr<RSNode>& rsNode, std::vector<std::shared_ptr<RSAnimation>>& animations)
 {
     if (rsNode == nullptr || animations.empty()) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return;
     }
 
@@ -440,7 +440,7 @@ void RSSymbolAnimation::GroupAnimationStart(
 void RSSymbolAnimation::SetNodePivot(const std::shared_ptr<RSNode>& rsNode)
 {
     if (rsNode == nullptr) {
-        ROSEN_LOGD("Interpolator is null, return FRACTION_MIN.");
+        RS_ANIMATION_LOGD("Interpolator is null, return FRACTION_MIN.");
         return;
     }
     // Set Node Center Offset
@@ -460,7 +460,7 @@ void RSSymbolAnimation::SpliceAnimation(const std::shared_ptr<RSNode>& rsNode,
     const Drawing::DrawingEffectStrategy& effectStrategy)
 {
     if (rsNode == nullptr) {
-        ROSEN_LOGD("RsNode is null, failed to SpliceAnimation.");
+        RS_ANIMATION_LOGD("RsNode is null, failed to SpliceAnimation.");
         return;
     }
     if (effectStrategy == Drawing::DrawingEffectStrategy::DISAPPEAR ||
@@ -479,14 +479,14 @@ void RSSymbolAnimation::BounceAnimation(
 {
     constexpr unsigned int animationStageNum = 2; // the count of atomizated animations
     if (rsNode == nullptr || parameters.size() < animationStageNum) {
-        ROSEN_LOGD("[%{public}s] : invalid input\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input\n", __func__);
         return;
     }
 
     std::shared_ptr<RSAnimatableProperty<Vector2f>> scaleProperty = nullptr;
     bool isAdd = AddScaleBaseModifier(rsNode, parameters[0], scaleProperty);
     if (!isAdd) {
-        ROSEN_LOGD("[%{public}s] : add scale modifier failed\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : add scale modifier failed\n", __func__);
         return;
     }
 
@@ -501,14 +501,14 @@ void RSSymbolAnimation::AppearAnimation(
 {
     constexpr unsigned int animationStageNum = 2; // the count of atomizated animations
     if (rsNode == nullptr || parameters.size() < animationStageNum) {
-        ROSEN_LOGD("[%{public}s] : invalid input\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input\n", __func__);
         return;
     }
 
     std::shared_ptr<RSAnimatableProperty<Vector2f>> scaleProperty = nullptr;
     bool isAdd = AddScaleBaseModifier(rsNode, parameters[0], scaleProperty);
     if (!isAdd) {
-        ROSEN_LOGD("[%{public}s] : add scale modifier failed\n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : add scale modifier failed\n", __func__);
         return;
     }
 
@@ -619,7 +619,7 @@ bool RSSymbolAnimation::SetKeyframeAlphaAnimation(const std::shared_ptr<RSNode>&
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
     if (rsNode == nullptr || symbolAnimationConfig == nullptr) {
-        ROSEN_LOGD("HmSymbol SetVariableColorAnimation::getNode or get symbolAnimationConfig:failed");
+        RS_ANIMATION_LOGD("HmSymbol SetVariableColorAnimation::getNode or get symbolAnimationConfig:failed");
         return false;
     }
     alphaPropertyStages_.clear();
@@ -760,13 +760,13 @@ bool RSSymbolAnimation::AddScaleBaseModifier(const std::shared_ptr<RSNode>& rsNo
 {
     // validation input
     if (rsNode == nullptr) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return false;
     }
     if (scaleParameter.properties.count(SCALE_PROP_X) <= 0 || scaleParameter.properties.count(SCALE_PROP_Y) <= 0 ||
         scaleParameter.properties[SCALE_PROP_X].size() < PROPERTIES ||
         scaleParameter.properties[SCALE_PROP_Y].size() < PROPERTIES) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return false;
     }
 
@@ -777,7 +777,7 @@ bool RSSymbolAnimation::AddScaleBaseModifier(const std::shared_ptr<RSNode>& rsNo
 
     bool isCreate = SymbolAnimation::CreateOrSetModifierValue(scaleProperty, scaleValueBegin);
     if (!isCreate) {
-        ROSEN_LOGD("[%{public}s] : invalid parameter \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid parameter \n", __func__);
         return false;
     }
 
@@ -791,14 +791,14 @@ void RSSymbolAnimation::ScaleAnimationBase(std::shared_ptr<RSAnimatableProperty<
     Drawing::DrawingPiecewiseParameter& scaleParameter, std::vector<std::shared_ptr<RSAnimation>>& animations)
 {
     if (scaleProperty == nullptr) {
-        ROSEN_LOGD("[%{public}s] : scaleProperty is nullptr \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : scaleProperty is nullptr \n", __func__);
         return;
     }
 
     if (scaleParameter.properties.count(SCALE_PROP_X) <= 0 || scaleParameter.properties.count(SCALE_PROP_Y) <= 0 ||
         scaleParameter.properties[SCALE_PROP_X].size() < PROPERTIES ||
         scaleParameter.properties[SCALE_PROP_Y].size() < PROPERTIES) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return;
     }
 
@@ -829,11 +829,11 @@ void RSSymbolAnimation::AlphaAnimationBase(const std::shared_ptr<RSNode>& rsNode
 {
     // validation input
     if (rsNode == nullptr) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return;
     }
     if (alphaParameter.properties.count("alpha") <= 0 || alphaParameter.properties["alpha"].size() < PROPERTIES) {
-        ROSEN_LOGD("[%{public}s] : invalid input \n", __func__);
+        RS_ANIMATION_LOGD("[%{public}s] : invalid input \n", __func__);
         return;
     }
 

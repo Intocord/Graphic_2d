@@ -20,7 +20,7 @@
 #include "modifier/rs_property.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 static constexpr int DURATION_MIN = 0;
 static constexpr int DURATION_VALUE_INDEX = 2;
@@ -108,7 +108,7 @@ void RSKeyframeAnimation::StartRenderAnimation(const std::shared_ptr<RSRenderKey
 {
     auto target = GetTarget().lock();
     if (target == nullptr) {
-        ROSEN_LOGE("Failed to start keyframe animation, target is null!");
+        RS_ANIMATION_LOGE("Failed to start keyframe animation, target is null!");
         return;
     }
 
@@ -133,7 +133,7 @@ void RSKeyframeAnimation::OnStart()
 {
     RSPropertyAnimation::OnStart();
     if (keyframes_.empty() && durationKeyframes_.empty()) {
-        ROSEN_LOGE("Failed to start keyframe animation, keyframes is null!");
+        RS_ANIMATION_LOGE("Failed to start keyframe animation, keyframes is null!");
         return;
     }
     auto animation = std::make_shared<RSRenderKeyframeAnimation>(GetId(), GetPropertyId(),

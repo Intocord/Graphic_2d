@@ -20,7 +20,7 @@
 #include <string>
 
 #include "common/rs_common_def.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "platform/common/rs_system_properties.h"
 
 namespace OHOS {
@@ -116,7 +116,7 @@ std::tuple<float, bool, bool, bool> RSAnimationFraction::GetAnimationFraction(in
     bool isFinished = true;
 
     if (deltaTime < 0) {
-        ROSEN_LOGE("RSAnimationFraction::GetAnimationFraction, "
+        RS_ANIMATION_LOGE("RSAnimationFraction::GetAnimationFraction, "
             "current time: %{public}lld is earlier than last frame time: %{public}lld",
             static_cast<long long>(time), static_cast<long long>(lastFrameTime_));
     }

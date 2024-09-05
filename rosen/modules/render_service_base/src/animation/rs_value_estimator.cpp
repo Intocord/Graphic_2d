@@ -16,7 +16,7 @@
 #include "animation/rs_value_estimator.h"
 
 #include "common/rs_common_def.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "modifier/rs_render_property.h"
 #include "render/rs_material_filter.h"
 
@@ -64,7 +64,7 @@ template<>
 float RSCurveValueEstimator<float>::EstimateFraction(const std::shared_ptr<RSInterpolator>& interpolator)
 {
     if (interpolator == nullptr) {
-        ROSEN_LOGD("Interpolator is null, return FRACTION_MIN.");
+        RS_ANIMATION_LOGD("Interpolator is null, return FRACTION_MIN.");
         return FRACTION_MIN;
     }
     float start = FRACTION_MIN;

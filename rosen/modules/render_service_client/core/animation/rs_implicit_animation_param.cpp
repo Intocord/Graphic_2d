@@ -23,7 +23,7 @@
 #include "animation/rs_spring_animation.h"
 #include "animation/rs_transition.h"
 #include "modifier/rs_extended_modifier.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "command/rs_node_showing_command.h"
 
 namespace OHOS {
@@ -103,7 +103,7 @@ void RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask(
 
     // Test if the task is executed successfully
     if (!task || !task->IsSuccess()) {
-        ROSEN_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to execute task.");
+        RS_ANIMATION_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to execute task.");
         return;
     }
 
@@ -112,17 +112,19 @@ void RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask(
         const auto& [nodeId, propertyId] = key;
         auto node = RSNodeMap::Instance().GetNode(nodeId);
         if (node == nullptr) {
-            ROSEN_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to get target node.");
+            RS_ANIMATION_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to get target node.");
             continue;
         }
         auto modifier = node->GetModifier(propertyId);
         if (modifier == nullptr) {
-            ROSEN_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to get target modifier.");
+            RS_ANIMATION_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask "
+                "failed to get target modifier.");
             continue;
         }
         auto property = modifier->GetProperty();
         if (property == nullptr) {
-            ROSEN_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to get target property.");
+            RS_ANIMATION_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask "
+                "failed to get target property.");
             continue;
         }
         node->CancelAnimationByProperty(propertyId, !property->GetIsCustom());
@@ -221,7 +223,7 @@ std::shared_ptr<RSAnimation> RSImplicitPathAnimationParam::CreateAnimation(std::
     const std::shared_ptr<RSPropertyBase>& startValue, const std::shared_ptr<RSPropertyBase>& endValue) const
 {
     if (motionPathOption_ == nullptr) {
-        ROSEN_LOGE("Failed to create path animation, motion path option is null!");
+        RS_ANIMATION_LOGE("Failed to create path animation, motion path option is null!");
         return nullptr;
     }
 

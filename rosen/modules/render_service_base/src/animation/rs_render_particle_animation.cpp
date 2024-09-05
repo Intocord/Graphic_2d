@@ -22,7 +22,7 @@
 #include "animation/rs_value_estimator.h"
 #include "command/rs_animation_command.h"
 #include "common/rs_optional_trace.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -122,7 +122,7 @@ void RSRenderParticleAnimation::OnAttach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderParticleAnimation::OnAttach, target is nullptr");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::OnAttach, target is nullptr");
         return;
     }
     auto particleAnimations = target->GetAnimationManager().GetParticleAnimations();
@@ -140,7 +140,7 @@ void RSRenderParticleAnimation::OnDetach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderParticleAnimation::OnDetach, target is nullptr");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::OnDetach, target is nullptr");
         return;
     }
     if (particleSystem_ != nullptr) {
@@ -156,15 +156,15 @@ bool RSRenderParticleAnimation::Marshalling(Parcel& parcel) const
 {
     auto id = GetAnimationId();
     if (!(parcel.WriteUint64(id))) {
-        ROSEN_LOGE("RSRenderParticleAnimation::Marshalling, write id failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::Marshalling, write id failed");
         return false;
     }
     if (!parcel.WriteUint64(propertyId_)) {
-        ROSEN_LOGE("RSRenderParticleAnimation::Marshalling, write PropertyId failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::Marshalling, write PropertyId failed");
         return false;
     }
     if (!RSMarshallingHelper::Marshalling(parcel, particlesRenderParams_)) {
-        ROSEN_LOGE("RSRenderParticleAnimation::Marshalling, write particlesRenderParams failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::Marshalling, write particlesRenderParams failed");
         return false;
     }
     return true;
@@ -174,7 +174,7 @@ RSRenderParticleAnimation* RSRenderParticleAnimation::Unmarshalling(Parcel& parc
 {
     RSRenderParticleAnimation* renderParticleAnimation = new RSRenderParticleAnimation();
     if (!renderParticleAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderParticleAnimation::Unmarshalling, failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::Unmarshalling, failed");
         delete renderParticleAnimation;
         return nullptr;
     }
@@ -185,13 +185,13 @@ bool RSRenderParticleAnimation::ParseParam(Parcel& parcel)
 {
     AnimationId id = 0;
     if (!parcel.ReadUint64(id)) {
-        ROSEN_LOGE("RSRenderParticleAnimation::ParseParam, Unmarshalling animationId failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::ParseParam, Unmarshalling animationId failed");
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, id);
     SetAnimationId(id);
     if (!(parcel.ReadUint64(propertyId_) && RSMarshallingHelper::Unmarshalling(parcel, particlesRenderParams_))) {
-        ROSEN_LOGE("RSRenderParticleAnimation::ParseParam, Unmarshalling failed");
+        RS_ANIMATION_LOGE("RSRenderParticleAnimation::ParseParam, Unmarshalling failed");
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, propertyId_);

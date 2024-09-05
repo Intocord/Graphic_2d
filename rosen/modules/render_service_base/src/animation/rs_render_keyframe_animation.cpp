@@ -17,7 +17,7 @@
 
 #include "animation/rs_interpolator.h"
 #include "animation/rs_value_estimator.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -39,12 +39,12 @@ void RSRenderKeyframeAnimation::AddKeyframe(float fraction, const std::shared_pt
     const std::shared_ptr<RSInterpolator>& interpolator)
 {
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX) {
-        ROSEN_LOGE("Failed to add key frame, fraction is invalid!");
+        RS_ANIMATION_LOGE("Failed to add key frame, fraction is invalid!");
         return;
     }
 
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to add key frame, animation has started!");
+        RS_ANIMATION_LOGE("Failed to add key frame, animation has started!");
         return;
     }
 
@@ -55,7 +55,7 @@ void RSRenderKeyframeAnimation::AddKeyframes(const std::vector<std::tuple<float,
     std::shared_ptr<RSInterpolator>>>& keyframes)
 {
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to add key frame, animation has started!");
+        RS_ANIMATION_LOGE("Failed to add key frame, animation has started!");
         return;
     }
 
@@ -66,17 +66,17 @@ void RSRenderKeyframeAnimation::AddKeyframe(int startDuration, int endDuration,
     const std::shared_ptr<RSRenderPropertyBase>& value, const std::shared_ptr<RSInterpolator>& interpolator)
 {
     if (startDuration > endDuration) {
-        ROSEN_LOGE("Failed to add key frame, startDuration larger than endDuration!");
+        RS_ANIMATION_LOGE("Failed to add key frame, startDuration larger than endDuration!");
         return;
     }
 
     if (IsStarted()) {
-        ROSEN_LOGE("Failed to add key frame, animation has started!");
+        RS_ANIMATION_LOGE("Failed to add key frame, animation has started!");
         return;
     }
 
     if (GetDuration() <= 0) {
-        ROSEN_LOGE("Failed to add key frame, total duration is 0!");
+        RS_ANIMATION_LOGE("Failed to add key frame, total duration is 0!");
         return;
     }
 
@@ -92,24 +92,24 @@ void RSRenderKeyframeAnimation::SetDurationKeyframe(bool isDuration)
 bool RSRenderKeyframeAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderPropertyAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, RenderPropertyAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, RenderPropertyAnimation failed");
         return false;
     }
     if (!parcel.WriteBool(isDurationKeyframe_)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, isDurationKeyframe_ failed");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, isDurationKeyframe_ failed");
         return false;
     }
     if (isDurationKeyframe_) {
         uint32_t size = durationKeyframes_.size();
         if (!parcel.WriteUint32(size)) {
-            ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, Write durationkeyframe size failed");
+            RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, Write durationkeyframe size failed");
             return false;
         }
         for (const auto& [startFraction, endFraction, property, interpolator] : durationKeyframes_) {
             if (!(parcel.WriteFloat(startFraction) && parcel.WriteFloat(endFraction) &&
                     RSRenderPropertyBase::Marshalling(parcel, property) &&
                     interpolator != nullptr && interpolator->Marshalling(parcel))) {
-                ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, Write durationkeyframe value failed");
+                RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, Write durationkeyframe value failed");
                 return false;
             }
         }
@@ -117,13 +117,13 @@ bool RSRenderKeyframeAnimation::Marshalling(Parcel& parcel) const
     }
     uint32_t size = keyframes_.size();
     if (!parcel.WriteUint32(size)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, Write size failed");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, Write size failed");
         return false;
     }
     for (const auto& [value, property, interpolator] : keyframes_) {
         if (!(parcel.WriteFloat(value) && RSRenderPropertyBase::Marshalling(parcel, property) &&
                 interpolator != nullptr && interpolator->Marshalling(parcel))) {
-            ROSEN_LOGE("RSRenderKeyframeAnimation::Marshalling, Write value failed");
+            RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Marshalling, Write value failed");
             return false;
         }
     }
@@ -134,7 +134,7 @@ RSRenderKeyframeAnimation* RSRenderKeyframeAnimation::Unmarshalling(Parcel& parc
 {
     RSRenderKeyframeAnimation* renderKeyframeAnimation = new RSRenderKeyframeAnimation();
     if (!renderKeyframeAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::Unmarshalling, ParseParam failed");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::Unmarshalling, ParseParam failed");
         delete renderKeyframeAnimation;
         return nullptr;
     }
@@ -144,20 +144,20 @@ RSRenderKeyframeAnimation* RSRenderKeyframeAnimation::Unmarshalling(Parcel& parc
 bool RSRenderKeyframeAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderPropertyAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, RenderPropertyAnimation fail");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, RenderPropertyAnimation fail");
         return false;
     }
     if (!parcel.ReadBool(isDurationKeyframe_)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, Parse isDurationKeyframe fail");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, Parse isDurationKeyframe fail");
         return false;
     }
     uint32_t size = 0;
     if (!parcel.ReadUint32(size)) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, Parse Keyframes size fail");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, Parse Keyframes size fail");
         return false;
     }
     if (size > MAX_KEYFRAME_SIZE_NUMBER) {
-        ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, Keyframes size number is too large.");
+        RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, Keyframes size number is too large.");
         return false;
     }
     keyframes_.clear();
@@ -168,7 +168,7 @@ bool RSRenderKeyframeAnimation::ParseParam(Parcel& parcel)
     float tupValue0 = 0.0;
     for (uint32_t i = 0; i < size; i++) {
         if (!(parcel.ReadFloat(tupValue0))) {
-            ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, Unmarshalling value failed");
+            RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, Unmarshalling value failed");
             return false;
         }
         std::shared_ptr<RSRenderPropertyBase> tupValue1;
@@ -187,7 +187,7 @@ bool RSRenderKeyframeAnimation::ParseDurationKeyframesParam(Parcel& parcel, int 
     float endFraction = 0.0;
     for (int i = 0; i < keyframeSize; i++) {
         if (!(parcel.ReadFloat(startFraction)) || !(parcel.ReadFloat(endFraction))) {
-            ROSEN_LOGE("RSRenderKeyframeAnimation::ParseParam, Unmarshalling duration value failed");
+            RS_ANIMATION_LOGE("RSRenderKeyframeAnimation::ParseParam, Unmarshalling duration value failed");
             return false;
         }
         std::shared_ptr<RSRenderPropertyBase> tupValue1;
@@ -203,7 +203,7 @@ bool RSRenderKeyframeAnimation::ParseDurationKeyframesParam(Parcel& parcel, int 
 void RSRenderKeyframeAnimation::OnAnimate(float fraction)
 {
     if (keyframes_.empty() && durationKeyframes_.empty()) {
-        ROSEN_LOGE("Failed to animate key frame, keyframes is empty!");
+        RS_ANIMATION_LOGE("Failed to animate key frame, keyframes is empty!");
         return;
     }
 

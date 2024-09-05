@@ -24,7 +24,7 @@
 #include "animation/rs_cubic_bezier_interpolator.h"
 #include "animation/rs_spring_interpolator.h"
 #include "animation/rs_steps_interpolator.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,7 +40,7 @@ uint64_t RSInterpolator::GenerateId()
 
     auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
     if (currentId == UINT32_MAX) {
-        ROSEN_LOGE("RSInterpolator Id overflow");
+        RS_ANIMATION_LOGE("RSInterpolator Id overflow");
     }
 
     // concat two 32-bit numbers to one 64-bit number
@@ -88,7 +88,7 @@ std::shared_ptr<RSInterpolator> RSInterpolator::Unmarshalling(Parcel& parcel)
     static std::unordered_map<uint32_t, std::weak_ptr<RSInterpolator>> cachedInterpolators_;
     static const auto Destructor = [](RSInterpolator* ptr) {
         if (ptr == nullptr) {
-            ROSEN_LOGE("RSInterpolator::Unmarshalling, sharePtr is nullptr.");
+            RS_ANIMATION_LOGE("RSInterpolator::Unmarshalling, sharePtr is nullptr.");
             return;
         }
         std::unique_lock<std::mutex> lock(cachedInterpolatorsMutex_);
@@ -105,7 +105,7 @@ std::shared_ptr<RSInterpolator> RSInterpolator::Unmarshalling(Parcel& parcel)
                 delete ret;                           // Destroy the newly created object
                 return sharedPtr;
             } else { // If the weak pointer has expired, erase it from the cache. This should never happen.
-                ROSEN_LOGE("RSInterpolator::Unmarshalling, cached weak pointer expired.");
+                RS_ANIMATION_LOGE("RSInterpolator::Unmarshalling, cached weak pointer expired.");
                 cachedInterpolators_.erase(it);
             }
         }
@@ -131,7 +131,7 @@ LinearInterpolator* LinearInterpolator::Unmarshalling(Parcel& parcel)
 {
     uint64_t id = parcel.ReadUint64();
     if (id == 0) {
-        ROSEN_LOGE("Unmarshalling LinearInterpolator failed");
+        RS_ANIMATION_LOGE("Unmarshalling LinearInterpolator failed");
         return nullptr;
     }
     return new LinearInterpolator(id);
@@ -151,15 +151,15 @@ RSCustomInterpolator::RSCustomInterpolator(const std::function<float(float)>& fu
 bool RSCustomInterpolator::Marshalling(Parcel& parcel) const
 {
     if (!parcel.WriteUint16(InterpolatorType::CUSTOM)) {
-        ROSEN_LOGE("RSCustomInterpolator::Marshalling, Write type failed");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Marshalling, Write type failed");
         return false;
     }
     if (!parcel.WriteUint64(id_)) {
-        ROSEN_LOGE("RSCustomInterpolator::Marshalling, Write id failed");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Marshalling, Write id failed");
         return false;
     }
     if (!parcel.WriteFloatVector(times_) || !parcel.WriteFloatVector(values_)) {
-        ROSEN_LOGE("RSCustomInterpolator::Marshalling, Write value failed");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Marshalling, Write value failed");
         return false;
     }
     return true;
@@ -170,7 +170,7 @@ RSCustomInterpolator* RSCustomInterpolator::Unmarshalling(Parcel& parcel)
     uint64_t id = parcel.ReadUint64();
     std::vector<float> times, values;
     if (!(parcel.ReadFloatVector(&times) && parcel.ReadFloatVector(&values))) {
-        ROSEN_LOGE("Unmarshalling CustomInterpolator failed");
+        RS_ANIMATION_LOGE("Unmarshalling CustomInterpolator failed");
         return nullptr;
     }
     return new RSCustomInterpolator(id, std::move(times), std::move(values));
@@ -179,7 +179,7 @@ RSCustomInterpolator* RSCustomInterpolator::Unmarshalling(Parcel& parcel)
 void RSCustomInterpolator::Convert(int duration)
 {
     if (interpolateFunc_ == nullptr) {
-        ROSEN_LOGE("RSCustomInterpolator::Convert, interpolateFunc_ is nullptr");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Convert, interpolateFunc_ is nullptr");
         return;
     }
     constexpr uint64_t frameInterval = 16666667;
@@ -189,7 +189,7 @@ void RSCustomInterpolator::Convert(int duration)
     numAnim = std::min(std::max(minSamplePoints, numAnim), maxSamplePoints);
     float lastAnimFrame = numAnim - 1;
     if (lastAnimFrame <= 0.0f) {
-        ROSEN_LOGE("RSCustomInterpolator::Convert, lastAnimFrame is invalid.");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Convert, lastAnimFrame is invalid.");
         return;
     }
     for (int i = 0; i < numAnim; i++) {
@@ -216,7 +216,8 @@ float RSCustomInterpolator::InterpolateImpl(float input) const
     int startLocation = endLocation - 1;
     float number = times_[endLocation] - times_[startLocation];
     if (number <= 0.0f) {
-        ROSEN_LOGE("RSCustomInterpolator::Interpolate, time between startLocation and endLocation is less than zero.");
+        RS_ANIMATION_LOGE("RSCustomInterpolator::Interpolate, time between startLocation "
+            "and endLocation is less than zero.");
         return 0.0f;
     }
     float fraction = (input - times_[startLocation]) / number;

@@ -19,7 +19,7 @@
 #include "command/rs_animation_command.h"
 #include "command/rs_message_processor.h"
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -56,7 +56,7 @@ void RSRenderInterpolatingSpringAnimation::SetZeroThreshold(float zeroThreshold)
 {
     constexpr float ZERO = 0.0f;
     if (zeroThreshold < ZERO) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::SetZeroThreshold: invalid threshold value.");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::SetZeroThreshold: invalid threshold value.");
         needLogicallyFinishCallback_ = false;
         return;
     }
@@ -68,12 +68,12 @@ void RSRenderInterpolatingSpringAnimation::SetZeroThreshold(float zeroThreshold)
 bool RSRenderInterpolatingSpringAnimation::Marshalling(Parcel& parcel) const
 {
     if (!RSRenderPropertyAnimation::Marshalling(parcel)) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, RenderPropertyAnimation failed");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, RenderPropertyAnimation failed");
         return false;
     }
     if (!(RSRenderPropertyBase::Marshalling(parcel, startValue_) &&
             RSRenderPropertyBase::Marshalling(parcel, endValue_))) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, MarshallingHelper failed");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, MarshallingHelper failed");
         return false;
     }
 
@@ -83,7 +83,7 @@ bool RSRenderInterpolatingSpringAnimation::Marshalling(Parcel& parcel) const
             RSMarshallingHelper::Marshalling(parcel, minimumAmplitudeRatio_) &&
             RSMarshallingHelper::Marshalling(parcel, needLogicallyFinishCallback_) &&
             RSMarshallingHelper::Marshalling(parcel, zeroThreshold_))) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, invalid parametter failed");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::Marshalling, invalid parametter failed");
         return false;
     }
 
@@ -94,7 +94,7 @@ RSRenderInterpolatingSpringAnimation* RSRenderInterpolatingSpringAnimation::Unma
 {
     auto* renderInterpolatingSpringAnimation = new RSRenderInterpolatingSpringAnimation();
     if (!renderInterpolatingSpringAnimation->ParseParam(parcel)) {
-        ROSEN_LOGE("RenderInterpolatingSpringAnimation::Unmarshalling, failed");
+        RS_ANIMATION_LOGE("RenderInterpolatingSpringAnimation::Unmarshalling, failed");
         delete renderInterpolatingSpringAnimation;
         return nullptr;
     }
@@ -104,7 +104,7 @@ RSRenderInterpolatingSpringAnimation* RSRenderInterpolatingSpringAnimation::Unma
 bool RSRenderInterpolatingSpringAnimation::ParseParam(Parcel& parcel)
 {
     if (!RSRenderPropertyAnimation::ParseParam(parcel)) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::ParseParam, ParseParam Fail");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::ParseParam, ParseParam Fail");
         return false;
     }
 
@@ -170,7 +170,7 @@ float RSRenderInterpolatingSpringAnimation::CalculateTimeFraction(float targetFr
 void RSRenderInterpolatingSpringAnimation::OnAnimate(float fraction)
 {
     if (valueEstimator_ == nullptr) {
-        ROSEN_LOGD("RSRenderInterpolatingSpringAnimation::OnAnimate, valueEstimator_ is nullptr.");
+        RS_ANIMATION_LOGD("RSRenderInterpolatingSpringAnimation::OnAnimate, valueEstimator_ is nullptr.");
         return;
     }
     if (GetPropertyId() == 0) {
@@ -220,14 +220,14 @@ void RSRenderInterpolatingSpringAnimation::InitValueEstimator()
     if (valueEstimator_) {
         valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
     } else {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
     }
 }
 
 std::shared_ptr<RSRenderPropertyBase> RSRenderInterpolatingSpringAnimation::CalculateVelocity(float time) const
 {
     if (valueEstimator_ == nullptr) {
-        ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::CalculateVelocity, valueEstimator_ is nullptr.");
+        RS_ANIMATION_LOGE("RSRenderInterpolatingSpringAnimation::CalculateVelocity, valueEstimator_ is nullptr.");
         return nullptr;
     }
     constexpr float TIME_INTERVAL = 1e-6f; // 1e-6f : 1 microsecond

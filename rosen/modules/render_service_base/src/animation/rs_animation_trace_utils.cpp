@@ -17,7 +17,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 
@@ -132,7 +132,7 @@ void RSAnimationTraceUtils::addAnimationFinishTrace(
     if (isDebugOpen_) {
         RS_TRACE_NAME_FMT("%s node[%llu] animate[%llu]", info.c_str(), nodeId, animationId);
         if (isAddLogInfo) {
-            ROSEN_LOGI("%{public}s node[%{public}" PRIu64 "] animate[%{public}" PRIu64 "]",
+            RS_ANIMATION_LOGI("%{public}s node[%{public}" PRIu64 "] animate[%{public}" PRIu64 "]",
                 info.c_str(), nodeId, animationId);
         }
     }

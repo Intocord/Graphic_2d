@@ -20,7 +20,7 @@
 
 #include "common/rs_rect.h"
 #include "modifier/rs_render_property.h"
-#include "platform/common/rs_log.h"
+#include "animation/rs_animation_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -76,7 +76,7 @@ template<>
 float RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>::EstimateDuration() const
 {
     if (dampingRatio_ <= 0.0f || response_ <= 0.0f) {
-        ROSEN_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
+        RS_ANIMATION_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
         return 0.0f;
     }
 
@@ -88,7 +88,7 @@ float RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>::EstimateDuration() c
 
     if (dampingRatio_ < 1) { // Under-damped
         if (ROSEN_EQ(coeffDecay_, 0.0f)) {
-            ROSEN_LOGE("RSSpringModel::%{public}s, coeffDecay_ euqal zero.", __func__);
+            RS_ANIMATION_LOGE("RSSpringModel::%{public}s, coeffDecay_ euqal zero.", __func__);
             return 0.0f;
         }
         estimatedDuration = log(fmax(coeffScale, initialOffset) / minimumAmplitude) / -coeffDecay_;
@@ -110,7 +110,7 @@ float RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>::EstimateDuration() c
         estimatedDuration = log(tempCoeffC / minimumAmplitude) * tempCoeffA;
     } else { // Over-damped
         if (ROSEN_EQ(coeffDecay_, 0.0f) || ROSEN_EQ(coeffDecayAlt_, 0.0f)) {
-            ROSEN_LOGE("RSSpringModel::%{public}s, coeffDecay_ or coeffDecayAlt_ euqal zero.", __func__);
+            RS_ANIMATION_LOGE("RSSpringModel::%{public}s, coeffDecay_ or coeffDecayAlt_ euqal zero.", __func__);
             return 0.0f;
         }
         float coeffScaleAlt = coeffScaleAlt_->ToFloat();
@@ -128,7 +128,7 @@ std::shared_ptr<RSRenderPropertyBase> RSSpringModel<std::shared_ptr<RSRenderProp
     double time) const
 {
     if (dampingRatio_ <= 0.0f) {
-        ROSEN_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
+        RS_ANIMATION_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
         return {};
     }
     double coeffDecay = exp(coeffDecay_ * time);
@@ -151,12 +151,12 @@ template<>
 float RSSpringModel<float>::EstimateDuration() const
 {
     if (dampingRatio_ < 0.0f) {
-        ROSEN_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
+        RS_ANIMATION_LOGE("RSSpringModel::%{public}s, uninitialized spring model", __func__);
         return 0.0f;
     }
     if (response_ < 0.0f || (ROSEN_EQ(initialOffset_, 0.0f) && ROSEN_EQ(initialVelocity_, 0.0f)) ||
         !std::isfinite(response_) || !std::isfinite(dampingRatio_) || !std::isfinite(initialVelocity_)) {
-        ROSEN_LOGE("RSSpringModel::%{public}s, parameters is invalid", __func__);
+        RS_ANIMATION_LOGE("RSSpringModel::%{public}s, parameters is invalid", __func__);
         return 0.0f;
     }
     float estimatedDuration = 0.0f;
@@ -198,7 +198,7 @@ template<>
 float RSSpringModel<float>::EstimateDurationForUnderDampedModel() const
 {
     if (response_ <= 0.0f) {
-        ROSEN_LOGE("RSSpringModel<float>::EstimateDurationForUnderDampedModel, uninitialized response.");
+        RS_ANIMATION_LOGE("RSSpringModel<float>::EstimateDurationForUnderDampedModel, uninitialized response.");
         return 0.0f;
     }
 
@@ -207,7 +207,8 @@ float RSSpringModel<float>::EstimateDurationForUnderDampedModel() const
     double naturalAngularVelocity = 2.0 * FLOAT_PI / response_;
     double dampingAngularVelocity = sqrt(1.0 - dampingRatio_ * dampingRatio_) * naturalAngularVelocity;
     if (ROSEN_EQ(dampingAngularVelocity, 0.0)) {
-        ROSEN_LOGE("RSSpringModel<float>::EstimateDurationForUnderDampedModel, dampingAngularVelocity equal zero.");
+        RS_ANIMATION_LOGE("RSSpringModel<float>::EstimateDurationForUnderDampedModel, "
+            "dampingAngularVelocity equal zero.");
         // critical damping spring will almost rest at 2 * natural period
         return response_ * 2;
     }
@@ -231,7 +232,7 @@ template<>
 float RSSpringModel<float>::EstimateDurationForCriticalDampedModel() const
 {
     if (response_ <= 0.0f) {
-        ROSEN_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, uninitialized response.");
+        RS_ANIMATION_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, uninitialized response.");
         return 0.0f;
     }
 
@@ -241,14 +242,14 @@ float RSSpringModel<float>::EstimateDurationForCriticalDampedModel() const
     double tmpCoeff = (initialVelocity_ + naturalAngularVelocity * initialOffset_);
     if (ROSEN_EQ(tmpCoeff, 0.0, DOUBLE_NEAR_ZERO_THRESHOLD)) {
         if (ROSEN_EQ(naturalAngularVelocity, 0.0) || ROSEN_EQ(initialOffset_ / threshold, 0.0f)) {
-            ROSEN_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, invalid parameters.");
+            RS_ANIMATION_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, invalid parameters.");
             return 0.0f;
         }
         estimatedDuration = 1.0f / naturalAngularVelocity * log(std::fabs(initialOffset_ / threshold));
         return estimatedDuration;
     }
     if (ROSEN_EQ(naturalAngularVelocity * tmpCoeff, 0.0)) {
-        ROSEN_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, denominator euqal zero.");
+        RS_ANIMATION_LOGE("RSSpringModel::EstimateDurationForCriticalDampedModel, denominator euqal zero.");
         return 0.0f;
     }
     float extremumTime = initialVelocity_ / (naturalAngularVelocity * tmpCoeff);
@@ -267,7 +268,7 @@ template<>
 float RSSpringModel<float>::EstimateDurationForOverDampedModel() const
 {
     if (response_ <= 0.0f) {
-        ROSEN_LOGE("RSSpringModel::EstimateDurationForOverDampedModel, uninitialized response.");
+        RS_ANIMATION_LOGE("RSSpringModel::EstimateDurationForOverDampedModel, uninitialized response.");
         return 0.0f;
     }
     float estimatedDuration = 0.0f;
@@ -279,14 +280,14 @@ float RSSpringModel<float>::EstimateDurationForOverDampedModel() const
     double tmpCoeffD = initialOffset_ * naturalAngularVelocity + initialVelocity_ * tmpCoeffB;
     double tmpCoeffE = 2.0 * naturalAngularVelocity * sqrt(pow(dampingRatio_, 2) - 1.0);
     if (ROSEN_EQ(tmpCoeffE, 0.0)) {
-        ROSEN_LOGE("RSSpringModel<float>::EstimateDurationForOverDampedModel(), invalid parameters.");
+        RS_ANIMATION_LOGE("RSSpringModel<float>::EstimateDurationForOverDampedModel(), invalid parameters.");
         return 0.0f;
     }
     double tmpCoeffF = 1.0 / tmpCoeffE;
     if (ROSEN_EQ(tmpCoeffC, 0.0, DOUBLE_NEAR_ZERO_THRESHOLD)) {
         double tmpCoeff = initialOffset_ * naturalAngularVelocity * tmpCoeffA + initialVelocity_;
         if (ROSEN_EQ(-tmpCoeffB * naturalAngularVelocity, 0.0) || ROSEN_EQ(tmpCoeff, 0.0)) {
-            ROSEN_LOGE("RSSpringModel<float>::EstimateDurationForOverDampedModel(), denominator equal zero.");
+            RS_ANIMATION_LOGE("RSSpringModel<float>::EstimateDurationForOverDampedModel(), denominator equal zero.");
             return 0.0f;
         }
         estimatedDuration =
