@@ -235,6 +235,13 @@ template("render_service_client_source_set") {
       deps += [ "$rosen_root/modules/platform:hilog" ]
     }
 
+    if (defined(global_parts_info) &&
+        defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+      external_deps += [ "resource_schedule_service:ressched_client" ]
+      defines += [ "RES_CLINET_SCHED_ENABLE" ]
+      external_deps += [ "qos_manager:qos" ]
+    }
+
     if (rss_enabled) {
       defines += [ "OHOS_RSS_CLIENT" ]
       external_deps += [ "resource_schedule_service:ressched_client" ]
