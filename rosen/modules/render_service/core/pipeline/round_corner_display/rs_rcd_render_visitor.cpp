@@ -76,8 +76,8 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNodeMainThread(RSRcdSurfaceRende
     }
 }
 
-void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& node, rs_rcd::RoundCornerLayer* layerInfo,
-    bool resourceChanged)
+void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& node,
+    const std::shared_ptr<rs_rcd::RoundCornerLayer>& layerInfo, bool resourceChanged)
 {
     std::lock_guard<std::mutex> lock(bufferMut_);
     if (uniProcessor_ == nullptr || node.IsInvalidSurface()) {
@@ -86,7 +86,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
     }
 
     sptr<SurfaceBuffer> buffer = node.GetBuffer();
-    if (!resourceChanged && buffer != nullptr) {
+    if (!node.GetIsHarwareInfoChanged() && buffer != nullptr) {
         uniProcessor_->ProcessRcdSurface(node);
         return;
     }
@@ -133,6 +133,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
     }
 
     uniProcessor_->ProcessRcdSurface(node);
+    node.SetHardWareInfoChanged(false);
 }
 
 void RSRcdRenderVisitor::SetUniProcessor(std::shared_ptr<RSProcessor> processor)

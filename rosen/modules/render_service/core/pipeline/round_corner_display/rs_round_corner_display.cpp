@@ -14,34 +14,40 @@
  */
 
 #include "rs_round_corner_display.h"
-#include <mutex>
-#include "platform/common/rs_system_properties.h"
+
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
+#include "platform/common/rs_system_properties.h"
+#include "pipeline/round_corner_display/rs_message_bus.h"
 #include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
-RoundCornerDisplay::RoundCornerDisplay()
+RoundCornerDisplay::RoundCornerDisplay(NodeId id) : renderTargetId_{id}
 {
-    RS_LOGD("[%{public}s] Created \n", __func__);
-    Init();
+    RS_LOGD("[%{public}s] Created with render target %{public}lu \n", __func__, renderTargetId_);
 }
 
 RoundCornerDisplay::~RoundCornerDisplay()
 {
-    RS_LOGD("[%{public}s] Destroy \n", __func__);
+    RS_LOGD("[%{public}s] Destroy for render target %{public}lu \n", __func__, renderTargetId_);
 }
 
 bool RoundCornerDisplay::Init()
 {
-    std::lock_guard<std::mutex> lock(resourceMut_);
     LoadConfigFile();
     SeletedLcdModel(rs_rcd::ATTR_DEFAULT);
     LoadImgsbyResolution(displayWidth_, displayHeight_);
-    isRcdEnable_ = RSSystemProperties::GetRSScreenRoundCornerEnable();
     RS_LOGI("[%{public}s] RoundCornerDisplay init \n", __func__);
     return true;
+}
+
+void RoundCornerDisplay::InitOnce()
+{
+    if (!isInit) {
+        Init();
+        isInit = true;
+    }
 }
 
 bool RoundCornerDisplay::SeletedLcdModel(const char* lcdModelName)
@@ -125,23 +131,21 @@ bool RoundCornerDisplay::GetTopSurfaceSource()
     }
     rs_rcd::RCDConfig::PrintParseRog(rog_);
 
-    if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
+    auto portrait = rog_->GetPortrait(std::string(rs_rcd::NODE_PORTRAIT));
+    if (portrait == std::nullopt) {
         RS_LOGE("[%{public}s] PORTRAIT layerUp do not configured \n", __func__);
         return false;
     }
-    LoadImg(rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerUp.fileName.c_str(), imgTopPortrait_);
+    LoadImg(portrait->layerUp.fileName.c_str(), imgTopPortrait_);
+    LoadImg(portrait->layerHide.fileName.c_str(), imgTopHidden_);
 
-    if (rog_->landscapeMap.count(rs_rcd::NODE_LANDSCAPE) < 1) {
+    auto landscape = rog_->GetLandscape(std::string(rs_rcd::NODE_LANDSCAPE));
+    if (landscape == std::nullopt) {
         RS_LOGE("[%{public}s] LANDSACPE layerUp do not configured \n", __func__);
         return false;
     }
-    LoadImg(rog_->landscapeMap[rs_rcd::NODE_LANDSCAPE].layerUp.fileName.c_str(), imgTopLadsOrit_);
+    LoadImg(landscape->layerUp.fileName.c_str(), imgTopLadsOrit_);
 
-    if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
-        RS_LOGE("[%{public}s] PORTRAIT layerHide do not configured \n", __func__);
-        return false;
-    }
-    LoadImg(rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerHide.fileName.c_str(), imgTopHidden_);
     if (supportHardware_) {
         DecodeBitmap(imgTopPortrait_, bitmapTopPortrait_);
         DecodeBitmap(imgTopLadsOrit_, bitmapTopLadsOrit_);
@@ -157,11 +161,12 @@ bool RoundCornerDisplay::GetBottomSurfaceSource()
         RS_LOGE("[%{public}s] No rog found in config file \n", __func__);
         return false;
     }
-    if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
+    auto portrait = rog_->GetPortrait(std::string(rs_rcd::NODE_PORTRAIT));
+    if (portrait == std::nullopt) {
         RS_LOGE("[%{public}s] PORTRAIT layerDown do not configured \n", __func__);
         return false;
     }
-    LoadImg(rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerDown.fileName.c_str(), imgBottomPortrait_);
+    LoadImg(portrait->layerDown.fileName.c_str(), imgBottomPortrait_);
     if (supportHardware_) {
         DecodeBitmap(imgBottomPortrait_, bitmapBottomPortrait_);
     }
@@ -264,6 +269,8 @@ void RoundCornerDisplay::UpdateParameter(std::map<std::string, bool>& updateFlag
             SetHardwareLayerSize();
         }
         hardInfo_.resourceChanged = resourceChanged; // output
+        RSSingleton<RsMessageBus>::GetInstance().SendMsg<NodeId>(TOPIC_RCD_RESOURCE_CHANGE,
+            renderTargetId_); // notice RSRcdRenderManager hardware info has changed
         resourceChanged = false; // reset
     } else {
         RS_LOGD("[%{public}s] Status is not changed \n", __func__);
@@ -332,40 +339,38 @@ void RoundCornerDisplay::RcdChooseHardwareResource()
         RS_LOGE("[%{public}s] No rog info \n", __func__);
         return;
     }
+    auto portrait = rog_->GetPortrait(std::string(rs_rcd::NODE_PORTRAIT));
+    auto landscape = rog_->GetLandscape(std::string(rs_rcd::NODE_LANDSCAPE));
     switch (showResourceType_) {
         case TOP_PORTRAIT:
-            if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
-                RS_LOGE("[%{public}s] PORTRAIT layerHide do not configured \n", __func__);
+            if (portrait == std::nullopt) {
                 break;
             }
-            hardInfo_.topLayer = &rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerUp;
+            hardInfo_.topLayer = std::make_shared<rs_rcd::RoundCornerLayer>(portrait->layerUp);
             hardInfo_.topLayer->curBitmap = &bitmapTopPortrait_;
             break;
         case TOP_HIDDEN:
-            if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
-                RS_LOGE("[%{public}s] PORTRAIT layerHide do not configured \n", __func__);
+            if (portrait == std::nullopt) {
                 break;
             }
-            hardInfo_.topLayer = &rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerHide;
+            hardInfo_.topLayer = std::make_shared<rs_rcd::RoundCornerLayer>(portrait->layerHide);
             hardInfo_.topLayer->curBitmap = &bitmapTopHidden_;
             break;
         case TOP_LADS_ORIT:
-            if (rog_->landscapeMap.count(rs_rcd::NODE_LANDSCAPE) < 1) {
-                RS_LOGE("[%{public}s] PORTRAIT layerHide do not configured \n", __func__);
+            if (landscape == std::nullopt) {
                 break;
             }
-            hardInfo_.topLayer = &rog_->landscapeMap[rs_rcd::NODE_LANDSCAPE].layerUp;
+            hardInfo_.topLayer = std::make_shared<rs_rcd::RoundCornerLayer>(landscape->layerUp);
             hardInfo_.topLayer->curBitmap = &bitmapTopLadsOrit_;
             break;
         default:
             RS_LOGE("[%{public}s] No showResourceType found with type %{public}d \n", __func__, showResourceType_);
             break;
     }
-    if (rog_->portraitMap.count(rs_rcd::NODE_PORTRAIT) < 1) {
-        RS_LOGE("[%{public}s] PORTRAIT layerHide do not configured \n", __func__);
+    if (portrait == std::nullopt) {
         return;
     }
-    hardInfo_.bottomLayer = &rog_->portraitMap[rs_rcd::NODE_PORTRAIT].layerDown;
+    hardInfo_.bottomLayer = std::make_shared<rs_rcd::RoundCornerLayer>(portrait->layerDown);
     hardInfo_.bottomLayer->curBitmap = &bitmapBottomPortrait_;
 }
 
@@ -410,12 +415,6 @@ void RoundCornerDisplay::DrawTopRoundCorner(RSPaintFilterCanvas* canvas)
 void RoundCornerDisplay::DrawBottomRoundCorner(RSPaintFilterCanvas* canvas)
 {
     DrawOneRoundCorner(canvas, BOTTOM_SURFACE);
-}
-
-void RoundCornerDisplay::DrawRoundCorner(RSPaintFilterCanvas* canvas)
-{
-    DrawTopRoundCorner(canvas);
-    DrawBottomRoundCorner(canvas);
 }
 } // namespace Rosen
 } // namespace OHOS

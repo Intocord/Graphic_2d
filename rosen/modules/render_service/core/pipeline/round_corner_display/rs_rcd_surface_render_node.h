@@ -16,6 +16,7 @@
 #ifndef RENDER_SERVICE_CORE_RS_RCD_SURFACE_RENDER_NODE_H
 #define RENDER_SERVICE_CORE_RS_RCD_SURFACE_RENDER_NODE_H
 
+#include <atomic>
 #include <ibuffer_consumer_listener.h>
 #include <memory>
 #include <surface.h>
@@ -126,7 +127,7 @@ public:
     void Reset();
     bool SetHardwareResourceToBuffer();
     BufferRequestConfig GetHardenBufferRequestConfig() const;
-    bool PrepareHardwareResourceBuffer(rs_rcd::RoundCornerLayer* layerInfo);
+    bool PrepareHardwareResourceBuffer(const std::shared_ptr<rs_rcd::RoundCornerLayer>& layerInfo);
     bool IsBottomSurface() const;
     bool IsTopSurface() const;
     bool IsInvalidSurface() const;
@@ -136,6 +137,10 @@ public:
 
     const CldInfo& GetCldInfo() const;
 
+    void SetRenderTargetId(NodeId id);
+
+    void SetHardWareInfoChanged(bool isChanged);
+    bool GetIsHarwareInfoChanged() const;
 private:
     float GetSurfaceWidth() const;
     float GetSurfaceHeight() const;
@@ -157,6 +162,9 @@ private:
     RcdExtInfo rcdExtInfo_;
 
     CldInfo cldInfo_;
+
+    NodeId renerTargetId_ = 0;
+    std::atomic<bool> isHardWareResoureceChangeTag = false;
 };
 } // namespace Rosen
 } // namespace OHOS
