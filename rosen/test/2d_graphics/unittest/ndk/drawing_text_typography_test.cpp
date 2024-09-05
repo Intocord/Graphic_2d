@@ -2477,4 +2477,133 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest107, TestSize.Level
     OH_Drawing_PointDestroy(offset);
     EXPECT_TRUE(shadow != nullptr);
 }
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest108
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest108, TestSize.Level1)
+{
+    OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByName(nullptr);
+    EXPECT_EQ(descriptor, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest109
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest109, TestSize.Level1)
+{
+    const char *fontFullName = "HarmonyOS Sans";
+    OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByName(fontFullName);
+    EXPECT_NE(descriptor, nullptr);
+    EXPECT_EQ(descriptor->fullName, fontFullName);
+    OH_Drawing_DestroyFontDescriptor(descriptor)
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest110
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest110, TestSize.Level1)
+{
+    const char *fontFullName = "ascd";
+    OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByName(fontFullName);
+    EXPECT_EQ(descriptor, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest111
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest111, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType(0b10000);
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_EQ(fontList, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest112
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::INSTALLED;
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_NE(fontList, nullptr);
+    const char* fullName = OH_Drawing_GetSystemFontFullNameListElement(fontList, 0);
+    EXPECT_NE(fullName, nullptr);
+    const char* fullName1 = OH_Drawing_GetSystemFontFullNameListElement(fontList, 200);
+    EXPECT_EQ(fullName1, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest113
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::GENERIC;
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_NE(fontList, nullptr);
+    const char* fullName = OH_Drawing_GetSystemFontFullNameListElement(fontList, 0);
+    EXPECT_NE(fullName, nullptr);
+    const char* fullName1 = OH_Drawing_GetSystemFontFullNameListElement(fontList, 150);
+    EXPECT_EQ(fullName1, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest114
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest114, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::STYLISH;
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_NE(fontList, nullptr);
+    const char* fullName = OH_Drawing_GetSystemFontFullNameListElement(fontList, 0);
+    EXPECT_NE(fullName, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest114
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest114, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::ALL;
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_NE(fontList, nullptr);
+    const char* fullName = OH_Drawing_GetSystemFontFullNameListElement(fontList, 0);
+    EXPECT_NE(fullName, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest115
+ * @tc.desc: test for the fontDescriptor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest115, TestSize.Level1)
+{
+    OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType(INSTALLED | STYLISH);
+    OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNameListByType(fontType);
+    EXPECT_NE(fontList, nullptr);
+    const char* fullName = OH_Drawing_GetSystemFontFullNameListElement(fontList, 0);
+    EXPECT_NE(fullName, nullptr);
+    OH_Drawing_DestroySystemFontFullNameList(fontList);
+}
 } // namespace OHOS
