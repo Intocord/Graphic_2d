@@ -16,6 +16,7 @@
 #include "test_case/draw_path_test.h"
 #include "test_case/draw_rect_test.h"
 #include "test_case/draw_textblob_test.h"
+#include "test_case/draw_recordcmd_test.h"
 
 using namespace OHOS::Rosen;
 namespace {
@@ -23,6 +24,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     {"drawrect", []() -> std::shared_ptr<TestBase> {return std::make_shared<DrawRectTest>();}},
     {"drawpath", []() -> std::shared_ptr<TestBase> {return std::make_shared<DrawPathTest>();}},
     {"drawtextblob", []() -> std::shared_ptr<TestBase> {return std::make_shared<DrawTextBlobTest>();}},
+    {"drawrecordcmd", []() -> std::shared_ptr<TestBase> {return std::make_shared<DrawRecordCmdTest>();}},
 };
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceMap = {
     {"drawrect", []() -> std::shared_ptr<TestBase> {return std::make_shared<DrawRectTest>();}},
