@@ -34,6 +34,14 @@ namespace {
 constexpr float DEFAULT_AMPLITUDE_RATIO = 0.00025f;
 } // namespace
 
+struct SpringParams {
+    float response_ { 0.0f };
+    float dampingRatio_ { 0.0f };
+    float blendDuration_ { 0.0f };
+    float initialVelocity_ { 0.0f };
+    float minimumAmplitudeRatio_ { DEFAULT_AMPLITUDE_RATIO };
+};
+
 class RSC_EXPORT RSAnimationTimingCurve final {
 public:
     static const RSAnimationTimingCurve DEFAULT;
@@ -75,23 +83,20 @@ private:
     RSAnimationTimingCurve(
         float response, float dampingRatio, float initialVelocity, CurveType curveType, float minimumAmplitudeRatio);
 
-    float response_ { 0.0f };
-    float dampingRatio_ { 0.0f };
-    float blendDuration_ { 0.0f };
-    float initialVelocity_ { 0.0f };
-    float minimumAmplitudeRatio_ { DEFAULT_AMPLITUDE_RATIO };
-
+    std::optional<SpringParams> springParams_;
     std::shared_ptr<RSInterpolator> GetInterpolator(int duration) const;
 
     std::shared_ptr<RSInterpolator> interpolator_;
     std::function<float(float)> customCurveFunc_;
 
     friend class RSCurveAnimation;
+    friend class RSImplicitAnimator;
     friend class RSInterpolatingSpringAnimation;
     friend class RSKeyframeAnimation;
-    friend class RSSpringAnimation;
     friend class RSPathAnimation;
+    friend class RSSpringAnimation;
     friend class RSTransition;
+
     friend class ParticleParams;
     template<typename T>
     friend class Change;
