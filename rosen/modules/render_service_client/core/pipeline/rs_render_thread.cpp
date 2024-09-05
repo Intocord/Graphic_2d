@@ -66,6 +66,11 @@ static const std::string RT_INTERVAL_NAME = "renderthread";
 #if !defined(ROSEN_PREVIEW) && !defined(ROSEN_IOS)
 #include <sys/prctl.h>
 #endif
+
+#ifdef RES_CLINET_SCHED_ENABLE
+#include "qos.h"
+#endif
+
 static void SystemCallSetThreadName(const std::string& name)
 {
 #if !defined(ROSEN_PREVIEW) && !defined(ROSEN_IOS)
@@ -317,6 +322,11 @@ void RSRenderThread::RenderLoop()
         });
     });
     RSOverdrawController::GetInstance().SetDelegate(delegate);
+#endif
+
+#ifdef RES_CLINET_SCHED_ENABLE
+    auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
+    RS_LOGI("RSRenderThread: SetThreadQos retcode = %{public}d", ret);
 #endif
 
     if (runner_) {
