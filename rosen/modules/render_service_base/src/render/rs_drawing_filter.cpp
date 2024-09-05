@@ -285,6 +285,7 @@ void RSDrawingFilter::ApplyColorFilter(Drawing::Canvas& canvas, const std::share
     }
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*image, src, dst, Drawing::SamplingOptions());
+    ROSEN_LOGE("WANSHUODrawImageRect 777");
     canvas.DetachBrush();
 
     return;
@@ -331,6 +332,7 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
             }
             canvas.AttachBrush(brush);
             canvas.DrawImageRect(*blurImage, src, dst, Drawing::SamplingOptions());
+            ROSEN_LOGE("WANSHUODrawImageRect 888");
             canvas.DetachBrush();
             RS_OPTIONAL_TRACE_NAME("ApplyKawaseBlur " + std::to_string(radius));
         }
@@ -338,6 +340,7 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
     }
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*outImage, src, dst, Drawing::SamplingOptions());
+    ROSEN_LOGE("WANSHUODrawImageRect 999");
     canvas.DetachBrush();
 }
 

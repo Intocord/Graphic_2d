@@ -305,6 +305,7 @@ void RSMaterialFilter::ApplyColorFilter(Drawing::Canvas& canvas, const std::shar
     }
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*greyImage, src, dst, Drawing::SamplingOptions());
+    ROSEN_LOGE("WANSHUODrawImageRect 111");
     canvas.DetachBrush();
 
     return;
@@ -357,6 +358,7 @@ void RSMaterialFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_
     }
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*greyImage, src, dst, Drawing::SamplingOptions());
+    ROSEN_LOGE("WANSHUODrawImageRect 222");
     canvas.DetachBrush();
 }
 
