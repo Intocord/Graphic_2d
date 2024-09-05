@@ -18,6 +18,9 @@
 #include <chrono>
 #include "hdi_log.h"
 #include "vsync_sampler.h"
+#include <hdf_base.h>
+#include <rs_trace.h>
+#include <mutex>
 
 #define CHECK_DEVICE_NULL(sptrDevice)                                \
     do {                                                             \
@@ -121,16 +124,32 @@ int32_t HdiScreen::GetScreenSupportedModes(std::vector<GraphicDisplayModeInfo> &
     return device_->GetScreenSupportedModes(screenId_, modes);
 }
 
-int32_t HdiScreen::GetScreenMode(uint32_t &modeId) const
+int32_t HdiScreen::GetScreenMode(uint32_t &modeId)
 {
+    std::unique_lock<std::mutex> locker(mutex_);
     CHECK_DEVICE_NULL(device_);
-    return device_->GetScreenMode(screenId_, modeId);
+    if (modeId_ != UINT32_MAX) {
+        modeId = modeId_;
+        return HDF_SUCCESS;
+    }
+    int32_t ret = device_->GetScreenMode(screenId_, modeId);
+    if (ret == HDF_SUCCESS) {
+        modeId_ = modeId;
+    }
+    return ret;
 }
 
-int32_t HdiScreen::SetScreenMode(uint32_t modeId) const
+int32_t HdiScreen::SetScreenMode(uint32_t modeId)
 {
+    std::unique_lock<std::mutex> locker(mutex_);
     CHECK_DEVICE_NULL(device_);
-    return device_->SetScreenMode(screenId_, modeId);
+    int32_t ret = device_->SetScreenMode(screenId_, modeId);
+    if (ret == HDF_SUCCESS) {
+        modeId_ = modeId;
+    } else {
+        modeId_ = UINT32_MAX;
+    }
+    return ret;
 }
 
 int32_t HdiScreen::SetScreenOverlayResolution(uint32_t width, uint32_t height) const
@@ -166,7 +185,13 @@ int32_t HdiScreen::SetScreenBacklight(uint32_t level) const
 int32_t HdiScreen::SetScreenVsyncEnabled(bool enabled) const
 {
     CHECK_DEVICE_NULL(device_);
-    return device_->SetScreenVsyncEnabled(screenId_, enabled);
+    int32_t ret = device_->SetScreenVsyncEnabled(screenId_, enabled);
+    if (ret != HDF_SUCCESS) {
+        HLOGE("SetScreenVsyncEnabled Failed, screenId:%{public}u, enabled:%{public}d, ret:%{public}d",
+            screenId_, enabled, ret);
+        RS_TRACE_NAME_FMT("SetScreenVsyncEnabled Failed, screenId:%u, enabled:%d, ret:%d", screenId_, enabled, ret);
+    }
+    return ret;
 }
 
 int32_t HdiScreen::GetScreenSupportedColorGamuts(std::vector<GraphicColorGamut> &gamuts) const

@@ -111,8 +111,7 @@ napi_value JsFont::Constructor(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
-    status = napi_wrap(env, jsThis, jsFont,
-                       JsFont::Destructor, nullptr, nullptr);
+    status = napi_wrap_async_finalizer(env, jsThis, jsFont, JsFont::Destructor, nullptr, nullptr, 0);
     if (status != napi_ok) {
         delete jsFont;
         ROSEN_LOGE("Failed to wrap native instance");
@@ -822,7 +821,7 @@ napi_value JsFont::OnTextToGlyphs(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
-    uint32_t glyphCount = m_font->CountText(text.c_str(), text.length(), TextEncoding::UTF8);
+    uint32_t glyphCount = static_cast<uint32_t>(m_font->CountText(text.c_str(), text.length(), TextEncoding::UTF8));
     if (argc == ARGC_TWO) {
         uint32_t inputCount = 0;
         GET_UINT32_PARAM(ARGC_ONE, inputCount);

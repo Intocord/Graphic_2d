@@ -83,6 +83,8 @@ public:
     bool GetSecurityLayer() const;
     void SetSkipLayer(bool isSkipLayer);
     bool GetSkipLayer() const;
+    void SetSnapshotSkipLayer(bool isSnapshotSkipLayer);
+    bool GetSnapshotSkipLayer() const;
     void SetFingerprint(bool hasFingerprint);
     bool GetFingerprint() const;
     void SetAbilityBGAlpha(uint8_t alpha);
@@ -110,6 +112,8 @@ public:
     void SetBootAnimation(bool isBootAnimation);
     bool GetBootAnimation() const;
     void SetTextureExport(bool isTextureExportNode) override;
+    void SetLayerTop(const std::string& targetName, bool isTop);
+    bool IsLayerTop() const;
 
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<OHOS::Surface> GetSurface() const;
@@ -123,11 +127,6 @@ public:
     inline std::string GetName() const
     {
         return name_;
-    }
-
-    const std::string GetBundleName() const
-    {
-        return bundleName_;
     }
 
     void ResetContextAlpha() const;
@@ -145,10 +144,13 @@ public:
     void SetForeground(bool isForeground);
     // Force enable UIFirst when set TRUE
     void SetForceUIFirst(bool forceUIFirst);
-    void SetAncoFlags(int32_t flags);
+    void SetAncoFlags(uint32_t flags);
     static void SetHDRPresent(bool hdrPresent, NodeId id);
     void SetSkipDraw(bool skip);
     bool GetSkipDraw() const;
+
+    void SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark);
+    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
 
 protected:
     bool NeedForcedSendToRemote() const override;
@@ -185,10 +187,12 @@ private:
     GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     bool isSecurityLayer_ = false;
     bool isSkipLayer_ = false;
+    bool isSnapshotSkipLayer_ = false;
     bool hasFingerprint_ = false;
     bool isChildOperationDisallowed_ { false };
     bool isBootAnimation_ = false;
     bool isSkipDraw_ = false;
+    bool isLayerTop_ = false;
 
     uint32_t windowId_ = 0;
 #ifndef ROSEN_CROSS_PLATFORM

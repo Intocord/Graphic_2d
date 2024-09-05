@@ -108,6 +108,15 @@ bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemS
     return renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize);
 }
 
+bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return false;
+    }
+    return renderService->CreateNode(displayNodeConfig, nodeId);
+}
+
 bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
@@ -190,7 +199,7 @@ std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfac
     return renderService->CreatePixelMapFromSurface(surface, srcRect);
 }
 
-void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, Media::PixelMap* pixelmap)
+void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap)
 {
     ROSEN_LOGD("RSRenderServiceClient::Into TriggerSurfaceCaptureCallback nodeId:[%{public}" PRIu64 "]", id);
     std::vector<std::shared_ptr<SurfaceCaptureCallback>> callbackVector;
@@ -211,17 +220,14 @@ void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, Media::Pixe
             ROSEN_LOGE("RSRenderServiceClient::TriggerSurfaceCaptureCallback: callback is nullptr!");
             continue;
         }
-        Media::PixelMap* pixelmapCopyRelease = nullptr;
-        if (i != callbackVector.size() - 1) {
+        std::shared_ptr<Media::PixelMap> surfaceCapture = pixelmap;
+        if (UNLIKELY(RSSystemProperties::GetPixelmapDfxEnabled()) || (i != callbackVector.size() - 1)) {
             if (pixelmap != nullptr) {
                 Media::InitializationOptions options;
                 std::unique_ptr<Media::PixelMap> pixelmapCopy = Media::PixelMap::Create(*pixelmap, options);
-                pixelmapCopyRelease = pixelmapCopy.release();
+                surfaceCapture = std::move(pixelmapCopy);
             }
-        } else {
-            pixelmapCopyRelease = pixelmap;
         }
-        std::shared_ptr<Media::PixelMap> surfaceCapture(pixelmapCopyRelease);
         callbackVector[i]->OnSurfaceCapture(surfaceCapture);
     }
 }
@@ -233,7 +239,8 @@ public:
     ~SurfaceCaptureCallbackDirector() override {};
     void OnSurfaceCapture(NodeId id, Media::PixelMap* pixelmap) override
     {
-        client_->TriggerSurfaceCaptureCallback(id, pixelmap);
+        std::shared_ptr<Media::PixelMap> surfaceCapture(pixelmap);
+        client_->TriggerSurfaceCaptureCallback(id, surfaceCapture);
     };
 
 private:
@@ -511,6 +518,16 @@ void RSRenderServiceClient::SyncFrameRateRange(FrameRateLinkerId id,
     }
 
     return renderService->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
+}
+
+void RSRenderServiceClient::UnregisterFrameRateLinker(FrameRateLinkerId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
+        return;
+    }
+    renderService->UnregisterFrameRateLinker(id);
 }
 
 uint32_t RSRenderServiceClient::GetScreenCurrentRefreshRate(ScreenId id)
@@ -1347,6 +1364,14 @@ void RSRenderServiceClient::SetCacheEnabledForRotation(bool isEnabled)
     }
 }
 
+void RSRenderServiceClient::SetDefaultDeviceRotationOffset(uint32_t offset)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        renderService->SetDefaultDeviceRotationOffset(offset);
+    }
+}
+
 void RSRenderServiceClient::SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
@@ -1472,6 +1497,16 @@ bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
         return renderService->SetAncoForceDoDirect(direct);
     }
     return false;
+}
+
+void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::SetFreeMultiWindowStatus renderService == nullptr!");
+        return;
+    }
+    renderService->SetFreeMultiWindowStatus(enable);
 }
 } // namespace Rosen
 } // namespace OHOS

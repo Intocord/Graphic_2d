@@ -45,6 +45,7 @@ struct ConnectionInfo {
         this->name_ = name;
     }
 };
+typedef void (*GCNotifyTask)(bool);
 
 class VSyncConnection : public VSyncConnectionStub {
 public:
@@ -62,6 +63,10 @@ public:
     virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount) override;
 
     int32_t PostEvent(int64_t now, int64_t period, int64_t vsyncCount);
+    inline void SetGCNotifyTask(GCNotifyTask hook)
+    {
+        gcNotifyTask_ = hook;
+    }
 
     int32_t rate_; // used for LTPS
     int32_t highPriorityRate_ = -1;
@@ -88,6 +93,7 @@ private:
     private:
         wptr<VSyncConnection> conn_;
     };
+    GCNotifyTask gcNotifyTask_ = nullptr;
     sptr<VSyncConnectionDeathRecipient> vsyncConnDeathRecipient_ = nullptr;
     sptr<IRemoteObject> token_ = nullptr;
     // Circular reference， need check
@@ -157,17 +163,18 @@ private:
         std::vector<sptr<VSyncConnection>> &conns, int64_t vsyncCount, bool isDvsyncThread = false);
     /* std::pair<id, refresh rate> */
     void OnConnsRefreshRateChanged(const std::vector<std::pair<uint64_t, uint32_t>> &refreshRates);
-    void WaitForVsyncOrRequest(std::unique_lock<std::mutex> &locker);
-    void WaitForVsyncOrTimeOut(std::unique_lock<std::mutex> &locker);
     VsyncError SetQosVSyncRateByPid(uint32_t pid, int32_t rate, bool isSystemAnimateScene = false);
 
 #ifdef COMPOSER_SCHED_ENABLE
     void SubScribeSystemAbility(const std::string& threadName);
 #endif
-    void OnVSyncTrigger(int64_t now, int64_t period, uint32_t refreshRate, VSyncMode vsyncMode);
+    void WaitForVsyncOrRequest(std::unique_lock<std::mutex> &locker);
+    void WaitForVsyncOrTimeOut(std::unique_lock<std::mutex> &locker);
     void CollectConns(bool &waitForVSync, int64_t &timestamp,
         std::vector<sptr<VSyncConnection>> &conns, bool isDvsyncThread);
     bool PostVSyncEventPreProcess(int64_t &timestamp, std::vector<sptr<VSyncConnection>> &conns);
+    void CheckNeedDisableDvsync(int64_t now, int64_t period);
+    void OnVSyncTrigger(int64_t now, int64_t period, uint32_t refreshRate, VSyncMode vsyncMode);
 
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
     std::thread threadLoop_;

@@ -183,6 +183,7 @@ ohos_source_set("render_service_base_src") {
 
     #memory
     "src/memory/rs_memory_graphic.cpp",
+    "src/memory/rs_memory_snapshot.cpp",
     "src/memory/rs_memory_track.cpp",
     "src/memory/rs_tag_tracker.cpp",
 
@@ -206,6 +207,7 @@ ohos_source_set("render_service_base_src") {
     "src/pipeline/rs_occlusion_config.cpp",
     "src/pipeline/rs_paint_filter_canvas.cpp",
     "src/pipeline/rs_proxy_render_node.cpp",
+    "src/pipeline/rs_record_cmd_utils.cpp",
     "src/pipeline/rs_recording_canvas.cpp",
     "src/pipeline/rs_render_content.cpp",
     "src/pipeline/rs_render_display_sync.cpp",
@@ -224,7 +226,6 @@ ohos_source_set("render_service_base_src") {
     "src/pipeline/sk_resource_manager.cpp",
 
     #property
-    "src/property/rs_color_picker_cache_task.cpp",
     "src/property/rs_filter_cache_manager.cpp",
     "src/property/rs_point_light_manager.cpp",
     "src/property/rs_properties.cpp",
@@ -259,7 +260,6 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_foreground_effect_filter.cpp",
     "src/render/rs_grey_shader_filter.cpp",
     "src/render/rs_hps_blur.cpp",
-    "src/render/rs_hps_blur_shader_filter.cpp",
     "src/render/rs_image.cpp",
     "src/render/rs_image_base.cpp",
     "src/render/rs_image_cache.cpp",
@@ -271,6 +271,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_mask.cpp",
     "src/render/rs_maskcolor_shader_filter.cpp",
     "src/render/rs_material_filter.cpp",
+    "src/render/rs_mesa_blur_shader_filter.cpp",
     "src/render/rs_motion_blur_filter.cpp",
     "src/render/rs_particles_drawable.cpp",
     "src/render/rs_path.cpp",
@@ -288,6 +289,7 @@ ohos_source_set("render_service_base_src") {
     "src/transaction/rs_hgm_config_data.cpp",
     "src/transaction/rs_occlusion_data.cpp",
     "src/transaction/rs_transaction_data.cpp",
+    "src/transaction/rs_transaction_metric_collector.cpp",
     "src/transaction/rs_transaction_proxy.cpp",
     "src/transaction/rs_uiextension_data.cpp",
 
@@ -566,11 +568,6 @@ ohos_source_set("render_service_base_src") {
     ]
   }
   include_dirs += [ "$graphic_2d_root/rosen/modules/render_service_profiler" ]
-
-  if (defined(graphic_2d_ext_configs.vendor_root)) {
-    sources -= graphic_2d_ext_configs.librender_service_base_ext_sources_del
-    sources += graphic_2d_ext_configs.librender_service_base_ext_sources
-  }
 
   if (defined(global_parts_info) &&
       defined(global_parts_info.resourceschedule_resource_schedule_service)) {

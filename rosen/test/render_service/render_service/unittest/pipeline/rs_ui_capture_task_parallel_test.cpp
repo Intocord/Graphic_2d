@@ -104,8 +104,6 @@ public:
         RSTransactionProxy::GetInstance()->FlushImplicitTransaction();
         usleep(SLEEP_TIME_FOR_PROXY);
 
-        RSUniRenderThread::Instance().InitGrContext();
-
         auto& renderNodeGC = RSRenderNodeGC::Instance();
         renderNodeGC.nodeBucket_ = std::queue<std::vector<RSRenderNode*>>();
         renderNodeGC.drawableBucket_ = std::queue<std::vector<DrawableV2::RSRenderNodeDrawableAdapter*>>();
@@ -536,41 +534,6 @@ HWTEST_F(RSUiCaptureTaskParallelTest, CreateResources003, Function | SmallTest |
 }
 
 /*
- * @tc.name: Run001
- * @tc.desc: Test RSUiCaptureTaskParallel::Run
- * @tc.type: FUNC
- * @tc.require: issueIA6QID
-*/
-HWTEST_F(RSUiCaptureTaskParallelTest, Run001, Function | SmallTest | Level2)
-{
-    auto mockCallback = sptr<MockSurfaceCaptureCallback>(new MockSurfaceCaptureCallback);
-    auto handle = BuildTaskParallel(-1, 0.0f, 0.0f);
-    ASSERT_EQ(handle->Run(mockCallback), false);
-
-    handle->CreateResources();
-    ASSERT_EQ(handle->Run(mockCallback), false);
-}
-
-/*
- * @tc.name: Run002
- * @tc.desc: Test RSUiCaptureTaskParallel::Run
- * @tc.type: FUNC
- * @tc.require: issueIA6QID
-*/
-HWTEST_F(RSUiCaptureTaskParallelTest, Run002, Function | SmallTest | Level2)
-{
-    auto mockCallback = sptr<MockSurfaceCaptureCallback>(new MockSurfaceCaptureCallback);
-    auto handle = BuildTaskParallel(200, 1024.0f, 1024.0f);
-    ASSERT_EQ(handle->Run(mockCallback), false);
-
-    handle->CreateResources();
-    ASSERT_EQ(handle->Run(mockCallback), true);
-
-    handle->nodeDrawable_ = nullptr;
-    ASSERT_EQ(handle->Run(mockCallback), false);
-}
-
-/*
  * @tc.name: RSUiCaptureTaskParallel_CreatePixelMapByNode
  * @tc.desc: Test RSUiCaptureTaskParallel::CreatePixelMapByNode
  * @tc.type: FUNC
@@ -583,6 +546,33 @@ HWTEST_F(RSUiCaptureTaskParallelTest, RSUiCaptureTaskParallel_CreatePixelMapByNo
     auto handle = std::make_shared<RSUiCaptureTaskParallel>(id, captureConfig);
     auto node = RSTestUtil::CreateSurfaceNode();
     ASSERT_EQ(handle->CreatePixelMapByNode(node), nullptr);
+}
+
+/*
+ * @tc.name: RSUiCaptureTaskParallel_CreateSurfaceSyncCopyTask
+ * @tc.desc: Test RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask
+ * @tc.type: FUNC
+ * @tc.require:
+*/
+HWTEST_F(RSUiCaptureTaskParallelTest, RSUiCaptureTaskParallel_CreateSurfaceSyncCopyTask, Function | SmallTest | Level2)
+{
+    auto node = RSTestUtil::CreateSurfaceNode();
+    auto mainThread = RSMainThread::Instance();
+
+    mainThread->context_->nodeMap.RegisterRenderNode(node);
+
+    auto mockCallback = sptr<MockSurfaceCaptureCallback>(new MockSurfaceCaptureCallback);
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    ASSERT_NE(pixelMap, nullptr);
+    auto surface = std::make_shared<Drawing::Surface>();
+    ASSERT_NE(surface, nullptr);
+#ifdef RS_ENABLE_UNI_RENDER
+    auto copytask =
+        RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask(surface, std::move(pixelMap), node->GetId(), mockCallback);
+
+    ASSERT_FALSE(copytask);
+    mainThread->context_->nodeMap.UnregisterRenderNode(node->GetId());
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

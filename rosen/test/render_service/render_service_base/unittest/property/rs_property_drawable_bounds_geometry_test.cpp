@@ -926,31 +926,6 @@ HWTEST_F(RSShadowBaseDrawableTest, ClipShadowPath001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetColorForShadow001
- * @tc.desc: test results of GetColorForShadow
- * @tc.type: FUNC
- * @tc.require: issueIA61E9
- */
-HWTEST_F(RSShadowDrawableTest, GetColorForShadow001, TestSize.Level1)
-{
-    RSRenderContent content;
-    RSProperties& properties = content.GetMutableRenderProperties();
-    RSShadowDrawable shadowDrawable(properties);
-    Drawing::Canvas canvas;
-    RSPaintFilterCanvas filterCanvas(&canvas);
-    Drawing::Path skPath;
-    Drawing::Matrix matrix;
-    Drawing::RectI deviceClipBounds;
-    shadowDrawable.GetColorForShadow(content, filterCanvas, skPath, matrix, deviceClipBounds);
-    EXPECT_EQ(properties.GetColorPickerCacheTaskShadow(), nullptr);
-
-    properties.shadow_ = std::make_optional<RSShadow>();
-    properties.shadow_->SetColorStrategy(SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_AVERAGE);
-    shadowDrawable.GetColorForShadow(content, filterCanvas, skPath, matrix, deviceClipBounds);
-    EXPECT_TRUE(properties.visible_);
-}
-
-/**
  * @tc.name: Draw001
  * @tc.desc: test results of Draw
  * @tc.type: FUNC
@@ -2083,7 +2058,9 @@ HWTEST_F(RSBorderPathDrawableTest, OnBoundsChange001, TestSize.Level1)
     auto drawable = std::make_shared<RSBorderPathDrawable>(std::move(brush), std::move(pen), properties, true);
     drawable->OnBoundsChange(propertiesTwo);
     EXPECT_TRUE(drawable->drawBorder_);
-    drawable = std::make_shared<RSBorderPathDrawable>(std::move(brush), std::move(pen), properties, false);
+    Drawing::Brush brush2;
+    Drawing::Pen pen2;
+    drawable = std::make_shared<RSBorderPathDrawable>(std::move(brush2), std::move(pen2), properties, false);
     drawable->OnBoundsChange(propertiesTwo);
     EXPECT_FALSE(drawable->drawBorder_);
 }

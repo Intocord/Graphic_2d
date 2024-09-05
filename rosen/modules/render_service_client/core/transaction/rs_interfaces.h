@@ -254,6 +254,8 @@ public:
 
     void ReportGameStateData(GameStateData info);
 
+    void SetDefaultDeviceRotationOffset(uint32_t offset);
+
     void EnableCacheForRotation();
 
     void DisableCacheForRotation();
@@ -283,6 +285,7 @@ public:
 
     bool SetAncoForceDoDirect(bool direct);
 
+    void SetFreeMultiWindowStatus(bool enable);
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

@@ -61,6 +61,43 @@ public:
 };
 }
 
+class VSyncWaiter {
+public:
+    VSyncWaiter(std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler, int32_t rate)
+    {
+        frameCallback_ = {
+            .userData_ = this,
+            .callback_ = [this](int64_t, void*) { this->OnVSync(); },
+        };
+        vsyncReceiver_ = RSInterfaces::GetInstance().CreateVSyncReceiver("RSGraphicTest", handler);
+        vsyncReceiver_->Init();
+        vsyncReceiver_->SetVSyncRate(frameCallback_, rate);
+    }
+
+    void OnVSync()
+    {
+        {
+            std::unique_lock lock(mutex_);
+            ++counts_;
+        }
+        cv_.notify_all();
+    }
+
+    void WaitForVSync(size_t count)
+    {
+        std::unique_lock lock(mutex_);
+        count += counts_;
+        cv_.wait(lock, [this, count] { return counts_ >= count; });
+    }
+
+private:
+    std::mutex mutex_;
+    std::condition_variable cv_;
+    size_t counts_ = 0;
+    std::shared_ptr<OHOS::Rosen::VSyncReceiver> vsyncReceiver_;
+    Rosen::VSyncReceiver::FrameCallback frameCallback_;
+};
+
 RSGraphicTestDirector& RSGraphicTestDirector::Instance()
 {
     static RSGraphicTestDirector instance;
@@ -160,5 +197,11 @@ void RSGraphicTestDirector::SetSurfaceColor(const RSColor& color)
     }
 }
 
+void RSGraphicTestDirector::WaitForVSync(size_t count)
+{
+    if (vsyncWaiter_) {
+        vsyncWaiter_->WaitForVSync(count);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

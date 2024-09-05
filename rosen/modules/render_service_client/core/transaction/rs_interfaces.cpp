@@ -614,6 +614,11 @@ void RSInterfaces::EnableCacheForRotation()
     renderServiceClient_->SetCacheEnabledForRotation(true);
 }
 
+void RSInterfaces::SetDefaultDeviceRotationOffset(uint32_t offset)
+{
+    renderServiceClient_->SetDefaultDeviceRotationOffset(offset);
+}
+
 void RSInterfaces::NotifyLightFactorStatus(bool isSafe)
 {
     renderServiceClient_->NotifyLightFactorStatus(isSafe);
@@ -708,6 +713,11 @@ bool RSInterfaces::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus scree
 bool RSInterfaces::SetAncoForceDoDirect(bool direct)
 {
     return renderServiceClient_->SetAncoForceDoDirect(direct);
+}
+
+void RSInterfaces::SetFreeMultiWindowStatus(bool enable)
+{
+    renderServiceClient_->SetFreeMultiWindowStatus(enable);
 }
 
 } // namespace Rosen

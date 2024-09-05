@@ -138,6 +138,14 @@ public:
     void PostReleaseCacheSurfaceSubTasks();
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
+    void CollectSkipSyncBuffer(std::vector<std::function<void()>>& tasks, NodeId id);
+    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
+
+    void SetFreeMultiWindowStatus(bool enable)
+    {
+        isFreeMultiWindowEnabled_ = enable;
+    }
+    UiFirstModeType GetUiFirstMode();
 
 private:
     RSUifirstManager();
@@ -183,6 +191,7 @@ private:
     void ConvertPendingNodeToDrawable();
     void CheckCurrentFrameHasCardNodeReCreate(const RSSurfaceRenderNode& node);
     void ResetCurrentFrameDeletedCardNodes();
+    bool IsPreFirstLevelNodeDoing(std::shared_ptr<RSRenderNode> node);
 
     // only use in mainThread & RT onsync
     std::vector<NodeId> pendingForceUpdateNode_;
@@ -249,6 +258,8 @@ private:
     std::vector<NodeId> capturedNodes_;
     std::vector<NodeId> currentFrameDeletedCardNodes_;
     std::atomic<bool> isCurrentFrameHasCardNodeReCreate_ = false;
+
+    bool isFreeMultiWindowEnabled_ = false;
 };
 }
 #endif // RS_UIFIRST_MANAGER_H

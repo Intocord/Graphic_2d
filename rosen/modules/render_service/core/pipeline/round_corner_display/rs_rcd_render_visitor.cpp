@@ -79,6 +79,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNodeMainThread(RSRcdSurfaceRende
 void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& node, rs_rcd::RoundCornerLayer* layerInfo,
     bool resourceChanged)
 {
+    std::lock_guard<std::mutex> lock(bufferMut_);
     if (uniProcessor_ == nullptr || node.IsInvalidSurface()) {
         RS_LOGE("RSRcdRenderVisitor RSProcessor is null or node invalid!");
         return;
@@ -127,7 +128,7 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& nod
         return;
     }
     ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
-    if (node.GetConsumer()) {
+    if (node.GetConsumer() && node.GetBuffer()) {
         node.GetConsumer()->SetScalingMode(node.GetBuffer()->GetSeqNum(), scalingMode);
     }
 

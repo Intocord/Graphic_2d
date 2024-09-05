@@ -76,7 +76,8 @@ void RsVulkanInterface::Init(bool isProtected)
     SelectPhysicalDevice(isProtected);
     CreateDevice(isProtected);
     std::unique_lock<std::mutex> lock(vkMutex_);
-    if (RSSystemProperties::GetVkQueueDividedEnable()) {
+#ifdef RS_ENABLE_VKQUEUE_PRIORITY
+    if (RSSystemProperties::GetVkQueuePriorityEnable()) {
         if (!isProtected) {
             CreateSkiaBackendContext(&backendContext_, false, isProtected);
         }
@@ -84,6 +85,9 @@ void RsVulkanInterface::Init(bool isProtected)
     } else {
         CreateSkiaBackendContext(&backendContext_, false, isProtected);
     }
+#else
+    CreateSkiaBackendContext(&backendContext_, false, isProtected);
+#endif
 }
 
 RsVulkanInterface::~RsVulkanInterface()
@@ -264,7 +268,13 @@ bool RsVulkanInterface::CreateDevice(bool isProtected)
         ROSEN_LOGE("vkCreateDevice failed");
         return false;
     }
-
+#ifdef RS_ENABLE_VKQUEUE_PRIORITY
+    if (createInfo.pQueueCreateInfos != nullptr) {
+        RS_LOGI("%{public}s queue priority[%{public}f], hardware queue priority[%{public}f]",
+            __func__, createInfo.pQueueCreateInfos->pQueuePriorities[0],
+            createInfo.pQueueCreateInfos->pQueuePriorities[1]);
+    }
+#endif
     if (!SetupDeviceProcAddresses(device_)) {
         return false;
     }
@@ -464,6 +474,7 @@ std::shared_ptr<Drawing::GPUContext> RsVulkanInterface::CreateDrawingContext(boo
 void RsVulkanInterface::DestroyAllSemaphoreFence()
 {
     std::lock_guard<std::mutex> lock(semaphoreLock_);
+    RS_LOGE("Device lost clear all semaphore fences, count [%{public}zu] ", usedSemaphoreFenceList_.size());
     for (auto&& semaphoreFence : usedSemaphoreFenceList_) {
         vkDestroySemaphore(device_, semaphoreFence.semaphore, nullptr);
     }
@@ -472,23 +483,31 @@ void RsVulkanInterface::DestroyAllSemaphoreFence()
 
 VkSemaphore RsVulkanInterface::RequireSemaphore()
 {
-    std::unique_lock<std::mutex> lock(semaphoreLock_);
-    // 32 means too many used semaphore fences
-    if (usedSemaphoreFenceList_.size() >= 32) {
-        RS_LOGE("Too many used semaphore fences, count [%{public}zu] ", usedSemaphoreFenceList_.size());
-    }
-    for (auto it = usedSemaphoreFenceList_.begin(); it != usedSemaphoreFenceList_.end();) {
-        auto& fence = it->fence;
-        if (fence == nullptr || fence->GetStatus() == FenceStatus::SIGNALED) {
-            vkDestroySemaphore(device_, it->semaphore, nullptr);
-            it->semaphore = VK_NULL_HANDLE;
-            it = usedSemaphoreFenceList_.erase(it);
-        } else {
-            break;
+    {
+        std::lock_guard<std::mutex> lock(semaphoreLock_);
+        // 3000 means too many used semaphore fences
+        if (usedSemaphoreFenceList_.size() >= 3000) {
+            RS_LOGE("Too many used semaphore fences, count [%{public}zu] ", usedSemaphoreFenceList_.size());
+            for (auto&& semaphoreFence : usedSemaphoreFenceList_) {
+                if (semaphoreFence.fence != nullptr) {
+                    semaphoreFence.fence->Wait(-1);
+                }
+                vkDestroySemaphore(device_, semaphoreFence.semaphore, nullptr);
+            }
+            usedSemaphoreFenceList_.clear();
+        }
+        for (auto it = usedSemaphoreFenceList_.begin(); it != usedSemaphoreFenceList_.end();) {
+            auto& fence = it->fence;
+            if (fence == nullptr || fence->GetStatus() == FenceStatus::SIGNALED) {
+                vkDestroySemaphore(device_, it->semaphore, nullptr);
+                it->semaphore = VK_NULL_HANDLE;
+                it = usedSemaphoreFenceList_.erase(it);
+            } else {
+                it++;
+            }
         }
     }
 
-    lock.unlock();
     VkSemaphoreCreateInfo semaphoreInfo;
     semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     semaphoreInfo.pNext = nullptr;
@@ -514,9 +533,9 @@ std::shared_ptr<Drawing::GPUContext> RsVulkanInterface::CreateNewDrawingContext(
     if (hcontext_ != nullptr) {
         return hcontext_;
     }
-    if (!RSSystemProperties::GetVkQueueDividedEnable()) {
-        CreateSkiaBackendContext(&hbackendContext_, true, isProtected);
-    }
+#ifndef RS_ENABLE_VKQUEUE_PRIORITY
+    CreateSkiaBackendContext(&hbackendContext_, true, isProtected);
+#endif
     auto drawingContext = std::make_shared<Drawing::GPUContext>();
     Drawing::GPUContextOptions options;
     memHandler_ = std::make_shared<MemoryHandler>();
@@ -545,9 +564,14 @@ RsVulkanContext::RsVulkanContext()
     drawingContext_ = rsVulkanInterface.CreateDrawingContext();
     isProtected_ = true;
     rsProtectedVulkanInterface.Init(isProtected_);
+#ifdef RS_ENABLE_VKQUEUE_PRIORITY
     // Init protectedDrawingContext_ bind to hbackendContext
     protectedDrawingContext_ = rsProtectedVulkanInterface.CreateDrawingContext(
-        RSSystemProperties::GetVkQueueDividedEnable(), true);
+        RSSystemProperties::GetVkQueuePriorityEnable(), isProtected_);
+#else
+    protectedDrawingContext_ = rsProtectedVulkanInterface.CreateDrawingContext(
+        false, isProtected_);
+#endif
     isProtected_ = false;
 }
 
