@@ -3194,6 +3194,38 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
         dumpString += g_dumpStr;
         g_dumpStr = "";
     }
+    std::string betaName = OHOS::system::GetParameter("const.logsystem.versiontype", "");
+    if (betaName.find("beta") != std::string::npos) {
+        RenderServiceTreeDumpToFile();
+    }
+}
+
+void RSMainThread::RenderServiceTreeDumpToFile()
+{
+    std::string dumpStr = "";
+    dumpStr.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
+    dumpStr.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
+    dumpStr.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
+    dumpStr.append("Animating Node: [");
+    for (auto& [nodeId, _]: context_->animatingNodeList_) {
+        dumpStr.append(std::to_string(nodeId) + ", ");
+    }
+    dumpStr.append("];\n");
+    const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
+    if (rootNode == nullptr) {
+        dumpStr.append("rootNode is null\n");
+        return;
+    }
+    rootNode->DumpTree(0, dumpStr);
+    dumpStr += "\n====================================\n";
+    RSUniRenderThread::Instance().RenderServiceTreeDump(dumpStr);
+    std::string filaPath = "/data/service/el0/render_service/" + std::to_string(vsyncId_) + ".txt";
+    int fd = open(filaPath.c_str(), O_RDWR | O_CREAT, static_cast<mode_t>(0600));
+    if (fd < 0) {
+        return;
+    }
+    OHOS::Rosen::Benchmarks::WriteStringToFile(fd, dumpStr);
+    close(fd);
 }
 
 void RSMainThread::SendClientDumpNodeTreeCommands(uint32_t taskId)
