@@ -38,6 +38,11 @@
 #include "transaction/rs_render_service_client.h"
 #include "visitor/rs_node_visitor.h"
 
+#ifndef ROSEN_CROSS_PLATFORM
+#include "metadata_helper.h"
+#include <v1_0/cm_color_space.h>
+#endif
+
 namespace OHOS {
 namespace Rosen {
 
@@ -1095,6 +1100,41 @@ void RSSurfaceRenderNode::SetColorSpace(GraphicColorGamut colorSpace)
 GraphicColorGamut RSSurfaceRenderNode::GetColorSpace() const
 {
     return colorSpace_;
+}
+
+void RSSurfaceRenderNode::UpdateColorSpaceToIntanceRootNode()
+{
+#ifndef ROSEN_CROSS_PLATFORM
+    if (!GetRSSurfaceHandler() || !GetRSSurfaceHandler()->GetBuffer()) {
+        return;
+    }
+    const sptr<SurfaceBuffer>& buffer = GetRSSurfaceHandler()->GetBuffer();
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+        RS_LOGD("RSUniRenderVisitor::CheckColorSpace: get color space info failed.");
+        return;
+    }
+    if (auto parentInstance = GetInstanceRootNode()) {
+        auto subSurfaceColorSpace = colorSpaceInfo.primaries != COLORPRIMARIES_SRGB ?
+                GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3 : GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+        if (auto parentSurface = parentInstance->ReinterpretCastTo<RSSurfaceRenderNode>()) {
+            parentSurface->subSurfaceColorSpace_ = subSurfaceColorSpace;
+        } else {
+            subSurfaceColorSpace_ = subSurfaceColorSpace;
+        }
+    }
+#endif
+}
+
+GraphicColorGamut RSSurfaceRenderNode::GetSubSurfaceColorSpace() const
+{
+    return subSurfaceColorSpace_.value_or(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
+}
+
+void RSSurfaceRenderNode::ResetSubSurfaceColorSpace()
+{
+    subSurfaceColorSpace_ = std::nullopt;
 }
 
 void RSSurfaceRenderNode::UpdateSurfaceDefaultSize(float width, float height)
