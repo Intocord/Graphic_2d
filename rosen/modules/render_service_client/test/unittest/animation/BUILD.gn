@@ -37,9 +37,6 @@ ohos_unittest("RSAnimationTest") {
     "//third_party/googletest:gtest_main",
   ]
 
-  public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
-
   external_deps = [
     "eventhandler:libeventhandler",
     "hilog:libhilog",
@@ -70,9 +67,6 @@ ohos_unittest("RSAnimationTest1") {
     "//third_party/googletest:gtest_main",
   ]
 
-  public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
-
   external_deps = [
     "eventhandler:libeventhandler",
     "hilog:libhilog",
@@ -102,9 +96,6 @@ ohos_unittest("RSAnimationTest2") {
     "//third_party/googletest:gtest_main",
   ]
 
-  public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
-
   external_deps = [
     "eventhandler:libeventhandler",
     "hilog:libhilog",
@@ -133,9 +124,6 @@ ohos_unittest("RSAnimationTest3") {
     "$rosen_root/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
-
-  public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
 
   external_deps = [
     "eventhandler:libeventhandler",
