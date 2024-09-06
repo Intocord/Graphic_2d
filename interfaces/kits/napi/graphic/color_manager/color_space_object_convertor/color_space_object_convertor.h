@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -19,6 +19,7 @@
 #include <memory>
 
 #include "color_space.h"
+#include "ndk_color_space.h"
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 
@@ -27,6 +28,8 @@ namespace ColorManager {
 napi_value CreateJsColorSpaceObject(napi_env env, std::shared_ptr<ColorSpace>& colorSpace);
 napi_value CreateJsSendableColorSpaceObject(napi_env env, std::shared_ptr<ColorSpace>& colorSpace);
 std::shared_ptr<ColorSpace> GetColorSpaceByJSObject(napi_env env, napi_value object);
+NativeColorSpaceManager CreateNDKColorSpaceObject(std::shared_ptr<ColorSpace>& colorSpace);
+ColorSpace GetColorSpaceByNDKObject(NativeColorSpaceManager* nativeColorSpaceManager);
 }  // namespace ColorManager
 }  // namespace OHOS
 
