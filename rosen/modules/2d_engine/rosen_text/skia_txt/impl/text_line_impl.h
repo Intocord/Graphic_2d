@@ -40,6 +40,7 @@ public:
 
     void Paint(Drawing::Canvas *canvas, double x, double y) override;
 
+    std::unique_ptr<TextLineBase> CreateJustifiedLine(double factor, double width) const override;
 private:
     std::unique_ptr<skia::textlayout::TextLineBase> textLineBase_;
     const std::vector<PaintRecord>& paints_;

@@ -2702,6 +2702,20 @@ void OH_Drawing_TypographyDestroyTextBox(OH_Drawing_TextBox*);
 void OH_Drawing_SetTextShadow(OH_Drawing_TextShadow* shadow, uint32_t color, OH_Drawing_Point* offset,
     double blurRadius);
 
+
+/**
+ * @brief Creates a text line object that is aligned at both ends.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param line Indicates the pointer to an <b>OH_Drawing_TextLine</b> object.
+ * @param justifiedFactor The coefficients that align the two ends.
+ * @param justifiedWidth The width of the two ends aligned.
+ * @return Returns the pointer to the <b>OH_Drawing_TextLine</b> object created.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_TextLine* OH_Drawing_TextLineCreateJustifiedLine(OH_Drawing_TextLine* line, double justifiedFactor,
+    double justifiedWidth);
 #ifdef __cplusplus
 }
 #endif

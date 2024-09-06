@@ -36,6 +36,8 @@ public:
     virtual Range<size_t> GetTextRange() const= 0;
 
     virtual void Paint(Drawing::Canvas *canvas, double x, double y) = 0;
+
+    virtual std::unique_ptr<TextLineBase> CreateJustifiedLine(double factor, double width) const = 0;
 };
 } // namespace SPText
 } // namespace Rosen

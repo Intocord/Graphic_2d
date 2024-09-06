@@ -40,11 +40,13 @@ public:
     std::unique_ptr<TextLineBase> GetTextLineBase();
     void SetParagraph(std::shared_ptr<Typography> paragraph);
 
+    static napi_value CreateJustifiedLine(napi_env env, napi_callback_info info);
 private:
     napi_value OnGetGlyphCount(napi_env env, napi_callback_info info);
     napi_value OnGetGlyphRuns(napi_env env, napi_callback_info info);
     napi_value OnGetTextRange(napi_env env, napi_callback_info info);
     napi_value OnPaint(napi_env env, napi_callback_info info);
+    napi_value OnCreateJustifiedLine(napi_env env, napi_callback_info info, napi_ref constructor);
 
     static thread_local napi_ref constructor_;
     std::unique_ptr<TextLineBase> textLine_ = nullptr;
