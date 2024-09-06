@@ -17,6 +17,7 @@
 #include "limit_number.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_service.h"
+#include "pipeline/rs_uni_render_thread.h"
 #include "screen_manager/rs_screen_manager.h"
 
 using namespace testing;
@@ -42,6 +43,7 @@ sptr<RSRenderService> GetAndInitRenderService()
     sptr<RSRenderService> renderService(new RSRenderService());
     if (renderService) {
         renderService->mainThread_ = RSMainThread::Instance();
+        RSUniRenderThread::Instance().Start();
         renderService->screenManager_ = CreateOrGetScreenManager();
     }
     if (renderService->mainThread_) {

@@ -23,6 +23,7 @@
 #include "pipeline/rs_render_engine.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/rs_uni_render_thread.h"
 #include "platform/common/rs_innovation.h"
 #include "platform/common/rs_system_properties.h"
 #if defined(ACCESSIBILITY_ENABLE)
@@ -349,6 +350,7 @@ HWTEST_F(RSMainThreadTest, RenderServiceTreeDump, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     std::string str = "";
+    RSUniRenderThread::Instance().Start();
     mainThread->RenderServiceTreeDump(str);
 }
 

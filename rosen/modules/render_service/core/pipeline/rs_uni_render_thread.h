@@ -16,6 +16,7 @@
 #ifndef RENDER_SERVICE_PIPELINE_RS_UNI_RENDER_THREAD_H
 #define RENDER_SERVICE_PIPELINE_RS_UNI_RENDER_THREAD_H
 
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -112,7 +113,7 @@ public:
         return renderThreadParams_;
     }
 
-    void RenderServiceTreeDump(std::string& dumpString);
+    void RenderServiceTreeDump(std::shared_ptr<std::promise<std::string>> out);
     void ReleaseSurface();
     void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface);
 
