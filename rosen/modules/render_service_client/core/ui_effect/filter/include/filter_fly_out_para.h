@@ -22,32 +22,13 @@ namespace OHOS {
 namespace Rosen {
 class FlyOutPara : public FilterPara {
 public:
-    FlyOutPara()
-    {
-        this->type_ = FilterPara::ParaType::FLY_OUT;
-    }
-    ~FlyOutPara() override = default;
-    
-    void SetDegree(float degree)
-    {
-        degree_ = degree;
-    }
- 
-    float GetDegree() const
-    {
-        return degree_;
-    }
- 
-    void SetFlyMode(uint32_t flyMode)
-    {
-        flyMode_ = flyMode;
-    }
- 
-    uint32_t GetFlyMode () const
-    {
-        return flyMode_;
-    }
- 
+    FlyOutPara();
+    ~FlyOutPara() override;
+    void SetDegree(float degree);
+    float GetDegree() const;
+    void SetFlyMode(uint32_t flyMode);
+    uint32_t GetFlyMode () const;
+
 private:
     float degree_ = 0.0f;
     uint32_t flyMode_ = 0;
