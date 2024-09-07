@@ -239,16 +239,42 @@ HWTEST_F(RSPixelMapUtilTest, IsSupportZeroCopyTest, TestSize.Level1)
  * @tc.name: GetPixelmapColorSpaceTest
  * @tc.desc: Verify function GetPixelmapColorSpace
  * @tc.type: FUNC
+ * @tc.require: issuesIAOXMH
  */
 HWTEST_F(RSPixelMapUtilTest, GetPixelmapColorSpaceTest, TestSize.Level1)
 {
     std::shared_ptr<Media::PixelMap> pixelmap;
-    int width = 200;
-    int height = 300;
+    auto colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::SRGB);
+    int width = 300;
+    int height = 500;
     pixelmap = CreatePixelMap(width, height);
+    EXPECT_NE(pixelMap, nullptr);
 
-    auto colorSpace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
-    EXPECT_NE(colorSpace, nullptr);
+    auto grColorSpace = OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::SRGB);
+    pixelmap->InnerSetColorSpace(grColorSpace);
+    colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::SRGB);
+
+    grColorSpace = OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::DCI_P3);
+    pixelmap->InnerSetColorSpace(grColorSpace);
+    colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::RGB);
+
+    grColorSpace = OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::DISPLAY_P3);
+    pixelmap->InnerSetColorSpace(grColorSpace);
+    colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::RGB);
+
+    grColorSpace = OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::LINEAR_SRGB);
+    pixelmap->InnerSetColorSpace(grColorSpace);
+    colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::SRGB_LINEAR);
+
+    grColorSpace = OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::NONE);
+    pixelmap->InnerSetColorSpace(grColorSpace);
+    colorspace = RSPixelMapUtil::GetPixelmapColorSpace(pixelmap);
+    EXPECT_EQ(colorspace->GetType(), Drawing::ColorSpace::ColorSpaceType::SRGB);
 }
 } // namespace Rosen
 } // namespace OHOS
