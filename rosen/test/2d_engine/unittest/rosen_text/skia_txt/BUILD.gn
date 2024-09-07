@@ -22,6 +22,7 @@ ohos_unittest("rosen_text_skia_txt_test") {
   if (use_skia_txt) {
     sources = [
       "asset_font_manager_test.cpp",
+      "bundle_manager_test.cpp",
       "drawing_painter_impl_test.cpp",
       "font_collection_test.cpp",
       "paint_record_test.cpp",
@@ -75,7 +76,14 @@ ohos_unittest("rosen_text_skia_txt_test") {
     "//third_party/googletest:gtest_main",
   ]
 
-  external_deps = [ "hilog:libhilog" ]
+  external_deps = [
+    "bundle_framework:appexecfwk_base",
+    "bundle_framework:appexecfwk_core",
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
+  ]
 
   part_name = "graphic_2d"
   subsystem_name = "graphic"

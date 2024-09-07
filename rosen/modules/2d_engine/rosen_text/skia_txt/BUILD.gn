@@ -64,6 +64,7 @@ template("skia_libtxt") {
       "$txt_root/symbol_engine/hm_symbol_run.cpp",
       "$txt_root/symbol_engine/hm_symbol_txt.cpp",
       "$txt_root/txt/asset_font_manager.cpp",
+      "$txt_root/txt/bundle_manager.cpp",
       "$txt_root/txt/font_asset_provider.cpp",
       "$txt_root/txt/font_collection.cpp",
       "$txt_root/txt/paragraph_builder.cpp",
@@ -74,7 +75,12 @@ template("skia_libtxt") {
       "$txt_root/txt/typeface_font_asset_provider.cpp",
     ]
 
-    external_deps = []
+    external_deps = [
+      "bundle_framework:appexecfwk_base",
+      "bundle_framework:appexecfwk_core",
+      "ipc:ipc_core",
+      "samgr:samgr_proxy",
+    ]
     if (platform == "ohos" || platform == "ohos_ng") {
       external_deps += [ "init:libbegetutil" ]
       defines += [ "HM_SYMBOL_TXT_ENABLE" ]
