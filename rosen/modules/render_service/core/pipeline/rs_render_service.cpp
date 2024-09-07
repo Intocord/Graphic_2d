@@ -137,8 +137,8 @@ bool RSRenderService::Init()
     mainThread_->rsVSyncController_ = rsVSyncController_;
     mainThread_->appVSyncController_ = appVSyncController_;
     mainThread_->vsyncGenerator_ = generator;
-    mainThread_->Init();
     mainThread_->SetAppVSyncDistributor(appVSyncDistributor_);
+    mainThread_->Init();
     mainThread_->PostTask([]() {
         system::SetParameter(BOOTEVENT_RENDER_SERVICE_READY.c_str(), "true");
         RS_LOGI("Set boot render service started true");
