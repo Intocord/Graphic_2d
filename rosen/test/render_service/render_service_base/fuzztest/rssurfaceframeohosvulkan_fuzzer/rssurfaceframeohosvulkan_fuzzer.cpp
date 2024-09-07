@@ -25,7 +25,6 @@
 #include <unistd.h>
 
 #include "draw/surface.h"
-#include "platform/ohos/backend/rs_surface_frame_ohos_vulkan.cpp"
 #include "platform/ohos/backend/rs_surface_frame_ohos_vulkan.h"
 namespace OHOS {
 namespace Rosen {
