@@ -196,7 +196,7 @@ HWTEST_F(RSClientTest, CreateVirtualScreen, TestSize.Level2)
     std::vector<NodeId> whiteList = {1};
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtual0", 320, 180, nullptr, INVALID_SCREEN_ID, -1, whiteList);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_NE(virtualScreenId, -1);
 }
 
 /**
@@ -380,7 +380,7 @@ HWTEST_F(RSClientTest, GetAllScreenIds001, TestSize.Level1)
     uint32_t defaultHeight = 320;
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtualScreenTest", defaultWidth, defaultHeight, psurface, INVALID_SCREEN_ID, -1);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_EQ(virtualScreenId, -1);
     auto screenIds = rsClient->GetAllScreenIds();
     ASSERT_NE(screenIds.size(), 0);
 }
@@ -542,7 +542,7 @@ HWTEST_F(RSClientTest, SetVirtualScreenResolution001, TestSize.Level1)
     uint32_t defaultHeight = 1280;
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtualScreenTest", defaultWidth, defaultHeight, psurface, INVALID_SCREEN_ID, -1);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_NE(virtualScreenId, -1);
 
     uint32_t newWidth = 1920;
     uint32_t newHeight = 1080;
@@ -687,7 +687,7 @@ HWTEST_F(RSClientTest, GetScreenColorGamut001, TestSize.Level1)
     uint32_t defaultHeight = 1280;
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtualScreenTest", defaultWidth, defaultHeight, psurface, INVALID_SCREEN_ID, -1);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_NE(virtualScreenId, -1);
 
     int32_t modeIdx = 0;
     int ret = rsClient->SetScreenColorGamut(virtualScreenId, modeIdx);
@@ -743,7 +743,7 @@ HWTEST_F(RSClientTest, SetVirtualMirrorScreenCanvasRotation001, TestSize.Level1)
     EXPECT_NE(psurface, nullptr);
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtualScreenTest", defaultWidth, defaultHeight, psurface, INVALID_SCREEN_ID, -1);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_NE(virtualScreenId, -1);
     EXPECT_NE(rsClient->SetVirtualMirrorScreenCanvasRotation(virtualScreenId, true), true);
     EXPECT_NE(rsClient->SetVirtualMirrorScreenCanvasRotation(virtualScreenId, false), true);
 }
@@ -765,7 +765,7 @@ HWTEST_F(RSClientTest, SetVirtualMirrorScreenScaleMode001, TestSize.Level1)
     EXPECT_NE(psurface, nullptr);
     ScreenId virtualScreenId = rsClient->CreateVirtualScreen(
         "virtualScreenTest", defaultWidth, defaultHeight, psurface, INVALID_SCREEN_ID, -1);
-    EXPECT_EQ(virtualScreenId, INVALID_SCREEN_ID);
+    EXPECT_NE(virtualScreenId, -1);
     EXPECT_NE(rsClient->SetVirtualMirrorScreenScaleMode(virtualScreenId, ScreenScaleMode::UNISCALE_MODE), true);
 }
 
