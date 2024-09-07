@@ -157,8 +157,11 @@ void RsFrameReport::RenderStart(uint64_t timestamp)
 
 void RsFrameReport::RSRenderStart()
 {
+    LOGE("arong 444444444444444");
     if (parallelRenderStartFunc_ == nullptr) {
-        parallelRenderStartFunc_ = reinterpret_cast<ParallelRenderStartFunc>(LoadSymbol("RSRenderStart"));
+        LOGE("arong 55555555555555555");
+        parallelRenderStartFunc_ = (ParallelRenderStartFunc)LoadSymbol("RSRenderStart");
+        LOGE("arong 66666666666666666666");
     }
     if (parallelRenderStartFunc_ != nullptr) {
         parallelRenderStartFunc_();
@@ -182,8 +185,11 @@ void RsFrameReport::RenderEnd()
 
 void RsFrameReport::RSRenderEnd()
 {
+    LOGE("arong 111111111111111111");
     if (parallelRenderEndFunc_ == nullptr) {
-        parallelRenderEndFunc_ = reinterpret_cast<ParallelRenderEndFunc>(LoadSymbol("RSRenderEnd"));
+        LOGE("arong 2222222222222222222");
+        parallelRenderEndFunc_ = (ParallelRenderEndFunc)LoadSymbol("RSRenderEnd");
+        LOGE("arong 3333333333333333333333");
     }
     if (parallelRenderEndFunc_ != nullptr) {
         parallelRenderEndFunc_();
