@@ -36,7 +36,9 @@ public:
     bool CachedTransactionDataEmpty();
     void Wait();
 
-    bool ReportTransactionDataStatistics(pid_t pid, size_t dataSize, bool isNonSystemAppCalling);
+    bool IsHaveCmdList(const std::unique_ptr<RSCommand>& cmd) const;
+    bool ReportTransactionDataStatistics(pid_t pid, RSTransactionData* transactionData,
+        bool isNonSystemAppCalling = false);
     void ClearTransactionDataStatistics();
 
 private:
