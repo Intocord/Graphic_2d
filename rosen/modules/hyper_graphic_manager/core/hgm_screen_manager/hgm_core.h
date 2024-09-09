@@ -80,6 +80,20 @@ public:
         return pendingScreenRefreshRate_;
     }
 
+    // called by HgmThread
+    // the rate takes effect at the latest hardware timing
+    void SetScreenRefreshRateImme(uint32_t rate)
+    {
+        screenRefreshRateImme_.store(rate);
+    }
+
+    // called by HardwareThread
+    uint32_t GetScreenRefreshRateImme()
+    {
+        // 0 means disenable
+        return screenRefreshRateImme_.exchange(0);
+    }
+
     void SetPendingConstraintRelativeTime(uint64_t relativeTime)
     {
         pendingConstraintRelativeTime_ = relativeTime;
