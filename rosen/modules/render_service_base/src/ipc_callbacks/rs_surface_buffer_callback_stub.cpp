@@ -35,7 +35,12 @@ int RSSurfaceBufferCallbackStub::OnRemoteRequest(
     switch (code) {
         case static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::ON_FINISH): {
             auto uid = data.ReadUint64();
-            auto bufSize = data.ReadUint64();
+            size_t bufSize {};
+            if constexpr (std::is_same_v<decltype(surfaceBufferIds.size()), uint64_t>) {
+                bufSize = data.ReadUint64();
+            } else if constexpr (std::is_same_v<decltype(surfaceBufferIds.size()), uint32_t>) {
+                bufSize = data.ReadUint32();
+            }
             std::vector<uint32_t> surfaceBufferIds;
             surfaceBufferIds.reserve(bufSize);
             for (size_t idx = 0; idx < bufSize; ++idx) {
