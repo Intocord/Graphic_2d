@@ -105,6 +105,7 @@ public:
 };
 
 class SurfaceBufferCallback {
+public:
     SurfaceBufferCallback() = default;
     virtual ~SurfaceBufferCallback() noexcept = default;
     virtual void OnFinish(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) = 0;
