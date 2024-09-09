@@ -1501,7 +1501,7 @@ public:
     ~SurfaceBufferCallbackDirector() noexcept override = default;
     void OnFinish(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) override
     {
-        client_->TriggerSurfaceBufferCallback(uid, client);
+        client_->TriggerSurfaceBufferCallback(uid, surfaceBufferIds);
     }
 
 private:
@@ -1514,11 +1514,11 @@ bool RSRenderServiceClient::RegisterSurfaceBufferCallback(
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::RegisterSurfaceBufferCallback renderService == nullptr!");
-        return;
+        return false;
     }
     if (callback == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::RegisterSurfaceBufferCallback callback == nullptr!");
-        return;
+        return false;
     }
     {
         std::unique_lock<std::shared_mutex> lock { surfaceBufferCallbackMutex_ };
@@ -1542,7 +1542,7 @@ bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t 
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::UnregisterSurfaceBufferCallback renderService == nullptr!");
-        return;
+        return false;
     }
     {
         std::unique_lock<std::shared_mutex> lock { surfaceBufferCallbackMutex_ };

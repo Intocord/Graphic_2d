@@ -272,7 +272,7 @@ public:
     void SetFreeMultiWindowStatus(bool enable) override;
 
     void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-        std::shared_ptr<SurfaceBufferCallback> callback) override;
+        sptr<RSISurfaceBufferCallback> callback) override;
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 

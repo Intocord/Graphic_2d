@@ -4320,16 +4320,16 @@ void RSMainThread::RegisterSurfaceBufferOpItemCallback()
 
 void RSMainThread::EnqueueSurfaceBufferId(pid_t pid, uint64_t uid, uint32_t surfaceBufferId)
 {
-    auto iter = stagingSurfaceBufferIds_.find({pid, tid});
+    auto iter = stagingSurfaceBufferIds_.find({pid, uid});
     if (iter == std::end(stagingSurfaceBufferIds_)) {
         std::tie(iter, std::ignore) = stagingSurfaceBufferIds_.insert({{pid, uid}, {}});
     }
-    iter.second.push_back(surfaceBufferId);
+    iter->second.push_back(surfaceBufferId);
 }
 
 void RSMainThread::RunSurfaceBufferCallback()
 {
-    RSHardwareThread::Instance().PostTask([this](){
+    RSHardwareThread::Instance().PostTask([this]() {
         if (GetSurfaceBufferCallbackSize() == 0) {
             return;
         }

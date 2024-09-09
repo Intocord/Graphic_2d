@@ -1793,13 +1793,18 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_NULL_OBJECT;
                 break;
             }
+            sptr<RSISurfaceBufferCallback> callback = iface_cast<RSISurfaceBufferCallback>(remoteObject);
+            if (callback == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
             RegisterSurfaceBufferCallback(pid, uid, callback);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK) : {
             auto pid = data.ReadInt32();
             auto uid = data.ReadUint64();
-            UnregisterSurfaceBufferCallback(pid, uid, callback);
+            UnregisterSurfaceBufferCallback(pid, uid);
             break;
         }
         default: {

@@ -34,7 +34,7 @@ void RSSurfaceBufferCallbackProxy::OnFinish(uint64_t uid, const std::vector<uint
         ROSEN_LOGE("RSSurfaceBufferCallbackProxy: data.WriteInterfaceToken error");
         return;
     }
-    data.WriteUint64(id);
+    data.WriteUint64(uid);
     static_assert(std::is_same_v<decltype(surfaceBufferIds.size()), uint64_t>,
         "size_t is not same as uint64_t on this platform");
     data.WriteUint64(surfaceBufferIds.size());

@@ -53,7 +53,7 @@ struct DrawingSurfaceBufferInfo {
     int width_ = 0;
     int height_ = 0;
     pid_t pid_ = {};
-    uint64_t uid = {};
+    uint64_t uid_ = {};
 };
 #endif
 

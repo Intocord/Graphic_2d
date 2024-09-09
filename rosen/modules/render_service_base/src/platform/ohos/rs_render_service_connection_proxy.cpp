@@ -2824,7 +2824,7 @@ void RSRenderServiceConnectionProxy::SetFreeMultiWindowStatus(bool enable)
 }
 
 void RSRenderServiceConnectionProxy::RegisterSurfaceBufferCallback(
-    pid_t pid, uint64_t uid, std::shared_ptr<SurfaceBufferCallback> callback)
+    pid_t pid, uint64_t uid, sptr<RSISurfaceBufferCallback> callback)
 {
     if (callback == nullptr) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterSurfaceBufferCallback callback == nullptr");
@@ -2856,6 +2856,7 @@ void RSRenderServiceConnectionProxy::RegisterSurfaceBufferCallback(
     int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterSurfaceBufferCallback: Send Request err.");
+        return;
     }
 }
 
@@ -2883,6 +2884,7 @@ void RSRenderServiceConnectionProxy::UnregisterSurfaceBufferCallback(pid_t pid, 
     int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::UnregisterSurfaceBufferCallback: Send Request err.");
+        return;
     }
 }
 } // namespace Rosen

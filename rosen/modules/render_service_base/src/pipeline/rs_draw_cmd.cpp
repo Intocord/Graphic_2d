@@ -710,7 +710,7 @@ void DrawSurfaceBufferOpItem::OnDestruct()
 }
 
 void DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
-    std::function<void(pid_t, uint64_t, uint32_t)>)
+    std::function<void(pid_t, uint64_t, uint32_t)> callback)
 {
     if (std::exchange(surfaceBufferFenceCallback, callback)) {
         RS_LOGE("DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback"
