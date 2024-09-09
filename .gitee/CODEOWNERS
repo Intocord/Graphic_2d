@@ -28,3 +28,6 @@ rosen/modules/render_service/core/drawable/ @xiaojianfeng_jeffery
 rosen/modules/render_service_base/include/render/ @lyt1024
 rosen/modules/render_service_base/src/render/ @lyt1024
 
+[info collection]
+rosen/modules/render_service_base/include/info_collection/ @vompire-alex
+rosen/modules/render_service_base/src/info_collection/ @vompire-alex
