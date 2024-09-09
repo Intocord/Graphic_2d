@@ -739,6 +739,19 @@ VKAPI_ATTR VkResult SetWindowQueueSize(NativeWindow* window, const VkSwapchainCr
     return VK_SUCCESS;
 }
 
+VKAPI_ATTR VkResult SetWindowTimeout(const VkSwapchainCreateInfoKHR* createInfo)
+{
+    Surface &surface = *SurfaceFromHandle(createInfo->surface);
+    NativeWindow* window = surface.window;
+    int err = NativeWindowHandleOpt(window, SET_TIMEOUT, INT32_MAX);
+    if (err != OHOS::GSERROR_OK) {
+        SWLOGE("NativeWindow Set Timeout Failed: %{public}d", err);
+        return VK_ERROR_SURFACE_LOST_KHR;
+    }
+    SWLOGD("NativeWindow Set Timeout INT32_MAX Success.");
+    return VK_SUCCESS;
+}
+
 VKAPI_ATTR VkResult SetWindowInfo(VkDevice device, const VkSwapchainCreateInfoKHR* createInfo)
 {
     GraphicColorDataSpace colorDataSpace = GetColorDataspace(createInfo->imageColorSpace);
@@ -796,6 +809,9 @@ VkResult SetSwapchainCreateInfo(VkDevice device, const VkSwapchainCreateInfoKHR*
         ReleaseSwapchain(device, SwapchainFromHandle(createInfo->oldSwapchain));
     }
 
+    if (SetWindowTimeout(createInfo) != VK_SUCCESS) {
+        return VK_ERROR_SURFACE_LOST_KHR;
+    }
     return SetWindowInfo(device, createInfo);
 }
 
@@ -997,6 +1013,25 @@ VKAPI_ATTR VkResult VKAPI_CALL AcquireNextImageKHR(VkDevice device, VkSwapchainK
         *imageIndex = 0;
         return deviceLayerData->deviceDispatchTable->AcquireImageOHOS(device, swapchain.images[*imageIndex].image, -1,
                                                                       semaphore, vkFence);
+    }
+
+    int32_t curTimeout;
+    int err = NativeWindowHandleOpt(nativeWindow, GET_TIMEOUT, &curTimeout);
+    if (err != OHOS::GSERROR_OK) {
+        SWLOGE("NativeWindow Get Timeout Failed: %{public}d", err);
+        return VK_ERROR_SURFACE_LOST_KHR;
+    }
+
+    int32_t setTimeout = timeout <= std::numeric_limits<int32_t>::max() ?
+                         static_cast<int32_t>(timeout) : INT32_MAX;
+    SWLOGD("Change Timeout From %{public}" PRIu64" to %{public}d", timeout, setTimeout);
+    if (setTimeout != curTimeout) {
+        err = NativeWindowHandleOpt(nativeWindow, SET_TIMEOUT, setTimeout);
+        if (err != OHOS::GSERROR_OK) {
+            SWLOGE("NativeWindow Set Timeout Failed: %{public}d", err);
+            return VK_ERROR_SURFACE_LOST_KHR;
+        }
+        SWLOGD("NativeWindow Set Timeout Success: %{public}d", setTimeout);
     }
 
     NativeWindowBuffer* nativeWindowBuffer = nullptr;
