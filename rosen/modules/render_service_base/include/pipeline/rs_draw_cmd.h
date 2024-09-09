@@ -41,10 +41,9 @@ namespace Rosen {
 #ifdef ROSEN_OHOS
 struct DrawingSurfaceBufferInfo {
     DrawingSurfaceBufferInfo() = default;
-    DrawingSurfaceBufferInfo(
-        const sptr<SurfaceBuffer>& surfaceBuffer, int offSetX, int offSetY, int width, int height,
-            pid_t pid = {}, uint64_t uid = {})
-        : surfaceBuffer_(surfaceBuffer), offSetX_(offSetX), offSetY_(offSetY), width_(width), height_(height), 
+    DrawingSurfaceBufferInfo(const sptr<SurfaceBuffer>& surfaceBuffer, int offSetX, int offSetY, int width, int height,
+        pid_t pid = {}, uint64_t uid = {})
+        : surfaceBuffer_(surfaceBuffer), offSetX_(offSetX), offSetY_(offSetY), width_(width), height_(height),
           pid_(pid), uid_(uid)
     {}
     sptr<SurfaceBuffer> surfaceBuffer_ = nullptr;

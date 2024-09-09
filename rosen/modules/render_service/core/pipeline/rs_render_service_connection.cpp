@@ -1981,7 +1981,7 @@ void RSRenderServiceConnection::SetFreeMultiWindowStatus(bool enable)
 }
 
 void RSRenderServiceConnection::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-    sptr<RSISurfaceBuferCallback> callback)
+    sptr<RSISurfaceBufferCallback> callback)
 {
     if (!mainThread_) {
         ROSEN_LOGE("RSRenderServiceConnection::RegisterSurfaceBufferCallback"
@@ -2019,7 +2019,7 @@ void RSRenderServiceConnection::UnregisterSurfaceBufferCallback(pid_t pid, uint6
             return;
         }
         connection->mainThread_->UnregisterSurfaceBufferCallback(pid, uid);
-    };s
+    };
     mainThread_->PostTask(task);
 }
 } // namespace Rosen
