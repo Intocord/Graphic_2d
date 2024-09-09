@@ -686,6 +686,51 @@ void RSScreenManager::ProcessScreenDisConnectedLocked(std::shared_ptr<HdiOutput>
     if (id == defaultScreenId_) {
         HandleDefaultScreenDisConnectedLocked();
     }
+        RSHardwareThread::Instance().PostTask([this, output]() {
+        RSHardwareThread::Instance().ClearFrameBuffers(output, false);
+    });
+
+    ScreenId vsyncEnableScreenId = INVALID_SCREEN_ID;
+    auto it = screens_.end();
+    if (screens_.size() != 0) {
+        vsyncEnableScreenId = (--it)->first;
+    }
+    auto vsyncSampler = CreateVSyncSampler();
+    if (vsyncSampler != nullptr) {
+        auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+        if (renderType != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+            vsyncSampler->RegSetScreenVsyncEnabledCallback([this, vsyncEnableScreenId](bool enabled) {
+                auto mainThread = RSMainThread::Instance();
+                if (mainThread == nullptr) {
+                    RS_LOGE("SetScreenVsyncEnabled:%{public}d failed, get RSMainThread failed", enabled);
+                    return;
+                }
+                mainThread->PostTask([this, vsyncEnableScreenId, enabled]() {
+                    auto screensIt = screens_.find(vsyncEnableScreenId);
+                    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+                        RS_LOGE("SetScreenVsyncEnabled:%{public}d failed, screen %{public}" PRIu64 " not found",
+                            enabled, vsyncEnableScreenId);
+                        return;
+                    }
+                    screensIt->second->SetScreenVsyncEnabled(enabled);
+                });
+            }) ;
+        } else {
+            vsyncSampler->RegSetScreenVsyncEnabledCallback([this, vsyncEnableScreenId](bool enabled) {
+                RSHardwareThread::Instance().PostTask([this, vsyncEnableScreenId, enabled]() {
+                    auto screensIt = screens_.find(vsyncEnableScreenId);
+                    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+                        RS_LOGE("SetScreenVsyncEnabled:%{public}d failed, screen %{public}" PRIu64 " not found",
+                            enabled, vsyncEnableScreenId);
+                        return;
+                    }
+                    screensIt->second->SetScreenVsyncEnabled(enabled);
+                });
+            });
+        }
+    } else {
+        RS_LOGE("RegSetScreenVsyncEnabledCallback failed, vsyncSampler is null");
+    }
 }
 
 // If the previous primary screen disconnected, we traversal the left screens
