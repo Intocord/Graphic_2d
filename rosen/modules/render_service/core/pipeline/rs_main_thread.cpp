@@ -4255,14 +4255,14 @@ void RSMainThread::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
     sptr<RSISurfaceBufferCallback> callback)
 {
     static std::once_flag drawCmdRegisterFlag;
-    std::call_once(drawCmdRegisterFlag, [this](){
+    std::call_once(drawCmdRegisterFlag, [this]() {
         RegisterSurfaceBufferOpItemCallback();
     });
 
     std::unique_lock<std::shared_mutex> lock { registerSurfaceBufferCallbackMutex_ };
     auto iter = surfaceBufferCallbacks_.find({pid, uid});
     if (iter == std::end(surfaceBufferCallbacks_)) {
-        surfaceBufferCallbacks_.insert({{pid, uid}, {}});
+        surfaceBufferCallbacks_.insert({{pid, uid}, callback});
     } else {
         RS_LOGE("RSMainThread::RegisterSurfaceBufferCallback Pair:[Pid: %{public}d, Uid: %{public}s] exists.",
             pid, std::to_string(uid).c_str());

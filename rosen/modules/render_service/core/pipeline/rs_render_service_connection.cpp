@@ -2010,7 +2010,7 @@ void RSRenderServiceConnection::UnregisterSurfaceBufferCallback(pid_t pid, uint6
             pid, std::to_string(uid).c_str());
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), pid, uid, callback]() {
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), pid, uid]() {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (!connection || !connection->mainThread_) {
             ROSEN_LOGE("RSRenderServiceConnection::UnregisterSurfaceBufferCallback"
@@ -2018,8 +2018,8 @@ void RSRenderServiceConnection::UnregisterSurfaceBufferCallback(pid_t pid, uint6
                 pid, std::to_string(uid).c_str());
             return;
         }
-        connection->mainThread_->UnregisterSurfaceBufferCallback(pid, uid, callback);
-    };
+        connection->mainThread_->UnregisterSurfaceBufferCallback(pid, uid);
+    };s
     mainThread_->PostTask(task);
 }
 } // namespace Rosen

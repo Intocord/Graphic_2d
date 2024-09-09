@@ -705,7 +705,7 @@ void DrawSurfaceBufferOpItem::OnDestruct()
 {
     if (surfaceBufferFenceCallback && surfaceBufferInfo_.surfaceBuffer_) {
         std::invoke(surfaceBufferFenceCallback, surfaceBufferInfo_.pid_,
-            surfaceBufferInfo_.surfaceBuffer_.uid_, surfaceBufferInfo_.surfaceBuffer_->GetSeqNum());
+            surfaceBufferInfo_.uid_, surfaceBufferInfo_.surfaceBuffer_->GetSeqNum());
     }
 }
 
