@@ -243,7 +243,7 @@ void RSImplicitAnimator::BeginImplicitKeyFrameAnimation(float fraction, const RS
 
     [[maybe_unused]] const auto& [protocol, unused_curve, unused, unused_repeatCallback] = globalImplicitParams_.top();
     if (protocol.GetDuration() <= 0) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, total duration is 0!");
+        ROSEN_LOGD("Failed to begin keyframe implicit animation, total duration is 0!");
         return;
     }
     auto keyframeAnimationParam =
@@ -275,7 +275,7 @@ void RSImplicitAnimator::EndImplicitKeyFrameAnimation()
 void RSImplicitAnimator::BeginImplicitDurationKeyFrameAnimation(int duration, const RSAnimationTimingCurve& timingCurve)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
+        ROSEN_LOGD("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
         return;
     }
 
@@ -301,7 +301,7 @@ void RSImplicitAnimator::EndImplicitDurationKeyFrameAnimation()
 {
     if (implicitAnimationParams_.empty() ||
         implicitAnimationParams_.top()->GetType() != ImplicitAnimationParamType::KEYFRAME) {
-        ROSEN_LOGE("Failed to end keyframe implicit animation, need to begin keyframe implicit animation firstly!");
+        ROSEN_LOGD("Failed to end keyframe implicit animation, need to begin keyframe implicit animation firstly!");
         return;
     }
     [[maybe_unused]] auto& [isDurationKeyframe, totalDuration, currentDuration] = durationKeyframeParams_.top();
@@ -592,7 +592,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
     }
 
     if (animation == nullptr) {
-        ROSEN_LOGE("Failed to create animation!");
+        ROSEN_LOGD("Failed to create animation!");
         return;
     }
     if (repeatCallback != nullptr) {
@@ -614,11 +614,6 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         return;
     }
     target->AddAnimation(animation, !isAddInteractiveAnimator_);
-    if (isAddInteractiveAnimator_) {
-        animation->SetOriginValue(animation->GetPropertyValue());
-        animation->InitInterpolationValue();
-        animation->UpdateStagingValue(true);
-    }
     implicitAnimations_.top().emplace_back(animation, target->GetId());
     return;
 }
