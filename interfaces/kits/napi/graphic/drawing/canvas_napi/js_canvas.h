@@ -76,6 +76,7 @@ public:
     static napi_value DrawText(napi_env env, napi_callback_info info);
     static napi_value DrawBackground(napi_env env, napi_callback_info info);
     static napi_value DrawRoundRect(napi_env env, napi_callback_info info);
+    static napi_value DrawRoundImageById(napi_env env, napi_callback_info info);
     static napi_value GetTotalMatrix(napi_env env, napi_callback_info info);
     static napi_value DrawNestedRoundRect(napi_env env, napi_callback_info info);
     static napi_value DetachBrush(napi_env env, napi_callback_info info);
@@ -142,6 +143,7 @@ private:
     napi_value OnTranslate(napi_env env, napi_callback_info info);
     napi_value OnDrawBackground(napi_env env, napi_callback_info info);
     napi_value OnDrawRoundRect(napi_env env, napi_callback_info info);
+    napi_value OnDrawRoundImageById(napi_env env, napi_callback_info info);
     napi_value OnDrawNestedRoundRect(napi_env env, napi_callback_info info);
     napi_value OnGetLocalClipBounds(napi_env env, napi_callback_info info);
     napi_value OnGetTotalMatrix(napi_env env, napi_callback_info info);
