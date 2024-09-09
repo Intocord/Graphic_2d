@@ -33,7 +33,7 @@ public:
     // Uid and BufferQueue are a one-to-one mapping relationship. This API is used
     // when an application has multiple XComponent components, and it notifies ArkUI
     // which BufferQueue's Buffer can be released after it has been consumed.
-    virtual void OnFinsih(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) = 0;
+    virtual void OnFinish(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
