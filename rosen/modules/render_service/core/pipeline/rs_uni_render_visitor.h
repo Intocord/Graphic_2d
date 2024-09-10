@@ -144,26 +144,6 @@ public:
 
     static void ClearRenderGroupCache();
 
-    const std::vector<NodeId>& GetAllMainAndLeashWindowNodesIds()
-    {
-        return curAllMainAndLeashWindowNodesIds_;
-    }
-
-    const std::map<NodeId, RSVisibleLevel>& GetVisMapForVSyncRate()
-    {
-        return visMapForVSyncRate_;
-    }
-
-    bool GetVSyncRatesChanged() const
-    {
-        return vSyncRatesChanged_;
-    }
-
-    NodeId GetFocusedNodeId() const
-    {
-        return currentFocusedNodeId_;
-    }
-
     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
 private:
     const std::unordered_set<NodeId> GetCurrentBlackList() const;
@@ -253,6 +233,7 @@ private:
     void UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceRenderNode>& pointWindow);
     void UpdateTopLayersDirtyStatus(const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& topLayers);
     void UpdateHwcNodeEnable();
+    void UpdateHwcNodeEnableByNodeBelow();
     void PrevalidateHwcNode();
 
     // use in QuickPrepareSurfaceRenderNode, update SurfaceRenderNode's uiFirst status
@@ -307,7 +288,6 @@ private:
     void UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& node);
     void UpdateSubSurfaceNodeRectInSkippedSubTree(const RSRenderNode& rootNode);
     void CollectOcclusionInfoForWMS(RSSurfaceRenderNode& node);
-    void CollectVSyncRate(RSSurfaceRenderNode& node, RSVisibleLevel visibleLevel);
     void CollectEffectInfo(RSRenderNode& node);
 
     void UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node);
@@ -323,7 +303,12 @@ private:
     {
         std::call_once(regScreenCallbackFlag, [&node]() {
             node.SetReleaseTask([](uint64_t screenId) {
-                RSMainThread::Instance()->RealeaseScreenDmaBuffer(screenId);
+                auto screenManager = CreateOrGetScreenManager();
+                if (screenManager == nullptr) {
+                    RS_LOGE("RealeaseScreenDmaBuffer RSScreenManager is nullptr!");
+                    return;
+                }
+                screenManager->RealeaseScreenDmaBuffer(screenId);
             });
         });
     }
@@ -399,7 +384,6 @@ private:
     VisibleData dstCurVisVec_;
     std::vector<RectI> globalSurfaceBounds_;
     bool isPrevalidateHwcNodeEnable_ = false;
-    bool hasHdrpresent_ = false;
     bool hasUniRenderHdrSurface_ = false;
     bool isSubThread_ = false;
     float localZOrder_ = 0.0f; // local zOrder for surfaceView under same app window node
@@ -432,7 +416,6 @@ private:
     int32_t offsetX_ { 0 };
     int32_t offsetY_ { 0 };
     bool isTargetUIFirstDfxEnabled_ = false;
-    bool vSyncRatesChanged_ = false;
     std::vector<std::string> dfxUIFirstSurfaceNames_;
     PartialRenderType partialRenderType_;
     SurfaceRegionDebugType surfaceRegionDebugType_;
@@ -444,7 +427,6 @@ private:
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledTopNodes_;
     // vector of Appwindow nodes ids not contain subAppWindow nodes ids in last frame
     static inline std::queue<NodeId> preMainAndLeashWindowNodesIds_;
-    std::vector<NodeId> curAllMainAndLeashWindowNodesIds_;
     // vector of last frame mainwindow surface visible info
     static inline VisibleData allLastVisVec_;
     std::mutex occlusionMutex_;
@@ -455,7 +437,6 @@ private:
     RSPointerWindowManager pointerWindowManager_;
     // use for hardware compose disabled reason collection
     HwcDisabledReasonCollection& hwcDisabledReasonCollection_ = HwcDisabledReasonCollection::GetInstance();
-    std::map<NodeId, RSVisibleLevel> visMapForVSyncRate_;
 };
 } // namespace Rosen
 } // namespace OHOS

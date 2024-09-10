@@ -29,11 +29,7 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include "platform/drawing/rs_surface_converter.h"
 #endif
-#ifdef NEW_RENDER_CONTEXT
-#include "render_context_base.h"
-#else
 #include "render_context/render_context.h"
-#endif
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_hdr_manager.h"
@@ -870,6 +866,16 @@ void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         ROSEN_LOGD("SetWatermarkEnabled  RSSurfaceNode");
+        transactionProxy->AddCommand(command, true);
+    }
+}
+
+void RSSurfaceNode::SetRSWindowMode(RSWindowMode mode)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetWindowMode>(GetId(), mode);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
 }
