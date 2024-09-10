@@ -167,7 +167,7 @@ NodeId RSRenderAnimation::GetTargetId() const
     return targetId_;
 }
 
-const std::string& RSRenderAnimation::GetTargetName() const
+const std::string RSRenderAnimation::GetTargetName() const
 {
     return targetName_;
 }
