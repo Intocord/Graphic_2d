@@ -34,17 +34,28 @@ void RSSurfaceBufferCallbackProxy::OnFinish(uint64_t uid, const std::vector<uint
         ROSEN_LOGE("RSSurfaceBufferCallbackProxy: data.WriteInterfaceToken error");
         return;
     }
-    data.WriteUint64(uid);
+    if (!data.WriteUint64(uid)) {
+        ROSEN_LOGE("RSSurfaceBufferCallbackProxy::OnFinish write uid error");
+        return;
+    }
+    bool writeBufSizeRet = false;
     if constexpr (std::is_same_v<decltype(surfaceBufferIds.size()), uint64_t>) {
-        data.WriteUint64(surfaceBufferIds.size());
+        writeBufSizeRet = data.WriteUint64(surfaceBufferIds.size());
     } else if constexpr (std::is_same_v<decltype(surfaceBufferIds.size()), uint32_t>) {
-        data.WriteUint32(surfaceBufferIds.size());
+        writeBufSizeRet = data.WriteUint32(surfaceBufferIds.size());
     } else {
         static_assert(std::is_unsigned_v<decltype(surfaceBufferIds.size())>,
             "size_t is not a common unsigned integer type on this platform.");
     }
+    if (!writeBufSizeRet) {
+        ROSEN_LOGE("RSSurfaceBufferCallbackProxy::OnFinish write bufSize error");
+        return;
+    }
     for (auto surfaceBufferId : surfaceBufferIds) {
-        data.WriteUint32(surfaceBufferId);
+        if (!data.WriteUint32(surfaceBufferId)) {
+            ROSEN_LOGE("RSSurfaceBufferCallbackProxy::OnFinish write surfaceBufferId error");
+            return;
+        }
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::ON_FINISH);
