@@ -24,6 +24,8 @@ ohos_unittest("RSRenderServiceBaseIpcCallBacksTest") {
   sources = [
     "buffer_available_callback_stub_test.cpp",
     "buffer_clear_callback_stub_test.cpp",
+    "hgm_config_change_callback_stub_test.cpp",
+    "rs_ihgm_config_change_callback_ipc_interface_code_access_verifier_test.cpp",
     "rs_occlusion_change_callback_stub_test.cpp",
     "rs_rt_refresh_callback_test.cpp",
     "rs_surface_occlusion_change_callback_stub_test.cpp",
