@@ -43,7 +43,6 @@ void RSSurfaceBufferCallbackProxy::OnFinish(uint64_t uid, const std::vector<uint
         static_assert(std::is_unsigned_v<decltype(surfaceBufferIds.size())>,
             "size_t is not a common unsigned integer type on this platform.");
     }
-    data.WriteUint64(surfaceBufferIds.size());
     for (auto surfaceBufferId : surfaceBufferIds) {
         data.WriteUint32(surfaceBufferId);
     }
