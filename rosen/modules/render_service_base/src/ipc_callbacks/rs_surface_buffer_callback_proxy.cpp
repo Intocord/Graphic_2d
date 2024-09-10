@@ -44,7 +44,7 @@ void RSSurfaceBufferCallbackProxy::OnFinish(uint64_t uid, const std::vector<uint
     } else if constexpr (std::is_same_v<decltype(surfaceBufferIds.size()), uint32_t>) {
         writeBufSizeRet = data.WriteUint32(surfaceBufferIds.size());
     } else {
-        ROSEN_LOGE( "size_t is not a common unsigned integer type on this platform.");
+        ROSEN_LOGE("size_t is not a common unsigned integer type on this platform.");
         return;
     }
     if (!writeBufSizeRet) {
