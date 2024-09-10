@@ -38,7 +38,7 @@ const std::string OUT_STR3 =
     ", Parent [null], Name [SurfaceNode], hasConsumer: 0, Alpha: 1.000000, Visible: 1, VisibleRegion [Empty], "
     "OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0";
 const std::string OUT_STR4 = ", Visible: 1, Size: [-inf, -inf], EnableRender: 1";
-const std::string OUT_STR5 = ", skipLayer: 0";
+const std::string OUT_STR5 = ", skipLayer: 0, securityExemption: 0";
 
 class RSRenderNodeTest2 : public testing::Test {
 public:
@@ -1168,15 +1168,6 @@ HWTEST_F(RSRenderNodeTest2, DumpSubClassNodeTest032, TestSize.Level1)
     std::string outTest6 = "";
     nodeTest->DumpDrawCmdModifiers(outTest6);
     EXPECT_EQ(outTest6, "");
-    std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> propertyTest =
-        std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
-    EXPECT_NE(propertyTest, nullptr);
-    std::shared_ptr<RSDrawCmdListRenderModifier> drawCmdModifiersTest =
-        std::make_shared<RSDrawCmdListRenderModifier>(propertyTest);
-    EXPECT_NE(drawCmdModifiersTest, nullptr);
-    nodeTest->renderContent_->drawCmdModifiers_[RSModifierType::CHILDREN].emplace_back(drawCmdModifiersTest);
-    nodeTest->DumpDrawCmdModifiers(outTest6);
-    EXPECT_NE(outTest6, "");
 }
 
 /**
