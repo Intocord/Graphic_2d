@@ -39,6 +39,8 @@ public:
 
     void ParseAllFontSource();
     void MatchFontDescriptors(FontDescSharedPtr desc, std::set<FontDescSharedPtr>& descs);
+    void GetFontDescriptorByName(const std::string& fullName, FontDescSharedPtr& result);
+    void GetSystemFontList(const int32_t& systemFontType, std::set<std::string>& fontList);
     void ClearFontFileCache();
 
 private:

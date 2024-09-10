@@ -58,6 +58,23 @@ typedef enum {
 } OH_Drawing_FontTypeStyle;
 
 /**
+ * @brief An enumeration of system font types.
+ *
+ * @since 14
+ * @version 1.0
+ */
+typedef enum {
+    /** All font types */
+    ALL = 1 << 0,
+    /** System generic font type */
+    GENERIC = 1 << 1,
+    /** Stylish font type */
+    STYLISH = 1 << 2,
+    /** Installed font types */
+    INSTALLED = 1 << 3,
+} OH_Drawing_SystemFontType;
+
+/**
  * @brief Describes the font information.
  *
  * @since 12
@@ -135,6 +152,51 @@ OH_Drawing_FontDescriptor* OH_Drawing_MatchFontDescriptors(OH_Drawing_FontDescri
  * @version 1.0
  */
 void OH_Drawing_DestroyFontDescriptors(OH_Drawing_FontDescriptor*, size_t);
+
+/**
+ * @brief Get the <b>OH_Drawing_FontDescriptor</b> object by the full name of the font, supporting generic fonts,
+ * stylish fonts, and installed fonts.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param char* Indicates the full name of the font.
+ * @return Indicates the pointer to a font descriptor object <b>OH_Drawing_FontDescriptor</b>.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_FontDescriptor* OH_Drawing_GetFontDescriptorByName(const char*);
+
+/**
+ * @brief Obtain the corresponding font full name list by the font type.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param OH_Drawing_SystemFontType Indicates enumerates of system font type.
+ * @return Returns an array of full name.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_Array* OH_Drawing_GetSystemFontFullNameListByType(OH_Drawing_SystemFontType);
+
+/**
+ * @brief Get the specified full name by index from the <b>OH_Drawing_Array</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param OH_Drawing_Array Indicates an array of full name.
+ * @param size_t The index of full name.
+ * @return Returns a full name of the font.
+ * @since 14
+ * @version 1.0
+ */
+const char* OH_Drawing_GetSystemFontFullNameListElement(OH_Drawing_Array*, size_t);
+
+/**
+ * @brief Releases the memory occupied by a list of system font names.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param OH_Drawing_Array Indicates an array of full name.
+ * @since 14
+ * @version 1.0
+ */
+void OH_Drawing_DestroySystemFontFullNameList(OH_Drawing_Array*);
 
 #ifdef __cplusplus
 }

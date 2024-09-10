@@ -16,6 +16,7 @@
 #include "skia_typeface.h"
 
 #include "include/core/SkFontStyle.h"
+#include "include/core/SkFontMgr.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkString.h"
 #include "include/private/SkTHash.h"
@@ -179,6 +180,14 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeDefault()
     }
     std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(skTypeface);
     return std::make_shared<Typeface>(typefaceImpl);
+}
+
+int SkiaTypeface::GetFontCollectionCount(const char path[])
+{
+    auto stream = SkStream::MakeFromFile(path);
+    sk_sp<SkFontMgr> fontMgr = SkFontMgr::RefDefault();
+    sk_sp<SkTypeface> typeface = fontMgr->makeFromStream(std::move(stream));
+    return fontMgr->countFamilies();
 }
 
 std::shared_ptr<Typeface> SkiaTypeface::MakeFromFile(const char path[], int index)
