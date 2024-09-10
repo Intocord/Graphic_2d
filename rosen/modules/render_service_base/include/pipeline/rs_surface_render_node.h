@@ -681,6 +681,12 @@ public:
 
     void SetColorSpace(GraphicColorGamut colorSpace);
     GraphicColorGamut GetColorSpace() const;
+
+    // Only call this if the node is self-drawing surface node.
+    void UpdateColorSpaceToIntanceRootNode();
+    GraphicColorGamut GetSubSurfaceColorSpace() const;
+    void ResetSubSurfaceColorSpace();
+
 #ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(const sptr<IConsumerSurface>& consumer);
     void SetBlendType(GraphicBlendType blendType);
@@ -901,6 +907,10 @@ public:
     {
         grContext_ = grContext;
     }
+
+    void SetRSWindowMode(RSWindowMode mode);
+    RSWindowMode GetRSWindowMode() const;
+
     // UIFirst
     void UpdateUIFirstFrameGravity();
 
@@ -1291,6 +1301,7 @@ private:
     bool isLayerTop_ = false;
     const enum SurfaceWindowType surfaceWindowType_ = SurfaceWindowType::DEFAULT_WINDOW;
     GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    std::optional<GraphicColorGamut> subColorSpace_ = std::nullopt;
 #ifndef ROSEN_CROSS_PLATFORM
     GraphicBlendType blendType_ = GraphicBlendType::GRAPHIC_BLEND_SRCOVER;
 #endif
@@ -1406,6 +1417,7 @@ private:
     };
 
     ContainerConfig containerConfig_;
+    ContainerConfig GetContainerConfigWithWindowMode() const;
 
     bool startAnimationFinished_ = false;
 
@@ -1500,6 +1512,8 @@ private:
     std::map<std::string, std::pair<bool, std::shared_ptr<Media::PixelMap>>> watermarkHandles_ = {};
 
     bool arsrTag_ = true;
+
+    RSWindowMode windowMode_ = RSWindowMode::RS_WINDOW_MODE_UNDEFINED;
 
     // UIExtension record, <UIExtension, hostAPP>
     inline static std::unordered_map<NodeId, NodeId> secUIExtensionNodes_ = {};
