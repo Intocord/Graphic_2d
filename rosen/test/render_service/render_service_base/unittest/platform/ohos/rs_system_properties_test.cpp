@@ -272,6 +272,31 @@ HWTEST_F(RSSystemPropertiesTest, GetHwcRegionDfxEnabled, TestSize.Level1)
 }
 
 /**
+<<<<<<< HEAD
+=======
+ * @tc.name: GetDrawMirrorCacheImageEnabled
+ * @tc.desc: GetDrawMirrorCacheImageEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetDrawMirrorCacheImageEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetDrawMirrorCacheImageEnabled());
+}
+
+/**
+ * @tc.name: GetPixelmapDfxEnabled
+ * @tc.desc: GetPixelmapDfxEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetPixelmapDfxEnabled, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetPixelmapDfxEnabled());
+}
+
+/**
+>>>>>>> d33fdf3de2 (截图回调增加pixelmap dfx)
  * @tc.name: GetAFBCEnabled
  * @tc.desc: GetAFBCEnabled Test
  * @tc.type:FUNC
