@@ -373,6 +373,10 @@ public:
         return isOverDrawEnabledOfCurFrame_ != isOverDrawEnabledOfLastFrame_;
     }
 
+    void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid, sptr<RSISurfaceBufferCallback> callback);
+    void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
+    void RunSurfaceBufferCallback();
+
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -489,6 +493,12 @@ private:
     void ConfigureRenderService();
 
     void OnDumpClientNodeTree(NodeId nodeId, pid_t pid, uint32_t taskId, const std::string& result);
+
+    void OnSurfaceBufferOpItemDestruct(pid_t pid, uint64_t uid, uint32_t surfaceBufferId);
+    void RegisterSurfaceBufferOpItemCallback();
+    size_t GetSurfaceBufferCallbackSize() const;
+    sptr<RSISurfaceBufferCallback> GetSurfaceBufferCallback(pid_t pid, uint64_t uid) const;
+    void EnqueueSurfaceBufferId(pid_t pid, uint64_t uid, uint32_t surfaceBufferId);
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
@@ -717,6 +727,12 @@ private:
 
     // graphic config
     bool isBlurSwitchOpen_ = true;
+
+    std::map<std::pair<pid_t, uint64_t>, sptr<RSISurfaceBufferCallback>>
+        surfaceBufferCallbacks_;
+    std::map<std::pair<pid_t, uint64_t>, std::vector<uint32_t>> stagingSurfaceBufferIds_;
+    mutable std::shared_mutex registerSurfaceBufferCallbackMutex_;
+    std::mutex surfaceBufferOpItemMutex_;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

@@ -286,6 +286,12 @@ public:
     bool SetAncoForceDoDirect(bool direct);
 
     void SetFreeMultiWindowStatus(bool enable);
+
+    bool RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
+        std::shared_ptr<SurfaceBufferCallback> callback);
+
+    bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
+
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

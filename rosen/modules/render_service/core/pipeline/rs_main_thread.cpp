@@ -4157,5 +4157,120 @@ bool RSMainThread::IsBlurSwitchOpen() const
 {
     return isBlurSwitchOpen_;
 }
+
+void RSMainThread::RealeaseScreenDmaBuffer(uint64_t screenId)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("RSMainThread::RealeaseScreenDmaBuffer RSScreenManager is nullptr!");
+        return;
+    }
+    auto output = screenManager->GetOutput(screenId);
+    if (output == nullptr) {
+        RS_LOGE("RSMainThread::RealeaseScreenDmaBuffer HdiOutput is nullptr!");
+        return;
+    }
+    std::vector<LayerInfoPtr> layer;
+    RSHardwareThread::Instance().PostTask([&output, &layer]() {
+        output->SetLayerInfo(layer);
+    });
+}
+
+void RSMainThread::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
+    sptr<RSISurfaceBufferCallback> callback)
+{
+    static std::once_flag drawCmdRegisterFlag;
+    std::call_once(drawCmdRegisterFlag, [this]() {
+        RegisterSurfaceBufferOpItemCallback();
+    });
+
+    std::unique_lock<std::shared_mutex> lock { registerSurfaceBufferCallbackMutex_ };
+    auto iter = surfaceBufferCallbacks_.find({pid, uid});
+    if (iter == std::end(surfaceBufferCallbacks_)) {
+        surfaceBufferCallbacks_.insert({{pid, uid}, callback});
+    } else {
+        RS_LOGE("RSMainThread::RegisterSurfaceBufferCallback Pair:[Pid: %{public}d, Uid: %{public}s] exists.",
+            pid, std::to_string(uid).c_str());
+    }
+}
+
+void RSMainThread::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
+{
+    std::unique_lock<std::shared_mutex> lock { registerSurfaceBufferCallbackMutex_ };
+    auto iter = surfaceBufferCallbacks_.find({pid, uid});
+    if (iter == std::end(surfaceBufferCallbacks_)) {
+        RS_LOGE("RSMainThread::UnregisterSurfaceBufferCallback Pair:[Pid: %{public}d, Uid: %{public}s] not exists.",
+            pid, std::to_string(uid).c_str());
+    } else {
+        surfaceBufferCallbacks_.erase(iter);
+    }
+}
+
+sptr<RSISurfaceBufferCallback> RSMainThread::GetSurfaceBufferCallback(pid_t pid, uint64_t uid) const
+{
+    std::shared_lock<std::shared_mutex> lock { registerSurfaceBufferCallbackMutex_ };
+    auto iter = surfaceBufferCallbacks_.find({pid, uid});
+    if (iter == std::cend(surfaceBufferCallbacks_)) {
+        RS_LOGE("RSMainThread::GetSurfaceBufferCallback Pair:[Pid: %{public}d, Uid: %{public}s] not exists.",
+            pid, std::to_string(uid).c_str());
+        return nullptr;
+    }
+    return iter->second;
+}
+
+size_t RSMainThread::GetSurfaceBufferCallbackSize() const
+{
+    std::shared_lock<std::shared_mutex> lock { registerSurfaceBufferCallbackMutex_ };
+    return surfaceBufferCallbacks_.size();
+}
+
+void RSMainThread::OnSurfaceBufferOpItemDestruct(pid_t pid, uint64_t uid, uint32_t surfaceBufferId)
+{
+    std::lock_guard<std::mutex> lock { surfaceBufferOpItemMutex_ };
+    if (surfaceBufferCallbacks_.find({pid, uid}) == surfaceBufferCallbacks_.end()) {
+        RS_LOGE("RSMainThread::OnSurfaceBufferOpItemDestruct Pair:[Pid: %{public}d, Uid: %{public}s]"
+            " Callback not exists.", pid, std::to_string(uid).c_str());
+        return;
+    }
+    EnqueueSurfaceBufferId(pid, uid, surfaceBufferId);
+}
+
+void RSMainThread::RegisterSurfaceBufferOpItemCallback()
+{
+    Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
+        [this](pid_t pid, uint64_t uid, uint32_t surfaceBufferId) {
+            OnSurfaceBufferOpItemDestruct(pid, uid, surfaceBufferId);
+        });
+}
+
+void RSMainThread::EnqueueSurfaceBufferId(pid_t pid, uint64_t uid, uint32_t surfaceBufferId)
+{
+    auto iter = stagingSurfaceBufferIds_.find({pid, uid});
+    if (iter == std::end(stagingSurfaceBufferIds_)) {
+        std::tie(iter, std::ignore) = stagingSurfaceBufferIds_.insert({{pid, uid}, {}});
+    }
+    iter->second.push_back(surfaceBufferId);
+}
+
+void RSMainThread::RunSurfaceBufferCallback()
+{
+    RSHardwareThread::Instance().PostTask([this]() {
+        if (GetSurfaceBufferCallbackSize() == 0) {
+            return;
+        }
+        std::map<std::pair<pid_t, uint64_t>, std::vector<uint32_t>> surfaceBufferIds;
+        {
+            std::lock_guard<std::mutex> lock { surfaceBufferOpItemMutex_ };
+            surfaceBufferIds.swap(stagingSurfaceBufferIds_);
+        }
+        for (auto& [code, bufferIds] : surfaceBufferIds) {
+            auto [pid, uid] = code;
+            auto callback = GetSurfaceBufferCallback(pid, uid);
+            if (callback) {
+                callback->OnFinish(uid, bufferIds);
+            }
+        }
+    });
+}
 } // namespace Rosen
 } // namespace OHOS
