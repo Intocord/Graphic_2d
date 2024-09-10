@@ -38,7 +38,13 @@ void RSSurfaceCaptureCallbackProxy::OnSurfaceCapture(NodeId id, Media::PixelMap*
     data.WriteParcelable(pixelmap);
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
+
+    auto remote = Remote();
+    if (remote == nullptr) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote is null!");
+        return;
+    }
+    int32_t err = remote->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote()->SendRequest() error");
     }
