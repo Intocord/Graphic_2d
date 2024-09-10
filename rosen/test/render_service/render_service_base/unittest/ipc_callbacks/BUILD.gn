@@ -26,6 +26,7 @@ ohos_unittest("RSRenderServiceBaseIpcCallBacksTest") {
     "buffer_clear_callback_stub_test.cpp",
     "rs_occlusion_change_callback_stub_test.cpp",
     "rs_rt_refresh_callback_test.cpp",
+    "rs_surface_occlusion_change_callback_proxy_test.cpp",
     "rs_surface_occlusion_change_callback_stub_test.cpp",
     "rs_uiextension_callback_stub_test.cpp",
   ]
