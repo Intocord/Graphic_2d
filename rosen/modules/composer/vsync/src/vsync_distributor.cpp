@@ -537,10 +537,10 @@ void VSyncDistributor::EnableVSync()
     if (controller_ != nullptr && vsyncEnabled_ == false) {
         controller_->SetCallback(this);
         controller_->SetEnable(true, vsyncEnabled_);
-    }
 #if defined(RS_ENABLE_DVSYNC)
         dvsync_->RecordEnableVsync();
 #endif
+    }
 }
 
 void VSyncDistributor::DisableVSync()
