@@ -792,11 +792,11 @@ void RSPropertyDrawableUtils::DrawPixelStretch(Drawing::Canvas* canvas, const st
     Drawing::Matrix worldToLocalMat;
     if (!canvas->GetTotalMatrix().Invert(worldToLocalMat)) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch get invert matrix failed.");
+        return;
     }
     Drawing::Rect localClipBounds;
-    canvas->Save();
-    canvas->ClipRect(Rect2DrawingRect(boundsRect), Drawing::ClipOp::INTERSECT, false);
-    auto tmpBounds = canvas->GetDeviceClipBounds();
+    // boundsRect, convert local coord to world space coord
+    auto tmpBounds = canvas->GetTotalMatrix().MapRect(boundsRect);
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO,
         "RSPropertyDrawableUtils::DrawPixelStretch, tmpBounds: %s", tmpBounds.ToString().c_str());
     canvas->Restore();
@@ -806,10 +806,12 @@ void RSPropertyDrawableUtils::DrawPixelStretch(Drawing::Canvas* canvas, const st
 
     if (!worldToLocalMat.MapRect(localClipBounds, fClipBounds)) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch map rect failed.");
+        return;
     }
     auto bounds = Rect2DrawingRect(boundsRect);
     if (!bounds.Intersect(localClipBounds)) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch intersect clipbounds failed");
+        return;
     }
 
     auto scaledBounds = Drawing::Rect(bounds.GetLeft() - pixelStretch->x_, bounds.GetTop() - pixelStretch->y_,
@@ -852,6 +854,7 @@ void RSPropertyDrawableUtils::DrawPixelStretch(Drawing::Canvas* canvas, const st
         rotateMat.Set(Drawing::Matrix::TRANS_Y, bounds.GetTop() - transBounds.GetTop());
         if (!rotateMat.Invert(inverseMat)) {
             ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch get invert matrix failed.");
+            return;
         }
     }
 
