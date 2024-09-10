@@ -149,13 +149,9 @@ bool RSProfiler::IsBetaRecordStarted()
 
 void RSProfiler::SaveBetaRecord()
 {
-    if (!IsBetaRecordSavingTriggered()) {
-        return;
-    }
-
     constexpr double recordMaxLengthSeconds = 30.0;
     const auto recordLength = Now() - g_recordsTimestamp;
-    if (recordLength > recordMaxLengthSeconds) {
+    if (!IsBetaRecordSavingTriggered() && (recordLength <= recordMaxLengthSeconds)) {
         return;
     }
 
