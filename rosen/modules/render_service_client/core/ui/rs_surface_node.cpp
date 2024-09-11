@@ -848,7 +848,8 @@ void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
         std::make_unique<RSSurfaceNodeSetWatermarkEnabled>(GetId(), name, isEnabled);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
-        ROSEN_LOGD("SetWatermarkEnabled  RSSurfaceNode");
+        ROSEN_LOGI("SetWatermarkEnabled[%{public}s, %{public}" PRIu64 " watermark:%{public}s]",
+            GetName().c_str(), GetId(), name.c_str());
         transactionProxy->AddCommand(command, true);
     }
 }

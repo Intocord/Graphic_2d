@@ -747,7 +747,7 @@ void RSMainThread::SetRSEventDetectorLoopFinishTag()
 }
 
 void RSMainThread::SetFocusAppInfo(
-    int32_t pid, int32_t uid, const std::string &bundleName, const std::string &abilityName, uint64_t focusNodeId)
+    int32_t pid, int32_t uid, const std::string bundleName, const std::string abilityName, uint64_t focusNodeId)
 {
     focusAppPid_ = pid;
     focusAppUid_ = uid;
@@ -2112,6 +2112,14 @@ void RSMainThread::Render()
     }
     if (isUniRender_) {
         renderThreadParams_->SetWatermark(watermarkFlag_, watermarkImg_);
+        {
+            std::lock_guard<std::mutex> lock(watermarkMutex_);
+            if (surfaceNodeWatermarksChanged_) {
+                renderThreadParams_->SetWatermarks(surfaceNodeWatermarks_);
+                surfaceNodeWatermarksChanged_ = false;
+            }
+        }
+        
         renderThreadParams_->SetCurtainScreenUsingStatus(isCurtainScreenOn_);
         UniRender(rootNode);
         frameCount_++;
@@ -3076,42 +3084,46 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
 
         dumpString += "\n====================================\n";
         RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
-
-        // dump all node info
-        std::string node_str = "";
-        std::string type_str = "";
-        int count = 0;
-        for (auto& [nodeId, info] : MemoryTrack::Instance().GetMemNodeMap()) {
-            auto node = context_->GetMutableNodeMap().GetRenderNode(nodeId);
-            if (node) {
-                RSRenderNode::DumpNodeType(node->GetType(), type_str);
-                node_str = "nodeId: " + std::to_string(nodeId) +
-                    ", [info] pid: " + std::to_string(info.pid) + ", type: "+ type_str +
-                    ", width: " + std::to_string(node->GetOptionalBufferSize().x_) +
-                    ", height: " + std::to_string(node->GetOptionalBufferSize().y_) +
-                    (node->IsOnTheTree() ? ", ontree;\n" : ", offtree;\n");
-                dumpString += node_str.c_str();
-                count++;
-                type_str = "";
-            } else {
-                node_str = "nodeId: " + std::to_string(nodeId) +
-                    ", [info] pid: " + std::to_string(info.pid) + ", node is nullptr;\n";
-                dumpString += node_str.c_str();
-            }
-            node_str = "";
-            if (count > 2500) { // 2500 is the max dump size.
-                dumpString += "Total node size > 2500, only record the first 2500.\n";
-                break;
-            }
-        }
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
     }
 }
 
+void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
+{
+    // dump all node info
+    std::string node_str = "";
+    std::string type_str = "";
+    int count = 0;
+    for (auto& [nodeId, info] : MemoryTrack::Instance().GetMemNodeMap()) {
+        auto node = context_->GetMutableNodeMap().GetRenderNode(nodeId);
+        if (node) {
+            RSRenderNode::DumpNodeType(node->GetType(), type_str);
+            node_str = "nodeId: " + std::to_string(nodeId) +
+                ", [info] pid: " + std::to_string(info.pid) + ", type: "+ type_str +
+                ", width: " + std::to_string(node->GetOptionalBufferSize().x_) +
+                ", height: " + std::to_string(node->GetOptionalBufferSize().y_) +
+                (node->IsOnTheTree() ? ", ontree;" : ", offtree;");
+            log.AppendFormat("%s\n", node_str.c_str());
+            count++;
+            type_str = "";
+        } else {
+            node_str = "nodeId: " + std::to_string(nodeId) +
+                ", [info] pid: " + std::to_string(info.pid) + ", node is nullptr;";
+            log.AppendFormat("%s\n", node_str.c_str());
+        }
+        node_str = "";
+        if (count > 2500) { // 2500 is the max dump size.
+            log.AppendFormat("Total node size > 2500, only record the first 2500.\n");
+            break;
+        }
+    }
+}
+
 void RSMainThread::SendClientDumpNodeTreeCommands(uint32_t taskId)
 {
+    RS_TRACE_NAME_FMT("DumpClientNodeTree start task[%u]", taskId);
     std::unique_lock<std::mutex> lock(nodeTreeDumpMutex_);
     if (nodeTreeDumpTasks_.find(taskId) != nodeTreeDumpTasks_.end()) {
         RS_LOGW("SendClientDumpNodeTreeCommands task[%{public}u] duplicate", taskId);
@@ -3166,6 +3178,7 @@ void RSMainThread::CollectClientNodeTreeResult(uint32_t taskId, std::string& dum
 
     const auto& task = nodeTreeDumpTasks_[taskId];
     size_t completed = task.completionCount;
+    RS_TRACE_NAME_FMT("DumpClientNodeTree end task[%u] completionCount[%zu]", taskId, completed);
     dumpString += "\n-- ClientNodeTreeDump: ";
     for (const auto& [pid, data] : task.data) {
         dumpString += "\n| pid[";
@@ -3184,6 +3197,8 @@ void RSMainThread::CollectClientNodeTreeResult(uint32_t taskId, std::string& dum
 
 void RSMainThread::OnDumpClientNodeTree(NodeId nodeId, pid_t pid, uint32_t taskId, const std::string& result)
 {
+    RS_TRACE_NAME_FMT("DumpClientNodeTree collected task[%u] dataSize[%zu] pid[%d]",
+        taskId, result.size(), pid);
     {
         std::unique_lock<std::mutex> lock(nodeTreeDumpMutex_);
         auto iter = nodeTreeDumpTasks_.find(taskId);
@@ -3729,6 +3744,13 @@ bool RSMainThread::IsOcclusionNodesNeedSync(NodeId id)
     }
 
     return needSync;
+}
+
+void RSMainThread::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
+{
+    std::lock_guard<std::mutex> lock(watermarkMutex_);
+    surfaceNodeWatermarks_[name] = watermark;
+    surfaceNodeWatermarksChanged_ = true;
 }
 
 void RSMainThread::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool flag)
