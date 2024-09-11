@@ -388,10 +388,8 @@ void RSProfiler::ProcessSignalFlag()
 
     signalFlagChanged_--;
     if (!signalFlagChanged_) {
-        bool newEnabled = RSSystemProperties::GetProfilerEnabled();
         bool newBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
-        if (IsEnabled() != newEnabled || IsBetaRecordEnabled() != newBetaRecord) {
-            enabled_ = newEnabled;
+        if (IsBetaRecordEnabled() != newBetaRecord) {
             betaRecordingEnabled_ = newBetaRecord;
             OnWorkModeChanged();
         }
