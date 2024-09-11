@@ -587,8 +587,9 @@ void VSyncDistributor::OnDVSyncTrigger(int64_t now, int64_t period, uint32_t ref
     }
 
     if (refreshRate > 0) {
-        uint32_t maxRefreshRate = CreateVSyncGenerator()->GetVSyncMaxRefreshRate();
-        event_.vsyncPulseCount += static_cast<int64_t>(maxRefreshRate / refreshRate);
+        if (auto vsyncGenerator = CreateVSyncGenerator(); vsyncGenerator != nullptr) {
+            event_.vsyncPulseCount += static_cast<int64_t>(vsyncGenerator->GetVSyncMaxRefreshRate() / refreshRate);
+        }
         generatorRefreshRate_ = refreshRate;
     }
 
@@ -615,8 +616,9 @@ void VSyncDistributor::OnVSyncTrigger(int64_t now, int64_t period, uint32_t refr
         vsyncCount = event_.vsyncCount;
 
         if (refreshRate > 0) {
-            uint32_t maxRefreshRate = CreateVSyncGenerator()->GetVSyncMaxRefreshRate();
-            event_.vsyncPulseCount += static_cast<int64_t>(maxRefreshRate / refreshRate);
+            if (auto vsyncGenerator = CreateVSyncGenerator(); vsyncGenerator != nullptr) {
+                event_.vsyncPulseCount += static_cast<int64_t>(vsyncGenerator->GetVSyncMaxRefreshRate() / refreshRate);
+            }
             generatorRefreshRate_ = refreshRate;
         }
         vsyncMode_ = vsyncMode;
@@ -1091,7 +1093,12 @@ VsyncError VSyncDistributor::SetQosVSyncRate(uint64_t windowNodeId, int32_t rate
 void VSyncDistributor::ChangeConnsRateLocked()
 {
     std::lock_guard<std::mutex> locker(changingConnsRefreshRatesMtx_);
-    uint32_t maxRefreshRate = CreateVSyncGenerator()->GetVSyncMaxRefreshRate();
+    auto vsyncGenerator = CreateVSyncGenerator();
+    if (vsyncGenerator == nullptr) {
+        VLOGW("VSyncGenerator not running now");
+        return;
+    }
+    uint32_t maxRefreshRate = vsyncGenerator->GetVSyncMaxRefreshRate();
     for (auto connRefreshRate : changingConnsRefreshRates_) {
         for (auto conn : connections_) {
             if (conn->id_ != connRefreshRate.first) {
