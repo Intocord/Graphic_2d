@@ -57,11 +57,6 @@ std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromFile(const char path[], int
     return SkiaTypeface::MakeFromFile(path, index);
 }
 
-std::vector<std::shared_ptr<Typeface>> SkiaStaticFactory::GetSystemFonts()
-{
-    return SkiaTypeface::GetSystemFonts();
-}
-
 std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromStream(std::unique_ptr<MemoryStream> memoryStream, int32_t index)
 {
     return SkiaTypeface::MakeFromStream(std::move(memoryStream), index);
@@ -70,6 +65,11 @@ std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromStream(std::unique_ptr<Memo
 std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromName(const char familyName[], FontStyle fontStyle)
 {
     return SkiaTypeface::MakeFromName(familyName, fontStyle);
+}
+
+std::vector<std::shared_ptr<Typeface>> SkiaStaticFactory::GetSystemFonts()
+{
+    return SkiaTypeface::GetSystemFonts();
 }
 
 #ifdef ACE_ENABLE_GPU
