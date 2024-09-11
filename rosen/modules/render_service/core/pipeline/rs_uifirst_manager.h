@@ -141,12 +141,6 @@ public:
     void CollectSkipSyncBuffer(std::vector<std::function<void()>>& tasks, NodeId id);
     void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
 
-    void SetFreeMultiWindowStatus(bool enable)
-    {
-        isFreeMultiWindowEnabled_ = enable;
-    }
-    UiFirstModeType GetUiFirstMode();
-
 private:
     RSUifirstManager();
     ~RSUifirstManager() = default;
@@ -170,7 +164,7 @@ private:
     void RestoreSkipSyncNode();
     void ClearSubthreadRes();
     void ResetUifirstNode(std::shared_ptr<RSSurfaceRenderNode>& nodePtr);
-    bool CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSurfaceRenderNode>& node);
+    bool CheckVisibleDirtyRegionIsEmpty(std::shared_ptr<RSSurfaceRenderNode> node);
     void DoPurgePendingPostNodes(std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& pendingNode);
     void PurgePendingPostNodes();
     void SetNodePriorty(std::list<NodeId>& result,
@@ -236,7 +230,6 @@ private:
     const std::vector<std::string> cardCanSkipFirstWaitScene_ = {
         { "INTO_HOME_ANI" }, // unlock to desktop
         { "FINGERPRINT_UNLOCK_ANI" }, // finger unlock to desktop
-        { "SCREEN_OFF_FINGERPRINT_UNLOCK_ANI" }, // aod finger unlock
         { "PASSWORD_UNLOCK_ANI" }, // password unlock to desktop
         { "FACIAL_FLING_UNLOCK_ANI" }, // facial unlock to desktop
         { "FACIAL_UNLOCK_ANI" }, // facial unlock to desktop
@@ -258,8 +251,6 @@ private:
     std::vector<NodeId> capturedNodes_;
     std::vector<NodeId> currentFrameDeletedCardNodes_;
     std::atomic<bool> isCurrentFrameHasCardNodeReCreate_ = false;
-
-    bool isFreeMultiWindowEnabled_ = false;
 };
 }
 #endif // RS_UIFIRST_MANAGER_H

@@ -246,7 +246,7 @@ HWTEST_F(RSUifirstManagerTest, ProcessForceUpdateNode001, TestSize.Level1)
  * @tc.name: ProcessForceUpdateNode002
  * @tc.desc: Test ProcessForceUpdateNode, when parent node is surface node
  * @tc.type: FUNC
- * @tc.require: issueIAOJHQ
+ * @tc.require: #I9NVOG
  */
 HWTEST_F(RSUifirstManagerTest, ProcessForceUpdateNode002, TestSize.Level1)
 {
@@ -276,11 +276,11 @@ HWTEST_F(RSUifirstManagerTest, ProcessDoneNode, TestSize.Level1)
 }
 
 /**
-* @tc.name: ProcessDoneNode001
-* @tc.desc: Test ProcessDoneNode
-* @tc.type: FUNC
-* @tc.require: issueIAOJHQ
-*/
+ * @tc.name: ProcessDoneNode001
+ * @tc.desc: Test ProcessDoneNode
+ * @tc.type: FUNC
+ * @tc.require: issueIAOTZ3
+ */
 HWTEST_F(RSUifirstManagerTest, ProcessDoneNode001, TestSize.Level1)
 {
     NodeId id = 1;
@@ -842,6 +842,7 @@ HWTEST_F(RSUifirstManagerTest, RestoreSkipSyncNode001, TestSize.Level1)
     auto node = std::make_shared<RSRenderNode>(0);
     std::vector<std::shared_ptr<RSRenderNode>> renderNode;
     renderNode.push_back(node);
+    uifirstManager_.pendingSyncForSkipBefore_.clear();
     uifirstManager_.pendingSyncForSkipBefore_.insert(std::make_pair(1, renderNode));
     uifirstManager_.RestoreSkipSyncNode();
     EXPECT_TRUE(uifirstManager_.pendingSyncForSkipBefore_.size() == 1);
@@ -913,7 +914,7 @@ HWTEST_F(RSUifirstManagerTest, ClearSubthreadRes001, TestSize.Level1)
  * @tc.name: SetNodePriorty001
  * @tc.desc: Test SetNodePriorty
  * @tc.type: FUNC
- * @tc.require: issueIAOJHQ
+ * @tc.require: issueIADDL3
  */
 HWTEST_F(RSUifirstManagerTest, SetNodePriorty001, TestSize.Level1)
 {
@@ -1084,7 +1085,7 @@ HWTEST_F(RSUifirstManagerTest, AddPendingResetNode001, TestSize.Level1)
 HWTEST_F(RSUifirstManagerTest, GetNodeStatus001, TestSize.Level1)
 {
     CacheProcessStatus status = uifirstManager_.GetNodeStatus(0);
-    EXPECT_NE(status, CacheProcessStatus::UNKNOWN);
+    EXPECT_NE(status, CacheProcessStatus::WAITING);
 
     status = uifirstManager_.GetNodeStatus(2);
     EXPECT_EQ(status, CacheProcessStatus::UNKNOWN);
@@ -1374,7 +1375,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateUIFirstNodeUseDma001, TestSize.Level1)
  * @tc.name: DoPurgePendingPostNodes001
  * @tc.desc: Test DoPurgePendingPostNodes
  * @tc.type: FUNC
- * @tc.require: issueIAOJHQ
+ * @tc.require: issueIADDL3
  */
 HWTEST_F(RSUifirstManagerTest, DoPurgePendingPostNodes001, TestSize.Level1)
 {
@@ -1402,34 +1403,5 @@ HWTEST_F(RSUifirstManagerTest, DoPurgePendingPostNodes001, TestSize.Level1)
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(nodeId, adapter));
     uifirstManager_.DoPurgePendingPostNodes(pendingNode);
     EXPECT_FALSE(pendingNode.empty());
-}
-
-/**
- * @tc.name: GetUiFirstMode
- * @tc.desc: Test GetUiFirstMode
- * @tc.type: FUNC
- * @tc.require: issueIANPC2
- */
-HWTEST_F(RSUifirstManagerTest, GetUiFirstMode, TestSize.Level1)
-{
-    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PHONE) {
-        auto type = uifirstManager_.GetUiFirstMode();
-        EXPECT_EQ(type, UiFirstModeType::SINGLE_WINDOW_MODE);
-    }
-
-    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
-        auto type = uifirstManager_.GetUiFirstMode();
-        EXPECT_EQ(type, UiFirstModeType::MULTI_WINDOW_MODE);
-    }
-
-    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::TABLET) {
-        uifirstManager_.SetFreeMultiWindowStatus(false);
-        auto type = uifirstManager_.GetUiFirstMode();
-        EXPECT_EQ(type, UiFirstModeType::SINGLE_WINDOW_MODE);
-
-        uifirstManager_.SetFreeMultiWindowStatus(true);
-        type = uifirstManager_.GetUiFirstMode();
-        EXPECT_EQ(type, UiFirstModeType::MULTI_WINDOW_MODE);
-    }
 }
 }
