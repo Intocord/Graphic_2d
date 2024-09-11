@@ -32,6 +32,18 @@ SKImageChain::SKImageChain(SkCanvas* canvas, sk_sp<SkImage> image) : canvas_(can
 SKImageChain::SKImageChain(std::shared_ptr<Media::PixelMap> srcPixelMap) : srcPixelMap_(srcPixelMap)
 {}
 
+SKImageChain::~SKImageChain()
+{
+    canvas_ = nullptr;
+    gpuSurface_ = nullptr;
+    dstPixmap_ = nullptr;
+    srcPixelMap_ = nullptr;
+    dstPixelMap_ = nullptr;
+    filters_ = nullptr;
+    cpuSurface_ = nullptr;
+    image_ = nullptr;
+}
+
 void SKImageChain::InitWithoutCanvas()
 {
     if (srcPixelMap_ == nullptr) {
@@ -79,7 +91,10 @@ bool SKImageChain::CreateCPUCanvas()
 bool SKImageChain::CreateGPUCanvas()
 {
 #ifdef ACE_ENABLE_GL
-    EglManager::GetInstance().Init();
+    if (!EglManager::GetInstance().Init()) {
+        LOGE("Failed to init for GPU.");
+        return false;
+    }
     sk_sp<const GrGLInterface> glInterface(GrGLCreateNativeInterface());
 #if defined(NEW_SKIA)
     sk_sp<GrDirectContext> grContext(GrDirectContext::MakeGL(std::move(glInterface)));
@@ -101,17 +116,6 @@ bool SKImageChain::CreateGPUCanvas()
 #else
     LOGI("GPU rendering is not supported.");
     return false;
-#endif
-}
-
-void SKImageChain::DestroyGPUCanvas()
-{
-#ifdef ACE_ENABLE_GL
-    if (gpuSurface_) {
-        canvas_ = nullptr;
-        gpuSurface_ = nullptr;
-    }
-    EglManager::GetInstance().Deinit();
 #endif
 }
 
@@ -182,16 +186,16 @@ DrawError SKImageChain::Draw()
         } else {
             if (!CreateGPUCanvas()) {
                 LOGE("Failed to create canvas for GPU.");
-                DestroyGPUCanvas();
                 return DrawError::ERR_GPU_CANVAS;
             }
         }
     }
+    if (canvas_ == nullptr) {
+        LOGE("Failed to create canvas");
+        return DrawError::ERR_CANVAS_NULL;
+    }
     if (image_ == nullptr) {
         LOGE("The image_ is nullptr, nothing to draw.");
-        if (!forceCPU_) {
-            DestroyGPUCanvas();
-        }
         return DrawError::ERR_IMAGE_NULL;
     }
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SKImageChain::Draw");
@@ -220,9 +224,6 @@ DrawError SKImageChain::Draw()
     }
     canvas_->restore();
 
-    if (!forceCPU_) {
-        DestroyGPUCanvas();
-    }
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
     return DrawError::ERR_OK;
 }

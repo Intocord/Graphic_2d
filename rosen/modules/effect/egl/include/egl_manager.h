@@ -37,10 +37,12 @@ public:
         return manager;
     }
 
-    ~EglManager() {}
+    ~EglManager()
+    {
+        Deinit();
+    }
     EGLConfig GetConfig(int version, EGLDisplay eglDisplay);
     EGLBoolean Init();
-    void Deinit();
     EGLBoolean IsEGLContextInCurrentThread(EGLDisplay display, EGLContext context);
 
 private:
@@ -48,6 +50,7 @@ private:
         currentSurface_(nullptr) {}
     EglManager(const EglManager&) = delete;
     EglManager& operator=(const EglManager&) = delete;
+    void Deinit();
     EGLDisplay EGLDisplay_;
     EGLConfig EGLConfig_;
     EGLContext EGLContext_;

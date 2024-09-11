@@ -29,6 +29,7 @@
 #include "sk_image_filter_factory.h"
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
+#include "napi_resource.h"
 
 namespace {
     constexpr uint32_t NUM_0 = 0;
@@ -115,23 +116,28 @@ static void FilterAsyncCommonComplete(napi_env env, const FilterAsyncContext* ct
     ctx = nullptr;
 }
 
-FilterNapi::FilterNapi() : env_(nullptr), wrapper_(nullptr) {}
+FilterNapi::FilterNapi() : env_(nullptr), wrapper_(nullptr)
+{
+    EFFECT_LOG_I("FilterNapi");
+}
 
 FilterNapi::~FilterNapi()
 {
     napi_delete_reference(env_, wrapper_);
+    EFFECT_LOG_I("~FilterNapi");
 }
 
 void FilterNapi::Destructor(napi_env env,
                             void* nativeObject,
                             void* finalize_hint)
 {
+    EFFECT_LOG_I("FilterNapi::Destructor");
     FilterNapi* obj = static_cast<FilterNapi *>(nativeObject);
 
     std::shared_lock<std::shared_mutex> lock(filterNapiManagerMutex);
     auto manager = filterNapiManager.find(obj);
     if (manager == filterNapiManager.end()) {
-        delete obj;
+        NapiResource::getInstance().ReleaseResource(obj);
     } else {
         (*manager).second.store(true);
     }
@@ -213,7 +219,7 @@ napi_value FilterNapi::CreateEffect(napi_env env, napi_callback_info info)
     }
     napi_valuetype valueType;
     napi_value instance = nullptr;
-    valueType = EffectKitNapiUtils::getType(env, argv[0]);
+    valueType = EffectKitNapiUtils::GetInstance().GetType(env, argv[0]);
     if (valueType == napi_object) {
         napi_value cons = nullptr;
         status = napi_get_reference_value(env, sConstructor_, &cons);
@@ -238,11 +244,12 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
     napi_status status;
     EFFECT_JS_ARGS(env, info, status, argc, argv, _this);
     if (!EFFECT_IS_OK(status)) {
-        EFFECT_LOG_I("FilterNapi Constructor fail");
+        EFFECT_LOG_I("FilterNapi Constructor fail");    
         return nullptr;
     }
+    std::shared_ptr<FilterNapi> filterNapi(new (std::nothrow) FilterNapi());
+    NapiResource::getInstance().AddResource(filterNapi);
 
-    FilterNapi* filterNapi = new(std::nothrow) FilterNapi();
     if (filterNapi == nullptr) {
         EFFECT_LOG_E("FilterNapi filterNapi is nullptr");
         return nullptr;
@@ -250,7 +257,7 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
 
     napi_valuetype valueType = napi_undefined;
     if (argc == 1) {
-        valueType = EffectKitNapiUtils::getType(env, argv[0]);
+        valueType = EffectKitNapiUtils::GetInstance().GetType(env, argv[0]);
     }
     if (valueType == napi_undefined) {
         EFFECT_LOG_I("FilterNapi parse input PixelMapNapi fail, the type is napi_undefined");
@@ -271,7 +278,7 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
     filterSize += srcPixelMap ? (srcPixelMap->GetCapacity()) * 2 : 0; // 2: srcPixelMap + dstPixelMap
     NAPI_CALL(env, napi_wrap_with_size(env,
                             _this,
-                            filterNapi,
+                            filterNapi.get(),
                             FilterNapi::Destructor,
                             nullptr, /* finalize_hint */
                             nullptr,
@@ -317,7 +324,7 @@ napi_value FilterNapi::GetPixelMap(napi_env env, napi_callback_info info)
         return nullptr;
     }
     bool forceCPU = false;
-    if (EffectKitNapiUtils::getType(env, argv[0]) == napi_boolean) {
+    if (EffectKitNapiUtils::GetInstance().GetType(env, argv[0]) == napi_boolean) {
         if (!EFFECT_IS_OK(napi_get_value_bool(env, argv[0], &forceCPU))) {
             EFFECT_LOG_I("FilterNapi parsing forceCPU fail");
         }
@@ -395,14 +402,14 @@ napi_value FilterNapi::GetPixelMapAsync(napi_env env, napi_callback_info info)
     NAPI_CALL(env, napi_unwrap(env, ctx->this_, reinterpret_cast<void**>(&(ctx->filterNapi))));
     BuildMsgOnError(env, ctx, (ctx->filterNapi != nullptr), "FilterNapi: GetPixelMapAsync filter is null");
 
-    if (EffectKitNapiUtils::getType(env, argv[0]) == napi_boolean) {
+    if (EffectKitNapiUtils::GetInstance().GetType(env, argv[0]) == napi_boolean) {
         if (!EFFECT_IS_OK(napi_get_value_bool(env, argv[0], &(ctx->forceCPU)))) {
             EFFECT_LOG_I("FilterNapi: GetPixelMapAsync parse forceCPU failed");
         }
     }
 
     if (argc >= NUM_1) {
-        if (EffectKitNapiUtils::getType(env, argv[argc - 1]) == napi_function) {
+        if (EffectKitNapiUtils::GetInstance().GetType(env, argv[argc - 1]) == napi_function) {
             napi_create_reference(env, argv[argc - 1], 1, &(ctx->callback));
         }
     }
@@ -417,21 +424,26 @@ napi_value FilterNapi::GetPixelMapAsync(napi_env env, napi_callback_info info)
     }
 
     if (ctx->errorMsg != nullptr) {
-        EFFECT_CREATE_CREATE_ASYNC_WORK(env, status, "GetPixelMapAsyncError", [](napi_env env, void* data) {
-            EFFECT_LOG_E("FilterNapi: GetPixelMapAsync fail to extract param");
-        }, GetPixelMapAsyncErrorComplete, ctx, ctx->work);
+        EffectKitNapiUtils::GetInstance().CreateAsyncWork(
+            env, status, "GetPixelMapAsyncError",
+            [](napi_env env, void* data) { EFFECT_LOG_E("FilterNapi: GetPixelMapAsync fail to extract param"); },
+            GetPixelMapAsyncErrorComplete, ctx, ctx->work);
     } else {
-        EFFECT_CREATE_CREATE_ASYNC_WORK(env, status, "GetPixelMapAsync", GetPixelMapAsyncExecute,
-            GetPixelMapAsyncComplete, ctx, ctx->work);
+        EffectKitNapiUtils::GetInstance().CreateAsyncWork(
+            env, status, "GetPixelMapAsync", GetPixelMapAsyncExecute, GetPixelMapAsyncComplete, ctx, ctx->work);
     }
 
     if (status != napi_ok) {
         if (ctx->callback != nullptr) {
             napi_delete_reference(env, ctx->callback);
         }
-
+        if (ctx->deferred != nullptr) {
+            napi_value result;
+            napi_create_string_utf8(
+                env, "FilterNapi: GetPixelMapAsync fail to create async work", NAPI_AUTO_LENGTH, &result);
+            napi_reject_deferred(env, ctx->deferred, result);
+        }
         EFFECT_LOG_E("FilterNapi: GetPixelMapAsync fail to create async work");
-        return nullptr;
     }
 
     return result;
@@ -449,7 +461,7 @@ napi_value FilterNapi::Blur(napi_env env, napi_callback_info info)
         return nullptr;
     }
     float radius = 0.0f;
-    if (EffectKitNapiUtils::getType(env, argv[0]) == napi_number) {
+    if (EffectKitNapiUtils::GetInstance().GetType(env, argv[0]) == napi_number) {
         double scale = -1.0f;
         if (EFFECT_IS_OK(napi_get_value_double(env, argv[0], &scale))) {
             if (scale >= 0) {
@@ -457,13 +469,13 @@ napi_value FilterNapi::Blur(napi_env env, napi_callback_info info)
             }
         }
     }
-    TileMode tileMode = TileMode::DECAL;
+    SkTileMode tileMode = SkTileMode::kDecal;
     if (argc == ARGS_ONE) {
         EFFECT_LOG_D("FilterNapi parsing input with default skTileMode.");
     } else if (argc == ARGS_TWO) {
         int32_t skTileMode = 0;
         if (EFFECT_IS_OK(napi_get_value_int32(env, argv[1], &skTileMode))) {
-            tileMode = static_cast<TileMode>(skTileMode);
+            tileMode = static_cast<SkTileMode>(skTileMode);
         }
     }
 
@@ -493,7 +505,7 @@ napi_value FilterNapi::Brightness(napi_env env, napi_callback_info info)
     if (argc != 1) {
         return nullptr;
     }
-    if (EffectKitNapiUtils::getType(env, argv[0]) == napi_number) {
+    if (EffectKitNapiUtils::GetInstance().GetType(env, argv[0]) == napi_number) {
         double dBright = -1.0f;
         if (EFFECT_IS_OK(napi_get_value_double(env, argv[0], &dBright))) {
             if (dBright >= 0 && dBright <= 1) {

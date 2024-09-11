@@ -51,7 +51,7 @@ EGLBoolean EglManager::Init()
             eglMakeCurrent(EGLDisplay_, currentSurface_, currentSurface_, EGLContext_);
             int error = eglGetError();
             if (error != EGL_SUCCESS) {
-                return EGL_FALSE;
+                Deinit();
             }
         }
         return EGL_TRUE;
@@ -123,6 +123,9 @@ EGLBoolean EglManager::Init()
         return EGL_FALSE;
     }
     eglMakeCurrent(EGLDisplay_, currentSurface_, currentSurface_, EGLContext_);
+    if (error != EGL_SUCCESS) {
+        return EGL_FALSE;
+    }
     return EGL_TRUE;
 }
 
