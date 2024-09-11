@@ -28,6 +28,7 @@
 #include "hgm_core.h"
 #include "include/core/SkGraphics.h"
 #include "include/gpu/GrDirectContext.h"
+#include "static_factory.h"
 #include "memory/rs_memory_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
@@ -46,15 +47,13 @@
 #include "platform/ohos/rs_jank_stats.h"
 #include "platform/ohos/rs_node_stats.h"
 #include "rs_trace.h"
-#include "static_factory.h"
 #include "surface.h"
 #include "sync_fence.h"
 #include "system/rs_system_parameters.h"
-
 #ifdef RES_SCHED_ENABLE
-#include <iservice_registry.h>
-#include "if_system_ability_manager.h"
 #include "system_ability_definition.h"
+#include "if_system_ability_manager.h"
+#include <iservice_registry.h>
 #endif
 
 #ifdef SOC_PERF_ENABLE
@@ -67,7 +66,7 @@ namespace {
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
 constexpr const char* DEFAULT_CLEAR_GPU_CACHE = "DefaultClearGpuCache";
 constexpr const char* PURGE_CACHE_BETWEEN_FRAMES = "PurgeCacheBetweenFrames";
-constexpr const char* SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO = "SuppressGpuCacheBelowCertainRatio";
+constexpr const char* ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES = "AsyncFreeVMAMemoryBetweenFrames";
 const std::string PERF_FOR_BLUR_IF_NEEDED_TASK_NAME = "PerfForBlurIfNeeded";
 constexpr uint32_t TIME_OF_EIGHT_FRAMES = 8000;
 constexpr uint32_t TIME_OF_THE_FRAMES = 1000;
@@ -148,18 +147,6 @@ void RSUniRenderThread::InitGrContext()
         }
     }
 #endif
-    auto renderContext = uniRenderEngine_->GetRenderContext();
-    if (!renderContext) {
-        return;
-    }
-    auto grContext = renderContext->GetDrGPUContext();
-    if (!grContext) {
-        return;
-    }
-    MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
-        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled());
-    MemoryManager::SetGpuCacheSuppressWindowSwitch(
-        grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
 }
 
 void RSUniRenderThread::Inittcache()
@@ -179,11 +166,11 @@ void RSUniRenderThread::Start()
     }
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
     runner_->Run();
-    auto postTaskProxy = [](RSTaskMessage::RSTask task, const std::string& name, int64_t delayTime,
+    auto PostTaskProxy = [](RSTaskMessage::RSTask task, const std::string& name, int64_t delayTime,
         AppExecFwk::EventQueue::Priority priority) {
         RSUniRenderThread::Instance().PostTask(task, name, delayTime, priority);
     };
-    RSRenderNodeGC::Instance().SetRenderTask(postTaskProxy);
+    RSRenderNodeGC::Instance().SetRenderTask(PostTaskProxy);
     PostSyncTask([this] {
         RS_LOGE("RSUniRenderThread Started ...");
         Inittcache();
@@ -303,9 +290,9 @@ bool RSUniRenderThread::IsIdle() const
     return handler_ ? handler_->IsIdle() : false;
 }
 
-void RSUniRenderThread::Sync(std::unique_ptr<RSRenderThreadParams>&& stagingRenderThreadParams)
+void RSUniRenderThread::Sync(std::unique_ptr<RSRenderThreadParams>& stagingRenderThreadParams)
 {
-    renderParamsManager_.SetRSRenderThreadParams(std::move(stagingRenderThreadParams));
+    renderThreadParams_ = std::move(stagingRenderThreadParams);
 }
 
 void RSUniRenderThread::Render()
@@ -331,12 +318,12 @@ void RSUniRenderThread::Render()
 
 void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    if (!renderThreadParams) {
+    if (!renderThreadParams_) {
         return;
     }
     std::vector<std::function<void()>> releaseTasks;
-    for (const auto& drawable : renderThreadParams->GetSelfDrawables()) {
+    for (const auto& surfaceNode : renderThreadParams_->GetSelfDrawingNodes()) {
+        auto drawable = surfaceNode->GetRenderDrawable();
         if (UNLIKELY(!drawable)) {
             continue;
         }
@@ -361,6 +348,7 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
                 }
                 continue;
             }
+            auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable);
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = surfaceParams->GetLastFrameHardwareEnabled(),
                                    acquireFence = acquireFence_]() mutable {
@@ -413,20 +401,17 @@ void RSUniRenderThread::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& su
 
 uint64_t RSUniRenderThread::GetCurrentTimestamp() const
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->GetCurrentTimestamp() : 0;
+    return renderThreadParams_ ? renderThreadParams_->GetCurrentTimestamp() : 0;
 }
 
 uint32_t RSUniRenderThread::GetPendingScreenRefreshRate() const
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->GetPendingScreenRefreshRate() : 0;
+    return renderThreadParams_ ? renderThreadParams_->GetPendingScreenRefreshRate() : 0;
 }
 
 uint64_t RSUniRenderThread::GetPendingConstraintRelativeTime() const
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->GetPendingConstraintRelativeTime() : 0;
+    return renderThreadParams_ ? renderThreadParams_->GetPendingConstraintRelativeTime() : 0;
 }
 
 #ifdef RES_SCHED_ENABLE
@@ -567,48 +552,24 @@ uint32_t RSUniRenderThread::GetRefreshRate() const
 
 std::shared_ptr<Drawing::Image> RSUniRenderThread::GetWatermarkImg()
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->GetWatermarkImg() : nullptr;
+    return renderThreadParams_ ? renderThreadParams_->GetWatermarkImg() : nullptr;
 }
 
 bool RSUniRenderThread::GetWatermarkFlag() const
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->GetWatermarkFlag() : false;
+    return renderThreadParams_ ? renderThreadParams_->GetWatermarkFlag() : false;
 }
 
 bool RSUniRenderThread::IsCurtainScreenOn() const
 {
-    auto& renderThreadParams = GetRSRenderThreadParams();
-    return renderThreadParams ? renderThreadParams->IsCurtainScreenOn() : false;
+    return renderThreadParams_ ? renderThreadParams_->IsCurtainScreenOn() : false;
 }
 
-bool RSUniRenderThread::IsColorFilterModeOn() const
+ std::string FormatNumber(size_t number)
 {
-    if (!uniRenderEngine_) {
-        return false;
-    }
-    ColorFilterMode colorFilterMode = uniRenderEngine_->GetColorFilterMode();
-    if (colorFilterMode == ColorFilterMode::INVERT_COLOR_DISABLE_MODE ||
-        colorFilterMode >= ColorFilterMode::DALTONIZATION_NORMAL_MODE) {
-        return false;
-    }
-    return true;
-}
-
-bool RSUniRenderThread::IsHighContrastTextModeOn() const
-{
-    if (!uniRenderEngine_) {
-        return false;
-    }
-    return uniRenderEngine_->IsHighContrastEnabled();
-}
-
-static std::string FormatNumber(size_t number)
-{
-    constexpr int FORMATE_NUM_STEP = 3;
+    constexpr uint8_t FORMATE_NUM_STEP = 3;
     std::string strNumber = std::to_string(number);
-    int n = static_cast<int>(strNumber.length());
+    int n = strNumber.length();
     for (int i = n - FORMATE_NUM_STEP; i > 0; i -= FORMATE_NUM_STEP) {
         strNumber.insert(i, ",");
     }
@@ -840,65 +801,35 @@ void RSUniRenderThread::PurgeCacheBetweenFrames()
         PURGE_CACHE_BETWEEN_FRAMES, 0, AppExecFwk::EventQueue::Priority::LOW);
 }
 
-void RSUniRenderThread::FlushGpuMemoryInWaitQueueBetweenFrames()
+void RSUniRenderThread::AsyncFreeVMAMemoryBetweenFrames()
 {
-    if (!uniRenderEngine_) {
-        return;
-    }
-    auto renderContext = uniRenderEngine_->GetRenderContext();
-    if (!renderContext) {
-        return;
-    }
-    auto grContext = renderContext->GetDrGPUContext();
-    if (!grContext) {
-        return;
-    }
-    MemoryManager::FlushGpuMemoryInWaitQueue(grContext);
-}
-
-void RSUniRenderThread::SuppressGpuCacheBelowCertainRatioBetweenFrames()
-{
-    RemoveTask(SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO);
+    RemoveTask(ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES);
     PostTask(
         [this]() {
-            if (!uniRenderEngine_) {
-                return;
-            }
-            auto renderContext = uniRenderEngine_->GetRenderContext();
-            if (!renderContext) {
-                return;
-            }
-            auto grContext = renderContext->GetDrGPUContext();
-            if (!grContext) {
-                return;
-            }
-            RS_TRACE_NAME_FMT("SuppressGpuCacheBelowCertainRatio");
-            MemoryManager::SuppressGpuCacheBelowCertainRatio(grContext, [this]() -> bool {
-               return this->handler_->HasPreferEvent(static_cast<int>(AppExecFwk::EventQueue::Priority::HIGH));
+            RS_TRACE_NAME_FMT("AsyncFreeVMAMemoryBetweenFrames");
+            GrDirectContext::asyncFreeVMAMemoryBetweenFrames([this]() -> bool {
+                return this->handler_->HasPreferEvent(static_cast<int>(AppExecFwk::EventQueue::Priority::HIGH));
             });
         },
-        SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO, 0, AppExecFwk::EventQueue::Priority::LOW);
+        ASYNC_FREE_VMAMEMORY_BETWEEN_FRAMES, 0, AppExecFwk::EventQueue::Priority::LOW);
 }
 
 void RSUniRenderThread::MemoryManagementBetweenFrames()
 {
-    if (RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled()) {
-        FlushGpuMemoryInWaitQueueBetweenFrames();
-    }
-    if (RSSystemProperties::GetGpuCacheSuppressWindowEnabled()) {
-        SuppressGpuCacheBelowCertainRatioBetweenFrames();
+    if (RSSystemProperties::GetAsyncFreeVMAMemoryBetweenFramesEnabled()) {
+        AsyncFreeVMAMemoryBetweenFrames();
     }
 }
 
-void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
+void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString) const
 {
-    PostSyncTask([this, &dumpString]() {
-        if (!rootNodeDrawable_) {
-            dumpString.append("rootNode is null\n");
-            return;
-        }
-        rootNodeDrawable_->DumpDrawableTree(0, dumpString, RSMainThread::Instance()->GetContext());
-    });
+    const std::shared_ptr<RSBaseRenderNode> rootNode =
+        RSMainThread::Instance()->GetContext().GetGlobalRootRenderNode();
+    if (!rootNode) {
+        dumpString += "rootNode is nullptr";
+        return;
+    }
+    rootNode->DumpDrawableTree(0, dumpString);
 }
 
 void RSUniRenderThread::UpdateDisplayNodeScreenId()
