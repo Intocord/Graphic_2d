@@ -964,6 +964,14 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
     }
+    if (params.GetVisiableRegionIsSecurity()) {
+        Drawing::Brush rectBrush;
+        rectBrush.SetColor(SK_ColorGREEN);
+        auto rect = Drawing::Rect(0, 0, 500, 500);
+        curCanvas_->AttachBrush(rectBrush);
+        curCanvas_->DrawRect(rect);
+        curCanvas_->DetachBrush();
+    }
     if (cacheImage && RSSystemProperties::GetDrawMirrorCacheImageEnabled()) {
         RS_TRACE_NAME("DrawMirrorCopy with cacheImage");
         curCanvas_ = virtualProcesser->GetCanvas();

@@ -235,6 +235,16 @@ public:
         return isSecurityExemption_;
     }
 
+    void SetVisiableRegionIsSecurity(bool isSecurity)
+    {
+        visiableRegionIsSecurity_ = isSecurity;
+    }
+
+    bool GetVisiableRegionIsSecurity() const
+    {
+        return visiableRegionIsSecurity_;
+    }
+
     RectI GetLastFrameSurfacePos(NodeId id)
     {
         if (lastFrameSurfacePos_.count(id) == 0) {
@@ -473,6 +483,7 @@ private:
 
     std::vector<NodeId> securityLayerList_;
     bool isSecurityExemption_ = false;
+    bool visiableRegionIsSecurity_ = false;
 
     std::vector<RSBaseRenderNode::SharedPtr> curAllSurfaces_;
     std::vector<RSBaseRenderNode::SharedPtr> curAllFirstLevelSurfaces_;
