@@ -605,5 +605,16 @@ bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)
 {
 }
+
+bool RSRenderServiceClient::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
+    std::shared_ptr<SurfaceBufferCallback> callback)
+{
+    return false;
+}
+
+bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS
