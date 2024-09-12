@@ -163,14 +163,14 @@ protected:
     bool forceClearCacheForLastFrame_ = false;
     bool isAIBarInteractWithHWC_ = false;
     bool isEffectNode_ = false;
-    bool renderIsSkipFrame_ = false;
  
     // clear one of snapshot cache and filtered cache after drawing
     bool renderClearFilteredCacheAfterDrawing_ = false;
     bool renderFilterHashChanged_ = false;
     bool renderForceClearCacheForLastFrame_ = false;
     bool renderIsEffectNode_ = false;
- 
+    bool renderIsSkipFrame_ = false;
+    
     // the type cache needed clear before drawing
     FilterCacheType clearType_ = FilterCacheType::NONE;
     FilterCacheType lastCacheType_ = FilterCacheType::NONE;
