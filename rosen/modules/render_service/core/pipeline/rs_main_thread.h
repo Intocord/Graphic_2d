@@ -212,7 +212,6 @@ public:
     void DumpNode(std::string& result, uint64_t nodeId) const;
     void CountMem(int pid, MemoryGraphic& mem);
     void CountMem(std::vector<MemoryGraphic>& mems);
-    void SetAppWindowNum(uint32_t num);
     bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes);
     SystemAnimatedScenes GetSystemAnimatedScenes();
     // Save marks, and use it for SurfaceNodes later.
@@ -438,7 +437,6 @@ private:
     void ClearDisplayBuffer();
     void PerfAfterAnim(bool needRequestNextVsync);
     void PerfForBlurIfNeeded();
-    void PerfMultiWindow();
     void RenderFrameStart(uint64_t timestamp);
     void ResetHardwareEnabledState(bool isUniRender);
     void CheckIfHardwareForcedDisabled();
@@ -581,7 +579,6 @@ private:
     std::atomic<uint64_t> focusNodeId_ = 0;
     uint64_t focusLeashWindowId_ = 0;
     uint64_t lastFocusNodeId_ = 0;
-    uint32_t appWindowNum_ = 0;
     std::atomic<uint32_t> requestNextVsyncNum_ = 0;
     bool lastFrameHasFilter_ = false;
     bool vsyncControlEnabled_ = true;

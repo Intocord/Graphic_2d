@@ -29,30 +29,18 @@
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
-#ifdef FRAME_AWARE_TRACE
-#include "render_frame_trace.h"
-
-using namespace FRAME_TRACE;
-#endif
 
 namespace OHOS {
 namespace Rosen {
 bool RSProcessor::needDisableMultiLayersPerf_ = false;
 namespace {
 constexpr uint32_t PERF_LEVEL_0 = 0;
-constexpr uint32_t PERF_LEVEL_1 = 1;
 constexpr uint32_t PERF_LEVEL_2 = 2;
-constexpr int32_t PERF_LEVEL_1_REQUESTED_CODE = 10013;
 constexpr int32_t PERF_LEVEL_2_REQUESTED_CODE = 10014;
 constexpr int32_t PERF_LEVEL_3_REQUESTED_CODE = 10015;
 constexpr int64_t PERF_TIME_OUT = 950;
 constexpr uint32_t PERF_LEVEL_INTERVAL = 10;
 constexpr uint32_t PERF_LAYER_START_NUM = 12;
-#ifdef FRAME_AWARE_TRACE
-constexpr uint32_t FRAME_TRACE_LAYER_NUM_1 = 11;
-constexpr uint32_t FRAME_TRACE_LAYER_NUM_2 = 13;
-constexpr int32_t FRAME_TRACE_PERF_REQUESTED_CODE = 10024;
-#endif
 
 void PerfRequest(int32_t perfRequestCode, bool onOffTag)
 {
@@ -63,46 +51,12 @@ void PerfRequest(int32_t perfRequestCode, bool onOffTag)
 }
 }
 
-#ifdef FRAME_AWARE_TRACE
-bool RSProcessor::FrameAwareTraceBoost(size_t layerNum)
-{
-    RenderFrameTrace& ft = RenderFrameTrace::GetInstance();
-    if (layerNum != FRAME_TRACE_LAYER_NUM_1 && layerNum != FRAME_TRACE_LAYER_NUM_2) {
-        if (ft.RenderFrameTraceIsOpen()) {
-            ft.RenderFrameTraceClose();
-            PerfRequest(FRAME_TRACE_PERF_REQUESTED_CODE, false);
-            RS_LOGD("RsDebug RSProcessor::Perf: FrameTrace 0");
-        }
-        return false;
-    }
-
-    static std::chrono::steady_clock::time_point lastRequestPerfTime = std::chrono::steady_clock::now();
-    auto currentTime = std::chrono::steady_clock::now();
-    bool isTimeOut = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - lastRequestPerfTime).
-        count() > PERF_TIME_OUT;
-    if (isTimeOut || !ft.RenderFrameTraceIsOpen()) {
-        if (!ft.RenderFrameTraceOpen()) {
-            return false;
-        }
-        PerfRequest(FRAME_TRACE_PERF_REQUESTED_CODE, true);
-        RS_LOGD("RsDebug RSProcessor::Perf: FrameTrace 1");
-        lastRequestPerfTime = currentTime;
-    }
-    return true;
-}
-#endif
-
 void RSProcessor::RequestPerf(uint32_t layerLevel, bool onOffTag)
 {
     switch (layerLevel) {
         case PERF_LEVEL_0: {
             // do nothing
             RS_LOGD("RsDebug RSProcessor::Perf: perf do nothing");
-            break;
-        }
-        case PERF_LEVEL_1: {
-            PerfRequest(PERF_LEVEL_1_REQUESTED_CODE, onOffTag);
-            RS_LOGD("RsDebug RSProcessor::Perf: level1 %{public}d", onOffTag);
             break;
         }
         case PERF_LEVEL_2: {
@@ -248,11 +202,6 @@ void RSProcessor::MultiLayersPerf(size_t layerNum)
             return;
         }
     }
-#ifdef FRAME_AWARE_TRACE
-    if (FrameAwareTraceBoost(layerNum)) {
-        return;
-    }
-#endif
     static uint32_t lastLayerLevel = 0;
     static std::chrono::steady_clock::time_point lastRequestPerfTime = std::chrono::steady_clock::now();
     auto curLayerLevel = layerNum / PERF_LEVEL_INTERVAL;

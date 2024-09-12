@@ -265,40 +265,6 @@ bool DoGetBitmap(const uint8_t* data, size_t size)
     return true;
 }
 
-bool DoSetAppWindowNum(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
-    auto newPid = getpid();
-    sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
-    sptr<RSRenderServiceConnectionStub> connectionStub_ =
-        new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
-
-    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_APP_WINDOW_NUM);
-    MessageParcel dataParcel;
-    MessageParcel replyParcel;
-    MessageOption option;
-    
-    FuzzedDataProvider fdp(data, size);
-    std::vector<uint8_t> subData =
-        fdp.ConsumeBytes<uint8_t>(fdp.ConsumeIntegralInRange<size_t>(0, fdp.remaining_bytes()));
-    dataParcel.WriteInterfaceToken(GetDescriptor());
-    dataParcel.WriteBuffer(subData.data(), subData.size());
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
-    return true;
-}
-
 bool DoShowWatermark(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -1116,7 +1082,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetScreenHDRCapability(data, size);
     OHOS::Rosen::DoGetScreenType(data, size);
     OHOS::Rosen::DoGetBitmap(data, size);
-    OHOS::Rosen::DoSetAppWindowNum(data, size);
     OHOS::Rosen::DoShowWatermark(data, size);
     OHOS::Rosen::DoSetScreenPowerStatus(data, size);
     OHOS::Rosen::DoSetScreenActiveMode(data, size);
