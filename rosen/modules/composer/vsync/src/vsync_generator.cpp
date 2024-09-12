@@ -52,8 +52,8 @@ constexpr int32_t SCHED_PRIORITY = 2;
 constexpr int64_t errorThreshold = 500000;
 constexpr int32_t MAX_REFRESHRATE_DEVIATION = 5; // ±5Hz
 constexpr int64_t PERIOD_CHECK_THRESHOLD = 1000000; // 1000000ns == 1.0ms
-constexpr int64_t DEFAULT_SOFT_VSYNC_PERIOD = 16000000; // 16000000ns == 16ms
 constexpr int64_t REFRESH_PERIOD = 16666667; // 16666667ns == 16.666667ms
+constexpr int64_t DEFAULT_SOFT_VSYNC_PERIOD = 16000000; // 16000000ns == 16ms
 
 static void SetThreadHighPriority()
 {
@@ -127,9 +127,6 @@ VSyncGenerator::~VSyncGenerator()
         std::unique_lock<std::mutex> locker(mutex_);
         vsyncThreadRunning_ = false;
     }
-    if (std::this_thread::get_id() == thread_.get_id()) {
-        return;
-    }
 
     if (thread_.joinable()) {
         con_.notify_all();
@@ -142,8 +139,10 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
 {
     SCOPED_DEBUG_TRACE_FMT("occurTimestamp:%ld, nextTimeStamp:%ld", occurTimestamp, nextTimeStamp);
     std::vector<Listener> listeners;
+    uint32_t vsyncMaxRefreshRate = 360;
     {
         std::unique_lock<std::mutex> locker(mutex_);
+        vsyncMaxRefreshRate = vsyncMaxRefreshRate_;
         int64_t newOccurTimestamp = SystemTime();
         if (isWakeup) {
             UpdateWakeupDelay(newOccurTimestamp, nextTimeStamp);
@@ -160,7 +159,8 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
     for (uint32_t i = 0; i < listeners.size(); i++) {
         RS_TRACE_NAME_FMT("listener phase is %ld", listeners[i].phase_);
         if (listeners[i].callback_ != nullptr) {
-            listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_, periodRecord_, currRefreshRate_, vsyncMode_);
+            listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_,
+                periodRecord_, currRefreshRate_, vsyncMode_, vsyncMaxRefreshRate);
         }
     }
 }
@@ -736,6 +736,7 @@ uint32_t VSyncGenerator::GetVSyncMaxRefreshRate()
 
 VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
 {
+    std::lock_guard<std::mutex> locker(mutex_);
     if (refreshRate < VSYNC_MAX_REFRESHRATE_RANGE_MIN ||
         refreshRate > VSYNC_MAX_REFRESHRATE_RANGE_MAX) {
         VLOGE("Not support max refresh rate: %{public}u", refreshRate);
@@ -764,11 +765,6 @@ VsyncError VSyncGenerator::StartRefresh()
 void VSyncGenerator::SetRSDistributor(sptr<VSyncDistributor> &rsVSyncDistributor)
 {
     rsVSyncDistributor_ = rsVSyncDistributor;
-}
-
-void VSyncGenerator::SetAppDistributor(sptr<VSyncDistributor> &appVSyncDistributor)
-{
-    appVSyncDistributor_ = appVSyncDistributor;
 }
 
 void VSyncGenerator::PeriodCheckLocked(int64_t hardwareVsyncInterval)
@@ -800,6 +796,11 @@ void VSyncGenerator::PeriodCheckLocked(int64_t hardwareVsyncInterval)
         frameRateChanging_ = false;
         ScopedBytrace forceEnd("frameRateChanging_ = false, forceEnd");
     }
+}
+
+void VSyncGenerator::SetAppDistributor(sptr<VSyncDistributor> &appVSyncDistributor)
+{
+    appVSyncDistributor_ = appVSyncDistributor;
 }
 
 void VSyncGenerator::CalculateReferenceTimeOffsetPulseNumLocked(int64_t referenceTime)

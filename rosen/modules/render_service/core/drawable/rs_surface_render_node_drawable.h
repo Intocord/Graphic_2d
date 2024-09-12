@@ -21,11 +21,7 @@
 #include <iconsumer_surface.h>
 #include <surface.h>
 #endif
-#ifdef NEW_RENDER_CONTEXT
-#include "rs_render_surface.h"
-#else
 #include "platform/drawing/rs_surface.h"
-#endif
 
 #include "common/rs_common_def.h"
 #include "drawable/rs_render_node_drawable.h"
@@ -52,7 +48,7 @@ public:
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
     void OnDraw(Drawing::Canvas& canvas) override;
     void OnCapture(Drawing::Canvas& canvas) override;
-    bool CheckIfSurfaceSkipInMirror(const RSRenderThreadParams& uniParam, const RSSurfaceRenderParams& surfaceParams);
+    bool CheckIfSurfaceSkipInMirror(const RSSurfaceRenderParams& surfaceParams);
     void SetVirtualScreenWhiteListRootId(const std::unordered_set<NodeId>& whiteList, NodeId id);
     void ResetVirtualScreenWhiteListRootId(NodeId id);
 
@@ -202,11 +198,7 @@ public:
         targetColorGamut_ = colorGamut;
     }
 
-    void SetSubThreadSkip(bool isSubThreadSkip)
-    {
-        isSubThreadSkip_ = isSubThreadSkip;
-    }
-
+    void SetSubThreadSkip(bool isSubThreadSkip);
     bool IsSubThreadSkip() const
     {
         return isSubThreadSkip_;
@@ -280,7 +272,7 @@ private:
         const RSSurfaceRenderParams& surfaceParams, BufferDrawParam& params);
 
     // Watermark
-    void DrawWatermarkIfNeed(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params);
+    void DrawWatermark(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& surfaceParams);
 
     void ClipHoleForSelfDrawingNode(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
     void DrawBufferForRotationFixed(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
@@ -290,11 +282,7 @@ private:
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IBufferConsumerListener> consumerListener_ = nullptr;
 #endif
-#ifdef NEW_RENDER_CONTEXT
-    std::shared_ptr<RSRenderSurface> surface_ = nullptr;
-#else
     std::shared_ptr<RSSurface> surface_ = nullptr;
-#endif
     bool surfaceCreated_ = false;
 
     // UIFIRST

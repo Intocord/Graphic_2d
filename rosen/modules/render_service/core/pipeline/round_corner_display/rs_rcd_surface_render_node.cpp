@@ -34,11 +34,13 @@ RSRcdSurfaceRenderNode::RSRcdSurfaceRenderNode(
     rcdExtInfo_.surfaceType = type;
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
+    MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
 
 RSRcdSurfaceRenderNode::~RSRcdSurfaceRenderNode()
 {
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
+    MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
 
 const RectI& RSRcdSurfaceRenderNode::GetSrcRect() const
@@ -254,11 +256,7 @@ bool RSRcdSurfaceRenderNode::IsSurfaceCreated() const
     return rcdExtInfo_.surfaceCreated;
 }
 
-#ifdef NEW_RENDER_CONTEXT
-std::shared_ptr<RSRenderSurface> RSRcdSurfaceRenderNode::GetRSSurface() const
-#else
 std::shared_ptr<RSSurface> RSRcdSurfaceRenderNode::GetRSSurface() const
-#endif
 {
     return surface_;
 }

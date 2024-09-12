@@ -164,11 +164,9 @@ void HgmFrameRateManager::InitRsIdleTimer()
     auto resetTask = [this] () {
         PolicyConfigData::StrategyConfig strategy;
         multiAppStrategy_.GetVoteRes(strategy);
-        auto resetRefreshRate = std::max(strategy.min, static_cast<int32_t>(OLED_60_HZ));
-        if (minIdleFps_ != resetRefreshRate) {
-            minIdleFps_ = resetRefreshRate;
-            DeliverRefreshRateVote({"VOTER_IDLE", minIdleFps_, minIdleFps_}, ADD_VOTE);
-        }
+        minIdleFps_ = static_cast<int32_t>(OLED_60_HZ);
+        idleFps_ = std::max(strategy.min, minIdleFps_);
+        HandleIdleEvent(true);
     };
     auto timeoutTask = [this] () {
         PolicyConfigData::StrategyConfig strategy;
@@ -522,6 +520,7 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     // low refresh rate switch to high refresh rate immediately.
     if (lastRefreshRate < OLED_60_HZ && currRefreshRate_ > lastRefreshRate) {
         hgmCore.SetPendingScreenRefreshRate(currRefreshRate_);
+        hgmCore.SetScreenRefreshRateImme(currRefreshRate_);
         if (hgmCore.IsLowRateToHighQuickEnabled() && controller_) {
             targetTime = controller_->CalcVSyncQuickTriggerTime(timestamp, lastRefreshRate);
             if (targetTime > timestamp && targetTime > 0) {
@@ -553,13 +552,11 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
         if (forceUpdateCallback_ != nullptr) {
             forceUpdateCallback_(false, true);
         }
-        schedulePreferredFpsChange_ = true;
     }
-    FrameRateReport();
     changeGeneratorRateValid_.store(false);
 }
 
-uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRateRange& range)
+uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRateRange& range) const
 {
     // Find current refreshRate by FrameRateRange. For example:
     // 1. FrameRateRange[min, max, preferred] is [24, 48, 48], supported refreshRates
@@ -825,8 +822,6 @@ void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
     UpdateEnergyConsumptionConfig();
     multiAppStrategy_.CalcVote();
     HgmCore::Instance().SetLtpoConfig();
-    schedulePreferredFpsChange_ = true;
-    FrameRateReport();
     HgmConfigCallbackManager::GetInstance()->SyncHgmConfigChangeCallback();
 }
 
@@ -873,8 +868,6 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     multiAppStrategy_.CalcVote();
     hgmCore.SetLtpoConfig();
     MarkVoteChange();
-    schedulePreferredFpsChange_ = true;
-    FrameRateReport();
     HgmConfigCallbackManager::GetInstance()->SyncHgmConfigChangeCallback();
 
     // hgm warning: use !isLtpo_ instead after GetDisplaySupportedModes ready
@@ -1025,6 +1018,8 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
         return;
     }
     currRefreshRate_ = refreshRate;
+    schedulePreferredFpsChange_ = true;
+    FrameRateReport();
 
     bool frameRateChanged = false;
     if (rsFrameRateLinker_ != nullptr) {
@@ -1040,9 +1035,7 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
             if (forceUpdateCallback_ != nullptr) {
                 forceUpdateCallback_(false, true);
             }
-            schedulePreferredFpsChange_ = true;
         }
-        FrameRateReport();
     }
     ReportHiSysEvent(resultVoteInfo);
 }
@@ -1181,14 +1174,18 @@ bool HgmFrameRateManager::MergeLtpo2IdleVote(
 
 bool HgmFrameRateManager::IsCurrentScreenSupportAS()
 {
+    auto hdiDevice = HdiDevice::GetInstance();
+    if (hdiDevice == nullptr) {
+        return false;
+    }
     ScreenId id = HgmCore::Instance().GetActiveScreenId();
     ScreenPhysicalId screenId = static_cast<ScreenPhysicalId>(id);
-    uint64_t propertyAS_ = 0;
-    (void)HdiDevice::GetInstance()->GetDisplayProperty(screenId, ADAPTIVE_SYNC_PROPERTY, propertyAS_);
-    return propertyAS_ == DISPLAY_SUCCESS;
+    uint64_t propertyAS = 0;
+    hdiDevice->GetDisplayProperty(screenId, ADAPTIVE_SYNC_PROPERTY, propertyAS);
+    return propertyAS == DISPLAY_SUCCESS;
 }
 
-void HgmFrameRateManager::ProcessAdaptiveSync(std::string voterName)
+void HgmFrameRateManager::ProcessAdaptiveSync(const std::string& voterName)
 {
     bool isAdaptiveSyncEnabled = HgmCore::Instance().GetAdaptiveSyncEnabled();
     if (!isAdaptiveSyncEnabled) {
