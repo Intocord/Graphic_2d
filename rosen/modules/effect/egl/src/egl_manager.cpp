@@ -123,6 +123,7 @@ EGLBoolean EglManager::Init()
         return EGL_FALSE;
     }
     eglMakeCurrent(EGLDisplay_, currentSurface_, currentSurface_, EGLContext_);
+    error = eglGetError();
     if (error != EGL_SUCCESS) {
         return EGL_FALSE;
     }

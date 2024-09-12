@@ -244,7 +244,7 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
     napi_status status;
     EFFECT_JS_ARGS(env, info, status, argc, argv, _this);
     if (!EFFECT_IS_OK(status)) {
-        EFFECT_LOG_I("FilterNapi Constructor fail");    
+        EFFECT_LOG_I("FilterNapi Constructor fail");
         return nullptr;
     }
     std::shared_ptr<FilterNapi> filterNapi(new (std::nothrow) FilterNapi());
