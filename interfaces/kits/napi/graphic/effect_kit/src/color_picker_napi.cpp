@@ -186,7 +186,7 @@ napi_value ColorPickerNapi::Constructor(napi_env env, napi_callback_info info)
     pColorPickerNapi->nativeColorPicker_ = sColorPicker_;
 
     status = napi_wrap(env, thisVar,
-                       reinterpret_cast<void*>(pColorPickerNapi.get()),
+                       pColorPickerNapi.get(),
                        ColorPickerNapi::Destructor,
                        nullptr,
                        nullptr);

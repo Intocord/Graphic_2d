@@ -286,15 +286,19 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
     return _this;
 }
 
-void FilterNapi::Render(bool forceCPU)
+DrawError FilterNapi::Render(bool forceCPU)
 {
     Rosen::SKImageChain skImage(srcPixelMap_);
     for (auto filter : skFilters_) {
         skImage.SetFilters(filter);
     }
     skImage.ForceCPU(forceCPU);
-    skImage.Draw();
-    dstPixelMap_ =  skImage.GetPixelMap();
+    DrawError ret = skImage.Draw();
+    if (ret == DrawError::ERR_OK) {
+        dstPixelMap_ = skImage.GetPixelMap();
+    }
+    EFFECT_LOG_I("skImage.Draw() = %{public}d", ret);
+    return ret;
 }
 
 void FilterNapi::AddNextFilter(sk_sp<SkImageFilter> filter)
@@ -335,7 +339,10 @@ napi_value FilterNapi::GetPixelMap(napi_env env, napi_callback_info info)
         EFFECT_LOG_I("FilterNapi CreatPixelMap fail");
         return nullptr;
     }
-    thisFilter->Render(forceCPU);
+    if (thisFilter->Render(forceCPU) != DrawError::ERR_OK) {
+        EFFECT_LOG_E("FilterNapi Render fail");
+        return nullptr;
+    }
     return Media::PixelMapNapi::CreatePixelMap(env, thisFilter->GetDstPixelMap());
 }
 
@@ -372,7 +379,12 @@ void FilterNapi::GetPixelMapAsyncExecute(napi_env env, void* data)
 
     if (!managerFlag) {
         std::lock_guard<std::mutex> lock2(getPixelMapAsyncExecuteMutex_);
-        ctx->filterNapi->Render(ctx->forceCPU);
+        if (ctx->filterNapi->Render(ctx->forceCPU) != DrawError::ERR_OK) {
+            ctx->status = ERROR;
+            napi_create_string_utf8(
+                env, "FilterNapi Render Error", NAPI_AUTO_LENGTH, &(ctx->errorMsg));
+            return;
+        }
         ctx->dstPixelMap_ = ctx->filterNapi->GetDstPixelMap();
     }
 }

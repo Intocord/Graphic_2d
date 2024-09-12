@@ -52,15 +52,15 @@ EGLBoolean EglManager::Init()
             int error = eglGetError();
             if (error != EGL_SUCCESS) {
                 Deinit();
+            } else {
+                return EGL_TRUE;
             }
         }
-        return EGL_TRUE;
     }
     initialized_ = true;
     LOGI("EglManager ----- Init.\n");
-    if (EGLContext_ != nullptr) {
-        LOGE("EglManager Init EGLContext_ is already init.\n");
-        return EGL_FALSE;
+    if (EGLContext_ != EGL_NO_CONTEXT && EGLContext_ != nullptr) {
+        LOGW("EglManager Init EGLContext_ is already init.\n");
     }
 
     EGLDisplay_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -131,10 +131,11 @@ EGLBoolean EglManager::Init()
 
 void EglManager::Deinit()
 {
+    LOGW("Deinit");
+
     if (EGLDisplay_ == EGL_NO_DISPLAY) {
         return;
     }
- 
     eglDestroyContext(EGLDisplay_, EGLContext_);
     if (currentSurface_ != EGL_NO_SURFACE) {
         eglDestroySurface(EGLDisplay_, currentSurface_);
