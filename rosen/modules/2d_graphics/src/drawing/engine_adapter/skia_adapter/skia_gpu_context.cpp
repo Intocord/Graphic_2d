@@ -351,18 +351,13 @@ void SkiaGPUContext::SetGrContext(const sk_sp<GrDirectContext>& grContext)
     grContext_ = grContext;
 }
 
-void SkiaGPUContext::SetMemoryOverCheck(MemoryOverCheckCallback func)
+void SkiaGPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
 {
-    if (grContext_ != nullptr) {
-        grContext_->setMemoryOverCheck(func);
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::GetUpdatedMemoryMap, grContext_ is nullptr");
+        return;
     }
-}
-
-void SkiaGPUContext::SetRemoveMemoryFromSnapshotInfo(RemoveMemoryFromSnapshotInfoCallback func)
-{
-    if (grContext_ != nullptr) {
-        grContext_->setRemoveMemoryFromSnapshotInfo(func);
-    }
+    grContext_->getUpdatedMemoryMap(out);
 }
 
 #ifdef RS_ENABLE_VK
@@ -375,6 +370,60 @@ void SkiaGPUContext::StoreVkPipelineCacheData()
     grContext_->storeVkPipelineCacheData();
 }
 #endif
+
+void SkiaGPUContext::BeginFrame()
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::BeginFrame, grContext_ is nullptr");
+        return;
+    }
+    grContext_->beginFrame();
+}
+
+void SkiaGPUContext::EndFrame()
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::EndFrame, grContext_ is nullptr");
+        return;
+    }
+    grContext_->endFrame();
+}
+
+void SkiaGPUContext::SetGpuCacheSuppressWindowSwitch(bool enabled)
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::SetGpuCacheSuppressWindowSwitch, grContext_ is nullptr");
+        return;
+    }
+    grContext_->setGpuCacheSuppressWindowSwitch(enabled);
+}
+
+void SkiaGPUContext::SetGpuMemoryAsyncReclaimerSwitch(bool enabled)
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::SetGpuMemoryAsyncReclaimerSwitch, grContext_ is nullptr");
+        return;
+    }
+    grContext_->setGpuMemoryAsyncReclaimerSwitch(enabled);
+}
+
+void SkiaGPUContext::FlushGpuMemoryInWaitQueue()
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::FlushGpuMemoryInWaitQueue, grContext_ is nullptr");
+        return;
+    }
+    grContext_->flushGpuMemoryInWaitQueue();
+}
+
+void SkiaGPUContext::SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived)
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::SuppressGpuCacheBelowCertainRatio, grContext_ is nullptr");
+        return;
+    }
+    grContext_->suppressGpuCacheBelowCertainRatio(nextFrameHasArrived);
+}
 
 std::unordered_map<uintptr_t, std::function<void(const std::function<void()>& task)>>
     SkiaGPUContext::contextPostMap_ = {};

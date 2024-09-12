@@ -125,6 +125,7 @@ enum class Mode { NONE = 0, READ = 1, WRITE = 2, READ_EMUL = 3, WRITE_EMUL = 4 }
 class RSProfiler final {
 public:
     static void Init(RSRenderService* renderService);
+    static void StartNetworkThread();
 
     // see RSMainThread::Init
     static void OnFrameBegin();
@@ -199,6 +200,7 @@ private:
     RSB_EXPORT static void EnableBetaRecord();
     RSB_EXPORT static bool IsBetaRecordSavingTriggered();
     static void StartBetaRecord();
+    static void StopBetaRecord();
     static bool IsBetaRecordStarted();
     static void UpdateBetaRecord();
     static void SaveBetaRecord();
@@ -230,6 +232,7 @@ private:
     RSB_EXPORT static void TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime);
     RSB_EXPORT static void TimePauseResume(uint64_t curTime);
     RSB_EXPORT static void TimePauseClear();
+    RSB_EXPORT static uint64_t TimePauseGet();
 
     RSB_EXPORT static std::shared_ptr<RSDisplayRenderNode> GetDisplayNode(const RSContext& context);
     RSB_EXPORT static Vector4f GetScreenRect(const RSContext& context);
@@ -257,15 +260,17 @@ private:
         RSContext& context, std::stringstream& data, NodeId nodeId, uint32_t fileVersion);
     RSB_EXPORT static void UnmarshalNodeModifiers(RSRenderNode& node, std::stringstream& data, uint32_t fileVersion);
 
+    RSB_EXPORT static NodeId AdjustNodeId(NodeId nodeId, bool clearMockFlag);
+
     // RSRenderNode
     RSB_EXPORT static std::string DumpRenderProperties(const RSRenderNode& node);
     RSB_EXPORT static std::string DumpModifiers(const RSRenderNode& node);
     RSB_EXPORT static std::string DumpSurfaceNode(const RSRenderNode& node);
 
     // JSON
-    static void RenderServiceTreeDump(JsonWriter& out);
-    RSB_EXPORT static void DumpNode(const RSRenderNode& node, JsonWriter& out);
-    RSB_EXPORT static void DumpNodeBaseInfo(const RSRenderNode& node, JsonWriter& out);
+    static void RenderServiceTreeDump(JsonWriter& out, pid_t pid);
+    RSB_EXPORT static void DumpNode(const RSRenderNode& node, JsonWriter& out, bool clearMockFlag = false);
+    RSB_EXPORT static void DumpNodeBaseInfo(const RSRenderNode& node, JsonWriter& out, bool clearMockFlag);
     RSB_EXPORT static void DumpNodeSubsurfaces(const RSRenderNode& node, JsonWriter& out);
     RSB_EXPORT static void DumpNodeSubClassNode(const RSRenderNode& node, JsonWriter& out);
     RSB_EXPORT static void DumpNodeOptionalFlags(const RSRenderNode& node, JsonWriter& out);
@@ -330,6 +335,7 @@ private:
     // Network interface
     using Command = void (*)(const ArgList&);
     static Command GetCommand(const std::string& command);
+    static void ProcessPauseMessage();
     static void ProcessCommands();
     static void Respond(const std::string& message);
     static void SetSystemParameter(const ArgList& args);
@@ -370,6 +376,8 @@ private:
     static void PlaybackStop(const ArgList& args);
     static double PlaybackUpdate(double deltaTime);
 
+    static void RecordSendBinary(const ArgList& args);
+
     static void PlaybackPrepare(const ArgList& args);
     static void PlaybackPrepareFirstFrame(const ArgList& args);
     static void PlaybackPause(const ArgList& args);
@@ -380,8 +388,23 @@ private:
     static void TestSaveFrame(const ArgList& args);
     static void TestLoadFrame(const ArgList& args);
     static void TestSwitch(const ArgList& args);
+
+    static void OnFlagChangedCallback(const char *key, const char *value, void *context);
+    static void OnWorkModeChanged();
+    static void ProcessSignalFlag();
+
     // set to true in DT only
     RSB_EXPORT static bool testing_;
+
+    // flag for enabling profiler
+    RSB_EXPORT static bool enabled_;
+    // flag for enabling profiler beta recording feature
+    RSB_EXPORT static bool betaRecordingEnabled_;
+    // flag to start network thread
+    RSB_EXPORT static int8_t signalFlagChanged_;
+
+    inline static const char SYS_KEY_ENABLED[] = "persist.graphic.profiler.enabled";
+    inline static const char SYS_KEY_BETARECORDING[] = "persist.graphic.profiler.betarecording";
 };
 
 } // namespace OHOS::Rosen

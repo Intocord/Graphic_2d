@@ -528,6 +528,14 @@ double OH_Drawing_TypographyGetLongestLine(OH_Drawing_Typography* typography)
     return ConvertToOriginalText<Typography>(typography)->GetActualWidth();
 }
 
+double OH_Drawing_TypographyGetLongestLineWithIndent(OH_Drawing_Typography* typography)
+{
+    if (typography == nullptr) {
+        return 0.0;
+    }
+    return ConvertToOriginalText<Typography>(typography)->GetLongestLineWithIndent();
+}
+
 double OH_Drawing_TypographyGetMinIntrinsicWidth(OH_Drawing_Typography* typography)
 {
     if (!typography) {
@@ -1846,6 +1854,7 @@ OH_Drawing_FontFeature* OH_Drawing_TextStyleGetFontFeatures(OH_Drawing_TextStyle
                 delete[] (fontFeatureArray + j)->tag;
                 (fontFeatureArray + j)->tag = nullptr;
             }
+            delete[] fontFeatureArray;
             return nullptr;
         }
         auto result = strcpy_s((fontFeatureArray + index)->tag, ((kv.first).size() + 1), (kv.first).c_str());

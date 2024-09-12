@@ -48,6 +48,11 @@ bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemS
     return {};
 }
 
+bool RSRenderServiceClient::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
+{
+    return false;
+}
+
 bool RSRenderServiceClient::GetUniRenderEnabled()
 {
     return {};
@@ -595,6 +600,14 @@ bool RSRenderServiceClient::SetVirtualScreenStatus(ScreenId id, VirtualScreenSta
 bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 {
     return false;
+}
+
+void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)
+{
+}
+
+void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop)
+{
 }
 } // namespace Rosen
 } // namespace OHOS

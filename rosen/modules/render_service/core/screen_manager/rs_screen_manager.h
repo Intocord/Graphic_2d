@@ -222,9 +222,12 @@ public:
 
     virtual int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) = 0;
 
+    virtual void GetDefaultScreenActiveMode(RSScreenModeInfo& screenModeInfo) const = 0;
+
     virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
     virtual VirtualScreenStatus GetVirtualScreenStatus(ScreenId id) const = 0;
-    virtual uint32_t GetDefaultScreenRefreshRate() const = 0;
+
+    virtual void RealeaseScreenDmaBuffer(uint64_t screenId) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -428,10 +431,12 @@ public:
 
     int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) override;
 
+    void GetDefaultScreenActiveMode(RSScreenModeInfo& screenModeInfo) const override;
+
     bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) override;
     VirtualScreenStatus GetVirtualScreenStatus(ScreenId id) const override;
-    uint32_t GetDefaultScreenRefreshRate() const override;
 
+    void RealeaseScreenDmaBuffer(uint64_t screenId) override;
 private:
     RSScreenManager();
     ~RSScreenManager() noexcept override;
@@ -492,6 +497,9 @@ private:
     void HandleSensorData(float angle);
     FoldState TransferAngleToScreenState(float angle);
 #endif
+
+    void RegSetScreenVsyncEnabledCallbackForMainThread(ScreenId vsyncEnabledScreenId);
+    void RegSetScreenVsyncEnabledCallbackForHardwareThread(ScreenId vsyncEnabledScreenId);
 
     mutable std::mutex mutex_;
     mutable std::mutex blackListMutex_;

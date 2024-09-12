@@ -51,6 +51,8 @@ static uint64_t g_frameBeginTimestamp = 0u;
 static uint64_t g_frameRenderBeginTimestamp = 0u;
 static double g_dirtyRegionPercentage = 0.0;
 static bool g_rdcSent = true;
+static uint64_t g_recordMinVsync = 0;
+static uint64_t g_recordMaxVsync = 0;
 
 static std::atomic<uint32_t> g_lastCacheImageCount = 0;
 
@@ -65,6 +67,7 @@ static int g_playbackPid = 0;
 static bool g_playbackShouldBeTerminated = true;
 static double g_playbackPauseTime = 0;
 static int g_playbackWaitFrames = 0;
+static double g_replayLastPauseTimeReported = 0;
 
 static std::unordered_set<NodeId> g_nodeSetPerf;
 static std::unordered_map<NodeId, int> g_mapNode2Count;
@@ -175,20 +178,30 @@ void RSProfiler::SetDirtyRegion(const Occlusion::Region& dirtyRegion)
 
 void RSProfiler::Init(RSRenderService* renderService)
 {
-    if (!IsEnabled()) {
-        return;
-    }
-
     g_renderService = renderService;
     g_mainThread = g_renderService ? g_renderService->mainThread_ : nullptr;
     g_context = g_mainThread ? g_mainThread->context_.get() : nullptr;
 
-    if (!IsBetaRecordEnabled()) {
-        static auto const networkRunLambda = []() {
-            Network::Run();
-        };
-        static std::thread const thread(networkRunLambda);
+    RSSystemProperties::WatchSystemProperty(SYS_KEY_ENABLED, OnFlagChangedCallback, nullptr);
+    RSSystemProperties::WatchSystemProperty(SYS_KEY_BETARECORDING, OnFlagChangedCallback, nullptr);
+
+    if (!IsEnabled()) {
+        return;
     }
+
+    OnWorkModeChanged();
+}
+
+void RSProfiler::StartNetworkThread()
+{
+    if (Network::IsRunning()) {
+        return;
+    }
+    auto networkRunLambda = []() {
+        Network::Run();
+    };
+    std::thread thread(networkRunLambda);
+    thread.detach();
 }
 
 void RSProfiler::OnCreateConnection(pid_t pid)
@@ -337,8 +350,59 @@ std::vector<pid_t> RSProfiler::GetConnectionsPids()
     return pids;
 }
 
+void RSProfiler::OnFlagChangedCallback(const char *key, const char *value, void *context)
+{
+    constexpr int8_t two = 2;
+    if (!strcmp(key, SYS_KEY_ENABLED)) {
+        signalFlagChanged_ = two;
+        AwakeRenderServiceThread();
+    }
+    if (!strcmp(key, SYS_KEY_BETARECORDING)) {
+        signalFlagChanged_ = two;
+        AwakeRenderServiceThread();
+    }
+}
+
+void RSProfiler::OnWorkModeChanged()
+{
+    if (IsEnabled()) {
+        if (IsBetaRecordEnabled()) {
+            Network::Stop();
+            StartBetaRecord();
+        } else {
+            StopBetaRecord();
+            StartNetworkThread();
+        }
+    } else {
+        StopBetaRecord();
+        RecordStop(ArgList());
+        Network::Stop();
+    }
+}
+
+void RSProfiler::ProcessSignalFlag()
+{
+    if (signalFlagChanged_ <= 0) {
+        return;
+    }
+
+    signalFlagChanged_--;
+    if (!signalFlagChanged_) {
+        bool newEnabled = RSSystemProperties::GetProfilerEnabled();
+        bool newBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
+        if (IsEnabled() != newEnabled || IsBetaRecordEnabled() != newBetaRecord) {
+            enabled_ = newEnabled;
+            betaRecordingEnabled_ = newBetaRecord;
+            OnWorkModeChanged();
+        }
+    }
+    AwakeRenderServiceThread();
+}
+
 void RSProfiler::OnProcessCommand()
 {
+    ProcessSignalFlag();
+
     if (!IsEnabled()) {
         return;
     }
@@ -446,6 +510,26 @@ void RSProfiler::OnFrameBegin()
     StartBetaRecord();
 }
 
+void RSProfiler::ProcessPauseMessage()
+{
+    if (!IsPlaying()) {
+        return;
+    }
+
+    uint64_t pauseAtTime = TimePauseGet();
+    uint64_t nowTime = RawNowNano();
+    if (pauseAtTime > 0 && nowTime > pauseAtTime) {
+        const double recordPlayTime = Now() - g_playbackStartTime;
+        if (recordPlayTime > g_replayLastPauseTimeReported) {
+            int64_t vsyncId = g_playbackFile.ConvertTime2VsyncId(recordPlayTime);
+            if (vsyncId) {
+                Respond("Replay timer paused vsyncId=" + std::to_string(vsyncId));
+            }
+            g_replayLastPauseTimeReported = recordPlayTime;
+        }
+    }
+}
+
 void RSProfiler::OnFrameEnd()
 {
     if (!IsEnabled()) {
@@ -459,6 +543,8 @@ void RSProfiler::OnFrameEnd()
 
     UpdateDirtyRegionBetaRecord(g_dirtyRegionPercentage);
     UpdateBetaRecord();
+
+    ProcessPauseMessage();
 
     g_renderServiceCpuId = Utils::GetCpuId();
 
@@ -518,7 +604,7 @@ void RSProfiler::CalcNodeWeigthOnFrameEnd(uint64_t frameLength)
     g_renderServiceCpuId = Utils::GetCpuId();
 }
 
-void RSProfiler::RenderServiceTreeDump(JsonWriter& out)
+void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 {
     RS_TRACE_NAME("GetDumpTreeJSON");
 
@@ -529,14 +615,36 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out)
     auto& animation = out["Animation Node"];
     animation.PushArray();
     for (auto& [nodeId, _] : g_context->animatingNodeList_) {
-        animation.Append(nodeId);
+        if (!pid) {
+            animation.Append(nodeId);
+        } else if (pid == Utils::ExtractPid(nodeId)) {
+            animation.Append(nodeId);
+        }
     }
     animation.PopArray();
 
+    auto rootNode = g_context->GetGlobalRootRenderNode();
+    if (pid) {
+        pid = Utils::GetMockPid(pid);
+        rootNode = nullptr;
+        auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+        nodeMap.TraversalNodes([&rootNode, pid](const std::shared_ptr<RSBaseRenderNode>& node) {
+            if (node == nullptr) {
+                return;
+            }
+            auto parentPtr = node->GetParent().lock();
+            if (parentPtr != nullptr && !rootNode &&
+                Utils::ExtractPid(node->GetId()) != Utils::ExtractPid(parentPtr->GetId()) &&
+                Utils::ExtractPid(node->GetId()) == pid) {
+                rootNode = node;
+                Respond("Root node found: " + std::to_string(rootNode->GetId()));
+            }
+        });
+    }
+
     auto& root = out["Root node"];
-    const auto rootNode = g_context->GetGlobalRootRenderNode();
     if (rootNode) {
-        DumpNode(*rootNode, root);
+        DumpNode(*rootNode, root, pid);
     } else {
         root.PushObject();
         root.PopObject();
@@ -866,7 +974,14 @@ void RSProfiler::RecordUpdate()
         captureData.SetProperty(RSCaptureData::KEY_RS_PIXEL_IMAGE_ADDED, GetImagesAdded());
         captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION, floor(g_dirtyRegionPercentage));
         captureData.SetProperty(RSCaptureData::KEY_RS_CPU_ID, g_renderServiceCpuId.load());
-        captureData.SetProperty(RSCaptureData::KEY_RS_VSYNC_ID, g_mainThread ? g_mainThread->vsyncId_ : 0);
+        uint64_t vsyncId = g_mainThread ? g_mainThread->vsyncId_ : 0;
+        captureData.SetProperty(RSCaptureData::KEY_RS_VSYNC_ID, vsyncId);
+        if (!g_recordMinVsync) {
+            g_recordMinVsync = vsyncId;
+        }
+        if (g_recordMaxVsync < vsyncId) {
+            g_recordMaxVsync = vsyncId;
+        }
 
         std::vector<char> out;
         DataWriter archive(out);
@@ -992,7 +1107,8 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
 
     JsonWriter json;
     json.PushObject();
-    RenderServiceTreeDump(json);
+    pid_t pid = args.Pid();
+    RenderServiceTreeDump(json, pid);
 
     auto& display = json["Display"];
     auto displayNode = GetDisplayNode(*g_context);
@@ -1010,6 +1126,8 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
 
     json.PopObject();
     Network::SendRSTreeDumpJSON(json.GetDumpString());
+
+    Respond(json.GetDumpString());
 }
 
 void RSProfiler::DumpSurfaces(const ArgList& args)
@@ -1336,6 +1454,9 @@ void RSProfiler::RecordStart(const ArgList& args)
         g_recordFile.Create(RSFile::GetDefaultPath());
     }
 
+    g_recordMinVsync = 0;
+    g_recordMaxVsync = 0;
+
     g_recordFile.AddLayer(); // add 0 layer
 
     FilterMockNode(*g_context);
@@ -1426,6 +1547,7 @@ void RSProfiler::RecordStop(const ArgList& args)
     g_lastCacheImageCount = 0;
 
     Respond("Network: Record stop (" + std::to_string(stream.str().size()) + ")");
+    Respond("Network: record_vsync_range " + std::to_string(g_recordMinVsync) + " " + std::to_string(g_recordMaxVsync));
 }
 
 void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
@@ -1451,6 +1573,11 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
         return;
     }
 
+    if (args.String(0) == "VSYNC") {
+        g_playbackFile.CacheVsyncId2Time(0);
+        g_playbackPauseTime = g_playbackFile.ConvertVsyncId2Time(args.Int64(1));
+    }
+
     const auto& fileAnimeStartTimes = g_playbackFile.GetAnimeStartTimes();
     for (const auto& item : fileAnimeStartTimes) {
         if (animeMap.count(item.first)) {
@@ -1473,6 +1600,17 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
     AwakeRenderServiceThread();
 }
 
+void RSProfiler::RecordSendBinary(const ArgList& args)
+{
+    bool flag = args.Int8(0);
+    Network::SetBlockBinary(!flag);
+    if (flag) {
+        Respond("Result: data will be sent to client during recording");
+    } else {
+        Respond("Result: data will NOT be sent to client during recording");
+    }
+}
+
 void RSProfiler::PlaybackStart(const ArgList& args)
 {
     HiddenSpaceTurnOn();
@@ -1493,6 +1631,7 @@ void RSProfiler::PlaybackStart(const ArgList& args)
     AwakeRenderServiceThread();
 
     g_playbackShouldBeTerminated = false;
+    g_replayLastPauseTimeReported = 0;
 
     const auto timeoutLimit = args.Int64();
     std::thread thread([timeoutLimit]() {
@@ -1522,6 +1661,7 @@ void RSProfiler::PlaybackStop(const ArgList& args)
     FilterMockNode(*g_context);
     RSTypefaceCache::Instance().ReplayClear();
     g_playbackShouldBeTerminated = true;
+    g_replayLastPauseTimeReported = 0;
 
     Respond("Playback stop");
 }
@@ -1578,6 +1718,9 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
     }
 
     if (g_playbackShouldBeTerminated || g_playbackFile.RSDataEOF()) {
+        if (auto vsyncId = g_playbackFile.ConvertTime2VsyncId(deltaTime)) {
+            Respond("Replay timer paused vsyncId=" + std::to_string(vsyncId));
+        }
         g_playbackStartTime = 0.0;
         g_playbackFile.Close();
         g_playbackPid = 0;
@@ -1605,24 +1748,38 @@ void RSProfiler::PlaybackPause(const ArgList& args)
     }
 
     const uint64_t currentTime = RawNowNano();
-    const double recordPlayTime = Now() - g_playbackStartTime;
+    const double recordPlayTime = Utils::ToSeconds(PatchTime(currentTime)) - g_playbackStartTime;
     TimePauseAt(g_frameBeginTimestamp, currentTime);
     Respond("OK: " + std::to_string(recordPlayTime));
+
+    int64_t vsyncId = g_playbackFile.ConvertTime2VsyncId(recordPlayTime);
+    if (vsyncId) {
+        Respond("Replay timer paused vsyncId=" + std::to_string(vsyncId));
+    }
+    g_replayLastPauseTimeReported = recordPlayTime;
 }
 
 void RSProfiler::PlaybackPauseAt(const ArgList& args)
 {
     if (!IsPlaying()) {
+        Respond("PlaybackPauseAt REJECT is_playing=false");
         return;
     }
 
-    const double pauseTime = args.Fp64();
-    const double recordPlayTime = Now() - g_playbackStartTime;
+    double pauseTime;
+    if (args.String(0) == "VSYNC") {
+        int64_t vsyncId = args.Int64(1);
+        pauseTime = g_playbackFile.ConvertVsyncId2Time(vsyncId);
+    } else {
+        pauseTime = args.Fp64();
+    }
+
+    const uint64_t currentTime = RawNowNano();
+    const double recordPlayTime = Utils::ToSeconds(PatchTime(currentTime)) - g_playbackStartTime;
     if (recordPlayTime > pauseTime) {
         return;
     }
 
-    const uint64_t currentTime = RawNowNano();
     const uint64_t pauseTimeStart = currentTime + Utils::ToNanoseconds(pauseTime - recordPlayTime);
 
     TimePauseAt(currentTime, pauseTimeStart);
@@ -1673,6 +1830,7 @@ RSProfiler::Command RSProfiler::GetCommand(const std::string& command)
         { "rsrecord_pause_at", PlaybackPauseAt },
         { "rsrecord_pause_resume", PlaybackResume },
         { "rsrecord_pause_clear", PlaybackPauseClear },
+        { "rsrecord_sendbinary", RecordSendBinary },
         { "rssurface_pid", DumpNodeSurface },
         { "rscon_print", DumpConnections },
         { "save_rdc", SaveRdc },
