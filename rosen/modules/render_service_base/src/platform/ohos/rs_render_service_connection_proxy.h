@@ -269,8 +269,6 @@ public:
     void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) override;
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) override;
 
-    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) override;
-
     void SetFreeMultiWindowStatus(bool enable) override;
 private:
     bool FillParcelWithTransactionData(
