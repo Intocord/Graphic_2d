@@ -89,6 +89,8 @@ if (is_arkui_x) {
     public_configs = [ ":drawing_config" ]
 
     deps = [
+      "../../../../../frameworks/opengl_wrapper:EGL",
+      "../../../../../frameworks/opengl_wrapper:GLESv3",
       "../../../../../rosen/modules/2d_graphics:2d_graphics",
       "../../../../../rosen/modules/render_service_base:librender_service_base_static",
       "//foundation/arkui/napi:ace_napi",
@@ -130,6 +132,8 @@ if (is_arkui_x) {
     public_configs = [ ":drawing_config" ]
 
     deps = [
+      "../../../../../frameworks/opengl_wrapper:EGL",
+      "../../../../../frameworks/opengl_wrapper:GLESv3",
       "../../../../../rosen/modules/2d_graphics:2d_graphics",
       "../../../../../rosen/modules/render_service_base:librender_service_base",
     ]
