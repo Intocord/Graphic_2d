@@ -21,8 +21,10 @@
 #include <unordered_map>
 #include <atomic>
 
+#include "common/rs_macros.h"
+
 namespace OHOS::Rosen {
-class RsCommonHook {
+class RSB_EXPORT RsCommonHook {
 public:
     static RsCommonHook& Instance();
     void RegisterStartNewAnimationListener(std::function<void()> listener);

@@ -250,6 +250,11 @@ template("render_service_client_source_set") {
       deps += [ "$rosen_root/modules/platform:eventhandler" ]
     }
 
+    deps += [
+      "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+      "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+    ]
+
     if (defined(graphic_2d_broker_configs.vendor_root) && !rosen_preview) {
       sources +=
           graphic_2d_broker_configs.librender_service_client_ext_broker_sources
@@ -299,6 +304,13 @@ ohos_shared_library("librender_service_client") {
 
   public_configs = [ ":render_service_client_config" ]
 
+  if (rosen_cross_platform) {
+    public_configs += [
+      "$rosen_root/modules/platform:eventhandler_config",
+      "$rosen_root/modules/platform:image_native_config",
+    ]
+  }
+
   public_deps = [ ":render_service_client_src" ]
 
   external_deps = [ "hilog:libhilog" ]
@@ -326,8 +338,10 @@ ohos_source_set("librender_service_client_static") {
     debug = false
     blocklist = "./rs_client_blocklist.txt"
   }
+  deps = [
+    "$rosen_root/modules/platform:eventhandler",
+  ]
   public_deps = [ ":render_service_client_src_static" ]
-  deps = [ "$rosen_root/modules/platform:eventhandler" ]
 
   public_external_deps = []
   if (rosen_is_ohos) {
