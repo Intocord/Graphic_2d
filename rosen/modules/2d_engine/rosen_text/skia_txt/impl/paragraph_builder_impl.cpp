@@ -15,6 +15,7 @@
 
 #include "paragraph_builder_impl.h"
 
+#include "bundle_manager.h"
 #include "modules/skparagraph/include/ParagraphStyle.h"
 #include "modules/skparagraph/include/TextStyle.h"
 #include "paragraph_impl.h"

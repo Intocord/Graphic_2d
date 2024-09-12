@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <numeric>
 
+#include "bundle_manager.h"
 #include "include/core/SkMatrix.h"
 #include "drawing_painter_impl.h"
 #include "skia_adapter/skia_convert_utils.h"
@@ -297,7 +298,7 @@ bool ParagraphImpl::GetLineMetricsAt(int lineNumber, skt::LineMetrics* lineMetri
 TextStyle ParagraphImpl::SkStyleToTextStyle(const skt::TextStyle& skStyle)
 {
     RecordDifferentPthreadCall(__FUNCTION__);
-    
+
     TextStyle txt;
     txt.color = skStyle.getColor();
     txt.decoration = static_cast<TextDecoration>(skStyle.getDecorationType());
@@ -354,7 +355,7 @@ Drawing::FontMetrics ParagraphImpl::GetFontMetricsResult(const SPText::TextStyle
 
     auto skTextStyle = ParagraphBuilderImpl::ConvertTextStyleToSkStyle(textStyle);
     OHOS::Rosen::Drawing::FontMetrics fontMetrics;
-    skTextStyle.getFontMetrics(&fontMetrics);
+    skTextStyle.getFontMetrics(&fontMetrics, BundleManager::GetAdapterTextHeight());
     return fontMetrics;
 }
 
