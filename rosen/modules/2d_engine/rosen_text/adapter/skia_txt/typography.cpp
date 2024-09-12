@@ -42,7 +42,8 @@ IndexAndAffinity::IndexAndAffinity(size_t charIndex, Affinity charAffinity)
 }
 
 namespace AdapterTxt {
-Typography::Typography(std::unique_ptr<SPText::Paragraph> paragraph): paragraph_(std::move(paragraph))
+Typography::Typography(std::unique_ptr<SPText::Paragraph> paragraph, std::shared_ptr<AdapterTxt::FontCollection> collection)
+    : paragraph_(std::move(paragraph)), collection_(collection)
 {
 }
 
@@ -449,7 +450,7 @@ std::unique_ptr<OHOS::Rosen::Typography> Typography::CloneSelf()
     if (!paragraph_) {
         return nullptr;
     }
-    return std::make_unique<Typography>(paragraph_->CloneSelf());
+    return std::make_unique<Typography>(paragraph_->CloneSelf(), collection_);
 }
 
 void Typography::UpdateColor(size_t from, size_t to, const Drawing::Color& color)

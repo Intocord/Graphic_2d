@@ -18,6 +18,7 @@
 
 #include <shared_mutex>
 #include "rosen_text/typography.h"
+#include "typography_create.h"
 #include "txt/paragraph.h"
 
 namespace OHOS {
@@ -25,7 +26,8 @@ namespace Rosen {
 namespace AdapterTxt {
 class Typography : public ::OHOS::Rosen::Typography {
 public:
-    explicit Typography(std::unique_ptr<SPText::Paragraph> paragraph);
+    explicit Typography(std::unique_ptr<SPText::Paragraph> paragraph,
+        std::shared_ptr<AdapterTxt::FontCollection> collection);
 
     double GetMaxWidth() const override;
     double GetHeight() const override;
@@ -77,6 +79,7 @@ public:
     void UpdateColor(size_t from, size_t to, const Drawing::Color& color) override;
 private:
     std::unique_ptr<SPText::Paragraph> paragraph_ = nullptr;
+    std::shared_ptr<AdapterTxt::FontCollection> collection_;
     std::vector<TextStyle> lineMetricsStyles_;
     std::optional<std::vector<LineMetrics>> lineMetrics_;
     mutable std::shared_mutex mutex_;

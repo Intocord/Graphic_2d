@@ -34,6 +34,7 @@ TypographyCreate::TypographyCreate(const TypographyStyle& style,
     auto paragraphStyle = Convert(style);
     auto txtFontCollection = Convert(collection)->Get();
     builder_ = SPText::ParagraphBuilder::Create(paragraphStyle, txtFontCollection);
+    collection_ = Convert(collection);
 }
 
 void TypographyCreate::PushStyle(const TextStyle& style)
@@ -84,7 +85,7 @@ void TypographyCreate::AppendPlaceholder(const PlaceholderSpan& span)
 std::unique_ptr<OHOS::Rosen::Typography> TypographyCreate::CreateTypography()
 {
     auto paragraph = builder_->Build();
-    return std::make_unique<Typography>(std::move(paragraph));
+    return std::make_unique<Typography>(std::move(paragraph), collection_);
 }
 } // namespace AdapterTxt
 } // namespace Rosen
