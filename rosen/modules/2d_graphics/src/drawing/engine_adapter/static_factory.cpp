@@ -79,6 +79,21 @@ std::shared_ptr<Typeface> StaticFactory::MakeFromFile(const char path[], int ind
     return EngineStaticFactory::MakeFromFile(path, index);
 }
 
+std::vector<std::shared_ptr<Typeface>> StaticFactory::GetSystemFonts()
+{
+#ifdef ENABLE_DDGR_OPTIMIZE
+    if (SystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        return DDGRStaticFactory::GetSystemFonts();
+    }
+#endif
+    return EngineStaticFactory::GetSystemFonts();
+}
+
+int StaticFactory::GetFontCollectionCount(const char path[])
+{
+    return EngineStaticFactory::GetFontCollectionCount(path);
+}
+
 std::shared_ptr<Typeface> StaticFactory::MakeFromStream(std::unique_ptr<MemoryStream> memoryStream, int32_t index)
 {
 #ifdef ENABLE_DDGR_OPTIMIZE
