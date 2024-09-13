@@ -106,6 +106,11 @@ public:
         return yDpi_;
     }
 
+    void ResetActiveModeId()
+    {
+        activeModeId_ = 0;
+    }
+
     uint32_t GetActiveRefreshRate() const;
     int32_t SetActiveRefreshRate(int32_t sceneId, uint32_t rate);
     int32_t SetRateAndResolution(int32_t sceneId, uint32_t rate, int32_t width, int32_t height);

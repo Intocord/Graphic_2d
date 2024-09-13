@@ -864,7 +864,10 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
         multiAppStrategy_.UpdateXmlConfigCache();
         UpdateEnergyConsumptionConfig();
     }
-
+    auto screen = hgmCore.GetScreen(curScreenId_);
+    if (screen) {
+        screen->ResetActiveModeId();
+    }
     multiAppStrategy_.CalcVote();
     hgmCore.SetLtpoConfig();
     MarkVoteChange();
