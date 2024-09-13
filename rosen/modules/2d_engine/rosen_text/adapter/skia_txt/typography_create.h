@@ -19,13 +19,14 @@
 #include "rosen_text/typography_create.h"
 
 #include "txt/paragraph_builder.h"
+#include "font_collection.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace AdapterTxt {
 class TypographyCreate : public ::OHOS::Rosen::TypographyCreate {
 public:
-    TypographyCreate(const TypographyStyle& style, std::shared_ptr<FontCollection> collection);
+    TypographyCreate(const TypographyStyle& style, std::shared_ptr<OHOS::Rosen::FontCollection> collection);
     void PushStyle(const TextStyle& style) override;
     void PopStyle() override;
     void AppendText(const std::u16string& text) override;
@@ -36,6 +37,7 @@ public:
 
 private:
     std::unique_ptr<SPText::ParagraphBuilder> builder_ = nullptr;
+    std::shared_ptr<AdapterTxt::FontCollection> collection_;
 };
 } // namespace AdapterTxt
 } // namespace Rosen
