@@ -550,7 +550,8 @@ HWTEST_F(ColorPickerUnittest, GetTopProportionColors, TestSize.Level1)
     ASSERT_EQ(errorCode, SUCCESS);
     EXPECT_NE(pColorPicker, nullptr);
 
-    std::vector<ColorManager::Color> colors = pColorPicker->GetTopProportionColors(10); // the color num limit is 10
+    std::vector<ColorManager::Color> colors;
+    pColorPicker->GetTopProportionColors(10, colors); // the color num limit is 10
     HiLog::Info(LABEL_TEST, "get top proportion colors[0][rgba]=%{public}f,%{public}f,%{public}f,%{public}f",
                 colors[0].r, colors[0].g, colors[0].b, colors[0].a);
     ASSERT_EQ(colors.size(), 1);
@@ -558,7 +559,8 @@ HWTEST_F(ColorPickerUnittest, GetTopProportionColors, TestSize.Level1)
         ColorManager::Color(0.972549f, 0.784314f, 0.0313726f, 1.f)); // the top 1 proportion color
     EXPECT_EQ(true, ret);
 
-    std::vector<ColorManager::Color> colors1 = pColorPicker->GetTopProportionColors(1);
+    std::vector<ColorManager::Color> colors1;
+    pColorPicker->GetTopProportionColors(1, colors1);
     HiLog::Info(LABEL_TEST, "get top proportion colors[0][rgba]=%{public}f,%{public}f,%{public}f,%{public}f",
                 colors1[0].r, colors1[0].g, colors1[0].b, colors1[0].a);
     ASSERT_EQ(colors1.size(), 1);
@@ -566,7 +568,8 @@ HWTEST_F(ColorPickerUnittest, GetTopProportionColors, TestSize.Level1)
         ColorManager::Color(0.972549f, 0.784314f, 0.0313726f, 1.f)); // the top 1 proportion color
     EXPECT_EQ(true, ret);
 
-    std::vector<ColorManager::Color> colors2 = pColorPicker->GetTopProportionColors(0);
+    std::vector<ColorManager::Color> colors2;
+    pColorPicker->GetTopProportionColors(0, colors2);
     ASSERT_EQ(colors2.size(), 0);
 }
 
