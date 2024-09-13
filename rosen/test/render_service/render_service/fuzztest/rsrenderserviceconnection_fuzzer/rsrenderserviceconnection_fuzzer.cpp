@@ -458,29 +458,6 @@ bool DoSetScreenGamutMap(const uint8_t* data, size_t size)
     return true;
 }
 
-bool DoSetAppWindowNum(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
-    auto rsConn = RSRenderServiceConnectHub::GetRenderService();
-    if (rsConn == nullptr) {
-        return false;
-    }
-    uint32_t num = GetData<uint32_t>();
-    rsConn->SetAppWindowNum(num);
-    return true;
-}
-
 bool DoCreateVirtualScreen(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -1042,7 +1019,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetScreenColorGamut(data, size);
     OHOS::Rosen::DoSetScreenPowerStatus(data, size);
     OHOS::Rosen::DoSetScreenGamutMap(data, size);
-    OHOS::Rosen::DoSetAppWindowNum(data, size);
     OHOS::Rosen::DoCreateVirtualScreen(data, size);
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     OHOS::Rosen::DoSetPointerColorInversionConfig(data, size);

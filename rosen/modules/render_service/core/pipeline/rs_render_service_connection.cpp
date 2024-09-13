@@ -1692,17 +1692,6 @@ int32_t RSRenderServiceConnection::RegisterHgmRefreshRateUpdateCallback(
 
 void RSRenderServiceConnection::SetAppWindowNum(uint32_t num)
 {
-    if (!mainThread_) {
-        return;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), num]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (!connection || !connection->mainThread_) {
-            return;
-        }
-        connection->mainThread_->SetAppWindowNum(num);
-    };
-    mainThread_->PostTask(task);
 }
 
 bool RSRenderServiceConnection::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes)
