@@ -51,6 +51,10 @@ private:
     EglManager(const EglManager&) = delete;
     EglManager& operator=(const EglManager&) = delete;
     void Deinit();
+    bool RetryEGLContext();
+    bool InitializeEGLDisplay();
+    bool CreateEGLSurface();
+    bool CreateAndSetEGLContext();
     EGLDisplay EGLDisplay_;
     EGLConfig EGLConfig_;
     EGLContext EGLContext_;

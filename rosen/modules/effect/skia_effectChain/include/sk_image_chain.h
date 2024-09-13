@@ -43,8 +43,9 @@ enum class DrawError {
     ERR_CPU_CANVAS,
     ERR_GPU_CANVAS,
     ERR_CANVAS_NULL,
-    ERR_IMAGE_NULL
-};
+    ERR_IMAGE_NULL,
+    ERR_PIXEL_READ
+ };
 
 class SKImageChain {
 public:
@@ -60,6 +61,11 @@ public:
     std::shared_ptr<Media::PixelMap> GetPixelMap();
 
 private:
+    bool InitializeCanvas();
+    DrawError CheckForErrors();
+    void SetupPaint(SkPaint& paint);
+    void ApplyClipping();
+    bool DrawImage(SkPaint& paint);
     void InitWithoutCanvas();
     bool CreateCPUCanvas();
     bool CreateGPUCanvas();

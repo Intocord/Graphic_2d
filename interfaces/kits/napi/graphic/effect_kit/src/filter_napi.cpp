@@ -106,13 +106,12 @@ static void FilterAsyncCommonComplete(napi_env env, const FilterAsyncContext* ct
         auto manager = filterNapiManager.find(ctx->filterNapi);
         if (manager != filterNapiManager.end()) {
             if ((*manager).second.load()) {
-                delete ctx->filterNapi;
+                NapiResource::getInstance().ReleaseResource(ctx->filterNapi);
             }
             filterNapiManager.erase(manager);
         }
     }
 
-    delete ctx;
     ctx = nullptr;
 }
 
@@ -247,7 +246,7 @@ napi_value FilterNapi::Constructor(napi_env env, napi_callback_info info)
         EFFECT_LOG_I("FilterNapi Constructor fail");
         return nullptr;
     }
-    std::shared_ptr<FilterNapi> filterNapi(new (std::nothrow) FilterNapi());
+    std::shared_ptr<FilterNapi> filterNapi = std::make_shared<FilterNapi>();
     NapiResource::getInstance().AddResource(filterNapi);
 
     if (filterNapi == nullptr) {
@@ -402,39 +401,30 @@ napi_value FilterNapi::GetPixelMapAsync(napi_env env, napi_callback_info info)
 {
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-
     size_t argc = 1;
     napi_value argv[1];
     napi_status status;
-
     std::unique_ptr<FilterAsyncContext> ctx = std::make_unique<FilterAsyncContext>();
     EFFECT_JS_ARGS(env, info, status, argc, argv, ctx->this_);
     BuildMsgOnError(env, ctx, EFFECT_IS_OK(status), "FilterNapi: GetPixelMapAsync parse input failed");
-
     NAPI_CALL(env, napi_unwrap(env, ctx->this_, reinterpret_cast<void**>(&(ctx->filterNapi))));
     BuildMsgOnError(env, ctx, (ctx->filterNapi != nullptr), "FilterNapi: GetPixelMapAsync filter is null");
-
     if (EffectKitNapiUtils::GetInstance().GetType(env, argv[0]) == napi_boolean) {
         if (!EFFECT_IS_OK(napi_get_value_bool(env, argv[0], &(ctx->forceCPU)))) {
             EFFECT_LOG_I("FilterNapi: GetPixelMapAsync parse forceCPU failed");
         }
     }
-
     if (argc >= NUM_1) {
         if (EffectKitNapiUtils::GetInstance().GetType(env, argv[argc - 1]) == napi_function) {
             napi_create_reference(env, argv[argc - 1], 1, &(ctx->callback));
         }
     }
-
     if (ctx->callback == nullptr) {
         napi_create_promise(env, &(ctx->deferred), &result);
     }
 
-    {
-        std::unique_lock<std::shared_mutex> lock(filterNapiManagerMutex);
-        filterNapiManager[ctx->filterNapi].store(false);
-    }
-
+    std::unique_lock<std::shared_mutex> lock(filterNapiManagerMutex);
+    filterNapiManager[ctx->filterNapi].store(false);
     if (ctx->errorMsg != nullptr) {
         EffectKitNapiUtils::GetInstance().CreateAsyncWork(
             env, status, "GetPixelMapAsyncError",
@@ -444,13 +434,11 @@ napi_value FilterNapi::GetPixelMapAsync(napi_env env, napi_callback_info info)
         EffectKitNapiUtils::GetInstance().CreateAsyncWork(
             env, status, "GetPixelMapAsync", GetPixelMapAsyncExecute, GetPixelMapAsyncComplete, ctx, ctx->work);
     }
-
     if (status != napi_ok) {
         if (ctx->callback != nullptr) {
             napi_delete_reference(env, ctx->callback);
         }
         if (ctx->deferred != nullptr) {
-            napi_value result;
             napi_create_string_utf8(
                 env, "FilterNapi: GetPixelMapAsync fail to create async work", NAPI_AUTO_LENGTH, &result);
             napi_reject_deferred(env, ctx->deferred, result);

@@ -16,7 +16,6 @@
 #include "effect_kit_napi_utils.h"
 #include "effect_errors.h"
 #include "color_picker.h"
-#include "color.h"
 #include "pixel_map_napi.h"
 #include "hilog/log.h"
 #include "effect_utils.h"
@@ -38,23 +37,6 @@ namespace Rosen {
 static const std::string CLASS_NAME = "ColorPicker";
 thread_local napi_ref ColorPickerNapi::sConstructor_ = nullptr;
 thread_local std::shared_ptr<ColorPicker> ColorPickerNapi::sColorPicker_ = nullptr;
-
-// context
-struct ColorPickerAsyncContext {
-    napi_env env;
-    napi_async_work work;
-    napi_deferred deferred;
-    napi_ref callbackRef;
-    uint32_t status;
-    // build error msg
-    napi_value errorMsg = {nullptr};
-    ColorPickerNapi *nConstructor = {nullptr};
-    std::shared_ptr<ColorPicker> rColorPicker = {nullptr};
-    std::shared_ptr<Media::PixelMap> rPixelMap = {nullptr};
-    ColorManager::Color color;
-    bool regionFlag = {false};
-    double coordinatesBuffer[4];
-};
 
 static void BuildMsgOnError(napi_env env,
                             const std::unique_ptr<ColorPickerAsyncContext>& context,
@@ -177,7 +159,7 @@ napi_value ColorPickerNapi::Constructor(napi_env env, napi_callback_info info)
     EFFECT_JS_NO_ARGS(env, info, status, thisVar);
 
     EFFECT_NAPI_CHECK_RET(EFFECT_IS_READY(status, thisVar), undefineVar);
-    std::shared_ptr<ColorPickerNapi> pColorPickerNapi(new (std::nothrow) ColorPickerNapi());
+    std::shared_ptr<ColorPickerNapi> pColorPickerNapi = std::make_shared<ColorPickerNapi>();
     NapiResource::getInstance().AddResource(pColorPickerNapi);
 
     EFFECT_NAPI_CHECK_RET(EFFECT_NOT_NULL(pColorPickerNapi), undefineVar);
@@ -338,26 +320,16 @@ static bool GetRegionCoordinates(napi_env env, napi_value param, std::unique_ptr
     return true;
 }
 
-napi_value ColorPickerNapi::CreateColorPicker(napi_env env, napi_callback_info info)
+std::unique_ptr<ColorPickerAsyncContext> ColorPickerNapi::InitializeAsyncContext(
+    napi_env env, napi_status& status, napi_value* argValue, size_t argCount)
 {
-    napi_value result = nullptr;
-    napi_get_undefined(env, &result);
-    int32_t refCount = 1;
-    napi_status status;
-    napi_value thisVar = nullptr;
-    napi_value argValue[NUM_4] = {0};
-    size_t argCount = NUM_4;
-    ImageType imgType = ImageType::TYPE_UNKOWN;
-    EFFECT_JS_ARGS(env, info, status, argCount, argValue, thisVar);
-    EFFECT_NAPI_CHECK_RET_D(EFFECT_IS_OK(status), nullptr, EFFECT_LOG_E("fail to napi_get_cb_info"));
-    std::unique_ptr<ColorPickerAsyncContext> asyncContext = std::make_unique<ColorPickerAsyncContext>();
+    auto asyncContext = std::make_unique<ColorPickerAsyncContext>();
     if (asyncContext == nullptr) {
         EFFECT_LOG_E("ColorPickerNapi::CreateColorPicker asyncContext is nullptr");
-        return result;
+        return nullptr;
     }
-
     if (argCount >= NUM_1) {
-        imgType = ParserArgumentType(env, argValue[NUM_1 - 1]);
+        ImageType imgType = ParserArgumentType(env, argValue[NUM_1 - 1]);
         if (imgType == ImageType::TYPE_PIXEL_MAP) {
             asyncContext->rPixelMap = Media::PixelMapNapi::GetPixelMap(env, argValue[NUM_1 - 1]);
             BuildMsgOnError(env, asyncContext, EFFECT_NOT_NULL(asyncContext->rPixelMap), "Pixmap mismatch");
@@ -365,21 +337,36 @@ napi_value ColorPickerNapi::CreateColorPicker(napi_env env, napi_callback_info i
             BuildMsgOnError(env, asyncContext, false, "image type mismatch");
         }
     }
-    EFFECT_NAPI_CHECK_RET_D(asyncContext->errorMsg == nullptr, nullptr, EFFECT_LOG_E("image type mismatch."));
+    return asyncContext;
+}
+
+void ColorPickerNapi::ProcessCallbackAndCoordinates(
+    napi_env env, napi_value* argValue, size_t argCount, std::unique_ptr<ColorPickerAsyncContext>& asyncContext)
+{
+    int32_t refCount = 1;
+
     if (argCount >= NUM_2) {
         if (EffectKitNapiUtils::GetInstance().GetType(env, argValue[argCount - 1]) == napi_function) {
             napi_create_reference(env, argValue[argCount - 1], refCount, &asyncContext->callbackRef);
         }
         if (EffectKitNapiUtils::GetInstance().GetType(env, argValue[NUM_1]) != napi_function) {
-            EFFECT_NAPI_CHECK_RET_D(GetRegionCoordinates(
-                env, argValue[NUM_1], asyncContext), nullptr, EFFECT_LOG_E("fail to parse coordinates"));
+            if (!GetRegionCoordinates(env, argValue[NUM_1], asyncContext)) {
+                EFFECT_LOG_E("fail to parse coordinates");
+            }
             asyncContext->regionFlag = true;
         }
     }
+}
+
+napi_value ColorPickerNapi::CreatePromiseOrHandleError(
+    napi_env env, napi_status status, std::unique_ptr<ColorPickerAsyncContext>& asyncContext, ImageType imgType)
+{
+    napi_value result = nullptr;
 
     if (asyncContext->callbackRef == nullptr) {
         napi_create_promise(env, &(asyncContext->deferred), &result);
     }
+
     if (asyncContext->errorMsg != nullptr) {
         EffectKitNapiUtils::GetInstance().CreateAsyncWork(
             env, status, "CreateColorPickerError", [](napi_env env, void* data) {}, CreateColorPickerErrorComplete,
@@ -400,6 +387,37 @@ napi_value ColorPickerNapi::CreateColorPicker(napi_env env, napi_callback_info i
             napi_reject_deferred(env, asyncContext->deferred, result);
         }
         EFFECT_LOG_E("fail to create async work");
+    }
+    return result;
+}
+
+napi_value ColorPickerNapi::CreateColorPicker(napi_env env, napi_callback_info info)
+{
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+
+    napi_status status;
+    napi_value thisVar = nullptr;
+    napi_value argValue[NUM_4] = { 0 };
+    size_t argCount = NUM_4;
+    ImageType imgType = ImageType::TYPE_UNKOWN;
+
+    EFFECT_JS_ARGS(env, info, status, argCount, argValue, thisVar);
+    EFFECT_NAPI_CHECK_RET_D(EFFECT_IS_OK(status), nullptr, EFFECT_LOG_E("fail to napi_get_cb_info"));
+
+    auto asyncContext = InitializeAsyncContext(env, status, argValue, argCount);
+    if (asyncContext == nullptr) {
+        return result;
+    }
+
+    ProcessCallbackAndCoordinates(env, argValue, argCount, asyncContext);
+    if (asyncContext->errorMsg != nullptr) {
+        EffectKitNapiUtils::GetInstance().CreateAsyncWork(
+            env, status, "CreateColorPickerError", [](napi_env env, void* data) {}, CreateColorPickerErrorComplete,
+            asyncContext, asyncContext->work);
+    } else {
+        imgType = ParserArgumentType(env, argValue[NUM_1 - 1]); // Re-evaluate image type if necessary
+        result = CreatePromiseOrHandleError(env, status, asyncContext, imgType);
     }
 
     return result;

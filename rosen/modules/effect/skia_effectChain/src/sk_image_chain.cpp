@@ -174,22 +174,25 @@ std::shared_ptr<Media::PixelMap> SKImageChain::GetPixelMap()
     return dstPixelMap_;
 }
 
-DrawError SKImageChain::Draw()
+bool SKImageChain::InitializeCanvas()
 {
-    if (canvas_ == nullptr) {
-        InitWithoutCanvas();
-        if (forceCPU_) {
-            if (!CreateCPUCanvas()) {
-                LOGE("Failed to create canvas for CPU.");
-                return DrawError::ERR_CPU_CANVAS;
-            }
-        } else {
-            if (!CreateGPUCanvas()) {
-                LOGE("Failed to create canvas for GPU.");
-                return DrawError::ERR_GPU_CANVAS;
-            }
+    InitWithoutCanvas();
+    if (forceCPU_) {
+        if (!CreateCPUCanvas()) {
+            LOGE("Failed to create canvas for CPU.");
+            return false;
+        }
+    } else {
+        if (!CreateGPUCanvas()) {
+            LOGE("Failed to create canvas for GPU.");
+            return false;
         }
     }
+    return canvas_ != nullptr;
+}
+
+DrawError SKImageChain::CheckForErrors()
+{
     if (canvas_ == nullptr) {
         LOGE("Failed to create canvas");
         return DrawError::ERR_CANVAS_NULL;
@@ -198,11 +201,18 @@ DrawError SKImageChain::Draw()
         LOGE("The image_ is nullptr, nothing to draw.");
         return DrawError::ERR_IMAGE_NULL;
     }
-    ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SKImageChain::Draw");
-    SkPaint paint;
+    return DrawError::ERR_OK;
+}
+
+void SKImageChain::SetupPaint(SkPaint& paint)
+{
     paint.setAntiAlias(true);
     paint.setBlendMode(SkBlendMode::kSrc);
     paint.setImageFilter(filters_);
+}
+
+void SKImageChain::ApplyClipping()
+{
     if (rect_ != nullptr) {
         canvas_->clipRect(*rect_, true);
     } else if (path_ != nullptr) {
@@ -210,6 +220,10 @@ DrawError SKImageChain::Draw()
     } else if (rRect_ != nullptr) {
         canvas_->clipRRect(*rRect_, true);
     }
+}
+
+bool SKImageChain::DrawImage(SkPaint& paint)
+{
     canvas_->save();
     canvas_->resetMatrix();
 #if defined(NEW_SKIA)
@@ -220,9 +234,33 @@ DrawError SKImageChain::Draw()
     if (!forceCPU_ && dstPixmap_ != nullptr) {
         if (!canvas_->readPixels(*dstPixmap_.get(), 0, 0)) {
             LOGE("Failed to readPixels to target Pixmap.");
+            canvas_->restore();
+            return false;
         }
     }
     canvas_->restore();
+    return true;
+}
+
+DrawError SKImageChain::Draw()
+{
+    if (!InitializeCanvas()) {
+        return DrawError::ERR_CPU_CANVAS;
+    }
+
+    DrawError error = CheckForErrors();
+    if (error != DrawError::ERR_OK) {
+        return error;
+    }
+
+    ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SKImageChain::Draw");
+    SkPaint paint;
+    SetupPaint(paint);
+    ApplyClipping();
+
+    if (!DrawImage(paint)) {
+        return DrawError::ERR_PIXEL_READ;
+    }
 
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
     return DrawError::ERR_OK;
