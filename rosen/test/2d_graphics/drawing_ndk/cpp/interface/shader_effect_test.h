@@ -74,4 +74,52 @@ protected:
     int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+class ShaderEffectCreateLinearGradientWithLocalMatrix : public TestBase {
+public:
+    explicit ShaderEffectCreateLinearGradientWithLocalMatrix(int type) : TestBase(type)
+    {
+        fileName_ = "ShaderEffectCreateLinearGradientWithLocalMatrix";
+    };
+    ~ShaderEffectCreateLinearGradientWithLocalMatrix() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class ShaderEffectCreateRadialGradientWithLocalMatrix : public TestBase {
+public:
+    explicit ShaderEffectCreateRadialGradientWithLocalMatrix(int type) : TestBase(type)
+    {
+        fileName_ = "ShaderEffectCreateRadialGradientWithLocalMatrix";
+    };
+    ~ShaderEffectCreateRadialGradientWithLocalMatrix() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class ShaderEffectCreateColorShader : public TestBase {
+public:
+    explicit ShaderEffectCreateColorShader(int type) : TestBase(type)
+    {
+        fileName_ = "ShaderEffectCreateColorShader";
+    };
+    ~ShaderEffectCreateColorShader() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class ShaderEffectCreateTwoPointConicalGradient : public TestBase {
+public:
+    explicit ShaderEffectCreateTwoPointConicalGradient(int type) : TestBase(type)
+    {
+        fileName_ = "ShaderEffectCreateTwoPointConicalGradient";
+    };
+    ~ShaderEffectCreateTwoPointConicalGradient() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
 #endif // INTERFACE_SHADER_EFFECT_TEST_H

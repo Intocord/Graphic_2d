@@ -466,4 +466,161 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+class CanvasCreate : public TestBase {
+public:
+    explicit CanvasCreate(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasCreate";
+    };
+
+    ~CanvasCreate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDestroy : public TestBase {
+public:
+    explicit CanvasDestroy(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDestroy";
+    };
+
+    ~CanvasDestroy() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasAttachPen : public TestBase {
+public:
+    explicit CanvasAttachPen(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasAttachPen";
+    };
+
+    ~CanvasAttachPen() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDetachPen : public TestBase {
+public:
+    explicit CanvasDetachPen(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDetachPen";
+    };
+
+    ~CanvasDetachPen() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasAttachBrush : public TestBase {
+public:
+    explicit CanvasAttachBrush(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasAttachBrush";
+    };
+
+    ~CanvasAttachBrush() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDetachBrush : public TestBase {
+public:
+    explicit CanvasDetachBrush(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDetachBrush";
+    };
+
+    ~CanvasDetachBrush() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawPoint : public TestBase {
+public:
+    explicit CanvasDrawPoint(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawPoint";
+    };
+
+    ~CanvasDrawPoint() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawColor : public TestBase {
+public:
+    explicit CanvasDrawColor(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawColor";
+    };
+
+    ~CanvasDrawColor() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawSingleCharacter : public TestBase {
+public:
+    explicit CanvasDrawSingleCharacter(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawSingleCharacter";
+    };
+
+    ~CanvasDrawSingleCharacter() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasClipRegion : public TestBase {
+public:
+    explicit CanvasClipRegion(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasClipRegion";
+    };
+
+    ~CanvasClipRegion() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasIsClipEmpty : public TestBase {
+public:
+    explicit CanvasIsClipEmpty(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasIsClipEmpty";
+    };
+
+    ~CanvasIsClipEmpty() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasGetImageInfo : public TestBase {
+public:
+    explicit CanvasGetImageInfo(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasGetImageInfo";
+    };
+
+    ~CanvasGetImageInfo() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // INTERFACE_CANVAS_TEST_H

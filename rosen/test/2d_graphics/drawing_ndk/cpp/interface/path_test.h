@@ -384,4 +384,112 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
+class PathMoveTo : public TestBase {
+public:
+    explicit PathMoveTo(int type) : TestBase(type)
+    {
+        fileName_ = "PathMoveTo";
+    };
+    ~PathMoveTo() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathAddCircle : public TestBase {
+public:
+    explicit PathAddCircle(int type) : TestBase(type)
+    {
+        fileName_ = "PathAddCircle";
+    };
+    ~PathAddCircle() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathAddPolygon : public TestBase {
+public:
+    explicit PathAddPolygon(int type) : TestBase(type)
+    {
+        fileName_ = "PathAddPolygon";
+    };
+    ~PathAddPolygon() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathGetBounds : public TestBase {
+public:
+    explicit PathGetBounds(int type) : TestBase(type)
+    {
+        fileName_ = "PathGetBounds";
+    };
+    ~PathGetBounds() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathIsClosed : public TestBase {
+public:
+    explicit PathIsClosed(int type) : TestBase(type)
+    {
+        fileName_ = "PathIsClosed";
+    };
+    ~PathIsClosed() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathGetPositionTangent : public TestBase {
+public:
+    explicit PathGetPositionTangent(int type) : TestBase(type)
+    {
+        fileName_ = "PathGetPositionTangent";
+    };
+    ~PathGetPositionTangent() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathOp : public TestBase {
+public:
+    explicit PathOp(int type) : TestBase(type)
+    {
+        fileName_ = "PathOp";
+    };
+    ~PathOp() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathGetMatrix : public TestBase {
+public:
+    explicit PathGetMatrix(int type) : TestBase(type)
+    {
+        fileName_ = "PathGetMatrix";
+    };
+    ~PathGetMatrix() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathBuildFromSvgString : public TestBase {
+public:
+    explicit PathBuildFromSvgString(int type) : TestBase(type)
+    {
+        fileName_ = "PathBuildFromSvgString";
+    };
+    ~PathBuildFromSvgString() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // PATH_TEST_H

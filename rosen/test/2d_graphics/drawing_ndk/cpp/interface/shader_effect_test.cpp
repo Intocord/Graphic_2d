@@ -34,9 +34,14 @@
 #include "common/log_common.h"
 
 const int NUM_2 = 2;
+const int NUM_10 = 10;
 const int NUM_20 = 20;
+const int NUM_30 = 30;
+const int NUM_40 = 40;
 const int NUM_50 = 50;
 const int NUM_300 = 300;
+const float NUMF_10 = 10.0f;
+const float NUMF_5 = 5.0f;
 
 void ShaderEffectCreateLinearGradient::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
@@ -45,18 +50,13 @@ void ShaderEffectCreateLinearGradient::OnTestPerformance(OH_Drawing_Canvas* canv
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(NUM_20, NUM_20, NUM_300, NUM_300); // 创建一个矩形
     uint32_t colors[] = { 0xFFFFFFFF };
     float pos[] = { 0.0f, 1.0f };
-    OH_Drawing_ShaderEffect* ShaderEffect;
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        ShaderEffect = OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, colors, pos, NUM_2, CLAMP);
-        OH_Drawing_ShaderEffectDestroy(ShaderEffect);
+        shaderEffect = OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, colors, pos, NUM_2,
+            OH_Drawing_TileMode::CLAMP);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
-    ShaderEffect = OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, colors, pos, NUM_2, CLAMP);
-    OH_Drawing_BrushSetShaderEffect(brush, ShaderEffect);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-    OH_Drawing_CanvasDrawRect(canvas, rect);
-
-    OH_Drawing_ShaderEffectDestroy(ShaderEffect);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_PointDestroy(startPt);
@@ -70,18 +70,13 @@ void ShaderEffectCreateRadialGradient::OnTestPerformance(OH_Drawing_Canvas* canv
     uint32_t colors[] = { 0xFFFFFFFF }; // 白色到黑色的渐变
     uint32_t size = NUM_20;
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(NUM_50, NUM_50, NUM_300, NUM_300); // 创建一个矩形
-    OH_Drawing_ShaderEffect* ShaderEffect;
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        ShaderEffect = OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, NUM_20, colors, pos, size, CLAMP);
-        OH_Drawing_ShaderEffectDestroy(ShaderEffect);
+        shaderEffect = OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, NUM_20, colors, pos, size,
+            OH_Drawing_TileMode::CLAMP);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
-    ShaderEffect = OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, NUM_20, colors, pos, size, CLAMP);
-    OH_Drawing_BrushSetShaderEffect(brush, ShaderEffect);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-    OH_Drawing_CanvasDrawRect(canvas, rect);
-
-    OH_Drawing_ShaderEffectDestroy(ShaderEffect);
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PointDestroy(centerPt);
@@ -93,20 +88,14 @@ void ShaderEffectCreateImageShader::OnTestPerformance(OH_Drawing_Canvas* canvas)
 
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreateTranslation(100, 100); // 100 平移
-    OH_Drawing_ShaderEffect* ShaderEffect;
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(NUM_20, NUM_50, NUM_300, NUM_300);
     for (int i = 0; i < testCount_; i++) {
-        ShaderEffect = OH_Drawing_ShaderEffectCreateImageShader(image, CLAMP, CLAMP, option, matrix);
-        OH_Drawing_ShaderEffectDestroy(ShaderEffect);
+        shaderEffect = OH_Drawing_ShaderEffectCreateImageShader(image, OH_Drawing_TileMode::CLAMP,
+            OH_Drawing_TileMode::CLAMP, option, matrix);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
-
-    ShaderEffect = OH_Drawing_ShaderEffectCreateImageShader(image, CLAMP, CLAMP, option, matrix);
-    OH_Drawing_BrushSetShaderEffect(brush, ShaderEffect);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-    OH_Drawing_CanvasDrawRect(canvas, rect);
-
-    OH_Drawing_ShaderEffectDestroy(ShaderEffect);
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_MatrixDestroy(matrix);
     OH_Drawing_RectDestroy(rect);
@@ -122,7 +111,7 @@ void ShaderEffectCreateSweepGradient::OnTestPerformance(OH_Drawing_Canvas* canva
 
     positions[0] = 0.0f;
     positions[1] = 0.1f; // 0.1 位置值
-    OH_Drawing_ShaderEffect* ShaderEffect;
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     uint32_t colors[] = { 0xFFFFFFFF };
     for (int i = 2; i < fCount; ++i) {
@@ -130,17 +119,67 @@ void ShaderEffectCreateSweepGradient::OnTestPerformance(OH_Drawing_Canvas* canva
     }
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(NUM_20, NUM_50, NUM_300, NUM_300);
     for (int i = 0; i < testCount_; i++) {
-        ShaderEffect = OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, colors, positions, fCount, CLAMP);
-        OH_Drawing_ShaderEffectDestroy(ShaderEffect);
+        shaderEffect = OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, colors, positions, fCount,
+            OH_Drawing_TileMode::CLAMP);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
-
-    ShaderEffect = OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, colors, positions, fCount, CLAMP);
-    OH_Drawing_BrushSetShaderEffect(brush, ShaderEffect);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-    OH_Drawing_CanvasDrawOval(canvas, rect);
-
-    OH_Drawing_ShaderEffectDestroy(ShaderEffect);
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_PointDestroy(centerPt);
     OH_Drawing_BrushDestroy(brush);
+}
+
+void ShaderEffectCreateLinearGradientWithLocalMatrix::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    uint32_t colors[] = { 0xFFFFFFFF };
+    float pos = NUMF_10;
+    OH_Drawing_Point2D startPt = { NUM_10, NUM_20 };
+    OH_Drawing_Point2D endPt = { NUM_40, NUM_30 };
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        shaderEffect = OH_Drawing_ShaderEffectCreateLinearGradientWithLocalMatrix(&startPt, &endPt, colors, &pos,
+            NUM_10, OH_Drawing_TileMode::CLAMP, matrix);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void ShaderEffectCreateRadialGradientWithLocalMatrix::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    uint32_t colors[] = { 0xFFFFFFFF };
+    float pos = NUMF_10;
+    OH_Drawing_Point2D startPt = { NUM_10, NUM_20 };
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_ShaderEffectCreateRadialGradientWithLocalMatrix(&startPt, NUMF_10, colors, &pos, NUM_10,
+            OH_Drawing_TileMode::CLAMP, matrix);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void ShaderEffectCreateColorShader::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(NUM_10);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
+    }
+}
+
+void ShaderEffectCreateTwoPointConicalGradient::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    uint32_t colors[] = { 0xFFFFFFFF };
+    float pos = NUMF_10;
+    OH_Drawing_Point2D startPt = { NUM_10, NUM_20 };
+    OH_Drawing_Point2D endPt = { NUM_40, NUM_30 };
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_ShaderEffect* shaderEffect = nullptr;
+    for (int i = 0; i < testCount_; i++) {
+        shaderEffect = OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(&startPt, NUMF_5, &endPt, NUMF_5, colors,
+            &pos, NUM_10, OH_Drawing_TileMode::CLAMP, matrix);
+        OH_Drawing_ShaderEffectDestroy(shaderEffect);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
 }
