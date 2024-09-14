@@ -18,7 +18,6 @@
 #include <algorithm>
 #include <numeric>
 
-#include "bundle_manager.h"
 #include "include/core/SkMatrix.h"
 #include "drawing_painter_impl.h"
 #include "skia_adapter/skia_convert_utils.h"
@@ -355,7 +354,7 @@ Drawing::FontMetrics ParagraphImpl::GetFontMetricsResult(const SPText::TextStyle
 
     auto skTextStyle = ParagraphBuilderImpl::ConvertTextStyleToSkStyle(textStyle);
     OHOS::Rosen::Drawing::FontMetrics fontMetrics;
-    skTextStyle.getFontMetrics(&fontMetrics, BundleManager::GetAdapterTextHeight());
+    skTextStyle.getFontMetrics(&fontMetrics);
     return fontMetrics;
 }
 
