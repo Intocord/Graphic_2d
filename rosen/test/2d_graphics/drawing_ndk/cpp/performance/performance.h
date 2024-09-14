@@ -106,7 +106,7 @@
     OH_Drawing_BrushSetShaderEffect(brush, shaderEffect);                                                       \
     ErrorCheck();                                                                                               \
     OH_Drawing_BrushSetShadowLayer(brush, shadowLayer);                                                         \
-    ErrorCheck();                                                                                               \
+    ErrorCheck()                                                                                                \
 
 #define DESTROY_EFFECT                            \
     OH_Drawing_MaskFilterDestroy(maskFilter);     \
@@ -115,6 +115,6 @@
     OH_Drawing_ShaderEffectDestroy(shaderEffect); \
     OH_Drawing_PathEffectDestroy(pathEffect);     \
     OH_Drawing_ColorFilterDestroy(colorFilter);   \
-    OH_Drawing_FilterDestroy(filter);             \
+    OH_Drawing_FilterDestroy(filter)              \
 
 #endif // DRAWINGNDKTEST5_0_PERFORMANCE_H

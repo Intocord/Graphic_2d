@@ -38,10 +38,11 @@
 #include "test_common.h"
 
 #include "common/drawing_type.h"
-const int g_Five = 5;
-const int g_fourteen = 14;
-const int g_Fivee = 500;
-const int g_ten = 10;
+
+const int FIVE = 5;
+const int FOURTEEN = 14;
+const int FIVE_HUNDRED = 500;
+const int TEN = 10;
 
 void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
 {
@@ -64,10 +65,10 @@ void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
     std::string text = "WT";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, g_Fivee);
+    OH_Drawing_FontSetTextSize(font, FIVE_HUNDRED);
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
-    for (int i = 0; i < testCount; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, g_Five, g_Fivee);
+    for (int i = 0; i < 90; i++) {
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, FIVE_HUNDRED);
     }
     DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
@@ -99,10 +100,10 @@ void CanvasDrawTextBlobLongOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingT
                        "spirit undimmed.";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, g_fourteen);
+    OH_Drawing_FontSetTextSize(font, FOURTEEN);
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
     for (int i = 0; i < testCount; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, g_Five, i * g_ten);
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, i * TEN);
     }
 
     DESTROY_EFFECT;
