@@ -122,6 +122,9 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, CollectSurfaceTest003, TestSize.Level1)
     renderNode->shouldPaint_ = false;
     renderNode->CollectSurface(rsBaseRenderNode, vec, false, true);
     EXPECT_FALSE(renderNode->IsLeashWindow());
+    renderNode->GetRSSurfaceHandler()->buffer_.buffer = nullptr;
+    delete surfaceBufferImpl;
+    surfaceBufferImpl = nullptr;
 }
 
 /**
