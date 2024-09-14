@@ -506,13 +506,6 @@ ohos_shared_library("librender_service_client") {
     external_deps += [ "resource_schedule_service:ressched_client" ]
   }
 
-  if (is_static_lib) {
-    public_deps += [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base_static" ]
-  } else {
-    public_deps += [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
-    deps += [ "$rosen_root/modules/platform:eventhandler" ]
-  }
-
   deps += [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
