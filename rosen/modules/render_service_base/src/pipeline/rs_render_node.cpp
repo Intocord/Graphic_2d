@@ -119,7 +119,7 @@ OHOS::Rosen::Drawing::BackendTexture MakeBackendTexture(uint32_t width, uint32_t
     VkImage image = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
 
-    if (width * height > VKIMAGE_LIMIT_SIZE) {
+    if (width * height > OHOS::Rosen::NativeBufferUtils::VKIMAGE_LIMIT_SIZE) {
         ROSEN_LOGE("NativeBufferUtils: vkCreateImag failed, image is too large, width:%{public}u, height::%{public}u",
             width, height);
         return {};
@@ -315,6 +315,8 @@ void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
     if (child->GetBootAnimation()) {
         SetContainBootAnimation(false);
     }
+    // When a child node is deleted, if the parent node has already been removed from the tree,
+    // then clear fullChildrenList_ and RSChildrenDrawable of the parent node; otherwise, it may cause a memory leak.
     if (!isOnTheTree_) {
         std::atomic_store_explicit(&fullChildrenList_, EmptyChildrenList, std::memory_order_release);
         drawableVec_[static_cast<int8_t>(RSDrawableSlot::CHILDREN)].reset();
@@ -356,6 +358,14 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     }
     if (uifirstRootNodeId != INVALID_NODEID) {
         uifirstRootNodeId_ = uifirstRootNodeId;
+    }
+
+    if (stagingRenderParams_) {
+        bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
+        ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
+        if (ret) {
+            AddToPendingSyncList();
+        }
     }
 
     for (auto& weakChild : children_) {
@@ -714,7 +724,12 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
 
     out += "\n";
 
-    for (auto& child : *GetSortedChildren()) {
+    for (auto& child : children_) {
+        if (auto c = child.lock()) {
+            c->DumpTree(depth + 1, out);
+        }
+    }
+    for (auto& [child, pos] : disappearingChildren_) {
         child->DumpTree(depth + 1, out);
     }
 }
@@ -1118,6 +1133,7 @@ RSRenderNode::~RSRenderNode()
         clearCacheSurfaceFunc_(std::move(cacheSurface_), std::move(cacheCompletedSurface_), cacheSurfaceThreadIndex_,
             completedSurfaceThreadIndex_);
     }
+    DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(GetId());
     ClearCacheSurface();
     auto context = GetContext().lock();
     if (!context) {
@@ -1151,6 +1167,11 @@ void RSRenderNode::FallbackAnimationsToRoot()
         target->animationManager_.AddAnimation(std::move(animation));
     }
     animationManager_.animations_.clear();
+    // Check the next frame's VSync has been requested. If there is no request, add another VSync request
+    if (!context->IsNeedRequestNextVsync()) {
+        context->SetNeedRequestNextVsync(true);
+        context->RequestVsync();
+    }
 }
 
 void RSRenderNode::ActivateDisplaySync()
@@ -2364,14 +2385,11 @@ void RSRenderNode::ApplyModifier(RSModifierContext& context, std::shared_ptr<RSR
 
 void RSRenderNode::ApplyModifiers()
 {
-    RS_LOGI_IF(DEBUG_NODE, "RSRenderNode::apply modifiers isFullChildrenListValid_:%{public}d"
-        " isChildrenSorted_:%{public}d childrenHasSharedTransition_:%{public}d",
-        isFullChildrenListValid_, isChildrenSorted_, childrenHasSharedTransition_);
+    RS_LOGI_IF(DEBUG_NODE,
+        "RSRenderNode::apply modifiers isFullChildrenListValid_:%{public}d childrenHasSharedTransition_:%{public}d",
+        isFullChildrenListValid_, childrenHasSharedTransition_);
     if (UNLIKELY(!isFullChildrenListValid_)) {
         GenerateFullChildrenList();
-        AddDirtyType(RSModifierType::CHILDREN);
-    } else if (UNLIKELY(!isChildrenSorted_)) {
-        ResortChildren();
         AddDirtyType(RSModifierType::CHILDREN);
     } else if (UNLIKELY(childrenHasSharedTransition_)) {
         // if children has shared transition, force regenerate RSChildrenDrawable
@@ -2449,7 +2467,7 @@ void RSRenderNode::MarkParentNeedRegenerateChildren() const
     if (parent == nullptr) {
         return;
     }
-    parent->isChildrenSorted_ = false;
+    parent->isFullChildrenListValid_ = false;
 }
 
 void RSRenderNode::UpdateDrawableVec()
@@ -2567,6 +2585,8 @@ void RSRenderNode::UpdateDisplayList()
         // If the end drawable exist, return its index, otherwise return -1
         return drawableVec_[endIndex] != nullptr ? stagingDrawCmdList_.size() - 1 : -1;
     };
+    // Update index of ENV_FOREGROUND_COLOR
+    stagingDrawCmdIndex_.envForeGroundColorIndex_ = AppendDrawFunc(RSDrawableSlot::ENV_FOREGROUND_COLOR);
 
     // Update index of SHADOW
     stagingDrawCmdIndex_.shadowIndex_ = AppendDrawFunc(RSDrawableSlot::SHADOW);
@@ -3389,7 +3409,6 @@ void RSRenderNode::GenerateFullChildrenList()
     if (children_.empty() && disappearingChildren_.empty()) {
         auto prevFullChildrenList = fullChildrenList_;
         isFullChildrenListValid_ = true;
-        isChildrenSorted_ = true;
         std::atomic_store_explicit(&fullChildrenList_, EmptyChildrenList, std::memory_order_release);
         return;
     }
@@ -3447,34 +3466,6 @@ void RSRenderNode::GenerateFullChildrenList()
 
     // Update the flag to indicate that children are now valid and sorted
     isFullChildrenListValid_ = true;
-    isChildrenSorted_ = true;
-
-    // Move the fullChildrenList to fullChildrenList_ atomically
-    ChildrenListSharedPtr constFullChildrenList = std::move(fullChildrenList);
-    std::atomic_store_explicit(&fullChildrenList_, constFullChildrenList, std::memory_order_release);
-}
-
-void RSRenderNode::ResortChildren()
-{
-    // Make a copy of the fullChildrenList for sorting
-    auto fullChildrenList = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(*fullChildrenList_);
-
-    // temporary fix for wrong z-order
-    for (auto& child : *fullChildrenList) {
-        child->ApplyPositionZModifier();
-    }
-
-    // Sort the children by their z-order
-    std::stable_sort(
-        fullChildrenList->begin(), fullChildrenList->end(), [](const auto& first, const auto& second) -> bool {
-        return first->GetRenderProperties().GetPositionZ() < second->GetRenderProperties().GetPositionZ();
-    });
-
-    // Keep a reference to fullChildrenList_ to prevent its deletion when swapping it
-    auto prevFullChildrenList = fullChildrenList_;
-
-    // Update the flag to indicate that children are now sorted
-    isChildrenSorted_ = true;
 
     // Move the fullChildrenList to fullChildrenList_ atomically
     ChildrenListSharedPtr constFullChildrenList = std::move(fullChildrenList);
@@ -3574,6 +3565,9 @@ const std::shared_ptr<RSRenderNode> RSRenderNode::GetInstanceRootNode() const
 void RSRenderNode::UpdateTreeUifirstRootNodeId(NodeId id)
 {
     uifirstRootNodeId_ = id;
+    if (stagingRenderParams_ && stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_)) {
+        AddToPendingSyncList();
+    }
     for (auto& child : *GetChildren()) {
         if (child) {
             child->UpdateTreeUifirstRootNodeId(id);
@@ -3649,7 +3643,7 @@ void RSRenderNode::SetStaticCached(bool isStaticCached)
 }
 bool RSRenderNode::IsStaticCached() const
 {
-    return false;
+    return isStaticCached_;
 }
 void RSRenderNode::SetNodeName(const std::string& nodeName)
 {

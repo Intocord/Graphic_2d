@@ -69,6 +69,7 @@
 #include "pipeline/rs_render_engine.h"
 #include "pipeline/rs_render_service_visitor.h"
 #include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "pipeline/rs_ui_capture_task_parallel.h"
@@ -165,13 +166,13 @@ constexpr int32_t SYSTEM_ANIMATED_SCENES_RATE = 2;
 constexpr uint32_t WAIT_FOR_MEM_MGR_SERVICE = 100;
 constexpr uint32_t CAL_NODE_PREFERRED_FPS_LIMIT = 50;
 constexpr uint32_t EVENT_SET_HARDWARE_UTIL = 100004;
-constexpr float DEFAULT_SCALER = 4.5f;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
 constexpr float REFERENCE_WHITE = 203.0f;
 constexpr float CAMERA_WHITE_MIN = 500.0f;
 constexpr float CAMERA_WHITE_MAX = 510.0f;
 constexpr float CAMERA_HDR_RATIO = 2.5f;
 constexpr float HDR_WHITE = 1000.0f;
+constexpr float DEFAULT_SCALER = HDR_WHITE / REFERENCE_WHITE;
 constexpr float GAMMA2_2 = 2.2f;
 constexpr const char* WALLPAPER_VIEW = "WallpaperView";
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
@@ -189,6 +190,9 @@ constexpr int DEFAULT_SKIA_CACHE_COUNT          = 2 * (1 << 12);
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
 constexpr const char* MEM_GPU_TYPE = "gpu";
 #endif
+constexpr size_t MEMUNIT_RATE = 1024;
+constexpr size_t MAX_GPU_CONTEXT_CACHE_SIZE = 1024 * MEMUNIT_RATE * MEMUNIT_RATE;   // 1G
+
 const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 1, 10021 },
     { 2, 10022 },
@@ -272,8 +276,7 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
     using namespace HDI::Display::Graphic::Common::V1_0;
     std::vector<uint8_t> hdrStaticMetadataVec;
     if (MetadataHelper::GetHDRStaticMetadata(surfaceBuffer, hdrStaticMetadataVec) != GSERROR_OK) {
-        RS_LOGE("MetadataHelper GetHDRStaticMetadata failed");
-        return;
+        RS_LOGD("MetadataHelper GetHDRStaticMetadata failed");
     }
     float scaler = DEFAULT_SCALER;
     if (hdrStaticMetadataVec.size() != sizeof(hdrStaticMetadataVec) || hdrStaticMetadataVec.data() == nullptr) {
@@ -295,6 +298,8 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
     } else {
         surfaceNode.SetBrightnessRatio(std::pow(layerNits / displayNits, 1.0f / GAMMA2_2)); // gamma 2.2
     }
+    RS_LOGD("RSMainThread UpdateSurfaceNodeNit layerNits: %{public}f, displayNits: %{public}f, sdrNits: %{public}f,"
+        " scaler: %{public}f", layerNits, displayNits, sdrNits, scaler);
 }
 
 std::string g_dumpStr = "";
@@ -462,10 +467,12 @@ void RSMainThread::Init()
         SKResourceManager::Instance().ReleaseResource();
         // release node memory
         RSRenderNodeGC::Instance().ReleaseNodeMemory();
-        static std::function<void ()> task = []() -> void {
-            RSImageCache::Instance().ReleaseUniqueIdList();
-        };
-        RSBackgroundThread::Instance().PostTask(task);
+        if (!RSImageCache::Instance().CheckUniqueIdIsEmpty()) {
+            static std::function<void()> task = []() -> void {
+                RSImageCache::Instance().ReleaseUniqueIdList();
+            };
+            RSBackgroundThread::Instance().PostTask(task);
+        }
 #ifdef RS_ENABLE_PARALLEL_UPLOAD
         RSUploadResourceThread::Instance().OnRenderEnd();
 #endif
@@ -492,6 +499,8 @@ void RSMainThread::Init()
         RSNodeCommandHelper::SetDumpNodeTreeProcessor(
             std::bind(&RSMainThread::OnDumpClientNodeTree, this, _1, _2, _3, _4));
     }
+    Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
+        RSSurfaceBufferCallbackManager::Instance().GetSurfaceBufferOpItemCallback());
 
     if (RSGraphicConfig::LoadConfigXml()) {
         if (RSGraphicConfig::GetConfig().IsMap()) {
@@ -624,6 +633,7 @@ void RSMainThread::Init()
     }
 #endif
 
+    RSDisplayRenderNode::SetReleaseTask(&impl::RSScreenManager::ReleaseScreenDmaBuffer);
     auto delegate = RSFunctionalDelegate::Create();
     delegate->SetRepaintCallback([this]() {
         bool isOverDrawEnabled = RSOverdrawController::GetInstance().IsEnabled();
@@ -654,7 +664,40 @@ void RSMainThread::Init()
     });
     SubscribeAppState();
     PrintCurrentStatus();
+    UpdateGpuContextCacheSize();
     RSLuminanceControl::Get().Init();
+}
+
+
+void RSMainThread::UpdateGpuContextCacheSize()
+{
+    auto gpuContext = isUniRender_? GetRenderEngine()->GetRenderContext()->GetDrGPUContext() :
+        renderEngine_->GetRenderContext()->GetDrGPUContext();
+    if (gpuContext == nullptr) {
+        RS_LOGE("RSMainThread::UpdateGpuContextCacheSize gpuContext is nullptr!");
+        return;
+    }
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        RS_LOGE("RSMainThread::UpdateGpuContextCacheSize screenManager is nullptr");
+        return;
+    }
+    size_t cacheLimitsResourceSize = 0;
+    size_t maxResourcesSize = 0;
+    int32_t maxResources = 0;
+    gpuContext->GetResourceCacheLimits(&maxResources, &maxResourcesSize);
+    auto maxScreenInfo = screenManager->GetActualScreenMaxResolution();
+    constexpr size_t baseResourceSize = 500;    // 500 M memory is baseline
+    constexpr int32_t baseResolutionWidth = 1260;   // 1260 base resolution width
+    constexpr int32_t baseResolutionHeight = 2720; // 2720 base resolution height
+    cacheLimitsResourceSize = baseResourceSize * maxScreenInfo.phyWidth / baseResolutionWidth
+        * maxScreenInfo.phyHeight / baseResolutionHeight
+        * MEMUNIT_RATE * MEMUNIT_RATE; // 500M memory is resolution: (1260 x 2720), adjust by actual Resolution
+    cacheLimitsResourceSize = cacheLimitsResourceSize > MAX_GPU_CONTEXT_CACHE_SIZE ?
+        MAX_GPU_CONTEXT_CACHE_SIZE : cacheLimitsResourceSize;
+    if (cacheLimitsResourceSize > maxResourcesSize) {
+        gpuContext->SetResourceCacheLimits(maxResources, cacheLimitsResourceSize);
+    }
 }
 
 void RSMainThread::RsEventParamDump(std::string& dumpString)
@@ -747,7 +790,7 @@ void RSMainThread::SetRSEventDetectorLoopFinishTag()
 }
 
 void RSMainThread::SetFocusAppInfo(
-    int32_t pid, int32_t uid, const std::string &bundleName, const std::string &abilityName, uint64_t focusNodeId)
+    int32_t pid, int32_t uid, const std::string& bundleName, const std::string& abilityName, uint64_t focusNodeId)
 {
     focusAppPid_ = pid;
     focusAppUid_ = uid;
@@ -1388,8 +1431,8 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         }
         UpdateSurfaceNodeNit((*surfaceNode).GetRSSurfaceHandler()->GetBuffer(),
             *surfaceNode, CheckIsHdrSurface(*surfaceNode));
-        RSLuminanceControl::Get().SetHdrStatus(0, hasHdrVideo, HDR_TYPE::VIDEO);
     });
+    RSLuminanceControl::Get().SetHdrStatus(0, hasHdrVideo, HDR_TYPE::VIDEO);
     if (needRequestNextVsync) {
         RequestNextVSync();
     }
@@ -2112,6 +2155,11 @@ void RSMainThread::Render()
     }
     if (isUniRender_) {
         renderThreadParams_->SetWatermark(watermarkFlag_, watermarkImg_);
+        {
+            std::lock_guard<std::mutex> lock(watermarkMutex_);
+            renderThreadParams_->SetWatermarks(surfaceNodeWatermarks_);
+        }
+
         renderThreadParams_->SetCurtainScreenUsingStatus(isCurtainScreenOn_);
         UniRender(rootNode);
         frameCount_++;
@@ -2701,6 +2749,7 @@ void RSMainThread::Animate(uint64_t timestamp)
 
     if (context_->animatingNodeList_.empty()) {
         doWindowAnimate_ = false;
+        context_->SetNeedRequestNextVsync(false);
         return;
     }
     UpdateAnimateNodeFlag();
@@ -2802,6 +2851,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     } else if (isUniRender_) {
         renderThreadParams_->SetImplicitAnimationEnd(true);
     }
+    context_->SetNeedRequestNextVsync(needRequestNextVsync);
 
     PerfAfterAnim(needRequestNextVsync);
 }
@@ -3031,7 +3081,6 @@ void RSMainThread::SendCommands()
     // dispatch messages to corresponding application
     auto transactionMapPtr = std::make_shared<std::unordered_map<uint32_t, std::shared_ptr<RSTransactionData>>>(
         RSMessageProcessor::Instance().GetAllTransactions());
-    RSMessageProcessor::Instance().ReInitializeMovedMap();
     PostTask([this, transactionMapPtr]() {
         std::string dfxString;
         for (const auto& transactionIter : *transactionMapPtr) {
@@ -3076,42 +3125,46 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
 
         dumpString += "\n====================================\n";
         RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
-
-        // dump all node info
-        std::string node_str = "";
-        std::string type_str = "";
-        int count = 0;
-        for (auto& [nodeId, info] : MemoryTrack::Instance().GetMemNodeMap()) {
-            auto node = context_->GetMutableNodeMap().GetRenderNode(nodeId);
-            if (node) {
-                RSRenderNode::DumpNodeType(node->GetType(), type_str);
-                node_str = "nodeId: " + std::to_string(nodeId) +
-                    ", [info] pid: " + std::to_string(info.pid) + ", type: "+ type_str +
-                    ", width: " + std::to_string(node->GetOptionalBufferSize().x_) +
-                    ", height: " + std::to_string(node->GetOptionalBufferSize().y_) +
-                    (node->IsOnTheTree() ? ", ontree;\n" : ", offtree;\n");
-                dumpString += node_str.c_str();
-                count++;
-                type_str = "";
-            } else {
-                node_str = "nodeId: " + std::to_string(nodeId) +
-                    ", [info] pid: " + std::to_string(info.pid) + ", node is nullptr;\n";
-                dumpString += node_str.c_str();
-            }
-            node_str = "";
-            if (count > 2500) { // 2500 is the max dump size.
-                dumpString += "Total node size > 2500, only record the first 2500.\n";
-                break;
-            }
-        }
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
     }
 }
 
+void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
+{
+    // dump all node info
+    std::string node_str = "";
+    std::string type_str = "";
+    int count = 0;
+    for (auto& [nodeId, info] : MemoryTrack::Instance().GetMemNodeMap()) {
+        auto node = context_->GetMutableNodeMap().GetRenderNode(nodeId);
+        if (node) {
+            RSRenderNode::DumpNodeType(node->GetType(), type_str);
+            node_str = "nodeId: " + std::to_string(nodeId) +
+                ", [info] pid: " + std::to_string(info.pid) + ", type: "+ type_str +
+                ", width: " + std::to_string(node->GetOptionalBufferSize().x_) +
+                ", height: " + std::to_string(node->GetOptionalBufferSize().y_) +
+                (node->IsOnTheTree() ? ", ontree;" : ", offtree;");
+            log.AppendFormat("%s\n", node_str.c_str());
+            count++;
+            type_str = "";
+        } else {
+            node_str = "nodeId: " + std::to_string(nodeId) +
+                ", [info] pid: " + std::to_string(info.pid) + ", node is nullptr;";
+            log.AppendFormat("%s\n", node_str.c_str());
+        }
+        node_str = "";
+        if (count > 2500) { // 2500 is the max dump size.
+            log.AppendFormat("Total node size > 2500, only record the first 2500.\n");
+            break;
+        }
+    }
+}
+
 void RSMainThread::SendClientDumpNodeTreeCommands(uint32_t taskId)
 {
+    RS_TRACE_NAME_FMT("DumpClientNodeTree start task[%u]", taskId);
     std::unique_lock<std::mutex> lock(nodeTreeDumpMutex_);
     if (nodeTreeDumpTasks_.find(taskId) != nodeTreeDumpTasks_.end()) {
         RS_LOGW("SendClientDumpNodeTreeCommands task[%{public}u] duplicate", taskId);
@@ -3166,6 +3219,7 @@ void RSMainThread::CollectClientNodeTreeResult(uint32_t taskId, std::string& dum
 
     const auto& task = nodeTreeDumpTasks_[taskId];
     size_t completed = task.completionCount;
+    RS_TRACE_NAME_FMT("DumpClientNodeTree end task[%u] completionCount[%zu]", taskId, completed);
     dumpString += "\n-- ClientNodeTreeDump: ";
     for (const auto& [pid, data] : task.data) {
         dumpString += "\n| pid[";
@@ -3184,6 +3238,8 @@ void RSMainThread::CollectClientNodeTreeResult(uint32_t taskId, std::string& dum
 
 void RSMainThread::OnDumpClientNodeTree(NodeId nodeId, pid_t pid, uint32_t taskId, const std::string& result)
 {
+    RS_TRACE_NAME_FMT("DumpClientNodeTree collected task[%u] dataSize[%zu] pid[%d]",
+        taskId, result.size(), pid);
     {
         std::unique_lock<std::mutex> lock(nodeTreeDumpMutex_);
         auto iter = nodeTreeDumpTasks_.find(taskId);
@@ -3729,6 +3785,12 @@ bool RSMainThread::IsOcclusionNodesNeedSync(NodeId id)
     }
 
     return needSync;
+}
+
+void RSMainThread::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
+{
+    std::lock_guard<std::mutex> lock(watermarkMutex_);
+    surfaceNodeWatermarks_[name] = watermark;
 }
 
 void RSMainThread::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool flag)

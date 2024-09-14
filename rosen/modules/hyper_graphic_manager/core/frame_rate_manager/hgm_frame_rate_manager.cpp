@@ -164,11 +164,9 @@ void HgmFrameRateManager::InitRsIdleTimer()
     auto resetTask = [this] () {
         PolicyConfigData::StrategyConfig strategy;
         multiAppStrategy_.GetVoteRes(strategy);
-        auto resetRefreshRate = std::max(strategy.min, static_cast<int32_t>(OLED_60_HZ));
-        if (minIdleFps_ != resetRefreshRate) {
-            minIdleFps_ = resetRefreshRate;
-            DeliverRefreshRateVote({"VOTER_IDLE", minIdleFps_, minIdleFps_}, ADD_VOTE);
-        }
+        minIdleFps_ = static_cast<int32_t>(OLED_60_HZ);
+        idleFps_ = std::max(strategy.min, minIdleFps_);
+        HandleIdleEvent(true);
     };
     auto timeoutTask = [this] () {
         PolicyConfigData::StrategyConfig strategy;
@@ -316,7 +314,7 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
     if (!idleDetector_.GetAppSupportedState()) {
         return;
     }
-    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurfaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
+    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurFaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
         touchManager_.GetState(), idleDetector_.GetSurfaceIdleState(timestamp),
         idleDetector_.GetAceAnimatorIdleState());
 
@@ -558,7 +556,7 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     changeGeneratorRateValid_.store(false);
 }
 
-uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRateRange& range)
+uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRateRange& range) const
 {
     // Find current refreshRate by FrameRateRange. For example:
     // 1. FrameRateRange[min, max, preferred] is [24, 48, 48], supported refreshRates
@@ -773,7 +771,7 @@ void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32
         ExitEnergyConsumptionAssuranceMode();
         if (multiAppStrategy_.GetFocusAppStrategyConfig(strategyRes) == EXEC_SUCCESS &&
             strategyRes.dynamicMode != DynamicModeType::TOUCH_DISENABLED) {
-                touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
+            touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
         }
     } else if (touchStatus == TOUCH_UP || touchStatus == TOUCH_PULL_UP) {
         if (touchCnt != LAST_TOUCH_CNT) {
@@ -1176,14 +1174,18 @@ bool HgmFrameRateManager::MergeLtpo2IdleVote(
 
 bool HgmFrameRateManager::IsCurrentScreenSupportAS()
 {
+    auto hdiDevice = HdiDevice::GetInstance();
+    if (hdiDevice == nullptr) {
+        return false;
+    }
     ScreenId id = HgmCore::Instance().GetActiveScreenId();
     ScreenPhysicalId screenId = static_cast<ScreenPhysicalId>(id);
-    uint64_t propertyAS_ = 0;
-    (void)HdiDevice::GetInstance()->GetDisplayProperty(screenId, ADAPTIVE_SYNC_PROPERTY, propertyAS_);
-    return propertyAS_ == DISPLAY_SUCCESS;
+    uint64_t propertyAS = 0;
+    hdiDevice->GetDisplayProperty(screenId, ADAPTIVE_SYNC_PROPERTY, propertyAS);
+    return propertyAS == DISPLAY_SUCCESS;
 }
 
-void HgmFrameRateManager::ProcessAdaptiveSync(std::string voterName)
+void HgmFrameRateManager::ProcessAdaptiveSync(const std::string& voterName)
 {
     bool isAdaptiveSyncEnabled = HgmCore::Instance().GetAdaptiveSyncEnabled();
     if (!isAdaptiveSyncEnabled) {
@@ -1472,3 +1474,4 @@ std::unordered_map<std::string, pid_t> HgmFrameRateManager::GetUiFrameworkDirtyN
 }
 } // namespace Rosen
 } // namespace OHOS
+
