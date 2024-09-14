@@ -478,15 +478,31 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
             return std::make_shared<BitmapReadPixels>(
                 TestBase::DRAW_STYLE_COMPLEX, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE);
         } },
-    { "image_buildfrombitmap",
-        []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<ImageBuildFromBitmap>(TestBase::DRAW_STYLE_COMPLEX);
-        } },
     { "bitmap_build",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BitmapBuild>(TestBase::DRAW_STYLE_COMPLEX); } },
     { "bitmap_createfrompixels",
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<BitmapCreateFromPixels>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "bitmap_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BitmapCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "bitmap_getwidth",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BitmapGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "bitmap_getheight",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BitmapGetHeight>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "bitmap_getpixels",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BitmapGetPixels>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "bitmap_getcolorformat",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BitmapGetColorFormat>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "bitmap_getalphaformat",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BitmapGetAlphaFormat>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "bitmap_getimageinfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BitmapGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
         } },
 
     // textblob
@@ -496,6 +512,62 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         } },
 
     // pen
+    { "pen_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_copy",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenCopy>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getAlpha",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetAlpha>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setAlpha",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetAlpha>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setBlendMode",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetBlendMode>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_isAntiAlias",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenIsAntiAlias>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_penSetAntiAlias",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetAntiAlias>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getColor",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetColor>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setColor",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetColor>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getWidth",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setWidth",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getMiterLimit",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PenGetMiterLimit>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pen_setMiterLimit",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PenSetMiterLimit>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pen_getCap",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetCap>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setCap",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetCap>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getJoin",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetJoin>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setJoin",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetJoin>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setFilter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenSetFilter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_getFilter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetFilter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "pen_setShaderEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PenSetShaderEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pen_setPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PenSetPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pen_setShadowLayer",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PenSetShadowLayer>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "pen_getFillPath",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PenGetFillPath>(TestBase::DRAW_STYLE_COMPLEX); } },
     { "pen_reset",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<PenReset>(TestBase::DRAW_STYLE_COMPLEX); } },
 
@@ -521,7 +593,43 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FontCountText>(TestBase::DRAW_STYLE_COMPLEX); } },
 
     // brush
-    { "brushrest",
+    { "brush_copy",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushCopy>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_create",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushCreate>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_getAlpha",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushGetAlpha>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_setAlpha",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushSetAlpha>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_setBlendMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BrushSetBlendMode>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "brush_isAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BrushIsAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "brush_setAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BrushSetAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "brush_getColor",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushGetColor>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_setColor",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushSetColor>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_setFilter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushSetFilter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_setShaderEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BrushSetShaderEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "brush_setShadowLayer",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<BrushSetShadowLayer>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "brush_getFilter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushGetFilter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "brush_reset",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
 };
 

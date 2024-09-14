@@ -22,20 +22,6 @@
 #include "test_base.h"
 #include "test_common.h"
 
-class ImageBuildFromBitmap : public TestBase {
-public:
-    explicit ImageBuildFromBitmap(int type) : TestBase(type)
-    {
-        fileName_ = "ImageBuildFromBitmap";
-    };
-    ~ImageBuildFromBitmap() override {};
-
-protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 class BitmapReadPixels : public TestBase {
 public:
     explicit BitmapReadPixels(int type, OH_Drawing_ColorFormat ct, OH_Drawing_AlphaFormat at)
@@ -78,4 +64,93 @@ protected:
     int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+class BitmapCreate : public TestBase {
+public:
+    explicit BitmapCreate(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapCreate";
+    };
+    ~BitmapCreate() override {};
+
+protected:
+    int rectWidth_ = 0;
+    int rectHeight_ = 0;
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetWidth : public TestBase {
+public:
+    explicit BitmapGetWidth(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetWidth";
+    };
+    ~BitmapGetWidth() override {};
+
+protected:
+    int rectWidth_ = 0;
+    int rectHeight_ = 0;
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetHeight : public TestBase {
+public:
+    explicit BitmapGetHeight(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetHeight";
+    };
+    ~BitmapGetHeight() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetPixels : public TestBase {
+public:
+    explicit BitmapGetPixels(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetPixels";
+    };
+    ~BitmapGetPixels() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetColorFormat : public TestBase {
+public:
+    explicit BitmapGetColorFormat(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetColorFormat";
+    };
+    ~BitmapGetColorFormat() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetAlphaFormat : public TestBase {
+public:
+    explicit BitmapGetAlphaFormat(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetAlphaFormat";
+    };
+    ~BitmapGetAlphaFormat() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class BitmapGetImageInfo : public TestBase {
+public:
+    explicit BitmapGetImageInfo(int type) : TestBase(type)
+    {
+        fileName_ = "BitmapGetImageInfo";
+    };
+    ~BitmapGetImageInfo() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // INTERFACE_BITMAP_TEST_H
