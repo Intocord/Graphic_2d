@@ -24,8 +24,10 @@
 #include <unordered_map>
 #include <vector>
 
+#include "bundle_manager.h"
 #include "txt/platform.h"
 #include "txt/text_style.h"
+#include "utils/text_log.h"
 
 namespace txt {
 FontCollection::FontCollection() : enableFontFallback_(true) {}
@@ -114,11 +116,14 @@ void FontCollection::ClearFontFamilyCache()
     }
 }
 
+using TextBundleManager = OHOS::Rosen::SPText::BundleManager;
 sk_sp<skia::textlayout::FontCollection> FontCollection::CreateSktFontCollection()
 {
     std::unique_lock lock(collectionMutex_);
     if (!sktFontCollection_) {
-        sktFontCollection_ = sk_make_sp<skia::textlayout::FontCollection>();
+        bool adapterTextHeight = TextBundleManager::GetAdapterTextHeight();
+        TEXT_LOGD("create font collection, adapterTextHeight = %{public}d", adapterTextHeight);
+        sktFontCollection_ = sk_make_sp<skia::textlayout::FontCollection>(adapterTextHeight);
 
         std::vector<SkString> defaultFontFamilies;
         for (const std::string& family : OHOS::Rosen::SPText::GetDefaultFontFamilies()) {
