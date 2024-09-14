@@ -219,8 +219,17 @@ ohos_source_set("skia_paragraph") {
       current_os == "android" || current_os == "ios"
 
   if (!is_cross_platform) {
-    defines += [ "TXT_USE_PARAMETER" ]
-    external_deps += [ "init:libbegetutil" ]
+    external_deps += [
+      "bundle_framework:appexecfwk_base",
+      "bundle_framework:appexecfwk_core",
+      "init:libbegetutil",
+      "ipc:ipc_core",
+      "samgr:samgr_proxy",
+    ]
+    defines += [
+      "OHOS_TEXT_ENABLE",
+      "TXT_USE_PARAMETER",
+    ]
   }
 }
 
