@@ -48,7 +48,6 @@ void TypefaceCreateDefault::OnTestPerformance(OH_Drawing_Canvas* canvas)
     size_t len = strlen(text);
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     OH_Drawing_Typeface* typeface;
-    OH_Drawing_FontSetTextSize(font, NUM_50);
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     for (int i = 0; i < testCount_; i++) {
         typeface = OH_Drawing_TypefaceCreateDefault();
@@ -75,7 +74,6 @@ void TypefaceCreateFromFile::OnTestPerformance(OH_Drawing_Canvas* canvas)
     const char path[] = "D:/pic/MyApplication_c_perf_demo/entry/src/main/cpp/hello.cpp";
     int index = 10;
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, NUM_50);
 
     OH_Drawing_Typeface* typeface;
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -98,8 +96,6 @@ void TypefaceCreateFromFile::OnTestPerformance(OH_Drawing_Canvas* canvas)
 void TypefaceCreateFromStream::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, NUM_50);
-
     char data[] = "Hello, World!";
     size_t length = sizeof(data) - 1;
 

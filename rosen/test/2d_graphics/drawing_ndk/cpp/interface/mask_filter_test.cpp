@@ -43,7 +43,6 @@ void MaskFilterCreateBlur::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
     // 创建画刷brush对象
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_BrushSetAntiAlias(brush, true);
     // 创建一个滤波器对象
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     // 创建一个模板滤波器

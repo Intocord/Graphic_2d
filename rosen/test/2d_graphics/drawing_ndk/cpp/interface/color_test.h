@@ -31,8 +31,6 @@ public:
     ~ColorFilterCreateBlendMode() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -45,8 +43,6 @@ public:
     ~ColorFilterCreateCompose() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -59,8 +55,6 @@ public:
     ~ColorFilterCreateMatrix() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -73,8 +67,6 @@ public:
     ~ColorFilterCreateLinearToSrgbGamma() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -87,8 +79,6 @@ public:
     ~ColorFilterCreateSrgbGammaToLinear() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -101,8 +91,6 @@ public:
     ~ColorFilterCreateLuma() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -115,8 +103,6 @@ public:
     ~ColorSpaceCreateSrgb() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
@@ -129,8 +115,19 @@ public:
     ~ColorSpaceCreateSrgbLinear() override {};
 
 protected:
-    int rectWidth_ = 0;
-    int rectHeight_ = 0;
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+class ColorSetArgb : public TestBase {
+public:
+    explicit ColorSetArgb(int type) : TestBase(type)
+    {
+        fileName_ = "ColorSetArgb";
+    };
+    ~ColorSetArgb() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // INTERFACE_COLOR_TEST_H

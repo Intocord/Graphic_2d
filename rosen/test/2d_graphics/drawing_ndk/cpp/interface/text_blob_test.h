@@ -92,4 +92,28 @@ protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
 
+class TextBlobUniqueID : public TestBase {
+public:
+    explicit TextBlobUniqueID(int type) : TestBase(type)
+    {
+        fileName_ = "TextBlobUniqueID";
+    };
+    ~TextBlobUniqueID() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class TextBlobBuilderMake : public TestBase {
+public:
+    explicit TextBlobBuilderMake(int type) : TestBase(type)
+    {
+        fileName_ = "TextBlobBuilderMake";
+    };
+    ~TextBlobBuilderMake() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
 #endif // INTERFACE_TEXT_BLOB_TEST_H
