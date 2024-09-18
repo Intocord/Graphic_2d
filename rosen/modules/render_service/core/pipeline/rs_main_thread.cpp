@@ -3134,12 +3134,10 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
         dumpTree += "\n====================================\n";
         RSUniRenderThread::Instance().RenderServiceTreeDump(dumpTree);
         dumpString.append(dumpTree);
+        dumpRSMap[vsyncId_] = dumpTree;
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
-    }
-    if (!dumpTree.empty()) {
-        dumpRSMap[vsyncId_] = dumpTree;
     }
 }
 
