@@ -65,6 +65,7 @@ namespace {
 
         "VOTER_PACKAGES",
         "VOTER_LTPO",
+        "VOTER_TOUCH",
         "VOTER_SCENE",
         "VOTER_VIDEO",
         "VOTER_IDLE"
@@ -77,7 +78,8 @@ namespace {
 HgmFrameRateManager::HgmFrameRateManager()
     : voterLtpoTimer_("voter_ltpo", std::chrono::milliseconds(IDLE_TIMER_EXPIRED), nullptr, [this] () {
         DeliverRefreshRateVote({.voterName = "VOTER_LTPO"}, REMOVE_VOTE);
-    })
+    }),
+    voters_(std::begin(VOTER_NAME), std::end(VOTER_NAME))
 {
     for (auto &voter : VOTER_NAME) {
         voteRecord_[voter] = {{}, true};
@@ -87,7 +89,6 @@ HgmFrameRateManager::HgmFrameRateManager()
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     sptr<VSyncController> appController, sptr<VSyncGenerator> vsyncGenerator)
 {
-    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
     auto& hgmCore = HgmCore::Instance();
     curRefreshRateMode_ = hgmCore.GetCurrentRefreshRateMode();
     multiAppStrategy_.UpdateXmlConfigCache();
