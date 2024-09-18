@@ -147,11 +147,8 @@ public:
     void PostReleaseCacheSurfaceSubTasks();
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
-    // only use in mainThread & RT onsync
-    inline void UifirstCurStateClear()
-    {
-        uifirstCacheState_.clear();
-    }
+    void CollectSkipSyncBuffer(std::vector<std::function<void()>>& tasks, NodeId id);
+    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
 
 private:
     RSUifirstManager();
