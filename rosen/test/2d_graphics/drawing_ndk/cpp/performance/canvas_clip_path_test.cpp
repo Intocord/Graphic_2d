@@ -76,8 +76,8 @@ void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawin
         OH_Drawing_PathMoveTo(path, 0, G_TWO * j);
     }
     OH_Drawing_CanvasDrawPath(canvas, path);
-
-    for (int i = 0; i < 20; i++) {
+    int drawCount = 20;
+    for (int i = 0; i < drawCount; i++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
 
@@ -117,7 +117,8 @@ void PerformanceCanvasClipPathCurve(OH_Drawing_Canvas* canvas, DrawingType drawi
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
     }
-    for (int j = 0; j < 25; j++) {
+    int drawCount = 25;
+    for (int j = 0; j < drawCount; j++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
 
