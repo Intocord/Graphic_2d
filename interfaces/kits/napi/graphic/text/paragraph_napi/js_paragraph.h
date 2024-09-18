@@ -17,6 +17,7 @@
 #define OHOS_ROSEN_JS_PARAGRAPH_H
 
 #include <memory>
+#include <mutex>
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
 
@@ -88,6 +89,7 @@ private:
     napi_value OnGetLineFontMetrics(napi_env env, napi_callback_info info);
     napi_value OnLayoutAsync(napi_env env, napi_callback_info info);
     std::shared_ptr<Typography> paragraph_ = nullptr;
+    std::mutex mutex_;
 };
 } // namespace OHOS::Rosen
 #endif // OHOS_ROSEN_JS_PARAGRAPH_H

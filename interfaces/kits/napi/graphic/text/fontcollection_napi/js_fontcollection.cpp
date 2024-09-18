@@ -297,6 +297,7 @@ bool JsFontCollection::ParseResourcePath(const std::string familyName, ResourceI
             }
         }
     } else if (info.type == static_cast<int32_t>(ResourceType::RAWFILE)) {
+        std::unique_lock<std::mutex> lock(mutex_);
         size_t dataLen = 0;
         std::unique_ptr<uint8_t[]> rawData;
 
@@ -370,6 +371,7 @@ bool JsFontCollection::GetFontFileProperties(const std::string path, const std::
         return false;
     }
     ifs.close();
+    std::unique_lock<std::mutex> lock(mutex_);
     const uint8_t* rawData = reinterpret_cast<uint8_t*>(buffer.get());
     if (!fontcollection_->LoadFont(familyName.c_str(), rawData, datalen)) {
         TEXT_LOGE("Failed to load font %{public}s", familyName.c_str());
@@ -440,7 +442,7 @@ napi_value JsFontCollection::LoadFontAsync(napi_env env, napi_callback_info info
 napi_value JsFontCollection::OnLoadFontAsync(napi_env env, napi_callback_info info)
 {
     auto context = std::make_shared<FontArgumentsConcreteContext>();
-    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY, "OnLoadFontAsync failed, no memory");
+    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERROR_NO_MEMORY, "Failed to load font,no memory");
 
     auto inputParser = [env, context](size_t argc, napi_value* argv) {
         TEXT_ERROR_CHECK(argv != nullptr, return, "OnLoadFontAsync inputParser argv is nullptr");

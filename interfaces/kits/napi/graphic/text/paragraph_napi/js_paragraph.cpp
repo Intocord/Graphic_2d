@@ -143,6 +143,7 @@ napi_value JsParagraph::OnLayout(napi_env env, napi_callback_info info)
         TEXT_LOGE("Failed to convert");
         return NapiGetUndefined(env);
     }
+    std::unique_lock<std::mutex> lock(mutex_);
     paragraph_->Layout(width);
     return NapiGetUndefined(env);
 }
@@ -804,7 +805,7 @@ napi_value JsParagraph::OnLayoutAsync(napi_env env, napi_callback_info info)
         double width = 0.0;
     };
     auto context = std::make_shared<ConcreteContext>();
-    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERR_NO_MEMORY,
+    NAPI_CHECK_AND_THROW_ERROR(context != nullptr, TextErrorCode::ERROR_NO_MEMORY,
         "JsParagraph::OnLayoutAsync failed, no memory");
 
     auto inputParser = [env, context](size_t argc, napi_value* argv) {
@@ -813,7 +814,8 @@ napi_value JsParagraph::OnLayoutAsync(napi_env env, napi_callback_info info)
             "JsParagraph::OnLayoutAsync status error", TextErrorCode::ERROR_INVALID_PARAM);
         NAPI_CHECK_ARGS_RETURN_VOID(context, argc >= ARGC_ONE, napi_invalid_arg,
             "JsParagraph::OnLayoutAsync argc is invalid", TextErrorCode::ERROR_INVALID_PARAM);
-        NAPI_CHECK_ARGS_RETURN_VOID(context, ConvertFromJsValue(env, argv[0], context->width), napi_invalid_arg,
+        NAPI_CHECK_ARGS_RETURN_VOID(context, NapiValueTypeIsValid(env, argv[0]) &&
+            ConvertFromJsValue(env, argv[0], context->width) && (!std::signbit(context->width)), napi_invalid_arg,
             "JsParagraph::OnLayoutAsync Argv is invalid", TextErrorCode::ERROR_INVALID_PARAM);
     };
 
@@ -827,6 +829,7 @@ napi_value JsParagraph::OnLayoutAsync(napi_env env, napi_callback_info info)
             "JsParagraph::OnLayoutAsync executor failed jsParagraph is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
         NAPI_CHECK_ARGS_RETURN_VOID(context, jsParagraph->paragraph_ != nullptr, napi_generic_failure,
             "JsParagraph::OnLayoutAsync executor failed paragraph_ is nullptr", TextErrorCode::ERROR_INVALID_PARAM);
+        std::unique_lock<std::mutex> lock(jsParagraph->mutex_);
         jsParagraph->paragraph_->Layout(context->width);
     };
 
