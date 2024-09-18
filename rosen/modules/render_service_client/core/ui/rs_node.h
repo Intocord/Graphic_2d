@@ -354,7 +354,7 @@ public:
     void SetWaterRippleParams(const RSWaterRipplePara& params, float progress);
     void SetFlyOutParams(const RSFlyOutPara& params, float degree);
 
-    void SetDistortionK(float distortionK);
+    void SetDistortionK(const float distortionK);
 
     void SetPaintOrder(bool drawContentLast);
 

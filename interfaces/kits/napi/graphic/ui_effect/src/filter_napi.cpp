@@ -452,7 +452,7 @@ napi_value FilterNapi::SetDistort(napi_env env, napi_callback_info info)
         FILTER_LOG_E("filterNapi is nullptr");
         return thisVar;
     }
-    std::shared_ptr<FilterDistortPara> para = std::make_shared<FilterDistortPara>();
+    std::shared_ptr<DistortPara> para = std::make_shared<DistortPara>();
     para->SetDistortionK(distortionK);
     filterObj->AddPara(para);
     return thisVar;

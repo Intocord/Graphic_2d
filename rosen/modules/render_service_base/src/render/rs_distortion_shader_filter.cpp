@@ -38,12 +38,6 @@ std::string RSDistortionFilter::GetDescription()
 
 bool RSDistortionFilter::IsValid() const
 {
-    if (offsetX_ > 1 || offsetX_ < 0)
-        return false;
-    if (offsetY_ > 1 || offsetY_ < 0)
-        return false;
-    if (scaleCoord_ <= 0 || scaleCoord_ > 1)
-        return false;
     if (distortionK_ < -0.5f / (scaleCoord_ * scaleCoord_)) //
         return false;
     return true;
@@ -89,29 +83,20 @@ void RSDistortionFilter::DrawDistortion(Drawing::Canvas& canvas, const std::shar
 {
     auto distortBuilder = MakeDistortionShader();
     if (!distortBuilder || !image || image->GetWidth() == 0 || image->GetHeight() == 0) {
-        ROSEN_LOGE("RSForegroundEffectFilter::shader error");
+        ROSEN_LOGE("RSDistortionFilter::shader error");
         return;
     }
-
     RS_OPTIONAL_TRACE_NAME("DrawDistortion");
 
-    Drawing::Matrix blurMatrix;
     Drawing::SamplingOptions linear(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     distortBuilder->SetChild("imageInput", Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::DECAL,
-        Drawing::TileMode::DECAL, linear, blurMatrix));
+        Drawing::TileMode::DECAL, linear, Drawing::Matrix()));
     distortBuilder->SetUniform("iResolution", image->GetWidth(), image->GetHeight());
-    // distortBuilder->SetUniform("distortionK", distortionK_);
-    distortBuilder->SetUniform("distortionK", -0.5);
-    // distortBuilder->SetUniform("scale", scaleCoord_);
-    distortBuilder->SetUniform("scale", 1.0);
-    // distortBuilder->SetUniform("offset", offsetX_, offsetY_);
-    distortBuilder->SetUniform("offset", 0.0f, 0.0f);
+    distortBuilder->SetUniform("distortionK", distortionK_);
+    distortBuilder->SetUniform("scale", scaleCoord_);
+    distortBuilder->SetUniform("offset", offsetX_, offsetY_);
 
-    ROSEN_LOGE("zjz DistortionEffect k: %{public}f, scaleCoord: %{public}f, offsetX :%{public}f, offsety :%{public}f",distortionK_, scaleCoord_,offsetX_,offsetY_);
-
-    Drawing::Matrix blurMatrixInv;
-    std::shared_ptr<Drawing::ShaderEffect> distortShader = distortBuilder->MakeShader(&blurMatrixInv, false);
-    // std::shared_ptr<Drawing::ShaderEffect> blurShader = blurBuilder->MakeShader(nullptr, false);
+    std::shared_ptr<Drawing::ShaderEffect> distortShader = distortBuilder->MakeShader(nullptr, false);
     Drawing::Brush brush;
     brush.SetShaderEffect(distortShader);
     canvas.DrawBackground(brush);

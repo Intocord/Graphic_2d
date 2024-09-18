@@ -19,13 +19,13 @@
 
 namespace OHOS {
 namespace Rosen {
-class FilterDistortPara : public FilterPara {
+class DistortPara : public FilterPara {
 public:
-    FilterDistortPara()
+    DistortPara()
     {
         this->type_ = FilterPara::ParaType::DISTORT;
     }
-    ~FilterDistortPara() override = default;
+    ~DistortPara() override = default;
 
     void SetDistortionK(float distortionK)
     {

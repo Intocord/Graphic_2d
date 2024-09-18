@@ -277,8 +277,8 @@ public:
     float GetFlyOutDegree() const;
     void CreateFlyOutShaderFilter();
 
-    void SetDistortionK(const float& distortionK);
-    float GetDistortionK() const;
+    void SetDistortionK(const std::optional<float>& distortionK);
+    const std::optional<float>& GetDistortionK() const;
 
     void SetBgBrightnessRates(const Vector4f& rates);
     Vector4f GetBgBrightnessRates() const;
@@ -634,7 +634,7 @@ private:
     std::optional<RSWaterRipplePara> waterRippleParams_ = std::nullopt;
     std::optional<RSFlyOutPara> flyOutParams_ = std::nullopt;
     float flyOutDegree_ = 0.0f;
-    float distortionK_ = 0.0f;
+    std::optional<float> distortionK_;
     float foregroundEffectRadius_ = 0.f;
     std::optional<RSDynamicBrightnessPara> fgBrightnessParams_;
     std::optional<RSDynamicBrightnessPara> bgBrightnessParams_;

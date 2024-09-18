@@ -21,7 +21,6 @@
 
 namespace OHOS {
 namespace Rosen {
-
 class RSB_EXPORT RSDistortionFilter : public RSDrawingFilterOriginal {
 public:
     RSDistortionFilter(float distortionK);
