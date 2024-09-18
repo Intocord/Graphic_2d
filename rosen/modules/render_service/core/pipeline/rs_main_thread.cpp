@@ -306,6 +306,7 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
 std::string g_dumpStr = "";
 std::mutex g_dumpMutex;
 std::condition_variable g_dumpCond_;
+std::map<int, std::string> dumpRSMap;
 }
 
 #if defined(ACCESSIBILITY_ENABLE)
@@ -2153,7 +2154,11 @@ void RSMainThread::Render()
     if (UNLIKELY(dumpTreeCount)) {
         RS_TRACE_NAME("dump rstree");
         RenderServiceTreeDump(g_dumpStr);
-        RSSystemParameters::SetDumpRSTreeCount(dumpTreeCount - 1);
+        int treeCount = dumpTreeCount - 1;
+        RSSystemParameters::SetDumpRSTreeCount(treeCount);
+        if (treeCount == 0 && !dumpRSMap.empty()) {
+            RenderServiceTreeDumpToFile(dumpRSMap);
+        }
     }
     if (isUniRender_) {
         renderThreadParams_->SetWatermark(watermarkFlag_, watermarkImg_);
@@ -3108,29 +3113,54 @@ void RSMainThread::SendCommands()
 
 void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDumpSingleFrame)
 {
+    std::string dumpTree;
     if (LIKELY(forceDumpSingleFrame)) {
         RS_TRACE_NAME("GetDumpTree");
-        dumpString.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
-        dumpString.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
-        dumpString.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
-        dumpString.append("Animating Node: [");
+        dumpTree.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
+        dumpTree.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
+        dumpTree.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
+        dumpTree.append("Animating Node: [");
         for (auto& [nodeId, _]: context_->animatingNodeList_) {
-            dumpString.append(std::to_string(nodeId) + ", ");
+            dumpTree.append(std::to_string(nodeId) + ", ");
         }
-        dumpString.append("];\n");
+        dumpTree.append("];\n");
         const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
         if (rootNode == nullptr) {
-            dumpString.append("rootNode is null\n");
+            dumpTree.append("rootNode is null\n");
             return;
         }
-        rootNode->DumpTree(0, dumpString);
+        rootNode->DumpTree(0, dumpTree);
 
-        dumpString += "\n====================================\n";
-        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
+        dumpTree += "\n====================================\n";
+        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpTree);
+        dumpString.append(dumpTree);
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
     }
+    dumpRSMap[vsyncId_] = dumpTree;
+}
+
+void RSMainThread::RenderServiceTreeDumpToFile(std::map<int, std::string> dumpRSMap)
+{
+    if (dumpRSMap.empty()) {
+        return;
+    }
+    std::string betaName = OHOS::system::GetParameter("const.logsystem.versiontype", "");
+    if (betaName.find("beta") != std::string::npos) {
+        for (const auto& pair : dumpRSMap) {
+            auto dumpVsyncId_ = pair.first;
+            auto dumpRSTree = pair.second;
+            std::string filePath = "/data/service/el0/render_service/" + std::to_string(dumpVsyncId_) + ".txt";
+            int fd = open(filePath.c_str(), O_RDWR | O_CREAT, static_cast<mode_t>(0600));
+            if (fd < 0) {
+                continue;
+            }
+            OHOS::Rosen::Benchmarks::WriteStringToFile(fd, dumpRSTree);
+            close(fd);
+        }
+    }
+    dumpRSMap.clear();
 }
 
 void RSMainThread::UpdateAceDebugBoundaryEnabled()
