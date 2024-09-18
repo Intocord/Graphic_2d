@@ -46,7 +46,8 @@
 #include "test_common.h"
 
 void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType,
-                                                     int32_t testCount) {
+                                                     int32_t testCount)
+{
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasDrawVertices");
     // 100 width for test
     const int32_t itemWidth = 100;
@@ -159,11 +160,13 @@ void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, 
 }
 
 // 超多顶点数组绘制-OH_Drawing_CanvasDrawVertices attach brush
-void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasDrawVerticesOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }
 
-void PerformanceCCanvasReadPixelsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int testCount) {
+void PerformanceCCanvasReadPixelsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int testCount)
+{
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance OH_Drawing_CanvasReadPixels");
     // 100 width for test
     const int32_t itemWidth = 100;
@@ -292,22 +295,26 @@ void PerformanceCCanvasReadPixelsOnTestPerformance(OH_Drawing_Canvas *canvas, Dr
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen
-void PerformanceCCanvasReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach brush
-void PerformanceCCanvasReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }
 
 void PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType,
-                                                           int testCount) {
+                                                           int testCount)
+{
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasReadPixelsToBitmap");
     // 100 width for test
     const int32_t itemWidth = 100;
@@ -430,22 +437,26 @@ void PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(OH_Drawing_Canvas *ca
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush
-void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen
-void PerformanceCCanvasReadPixelsToBitmapPen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixelsToBitmapPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach brush
-void PerformanceCCanvasReadPixelsToBitmapBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasReadPixelsToBitmapBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }
 
 void PerformanceCLargeImageLoadOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int testCount,
-                                                 int func) {
+                                                 int func)
+{
     DRAWING_LOGI("PerformanceCLargeImageLoad OnTestPerformance");
     // 100 width for test
     const int32_t itemWidth = 100;
@@ -602,49 +613,58 @@ void PerformanceCLargeImageLoadOnTestPerformance(OH_Drawing_Canvas *canvas, Draw
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach pen and brush
-void PerformanceCCanvasLargeImageLoadDrawImageRect::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRect::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 1);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach pen
-void PerformanceCCanvasLargeImageLoadDrawImageRectPen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRectPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 1);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRectBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 1);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach pen and brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 0);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach pen
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 0);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 0);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     // 2 func index
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 2);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     // 2 func index
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 2);
 }
 
 // 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas) {
+void PerformanceCCanvasLargeImageLoadReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+{
     // 2 func index
     PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 2);
 }
