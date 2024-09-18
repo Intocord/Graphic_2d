@@ -147,6 +147,10 @@ SurfaceError SurfaceImage::UpdateSurfaceImage()
 SurfaceError SurfaceImage::AttachContext(uint32_t textureId)
 {
     std::lock_guard<std::mutex> lockGuard(opMutex_);
+    if (isAttached_) {
+        BLOGE("Is releady attached, new textureId: %{public}d, old textureId: %{public}d", textureId, textureId_);
+        return SURFACE_ERROR_CONSUMER_IS_CONNECTED;
+    }
     // validate egl state
     SurfaceError ret = ValidateEglState();
     if (ret != SURFACE_ERROR_OK) {
@@ -171,7 +175,7 @@ SurfaceError SurfaceImage::AttachContext(uint32_t textureId)
             return SURFACE_ERROR_EGL_API_FAILED;
         }
     }
-
+    isAttached_ = true;
     // If there is no EGLImage, we cannot simply return an error.
     // Developers can call OH_NativeImage_UpdateSurfaceImage later to achieve their purpose.
     return SURFACE_ERROR_OK;
@@ -194,6 +198,7 @@ SurfaceError SurfaceImage::DetachContext()
             "uniqueId: %{public}" PRIu64 ".", textureTarget_, textureId_, error, uniqueId_);
         return SURFACE_ERROR_EGL_API_FAILED;
     }
+    textureId_ = false;
     return SURFACE_ERROR_OK;
 }
 
@@ -436,10 +441,7 @@ SurfaceError SurfaceImage::AcquireNativeWindowBuffer(OHNativeWindowBuffer** nati
         currentSurfaceBuffer_, currentTransformType_, currentCrop_);
 
     *fenceFd = acquireFence->Dup();
-    OHNativeWindowBuffer *nwBuffer = new(std::nothrow) OHNativeWindowBuffer();
-    if (nwBuffer == nullptr) {
-        return SURFACE_ERROR_NOMEM;
-    }
+    OHNativeWindowBuffer *nwBuffer = new OHNativeWindowBuffer();
     nwBuffer->sfbuffer = buffer;
     NativeObjectReference(nwBuffer);
     *nativeWindowBuffer = nwBuffer;
