@@ -111,13 +111,13 @@ HWTEST_F(EffectChainUnittest, BuilderCreateFromConfigTest004, TestSize.Level1)
         { "format": "png", "src": "/data/accounts/account_0/appdata/com.example.myapplication/files/
         milk.png" } } ], "connections" : [ { "from" : "myJPGInput", "to" : "myJPGOutput" } ] })";
     std::ofstream outFile;
-    outFile.open("test.json");
+    outFile.open("/data/test.json");
     outFile << jsonStr.c_str() << std::endl;
     outFile.close();
 
-    ImageChain* imageChain = builder->CreateFromConfig("test.json");
+    ImageChain* imageChain = builder->CreateFromConfig("/data/test.json");
     EXPECT_TRUE(imageChain != nullptr);
-    system("rm -rf test.json");
+    system("rm -rf /data/test.json");
 }
 
 /**
