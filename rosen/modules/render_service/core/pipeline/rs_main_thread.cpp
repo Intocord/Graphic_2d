@@ -3138,7 +3138,9 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
         dumpString += g_dumpStr;
         g_dumpStr = "";
     }
-    dumpRSMap[vsyncId_] = dumpTree;
+    if (!dumpTree.empty()) {
+        dumpRSMap[vsyncId_] = dumpTree;
+    }
 }
 
 void RSMainThread::RenderServiceTreeDumpToFile(std::map<int, std::string> dumpRSMap)
