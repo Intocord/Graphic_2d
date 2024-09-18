@@ -80,7 +80,8 @@ public:
 
     uint32_t AddLayer();
     void LayerAddHeaderProperty(uint32_t layer, const std::string& name, const std::string& value);
-
+    std::string LayerGetHeaderProperty(uint32_t layer, const std::string& name);
+    
     void WriteRSData(double time, const void* data, size_t size);
     void WriteOGLData(uint32_t layer, double time, const void* data, size_t size);
     void WriteRSMetrics(uint32_t layer, double time, const void* data, size_t size);

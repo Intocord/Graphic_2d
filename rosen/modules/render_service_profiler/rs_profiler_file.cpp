@@ -279,6 +279,15 @@ void RSFile::LayerAddHeaderProperty(uint32_t layer, const std::string& name, con
     wasChanged_ = true;
 }
 
+std::string RSFile::LayerGetHeaderProperty(uint32_t layer, const std::string& name)
+{
+    if (!HasLayer(layer)) {
+        return "";
+    }
+    RSFileLayer& layerData = layerData_[layer];
+    return layerData.property.GetProperty(name);
+}
+
 void RSFile::LayerWriteHeader(uint32_t layer)
 {
     if (!file_ || !HasLayer(layer)) {

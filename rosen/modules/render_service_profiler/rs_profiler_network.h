@@ -42,6 +42,7 @@ public:
     static void ForceShutdown();
     static bool IsRunning();
 
+    static void SendOhosFingerprint(const std::string& fingerprint);
     static void SendRdcPath(const std::string& path);
     static void SendDclPath(const std::string& path);
     static void SendMskpPath(const std::string& path);
