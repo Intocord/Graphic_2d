@@ -254,7 +254,7 @@ void CanvasDrawCurveLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *c
 void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount)
 {
     OH_Drawing_Region *region = OH_Drawing_RegionCreate();
-    int drawCount = 1000;
+    int drawCount = 200;
     float xInterval = 10;
     float yInterval = 15;
     float width = 20;
@@ -313,7 +313,7 @@ void CanvasDrawRegionOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType dr
         OH_Drawing_CanvasAttachBrush(canvas, brush);
     }
     DrawRegion(canvas, testCount);
-//     DESTROY_EFFECT;
+    DESTROY_EFFECT;
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_PenDestroy(pen);
 }
