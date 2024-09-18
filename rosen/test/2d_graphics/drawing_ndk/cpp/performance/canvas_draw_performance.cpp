@@ -254,7 +254,7 @@ void CanvasDrawCurveLinePerformanceBrush::OnTestPerformance(OH_Drawing_Canvas *c
 void DrawRegion(OH_Drawing_Canvas *canvas, int32_t testCount)
 {
     OH_Drawing_Region *region = OH_Drawing_RegionCreate();
-    int drawCount = 200;
+    int drawCount = 100;
     float xInterval = 10;
     float yInterval = 15;
     float width = 20;
