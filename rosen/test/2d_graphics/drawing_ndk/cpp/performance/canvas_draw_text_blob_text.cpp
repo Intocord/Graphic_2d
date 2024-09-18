@@ -67,7 +67,8 @@ void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     OH_Drawing_FontSetTextSize(font, FIVE_HUNDRED);
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
-    for (int i = 0; i < 90; i++) {
+    int drawCount = 90;
+    for (int i = 0; i < drawCount; i++) {
         OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, FIVE_HUNDRED);
     }
     DESTROY_EFFECT;
