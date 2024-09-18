@@ -118,20 +118,23 @@ void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, 
     OH_Drawing_Point2D textures[vertexCount];
 
     uint32_t colors[vertexCount];
-
-    //
+    
     uint16_t indexes[] = {0, 1, 2, 3, 4}; // 1, 2, 3, 4 for test
     // 10 testCount for test
     for (int i = 0; i < 10; i++) {
         for (int i = 0; i < vertexCount; i++) {
-            positions[i] = {itemWidth + static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 500)),
+            float randomWidth1 = rand();
+            float randomHeight1 = rand();
+            positions[i] = {itemWidth + static_cast<float>(randomWidth1) / (static_cast<float>(RAND_MAX / 500)),
                             itemHeight +
-                                static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 500))}; // 500 for test
+                                static_cast<float>(randomHeight1) / (static_cast<float>(RAND_MAX / 500))}; // 500 for test
         }
         for (int i = 0; i < vertexCount; i++) {
-            textures[i] = {itemWidth + static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 500)),
+            float randomWidth2 = rand();
+            float randomHeight2 = rand();
+            textures[i] = {itemWidth + static_cast<float>(randomWidth2) / (static_cast<float>(RAND_MAX / 500)),
                            itemHeight +
-                               static_cast<float>(rand()) / (static_cast<float>(RAND_MAX / 500))}; // 500 for test
+                               static_cast<float>(randomHeight2) / (static_cast<float>(RAND_MAX / 500))}; // 500 for test
         }
         uint32_t color1 = ((rand() % 0xFF) << 4);
         uint32_t color2 = ((rand() % 0xFF) << 2);
