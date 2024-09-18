@@ -27,6 +27,25 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+enum FontCheckCode {
+    SUCCESSED                  = 0,  /** no error */
+    ERROR_FILE_NOT_EXISTS      = 1,  /** the file does not exist */
+    ERROR_OPEN_FILE_FAILED     = 2,  /** the file failed to open */
+    ERROR_READ_FILE_FAILED     = 3,  /** file read failed */
+    ERROR_SEEK_FAILED          = 4,  /** seek failed */
+    ERROR_GET_SIZE_FAILED      = 5,  /** get size failed */
+    ERROR_TYPE_OTHER           = 10, /** other reasons, such as empty input parameters or other internal reasons */
+    ERROR_PARSE_CONFIG_FAILED  = 11, /** failed to parse the JSON configuration file */
+};
+
+struct FontByteArray {
+public:
+    FontByteArray(std::unique_ptr<uint8_t[]> data, uint32_t dataLen)
+        : strData(std::move(data)), strLen(dataLen) {}
+    std::unique_ptr<uint8_t[]> strData; // A byte array in UTF-16BE encoding
+    uint32_t strLen;
+};
+
 class DRAWING_API FontMgr {
 public:
     explicit FontMgr(std::shared_ptr<FontMgrImpl> fontMgrImpl) noexcept;
@@ -116,6 +135,23 @@ public:
 
     FontStyleSet* CreateStyleSet(int index) const;
 
+    /**
+     * @brief             Get the fullname of font
+     * @param fontFd      The file descriptor for the font file
+     * @param fullnameVec Read the font fullname list
+     * @return            Returns Whether the fullnameVec was successfully obtained, 0 means success,
+     *                    see FontCheckCode for details
+     */
+    int GetFontFullName(const int fontFd, std::vector<FontByteArray>& fullnameVec) const;
+
+    /**
+     * @brief             Parse the Installed font configuration file and get the font path list
+     * @param configPath  The path to the configuration file
+     * @param fontPathVec Read a list of font file paths
+     * @return            Returns Whether the configuration file is parsed successfully, 0 means success,
+     *                    see FontCheckCode for details
+     */
+    int ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec);
 private:
     std::shared_ptr<FontMgrImpl> fontMgrImpl_;
 };

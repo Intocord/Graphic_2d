@@ -21,6 +21,7 @@
 #include "txt/asset_font_manager.h"
 #endif
 
+#include "text/font_mgr.h"
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_font_style_set.h"
 #include "skia_adapter/skia_typeface.h"
@@ -191,6 +192,29 @@ FontStyleSet* SkiaFontMgr::CreateStyleSet(int index) const
     return new FontStyleSet(fontStyleSetImpl);
 }
 
+int SkiaFontMgr::GetFontFullName(const int fontFd, std::vector<FontByteArray>& fullnameVec) const
+{
+    if (skFontMgr_ == nullptr) {
+        return ERROR_TYPE_OTHER;
+    }
+    std::vector<SkByteArray> skFullnameVec;
+    int ret = skFontMgr_->GetFontFullName(fontFd, skFullnameVec);
+    if (ret != SUCCESSED) {
+        return ret;
+    }
+    for (SkByteArray &skFullname : skFullnameVec) {
+        fullnameVec.push_back(FontByteArray(std::move(skFullname.strData), skFullname.strLen));
+    }
+    return SUCCESSED;
+}
+
+int SkiaFontMgr::ParseInstallFontConfig(const std::string& configPath, std::vector<std::string>& fontPathVec)
+{
+    if (skFontMgr_ == nullptr) {
+        return ERROR_TYPE_OTHER;
+    }
+    return skFontMgr_->ParseInstallFontConfig(configPath, fontPathVec);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
