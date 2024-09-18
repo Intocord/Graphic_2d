@@ -702,6 +702,8 @@ void RSMainThread::Start()
 
 void RSMainThread::ProcessCommand()
 {
+    RSUnmarshalThread::Instance().ClearTransactionDataStatistics();
+
     // To improve overall responsiveness, we make animations start on LAST frame instead of THIS frame.
     // If last frame is too far away (earlier than 1 vsync from now), we use currentTimestamp_ - REFRESH_PERIOD as
     // 'virtual' last frame timestamp.
@@ -3017,7 +3019,6 @@ void RSMainThread::SendCommands()
     // dispatch messages to corresponding application
     auto transactionMapPtr = std::make_shared<std::unordered_map<uint32_t, std::shared_ptr<RSTransactionData>>>(
         RSMessageProcessor::Instance().GetAllTransactions());
-    RSMessageProcessor::Instance().ReInitializeMovedMap();
     PostTask([this, transactionMapPtr]() {
         std::string dfxString;
         for (const auto& transactionIter : *transactionMapPtr) {
