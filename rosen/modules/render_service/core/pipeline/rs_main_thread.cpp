@@ -3108,28 +3108,45 @@ void RSMainThread::SendCommands()
 
 void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDumpSingleFrame)
 {
+    std::string dumpRS;
     if (LIKELY(forceDumpSingleFrame)) {
         RS_TRACE_NAME("GetDumpTree");
-        dumpString.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
-        dumpString.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
-        dumpString.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
-        dumpString.append("Animating Node: [");
+        dumpRS.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
+        dumpRS.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
+        dumpRS.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
+        dumpRS.append("Animating Node: [");
         for (auto& [nodeId, _]: context_->animatingNodeList_) {
-            dumpString.append(std::to_string(nodeId) + ", ");
+            dumpRS.append(std::to_string(nodeId) + ", ");
         }
-        dumpString.append("];\n");
+        dumpRS.append("];\n");
         const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
         if (rootNode == nullptr) {
-            dumpString.append("rootNode is null\n");
+            dumpRS.append("rootNode is null\n");
             return;
         }
-        rootNode->DumpTree(0, dumpString);
+        rootNode->DumpTree(0, dumpRS);
 
-        dumpString += "\n====================================\n";
-        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
+        dumpRS += "\n====================================\n";
+        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpRS);
+        dumpString.append(dumpRS);
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
+    }
+    RenderServiceTreeDumpToFile(dumpRS);
+}
+
+void RSMainThread::RenderServiceTreeDumpToFile(std::string& dumpRS)
+{
+    std::string betaName = OHOS::system::GetParameter("const.logsystem.versiontype", "");
+    if (betaName.find("beta") != std::string::npos) {
+        std::string filePath = "/data/service/el0/render_service/" + std::to_string(vsyncId_) + ".txt";
+        int fd = open(filePath.c_str(), O_RDWR | O_CREAT, static_cast<mode_t>(0600));
+        if (fd < 0) {
+            return;
+        }
+        OHOS::Rosen::Benchmarks::WriteStringToFile(fd, dumpRS);
+        close(fd);
     }
 }
 
