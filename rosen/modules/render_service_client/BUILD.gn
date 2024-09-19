@@ -327,8 +327,8 @@ ohos_source_set("librender_service_client_static") {
     blocklist = "./rs_client_blocklist.txt"
   }
   deps = [
-    "$rosen_root/modules/platform:eventhandler",
     ":render_service_client_src_static",
+    "$rosen_root/modules/platform:eventhandler",
   ]
 
   public_external_deps = []
