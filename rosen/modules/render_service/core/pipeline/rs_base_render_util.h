@@ -181,6 +181,7 @@ public:
     static int GetAccumulatedBufferCount();
     static void IncAcquiredBufferCount();
     static void DecAcquiredBufferCount();
+    static void RenderServiceTreeDumpToFile(std::map<int, std::string> dumpRSMap);
 private:
     static bool CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
         Drawing::Bitmap& bitmap);

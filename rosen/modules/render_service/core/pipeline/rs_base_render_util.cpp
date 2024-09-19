@@ -41,6 +41,7 @@
 #include "system/rs_system_parameters.h"
 #include "transaction/rs_transaction_data.h"
 #include "utils/camera3d.h"
+#include "benchmarks/file_utils.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -1764,6 +1765,28 @@ void RSBaseRenderUtil::DecAcquiredBufferCount()
 {
     --acquiredBufferCount_;
     RS_TRACE_NAME_FMT("Dec Acq BufferCount %d", acquiredBufferCount_.load());
+}
+
+void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<int, std::string> dumpRSMap)
+{
+    if (dumpRSMap.empty()) {
+        return;
+    }
+    std::string betaName = OHOS::system::GetParameter("const.logsystem.versiontype", "");
+    if (betaName.find("beta") != std::string::npos) {
+        for (const auto& pair : dumpRSMap) {
+            auto dumpVsyncId_ = pair.first;
+            auto dumpRSTree = pair.second;
+            std::string filePath = "/data/service/el0/render_service/" + std::to_string(dumpVsyncId_) + ".txt";
+            int fd = open(filePath.c_str(), O_RDWR | O_CREAT, static_cast<mode_t>(0600));
+            if (fd < 0) {
+                continue;
+            }
+            OHOS::Rosen::Benchmarks::WriteStringToFile(fd, dumpRSTree);
+            close(fd);
+        }
+    }
+    dumpRSMap.clear();
 }
 
 } // namespace Rosen
