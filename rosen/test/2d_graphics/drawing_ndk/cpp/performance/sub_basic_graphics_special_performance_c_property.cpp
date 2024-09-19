@@ -35,6 +35,7 @@
 #include <native_drawing/drawing_shader_effect.h>
 #include "native_drawing/drawing_shadow_layer.h"
 #include <native_drawing/drawing_text_blob.h>
+#include <random>
 #include <rawfile/raw_file.h>
 #include <unistd.h>
 
@@ -120,27 +121,24 @@ void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, 
     uint32_t colors[vertexCount];
 
     uint16_t indexes[] = {0, 1, 2, 3, 4}; // 1, 2, 3, 4 for test
+    uint32_t min = 0;
+    uint32_t max = 500;
+    uint32_t colorMax = 255;
     // 10 testCount for test
     for (int i = 0; i < 10; i++) {
         for (int i = 0; i < vertexCount; i++) {
-            float randomWidth1 = rand();
-            float randomHeight1 = rand();
-            positions[i] = {itemWidth + static_cast<float>(randomWidth1) / (static_cast<float>(RAND_MAX / 500)),
-                            itemHeight + static_cast<float>(randomHeight1) /
-                                             (static_cast<float>(RAND_MAX / 500))}; // 500 for test
+            positions[i] = {itemWidth + static_cast<float>(createRandomNum(min, max)),
+                            itemHeight + static_cast<float>(createRandomNum(min, max))};
         }
         for (int i = 0; i < vertexCount; i++) {
-            float randomWidth2 = rand();
-            float randomHeight2 = rand();
-            textures[i] = {itemWidth + static_cast<float>(randomWidth2) / (static_cast<float>(RAND_MAX / 500)),
-                           itemHeight + static_cast<float>(randomHeight2) /
-                                            (static_cast<float>(RAND_MAX / 500))}; // 500 for test
+            textures[i] = {itemWidth + static_cast<float>(createRandomNum(min, max)),
+                           itemHeight + static_cast<float>(createRandomNum(min, max))};
         }
-        uint32_t color1 = ((rand() % 0xFF) << 4);
-        uint32_t color2 = ((rand() % 0xFF) << 2);
-        uint32_t color3 = (rand() % 0xFF);
+        uint32_t color1 = ((createRandomNum(min, colorMax)) << 4);// 4 for test
+        uint32_t color2 = ((createRandomNum(min, colorMax)) << 2);// 2 for test
+        uint32_t color3 = createRandomNum(min, colorMax);
         for (int i = 0; i < vertexCount; i++) {
-            colors[i] = 0xFF000000 + color1 + color2 + color3; // 4, 2 for test
+            colors[i] = 0xFF000000 + color1 + color2 + color3;
         }
         OH_Drawing_CanvasDrawVertices(canvas, mode, vertexCount, positions, textures, colors, 0, indexes,
                                       OH_Drawing_BlendMode::BLEND_MODE_SRC);
