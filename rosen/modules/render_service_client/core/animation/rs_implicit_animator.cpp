@@ -275,7 +275,7 @@ void RSImplicitAnimator::EndImplicitKeyFrameAnimation()
 void RSImplicitAnimator::BeginImplicitDurationKeyFrameAnimation(int duration, const RSAnimationTimingCurve& timingCurve)
 {
     if (globalImplicitParams_.empty()) {
-        ROSEN_LOGE("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
+        ROSEN_LOGD("Failed to begin keyframe implicit animation, need to open implicit animation firstly!");
         return;
     }
 
