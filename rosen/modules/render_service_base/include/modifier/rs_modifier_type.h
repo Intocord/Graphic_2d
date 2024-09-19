@@ -40,6 +40,7 @@ enum class RSModifierType : int16_t {
     ROTATION_Y,
     CAMERA_DISTANCE,
     SCALE,
+    SCALE_Z,
     SKEW,
     PERSP,
     TRANSLATE,
@@ -221,6 +222,7 @@ public:
             case RSModifierType::ROTATION_Y: return "RotationY";
             case RSModifierType::CAMERA_DISTANCE: return "CameraDistance";
             case RSModifierType::SCALE: return "Scale";
+            case RSModifierType::SCALE_Z: return "ScaleZ";
             case RSModifierType::SKEW: return "Skew";
             case RSModifierType::PERSP: return "Persp";
             case RSModifierType::TRANSLATE: return "Translate";
