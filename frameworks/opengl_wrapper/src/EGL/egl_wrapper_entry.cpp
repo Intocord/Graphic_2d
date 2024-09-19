@@ -302,7 +302,7 @@ static __eglMustCastToProperFunctionPointerType FindBuiltinWrapper(const char* p
 #if (defined(__aarch64__) || defined(__x86_64__))
     static void* dlglv3Handle = dlopen("/system/lib64/libGLESv3.so", RTLD_NOW | RTLD_LOCAL);
 #else
-    static void* dlglv3Handle = dlopen("/system/lib/platformsdk/libGLESv3.so", RTLD_NOW | RTLD_LOCAL);
+    static void* dlglv3Handle = dlopen("/system/lib/libGLESv3.so", RTLD_NOW | RTLD_LOCAL);
 #endif
 
     void* proc = dlsym(dlglv3Handle, procname);
