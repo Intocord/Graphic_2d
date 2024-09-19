@@ -63,7 +63,7 @@ void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 bool RSEffectRenderNodeDrawable::GenerateEffectDataOnDemand(RSEffectRenderParams* effectParams,
     Drawing::Canvas& canvas, const Drawing::Rect& bounds, RSPaintFilterCanvas* paintFilterCanvas)
 {
-    if (drawCmdIndex_.childrenIndex_ == -1) {      
+    if (drawCmdIndex_.childrenIndex_ == -1) {
         // case 0: No children, skip
         return false;
     } else if (drawCmdIndex_.backgroundFilterIndex_ == -1 || !RSSystemProperties::GetEffectMergeEnabled() ||
