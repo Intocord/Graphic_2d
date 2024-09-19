@@ -174,7 +174,12 @@ Drawing::Brush RSDrawingFilter::GetBrush() const
     Drawing::Brush brush;
     brush.SetAntiAlias(true);
     Drawing::Filter filter;
-    filter.SetImageFilter(imageFilter_);
+    std::shared_ptr<Drawing::ImageFilter> finalImageFilter = imageFilter_;
+    if (colorFilterForMaskColor_ != nullptr && imageFilter_ != nullptr) {
+        auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilterForMaskColor_, nullptr);
+        finalImageFilter = Drawing::ImageFilter::CreateComposeImageFilter(colorImageFilter, imageFilter_);
+    }
+    filter.SetImageFilter(finalImageFilter);
     brush.SetFilter(filter);
     return brush;
 }
@@ -276,12 +281,7 @@ void RSDrawingFilter::ApplyColorFilter(Drawing::Canvas& canvas, const std::share
         return;
     }
 
-    Drawing::Brush brush;
-    if (imageFilter_) {
-        Drawing::Filter filter;
-        filter.SetImageFilter(imageFilter_);
-        brush.SetFilter(filter);
-    }
+    auto brush = GetBrush();
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*image, src, dst, Drawing::SamplingOptions());
     canvas.DetachBrush();
@@ -357,11 +357,35 @@ void RSDrawingFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_p
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
+    CreateColorFilterForMaskColor(canvas);
     auto brush = GetBrush();
     if (discardCanvas && kawaseHpsFilter && brush.GetColor().GetAlphaF() == 1.0) {
         canvas.Discard();
     }
     ApplyImageEffect(canvas, image, visualEffectContainer, src, dst);
+}
+
+void RSDrawingFilter::CreateColorFilterForMaskColor(Drawing::Canvas& canvas)
+{
+    colorFilterForMaskColor_ = nullptr;
+    std::shared_ptr<RSShaderFilter> maskColorShaderFilter =
+        GetShaderFilterWithType(RSShaderFilter::MASK_COLOR);
+    if (maskColorShaderFilter != nullptr) {
+        auto maskColorFilter = std::static_pointer_cast<RSMaskColorShaderFilter>(maskColorShaderFilter);
+        auto maskColor = maskColorFilter->GetMaskColor();
+        float ratio = 1.f;
+        if (auto maskColorAlpha = maskColor.GetAlpha()) {
+            auto oneMinusAlpha = 1.f - maskColor.GetAlpha() / 255.f;
+            auto premulCoeff = maskColorAlpha / 255.f / 255.f;
+            const float maskColorMat[] = {
+                oneMinusAlpha, 0.f, 0.f, 0.f, maskColor.GetRed() * premulCoeff * ratio,
+                0.f, oneMinusAlpha, 0.f, 0.f, maskColor.GetGreen() * premulCoeff * ratio,
+                0.f, 0.f, oneMinusAlpha, 0.f, maskColor.GetBlue() * premulCoeff * ratio,
+                0.f, 0.f, 0.f, 1.f, 0.f,
+            };
+            colorFilterForMaskColor_ = Drawing::ColorFilter::CreateFloatColorFilter(maskColorMat);
+        }
+    }
 }
 
 void RSDrawingFilter::PreProcess(std::shared_ptr<Drawing::Image>& image)
