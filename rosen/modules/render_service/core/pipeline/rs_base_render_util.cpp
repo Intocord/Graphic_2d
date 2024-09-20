@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <unordered_set>
 
+#include "benchmarks/file_utils.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector2.h"
@@ -41,7 +42,6 @@
 #include "system/rs_system_parameters.h"
 #include "transaction/rs_transaction_data.h"
 #include "utils/camera3d.h"
-#include "benchmarks/file_utils.h"
 
 namespace OHOS {
 namespace Rosen {
