@@ -2152,6 +2152,10 @@ void RSMainThread::Render()
     }
     int dumpTreeCount = RSSystemParameters::GetDumpRSTreeCount();
     if (UNLIKELY(dumpTreeCount)) {
+        if (dumpTreeCount > 1800) {
+            RS_LOGI("RSMainThread::Render dumpTreeCount:%{public}d", dumpTreeCount);
+            dumpTreeCount == 1800;
+        }
         RS_TRACE_NAME("dump rstree");
         RenderServiceTreeDump(g_dumpStr);
         int treeCount = dumpTreeCount - 1;

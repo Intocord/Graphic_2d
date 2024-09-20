@@ -1772,8 +1772,7 @@ void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<uint64_t, std::strin
     if (dumpRSMap.empty()) {
         return;
     }
-    std::string betaName = OHOS::system::GetParameter("const.logsystem.versiontype", "");
-    if (betaName.find("beta") != std::string::npos) {
+    if (RSSystemProperties::IsBetaRelease()) {
         for (const auto& pair : dumpRSMap) {
             auto dumpVsyncId_ = pair.first;
             auto dumpRSTree = pair.second;
