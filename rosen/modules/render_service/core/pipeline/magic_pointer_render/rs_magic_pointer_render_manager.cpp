@@ -337,7 +337,7 @@ void RSMagicPointerRenderManager::RunColorPickerTaskBackground(const BufferDrawP
     auto context = RSBackgroundThread::Instance().GetShareGPUContext().get();
     if (backendTexturePre_.IsValid()) {
         image = std::make_shared<Drawing::Image>();
-        SharedTextureContext* sharedContext = new SharedTextureContext(image_);
+        SharedTextureContext* sharedContext = new SharedTextureContext(imagePre_);
         bool ret = image->BuildFromTexture(*context, backendTexturePre_.GetTextureInfo(),
             Drawing::TextureOrigin::BOTTOM_LEFT, bitmapFormat_, nullptr,
             SKResourceManager::DeleteSharedTextureContext, sharedContext);
