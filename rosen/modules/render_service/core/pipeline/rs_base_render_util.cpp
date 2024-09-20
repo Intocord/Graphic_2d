@@ -1767,7 +1767,7 @@ void RSBaseRenderUtil::DecAcquiredBufferCount()
     RS_TRACE_NAME_FMT("Dec Acq BufferCount %d", acquiredBufferCount_.load());
 }
 
-void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<int, std::string> dumpRSMap)
+void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<uint64_t, std::string> dumpRSMap)
 {
     if (dumpRSMap.empty()) {
         return;
@@ -1786,7 +1786,6 @@ void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<int, std::string> du
             close(fd);
         }
     }
-    dumpRSMap.clear();
 }
 
 } // namespace Rosen

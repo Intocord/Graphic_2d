@@ -306,7 +306,7 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
 std::string g_dumpStr = "";
 std::mutex g_dumpMutex;
 std::condition_variable g_dumpCond_;
-std::map<int, std::string> dumpRSMap;
+std::map<uint64_t, std::string> dumpRSMap;
 }
 
 #if defined(ACCESSIBILITY_ENABLE)
@@ -2158,6 +2158,7 @@ void RSMainThread::Render()
         RSSystemParameters::SetDumpRSTreeCount(treeCount);
         if (treeCount == 0 && !dumpRSMap.empty()) {
             RSBaseRenderUtil::RenderServiceTreeDumpToFile(dumpRSMap);
+            dumpRSMap.clear();
         }
     }
     if (isUniRender_) {
