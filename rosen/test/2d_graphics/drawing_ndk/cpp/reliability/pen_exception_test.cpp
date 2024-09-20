@@ -257,6 +257,23 @@ void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* can
     OH_Drawing_PenDestroy(pen);
 }
 
+void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas *canvas) {
+    DRAWING_LOGI("ReliabilityThreadDestroyShadowLayer OnTestReliability");
+    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    TestRend rand;
+    std::thread t(threadFunction, canvas);
+    for (int i = 0; i < 300; i++) {
+        DRAWING_LOGI("ReliabilityThreadDestroyShadowLayer=%{public}d ", i);
+        OH_Drawing_ShadowLayer *shadowLayer = OH_Drawing_ShadowLayerCreate(
+            rand.nextRangeF(1, 10), rand.nextRangeF(-5, 10), rand.nextRangeF(-5, 10), rand.nextULessThan(0xffffffff));
+        OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
+        OH_Drawing_CanvasAttachPen(canvas, pen);
+        OH_Drawing_ShadowLayerDestroy(shadowLayer);
+    }
+    t.join();
+    OH_Drawing_PenDestroy(pen);
+}
+
 void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPathEffect OnTestReliability");
