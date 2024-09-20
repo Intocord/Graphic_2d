@@ -1774,6 +1774,744 @@ bool DrawCmdFuzzTest045(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool DrawCmdFuzzTest046(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    OpDataHandle atlas { GetObject<uint32_t>(), GetObject<size_t>() };
+    std::pair<uint32_t, size_t> xformT = { GetObject<uint32_t>(), GetObject<size_t>() };
+    std::pair<uint32_t, size_t> texT = { GetObject<uint32_t>(), GetObject<size_t>() };
+    std::pair<uint32_t, size_t> colorsT = { GetObject<uint32_t>(), GetObject<size_t>() };
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    BlendMode mode = GetObject<BlendMode>();
+    FilterMode filterMode = GetObject<FilterMode>();
+    SamplingOptions samplingOptions = SamplingOptions(filterMode);
+    bool hasCullRect = GetObject<bool>();
+    Rect cullRect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    DrawAtlasOpItem::ConstructorHandle constructorHandle = DrawAtlasOpItem::ConstructorHandle(atlas, xformT, texT,
+        colorsT, mode, samplingOptions, hasCullRect, cullRect, paintHandle);
+    DrawAtlasOpItem drawAtlasOpItem = DrawAtlasOpItem(*drawCmdList, &constructorHandle);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawAtlasOpItem.Playback(&canvas, &rectT);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest047(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Bitmap bitmap;
+    int bitmapWidth = GetObject<int>() % MAX_SIZE;
+    int bitmapHeight = GetObject<int>() % MAX_SIZE;
+    BitmapFormat bitmapFormat = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
+    bool buildBitmap = bitmap.Build(bitmapWidth, bitmapHeight, bitmapFormat);
+    if (!buildBitmap) {
+        return false;
+    }
+    scalar px = GetObject<scalar>();
+    scalar py = GetObject<scalar>();
+    Color color = Color(GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>());
+    Paint paint = Paint(color);
+    DrawBitmapOpItem drawBitmapOpItem = DrawBitmapOpItem(bitmap, px, py, paint);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawBitmapOpItem.Playback(&canvas, &rect);
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    ImageHandle bitmapT { GetObject<uint32_t>(), GetObject<size_t>(), GetObject<int32_t>(), GetObject<int32_t>() };
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    DrawBitmapOpItem::ConstructorHandle constructorHandle = DrawBitmapOpItem::ConstructorHandle(bitmapT, px, py,
+        paintHandle);
+    drawBitmapOpItem.Marshalling(*drawCmdList);
+    DrawBitmapOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    DrawBitmapOpItem drawBitmapOpItemT = DrawBitmapOpItem(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest048(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Bitmap bitmap;
+    int bitmapWidth = GetObject<int>() % MAX_SIZE;
+    int bitmapHeight = GetObject<int>() % MAX_SIZE;
+    BitmapFormat bitmapFormat = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
+    bool buildBitmap = bitmap.Build(bitmapWidth, bitmapHeight, bitmapFormat);
+    if (!buildBitmap) {
+        return false;
+    }
+    Image image;
+    image.BuildFromBitmap(bitmap);
+    scalar px = GetObject<scalar>();
+    scalar py = GetObject<scalar>();
+    FilterMode filterMode = GetObject<FilterMode>();
+    SamplingOptions samplingOptions = SamplingOptions(filterMode);
+    Color color = Color(GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>());
+    Paint paint = Paint(color);
+    DrawImageOpItem drawImageOpItem = DrawImageOpItem(image, px, py, samplingOptions, paint);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawImageOpItem.Playback(&canvas, &rect);
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    OpDataHandle imageT { GetObject<uint32_t>(), GetObject<size_t>() };
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    DrawImageOpItem::ConstructorHandle constructorHandle = DrawImageOpItem::ConstructorHandle(imageT, px, py,
+        samplingOptions, paintHandle);
+    drawImageOpItem.Marshalling(*drawCmdList);
+    DrawImageOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    DrawImageOpItem drawImageOpItemT = DrawImageOpItem(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest049(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Bitmap bitmap;
+    int bitmapWidth = GetObject<int>() % MAX_SIZE;
+    int bitmapHeight = GetObject<int>() % MAX_SIZE;
+    BitmapFormat bitmapFormat = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
+    bool buildBitmap = bitmap.Build(bitmapWidth, bitmapHeight, bitmapFormat);
+    if (!buildBitmap) {
+        return false;
+    }
+    Image image;
+    image.BuildFromBitmap(bitmap);
+    Rect src { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    Rect dst { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    FilterMode filterMode = GetObject<FilterMode>();
+    SamplingOptions samplingOptions = SamplingOptions(filterMode);
+    SrcRectConstraint constraint = GetObject<SrcRectConstraint>();
+    bool isForeground = GetObject<bool>();
+    Color color = Color(GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>(), GetObject<uint32_t>());
+    Paint paint = Paint(color);
+    DrawImageRectOpItem drawImageRectOpItem = DrawImageRectOpItem(image, src, dst, samplingOptions,
+        constraint, paint, isForeground);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawImageRectOpItem.Playback(&canvas, &rect);
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    OpDataHandle imageT { GetObject<uint32_t>(), GetObject<size_t>() };
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    DrawImageRectOpItem::ConstructorHandle constructorHandle = DrawImageRectOpItem::ConstructorHandle(imageT, src, dst,
+        samplingOptions, constraint, paintHandle, isForeground);
+    drawImageRectOpItem.Marshalling(*drawCmdList);
+    DrawImageRectOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    DrawImageRectOpItem drawImageRectOpItemT = DrawImageRectOpItem(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest050(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Picture picture;
+    auto dataVal = std::make_shared<Data>();
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    dataVal->BuildWithoutCopy(dataText, length);
+    picture.Deserialize(dataVal);
+    picture.Serialize();
+    DrawPictureOpItem drawPictureOpItem = DrawPictureOpItem(picture);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawPictureOpItem.Playback(&canvas, &rectT);
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    OpDataHandle pictureT { GetObject<uint32_t>(), GetObject<size_t>() };
+    DrawPictureOpItem::ConstructorHandle constructorHandle = DrawPictureOpItem::ConstructorHandle(pictureT);
+    drawPictureOpItem.Marshalling(*drawCmdList);
+    DrawPictureOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    DrawPictureOpItem drawPictureOpItemT = DrawPictureOpItem(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest051(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    OpDataHandle textBlob { GetObject<uint32_t>(), GetObject<size_t>() };
+    uint64_t globalUniqueId = GetObject<uint64_t>();
+    scalar x = GetObject<scalar>();
+    scalar y = GetObject<scalar>();
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    DrawTextBlobOpItem::ConstructorHandle constructorHandle = DrawTextBlobOpItem::ConstructorHandle(textBlob,
+        globalUniqueId, x, y, paintHandle);
+    DrawTextBlobOpItem drawTextBlobOpItem = DrawTextBlobOpItem(*drawCmdList, &constructorHandle);
+    drawTextBlobOpItem.Marshalling(*drawCmdList);
+    DrawTextBlobOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest052(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Font font;
+    scalar fSize = GetObject<scalar>();
+    font.SetSize(fSize);
+    const char* str = "as";
+    auto textBlob = TextBlob::MakeFromText(str, strlen(str), font, TextEncoding::UTF8);
+    scalar x = GetObject<scalar>();
+    scalar y = GetObject<scalar>();
+    uint32_t alpha = GetObject<uint32_t>();
+    uint32_t red = GetObject<uint32_t>();
+    uint32_t blue = GetObject<uint32_t>();
+    uint32_t green = GetObject<uint32_t>();
+    Color color = Color(red, green, blue, alpha);
+    Paint paint = Paint(color);
+    DrawTextBlobOpItem drawTextBlobOpItem = DrawTextBlobOpItem(textBlob.get(), x, y, paint);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawTextBlobOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+
+bool DrawCmdFuzzTest053(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    SymbolLayersHandle symbolLayerHandle { GetObject<uint32_t>() };
+    OpDataHandle pathHandle { GetObject<uint32_t>(), GetObject<size_t>() };
+    uint64_t symbolId = GetObject<uint64_t>();
+    SymbolOpHandle symbolHandle { symbolLayerHandle, pathHandle, symbolId };
+    int32_t x = GetObject<int32_t>();
+    int32_t y = GetObject<int32_t>();
+    Point locate { x, y };
+    PaintHandle paintHandle;
+    paintHandle.isAntiAlias = GetObject<bool>();
+    paintHandle.blenderEnabled = GetObject<bool>();
+    paintHandle.width = GetObject<scalar>();
+    paintHandle.miterLimit = GetObject<scalar>();
+    DrawSymbolOpItem::ConstructorHandle constructorHandle = DrawSymbolOpItem::ConstructorHandle(symbolHandle, locate,
+        paintHandle);
+    DrawSymbolOpItem drawSymbolOpItem = DrawSymbolOpItem(*drawCmdList, &constructorHandle);
+    drawSymbolOpItem.Marshalling(*drawCmdList);
+    DrawSymbolOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest054(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    scalar xRad = GetObject<scalar>();
+    scalar yRad = GetObject<scalar>();
+    RoundRect roundRect = RoundRect(rect, xRad, yRad);
+    uint32_t alpha = GetObject<uint32_t>();
+    uint32_t red = GetObject<uint32_t>();
+    uint32_t blue = GetObject<uint32_t>();
+    uint32_t green = GetObject<uint32_t>();
+    Color color = Color(red, green, blue, alpha);
+    Paint paint = Paint(color);
+    DrawingSymbolLayers symbolInfo { GetObject<uint32_t>() };
+    Path path;
+    uint32_t strCount = GetObject<uint32_t>() % MAX_SIZE + 1;
+    char* str = new char[strCount];
+    for (size_t i = 0; i < strCount; i++) {
+        str[i] = GetObject<char>();
+    }
+    str[strCount - 1] = '\0';
+    path.BuildFromSVGString(str);
+    uint64_t symbolId = GetObject<uint64_t>();
+    DrawingHMSymbolData symbol { symbolInfo, path, symbolId };
+    int32_t x = GetObject<int32_t>();
+    int32_t y = GetObject<int32_t>();
+    Point locate { x, y };
+    DrawSymbolOpItem drawSymbolOpItem = DrawSymbolOpItem(symbol, locate, paint);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    drawSymbolOpItem.Playback(&canvas, &rectT);
+    if (str != nullptr) {
+        delete [] str;
+        str = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest055(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    SaveOpItem::ConstructorHandle constructorHandle = SaveOpItem::ConstructorHandle();
+    SaveOpItem saveOpItem = SaveOpItem();
+    saveOpItem.Marshalling(*drawCmdList);
+    SaveOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest056(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    SaveOpItem saveOpItem = SaveOpItem();
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    saveOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+
+bool DrawCmdFuzzTest057(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    scalar dx = GetObject<scalar>();
+    scalar dy = GetObject<scalar>();
+    TranslateOpItem::ConstructorHandle constructorHandle = TranslateOpItem::ConstructorHandle(dx, dy);
+    TranslateOpItem translateOpItem = TranslateOpItem(&constructorHandle);
+    translateOpItem.Marshalling(*drawCmdList);
+    TranslateOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest058(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    scalar dx = GetObject<scalar>();
+    scalar dy = GetObject<scalar>();
+    TranslateOpItem translateOpItem = TranslateOpItem(dx, dy);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    translateOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+
+bool DrawCmdFuzzTest059(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    scalar sx = GetObject<scalar>();
+    scalar sy = GetObject<scalar>();
+    ScaleOpItem::ConstructorHandle constructorHandle = ScaleOpItem::ConstructorHandle(sx, sy);
+    ScaleOpItem scaleOpItem = ScaleOpItem(&constructorHandle);
+    scaleOpItem.Marshalling(*drawCmdList);
+    ScaleOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest060(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    scalar sx = GetObject<scalar>();
+    scalar sy = GetObject<scalar>();
+    ScaleOpItem scaleOpItem = ScaleOpItem(sx, sy);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    scaleOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+
+bool DrawCmdFuzzTest061(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    ClipOp op = GetObject<ClipOp>();
+    bool doAntiAlias = GetObject<bool>();
+    ClipRectOpItem::ConstructorHandle constructorHandle = ClipRectOpItem::ConstructorHandle(rect, op, doAntiAlias);
+    ClipRectOpItem clipRectOpItem = ClipRectOpItem(&constructorHandle);
+    clipRectOpItem.Marshalling(*drawCmdList);
+    ClipRectOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest062(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    ClipOp op = GetObject<ClipOp>();
+    bool doAntiAlias = GetObject<bool>();
+    ClipRectOpItem clipRectOpItem = ClipRectOpItem(rect, op, doAntiAlias);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    clipRectOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+bool DrawCmdFuzzTest063(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    RectI rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    ClipOp op = GetObject<ClipOp>();
+    ClipIRectOpItem::ConstructorHandle constructorHandle = ClipIRectOpItem::ConstructorHandle(rect, op);
+    ClipIRectOpItem clipIRectOpItem = ClipIRectOpItem(&constructorHandle);
+    clipIRectOpItem.Marshalling(*drawCmdList);
+    ClipIRectOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
+
+bool DrawCmdFuzzTest064(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    RectI rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    ClipOp op = GetObject<ClipOp>();
+    ClipIRectOpItem clipIRectOpItem = ClipIRectOpItem(rect, op);
+    int32_t width = GetObject<int32_t>();
+    int32_t height = GetObject<int32_t>();
+    Canvas canvas = Canvas(width, height);
+    Rect rectT { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    clipIRectOpItem.Playback(&canvas, &rectT);
+    return true;
+}
+
+bool DrawCmdFuzzTest065(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* dataText = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    std::pair<const void*, size_t> cmdListData;
+    cmdListData.first = static_cast<const void*>(dataText);
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, false);
+    Rect rect { GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>() };
+    scalar xRad = GetObject<scalar>();
+    scalar yRad = GetObject<scalar>();
+    RoundRect roundRect = RoundRect(rect, xRad, yRad);
+    ClipOp op = GetObject<ClipOp>();
+    bool doAntiAlias = GetObject<bool>();
+    ClipRoundRectOpItem::ConstructorHandle constructorHandle = ClipRoundRectOpItem::ConstructorHandle(roundRect,
+        op, doAntiAlias);
+    ClipRoundRectOpItem clipRoundRectOpItem = ClipRoundRectOpItem(&constructorHandle);
+    clipRoundRectOpItem.Marshalling(*drawCmdList);
+    ClipRoundRectOpItem::Unmarshalling(*drawCmdList, &constructorHandle);
+    if (dataText != nullptr) {
+        delete [] dataText;
+        dataText = nullptr;
+    }
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -1827,6 +2565,26 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::DrawCmdFuzzTest043(data, size);
     OHOS::Rosen::Drawing::DrawCmdFuzzTest044(data, size);
     OHOS::Rosen::Drawing::DrawCmdFuzzTest045(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest046(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest047(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest048(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest049(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest050(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest051(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest052(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest053(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest054(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest055(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest056(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest057(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest058(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest059(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest060(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest061(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest062(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest063(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest064(data, size);
+    OHOS::Rosen::Drawing::DrawCmdFuzzTest065(data, size);
 
     return 0;
 }
