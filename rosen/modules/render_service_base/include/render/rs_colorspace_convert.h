@@ -39,6 +39,8 @@ using DynamicRangeMode = enum {
 
 using VPEConvert = Media::VideoProcessingEngine::ColorSpaceConverterDisplay;
 using VPEParameter = Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter;
+using PreVPECreate = std::shared_ptr<VPEConvert> (*)();
+
 class RSB_EXPORT RSColorSpaceConvert {
 public:
     ~RSColorSpaceConvert();
@@ -54,6 +56,8 @@ public:
 private:
     RSColorSpaceConvert();
     std::shared_ptr<VPEConvert> colorSpaceConverterDisplay_ = nullptr;
+    PreVPECreate preVPECreate_ = nullptr;
+    void *preVPEHandle_ = nullptr;
 };
 
 } // namespace Rosen

@@ -14,6 +14,8 @@
  */
 #include "render/rs_colorspace_convert.h"
 
+#include <dlfcn.h>
+
 #include "effect/image_filter.h"
 #include "luminance/rs_luminance_control.h"
 #include "metadata_helper.h"
@@ -47,11 +49,33 @@ float CalScaler(const float& maxContentLightLevel)
 
 RSColorSpaceConvert::RSColorSpaceConvert()
 {
-    colorSpaceConverterDisplay_ = VPEConvert::Create();
+    preVPEHandle_ = dlopen("libvideoprocessingengine.z.so", RTLD_LAZY);
+    if (preVPEHandle_ == nullptr) {
+        RS_LOGW("[%{public}s]:load library failed, reason: %{public}s", __func__, dlerror());
+        return;
+    }
+    preVPECreate_ = reinterpret_cast<PreVPECreate>(dlsym(preVPEHandle_, "ColorSpaceConvertDisplayCreate"));
+    if (preVPECreate_ == nullptr) {
+        RS_LOGW("[%{public}s]:load func failed, reason: %{public}s", __func__, dlerror());
+        if (dlclose(preVPEHandle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        preVPEHandle_ = nullptr;
+        return;
+    }
+
+    colorSpaceConverterDisplay_ = preVPECreate_();
 }
 
 RSColorSpaceConvert::~RSColorSpaceConvert()
-{}
+{
+    if (preVPEHandle_) {
+        if (dlclose(preVPEHandle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        preVPEHandle_ = nullptr;
+    }
+}
 
 RSColorSpaceConvert RSColorSpaceConvert::Instance()
 {
