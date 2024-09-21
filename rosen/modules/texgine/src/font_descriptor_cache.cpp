@@ -19,9 +19,21 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <fstream>
+#include <memory>
+#include <cstring>
+#include <codecvt>
+#include <string>
+#include <cstdint>
 
 #include "font_config.h"
 #include "utils/text_log.h"
+#include <unicode/brkiter.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#define INSTALL_FONT_CONFIG_FILE "/data/fonts/install_fontconfig.json"
 
 namespace OHOS::Rosen {
 namespace {
@@ -43,6 +55,7 @@ void FontDescriptorCache::ClearFontFileCache()
     italicCache_.clear();
     monoSpaceCache_.clear();
     symbolicCache_.clear();
+    stylishFullNameMap_.clear();
 }
 
 void FontDescriptorCache::ParserSystemFonts()
@@ -51,6 +64,96 @@ void FontDescriptorCache::ParserSystemFonts()
         FontDescriptorScatter(item);
     }
     Dump();
+}
+
+void FontDescriptorCache::ParserStylishFonts()
+{
+    icu::Locale locale = icu::Locale::getDefault();
+    std::vector<TextEngine::FontParser::FontDescriptor> descriptors = parser_.GetVisibilityFonts(std::string(locale.getName()));
+    for (const auto& descriptor : descriptors) {
+        auto descriptorPtr = std::make_shared<TextEngine::FontParser::FontDescriptor>(descriptor);
+        CreateStylishFullNameMap(descriptorPtr);
+    }
+}
+
+void FontDescriptorCache::ParserInstallFonts()
+{
+    std::vector<std::string> fontPathList;
+    std::string fontPath = INSTALL_FONT_CONFIG_FILE;
+
+    if (!ParseInstalledConfigFile(fontPath, fontPathList)) {
+        TEXT_LOGE("Failed to parse the installed fonts");
+        return;
+    }
+
+    for (const auto& path : fontPathList) {
+        if (!ProcessInstalledFontPath(path)) {
+            TEXT_LOGE("Failed to process font path");
+        }
+    }
+}
+
+bool FontDescriptorCache::ParseInstalledConfigFile(const std::string& fontPath, std::vector<std::string>& fontPathList) {
+    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateDynamicFontMgr();
+    std::ifstream configFile(fontPath);
+    if (!configFile.is_open()) {
+        return false;
+    }
+    configFile.close();
+    return fontMgr->ParseInstallFontConfig(fontPath, fontPathList) == 0;
+}
+
+bool FontDescriptorCache::ProcessInstalledFontPath(const std::string& path) {
+    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateDefaultFontMgr();
+    int fd = open(path.c_str(), O_RDONLY);
+    if (fd == -1) {
+        return false;
+    }
+    std::vector<Drawing::FontByteArray> fullNameVec;
+    int ret = fontMgr->GetFontFullName(fd, fullNameVec);
+    close(fd);
+    if (ret == 0 && !fullNameVec.empty()) {
+        std::vector<std::string> fullNameStringVec;
+        for (const auto& fullName : fullNameVec) {
+            std::string fullNameString;
+            if (ConvertToString(fullName, fullNameString)) {
+                fullNameStringVec.push_back(fullNameString);
+            } else {
+                fullNameStringVec.clear();
+                return false;
+            }
+        }
+        installPathMap_[path] = fullNameStringVec;
+        return true;
+    }
+    return false;
+}
+
+bool FontDescriptorCache::ConvertToString(const Drawing::FontByteArray& fullName, std::string& fullNameString)
+{
+    if (fullName.strData == nullptr || fullName.strLen == 0) {
+        return false;
+    }
+
+    size_t utf16Len = fullName.strLen / 2;
+    std::unique_ptr<char16_t[]> utf16Str = std::make_unique<char16_t[]>(utf16Len);
+
+    const uint8_t* data = fullName.strData.get();
+    char16_t* utf16Data = reinterpret_cast<char16_t*>(utf16Str.get());
+
+    int num = 1;
+    if (*(reinterpret_cast<const uint8_t*>(&num)) == 0) {
+        memcpy(utf16Data, data, fullName.strLen);
+    } else {
+        for (uint32_t i = 0; i < utf16Len; i++) {
+            utf16Data[i] = static_cast<char16_t>(data[2 * i] << 8 | data[2 * i + 1]);
+        }
+    }
+
+    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> converter;
+    fullNameString = converter.to_bytes(utf16Data, utf16Data + utf16Len);
+
+    return true;
 }
 
 void FontDescriptorCache::FontDescriptorScatter(FontDescSharedPtr desc)
@@ -86,6 +189,150 @@ void FontDescriptorCache::FontDescriptorScatter(FontDescSharedPtr desc)
     if (desc->symbolic) {
         symbolicCache_.emplace(desc);
     }
+}
+
+void FontDescriptorCache::CreateStylishFullNameMap(FontDescSharedPtr desc)
+{
+    auto handleMapScatter = [&](auto& map, const auto& key) {
+            map[key].emplace(desc);
+    };
+
+    if (desc->fullName.size() > 0) {
+        handleMapScatter(stylishFullNameMap_, desc->fullName);
+    }
+}
+
+std::set<std::string> FontDescriptorCache::GetInstallFontList()
+{
+    ParserInstallFonts();
+    std::set<std::string> fullNameList;
+    for (const auto& pathAndFonts : installPathMap_) {
+        for (const auto& fullName : pathAndFonts.second) {
+            fullNameList.emplace(fullName);
+        }
+    }
+    return fullNameList;
+}
+
+std::set<std::string> FontDescriptorCache::GetStylishFontList()
+{
+    std::set<std::string> fullNameList;
+    for (const auto& temp : stylishFullNameMap_) {
+        fullNameList.emplace(temp.first);
+    }
+    return fullNameList;
+}
+
+std::set<std::string> FontDescriptorCache::GetGenericFontList()
+{
+    std::set<std::string> fullNameList;
+    for (const auto& temp : allFontDescriptor_) {
+        fullNameList.emplace(temp->fullName);
+    }
+    return fullNameList;
+}
+
+bool FontDescriptorCache::ProcessSystemFontType(const int32_t& systemFontType, int32_t& fontType)
+{
+    if ((systemFontType & (TextEngine::FontParser::SystemFontType::ALL 
+        | TextEngine::FontParser::SystemFontType::GENERIC | TextEngine::FontParser::SystemFontType::STYLISH 
+        | TextEngine::FontParser::SystemFontType::INSTALLED)) != systemFontType) {
+        TEXT_LOGE("SystemFontType is invalid, systemFontType: %{public}d", systemFontType);
+        return false;
+    }
+    fontType = systemFontType;
+    if (systemFontType & TextEngine::FontParser::SystemFontType::ALL) {
+        fontType = TextEngine::FontParser::SystemFontType::GENERIC | 
+            TextEngine::FontParser::SystemFontType::STYLISH |
+            TextEngine::FontParser::SystemFontType::INSTALLED;
+    }
+    return true;
+}
+
+void FontDescriptorCache::GetSystemFontFullNamesByType(const int32_t& systemFontType, std::set<std::string>& fontList)
+{
+    int32_t fontType;
+    if (!ProcessSystemFontType(systemFontType, fontType)) {
+        fontList.clear();
+        return;
+    }
+
+     if (fontType & TextEngine::FontParser::SystemFontType::GENERIC) {
+        auto fullNameList = GetGenericFontList();
+        fontList.insert(fullNameList.begin(), fullNameList.end());
+    }
+
+    if (fontType & TextEngine::FontParser::SystemFontType::STYLISH) {
+        auto fullNameList = GetStylishFontList();
+        fontList.insert(fullNameList.begin(), fullNameList.end());
+    }
+
+    if (fontType & TextEngine::FontParser::SystemFontType::INSTALLED) {
+        auto fullNameList = GetInstallFontList();
+        fontList.insert(fullNameList.begin(), fullNameList.end());
+    }
+}
+
+bool FontDescriptorCache::ParseInstallFontDescSharedPtrByName(const std::string& fullName, FontDescSharedPtr& result)
+{
+    ParserInstallFonts();
+    std::string path;
+    for (const auto& pathAndFonts : installPathMap_) {
+        for (const auto& font : pathAndFonts.second) {
+            if (font == fullName) {
+                path = pathAndFonts.first;
+                break;
+            }
+        }
+    }
+    std::string locale = ENGLISH;
+    std::vector<FontDescSharedPtr> descriptors;
+    if (parser_.ParserFontDescriptorFromPath(path, descriptors, locale)) {
+        for (auto& item : descriptors) {
+            if(item->fullName == fullName) {
+                result = item;
+                return true;
+            }
+        }
+    }
+    TEXT_LOGE("Failed to parser fontDescriptor from path, path: %{public}s", path.c_str());
+    return false;
+}
+
+void FontDescriptorCache::GetFontDescSharedPtrByFullName(const std::string& fullName, 
+    const int32_t& systemFontType, FontDescSharedPtr& result)
+{
+    if (fullName.empty()) {
+        TEXT_LOGE("Empty fullName is provided");
+        result = nullptr;
+        return;
+    }
+    int32_t fontType;
+    if (!ProcessSystemFontType(systemFontType, fontType)) {
+        result = nullptr;
+        return;
+    }
+    auto tryFindFontDescriptor = [&fullName, &result](const std::unordered_map<std::string, 
+        std::set<FontDescSharedPtr>>& map) -> bool {
+        auto it = map.find(fullName);
+        if (it != map.end()) {
+            result = *(it->second.begin());
+            return true;
+        }
+        return false;
+    };
+    if (fontType & TextEngine::FontParser::SystemFontType::GENERIC && tryFindFontDescriptor(fullNameMap_)) {
+        return;
+    }
+    if (fontType & TextEngine::FontParser::SystemFontType::STYLISH && tryFindFontDescriptor(stylishFullNameMap_)) {
+        return;
+    }
+    if (fontType & TextEngine::FontParser::SystemFontType::INSTALLED && 
+        ParseInstallFontDescSharedPtrByName(fullName, result)) {
+        return;
+    }
+    TEXT_LOGD("Failed to get fontDescriptor by fullName: %{public}s", fullName.c_str());
+    result = nullptr;
 }
 
 bool FontDescriptorCache::HandleMapIntersection(std::set<FontDescSharedPtr>& finishRet, const std::string& name,
