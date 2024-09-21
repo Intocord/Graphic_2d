@@ -90,7 +90,6 @@ public:
     using BufferAvailableCallback = std::function<void()>;
     bool SetBufferAvailableCallback(BufferAvailableCallback callback);
     bool IsBufferAvailable() const;
-    using BoundsChangedCallback = std::function<void(const Rosen::Vector4f&)>;
     void SetBoundsChangedCallback(BoundsChangedCallback callback) override;
     void SetAnimationFinished();
 
@@ -144,7 +143,6 @@ public:
     bool GetSkipDraw() const;
 
     void SetWatermarkEnabled(const std::string& name, bool isEnabled);
-    void SetRSWindowMode(RSWindowMode mode);
 
 protected:
     bool NeedForcedSendToRemote() const override;

@@ -167,6 +167,9 @@ ohos_source_set("render_service_base_src") {
     "src/ipc_callbacks/rs_occlusion_change_callback_proxy.cpp",
     "src/ipc_callbacks/rs_occlusion_change_callback_stub.cpp",
     "src/ipc_callbacks/rs_rt_refresh_callback.cpp",
+    "src/ipc_callbacks/rs_surface_buffer_callback_ipc_interface_code_access_verifier.cpp",
+    "src/ipc_callbacks/rs_surface_buffer_callback_proxy.cpp",
+    "src/ipc_callbacks/rs_surface_buffer_callback_stub.cpp",
     "src/ipc_callbacks/rs_surface_occlusion_change_callback_proxy.cpp",
     "src/ipc_callbacks/rs_surface_occlusion_change_callback_stub.cpp",
     "src/ipc_callbacks/rs_uiextension_callback_proxy.cpp",
@@ -476,7 +479,6 @@ ohos_source_set("render_service_base_src") {
   ]
 
   external_deps = [
-    "drivers_interface_display:display_commontype_idl_headers",
     "graphic_surface:surface_headers",
     "hilog:libhilog",
   ]
@@ -538,7 +540,10 @@ ohos_source_set("render_service_base_src") {
       "$rosen_root/modules/platform:image_native_config",
     ]
   } else {
-    external_deps += [ "hitrace:hitrace_meter" ]
+    external_deps += [
+      "drivers_interface_display:display_commontype_idl_headers",
+      "hitrace:hitrace_meter",
+    ]
   }
 
   if (rosen_is_win) {
