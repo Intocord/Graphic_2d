@@ -121,6 +121,13 @@ public:
 
     virtual void SetValueFromRender(const std::shared_ptr<const RSRenderPropertyBase>& rsRenderPropertyBase) {};
 
+    virtual void Dump(std::string& out) const
+    {
+        if (auto renderProp = CreateRenderProperty(); renderProp != nullptr) {
+            renderProp->Dump(out);
+        }
+    }
+
 protected:
     virtual void SetIsCustom(bool isCustom) {}
 
@@ -166,6 +173,11 @@ protected:
     void UpdateExtendModifierForGeometry(const std::shared_ptr<RSNode>& node);
 
     virtual std::shared_ptr<RSRenderPropertyBase> GetRenderProperty()
+    {
+        return CreateRenderProperty();
+    }
+
+    virtual std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty() const
     {
         return std::make_shared<RSRenderPropertyBase>(id_);
     }
@@ -312,7 +324,7 @@ protected:
         return isCustom_;
     }
 
-    std::shared_ptr<RSRenderPropertyBase> GetRenderProperty() override
+    std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty() const override
     {
         return std::make_shared<RSRenderProperty<T>>(stagingValue_, id_);
     }
@@ -588,16 +600,13 @@ protected:
 
     std::shared_ptr<RSRenderPropertyBase> GetRenderProperty() override
     {
-        if (!RSProperty<T>::isCustom_) {
-            return std::make_shared<RSRenderAnimatableProperty<T>>(
-                RSProperty<T>::stagingValue_, RSProperty<T>::id_, GetPropertyType(), propertyUnit_);
-        }
-
-        if (renderProperty_ == nullptr) {
-            renderProperty_ = std::make_shared<RSRenderAnimatableProperty<T>>(
-                RSProperty<T>::stagingValue_, RSProperty<T>::id_, GetPropertyType(), propertyUnit_);
+        auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<T>>(CreateRenderProperty());
+        if (RSProperty<T>::isCustom_) {
+            if (renderProperty_ != nullptr) {
+                return renderProperty_;
+            }
             auto weak = RSProperty<T>::weak_from_this();
-            renderProperty_->SetUpdateUIPropertyFunc(
+            renderProperty->SetUpdateUIPropertyFunc(
                 [weak](const std::shared_ptr<RSRenderPropertyBase>& renderProperty) {
                     auto property = weak.lock();
                     if (property == nullptr) {
@@ -605,8 +614,16 @@ protected:
                     }
                     property->UpdateShowingValue(renderProperty);
                 });
+            renderProperty_ = renderProperty;
+            return renderProperty_;
         }
-        return renderProperty_;
+        return renderProperty;
+    }
+
+    std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty() const override
+    {
+        return std::make_shared<RSRenderAnimatableProperty<T>>(
+            RSProperty<T>::stagingValue_, RSProperty<T>::id_, GetPropertyType(), propertyUnit_);
     }
 
     void NotifyPropertyChange()

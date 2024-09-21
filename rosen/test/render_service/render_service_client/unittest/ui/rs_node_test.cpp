@@ -38,6 +38,13 @@ constexpr static float FLOAT_DATA_MAX = std::numeric_limits<float>::max();
 constexpr static float FLOAT_DATA_MIN = std::numeric_limits<float>::min();
 constexpr static float FLOAT_DATA_INIT = 0.5f;
 constexpr static float FLOAT_DATA_UPDATE = 1.0f;
+constexpr static float FLOAT_DATA_ONE_POINT_ONE = 1.1f;
+constexpr static float FLOAT_DATA_TWO_POINT_TWO = 2.2f;
+constexpr static float FLOAT_DATA_DEGREE = 45.0f;
+constexpr static uint32_t UINT_DATA_COLOR = 255;
+constexpr static uint32_t UINT_DATA_ZERO = 0;
+constexpr static uint32_t UINT_DATA_ONE = 1;
+const static Vector4f VECTOR4F_DATA = {1.1f, 2.2f, 3.3f, 4.4f};
 
 class RSNodeTest : public testing::Test {
 public:
@@ -80,6 +87,148 @@ public:
         auto borderOutlineGap = rsNode->GetStagingProperties().GetOutlineDashGap();
         EXPECT_TRUE(borderOutlineWidth.IsNearEqual(params));
         EXPECT_TRUE(borderOutlineGap.IsNearEqual(params));
+    }
+
+    void addModifiers(std::shared_ptr<RSNode> node)
+    {
+        addModifiers1(node);
+        addModifiers2(node);
+        addModifiers3(node);
+    }
+
+    void addModifiers1(std::shared_ptr<RSNode> node)
+    {
+        node->SetBounds(VECTOR4F_DATA);
+        node->SetFrame(VECTOR4F_DATA);
+        node->SetPositionZ(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetPivot({FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO});
+        node->SetPivotZ(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetRotation(VECTOR4F_DATA);
+        node->SetRotation(FLOAT_DATA_DEGREE);
+        node->SetRotationX(FLOAT_DATA_DEGREE);
+        node->SetRotationY(FLOAT_DATA_DEGREE);
+        node->SetCameraDistance(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetScale(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetSkew(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetPersp(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetTranslate(FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO, FLOAT_DATA_ONE_POINT_ONE);
+        node->SetCornerRadius(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetAlpha(FLOAT_DATA_INIT);
+        node->SetAlphaOffscreen(true);
+        node->SetForegroundColor(UINT_DATA_COLOR);
+        node->SetBackgroundColor(UINT_DATA_COLOR);
+        node->SetBackgroundShader(RSShader::CreateRSShader());
+        node->SetBgImage(std::make_shared<RSImage>());
+        node->SetBgImageInnerRect(VECTOR4F_DATA);
+        node->SetBgImageSize(FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO);
+        node->SetBgImagePosition(FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO);
+        node->SetBorderColor(UINT_DATA_COLOR);
+        node->SetBorderWidth(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBorderStyle(UINT_DATA_ONE);
+        node->SetBorderDashWidth(VECTOR4F_DATA);
+        node->SetBorderDashGap(VECTOR4F_DATA);
+        node->SetFilter(std::make_shared<RSFilter>());
+        node->SetBackgroundFilter(std::make_shared<RSFilter>());
+        std::vector<std::pair<float, float>> fractionStops;
+        node->SetLinearGradientBlurPara(std::make_shared<RSLinearGradientBlurPara>(
+            FLOAT_DATA_ONE_POINT_ONE, fractionStops, GradientDirection::LEFT));
+        node->SetDynamicLightUpRate(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetDynamicLightUpDegree(FLOAT_DATA_ONE_POINT_ONE);
+    }
+    void addModifiers2(std::shared_ptr<RSNode> node)
+    {
+        RSDynamicBrightnessPara rsDynamicBrightnessPara;
+        node->SetFgBrightnessParams(rsDynamicBrightnessPara);
+        node->SetFgBrightnessRates(VECTOR4F_DATA);
+        node->SetFgBrightnessSaturation(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetFgBrightnessPosCoeff(VECTOR4F_DATA);
+        node->SetFgBrightnessNegCoeff(VECTOR4F_DATA);
+        node->SetFgBrightnessFract(FLOAT_DATA_TWO_POINT_TWO);
+        node->SetBgBrightnessParams(rsDynamicBrightnessPara);
+        node->SetBgBrightnessRates(VECTOR4F_DATA);
+        node->SetBgBrightnessSaturation(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBgBrightnessPosCoeff(VECTOR4F_DATA);
+        node->SetBgBrightnessNegCoeff(VECTOR4F_DATA);
+        node->SetBgBrightnessFract(FLOAT_DATA_TWO_POINT_TWO);
+        node->SetFrameGravity(Gravity::CENTER);
+        node->SetClipRRect(VECTOR4F_DATA, VECTOR4F_DATA);
+        node->SetClipBounds(RSPath::CreateRSPath());
+        node->SetClipToBounds(true);
+        node->SetClipToFrame(true);
+        node->SetVisible(true);
+        node->SetShadowColor(UINT_DATA_COLOR);
+        node->SetShadowOffset(FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO);
+        node->SetShadowAlpha(FLOAT_DATA_INIT);
+        node->SetShadowElevation(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetShadowRadius(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetShadowPath(RSPath::CreateRSPath());
+        node->SetShadowMask(true);
+        node->SetShadowColorStrategy((int)SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE);
+        node->SetMask(std::make_shared<RSMask>());
+        node->SetSpherizeDegree(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetLightUpEffectDegree(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetPixelStretch(VECTOR4F_DATA, Drawing::TileMode::REPEAT);
+        node->SetPixelStretchPercent(VECTOR4F_DATA);
+        node->SetUseEffect(true);
+        node->SetColorBlendMode(RSColorBlendMode::DST_IN);
+        node->SetColorBlendApplyType(RSColorBlendApplyType::FAST);
+        Vector2f vector2F = { FLOAT_DATA_POSITIVE, FLOAT_DATA_POSITIVE };
+        node->SetSandBox(vector2F);
+        node->SetGrayScale(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBrightness(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetContrast(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetSaturate(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetSepia(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetInvert(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetAiInvert(VECTOR4F_DATA);
+    }
+    void addModifiers3(std::shared_ptr<RSNode> node)
+    {
+        node->SetSystemBarEffect();
+        node->SetHueRotate(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetColorBlend(UINT_DATA_ONE);
+        node->SetShadowIsFilled(true);
+        node->SetOutlineColor(Color::FromArgbInt(UINT_DATA_COLOR));
+        node->SetOutlineWidth(VECTOR4F_DATA);
+        node->SetOutlineStyle(BorderStyle::SOLID);
+        node->SetOutlineDashWidth(VECTOR4F_DATA);
+        node->SetOutlineDashGap(VECTOR4F_DATA);
+        node->SetOutlineRadius(VECTOR4F_DATA);
+        node->SetGreyCoef({FLOAT_DATA_ONE_POINT_ONE, FLOAT_DATA_TWO_POINT_TWO});
+        node->SetLightIntensity(FLOAT_DATA_UPDATE);
+        node->SetLightColor(UINT_DATA_COLOR);
+        node->SetLightPosition(VECTOR4F_DATA);
+        node->SetIlluminatedBorderWidth(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetIlluminatedType(UINT_DATA_ONE);
+        node->SetBloom(FLOAT_DATA_UPDATE);
+        node->SetForegroundEffectRadius(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetUseShadowBatching(true);
+        Vector2f anchor = {FLOAT_DATA_UPDATE, FLOAT_DATA_UPDATE};
+        node->SetMotionBlurPara(
+            FLOAT_DATA_ONE_POINT_ONE, {FLOAT_DATA_TWO_POINT_TWO, FLOAT_DATA_ONE_POINT_ONE});
+        std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdater;
+        node->SetEmitterUpdater(emitterUpdater);
+        node->SetParticleNoiseFields(std::make_shared<ParticleNoiseFields>());
+        node->SetDynamicDimDegree(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetMagnifierParams(std::make_shared<RSMagnifierParams>());
+        node->SetBackgroundBlurRadius(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBackgroundBlurSaturation(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBackgroundBlurBrightness(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBackgroundBlurMaskColor(
+            {UINT_DATA_ZERO, UINT_DATA_COLOR, UINT_DATA_COLOR, UINT_DATA_ZERO});
+        node->SetBackgroundBlurColorMode(UINT_DATA_ONE);
+        node->SetBackgroundBlurRadiusX(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetBackgroundBlurRadiusY(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetForegroundBlurRadius(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetForegroundBlurSaturation(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetForegroundBlurBrightness(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetForegroundBlurMaskColor(
+            {UINT_DATA_ZERO, UINT_DATA_COLOR, UINT_DATA_COLOR, UINT_DATA_ZERO});
+        node->SetForegroundBlurColorMode(UINT_DATA_ONE);
+        node->SetForegroundBlurRadiusX(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetForegroundBlurRadiusY(FLOAT_DATA_ONE_POINT_ONE);
+        node->SetEnvForegroundColor(UINT_DATA_COLOR);
+        node->SetEnvForegroundColorStrategy(ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR);
     }
 };
 
@@ -7271,5 +7420,36 @@ HWTEST_F(RSNodeTest, Dump, TestSize.Level1)
     string out2;
     rsNode->Dump(out2);
     ASSERT_TRUE(!out2.empty());
+}
+
+/**
+ * @tc.name: DumpModifier
+ * @tc.desc: test results of DumpModifier
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSNodeTest, DumpModifier, TestSize.Level1)
+{
+    // these modifiers can not be dumped, because they are not added as property
+    const std::set<RSModifierType> missingTypes { RSModifierType::INVALID, RSModifierType::SURFACE_BG_COLOR,
+        RSModifierType::PARTICLE, RSModifierType::CUSTOM, RSModifierType::EXTENDED, RSModifierType::TRANSITION,
+        RSModifierType::BACKGROUND_STYLE, RSModifierType::CONTENT_STYLE, RSModifierType::NODE_MODIFIER,
+        RSModifierType::FOREGROUND_STYLE, RSModifierType::OVERLAY_STYLE, RSModifierType::GEOMETRYTRANS,
+        RSModifierType::CHILDREN, RSModifierType::MAX_RS_MODIFIER_TYPE, RSModifierType::SUBLAYER_TRANSFORM,
+        RSModifierType::BACKGROUND_FILTER };
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsNode != nullptr);
+    addModifiers(rsNode);
+    std::string out;
+    rsNode->DumpModifiers(out);
+    for (int16_t modType = 0; modType < (int16_t)RSModifierType::MAX_RS_MODIFIER_TYPE; modType++) {
+        if (missingTypes.find((RSModifierType)modType) == missingTypes.end()) {
+            auto modName = std::make_shared<RSModifierTypeString>()->GetModifierTypeString((RSModifierType)modType);
+            if (modName == "UNKNOWN") {
+                continue;
+            }
+            ASSERT_NE(std::string::npos, out.find(modName)) << "Failed to find output for " \
+                << modType << ":" << modName;
+        }
+    }
 }
 } // namespace OHOS::Rosen

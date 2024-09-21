@@ -30,7 +30,14 @@ public:
 
     virtual ~RSModifier() = default;
 
-    std::shared_ptr<RSPropertyBase> GetProperty()
+    virtual void Dump(std::string &out) const
+    {
+        if (auto prop = GetProperty(); prop != nullptr) {
+            prop->Dump(out);
+        }
+    }
+
+    std::shared_ptr<RSPropertyBase> GetProperty() const
     {
         return property_;
     }

@@ -2844,6 +2844,7 @@ void RSNode::Dump(std::string& out) const
         out.pop_back();
     }
     out += "]";
+    DumpModifiers(out);
 }
 
 std::string RSNode::DumpNode(int depth) const
@@ -2864,6 +2865,33 @@ std::string RSNode::DumpNode(int depth) const
     }
     ss << " " << GetStagingProperties().Dump();
     return ss.str();
+}
+
+void RSNode::DumpModifiers(std::string& out) const
+{
+    if (!propertyModifiers_.empty()) {
+        out += ", modifiers:[";
+        bool firstModifier { true };
+        for (auto [modifierType, propertyModifier] : propertyModifiers_) {
+            if (!propertyModifier) {
+                continue;
+            }
+
+            if (!firstModifier) {
+                out += ", ";
+            }
+            firstModifier = false;
+            out += std::make_shared<RSModifierTypeString>()->GetModifierTypeString(modifierType);
+            std::string dumpedPropertyModifier;
+            propertyModifier->Dump(dumpedPropertyModifier);
+            if (dumpedPropertyModifier.empty()) {
+                out += "[]";
+            } else {
+                out += dumpedPropertyModifier;
+            }
+        }
+        out += "]";
+    }
 }
 
 bool RSNode::IsInstanceOf(RSUINodeType type) const
