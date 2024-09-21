@@ -193,3 +193,8 @@ RENDER_MEMORY_OVER_ERROR:
   CPU_MEMORY: {type: UINT64, desc: cpu memory of the application}
   GPU_MEMORY: {type: UINT64, desc: gpu memory of the application}
   TOTAL_MEMORY: {type: UINT64, desc: total memory of the application}
+
+JANK_VSYNC:
+  __BASE: {type: STATISTIC, level: MINOR, desc: jank vsync report}
+  STARTTIME: {type: UINT64, desc: vsync jank start time}
+  DURATION: {type: UINT64, desc: duration of jank vsync}
