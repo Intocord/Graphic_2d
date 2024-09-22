@@ -3437,3 +3437,32 @@ void OH_Drawing_TextStyleAddFontVariation(OH_Drawing_TextStyle* style, const cha
         convertStyle->fontVariations.SetAxisValue(axis, value);
     }
 }
+
+OH_Drawing_TextLine* OH_Drawing_TextLineCreateJustifiedLine(OH_Drawing_TextLine* line, double JustifiedFactor,
+    double JustifiedWidth)
+{
+    if (line == nullptr) {
+        return nullptr;
+    }
+
+    auto textLine = ConvertToOriginalText<LineImpl>(line);
+    OBJECTMGR_QUERY_OBJECT(g_lineMgr, textLine, return nullptr);
+    auto spTextLines = textLine->GetSpTextLineBase();
+    if (spTextLines == nullptr) {
+        return nullptr;
+    }
+
+    auto justifiedTextLine = ConvertToOriginalText<SPText::TextLineBase>(spTextLines)->CreateJustifiedLine(
+        JustifiedFactor, JustifiedWidth);
+    if (justifiedTextLine == nullptr) {
+        return nullptr;
+    }
+
+    std::shared_ptr<LineImpl> justifiedLine = std::make_shared<LineImpl>(std::move(justifiedTextLine));
+    if (justifiedLine == nullptr) {
+        return nullptr;
+    }
+
+    g_lineMgr.AddObject(justifiedLine);
+    return ConvertToOriginalText<OH_Drawing_TextLine>(justifiedLine.get());
+}

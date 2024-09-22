@@ -54,6 +54,7 @@ napi_value JsTextLine::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_FUNCTION("getGlyphRuns", JsTextLine::GetGlyphRuns),
         DECLARE_NAPI_FUNCTION("getTextRange", JsTextLine::GetTextRange),
         DECLARE_NAPI_FUNCTION("paint", JsTextLine::Paint),
+        DECLARE_NAPI_FUNCTION("createJustifiedLine", JsTextLine::CreateJustifiedLine),
     };
 
     napi_value constructor = nullptr;
@@ -135,6 +136,12 @@ napi_value JsTextLine::Paint(napi_env env, napi_callback_info info)
 {
     JsTextLine* me = CheckParamsAndGetThis<JsTextLine>(env, info);
     return (me != nullptr) ? me->OnPaint(env, info) : nullptr;
+}
+
+napi_value JsTextLine::CreateJustifiedLine(napi_env env, napi_callback_info info)
+{
+    JsTextLine* me = CheckParamsAndGetThis<JsTextLine>(env, info);
+    return (me != nullptr) ? me->OnCreateJustifiedLine(env, info, constructor_) : nullptr;
 }
 
 napi_value JsTextLine::OnGetGlyphCount(napi_env env, napi_callback_info info)
@@ -225,6 +232,52 @@ napi_value JsTextLine::OnPaint(napi_env env, napi_callback_info info)
     textLine_->Paint(jsCanvas->GetCanvas(), x, y);
 
     return NapiGetUndefined(env);
+}
+
+napi_value JsTextLine::OnCreateJustifiedLine(napi_env env, napi_callback_info info, napi_ref constructor)
+{
+    if (textLine_ == nullptr) {
+        TEXT_LOGE("JsTextLine::OnCreateJustifiedLine TextLine is nullptr");
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    size_t argc = ARGC_TWO;
+    napi_value argv[ARGC_TWO] = {nullptr};
+    napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    if (status != napi_ok || argc < ARGC_TWO) {
+        TEXT_LOGE("JsTextLine::OnCreateJustifiedLine Argc is invalid: %{public}zu", argc);
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    double alignmentFactor = 0.0;
+    double alignmentWidth = 0.0;
+    if (!(ConvertFromJsValue(env, argv[0], alignmentFactor) &&
+        ConvertFromJsValue(env, argv[ARGC_ONE], alignmentWidth))) {
+        return NapiGetUndefined(env);
+    }
+
+    std::unique_ptr<TextLineBase> textLine = textLine_->CreateJustifiedLine(alignmentFactor, alignmentWidth);
+    if (!textLine) {
+        TEXT_LOGE("OnCreateJustifiedLine textLine is null");
+        return NapiGetUndefined(env);
+    }
+
+    napi_value itemObject = JsTextLine::CreateTextLine(env, info);
+    if (!itemObject) {
+        TEXT_LOGE("OnCreateJustifiedLine itemObject is null");
+        return NapiGetUndefined(env);
+    }
+
+    JsTextLine* jsTextLine = nullptr;
+    status = napi_unwrap(env, itemObject, reinterpret_cast<void**>(&jsTextLine));
+    if (status != napi_ok || jsTextLine == nullptr) {
+        TEXT_LOGE("OnCreateJustifiedLine napi_unwrap jsTextLine failed");
+        return NapiGetUndefined(env);
+    }
+    jsTextLine->SetTextLine(std::move(textLine));
+    jsTextLine->SetParagraph(paragraph_);
+
+    return itemObject;
 }
 
 std::unique_ptr<TextLineBase> JsTextLine::GetTextLineBase()

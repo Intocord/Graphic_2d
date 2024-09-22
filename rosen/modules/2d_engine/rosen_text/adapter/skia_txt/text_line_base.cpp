@@ -66,6 +66,20 @@ void TextLineBaseImpl::Paint(Drawing::Canvas *canvas, double x, double y)
     }
     return textlinebase_->Paint(canvas, x, y);
 }
+std::unique_ptr<TextLineBase> TextLineBaseImpl::CreateJustifiedLine(double factor, double width) const
+{
+    if (!textlinebase_) {
+        return nullptr;
+    }
+
+    std::unique_ptr<SPText::TextLineBase> textLine = textlinebase_->CreateJustifiedLine(factor, width);
+    if (textLine == nullptr) {
+        return nullptr;
+    } else {
+        return std::make_unique<TextLineBaseImpl>(std::move(textLine));
+    }
+}
+
 } // namespace AdapterTxt
 } // namespace Rosen
 } // namespace OHOS
