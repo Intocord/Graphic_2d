@@ -1452,6 +1452,17 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(std::vector<
         hwcRects.emplace_back(dst);
         return;
     }
+
+    static const std::unordered_set<std::string> nodeNames {
+        hwcNode->GetName().c_str(),
+    };
+    if (nodeNames.count("RosenWeb") > 0) {
+        hwcNode->SetHardwareForcedDisabledState(true);
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by overlap of hwc node and rosenWeb node",
+            hwcNode->GetName().c_str(), hwcNode->GetId());
+        return;
+    }
+
     for (const auto& rect : hwcRects) {
         if (dst.Intersect(rect) && !RsCommonHook::Instance().GetHardwareEnabledByHwcnodeBelowSelfInAppFlag()) {
             RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by hwc node above",
