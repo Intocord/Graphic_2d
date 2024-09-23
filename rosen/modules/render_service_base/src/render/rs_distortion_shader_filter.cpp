@@ -18,6 +18,9 @@
 
 namespace OHOS {
 namespace Rosen {
+// 0.24 means a mapping between the external input and the actual calculated value.
+static const float DISTORTION_SCALE = 0.24f;
+
 RSDistortionFilter::RSDistortionFilter(float distortionK)
     : RSDrawingFilterOriginal(nullptr), distortionK_(distortionK)
 {
@@ -38,8 +41,12 @@ std::string RSDistortionFilter::GetDescription()
 
 bool RSDistortionFilter::IsValid() const
 {
-    if (distortionK_ < -0.5f / (scaleCoord_ * scaleCoord_)) //
+    if (distortionK_ < -1 || distortionK_ > 1) {
         return false;
+    }
+    if (distortionK_ * DISTORTION_SCALE < -1 / (2 * scaleCoord_ * scaleCoord_)) {
+        return false;
+    }
     return true;
 }
 
@@ -82,7 +89,7 @@ void RSDistortionFilter::DrawDistortion(Drawing::Canvas& canvas, const std::shar
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
     auto distortBuilder = MakeDistortionShader();
-    if (!distortBuilder || !image || image->GetWidth() == 0 || image->GetHeight() == 0) {
+    if (!distortBuilder || !IsValid()) {
         ROSEN_LOGE("RSDistortionFilter::shader error");
         return;
     }
@@ -92,7 +99,7 @@ void RSDistortionFilter::DrawDistortion(Drawing::Canvas& canvas, const std::shar
     distortBuilder->SetChild("imageInput", Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::DECAL,
         Drawing::TileMode::DECAL, linear, Drawing::Matrix()));
     distortBuilder->SetUniform("iResolution", image->GetWidth(), image->GetHeight());
-    distortBuilder->SetUniform("distortionK", distortionK_);
+    distortBuilder->SetUniform("distortionK", distortionK_ * DISTORTION_SCALE);
     distortBuilder->SetUniform("scale", scaleCoord_);
     distortBuilder->SetUniform("offset", offsetX_, offsetY_);
 
@@ -104,7 +111,11 @@ void RSDistortionFilter::DrawDistortion(Drawing::Canvas& canvas, const std::shar
 void RSDistortionFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
-    DrawDistortion(canvas, image,src, dst);
+    if(!image || image->GetWidth() == 0 || image->GetHeight() == 0) {
+        ROSEN_LOGE("RSDistortionFilter::image error");
+        return;
+    }
+    DrawDistortion(canvas, image, src, dst);
 }
 } // namespace Rosen
 } // namespace OHOS
