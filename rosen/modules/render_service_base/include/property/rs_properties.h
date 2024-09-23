@@ -646,10 +646,11 @@ private:
     std::optional<Matrix3f> sublayerTransform_;
     float spherizeDegree_ = 0.f;
     float lightUpEffectDegree_ = 1.0f;
-    float attractFraction_ = 0.f;
-    bool isAttractionValid_ = false;
     bool haveEffectRegion_ = false;
+
+    float attractFraction_ = 0.f;
     Vector2f attractDstPoint_ = {0.f, 0.f};
+    bool isAttractionValid_ = false;
     RectI attractionEffectCurrentDirtyRegion_ = {0, 0, 0, 0};
 
     // filter property

@@ -1902,7 +1902,7 @@ void RSNode::SetAttractionEffectFraction(float fraction)
         fraction);
 }
 
-void RSNode::SetAttractionEffectDstPoint(Vector2f destinationPoint)
+void RSNode::SetAttractionEffectDstPoint(const Vector2f& destinationPoint)
 {
     SetProperty<RSAttractionDstPointModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::ATTRACTION_DSTPOINT,
         destinationPoint);
