@@ -90,6 +90,7 @@ napi_value EffectNapi::Constructor(napi_env env, napi_callback_info info)
     status = napi_wrap(env, jsThis, effectNapi, EffectNapi::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
         delete effectNapi;
+        effectNapi = nullptr;
         UIEFFECT_LOG_E("Failed to wrap native instance");
         return nullptr;
     }
@@ -119,6 +120,7 @@ napi_value EffectNapi::CreateEffect(napi_env env, napi_callback_info info)
         [](napi_env env, void* data, void* hint) {
             VisualEffect* effectObj = (VisualEffect*)data;
             delete effectObj;
+            effectObj = nullptr;
         },
         nullptr, nullptr);
     napi_property_descriptor resultFuncs[] = {
@@ -181,26 +183,6 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
             "EffectNapi CreateBrightnessBlender failed, is not system app");
         return nullptr;
     }
-    BrightnessBlender* blender = new(std::nothrow) BrightnessBlender();
-    if (blender == nullptr) {
-        UIEFFECT_LOG_E("CreateBrightnessBlender blender is nullptr");
-        return nullptr;
-    }
-    napi_value object = nullptr;
-    napi_create_object(env, &object);
-    if (object == nullptr) {
-        UIEFFECT_LOG_E("EffectNapi CreateBrightnessBlender object is Faild");
-        delete blender;
-        blender = nullptr;
-        return nullptr;
-    }
-    napi_wrap(
-        env, object, blender,
-        [](napi_env env, void* data, void* hint) {
-            BrightnessBlender* blenderObj = (BrightnessBlender*)data;
-            delete blenderObj;
-        },
-        nullptr, nullptr);
 
     size_t argc = 1;
     napi_value argv[1];
@@ -208,16 +190,18 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
     napi_get_cb_info(env, info, &argc, argv, &thisVar, nullptr);
     if (argc != 1) {
         UIEFFECT_LOG_E("EffectNapi  SetbackgroundColorBlender input check failed, argc number is not 1.");
-        delete blender;
-        blender = nullptr;
         return nullptr;
     }
 
     napi_value nativeObj = argv[0];
     if (nativeObj == nullptr) {
         UIEFFECT_LOG_E("EffectNapi  SetbackgroundColorBlender input check failed, nativeObj is nullptr.");
-        delete blender;
-        blender = nullptr;
+        return nullptr;
+    }
+
+    BrightnessBlender* blender = new(std::nothrow) BrightnessBlender();
+    if (blender == nullptr) {
+        UIEFFECT_LOG_E("CreateBrightnessBlender blender is nullptr");
         return nullptr;
     }
 
@@ -228,16 +212,21 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
         return nullptr;
     }
 
-    napi_set_named_property(env, object, "cubicRate", ParseJsValue(env, nativeObj, "cubicRate"));
-    napi_set_named_property(env, object, "quadraticRate", ParseJsValue(env, nativeObj, "quadraticRate"));
-    napi_set_named_property(env, object, "linearRate", ParseJsValue(env, nativeObj, "linearRate"));
-    napi_set_named_property(env, object, "degree", ParseJsValue(env, nativeObj, "degree"));
-    napi_set_named_property(env, object, "saturation", ParseJsValue(env, nativeObj, "saturation"));
-    napi_set_named_property(env, object, "positiveCoefficient", ParseJsValue(env, nativeObj, "positiveCoefficient"));
-    napi_set_named_property(env, object, "negativeCoefficient", ParseJsValue(env, nativeObj, "negativeCoefficient"));
-    napi_set_named_property(env, object, "fraction", ParseJsValue(env, nativeObj, "fraction"));
+    napi_status status = napi_wrap(
+        env, nativeObj, blender,
+        [](napi_env env, void* data, void* hint) {
+            BrightnessBlender* blenderObj = (BrightnessBlender*)data;
+            delete blenderObj;
+        },
+        nullptr, nullptr);
+    if (status != napi_ok) {
+        UIEFFECT_LOG_E("EffectNapi  Wrap native instance failed.");
+        delete blender;
+        blender = nullptr;
+        return nullptr;
+    }
 
-    return object;
+    return nativeObj;
 }
  
 static bool IsArrayForNapiValue(napi_env env, napi_value param, uint32_t &arraySize)
@@ -288,24 +277,24 @@ bool ParseJsVec3Value(napi_value jsObject, napi_env env, const std::string& name
     }
     uint32_t arraySize = 0;
     if (!IsArrayForNapiValue(env, param, arraySize)) {
-        UIEFFECT_LOG_E("GetRegionCoordinates get args fail, not array");
+        UIEFFECT_LOG_E("ParseJsVec3Value: get args fail, not array");
         return false;
     }
     if (arraySize < NUM_3) {
-        UIEFFECT_LOG_E("GetRegionCoordinates coordinates num less than 4");
+        UIEFFECT_LOG_E("ParseJsVec3Value: get args fail, array size less than 3");
         return false;
     }
     for (size_t i = 0; i < NUM_3; i++) {
         napi_value jsValue;
         if ((napi_get_element(env, param, i, &jsValue)) != napi_ok) {
-            UIEFFECT_LOG_E("GetRegionCoordinates get args fail");
+            UIEFFECT_LOG_E("ParseJsVec3Value: get args fail, get value of element fail");
             return false;
         }
         double value = 0.0;
         if (napi_get_value_double(env, jsValue, &value) == napi_ok) {
             vecTmp[i] = value;
         } else {
-            UIEFFECT_LOG_E("GetRegionCoordinates region coordinates not double");
+            UIEFFECT_LOG_E("ParseJsVec3Value: get args fail, value of element not double");
             return false;
         }
     }
