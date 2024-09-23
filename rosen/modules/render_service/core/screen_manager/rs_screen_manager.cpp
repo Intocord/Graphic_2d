@@ -233,6 +233,12 @@ ScreenId RSScreenManager::GetActiveScreenId()
 }
 #endif
 
+uint32_t RSScreenManager::GetActivePhysicalScreenRefreshRate()
+{
+    ScreenId screenId = HgmCore::Instance().GetActiveScreenId();
+    return HgmCore::Instance().GetScreenCurrentRefreshRate(screenId);
+}
+
 bool RSScreenManager::IsAllScreensPowerOff() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1807,6 +1813,32 @@ int32_t RSScreenManager::SetScreenSkipFrameIntervalLocked(ScreenId id, uint32_t 
     screensIt->second->SetScreenSkipFrameInterval(skipFrameInterval);
     RS_LOGD("RSScreenManager %{public}s: screen(id %" PRIu64 "), skipFrameInterval(%d).",
         __func__, id, skipFrameInterval);
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSScreenManager::SetVirtualScreenRefreshRate(ScreenId id, uint32_t refreshRate, uint32_t& actualRefreshRate)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto screensIt = screens_.find(id);
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    if (!screensIt->second->IsVirtual()) {
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    uint32_t activePhysicalScreenRefreshRate = GetActivePhysicalScreenRefreshRate();
+    if (refreshRate <= 0 || (refreshRate > activePhysicalScreenRefreshRate)) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    while (activePhysicalScreenRefreshRate % refreshRate != 0) {
+        refreshRate++;
+    }
+    uint32_t skipFrameInterval = activePhysicalScreenRefreshRate / refreshRate;
+    screensIt->second->SetScreenSkipFrameInterval(skipFrameInterval);
+    RS_LOGD("RSScreenManager %{public}s: screen(id %" PRIu64 "), skipFrameInterval(%d).",
+        __func__, id, skipFrameInterval);
+    actualRefreshRate = refreshRate;
     return StatusCode::SUCCESS;
 }
 
