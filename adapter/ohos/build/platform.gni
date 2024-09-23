@@ -15,6 +15,7 @@ import("//build/ohos.gni")
 
 platforms = []
 
+ace_engine_feature_enable_libace = false
 is_ohos_standard_system = is_standard_system && !is_arkui_x
 if (is_ohos_standard_system) {
   ohos_platform = {
@@ -32,7 +33,7 @@ if (is_ohos_standard_system) {
 
   platforms += [ ohos_platform ]
 
-  if (!is_asan) {
+  if (!is_asan && ace_engine_feature_enable_libace) {
     platforms += [ ohos_platform_ng ]
   }
 }

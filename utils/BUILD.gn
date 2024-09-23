@@ -84,7 +84,7 @@ config("libgraphic_utils_public_config") {
 
 ohos_shared_library("libgraphic_utils") {
   public_configs = [ ":libgraphic_utils_public_config" ]
-
+  
   branch_protector_ret = "pac_ret"
   sanitize = {
     cfi = true
@@ -93,20 +93,21 @@ ohos_shared_library("libgraphic_utils") {
     debug = false
   }
 
-  deps = [
-    ":color_manager",
-    ":cpudraw",
-    ":gl_utils",
-    ":libgslogger",
-    ":matrix",
-    ":option_parser",
-    ":promise",
-    ":raw_maker",
-    ":raw_parser",
-    ":sandbox_utils",
-    ":scoped_bytrace",
-    ":semaphore",
-    ":test_header",
+  deps = [ "color_manager:color_manager" ]
+
+  public_deps = [
+    "cpudraw:cpudraw",
+    "gl_utils:gl_utils",
+    "gslogger:libgslogger",
+    "matrix:matrix",
+    "option_parser:option_parser",
+    "promise:promise",
+    "raw_maker:raw_maker",
+    "raw_parser:raw_parser",
+    "sandbox:sandbox_utils",
+    "scoped_bytrace:scoped_bytrace",
+    "semaphore:semaphore",
+    "test_header:test_header",
   ]
 
   part_name = "graphic_2d"
