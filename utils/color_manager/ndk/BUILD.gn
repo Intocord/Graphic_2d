@@ -26,8 +26,18 @@ config("native_color_space_manager_config") {
   ]
 }
 
+config("native_color_space_manager_public_config") {
+  include_dirs = [ "$graphic_2d_root/interfaces/inner_api/color_manager" ]
+}
+
 ohos_shared_library("libnative_color_space_manager") {
   sources = [ "native_color_space_manager.cpp" ]
+
+  include_dirs = []
+
+  configs = [ ":native_color_space_manager_config" ]
+
+  public_configs = [ ":native_color_space_manager_public_config" ]
 
   include_dirs = [
     "$graphic_2d_root/interfaces/inner_api/common",
@@ -36,8 +46,6 @@ ohos_shared_library("libnative_color_space_manager") {
     "$graphic_2d_root/rosen/modules/render_service_base/include",
     "$graphic_2d_root/utils/color_manager/export",
   ]
-
-  configs = [ ":native_color_space_manager_config" ]
 
   output_extension = "so"
 

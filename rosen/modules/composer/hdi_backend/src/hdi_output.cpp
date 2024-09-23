@@ -432,6 +432,8 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
         GRAPHIC_PIXEL_FMT_UYVY_422_PKG,
         GRAPHIC_PIXEL_FMT_YVYU_422_PKG,
         GRAPHIC_PIXEL_FMT_VYUY_422_PKG,
+        GRAPHIC_PIXEL_FMT_YCBCR_P010,
+        GRAPHIC_PIXEL_FMT_YCRCB_P010,
     };
 
     static const std::unordered_set<std::string> videoLayers {
@@ -612,7 +614,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             // reset prevBuffer if we release it successfully,
             // to avoid releasing the same buffer next frame in some situations.
             buffer = nullptr;
-            releaseFence = SyncFence::INVALID_FENCE;
+            releaseFence = SyncFence::InvalidFence();
         }
     };
     const auto layersReleaseFence = GetLayersReleaseFenceLocked();
@@ -626,7 +628,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
             auto consumer = layer->GetLayerInfo()->GetSurface();
-            releaseBuffer(preBuffer, SyncFence::INVALID_FENCE, consumer);
+            releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer);
         }
         HLOGD("HdiOutput::ReleaseLayers: no layer needs to release");
     }
