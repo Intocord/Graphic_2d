@@ -2694,7 +2694,7 @@ HWTEST_F(RSPropertiesTest, SetNGetAttractionFraction002, TestSize.Level1)
 HWTEST_F(RSPropertiesTest, SetNGetAttractionFraction003, TestSize.Level1)
 {
     RSProperties properties;
-    float attractionFraction{0.F};
+    float attractionFraction{0.5f};
     properties.SetAttractionFraction(attractionFraction);
     EXPECT_EQ(properties.isDrawn_, true);
 }
