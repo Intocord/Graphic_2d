@@ -369,6 +369,27 @@ HWTEST_F(RSRenderSpringAnimationTest, OnAnimate001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: OnAnimate002
+ * @tc.desc: Verify the OnAnimate
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderSpringAnimationTest, OnAnimate002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest OnAnimate002 start";
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
+    auto renderSpringAnimationMock =
+        std::make_shared<RSRenderSpringAnimationMock>(ANIMATION_ID, PROPERTY_ID_3, property, property1, property2);
+    EXPECT_TRUE(renderSpringAnimationMock != nullptr);
+    float fraction = 0.1f;
+    renderSpringAnimationMock->springValueEstimator_ = nullptr;
+    renderSpringAnimationMock->OnAnimate(fraction);
+    EXPECT_EQ(false, renderSpringAnimationMock->IsCalculateAniamtionValue());
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest OnAnimate002 end";
+}
+
+/**
  * @tc.name: OnSetFraction001
  * @tc.desc: Verify the OnSetFraction
  * @tc.type:FUNC
@@ -407,6 +428,31 @@ HWTEST_F(RSRenderSpringAnimationTest, InitValueEstimatorTest001, TestSize.Level1
     EXPECT_TRUE(animation.valueEstimator_ == nullptr);
 
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest InitValueEstimatorTest001 end";
+}
+
+/**
+ * @tc.name: DumpAnimationType001
+ * @tc.desc: Verify the DumpAnimationType
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderSpringAnimationTest, DumpAnimationType001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest DumpAnimationType001 start";
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
+
+    auto renderSpringAnimation =
+        std::make_shared<RSRenderSpringAnimation>(ANIMATION_ID, PROPERTY_ID, property, property1, property2);
+    auto renderNode = std::make_shared<RSCanvasRenderNode>(ANIMATION_ID);
+    std::string out = "";
+
+    EXPECT_TRUE(renderSpringAnimation != nullptr);
+    renderSpringAnimation->Attach(renderNode.get());
+    renderSpringAnimation->DumpAnimationType(out);
+    renderSpringAnimation->Start();
+    EXPECT_TRUE(renderSpringAnimation->IsRunning());
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest DumpAnimationType001 end";
 }
 } // namespace Rosen
 } // namespace OHOS
