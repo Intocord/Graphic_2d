@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#include "gtest/gtest.h"
 #include "font_collection.h"
+#include "gtest/gtest.h"
 #include "paragraph_builder.h"
 #include "paragraph_style.h"
 #include "text_line_impl.h"
@@ -28,153 +28,78 @@ using namespace OHOS::Rosen::SPText;
 namespace txt {
 class TextLineBaseTest : public testing::Test {
 public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
-    static inline std::shared_ptr<Paragraph> paragraph_ = nullptr;
-    static inline std::vector<std::unique_ptr<SPText::TextLineBase>> textLineBases_;
-    static inline std::unique_ptr<SPText::TextLineImpl> textLineImpl_ = nullptr;
+    int layoutWidthNormal = 50;
+    int layoutWidthSmall = 2;
 };
 
-void TextLineBaseTest::SetUpTestCase()
+std::vector<std::unique_ptr<SPText::TextLineBase>> MakeTextLine(std::u16string text, int layout)
 {
     ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = 100;
     std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
-    if (!fontCollection) {
-        std::cout << "TextLineBaseTest::SetUpTestCase error fontCollection is nullptr" << std::endl;
-        return;
-    }
     fontCollection->SetupDefaultFontManager();
     std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
-    if (!paragraphBuilder) {
-        std::cout << "TextLineBaseTest::SetUpTestCase error paragraphBuilder is nullptr" << std::endl;
-        return;
-    }
-    std::u16string text(u"TextLineBaseTest");
     paragraphBuilder->AddText(text);
-    paragraph_ = paragraphBuilder->Build();
-    if (!paragraph_) {
-        std::cout << "TextLineBaseTest::SetUpTestCase error paragraph_ is nullptr" << std::endl;
-        return;
-    }
-    // 50 just for test
-    paragraph_->Layout(50);
-    Canvas canvas;
-    paragraph_->Paint(&canvas, 0.0, 0.0);
-    textLineBases_ = paragraph_->GetTextLines();
-    if (!textLineBases_.size() || !textLineBases_.at(0)) {
-        std::cout << "TextLineBaseTest::SetUpTestCase error textLineBases_ variable acquisition exception"
-            << std::endl;
-    }
-
-    std::vector<PaintRecord> paints;
-    std::unique_ptr<skia::textlayout::TextLineBase> textLineBase = nullptr;
-    textLineImpl_ = std::make_unique<SPText::TextLineImpl>(std::move(textLineBase), paints);
-    if (!textLineImpl_) {
-        std::cout << "TextLineBaseTest::SetUpTestCase error textLineImpl_ variable acquisition exception" << std::endl;
-    }
-}
-
-void TextLineBaseTest::TearDownTestCase()
-{
+    auto paragraph = paragraphBuilder->Build();
+    paragraph->Layout(layout);
+    auto textLineBases = paragraph->GetTextLines();
+    return textLineBases;
 }
 
 /*
  * @tc.name: TextLineBaseTest001
- * @tc.desc: test for GetGlyphCount
+ * @tc.desc: test for GetGlyphCount and GetGlyphRuns
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest001, TestSize.Level1)
 {
-    EXPECT_EQ(paragraph_ != nullptr, true);
-    EXPECT_EQ(textLineBases_.size() != 0, true);
-    EXPECT_EQ(textLineBases_.at(0) != nullptr, true);
-    EXPECT_EQ(textLineBases_.at(0)->GetGlyphCount() > 0, true);
+    auto textLine = MakeTextLine(u"Hello World!", layoutWidthNormal);
+    EXPECT_EQ(textLine.size(), 1);
+    ASSERT_NE(textLine.at(0), nullptr);
+    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), textLine.at(0)->GetGlyphRuns().size());
+    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), 12);
 }
 
 /*
  * @tc.name: TextLineBaseTest002
- * @tc.desc: test for GetGlyphRuns
+ * @tc.desc: test for GetTextRange
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest002, TestSize.Level1)
 {
-    EXPECT_EQ(paragraph_ != nullptr, true);
-    EXPECT_EQ(textLineBases_.size() != 0, true);
-    EXPECT_EQ(textLineBases_.at(0) != nullptr, true);
-    EXPECT_EQ(textLineBases_.at(0)->GetGlyphRuns().size() > 0, true);
+    auto textLine = MakeTextLine(u"123456", layoutWidthNormal);
+    EXPECT_EQ(textLine.at(0)->GetTextRange().start, 0);
+    EXPECT_EQ(textLine.at(0)->GetTextRange().end, 6);
 }
 
 /*
  * @tc.name: TextLineBaseTest003
- * @tc.desc: test for GetTextRange
+ * @tc.desc: test for Paint
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest003, TestSize.Level1)
 {
-    EXPECT_EQ(paragraph_ != nullptr, true);
-    EXPECT_EQ(textLineBases_.size() != 0, true);
-    EXPECT_EQ(textLineBases_.at(0) != nullptr, true);
-    SPText::Range<size_t> rangeDefault;
-    SPText::Range<size_t> range(0, 1);
-    EXPECT_EQ(rangeDefault == range, false);
-    EXPECT_EQ(textLineBases_.at(0)->GetTextRange().start, 0);
+    auto textLine = MakeTextLine(u"std::u16string text", layoutWidthNormal);
+    Canvas canvas;
+    textLine.at(0)->Paint(&canvas, 0.0, 0.0);
 }
+
 
 /*
  * @tc.name: TextLineBaseTest004
- * @tc.desc: test for Paint
+ * @tc.desc: test for nullptr, only for the branch coverage
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest004, TestSize.Level1)
 {
-    EXPECT_EQ(paragraph_ != nullptr, true);
-    EXPECT_EQ(textLineBases_.size() != 0, true);
-    EXPECT_EQ(textLineBases_.at(0) != nullptr, true);
-    Canvas canvas;
-    textLineBases_.at(0)->Paint(&canvas, 0.0, 0.0);
-}
+    std::vector<PaintRecord> paints;
+    std::unique_ptr<skia::textlayout::TextLineBase> textLineBase = nullptr;
+    auto textLineImpl = std::make_unique<SPText::TextLineImpl>(std::move(textLineBase), paints);
 
-/*
- * @tc.name: TextLineBaseTest005
- * @tc.desc: test for GetGlyphCount
- * @tc.type: FUNC
- */
-HWTEST_F(TextLineBaseTest, TextLineBaseTest005, TestSize.Level1)
-{
-    EXPECT_EQ(textLineImpl_ != nullptr, true);
-    EXPECT_EQ(textLineImpl_->GetGlyphCount(), 0);
-}
-
-/*
- * @tc.name: TextLineBaseTest006
- * @tc.desc: test for GetGlyphRuns
- * @tc.type: FUNC
- */
-HWTEST_F(TextLineBaseTest, TextLineBaseTest006, TestSize.Level1)
-{
-    EXPECT_EQ(textLineImpl_ != nullptr, true);
-    EXPECT_EQ(textLineImpl_->GetGlyphRuns().size(), 0);
-}
-
-/*
- * @tc.name: TextLineBaseTest007
- * @tc.desc: test for GetTextRange
- * @tc.type: FUNC
- */
-HWTEST_F(TextLineBaseTest, TextLineBaseTest007, TestSize.Level1)
-{
-    EXPECT_EQ(textLineImpl_ != nullptr, true);
-    EXPECT_EQ(textLineImpl_->GetTextRange().start, 0);
-}
-
-/*
- * @tc.name: TextLineBaseTest008
- * @tc.desc: test for Paint
- * @tc.type: FUNC
- */
-HWTEST_F(TextLineBaseTest, TextLineBaseTest008, TestSize.Level1)
-{
-    EXPECT_EQ(textLineImpl_ != nullptr, true);
-    textLineImpl_->Paint(nullptr, 0.0, 0.0);
+    textLineImpl->Paint(nullptr, 0.0, 0.0);
+    EXPECT_EQ(textLineImpl->GetGlyphCount(), 0);
+    EXPECT_EQ(textLineImpl->GetGlyphRuns().size(), 0);
+    EXPECT_EQ(textLineImpl->GetTextRange().start, 0);
+    EXPECT_EQ(textLineImpl->GetTextRange().end, 0);
 }
 } // namespace txt
