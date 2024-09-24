@@ -13,14 +13,21 @@
  * limitations under the License.
  */
 
+#ifndef IOS_PLATFORM
 #include "egl_manager.h"
+#endif
+
 #if defined(NEW_SKIA)
 #include <include/gpu/GrDirectContext.h>
 #else
 #include <include/gpu/GrContext.h>
 #endif
 #include "include/gpu/gl/GrGLInterface.h"
+
+#if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))
 #include "rs_trace.h"
+#endif
+
 #include "sk_image_chain.h"
 #include "platform/common/rs_system_properties.h"
 
@@ -78,7 +85,7 @@ bool SKImageChain::CreateCPUCanvas()
 
 bool SKImageChain::CreateGPUCanvas()
 {
-#ifdef ACE_ENABLE_GL
+#if defined(ACE_ENABLE_GL) && (!defined(IOS_PLATFORM))
     EglManager::GetInstance().Init();
     sk_sp<const GrGLInterface> glInterface(GrGLCreateNativeInterface());
 #if defined(NEW_SKIA)
@@ -106,7 +113,7 @@ bool SKImageChain::CreateGPUCanvas()
 
 void SKImageChain::DestroyGPUCanvas()
 {
-#ifdef ACE_ENABLE_GL
+#if defined(ACE_ENABLE_GL) && (!defined(IOS_PLATFORM))
     if (gpuSurface_) {
         canvas_ = nullptr;
         gpuSurface_ = nullptr;
@@ -194,7 +201,10 @@ DrawError SKImageChain::Draw()
         }
         return DrawError::ERR_IMAGE_NULL;
     }
+#if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SKImageChain::Draw");
+#endif
+
     SkPaint paint;
     paint.setAntiAlias(true);
     paint.setBlendMode(SkBlendMode::kSrc);
@@ -223,7 +233,11 @@ DrawError SKImageChain::Draw()
     if (!forceCPU_) {
         DestroyGPUCanvas();
     }
+
+#if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
+#endif
+
     return DrawError::ERR_OK;
 }
 

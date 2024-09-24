@@ -87,7 +87,8 @@ EGLBoolean EglManager::Init()
         LOGE("EglManager Init config ERROR");
         return EGL_FALSE;
     }
-
+	
+#ifndef ANDROID_PLATFORM
     if (EGLWindow_ != nullptr) {
         LOGI("EglManager Init eglSurface from eglWindow");
         currentSurface_ = eglCreateWindowSurface(EGLDisplay_, EGLConfig_, EGLWindow_, NULL);
@@ -95,7 +96,9 @@ EGLBoolean EglManager::Init()
             LOGE("EglManager Init eglSurface = null");
             return EGL_FALSE;
         }
-    } else {
+    } else 
+#endif
+	{
         LOGI("EglManager Init eglSurface from PBuffer width = %{public}d, height = %{public}d",
             EGLWidth_, EGLHeight_);
         int surfaceAttributes[] = {
