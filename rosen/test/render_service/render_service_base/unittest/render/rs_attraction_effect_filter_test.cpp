@@ -275,13 +275,15 @@ HWTEST_F(RSAttractionEffectFilterTest, CalculateVelocityCtrlPointUpper001, TestS
     float canvasWidth = 10.f;
     float canvasHeight = 10.f;
     firstEffectFilter.CalculateWindowStatus(canvasWidth, canvasHeight, destinationPoint);
-    std::vector<Drawing::Point> velocityCtrlPointUpper = firstEffectFilter.CalculateVelocityCtrlPointUpper();
+    std::vector<Drawing::Point> velocityCtrlPointUpper;
+    firstEffectFilter.CalculateVelocityCtrlPointUpper(velocityCtrlPointUpper);
     EXPECT_EQ(velocityCtrlPointUpper[0].GetX(), 0.5f);
     EXPECT_EQ(velocityCtrlPointUpper[1].GetX(), 0.2f);
 
     Vector2f destinationPointBelow(5.0f, 15.0f);
     firstEffectFilter.CalculateWindowStatus(canvasWidth, canvasHeight, destinationPointBelow);
-    std::vector<Drawing::Point> velocityCtrlPointUpperBelow = firstEffectFilter.CalculateVelocityCtrlPointUpper();
+    std::vector<Drawing::Point> velocityCtrlPointUpperBelow;
+    firstEffectFilter.CalculateVelocityCtrlPointUpper(velocityCtrlPointUpperBelow);
     EXPECT_EQ(velocityCtrlPointUpperBelow[0].GetX(), 0.5f);
     EXPECT_EQ(velocityCtrlPointUpperBelow[1].GetX(), 0.0f);
 }
@@ -299,13 +301,15 @@ HWTEST_F(RSAttractionEffectFilterTest, CalculateVelocityCtrlPointLower001, TestS
     float canvasWidth = 10.f;
     float canvasHeight = 10.f;
     firstEffectFilter.CalculateWindowStatus(canvasWidth, canvasHeight, destinationPoint);
-    std::vector<Drawing::Point> velocityCtrlPointUpper = firstEffectFilter.CalculateVelocityCtrlPointLower();
+    std::vector<Drawing::Point> velocityCtrlPointUpper;
+    firstEffectFilter.CalculateVelocityCtrlPointLower(velocityCtrlPointUpper);
     EXPECT_EQ(velocityCtrlPointUpper[0].GetX(), 0.5f);
     EXPECT_EQ(velocityCtrlPointUpper[1].GetX(), 0.2f);
 
     Vector2f destinationPointBelow(5.0f, 15.0f);
     firstEffectFilter.CalculateWindowStatus(canvasWidth, canvasHeight, destinationPointBelow);
-    std::vector<Drawing::Point> velocityCtrlPointUpperBelow = firstEffectFilter.CalculateVelocityCtrlPointLower();
+    std::vector<Drawing::Point> velocityCtrlPointUpperBelow;
+    firstEffectFilter.CalculateVelocityCtrlPointLower(velocityCtrlPointUpperBelow);
     EXPECT_EQ(velocityCtrlPointUpperBelow[0].GetX(), 0.5f);
     EXPECT_EQ(velocityCtrlPointUpperBelow[1].GetX(), 0.0f);
 }
