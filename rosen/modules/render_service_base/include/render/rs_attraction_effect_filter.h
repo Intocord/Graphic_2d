@@ -27,7 +27,7 @@ namespace Rosen {
 // Number of deformation control points of the window
 constexpr int32_t POINT_NUM = 12;
 
-// 0 to 11 indicate the index of the window control point, which is rotated clockwise
+// 0 to 11 indicate the index of the window control point, which is rotated clockwise.
 constexpr int TOP_LEFT_INDEX        = 0;
 constexpr int TOP_ONE_THIRD         = 1;
 constexpr int TOP_TWO_THIRDS        = 2;
@@ -95,7 +95,7 @@ private:
     float attractionFraction_ = 0.0f;
     float canvasWidth_ = 0.0f;
     float canvasHeight_ = 0.0f;
-    Drawing::Point windowCtrlPoints__[12] = {
+    Drawing::Point windowCtrlPoints_[12] = {
         {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f},
         {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}
     };

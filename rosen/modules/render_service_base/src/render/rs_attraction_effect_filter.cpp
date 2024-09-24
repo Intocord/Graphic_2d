@@ -194,7 +194,7 @@ void RSAttractionEffectFilter::CalculateBezierVelList(const std::vector<Drawing:
     Drawing::Point bottomVelocity = velocityList[1];
 
     // The two numbers represent the weights of the two points
-    // Weights are obtained through regression of a large amount of data
+    // Weights are obtained through regression of a large amount of data.
     const float lerpPointWeight1 = 0.17f;
     const float lerpPointWeight2 = 0.33f;
     const float lerpPointWeight3 = 0.5f;
@@ -206,7 +206,7 @@ void RSAttractionEffectFilter::CalculateBezierVelList(const std::vector<Drawing:
     curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight2, lerpPointWeight4));
     curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight1, lerpPointWeight5));
     curveVelList.push_back(topVelocity);
-    // The window is located below the dock bar and uses additional parameters
+    // The window is located below the dock bar and uses additional parameters.
     if (isBelowTarget_) {
         curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight1, lerpPointWeight4));
         curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight2, lerpPointWeight6));
@@ -353,8 +353,8 @@ void RSAttractionEffectFilter::UpdateDirtyRegion(float leftPoint, float topPonit
 
     int dirtyRegionLeftCurrent = static_cast<int>(dirtyRegionMinX + leftPoint);
     int dirtyRegionTopCurrent = static_cast<int>(dirtyRegionMinY + topPonit);
-    int dirtyRegionRightCurrent = static_cast<int>(dirtyRegionMinX + leftPoint);
-    int dirtyRegionBottomCurrent = static_cast<int>(dirtyRegionMinY + topPonit);
+    int dirtyRegionRightCurrent = static_cast<int>(dirtyRegionMaxX + leftPoint);
+    int dirtyRegionBottomCurrent = static_cast<int>(dirtyRegionMaxY + topPonit);
 
     attractionDirtyRegion_.left_ = dirtyRegionLeftCurrent;
     attractionDirtyRegion_.top_ = dirtyRegionTopCurrent;
