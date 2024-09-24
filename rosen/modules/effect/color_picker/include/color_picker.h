@@ -55,7 +55,7 @@ public:
     NATIVEEXPORT uint32_t GetGrayscaleMSD() const;
     NATIVEEXPORT uint32_t GetAverageColor(ColorManager::Color &color) const;
     NATIVEEXPORT bool IsBlackOrWhiteOrGrayColor(uint32_t color) const;
-    NATIVEEXPORT std::vector<ColorManager::Color> GetTopProportionColors(uint32_t colorsNum) const;
+    NATIVEEXPORT void GetTopProportionColors(uint32_t colorsNum, std::vector<ColorManager::Color>& colors) const;
 
 private:
     ColorPicker(std::shared_ptr<Media::PixelMap> pixmap);
