@@ -68,11 +68,6 @@ public:
         TRADEMARK = 7,
     };
 
-    enum FontTypeStyle {
-        ITALIC = 1 << 0,
-        BOLD = 1 << 1,
-    };
-
     struct FontDescriptor {
         std::string path;
         std::string postScriptName;
@@ -90,8 +85,6 @@ public:
         int italic = 0;
         bool monoSpace = false;
         bool symbolic = false;
-        double size = 0;
-        int typeStyle = 0;
     };
 
     FontParser();
