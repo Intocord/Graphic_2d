@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <unordered_set>
 
+#include "benchmarks/file_utils.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector2.h"
@@ -1760,6 +1761,26 @@ void RSBaseRenderUtil::DecAcquiredBufferCount()
 {
     --acquiredBufferCount_;
     RS_TRACE_NAME_FMT("Dec Acq BufferCount %d", acquiredBufferCount_.load());
+}
+
+void RSBaseRenderUtil::RenderServiceTreeDumpToFile(std::map<uint64_t, std::string> dumpRSMap)
+{
+    if (dumpRSMap.empty()) {
+        return;
+    }
+    if (RSSystemProperties::IsBetaRelease()) {
+        for (const auto& pair : dumpRSMap) {
+            auto dumpVsyncId_ = pair.first;
+            auto dumpRSTree = pair.second;
+            std::string filePath = "/data/service/el0/render_service/" + std::to_string(dumpVsyncId_) + ".txt";
+            int fd = open(filePath.c_str(), O_RDWR | O_CREAT, static_cast<mode_t>(0600));
+            if (fd < 0) {
+                continue;
+            }
+            OHOS::Rosen::Benchmarks::WriteStringToFile(fd, dumpRSTree);
+            close(fd);
+        }
+    }
 }
 
 } // namespace Rosen

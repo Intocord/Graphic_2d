@@ -307,6 +307,7 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
 std::string g_dumpStr = "";
 std::mutex g_dumpMutex;
 std::condition_variable g_dumpCond_;
+std::map<uint64_t, std::string> dumpRSMap;
 }
 
 #if defined(ACCESSIBILITY_ENABLE)
@@ -2153,9 +2154,18 @@ void RSMainThread::Render()
     }
     int dumpTreeCount = RSSystemParameters::GetDumpRSTreeCount();
     if (UNLIKELY(dumpTreeCount)) {
+        if (dumpTreeCount > 1800) {
+            RS_LOGI("RSMainThread::Render dumpTreeCount:%{public}d", dumpTreeCount);
+            dumpTreeCount == 1800;
+        }
         RS_TRACE_NAME("dump rstree");
         RenderServiceTreeDump(g_dumpStr);
-        RSSystemParameters::SetDumpRSTreeCount(dumpTreeCount - 1);
+        int treeCount = dumpTreeCount - 1;
+        RSSystemParameters::SetDumpRSTreeCount(treeCount);
+        if (treeCount == 0 && !dumpRSMap.empty()) {
+            RSBaseRenderUtil::RenderServiceTreeDumpToFile(dumpRSMap);
+            dumpRSMap.clear();
+        }
     }
     if (isUniRender_) {
         renderThreadParams_->SetWatermark(watermarkFlag_, watermarkImg_);
@@ -3120,25 +3130,28 @@ void RSMainThread::SendCommands()
 
 void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDumpSingleFrame)
 {
+    std::string dumpTree;
     if (LIKELY(forceDumpSingleFrame)) {
         RS_TRACE_NAME("GetDumpTree");
-        dumpString.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
-        dumpString.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
-        dumpString.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
-        dumpString.append("Animating Node: [");
+        dumpTree.append("-- RS transactionFlags: " + transactionFlags_ + "\n");
+        dumpTree.append("-- current timeStamp: " + std::to_string(timestamp_) + "\n");
+        dumpTree.append("-- vsyncId: " + std::to_string(vsyncId_) + "\n");
+        dumpTree.append("Animating Node: [");
         for (auto& [nodeId, _]: context_->animatingNodeList_) {
-            dumpString.append(std::to_string(nodeId) + ", ");
+            dumpTree.append(std::to_string(nodeId) + ", ");
         }
-        dumpString.append("];\n");
+        dumpTree.append("];\n");
         const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
         if (rootNode == nullptr) {
-            dumpString.append("rootNode is null\n");
+            dumpTree.append("rootNode is null\n");
             return;
         }
-        rootNode->DumpTree(0, dumpString);
+        rootNode->DumpTree(0, dumpTree);
 
-        dumpString += "\n====================================\n";
-        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpString);
+        dumpTree += "\n====================================\n";
+        RSUniRenderThread::Instance().RenderServiceTreeDump(dumpTree);
+        dumpString.append(dumpTree);
+        dumpRSMap[vsyncId_] = dumpTree;
     } else {
         dumpString += g_dumpStr;
         g_dumpStr = "";
