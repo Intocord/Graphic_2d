@@ -26,6 +26,7 @@
 #include "drawing_pen.h"
 #include "drawing_point.h"
 #include "drawing_text_declaration.h"
+#include "drawing_text_font_descriptor.h"
 #include "drawing_text_typography.h"
 #include "gtest/gtest.h"
 #include "rosen_text/typography.h"
