@@ -727,10 +727,11 @@ void RSSurfaceNode::CreateSurfaceExt(const RSSurfaceExtConfig& config)
         GetId(), config.type);
         return;
     }
+#if defined(ROSEN_IOS)
     if (texture->GetSurfaceExtConfig().additionalData == nullptr) {
         texture->UpdateSurfaceExtConfig(config);
     }
-
+#endif
     ROSEN_LOGD("RSSurfaceNode::CreateSurfaceExt %{public}" PRIu64 " type %{public}u %{public}p",
         GetId(), config.type, texture.get());
     std::unique_ptr<RSCommand> command =
