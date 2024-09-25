@@ -33,7 +33,7 @@ const size_t fontSize = 16;
         int ret = sprintf(buf, __VA_ARGS__);                                                                \
         if (ret == 0) {                                                                                     \
             delete[] buf;                                                                                   \ 
-            break;                                                                                          \
+            continue;                                                                                        \
         }                                                                                                   \
         OH_Drawing_Font* font = OH_Drawing_FontCreate();                                                    \
         OH_Drawing_FontSetTextSize(font, fontSize);                                                         \

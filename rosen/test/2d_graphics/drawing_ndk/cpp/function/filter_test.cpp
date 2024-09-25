@@ -33,7 +33,8 @@
 #include "common/log_common.h"
 #include "filter_test.h"
 
-void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     DRAWING_LOGI("FunctionFilterSetMaskFilter OnTestReliability");
     float sigma = 10.f; // 10.f 高斯模糊的标准偏差
     OH_Drawing_MaskFilter *maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, sigma, true);
@@ -41,27 +42,29 @@ void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
     OH_Drawing_FilterSetMaskFilter(filter, NULL);
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xFF00FF00);
-    OH_Drawing_BrushSetFilter(brush,filter);
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0,0, 100, 100);
-    OH_Drawing_CanvasAttachBrush(canvas,brush);
-    OH_Drawing_CanvasDrawRect(canvas,rect);
+    OH_Drawing_BrushSetFilter(brush, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100);
+    OH_Drawing_CanvasAttachBrush(canvas, brush);
+    OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_MaskFilterDestroy(maskFilter);
     OH_Drawing_FilterDestroy(filter);
     OH_Drawing_BrushDestroy(brush);
 }
 
-void FunctionFilterSetColorFilter::OnTestFunction(OH_Drawing_Canvas *canvas) {
+void FunctionFilterSetColorFilter::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     DRAWING_LOGI("FunctionFilterSetColorFilter OnTestReliability");
-    OH_Drawing_ColorFilter *colorFilter = OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORBLUE, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
+    OH_Drawing_ColorFilter *colorFilter =
+        OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORBLUE, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
     OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
     OH_Drawing_FilterSetColorFilter(filter, NULL);
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xFF00FF00);
-    OH_Drawing_BrushSetFilter(brush,filter);
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0,0, 100, 100);
-    OH_Drawing_CanvasAttachBrush(canvas,brush);
-    OH_Drawing_CanvasDrawRect(canvas,rect);
+    OH_Drawing_BrushSetFilter(brush, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100);
+    OH_Drawing_CanvasAttachBrush(canvas, brush);
+    OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_ColorFilterDestroy(colorFilter);
     OH_Drawing_FilterDestroy(filter);

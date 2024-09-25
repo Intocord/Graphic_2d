@@ -246,7 +246,7 @@ void DrawingFunc(OH_Drawing_Canvas *canvas)
     OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_PathDestroy(path);
     // 4.字体
-    const char *text = "RELIABILITY_NDK";
+    const char *text = "RELIABILITY";
     size_t len = strlen(text);
     OH_Drawing_Font *font = OH_Drawing_FontCreate();
     float fontSize = 75; // 75 for test

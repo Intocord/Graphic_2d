@@ -29,24 +29,26 @@
 #include "test_common.h"
 #include "common/log_common.h"
 #include "brush_null_test.h"
-//OH_Drawing_BrushSetColor接口color传null
-void FunctionBrushSetColor::OnTestFunction(OH_Drawing_Canvas *canvas) {
+// OH_Drawing_BrushSetColor接口color传null
+void FunctionBrushSetColor::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     DRAWING_LOGI("FunctionBrushSetColor OnTestReliability");
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, NULL);
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 200, 200);
-    OH_Drawing_CanvasAttachBrush(canvas,brush);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 200, 200);
+    OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_RectDestroy(rect);
 }
-//OH_Drawing_BrushSetShaderEffect参数shaderEffect传null
-void FunctionBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas) {
+// OH_Drawing_BrushSetShaderEffect参数shaderEffect传null
+void FunctionBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas *canvas)
+{
     DRAWING_LOGI("FunctionBrushSetShaderEffect OnTestReliability");
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_BrushSetShaderEffect(brush,NULL);
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(400, 400, 500, 500);
-    OH_Drawing_CanvasAttachBrush(canvas,brush);
+    OH_Drawing_BrushSetShaderEffect(brush, NULL);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(400, 400, 500, 500);
+    OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_RectDestroy(rect);
