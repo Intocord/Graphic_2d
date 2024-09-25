@@ -352,6 +352,7 @@ void RSProfiler::FilterForPlayback(RSContext& context, pid_t pid)
         return true;
     });
 
+    RS_LOGE("surfaceNodeMap operated.");
     EraseIf(
         map.surfaceNodeMap_, [pid, canBeRemoved](const auto& pair) -> bool { return canBeRemoved(pair.first, pid); });
 
@@ -433,6 +434,7 @@ size_t RSProfiler::GetRenderNodeCount(const RSContext& context)
 NodeId RSProfiler::GetRandomSurfaceNode(const RSContext& context)
 {
     const RSRenderNodeMap& map = const_cast<RSContext&>(context).GetMutableNodeMap();
+    RS_LOGE("surfaceNodeMap operated.");
     for (const auto& item : map.surfaceNodeMap_) {
         return item.first;
     }

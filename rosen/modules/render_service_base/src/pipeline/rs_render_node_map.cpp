@@ -100,6 +100,7 @@ static bool IsResidentProcess(const std::shared_ptr<RSSurfaceRenderNode> surface
 
 uint32_t RSRenderNodeMap::GetVisibleLeashWindowCount() const
 {
+    RS_LOGE("surfaceNodeMap operated.");
     if (surfaceNodeMap_.empty()) {
         return 0;
     }
@@ -150,6 +151,7 @@ bool RSRenderNodeMap::RegisterRenderNode(const std::shared_ptr<RSBaseRenderNode>
     if (nodePtr->GetType() == RSRenderNodeType::SURFACE_NODE) {
         auto surfaceNode = nodePtr->ReinterpretCastTo<RSSurfaceRenderNode>();
         surfaceNodeMap_.emplace(id, surfaceNode);
+        RS_LOGE("surfaceNodeMap operated.");
         if (IsResidentProcess(surfaceNode)) {
             residentSurfaceNodeMap_.emplace(id, surfaceNode);
         }
@@ -183,6 +185,7 @@ void RSRenderNodeMap::UnregisterRenderNode(NodeId id)
         RemoveUIExtensionSurfaceNode(it->second);
         surfaceNodeMap_.erase(id);
     }
+    RS_LOGE("surfaceNodeMap operated.");
     residentSurfaceNodeMap_.erase(id);
     displayNodeMap_.erase(id);
     canvasDrawingNodeMap_.erase(id);
@@ -226,6 +229,7 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid)
         return true;
     });
 
+    RS_LOGE("surfaceNodeMap operated.");
     EraseIf(surfaceNodeMap_, [pid, this](const auto& pair) -> bool {
         bool shouldErase = (ExtractPid(pair.first) == pid);
         if (shouldErase) {
@@ -274,6 +278,7 @@ void RSRenderNodeMap::TraverseCanvasDrawingNodes(
 
 void RSRenderNodeMap::TraverseSurfaceNodes(std::function<void (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const
 {
+    RS_LOGE("surfaceNodeMap operated.");
     for (const auto& [_, node] : surfaceNodeMap_) {
         func(node);
     }
@@ -281,6 +286,7 @@ void RSRenderNodeMap::TraverseSurfaceNodes(std::function<void (const std::shared
 
 bool RSRenderNodeMap::ContainPid(pid_t pid) const
 {
+    RS_LOGE("surfaceNodeMap operated.");
     return std::any_of(surfaceNodeMap_.begin(), surfaceNodeMap_.end(),
         [pid](const auto& pair) -> bool { return ExtractPid(pair.first) == pid; });
 }
@@ -318,6 +324,7 @@ const std::shared_ptr<RSRenderNode> RSRenderNodeMap::GetAnimationFallbackNode() 
 
 const std::string RSRenderNodeMap::GetSelfDrawSurfaceNameByPid(pid_t nodePid) const
 {
+    RS_LOGE("surfaceNodeMap operated.");
     for (auto &t : surfaceNodeMap_) {
         if (ExtractPid(t.first) == nodePid && t.second->IsSelfDrawingType()) {
             return t.second->GetName();
