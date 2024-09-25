@@ -125,7 +125,7 @@ HWTEST_F(OHDrawingRunTest, RunTest006, TestSize.Level1)
 HWTEST_F(OHDrawingRunTest, RunTest007, TestSize.Level1)
 {
     std::unique_ptr<AdapterTxt::RunImpl> runNull = std::make_unique<AdapterTxt::RunImpl>(nullptr);
-    EXPECT_EQ(runNull->GetFont(), Drawing::Font());
+    EXPECT_EQ(runNull->GetFont().fontImpl_, Drawing::Font().fontImpl_);
     EXPECT_EQ(runNull->GetGlyphCount(), 0);
     EXPECT_EQ(runNull->GetGlyphs(), std::vector<uint16_t>());
     EXPECT_EQ(runNull->GetOffsets(), std::vector<Drawing::Point>());

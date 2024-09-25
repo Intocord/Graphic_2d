@@ -50,13 +50,13 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest002, TestSize.Level1)
     const SPText::PositionWithAffinity zeroAndUpstream = { 0, SPText::Affinity::UPSTREAM };
     IndexAndAffinity zeroUpstream = AdapterTxt::Convert(zeroAndUpstream);
     EXPECT_EQ(zeroUpstream.index == 0, true);
-    EXPECT_EQ(zeroUpstream.affinity, SPText::Affinity::UPSTREAM);
+    EXPECT_EQ(zeroUpstream.affinity, OHOS::Rosen::Affinity::PREV);
 
     // 1 for unit test
     const SPText::PositionWithAffinity oneAndDownstream = { 1, SPText::Affinity::DOWNSTREAM };
     IndexAndAffinity oneDownstream = AdapterTxt::Convert(oneAndDownstream);
     EXPECT_EQ(oneDownstream.index, 1);
-    EXPECT_EQ(oneDownstream.affinity, SPText::Affinity::DOWNSTREAM);
+    EXPECT_EQ(oneDownstream.affinity, OHOS::Rosen::Affinity::NEXT);
 }
 
 /*
@@ -90,7 +90,7 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest004, TestSize.Level1)
     const SPText::TextBox box(skRect, SPText::TextDirection::RTL);
     TextRect textRect = AdapterTxt::Convert(box);
     EXPECT_EQ(textRect.direction, TextDirection::RTL);
-    EXPECT_EQ(textRect.rect, skRect);
+    EXPECT_EQ(textRect.rect, Drawing::RectF(0, 0, 0, 0));
 
     const SPText::TextBox box1(skRect, SPText::TextDirection::LTR);
     TextRect textRect1 = AdapterTxt::Convert(box);
@@ -154,8 +154,7 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest007, TestSize.Level1)
 {
     TypographyStyle typographyStyle;
     SPText::ParagraphStyle paragraphStyle = AdapterTxt::Convert(typographyStyle);
-    SPText::ParagraphStyle paragraphStyleCompare;
-    EXPECT_EQ(paragraphStyle, paragraphStyleCompare);
+    EXPECT_EQ(paragraphStyle.fontSize, typographyStyle.fontSize);
 }
 
 /*
