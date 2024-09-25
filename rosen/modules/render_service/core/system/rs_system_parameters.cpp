@@ -28,6 +28,24 @@ int ConvertToInt(const char *originValue, int defaultValue)
 {
     return originValue == nullptr ? defaultValue : std::atoi(originValue);
 }
+static void ParseDfxSurfaceNamesString(const std::string& paramsStr,
+    std::vector<std::string>& splitStrs, const std::string& seperator)
+{
+    std::string::size_type pos1 = 0;
+    std::string::size_type pos2 = paramsStr.find(seperator);
+    if (std::string::npos == pos2) {
+        splitStrs.push_back(paramsStr);
+        return;
+    }
+    while (std::string::npos != pos2) {
+        splitStrs.push_back(paramsStr.substr(pos1, pos2 - pos1));
+        pos1 = pos2 + seperator.size();
+        pos2 = paramsStr.find(seperator, pos1);
+    }
+    if (pos1 != paramsStr.length()) {
+        splitStrs.push_back(paramsStr.substr(pos1));
+    }
+}
 
 bool RSSystemParameters::GetCalcCostEnabled()
 {
@@ -193,6 +211,19 @@ bool RSSystemParameters::GetTcacheEnabled()
 {
     static bool flag = system::GetBoolParameter("persist.sys.graphic.tcache.enable", true);
     return flag;
+}
+
+bool RSSystemParameters::GetVRateExcludedSurfaces(std::vector<std::string>& excludedSurfaceNames)
+{
+    std::string targetSurfacesStr = system::GetParameter("persist.sys.graphic.vrateexcludedsurfaces",
+        "pointer window,permissionSubWindow");
+    if (targetSurfacesStr == "" || targetSurfacesStr == "0") {
+        excludedSurfaceNames.clear();
+        return false;
+    }
+    excludedSurfaceNames.clear();
+    ParseDfxSurfaceNamesString(targetSurfacesStr, excludedSurfaceNames, ",");
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS

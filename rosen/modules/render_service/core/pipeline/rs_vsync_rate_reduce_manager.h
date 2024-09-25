@@ -19,40 +19,68 @@
 #include <cstdint>
 #include <cstdio>
 #include <chrono>
-#include "vsync_distributor.h"
+#include <screen_manager/rs_screen_info.h>
 #include "common/rs_common_def.h"
 #include "common/rs_occlusion_region.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "system/rs_system_parameters.h"
 #include "visitor/rs_node_visitor.h"
+#include "vsync_distributor.h"
 
 namespace OHOS {
 namespace Rosen {
 
-class RSUniRenderVisitor;
+class SurfaceVRateInfo {
+private:
+    NodeId nodeId_;
+    std::string name_;
+    Occlusion::Region visibleRegion_;
+    RectI maxVisRect_;
+    int appWindowArea_;
+
+    friend class RSVsyncRateReduceManager;
+};
+
 class RSVsyncRateReduceManager {
 public:
-    RSVsyncRateReduceManager() {};
+    RSVsyncRateReduceManager();
     ~RSVsyncRateReduceManager() = default;
-    void CollectVSyncRate(RSSurfaceRenderNode& node, RSVisibleLevel visibleLevel);
-    void SetVSyncRateByVisibleLevel(std::map<NodeId, RSVisibleLevel>& pidVisMap,
-        std::vector<RSBaseRenderNode::SharedPtr>& curAllSurfaces);
-    void SetUniVSyncRateByVisibleLevel(const std::shared_ptr<RSUniRenderVisitor>& uniVisitor);
-    void NotifyVSyncRates(const std::map<NodeId, RSVisibleLevel>& vSyncRates);
 
-    void SetFocusedNodeId(NodeId focusedNodeId)
+    void SetFocusNodeId(NodeId id)
     {
-        focusedNodeId_ = focusedNodeId;
+        focusNodeId_ = id;
     }
-    void PushWindowNodeId(NodeId nodeId)
+    void PushWindowNodeId(NodeId id)
     {
-        curAllMainAndLeashWindowNodesIds_.emplace_back(nodeId);
+        curAllMainAndLeashWindowNodesIds_.emplace_back(id);
     }
     void ClearLastVisMapForVsyncRate()
     {
-        lastVisMapForVSyncRate_.clear();
+        lastVisMapForVSyncVisLev_.clear();
     }
+    bool GetVsyncControlEnabled() const
+    {
+        return vsyncControlEnabled_;
+    }
+
+    void FrameDurationBegin()
+    {
+        curTime_ = Now();
+    }
+    void FrameDurationEnd()
+    {
+        if (curTime_ < 1) {
+            return;
+        }
+        if (oneFramePeriod_ > 0) {
+            double oneFramePeriod = oneFramePeriod_;
+            float val = (Now() - curTime_) / oneFramePeriod;
+            EnqueueFrameDuration(val);
+        }
+        curTime_ = 0;
+    }
+
     bool GetIsReduceBySystemAnimatedScenes() const
     {
         return isReduceBySystemAnimatedScenes_;
@@ -61,25 +89,57 @@ public:
     {
         isReduceBySystemAnimatedScenes_ = isReduceBySystemAnimatedScenes;
     }
-    void ResetFrameValues();
     void Init(const sptr<VSyncDistributor>& appVSyncDistributor);
+    void ResetFrameValues(uint32_t refreshRate);
+    void CollectSurfaceVsyncInfo(const ScreenInfo& screenInfo, RSSurfaceRenderNode& node);
+    void SetUniVsync();
+
+    void SetVSyncRateByVisibleLevel(std::map<NodeId, RSVisibleLevel>& pidVisMap,
+        std::vector<RSBaseRenderNode::SharedPtr>& curAllSurfaces);
+    void NotifyVSyncRates(const std::map<NodeId, RSVisibleLevel>& vSyncRates);
 
 private:
+    void NotifyVRates();
+    int UpdateRatesLevel();
+    void CalcRates();
+    bool CheckNeedNotify();
+    int GetRateByBalanceLevel(double vVal);
+    void EnqueueFrameDuration(float duration);
+    static inline Occlusion::Rect GetMaxVerticalRect(const Occlusion::Region& region);
+    static Occlusion::Rect CalcMaxVisibleRect(const Occlusion::Region& region, int appWindowArea);
+    static float CalcVValByAreas(int windowArea, int maxVisRectArea, int visArea);
+
+    uint64_t Now();
+    double ToSeconds(uint64_t nano);
+    uint64_t ToNanoseconds(double seconds);
     void SetVSyncRatesChanged(bool vSyncRatesChanged)
     {
         vSyncRatesChanged_ = vSyncRatesChanged_ || vSyncRatesChanged;
     }
 private:
-    bool vsyncControlEnabled_ = false;
-    bool vSyncRatesChanged_ = false;
+    NodeId focusNodeId_ = 0;
+    NodeId lastFocusNodeId_ = 0;
+    std::map<NodeId, int> vSyncRateMap_;
+    std::map<NodeId, int> lastVSyncRateMap_;
     std::vector<NodeId> curAllMainAndLeashWindowNodesIds_;
     std::vector<NodeId> lastAllMainAndLeashWindowNodesIds_;
-    std::map<NodeId, RSVisibleLevel> visMapForVSyncRate_;
-    std::map<NodeId, RSVisibleLevel> lastVisMapForVSyncRate_;
+    std::map<NodeId, RSVisibleLevel> visMapForVSyncVisLev_;
+    std::map<NodeId, RSVisibleLevel> lastVisMapForVSyncVisLev_;
 
-    NodeId focusedNodeId_ = 0;
-    NodeId lastFocusedNodeId_ = 0;
+    uint64_t curTime_ = 0;
+    int curRatesLevel_ = 0;
+    int64_t oneFramePeriod_ = 0;
+    uint32_t rsRefreshRate_ = 0;
+    std::mutex mutexFrameDuration_;
+    std::deque<float> frameDurations_;
+    std::vector<std::string> excludedSurfaceNames_;
+
+    bool vsyncControlEnabled_ = false;
+    bool vSyncRatesChanged_ = false;
+    bool isSystemAnimatedScenes_ = false;
     bool isReduceBySystemAnimatedScenes_ = false;
+    DeviceType deviceType_ = DeviceType::PC;
+    std::map<NodeId, SurfaceVRateInfo> surfaceVRateMap_;
     sptr<VSyncDistributor> appVSyncDistributor_ = nullptr;
 };
 
