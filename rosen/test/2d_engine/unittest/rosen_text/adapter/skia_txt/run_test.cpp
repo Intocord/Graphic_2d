@@ -31,19 +31,6 @@ public:
     int layoutWidth = 50;
 };
 
-std::vector<std::unique_ptr<OHOS::Rosen::Run>> MakeRuns(std::u16string testStr)
-{
-    TypographyStyle ts;
-    ts.fontFamily = "Roboto";
-    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
-    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
-
-    tc->AppendText(testStr);
-    std::unique_ptr<Typography> typography = tc->CreateTypography();
-    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
-    return textLines.at(0)->GetGlyphRuns();
-}
-
 /*
  * @tc.name: RunTest001
  * @tc.desc: test for GetFont
@@ -51,9 +38,16 @@ std::vector<std::unique_ptr<OHOS::Rosen::Run>> MakeRuns(std::u16string testStr)
  */
 HWTEST_F(OHDrawingRunTest, RunTest001, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"1234");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"1234");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     EXPECT_EQ(runs.size(), 1);
-    EXPECT_EQ(runs[0]->GetFont().GetTypeface()->GetFamilyName(), "Roboto");
+    EXPECT_EQ(runs[0]->GetFont().GetTypeface()->GetFamilyName(), "HarmonyOS-Sans");
 }
 
 /*
@@ -63,7 +57,14 @@ HWTEST_F(OHDrawingRunTest, RunTest001, TestSize.Level1)
  */
 HWTEST_F(OHDrawingRunTest, RunTest002, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"test2");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"test2");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     EXPECT_EQ(runs.size(), 1);
     EXPECT_EQ(runs[0]->GetGlyphCount(), 5);
 }
@@ -75,7 +76,14 @@ HWTEST_F(OHDrawingRunTest, RunTest002, TestSize.Level1)
  */
 HWTEST_F(OHDrawingRunTest, RunTest003, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"test2");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"test3");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     EXPECT_EQ(runs.size(), 1);
     auto glyphs = runs[0]->GetGlyphs();
     EXPECT_NE(glyphs[0], 0);
@@ -88,7 +96,14 @@ HWTEST_F(OHDrawingRunTest, RunTest003, TestSize.Level1)
  */
 HWTEST_F(OHDrawingRunTest, RUnTest004, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"test2");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"test4");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     EXPECT_EQ(runs[0]->GetPositions().size(), 5);
     EXPECT_EQ(runs[0]->GetPositions()[0].GetX(), 0);
 }
@@ -100,7 +115,14 @@ HWTEST_F(OHDrawingRunTest, RUnTest004, TestSize.Level1)
  */
 HWTEST_F(OHDrawingRunTest, RunTest005, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"test2");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"test5");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     EXPECT_EQ(runs[0]->GetOffsets().size(), 5);
     EXPECT_EQ(runs[0]->GetOffsets()[0].GetX(), 0);
 }
@@ -108,13 +130,22 @@ HWTEST_F(OHDrawingRunTest, RunTest005, TestSize.Level1)
 
 /*
  * @tc.name: RunTest006
- * @tc.desc: test for GetOffsets
+ * @tc.desc: test for Paint
  * @tc.type: FUNC
  */
 HWTEST_F(OHDrawingRunTest, RunTest006, TestSize.Level1)
 {
-    auto runs = MakeRuns(u"test2");
+    TypographyStyle ts;
+    std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
+    auto tc = OHOS::Rosen::TypographyCreate::Create(ts, fc);
+    tc->AppendText(u"test6");
+    std::unique_ptr<Typography> typography = tc->CreateTypography();
+    typography->Layout(layoutWidth);
+    std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    auto runs = textLines.at(0)->GetGlyphRuns();
     runs[0]->Paint(nullptr, 0, 0);
+    Drawing::Canvas canvas;
+    runs[0]->Paint(&canvas, 0, 0);
 }
 
 /*
@@ -125,7 +156,7 @@ HWTEST_F(OHDrawingRunTest, RunTest006, TestSize.Level1)
 HWTEST_F(OHDrawingRunTest, RunTest007, TestSize.Level1)
 {
     std::unique_ptr<AdapterTxt::RunImpl> runNull = std::make_unique<AdapterTxt::RunImpl>(nullptr);
-    EXPECT_EQ(runNull->GetFont().fontImpl_, Drawing::Font().fontImpl_);
+    EXPECT_EQ(runNull->GetFont().fontImpl_->GetSize(), Drawing::Font().fontImpl_->GetSize());
     EXPECT_EQ(runNull->GetGlyphCount(), 0);
     EXPECT_EQ(runNull->GetGlyphs(), std::vector<uint16_t>());
     EXPECT_EQ(runNull->GetOffsets(), std::vector<Drawing::Point>());

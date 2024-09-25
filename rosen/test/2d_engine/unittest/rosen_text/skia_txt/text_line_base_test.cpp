@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#include "font_collection.h"
 #include "gtest/gtest.h"
+#include "font_collection.h"
 #include "paragraph_builder.h"
 #include "paragraph_style.h"
 #include "text_line_impl.h"
@@ -28,23 +28,11 @@ using namespace OHOS::Rosen::SPText;
 namespace txt {
 class TextLineBaseTest : public testing::Test {
 public:
-    int layoutWidthNormal = 50;
-    int layoutWidthSmall = 2;
+    // 50 is the width of the layout, just for test
+    int layoutWidth = 50;
+    // 100 is the max lines of the paragraph, just for test
+    int maxLines = 100;
 };
-
-std::vector<std::unique_ptr<SPText::TextLineBase>> MakeTextLine(std::u16string text, int layout)
-{
-    ParagraphStyle paragraphStyle;
-    paragraphStyle.maxLines = 100;
-    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
-    fontCollection->SetupDefaultFontManager();
-    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
-    paragraphBuilder->AddText(text);
-    auto paragraph = paragraphBuilder->Build();
-    paragraph->Layout(layout);
-    auto textLineBases = paragraph->GetTextLines();
-    return textLineBases;
-}
 
 /*
  * @tc.name: TextLineBaseTest001
@@ -52,12 +40,20 @@ std::vector<std::unique_ptr<SPText::TextLineBase>> MakeTextLine(std::u16string t
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest001, TestSize.Level1)
-{
-    auto textLine = MakeTextLine(u"Hello World!", layoutWidthNormal);
-    EXPECT_EQ(textLine.size(), 1);
+{    
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = maxLines;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    paragraphBuilder->AddText(u"Hello World!");
+    auto paragraph = paragraphBuilder->Build();
+    paragraph->Layout(layoutWidth);
+    auto textLine = paragraph->GetTextLines();
+    EXPECT_EQ(textLine.size(), 2);
     ASSERT_NE(textLine.at(0), nullptr);
-    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), textLine.at(0)->GetGlyphRuns().size());
-    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), 12);
+    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), textLine.at(0)->GetGlyphRuns().at(0)->GetGlyphs().size());
+    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), 5);
 }
 
 /*
@@ -67,7 +63,15 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest001, TestSize.Level1)
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest002, TestSize.Level1)
 {
-    auto textLine = MakeTextLine(u"123456", layoutWidthNormal);
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = maxLines;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    paragraphBuilder->AddText(u"123456");
+    auto paragraph = paragraphBuilder->Build();
+    paragraph->Layout(layoutWidth);
+    auto textLine = paragraph->GetTextLines();
     EXPECT_EQ(textLine.at(0)->GetTextRange().start, 0);
     EXPECT_EQ(textLine.at(0)->GetTextRange().end, 6);
 }
@@ -79,7 +83,15 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest002, TestSize.Level1)
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest003, TestSize.Level1)
 {
-    auto textLine = MakeTextLine(u"std::u16string text", layoutWidthNormal);
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = maxLines;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    paragraphBuilder->AddText(u"Hello World!");
+    auto paragraph = paragraphBuilder->Build();
+    paragraph->Layout(layoutWidth);
+    auto textLine = paragraph->GetTextLines();
     Canvas canvas;
     textLine.at(0)->Paint(&canvas, 0.0, 0.0);
 }

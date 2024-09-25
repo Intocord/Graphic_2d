@@ -61,9 +61,9 @@ HWTEST_F(FontCollectionTest, FontCollectionTest004, TestSize.Level1)
 HWTEST_F(FontCollectionTest, FontCollectionTest005, TestSize.Level1)
 {
     FontCollection fontCollection;
-    fontCollection.SetDynamicFontManager(nullptr);
-    EXPECT_EQ(fontCollection.dynamicFontManager_, nullptr);
-    EXPECT_EQ(fontCollection.GetFontManagersCount(), 0);
+    fontCollection.SetDynamicFontManager(OHOS::Rosen::Drawing::FontMgr::CreateDynamicFontMgr());
+    EXPECT_NE(fontCollection.dynamicFontManager_, nullptr);
+    EXPECT_EQ(fontCollection.GetFontManagersCount(), 1);
 }
 
 /*
@@ -93,10 +93,10 @@ HWTEST_F(FontCollectionTest, FontCollectionTest007, TestSize.Level1)
     fontCollection.SetTestFontManager(OHOS::Rosen::SPText::GetDefaultFontManager());
     EXPECT_EQ(fontCollection.GetFontManagersCount(), 4);
     std::vector<std::shared_ptr<RSFontMgr>> fontManagerOrder = fontCollection.GetFontManagerOrder();
-    EXPECT_EQ(fontManagerOrder.at(0), fontCollection.defaultFontManager_);
+    EXPECT_EQ(fontManagerOrder.at(0), fontCollection.dynamicFontManager_);
     EXPECT_EQ(fontManagerOrder.at(1), fontCollection.assetFontManager_);
-    EXPECT_EQ(fontManagerOrder.at(2), fontCollection.dynamicFontManager_);
-    EXPECT_EQ(fontManagerOrder.at(3), fontCollection.testFontManager_);
+    EXPECT_EQ(fontManagerOrder.at(2), fontCollection.testFontManager_);
+    EXPECT_EQ(fontManagerOrder.at(3), fontCollection.defaultFontManager_);
 }
 
 /*

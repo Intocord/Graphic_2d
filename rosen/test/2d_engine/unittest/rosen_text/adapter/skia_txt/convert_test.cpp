@@ -93,8 +93,8 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest004, TestSize.Level1)
     EXPECT_EQ(textRect.rect, Drawing::RectF(0, 0, 0, 0));
 
     const SPText::TextBox box1(skRect, SPText::TextDirection::LTR);
-    TextRect textRect1 = AdapterTxt::Convert(box);
-    EXPECT_EQ(textRect.direction, TextDirection::LTR);
+    TextRect textRect1 = AdapterTxt::Convert(box1);
+    EXPECT_EQ(textRect1.direction, TextDirection::LTR);
 }
 
 /*
@@ -110,23 +110,23 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest005, TestSize.Level1)
 
     TextRectHeightStyle trhs1 = TextRectHeightStyle::COVER_TOP_AND_BOTTOM;
     SPText::RectHeightStyle rhs1 = AdapterTxt::Convert(trhs1);
-    EXPECT_EQ(rhs1, SPText::RectHeightStyle::TIGHT);
+    EXPECT_EQ(rhs1, SPText::RectHeightStyle::MAX);
 
     TextRectHeightStyle trhs2 = TextRectHeightStyle::COVER_HALF_TOP_AND_BOTTOM;
     SPText::RectHeightStyle rhs2 = AdapterTxt::Convert(trhs2);
-    EXPECT_EQ(rhs2, SPText::RectHeightStyle::TIGHT);
+    EXPECT_EQ(rhs2, SPText::RectHeightStyle::INCLUDE_LINESPACING_MIDDLE);
 
     TextRectHeightStyle trhs3 = TextRectHeightStyle::COVER_TOP;
     SPText::RectHeightStyle rhs3 = AdapterTxt::Convert(trhs3);
-    EXPECT_EQ(rhs3, SPText::RectHeightStyle::TIGHT);
+    EXPECT_EQ(rhs3, SPText::RectHeightStyle::INCLUDE_LINESPACING_TOP);
 
     TextRectHeightStyle trhs4 = TextRectHeightStyle::COVER_BOTTOM;
     SPText::RectHeightStyle rhs4 = AdapterTxt::Convert(trhs4);
-    EXPECT_EQ(rhs4, SPText::RectHeightStyle::TIGHT);
+    EXPECT_EQ(rhs4, SPText::RectHeightStyle::INCLUDE_LINESPACING_BOTTOM);
 
     TextRectHeightStyle trhs5 = TextRectHeightStyle::FOLLOW_BY_STRUT;
     SPText::RectHeightStyle rhs5 = AdapterTxt::Convert(trhs5);
-    EXPECT_EQ(rhs5, SPText::RectHeightStyle::TIGHT);
+    EXPECT_EQ(rhs5, SPText::RectHeightStyle::STRUT);
 }
 
 /*
@@ -179,10 +179,27 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest009, TestSize.Level1)
 {
     TextStyle textStyle;
     SPText::TextStyle sptextStyle = AdapterTxt::Convert(textStyle);
-    SPText::TextStyle sptextStyleCompare;
-    EXPECT_EQ(sptextStyle, sptextStyleCompare);
-    // The default fontsize for TextStyle is 14.0
-    EXPECT_EQ(sptextStyle.fontSize, 14.0);
+    EXPECT_EQ(sptextStyle.color, textStyle.color);
+    // 此处decoration不是同一个类型，所以转换后判断，下同
+    EXPECT_EQ(static_cast<int>(sptextStyle.decoration), textStyle.decoration);
+    EXPECT_EQ(static_cast<int>(sptextStyle.decorationStyle), textStyle.decorationStyle);
+    EXPECT_EQ(static_cast<int>(sptextStyle.fontWeight), textStyle.fontWeight);
+    EXPECT_EQ(static_cast<int>(sptextStyle.fontStyle), textStyle.fontStyle);
+    EXPECT_EQ(sptextStyle.decorationColor, textStyle.decorationColor);
+    EXPECT_EQ(sptextStyle.decorationThicknessMultiplier, textStyle.decorationThicknessScale);
+    EXPECT_EQ(sptextStyle.letterSpacing, textStyle.letterSpacing);
+    EXPECT_EQ(sptextStyle.wordSpacing, textStyle.wordSpacing);
+    EXPECT_EQ(sptextStyle.height, textStyle.heightScale);
+    EXPECT_EQ(sptextStyle.heightOverride, textStyle.heightOnly);
+    EXPECT_EQ(sptextStyle.halfLeading, textStyle.halfLeading);
+    EXPECT_EQ(sptextStyle.locale, textStyle.locale);
+    EXPECT_EQ(sptextStyle.styleId, textStyle.styleId);
+    EXPECT_EQ(sptextStyle.backgroundRect, textStyle.backgroundRect);
+    EXPECT_EQ(sptextStyle.foreground->brush, textStyle.foregroundBrush);
+    EXPECT_EQ(sptextStyle.foreground->pen, textStyle.foregroundPen);
+    EXPECT_EQ(sptextStyle.fontFamilies, textStyle.fontFamilies);
+    // 此处textShadow不是同一个类型，所以转换后判断，所以只判断大小是否相同。
+    EXPECT_EQ(sptextStyle.textShadows.size(), textStyle.shadows.size());
 }
 
 /*
