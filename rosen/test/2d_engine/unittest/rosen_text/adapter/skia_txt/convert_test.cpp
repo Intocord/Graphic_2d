@@ -180,11 +180,11 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest009, TestSize.Level1)
     TextStyle textStyle;
     SPText::TextStyle sptextStyle = AdapterTxt::Convert(textStyle);
     EXPECT_EQ(sptextStyle.color, textStyle.color);
-    // 此处decoration不是同一个类型，所以转换后判断，下同
-    EXPECT_EQ(static_cast<int>(sptextStyle.decoration), textStyle.decoration);
-    EXPECT_EQ(static_cast<int>(sptextStyle.decorationStyle), textStyle.decorationStyle);
-    EXPECT_EQ(static_cast<int>(sptextStyle.fontWeight), textStyle.fontWeight);
-    EXPECT_EQ(static_cast<int>(sptextStyle.fontStyle), textStyle.fontStyle);
+    // 此处 decoration 不是同一个类型，所以转换后判断，下同
+    EXPECT_EQ(static_cast<int>(sptextStyle.decoration), static_cast<int>(textStyle.decoration));
+    EXPECT_EQ(static_cast<int>(sptextStyle.decorationStyle), static_cast<int>(textStyle.decorationStyle));
+    EXPECT_EQ(static_cast<int>(sptextStyle.fontWeight), static_cast<int>(textStyle.fontWeight));
+    EXPECT_EQ(static_cast<int>(sptextStyle.fontStyle), static_cast<int>(textStyle.fontStyle));
     EXPECT_EQ(sptextStyle.decorationColor, textStyle.decorationColor);
     EXPECT_EQ(sptextStyle.decorationThicknessMultiplier, textStyle.decorationThicknessScale);
     EXPECT_EQ(sptextStyle.letterSpacing, textStyle.letterSpacing);
@@ -194,11 +194,12 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest009, TestSize.Level1)
     EXPECT_EQ(sptextStyle.halfLeading, textStyle.halfLeading);
     EXPECT_EQ(sptextStyle.locale, textStyle.locale);
     EXPECT_EQ(sptextStyle.styleId, textStyle.styleId);
-    EXPECT_EQ(sptextStyle.backgroundRect, textStyle.backgroundRect);
+    // 此处 rect 不是同一个类型，所以只判断 color 是否相同
+    EXPECT_EQ(sptextStyle.backgroundRect.color, textStyle.backgroundRect.color);
     EXPECT_EQ(sptextStyle.foreground->brush, textStyle.foregroundBrush);
     EXPECT_EQ(sptextStyle.foreground->pen, textStyle.foregroundPen);
     EXPECT_EQ(sptextStyle.fontFamilies, textStyle.fontFamilies);
-    // 此处textShadow不是同一个类型，所以转换后判断，所以只判断大小是否相同。
+    // 此处 textShadow 不是同一个类型，所以转换后判断，所以只判断大小是否相同。
     EXPECT_EQ(sptextStyle.textShadows.size(), textStyle.shadows.size());
 }
 
