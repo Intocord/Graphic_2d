@@ -90,11 +90,11 @@ HWTEST_F(OHDrawingRunTest, RunTest003, TestSize.Level1)
 }
 
 /*
- * @tc.name: RUnTest004
+ * @tc.name: RunTest004
  * @tc.desc: test for GetPositions
  * @tc.type: FUNC
  */
-HWTEST_F(OHDrawingRunTest, RUnTest004, TestSize.Level1)
+HWTEST_F(OHDrawingRunTest, RunTest004, TestSize.Level1)
 {
     TypographyStyle ts;
     std::shared_ptr<FontCollection> fc = FontCollection::From(std::make_shared<txt::FontCollection>());
