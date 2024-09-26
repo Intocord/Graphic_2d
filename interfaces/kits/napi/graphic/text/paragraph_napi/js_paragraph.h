@@ -26,6 +26,7 @@ namespace OHOS::Rosen {
 class JsParagraph final {
 public:
     explicit JsParagraph(std::shared_ptr<Typography> paragraph);
+    explicit JsParagraph();
     ~JsParagraph();
 
     static napi_value Init(napi_env env, napi_value exportObj);
