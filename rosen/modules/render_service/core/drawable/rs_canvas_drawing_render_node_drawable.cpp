@@ -41,8 +41,10 @@ RSCanvasDrawingRenderNodeDrawable::RSCanvasDrawingRenderNodeDrawable(std::shared
         return;
     }
     auto nodeSp = std::const_pointer_cast<RSRenderNode>(renderNode);
-    auto canvasDrawingRenderNode = std::static_pointer_cast<RSCanvasDrawingRenderNode>(nodeSp);
-    canvasDrawingRenderNode->InitRenderContent();
+    if (nodeSp->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        auto canvasDrawingRenderNode = std::static_pointer_cast<RSCanvasDrawingRenderNode>(nodeSp);
+        canvasDrawingRenderNode->InitRenderContent();
+    }
 }
 
 RSCanvasDrawingRenderNodeDrawable::~RSCanvasDrawingRenderNodeDrawable()
