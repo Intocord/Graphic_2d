@@ -12,13 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "render/rs_attraction_effect_filter.h"
 
 #include "common/rs_common_def.h"
-#include "utils/point.h"
 #include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_attraction_effect_filter.h"
 #include "src/core/SkOpts.h"
+#include "utils/point.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -122,33 +122,33 @@ std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateCubicsCtrlPointOf
     Drawing::Point bottomRight = controlPointOfVertex[3];
 
     // The two numbers represent the weights of the two points
-    pathList.push_back(topLeft);                                          // 0:top left
-    pathList.push_back(LerpPoint(topLeft, topRight, 0.67f, 0.33f));       // 1:top one third
-    pathList.push_back(LerpPoint(topLeft, topRight, 0.33f, 0.67f));       // 2:top two thirds
-    pathList.push_back(topRight);                                         // 3:top right
-    pathList.push_back(LerpPoint(topRight, bottomRight, 0.67f, 0.33f));   // 4:right one third
-    pathList.push_back(LerpPoint(topRight, bottomRight, 0.33f, 0.67f));   // 5:right two thirds
-    pathList.push_back(bottomRight);                                      // 6:bottom right
-    pathList.push_back(LerpPoint(bottomLeft, bottomRight, 0.33f, 0.67f)); // 7:bottom two thirds
-    pathList.push_back(LerpPoint(bottomLeft, bottomRight, 0.67f, 0.33f)); // 8:bottom one third
-    pathList.push_back(bottomLeft);                                       // 9:bottom left
-    pathList.push_back(LerpPoint(topLeft, bottomLeft, 0.33f, 0.67f));     // 10:left two thirds
-    pathList.push_back(LerpPoint(topLeft, bottomLeft, 0.67f, 0.33f));     // 11:left one third
+    const float firstPointWeight = 0.33f;
+    const float secondPointWeight = 0.67f;
+    pathList.push_back(topLeft);                                                                 // 0:top left
+    pathList.push_back(LerpPoint(topLeft, topRight, secondPointWeight, firstPointWeight));       // 1:top one third
+    pathList.push_back(LerpPoint(topLeft, topRight, firstPointWeight, secondPointWeight));       // 2:top two thirds
+    pathList.push_back(topRight);                                                                // 3:top right
+    pathList.push_back(LerpPoint(topRight, bottomRight, secondPointWeight, firstPointWeight));   // 4:right one third
+    pathList.push_back(LerpPoint(topRight, bottomRight, firstPointWeight, secondPointWeight));   // 5:right two thirds
+    pathList.push_back(bottomRight);                                                             // 6:bottom right
+    pathList.push_back(LerpPoint(bottomLeft, bottomRight, firstPointWeight, secondPointWeight)); // 7:bottom two thirds
+    pathList.push_back(LerpPoint(bottomLeft, bottomRight, secondPointWeight, firstPointWeight)); // 8:bottom one third
+    pathList.push_back(bottomLeft);                                                              // 9:bottom left
+    pathList.push_back(LerpPoint(topLeft, bottomLeft, firstPointWeight, secondPointWeight));     // 10:left two thirds
+    pathList.push_back(LerpPoint(topLeft, bottomLeft, secondPointWeight, firstPointWeight));     // 11:left one third
     return pathList;
 }
 
-std::vector<int> RSAttractionEffectFilter::CreateIndexSequence(float location)
+std::vector<int> RSAttractionEffectFilter::CreateIndexSequence(int direction)
 {
-    float locationValue = 1.0f;
-    float tolerance = 0.001f;
     // Select the parameter index of the window control point according to the window position.
     // 0 to 11 indicate the index of the window control point, which is rotated clockwise.
     if (!isBelowTarget_) {
-        return IsWithinThreshold(location, locationValue, tolerance) ?
+        return direction == 1 ?
             std::vector<int>{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } :
             std::vector<int>{ 3, 2, 1, 0, 11, 10, 9, 8, 7, 6, 5, 4 };
     } else {
-        return IsWithinThreshold(location, locationValue, tolerance) ?
+        return direction == 1 ?
             std::vector<int>{ 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8 } :
             std::vector<int>{ 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 };
     }
@@ -157,130 +157,115 @@ std::vector<int> RSAttractionEffectFilter::CreateIndexSequence(float location)
 std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateCubicsCtrlPoint(
     std::vector<Drawing::Point> controlPointOfVertex,
     const Drawing::Point points[],          // Array instead of vector
-    float location,                         // Determine whether the flag on the left or right is used.
+    int direction,                         // Determine whether the flag on the left or right is used.
     bool isFirstCtrl)
 {
-    int pointNum = 12;
     std::vector<Drawing::Point> pathList = CalculateCubicsCtrlPointOffset(controlPointOfVertex);
 
-    std::vector<int> indice = CreateIndexSequence(location);
-    std::vector<Drawing::Point> pathCtrlPointList(pointNum, Drawing::Point(0.0f, 0.0f));
+    std::vector<int> indice = CreateIndexSequence(direction);
+    std::vector<Drawing::Point> pathCtrlPointList(POINT_NUM, Drawing::Point(0.0f, 0.0f));
 
-    for (int i = 0; i < pointNum; i++) {
+    for (int i = 0; i < POINT_NUM; i++) {
         int index = indice[i];
         if (!isBelowTarget_) {
             pathCtrlPointList[i] = pathList[index] +  (isFirstCtrl ? points[i] : points[0]);
-        } else {
-            float px = isFirstCtrl ? points[i].GetX() : points[0].GetX();
-            float py = isFirstCtrl ? points[i].GetY() : points[0].GetY();
+            continue;
+        }
 
-            if (location == 1.0f) {
-                px = -px;
-                pathCtrlPointList[i] = { -(pathList[index].GetY() +  px), pathList[index].GetX() +  py };
-            } else {
-                py = -py;
-                pathCtrlPointList[i] = { pathList[index].GetY() +  px, -(pathList[index].GetX() +  py) };
-            }
+        float px = isFirstCtrl ? points[i].GetX() : points[0].GetX();
+        float py = isFirstCtrl ? points[i].GetY() : points[0].GetY();
+
+        if (direction == 1) {
+            px = -px;
+            pathCtrlPointList[i] = { -(pathList[index].GetY() +  px), pathList[index].GetX() +  py };
+        } else {
+            py = -py;
+            pathCtrlPointList[i] = { pathList[index].GetY() +  px, -(pathList[index].GetX() +  py) };
         }
     }
     return pathCtrlPointList;
 }
 
 void RSAttractionEffectFilter::CalculateBezierVelList(const std::vector<Drawing::Point> &velocityList,
-    std::vector<Drawing::Point> &velocityCtrl, float location)
+    std::vector<Drawing::Point> &velocityCtrl, int direction)
 {
     std::vector<Drawing::Point> curveVelList;
     Drawing::Point topVelocity = velocityList[0];
     Drawing::Point bottomVelocity = velocityList[1];
+
     // The two numbers represent the weights of the two points
-    curveVelList.push_back(LerpPoint(topVelocity, bottomVelocity, 0.5f, 0.5f));
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.33f, 0.67f));
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.17f, 0.83f));
+    // Weights are obtained through regression of a large amount of data.
+    const float lerpPointWeight1 = 0.17f;
+    const float lerpPointWeight2 = 0.33f;
+    const float lerpPointWeight3 = 0.5f;
+    const float lerpPointWeight4 = 0.67f;
+    const float lerpPointWeight5 = 0.83f;
+    const float lerpPointWeight6 = 0.57f;
+
+    curveVelList.push_back(LerpPoint(topVelocity, bottomVelocity, lerpPointWeight3, lerpPointWeight3));
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight2, lerpPointWeight4));
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight1, lerpPointWeight5));
     curveVelList.push_back(topVelocity);
+    // The window is located below the dock bar and uses additional parameters.
     if (isBelowTarget_) {
-        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.17f, 0.68f));
-        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.33f, 0.57f));
+        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight1, lerpPointWeight4));
+        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight2, lerpPointWeight6));
     } else {
-        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.17f, 0.83f));
-        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.33f, 0.67f));
+        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight1, lerpPointWeight5));
+        curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight2, lerpPointWeight4));
     }
-    curveVelList.push_back(LerpPoint(topVelocity, bottomVelocity, 0.5f, 0.5f));
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.67f, 0.33f));
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.83f, 0.17f));
+    curveVelList.push_back(LerpPoint(topVelocity, bottomVelocity, lerpPointWeight3, lerpPointWeight3));
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight4, lerpPointWeight2));
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight5, lerpPointWeight1));
     curveVelList.push_back(bottomVelocity);
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.83f, 0.17f));
-    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, 0.67f, 0.33f));
-    std::vector<int> indice = CreateIndexSequence(location);
-    int pointNum = 12;
-    for (int i = 0; i < pointNum; i++) {
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight5, lerpPointWeight1));
+    curveVelList.push_back(LerpPoint(bottomVelocity, topVelocity, lerpPointWeight4, lerpPointWeight2));
+    std::vector<int> indice = CreateIndexSequence(direction);
+
+    for (int i = 0; i < POINT_NUM; i++) {
         int index = indice[i];
         velocityCtrl[i] = curveVelList[index];
     }
 }
 
-void RSAttractionEffectFilter::GetWindowInitCtrlPoints(Drawing::Point windowCtrlPoints[], float canvasWidth,
-    float canvasHeight, int size)
+void RSAttractionEffectFilter::InitWindowInitCtrlPoints()
 {
-    // 0 to 11 indicate the index of the window control point, which is rotated clockwise.
-    const int TOP_LEFT              = 0;
-    const int TOP_ONE_THIRD         = 1;
-    const int TOP_TWO_THIRDS        = 2;
-    const int TOP_RIGHT             = 3;
-    const int RIGHT_ONE_THIRD       = 4;
-    const int RIGHT_TWO_THIRDS      = 5;
-    const int BOTTOM_RIGHT          = 6;
-    const int BOTTOM_TWO_THIRDS     = 7;
-    const int BOTTOM_ONE_THIRD      = 8;
-    const int BOTTOM_LEFT           = 9;
-    const int LEFT_TWO_THIRDS       = 10;
-    const int LEFT_ONE_THIRD        = 11;
-
     // Find the third division point
     float third = 1.0f / 3.0f;
     float twoThirds = 2.0f / 3.0f;
-    float widthOneThird = canvasWidth * third;
-    float widthTwoThirds = canvasWidth * twoThirds;
-    float heightOneThird = canvasHeight * third;
-    float heightTwoThirds = canvasHeight * twoThirds;
+    float widthOneThird = canvasWidth_ * third;
+    float widthTwoThirds = canvasWidth_ * twoThirds;
+    float heightOneThird = canvasHeight_ * third;
+    float heightTwoThirds = canvasHeight_ * twoThirds;
 
-    int pointNum = 12;
-    if (size == pointNum) {
-        windowCtrlPoints[TOP_LEFT] = { 0.0f, 0.0f };
-        windowCtrlPoints[TOP_ONE_THIRD] = { widthOneThird, 0.0f };
-        windowCtrlPoints[TOP_TWO_THIRDS] = { widthTwoThirds, 0.0f };
-        windowCtrlPoints[TOP_RIGHT] = { canvasWidth, 0.0f };
-        windowCtrlPoints[RIGHT_ONE_THIRD] = { canvasWidth, heightOneThird };
-        windowCtrlPoints[RIGHT_TWO_THIRDS] = { canvasWidth, heightTwoThirds };
-        windowCtrlPoints[BOTTOM_RIGHT] = { canvasWidth, canvasHeight };
-        windowCtrlPoints[BOTTOM_TWO_THIRDS] = { widthTwoThirds, canvasHeight };
-        windowCtrlPoints[BOTTOM_ONE_THIRD] = { widthOneThird, canvasHeight };
-        windowCtrlPoints[BOTTOM_LEFT] = { 0.0f, canvasHeight };
-        windowCtrlPoints[LEFT_TWO_THIRDS] = { 0.0f, heightTwoThirds };
-        windowCtrlPoints[LEFT_ONE_THIRD] = { 0.0f, heightOneThird };
-    }
+    windowCtrlPoints_[TOP_LEFT_INDEX] = { 0.0f, 0.0f };
+    windowCtrlPoints_[TOP_ONE_THIRD] = { widthOneThird, 0.0f };
+    windowCtrlPoints_[TOP_TWO_THIRDS] = { widthTwoThirds, 0.0f };
+    windowCtrlPoints_[TOP_RIGHT_INDEX] = { canvasWidth_, 0.0f };
+    windowCtrlPoints_[RIGHT_ONE_THIRD] = { canvasWidth_, heightOneThird };
+    windowCtrlPoints_[RIGHT_TWO_THIRDS] = { canvasWidth_, heightTwoThirds };
+    windowCtrlPoints_[BOTTOM_RIGHT_INDEX] = { canvasWidth_, canvasHeight_ };
+    windowCtrlPoints_[BOTTOM_TWO_THIRDS] = { widthTwoThirds, canvasHeight_ };
+    windowCtrlPoints_[BOTTOM_ONE_THIRD] = { widthOneThird, canvasHeight_ };
+    windowCtrlPoints_[BOTTOM_LEFT_INDEX] = { 0.0f, canvasHeight_ };
+    windowCtrlPoints_[LEFT_TWO_THIRDS] = { 0.0f, heightTwoThirds };
+    windowCtrlPoints_[LEFT_ONE_THIRD] = { 0.0f, heightOneThird };
 }
 
-void RSAttractionEffectFilter::CalculateDeltaXAndDeltaY(const Drawing::Point windowCtrlPoints[],
-    const Drawing::Point &pointDst, float &deltaX, float &deltaY, int location)
+void RSAttractionEffectFilter::CalculateDeltaXAndDeltaY(const Drawing::Point &pointDst, float &deltaX, float &deltaY,
+    int direction)
 {
-    int topLeftIndex = 0;
-    int topRightIndex = 3;
-    int bottomRightIndex = 6;
-    int bottomLeftIndex = 9;
     Drawing::Point windowCenter = { 0.5 * canvasWidth_, canvasHeight_ };
     if (windowCenter.GetY() > pointDst.GetY()) {
-        float locationValue = 1.0f;
-        float tolerance = 0.001f;
-        if (IsWithinThreshold(location, locationValue, tolerance)) {
-            deltaX =
-                std::abs((windowCtrlPoints[topLeftIndex].GetY() +  windowCtrlPoints[bottomLeftIndex].GetY()) / 2.0f -
-                pointDst.GetY());
-            deltaY = std::abs(windowCtrlPoints[topLeftIndex].GetX() - pointDst.GetX());
+        if (direction == 1) {
+            deltaX = std::abs((windowCtrlPoints_[TOP_LEFT_INDEX].GetY() + windowCtrlPoints_[BOTTOM_LEFT_INDEX].GetY()) /
+                2.0f - pointDst.GetY());
+            deltaY = std::abs(windowCtrlPoints_[TOP_LEFT_INDEX].GetX() - pointDst.GetX());
         } else {
-            deltaX =
-                std::abs((windowCtrlPoints[topRightIndex].GetY() +  windowCtrlPoints[bottomRightIndex].GetY()) / 2.0f -
+            deltaX = std::abs(
+                (windowCtrlPoints_[TOP_RIGHT_INDEX].GetY() + windowCtrlPoints_[BOTTOM_RIGHT_INDEX].GetY()) / 2.0f -
                 pointDst.GetY());
-            deltaY = std::abs(windowCtrlPoints[topRightIndex].GetX() - pointDst.GetX());
+            deltaY = std::abs(windowCtrlPoints_[TOP_RIGHT_INDEX].GetX() - pointDst.GetX());
         }
     } else {
         deltaX = std::abs(windowCenter.GetX() - pointDst.GetX());
@@ -289,83 +274,87 @@ void RSAttractionEffectFilter::CalculateDeltaXAndDeltaY(const Drawing::Point win
 }
 
 std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateUpperCtrlPointOfVertex(float deltaX, float deltaY,
-    float width, float height, int location)
+    float width, float height, int direction)
 {
     // Different regression parameters are used for different scenarios
+    // The window is located below the dock bar. Parameters with greater distortion are used.
     // Coordinates of the upper control point of the curve:(k1 * width + k2 * deltaX, k3 * height + k4 * deltaY)
     Drawing::Point topLeft = isBelowTarget_ ?
-        Drawing::Point((0.016f * width - 0.08f * deltaX) * location, 0.464f * height + 0.40f * deltaY) :
-        Drawing::Point((-0.100f * width - 0.008f * deltaX) * location, 0.008f * height + 0.085f * deltaY);
+        Drawing::Point((0.016f * width - 0.08f * deltaX) * direction, 0.464f * height + 0.40f * deltaY) :
+        Drawing::Point((-0.100f * width - 0.008f * deltaX) * direction, 0.008f * height + 0.085f * deltaY);
     Drawing::Point bottomLeft = isBelowTarget_ ?
-        Drawing::Point((-0.15f * width - 0.075f * deltaX) * location, 0.0f * height + 0.2f * deltaY) :
-        Drawing::Point((-0.008f * width - 0.008f * deltaX) * location, 0.0f * height - 0.008f * deltaY);
-    Drawing::Point topRight = { (-1.147f * width - 0.016f * deltaX) * location, -0.187f * height + 0.30f * deltaY };
-    Drawing::Point bottomRight = { (-0.848f * width - 0.2f * deltaX) * location, -0.859f * height - 0.2f * deltaY };
+        Drawing::Point((-0.15f * width - 0.075f * deltaX) * direction, 0.0f * height + 0.2f * deltaY) :
+        Drawing::Point((-0.008f * width - 0.008f * deltaX) * direction, 0.0f * height - 0.008f * deltaY);
+    Drawing::Point topRight = { (-1.147f * width - 0.016f * deltaX) * direction, -0.187f * height + 0.30f * deltaY };
+    Drawing::Point bottomRight = { (-0.84f * width - 0.2f * deltaX) * direction, -0.859f * height - 0.2f * deltaY };
     std::vector<Drawing::Point> upperControlPoint = { topLeft, topRight, bottomLeft, bottomRight };
     return upperControlPoint;
 }
 
 std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateLowerCtrlPointOfVertex(float deltaX, float deltaY,
-    float width, float height, int location)
+    float width, float height, int direction)
 {
     float inverseWidth = (width >= 1.0f) ? (1.0f / width) : 1.0f;
     // Different regression parameters are used for different scenarios
+    // The window is located below the dock bar. Parameters with greater distortion are used.
     // Coordinates of the lower control point of the curve:(m1*(deltaX * height/width - width)), m2 * deltaY)
     Drawing::Point topLeft = isBelowTarget_ ?
-        Drawing::Point((0.300f * (deltaX * height * inverseWidth - width)) * location, -0.20f * deltaY) :
-        Drawing::Point((0.131f * (deltaX * height * inverseWidth - width)) * location, -0.20f * deltaY);
+        Drawing::Point((0.300f * (deltaX * height * inverseWidth - width)) * direction, -0.20f * deltaY) :
+        Drawing::Point((0.131f * (deltaX * height * inverseWidth - width)) * direction, -0.20f * deltaY);
     Drawing::Point topRight = isBelowTarget_ ?
-        Drawing::Point((0.450f * (deltaX * height * inverseWidth - width)) * location, -0.30f * deltaY) :
-        Drawing::Point((0.147f * (deltaX * height * inverseWidth - width)) * location, -0.30f * deltaY);
+        Drawing::Point((0.450f * (deltaX * height * inverseWidth - width)) * direction, -0.30f * deltaY) :
+        Drawing::Point((0.147f * (deltaX * height * inverseWidth - width)) * direction, -0.30f * deltaY);
     Drawing::Point bottomLeft = isBelowTarget_ ?
-        Drawing::Point((0.150f * (deltaX * height * inverseWidth - width)) * location, -0.20f * deltaY) :
-        Drawing::Point((0.085f * (deltaX * height * inverseWidth - width)) * location, 0.008f * deltaY);
+        Drawing::Point((0.150f * (deltaX * height * inverseWidth - width)) * direction, -0.20f * deltaY) :
+        Drawing::Point((0.085f * (deltaX * height * inverseWidth - width)) * direction, 0.008f * deltaY);
     Drawing::Point bottomRight = isBelowTarget_ ?
-        Drawing::Point((0.300f * (deltaX * height * inverseWidth - width)) * location, -0.112f * deltaY) :
-        Drawing::Point((0.147f * (deltaX * height * inverseWidth - width)) * location, -0.069f * deltaY);
+        Drawing::Point((0.300f * (deltaX * height * inverseWidth - width)) * direction, -0.112f * deltaY) :
+        Drawing::Point((0.147f * (deltaX * height * inverseWidth - width)) * direction, -0.069f * deltaY);
     std::vector<Drawing::Point> lowerControlPoint = { topLeft, topRight, bottomLeft, bottomRight };
     return lowerControlPoint;
 }
 
-std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateVelocityCtrlPointUpper()
+void RSAttractionEffectFilter::CalculateVelocityCtrlPointUpper(std::vector<Drawing::Point>& velocityCtrlPointUpper)
 {
     // Cubic Bezier curve with two control points
     Drawing::Point topVelFirst = { 0.50f, 0.0f };
+    // Use faster speed when the lower edge of the window is above the dock bar
     Drawing::Point bottomVelFirst = isBelowTarget_ ? Drawing::Point(0.2f, 0.0f) : Drawing::Point(0.0f, 0.0f);
-    std::vector<Drawing::Point> velocityCtrlPoint = {topVelFirst, bottomVelFirst};
-    return velocityCtrlPoint;
+    velocityCtrlPointUpper.push_back(topVelFirst);
+    velocityCtrlPointUpper.push_back(bottomVelFirst);
 }
 
-std::vector<Drawing::Point> RSAttractionEffectFilter::CalculateVelocityCtrlPointLower()
+void RSAttractionEffectFilter::CalculateVelocityCtrlPointLower(std::vector<Drawing::Point>& velocityCtrlPointLower)
 {
     // Cubic Bezier curve with two control points
     Drawing::Point topVelSecond = { 0.50f, 1.0f };
+    // Use faster speed when the lower edge of the window is above the dock bar
     Drawing::Point bottomVelSecond = isBelowTarget_ ? Drawing::Point(0.2f, 1.0f) : Drawing::Point(0.0f, 1.0f);
-    std::vector<Drawing::Point> velocityCtrlPoint = {topVelSecond, bottomVelSecond};
-    return velocityCtrlPoint;
+    velocityCtrlPointLower.push_back(topVelSecond);
+    velocityCtrlPointLower.push_back(bottomVelSecond);
 }
 
 void RSAttractionEffectFilter::UpdateDirtyRegion(float leftPoint, float topPonit)
 {
-    float dirtyRegionMinX_ = windowStatusPoints_[0].GetX();
-    float dirtyRegionMaxX_ = windowStatusPoints_[0].GetX();
-    float dirtyRegionMinY_ = windowStatusPoints_[0].GetY();
-    float dirtyRegionMaxY_ = windowStatusPoints_[0].GetY();
+    float dirtyRegionMinX = windowStatusPoints_[0].GetX();
+    float dirtyRegionMaxX = windowStatusPoints_[0].GetX();
+    float dirtyRegionMinY = windowStatusPoints_[0].GetY();
+    float dirtyRegionMaxY = windowStatusPoints_[0].GetY();
 
-    int pointNum = 12;
-    for (int i = 1; i < pointNum; ++i) {
+    ROSEN_LOGI("RSAttractionEffectFilter::UpdateDirtyRegion:%f", dirtyRegionMinX);
+    for (int i = 1; i < POINT_NUM; ++i) {
         float x = windowStatusPoints_[i].GetX();
         float y = windowStatusPoints_[i].GetY();
-        dirtyRegionMinX_ = std::min(dirtyRegionMinX_, x);
-        dirtyRegionMaxX_ = std::min(dirtyRegionMaxX_, x);
-        dirtyRegionMinY_ = std::min(dirtyRegionMinY_, y);
-        dirtyRegionMaxY_ = std::min(dirtyRegionMaxY_, y);
+        dirtyRegionMinX = std::min(dirtyRegionMinX, x);
+        dirtyRegionMaxX = std::max(dirtyRegionMaxX, x);
+        dirtyRegionMinY = std::min(dirtyRegionMinY, y);
+        dirtyRegionMaxY = std::max(dirtyRegionMaxY, y);
     }
 
-    int dirtyRegionLeftCurrent = static_cast<int>(dirtyRegionMinX_ + leftPoint);
-    int dirtyRegionTopCurrent = static_cast<int>(dirtyRegionMinY_ + topPonit);
-    int dirtyRegionRightCurrent = static_cast<int>(dirtyRegionMinX_ + leftPoint);
-    int dirtyRegionBottomCurrent = static_cast<int>(dirtyRegionMinY_ + topPonit);
+    int dirtyRegionLeftCurrent = static_cast<int>(dirtyRegionMinX + leftPoint);
+    int dirtyRegionTopCurrent = static_cast<int>(dirtyRegionMinY + topPonit);
+    int dirtyRegionRightCurrent = static_cast<int>(dirtyRegionMaxX + leftPoint);
+    int dirtyRegionBottomCurrent = static_cast<int>(dirtyRegionMaxY + topPonit);
 
     attractionDirtyRegion_.left_ = dirtyRegionLeftCurrent;
     attractionDirtyRegion_.top_ = dirtyRegionTopCurrent;
@@ -373,50 +362,50 @@ void RSAttractionEffectFilter::UpdateDirtyRegion(float leftPoint, float topPonit
     attractionDirtyRegion_.height_ = dirtyRegionBottomCurrent - dirtyRegionTopCurrent;
 }
 
-void RSAttractionEffectFilter::CalculateWindowStatus(float canvasWidth, float canvasHeight, Vector2f destinationPoint)
+void RSAttractionEffectFilter::CalculateWindowStatus(float canvasWidth, float canvasHeight, Vector2f& destinationPoint)
 {
     canvasWidth_ = canvasWidth;
     canvasHeight_ = canvasHeight;
-    const int pointNum = 12;
-
-    Drawing::Point windowCtrlPoints[pointNum];
-    GetWindowInitCtrlPoints(windowCtrlPoints, canvasWidth_, canvasHeight_, pointNum);
+    InitWindowInitCtrlPoints();
 
     Drawing::Point pointDst[1] = { { destinationPoint.x_, destinationPoint.y_ } };
-
     Drawing::Point windowBottomCenter = { 0.5 * canvasWidth_, 0.5 * canvasHeight_ };
 
-    // 1.0 indicates that the window is to the right of the target point,
-    // and - 1.0 indicates that the window is to the left.
-    float location = (windowBottomCenter.GetX() > pointDst[0].GetX()) ? 1.0f : -1.0f;
+    // 1 indicates that the window is to the right of the target point,
+    // and - 1 indicates that the window is to the left.
+    int direction = (windowBottomCenter.GetX() > pointDst[0].GetX()) ? 1 : -1;
+    // true indicates that the lower edge of the window is below the dock bar,
+    // and false indicates that the lower edge of the window is above the dock bar.
     isBelowTarget_ = (windowBottomCenter.GetY() > pointDst[0].GetY()) ? true : false;
 
     float width = isBelowTarget_ ? canvasHeight_ : canvasWidth_;
     float height = isBelowTarget_ ? canvasWidth_ : canvasHeight_;
     float deltaX = 0.0f;
     float deltaY = 0.0f;
-    CalculateDeltaXAndDeltaY(windowCtrlPoints, pointDst[0], deltaX, deltaY, location);
+    CalculateDeltaXAndDeltaY(pointDst[0], deltaX, deltaY, direction);
 
     std::vector<Drawing::Point> upperControlPointOfVertex =
-        CalculateUpperCtrlPointOfVertex(deltaX, deltaY, width, height, location);
+        CalculateUpperCtrlPointOfVertex(deltaX, deltaY, width, height, direction);
     std::vector<Drawing::Point> lowerControlPointOfVertex =
-        CalculateLowerCtrlPointOfVertex(deltaX, deltaY, width, height, location);
-    std::vector<Drawing::Point> velocityCtrlPointUpper = CalculateVelocityCtrlPointUpper();
-    std::vector<Drawing::Point> velocityCtrlPointLower = CalculateVelocityCtrlPointLower();
+        CalculateLowerCtrlPointOfVertex(deltaX, deltaY, width, height, direction);
+    std::vector<Drawing::Point> velocityCtrlPointUpper;
+    CalculateVelocityCtrlPointUpper(velocityCtrlPointUpper);
+    std::vector<Drawing::Point> velocityCtrlPointLower;
+    CalculateVelocityCtrlPointLower(velocityCtrlPointLower);
 
     std::vector<Drawing::Point> controlPointListFirst =
-        CalculateCubicsCtrlPoint(upperControlPointOfVertex, windowCtrlPoints, location, true);
+        CalculateCubicsCtrlPoint(upperControlPointOfVertex, windowCtrlPoints_, direction, true);
     std::vector<Drawing::Point> controlPointListSecond =
-        CalculateCubicsCtrlPoint(lowerControlPointOfVertex, pointDst, location, false);
+        CalculateCubicsCtrlPoint(lowerControlPointOfVertex, pointDst, direction, false);
 
-    std::vector<Drawing::Point> speedListsFirst(pointNum, Drawing::Point(0.0f, 0.0f));
-    std::vector<Drawing::Point> speedListsSecond(pointNum, Drawing::Point(0.0f, 0.0f));
-    CalculateBezierVelList(velocityCtrlPointUpper, speedListsFirst, location);
-    CalculateBezierVelList(velocityCtrlPointLower, speedListsSecond, location);
+    std::vector<Drawing::Point> speedListsFirst(POINT_NUM, Drawing::Point(0.0f, 0.0f));
+    std::vector<Drawing::Point> speedListsSecond(POINT_NUM, Drawing::Point(0.0f, 0.0f));
+    CalculateBezierVelList(velocityCtrlPointUpper, speedListsFirst, direction);
+    CalculateBezierVelList(velocityCtrlPointLower, speedListsSecond, direction);
 
-    for (int i = 0; i < pointNum; ++i) {
+    for (int i = 0; i < POINT_NUM; ++i) {
         float speed = BinarySearch(attractionFraction_, speedListsFirst[i], speedListsSecond[i]);
-        windowStatusPoints_[i] = CubicBezier(windowCtrlPoints[i], controlPointListFirst[i], controlPointListSecond[i],
+        windowStatusPoints_[i] = CubicBezier(windowCtrlPoints_[i], controlPointListFirst[i], controlPointListSecond[i],
             pointDst[0], speed);
     }
 }
@@ -435,7 +424,7 @@ Drawing::Brush RSAttractionEffectFilter::GetBrush(const std::shared_ptr<Drawing:
 void RSAttractionEffectFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
-    if (!attractionFraction_ || !image || image->GetWidth() == 0 || image->GetHeight() == 0) {
+    if (!IsValid() || !image || image->GetWidth() == 0 || image->GetHeight() == 0) {
         ROSEN_LOGE("RSAttractionEffectFilter::shader error");
         return;
     }
