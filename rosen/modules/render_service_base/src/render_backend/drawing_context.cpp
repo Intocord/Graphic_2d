@@ -21,8 +21,10 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkSurface.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
 #include "include/gpu/gl/GrGLInterface.h"
+#endif
 
 #include "render_context/shader_cache.h"
 #include "utils/log.h"

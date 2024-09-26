@@ -32,7 +32,9 @@
 #include "hgm_energy_consumption_policy.h"
 #include "hgm_frame_rate_manager.h"
 #include "include/core/SkGraphics.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "mem_mgr_client.h"
 #include "render_frame_trace.h"
 #include "rs_frame_report.h"
@@ -177,7 +179,9 @@ constexpr float HDR_WHITE = 1000.0f;
 constexpr float DEFAULT_SCALER = HDR_WHITE / REFERENCE_WHITE;
 constexpr float GAMMA2_2 = 2.2f;
 constexpr const char* WALLPAPER_VIEW = "WallpaperView";
+#ifdef ACE_ENABLE_GPU
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
+#endif
 constexpr const char* MEM_MGR = "MemMgr";
 constexpr const char* DESKTOP_NAME_FOR_ROTATION = "SCBDesktop";
 const std::string PERF_FOR_BLUR_IF_NEEDED_TASK_NAME = "PerfForBlurIfNeeded";
@@ -355,13 +359,11 @@ public:
 #endif
 static inline void WaitUntilUploadTextureTaskFinished(bool isUniRender)
 {
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_PARALLEL_UPLOAD)
-#if defined(NEW_SKIA) && defined(RS_ENABLE_UNI_RENDER)
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_PARALLEL_UPLOAD) && defined(NEW_SKIA) && defined(RS_ENABLE_UNI_RENDER)
     if (isUniRender) {
         RSUploadResourceThread::Instance().OnProcessBegin();
     }
     return;
-#endif
 #endif
 }
 
@@ -672,7 +674,7 @@ void RSMainThread::Init()
     }
 }
 
-
+#ifdef ACE_ENABLE_GPU
 void RSMainThread::UpdateGpuContextCacheSize()
 {
     auto gpuContext = isUniRender_? GetRenderEngine()->GetRenderContext()->GetDrGPUContext() :
@@ -702,6 +704,7 @@ void RSMainThread::UpdateGpuContextCacheSize()
         gpuContext->SetResourceCacheLimits(maxResources, cacheLimitsResourceSize);
     }
 }
+#endif
 
 void RSMainThread::RsEventParamDump(std::string& dumpString)
 {
@@ -945,9 +948,11 @@ bool RSMainThread::CheckParallelSubThreadNodesStatus()
     cacheCmdSkippedNodes_.clear();
     if (subThreadNodes_.empty() &&
         (deviceType_ != DeviceType::PC || (leashWindowCount_ > 0 && isUiFirstOn_ == false))) {
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
         if (!isUniRender_) {
             RSSubThreadManager::Instance()->ResetSubThreadGrContext(); // planning: move to prepare
         }
+#endif
         return false;
     }
     for (auto& node : subThreadNodes_) {
@@ -1697,6 +1702,7 @@ void RSMainThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t
     this->clearMemDeeply_ = this->clearMemDeeply_ || deeply;
     this->SetClearMoment(moment);
     this->exitedPidSet_.emplace(pid);
+#ifdef ACE_ENABLE_GPU
     auto task =
         [this, moment, deeply]() {
             auto grContext = GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
@@ -1736,6 +1742,7 @@ void RSMainThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t
                 AppExecFwk::EventQueue::Priority::HIGH);
         }
     }
+#endif
 }
 
 void RSMainThread::WaitUtilUniRenderFinished()
@@ -4057,8 +4064,10 @@ void RSMainThread::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface
 void RSMainThread::GetAppMemoryInMB(float& cpuMemSize, float& gpuMemSize)
 {
     RSUniRenderThread::Instance().PostSyncTask([&cpuMemSize, &gpuMemSize] {
+#ifdef ACE_ENABLE_GPU
         gpuMemSize = MemoryManager::GetAppGpuMemoryInMB(
             RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
+#endif
         cpuMemSize = MemoryTrack::Instance().GetAppMemorySizeInMB();
     });
 }

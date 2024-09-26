@@ -66,6 +66,11 @@ std::shared_ptr<Image> Image::MakeRasterData(const ImageInfo& info, std::shared_
     return StaticFactory::MakeRasterData(info, pixels, rowBytes);
 }
 
+bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
+{
+    return imageImplPtr->MakeFromEncoded(data);
+}
+
 #ifdef ACE_ENABLE_GPU
 std::shared_ptr<Image> Image::MakeFromYUVAPixmaps(GPUContext& gpuContext, const YUVInfo& info, void* memory)
 {
@@ -77,10 +82,10 @@ bool Image::BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap)
     return imageImplPtr->BuildFromBitmap(gpuContext, bitmap);
 }
 
-bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
-{
-    return imageImplPtr->MakeFromEncoded(data);
-}
+// bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
+// {
+//     return imageImplPtr->MakeFromEncoded(data);
+// }
 
 bool Image::BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
     CompressedType type, const std::shared_ptr<ColorSpace>& colorSpace)
@@ -214,10 +219,12 @@ bool Image::IsOpaque() const
     return imageImplPtr->IsOpaque();
 }
 
+#ifdef ACE_ENABLE_GPU
 void Image::HintCacheGpuResource() const
 {
     imageImplPtr->HintCacheGpuResource();
 }
+#endif
 
 std::shared_ptr<Data> Image::Serialize() const
 {

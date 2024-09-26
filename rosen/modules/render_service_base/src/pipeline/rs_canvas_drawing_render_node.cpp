@@ -19,7 +19,7 @@
 
 #include "include/core/SkCanvas.h"
 #include "src/image/SkImage_Base.h"
-#ifdef NEW_SKIA
+#ifdef NEW_SKIA && ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
 #include "include/gpu/GrDirectContext.h"
 #endif

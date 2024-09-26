@@ -30,7 +30,9 @@
 #if defined(RS_ENABLE_VK)
 #include "platform/ohos/backend/native_buffer_utils.h"
 #endif
+#ifdef ACE_ENABLE_GPU
 #include "skia_adapter/skia_gpu_context.h"
+#endif
 #include "surface_buffer.h"
 #include "sync_fence.h"
 
@@ -47,15 +49,17 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkSurface.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
 #include "include/gpu/GrDirectContext.h"
 #include "include/gpu/gl/GrGLInterface.h"
-
+#endif
 
 namespace OHOS {
 namespace Rosen {
 using namespace OHOS::Media;
 
+#ifdef ACE_ENABLE_GPU
 static sptr<SurfaceBuffer> LocalDmaMemAlloc(const uint32_t &width, const uint32_t &height,
     const std::unique_ptr<Media::PixelMap>& pixelmap)
 {
@@ -94,6 +98,7 @@ static sptr<SurfaceBuffer> LocalDmaMemAlloc(const uint32_t &width, const uint32_
     return surfaceBuffer;
 #endif
 }
+#endif
 
 #if defined(RS_ENABLE_GL)
 class DmaMem {

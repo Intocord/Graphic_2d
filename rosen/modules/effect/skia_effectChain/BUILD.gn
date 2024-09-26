@@ -41,11 +41,13 @@ config("effect_SKeffectChian_public_config") {
 }
 
 ohos_shared_library("skeffectchain") {
-  public_deps = [ "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect" ]
+  public_deps = [ ]
 
   if (ace_enable_gpu) {
     defines = gpu_defines
+
     public_deps += [
+      "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect",
       "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
       "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     ]

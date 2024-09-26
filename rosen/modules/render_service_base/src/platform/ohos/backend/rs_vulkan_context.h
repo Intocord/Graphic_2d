@@ -21,15 +21,20 @@
 #include <mutex>
 #include <string>
 #include "sync_fence.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/vk/GrVkExtensions.h"
+#endif
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_xeg.h"
 
 #define VK_NO_PROTOTYPES 1
 
 #include "vulkan/vulkan.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/vk/GrVkBackendContext.h"
 #include "include/gpu/GrDirectContext.h"
+#endif
+
 #include "rs_vulkan_mem_statistic.h"
 
 #include "image/gpu_context.h"

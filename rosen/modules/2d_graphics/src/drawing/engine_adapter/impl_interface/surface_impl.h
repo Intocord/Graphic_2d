@@ -21,7 +21,7 @@
 #include "base_impl.h"
 #include "image/image_info.h"
 #include "utils/rect.h"
-#ifdef RS_ENABLE_GL
+#if (defined RS_ENABLE_GL) && (defined ACE_ENABLE_GPU)
 #include "include/gpu/gl/GrGLTypes.h"
 #endif
 #ifdef RS_ENABLE_VK
@@ -40,8 +40,8 @@ struct FlushInfo;
 struct FrameBuffer;
 class ImageInfo;
 class GPUContext;
-#endif
 enum class BackendAccess;
+#endif
 
 class SurfaceImpl : public BaseImpl {
 public:
@@ -52,13 +52,13 @@ public:
 #ifdef ACE_ENABLE_GPU
     virtual bool Bind(const Image& image) = 0;
     virtual bool Bind(const FrameBuffer& frameBuffer) = 0;
+    virtual BackendTexture GetBackendTexture(BackendAccess access) const = 0;
 #endif
     virtual std::shared_ptr<Canvas> GetCanvas() const = 0;
     virtual std::shared_ptr<Image> GetImageSnapshot() const = 0;
     virtual std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds) const = 0;
     virtual std::shared_ptr<Surface> MakeSurface(int width, int height) const = 0;
     virtual std::shared_ptr<Surface> MakeSurface(const ImageInfo& imageInfo) const = 0;
-    virtual BackendTexture GetBackendTexture(BackendAccess access) const = 0;
     virtual void FlushAndSubmit(bool syncCpu) = 0;
     virtual void Flush(FlushInfo *drawingflushInfo = nullptr) = 0;
 #ifdef RS_ENABLE_GL

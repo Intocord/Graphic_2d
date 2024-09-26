@@ -18,10 +18,12 @@
 
 #include <surface.h>
 
+#ifdef ACE_ENABLE_GPU
 #ifdef NEW_SKIA
 #include "include/gpu/GrDirectContext.h"
 #else
 #include "include/gpu/GrContext.h"
+#endif
 #endif
 
 #include "platform/drawing/rs_surface_frame.h"

@@ -48,7 +48,6 @@ public:
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
-
 private:
     bool needSync_ = false;
     Drawing::Path path_;
@@ -152,7 +151,9 @@ public:
 
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
+#endif
 };
 
 class RSUseEffectDrawable : public RSDrawable {

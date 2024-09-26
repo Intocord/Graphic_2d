@@ -36,15 +36,20 @@ ohos_source_set("create_pixelmap_surface_src") {
   }
 
   public_configs = [ ":create_pixelmap_surface_public_config" ]
-  sources = [ "src/pixel_map_from_surface.cpp" ]
+    sources = [ "src/pixel_map_from_surface.cpp" ]
 
   deps = [
-    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
-    "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/utils:scoped_bytrace",
   ]
+
+  if (ace_enable_gpu) {
+    deps += [
+      "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+      "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+    ]
+  }
 
   external_deps = [ "graphic_surface:sync_fence" ]
 

@@ -32,7 +32,7 @@ public:
     void PostTask(const std::function<void()>& task);
     void InSertCaptureTask(NodeId nodeId, std::function<void()>& task);
     const std::function<void()> GetCaptureTask(NodeId nodeId);
-#ifdef ROSEN_OHOS
+#if defined(ROSEN_OHOS) && defined(ACE_ENABLE_GPU)
     const std::shared_ptr<RenderContext>& GetRenderContext();
     void CleanGrResource();
 #endif
@@ -49,7 +49,7 @@ private:
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
-#ifdef ROSEN_OHOS
+#if defined(ROSEN_OHOS) && defined(ACE_ENABLE_GPU)
     std::shared_ptr<RenderContext> renderContext_ = nullptr;
 #endif
     std::map<NodeId, std::function<void()>> taskMap_;
