@@ -325,6 +325,5 @@ const std::string RSRenderNodeMap::GetSelfDrawSurfaceNameByPid(pid_t nodePid) co
         static_cast<int32_t>(nodePid));
     return "";
 }
-
 } // namespace Rosen
 } // namespace OHOS
