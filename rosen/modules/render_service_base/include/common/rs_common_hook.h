@@ -22,10 +22,9 @@
 #include <atomic>
 
 #include "animation/rs_frame_rate_range.h"
-#include "common/rs_macros.h"
 
 namespace OHOS::Rosen {
-class RSB_EXPORT RsCommonHook {
+class RsCommonHook {
 public:
     static RsCommonHook& Instance();
     void RegisterStartNewAnimationListener(std::function<void(const std::string&)> listener);

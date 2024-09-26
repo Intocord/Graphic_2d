@@ -299,8 +299,6 @@ ohos_shared_library("librender_service_client") {
 
   public_configs = [ ":render_service_client_config" ]
 
-  deps = [ ":render_service_client_src" ]
-
   external_deps = [ "hilog:libhilog" ]
 
   if (enhanced_opt) {
@@ -326,10 +324,8 @@ ohos_source_set("librender_service_client_static") {
     debug = false
     blocklist = "./rs_client_blocklist.txt"
   }
-  deps = [
-    ":render_service_client_src_static",
-    "$rosen_root/modules/platform:eventhandler",
-  ]
+  public_deps = []
+  deps = [ "$rosen_root/modules/platform:eventhandler" ]
 
   public_external_deps = []
   if (rosen_is_ohos) {
