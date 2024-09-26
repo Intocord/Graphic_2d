@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -27,13 +26,10 @@
 #include <native_drawing/drawing_font.h>
 #include <native_drawing/drawing_region.h>
 #include <native_drawing/drawing_sampling_options.h>
-
 #include "test_common.h"
 #include "common/log_common.h"
 #include "canvas_test.h"
-
 const int PEN_WIDTH = 35;
-
 // OH_Drawing_CanvasDrawLine接口绘制在画布外
 void FunctionCanvasDrawLine1::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
@@ -98,10 +94,8 @@ void FunctionCanvasDrawPoint::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_Point2D pts;
-    // -50 for test
-    pts.x = -50;
-    // -50 for test
-    pts.y = -50;
+    pts.x = -50; // -50 for test
+    pts.y = -50; // -50 for test
     OH_Drawing_CanvasDrawPoint(canvas, &pts);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
@@ -201,14 +195,12 @@ void FunctionCanvasClipRoundRect2::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_RoundRect *roundRect = OH_Drawing_RoundRectCreate(rect, 20, 20); // 20, 20 for test
     OH_Drawing_CanvasDrawRoundRect(canvas, roundRect);
     OH_Drawing_CanvasDetachPen(canvas);
-
     OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(210, 210, 300, 300);           // 210, 210, 300, 300 for test
     OH_Drawing_RoundRect *roundRect1 = OH_Drawing_RoundRectCreate(rect1, 40, 40); // 40, 40 for test
     OH_Drawing_CanvasClipRoundRect(canvas, roundRect1, OH_Drawing_CanvasClipOp::INTERSECT, false);
     OH_Drawing_CanvasAttachPen(canvas, pen);
     OH_Drawing_CanvasDrawRoundRect(canvas, roundRect1);
     OH_Drawing_CanvasDetachPen(canvas);
-
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);
     OH_Drawing_RoundRectDestroy(roundRect);
@@ -756,19 +748,16 @@ void FunctionCanvasIsClipEmpty::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 for test
     bool isClipEmpty = true;
     OH_Drawing_CanvasClipRect(canvas, rect, OH_Drawing_CanvasClipOp::INTERSECT, true);
     OH_Drawing_CanvasIsClipEmpty(canvas, &isClipEmpty);
     DRAWING_LOGI("CanvasIsClipEmpty isClipEmpty1 =%{public}d ", isClipEmpty);
-
     bool isClipEmpty1 = true;
     OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(100, 100, 200, 200); // 100, 100, 200, 200 for test
     OH_Drawing_CanvasClipRect(canvas, rect, OH_Drawing_CanvasClipOp::DIFFERENCE, true);
     OH_Drawing_CanvasIsClipEmpty(canvas, &isClipEmpty1);
     DRAWING_LOGI("CanvasIsClipEmpty isClipEmpty2 =%{public}d ", isClipEmpty1);
-
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);

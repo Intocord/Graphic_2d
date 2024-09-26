@@ -32,9 +32,7 @@
 #include "test_common.h"
 #include "common/log_common.h"
 #include "font_measure_text_test.h"
-
 const int FONT_SIZE = 50;
-
 // OH_Drawing_FontMeasureText接口正常入参验证,第五个参数传空
 void FunctionFontMeasureText::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
@@ -70,26 +68,22 @@ void FunctionFontMeasureText2::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_TextBlob *textblob = OH_Drawing_TextBlobCreateFromText(text, byteLength, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textblob, 100, 100); // 100, 100 for test
     OH_Drawing_TextBlobDestroy(textblob);
-
     OH_Drawing_FontMeasureText(font, text, byteLength, TEXT_ENCODING_UTF16, bounds, &textWidth);
     OH_Drawing_TextBlob *textblob1 = OH_Drawing_TextBlobCreateFromText(text, byteLength, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textblob1, 100, 300); // 100, 300 for test
     OH_Drawing_TextBlobDestroy(textblob1);
-
     OH_Drawing_FontMeasureText(font, text, byteLength, TEXT_ENCODING_UTF32, bounds, &textWidth);
     DRAWING_LOGI("textwidth,boundsh,boundsw,%{public}f,%{public}f,%{public}f", textWidth,
         OH_Drawing_RectGetHeight(bounds), OH_Drawing_RectGetWidth(bounds));
     OH_Drawing_TextBlob *textblob2 = OH_Drawing_TextBlobCreateFromText(text, byteLength, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textblob2, 300, 100); // 300, 100 for test
     OH_Drawing_TextBlobDestroy(textblob2);
-
     OH_Drawing_FontMeasureText(font, text, byteLength, TEXT_ENCODING_GLYPH_ID, bounds, &textWidth);
     DRAWING_LOGI("textwidth,boundsh,boundsw,%{public}f,%{public}f,%{public}f", textWidth,
         OH_Drawing_RectGetHeight(bounds), OH_Drawing_RectGetWidth(bounds));
     OH_Drawing_TextBlob *textblob3 = OH_Drawing_TextBlobCreateFromText(text, byteLength, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textblob3, 300, 300); // 300, 300 for test
     OH_Drawing_TextBlobDestroy(textblob3);
-
     OH_Drawing_FontDestroy(font);
 }
 // OH_Drawing_FontMeasureText接口正常入参验证,第五个参数边界框设置小于文本大小

@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #ifndef FUNCTION_FONT_MEASURE_TEXT_TEST_H
 #define FUNCTION_FONT_MEASURE_TEXT_TEST_H
 #include <native_drawing/drawing_canvas.h>
@@ -22,10 +21,7 @@
 #include "test_common.h"
 class FunctionFontMeasureText : public TestBase {
 public:
-    FunctionFontMeasureText()
-    {
-        fileName_ = "FunctionFontMeasureText";
-    }
+    FunctionFontMeasureText() { fileName_ = "FunctionFontMeasureText"; }
     ~FunctionFontMeasureText() override{};
 
 protected:
@@ -33,10 +29,7 @@ protected:
 };
 class FunctionFontMeasureText2 : public TestBase {
 public:
-    FunctionFontMeasureText2()
-    {
-        fileName_ = "FunctionFontMeasureText2";
-    }
+    FunctionFontMeasureText2() { fileName_ = "FunctionFontMeasureText2"; }
     ~FunctionFontMeasureText2() override{};
 
 protected:
@@ -44,10 +37,7 @@ protected:
 };
 class FunctionFontMeasureText3 : public TestBase {
 public:
-    FunctionFontMeasureText3()
-    {
-        fileName_ = "FunctionFontMeasureText3";
-    }
+    FunctionFontMeasureText3() { fileName_ = "FunctionFontMeasureText3"; }
     ~FunctionFontMeasureText3() override{};
 
 protected:
@@ -55,10 +45,7 @@ protected:
 };
 class FunctionFontMeasureText4 : public TestBase {
 public:
-    FunctionFontMeasureText4()
-    {
-        fileName_ = "FunctionFontMeasureText4";
-    }
+    FunctionFontMeasureText4() { fileName_ = "FunctionFontMeasureText4"; }
     ~FunctionFontMeasureText4() override{};
 
 protected:
@@ -66,10 +53,7 @@ protected:
 };
 class FunctionFontMeasureText5 : public TestBase {
 public:
-    FunctionFontMeasureText5()
-    {
-        fileName_ = "FunctionFontMeasureText5";
-    }
+    FunctionFontMeasureText5() { fileName_ = "FunctionFontMeasureText5"; }
     ~FunctionFontMeasureText5() override{};
 
 protected:
