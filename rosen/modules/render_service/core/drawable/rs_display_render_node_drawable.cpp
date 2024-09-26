@@ -19,6 +19,7 @@
 #include <parameters.h>
 #include <string>
 
+#include "graphic_2d_configure.h"
 #include "benchmarks/rs_recording_thread.h"
 #include "luminance/rs_luminance_control.h"
 #include "rs_trace.h"
@@ -491,6 +492,10 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     // canvas will generate in every request frame
     (void)canvas;
+
+    RS_LOGE("test graphic_2d_configure.cpp xml parser");
+    auto& graphic2dConfigure  = Graphic2dConfigure::Instance();
+    graphic2dConfigure.parserTest();
 
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (UNLIKELY(!renderParams_ || !uniParam)) {
