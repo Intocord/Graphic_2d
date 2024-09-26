@@ -21,6 +21,7 @@
 
 #include "platform/common/rs_system_properties.h"
 #include "pipeline/rs_divided_ui_capture.h"
+#include "pipeline/rs_render_thread.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "ui/rs_frame_rate_policy.h"
 #include "ui/rs_proxy_node.h"
@@ -247,12 +248,12 @@ bool RSInterfaces::TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
     captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
     captureConfig.isSync = isSync;
     if (RSSystemProperties::GetUniRenderEnabled()) {
+        return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig);
+    } else {
         if (isSync) {
             node->SetTakeSurfaceForUIFlag();
         }
-        return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig);
-    } else {
-        return TakeSurfaceCaptureForUIWithoutUni(node->GetId(), callback, scaleX, scaleY);
+        return TakeSurfaceCaptureForUIWithoutUni(node->GetId(), callback, scaleX, scaleY, isSync);
     }
 }
 
@@ -347,7 +348,7 @@ void RSInterfaces::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
 }
 #endif // !ROSEN_ARKUI_X
 bool RSInterfaces::TakeSurfaceCaptureForUIWithoutUni(NodeId id,
-    std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY)
+    std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY, bool isSync)
 {
     std::function<void()> offscreenRenderTask = [scaleX, scaleY, callback, id, this]() -> void {
         ROSEN_LOGD(
@@ -360,7 +361,17 @@ bool RSInterfaces::TakeSurfaceCaptureForUIWithoutUni(NodeId id,
         ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
         callback->OnSurfaceCapture(pixelmap);
     };
-    RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
+    if (!isSync) {
+        RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
+    } else {
+        auto node = RSRenderThread::Instance().GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(id);
+        if (node == nullptr || !node->GetCommandExecuted()) {
+            RSOffscreenRenderThread::Instance().InSertCaptureTask(id, offscreenRenderTask);
+            return true;
+        }
+        RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
+        node->SetCommandExecuted(false);
+    }
     return true;
 }
 
