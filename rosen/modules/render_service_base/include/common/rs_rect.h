@@ -22,7 +22,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
-#include "transaction/rs_marshalling_helper.h"
+#include "transaction/rs_marshal  ling_helper.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -67,7 +67,41 @@ public:
         data_[2] = v[2];
         data_[3] = v[3];
     }
-    ~RectT() = default;
+    RectT(const RectT& other)
+    {
+        data_[0] = other.data_[0];
+        data_[1] = other.data_[1];
+        data_[2] = other.data_[2];
+        data_[3] = other.data_[3];
+    }
+    RectT& operator=(const RectT& other)
+    {
+        if (this != &other) {
+            data_[0] = other.data_[0];
+            data_[1] = other.data_[1];
+            data_[2] = other.data_[2];
+            data_[3] = other.data_[3];
+        }
+        return *this;
+    }
+    RectT(RectT&& other) noexcept
+    {
+        data_[0] = std::move(other.data_[0]);
+        data_[1] = std::move(other.data_[1]);
+        data_[2] = std::move(other.data_[2]);
+        data_[3] = std::move(other.data_[3]);
+    }
+    RectT& operator=(RectT&& other) noexcept
+    {
+        if (this != &other) {
+            data_[0] = std::move(other.data_[0]);
+            data_[1] = std::move(other.data_[1]);
+            data_[2] = std::move(other.data_[2]);
+            data_[3] = std::move(other.data_[3]);
+        }
+        return *this;
+    }
+    ~RectT() noexcept = default;
 
     inline bool operator==(const RectT<T>& rect) const
     {
