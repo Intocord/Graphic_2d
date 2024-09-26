@@ -27,12 +27,41 @@ using namespace OHOS::Rosen::SPText;
 
 namespace txt {
 class TextLineBaseTest : public testing::Test {
-public:
+protected:
+    void SetUp() override;
+    void TearDown() override;
+
+private:
     // 50 is the width of the layout, just for test
     int layoutWidth = 50;
     // 100 is the max lines of the paragraph, just for test
     int maxLines = 100;
+
+    std::unique_ptr<Paragraph> paragraph;
+    std::vector<std::unique_ptr<SPText::TextLineBase>> textLine;
 };
+
+void TextLineBaseTest::SetUp()
+{
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = maxLines;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    ASSERT_NE(fontCollection, nullptr);
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    ASSERT_NE(paragraphBuilder, nullptr);
+    paragraphBuilder->AddText(u"Hello World!");
+    paragraph = paragraphBuilder->Build();
+    ASSERT_NE(paragraph, nullptr);
+    paragraph->Layout(layoutWidth);
+    textLine = paragraph->GetTextLines();
+}
+
+void TextLineBaseTest::TearDown() 
+{
+    paragraph.reset();
+    textLine.clear();
+}
 
 /*
  * @tc.name: TextLineBaseTest001
@@ -40,16 +69,7 @@ public:
  * @tc.type: FUNC
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest001, TestSize.Level1)
-{    
-    ParagraphStyle paragraphStyle;
-    paragraphStyle.maxLines = maxLines;
-    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
-    fontCollection->SetupDefaultFontManager();
-    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
-    paragraphBuilder->AddText(u"Hello World!");
-    auto paragraph = paragraphBuilder->Build();
-    paragraph->Layout(layoutWidth);
-    auto textLine = paragraph->GetTextLines();
+{
     EXPECT_EQ(textLine.size(), 2);
     ASSERT_NE(textLine.at(0), nullptr);
     EXPECT_EQ(textLine.at(0)->GetGlyphCount(), textLine.at(0)->GetGlyphRuns().at(0)->GetGlyphs().size());
@@ -63,17 +83,10 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest001, TestSize.Level1)
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest002, TestSize.Level1)
 {
-    ParagraphStyle paragraphStyle;
-    paragraphStyle.maxLines = maxLines;
-    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
-    fontCollection->SetupDefaultFontManager();
-    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
-    paragraphBuilder->AddText(u"123456");
-    auto paragraph = paragraphBuilder->Build();
-    paragraph->Layout(layoutWidth);
-    auto textLine = paragraph->GetTextLines();
+    EXPECT_EQ(textLine.size(), 2);
+    ASSERT_NE(textLine.at(0), nullptr);
     EXPECT_EQ(textLine.at(0)->GetTextRange().start, 0);
-    EXPECT_EQ(textLine.at(0)->GetTextRange().end, 6);
+    EXPECT_EQ(textLine.at(0)->GetTextRange().end, 5);
 }
 
 /*
@@ -83,19 +96,11 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest002, TestSize.Level1)
  */
 HWTEST_F(TextLineBaseTest, TextLineBaseTest003, TestSize.Level1)
 {
-    ParagraphStyle paragraphStyle;
-    paragraphStyle.maxLines = maxLines;
-    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
-    fontCollection->SetupDefaultFontManager();
-    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
-    paragraphBuilder->AddText(u"Hello World!");
-    auto paragraph = paragraphBuilder->Build();
-    paragraph->Layout(layoutWidth);
-    auto textLine = paragraph->GetTextLines();
+    EXPECT_EQ(textLine.size(), 2);
+    ASSERT_NE(textLine.at(0), nullptr);
     Canvas canvas;
     textLine.at(0)->Paint(&canvas, 0.0, 0.0);
 }
-
 
 /*
  * @tc.name: TextLineBaseTest004
