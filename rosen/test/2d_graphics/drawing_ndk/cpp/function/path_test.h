@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,56 +22,84 @@
 #include "test_common.h"
 class FunctionPathReset : public TestBase {
 public:
-    FunctionPathReset() { fileName_ = "FunctionPathReset"; }
+    FunctionPathReset()
+    {
+        fileName_ = "FunctionPathReset";
+    }
     ~FunctionPathReset() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionPathAddOval : public TestBase {
 public:
-    FunctionPathAddOval() { fileName_ = "FunctionPathAddOval"; }
+    FunctionPathAddOval()
+    {
+        fileName_ = "FunctionPathAddOval";
+    }
     ~FunctionPathAddOval() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionPathTransformWithPerspectiveClip : public TestBase {
 public:
-    FunctionPathTransformWithPerspectiveClip() { fileName_ = "FunctionPathTransformWithPerspectiveClip"; }
+    FunctionPathTransformWithPerspectiveClip()
+    {
+        fileName_ = "FunctionPathTransformWithPerspectiveClip";
+    }
     ~FunctionPathTransformWithPerspectiveClip() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 class FunctionPathAddPathWithOffsetAndMode : public TestBase {
 public:
-    FunctionPathAddPathWithOffsetAndMode() { fileName_ = "FunctionPathAddPathWithOffsetAndMode"; }
+    FunctionPathAddPathWithOffsetAndMode()
+    {
+        fileName_ = "FunctionPathAddPathWithOffsetAndMode";
+    }
     ~FunctionPathAddPathWithOffsetAndMode() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionPathAddPathWithMode : public TestBase {
 public:
-    FunctionPathAddPathWithMode() { fileName_ = "FunctionPathAddPathWithMode"; }
+    FunctionPathAddPathWithMode()
+    {
+        fileName_ = "FunctionPathAddPathWithMode";
+    }
     ~FunctionPathAddPathWithMode() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionPathAddPathWithMatrixAndMode : public TestBase {
 public:
-    FunctionPathAddPathWithMatrixAndMode() { fileName_ = "FunctionPathAddPathWithMatrixAndMode"; }
+    FunctionPathAddPathWithMatrixAndMode()
+    {
+        fileName_ = "FunctionPathAddPathWithMatrixAndMode";
+    }
     ~FunctionPathAddPathWithMatrixAndMode() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionPathAddOvalWithInitialPoint : public TestBase {
 public:
-    FunctionPathAddOvalWithInitialPoint() { fileName_ = "FunctionPathAddOvalWithInitialPoint"; }
+    FunctionPathAddOvalWithInitialPoint()
+    {
+        fileName_ = "FunctionPathAddOvalWithInitialPoint";
+    }
     ~FunctionPathAddOvalWithInitialPoint() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
-#endif //FUNCTION_PATH_TEST_H
+#endif // FUNCTION_PATH_TEST_H
