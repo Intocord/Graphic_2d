@@ -22,7 +22,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
-#include "transaction/rs_marshalling_helper.h"
+#include "transaction/rs_marshal  ling_helper.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -82,7 +82,7 @@ public:
             data_[2] = other.data_[2];
             data_[3] = other.data_[3];
         }
-        return *this
+        return *this;
     }
     RectT(RectT&& other) noexcept
     {
@@ -99,9 +99,9 @@ public:
             data_[2] = std::move(other.data_[2]);
             data_[3] = std::move(other.data_[3]);
         }
-        return *this
+        return *this;
     }
-    ~RectT() = default;
+    ~RectT() noexcept = default;
 
     inline bool operator==(const RectT<T>& rect) const
     {
