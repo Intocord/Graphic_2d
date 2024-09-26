@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,19 +22,27 @@
 #include "test_common.h"
 class FunctionBrushSetColor : public TestBase {
 public:
-    FunctionBrushSetColor() { fileName_ = "FunctionBrushSetColor"; }
+    FunctionBrushSetColor()
+    {
+        fileName_ = "FunctionBrushSetColor";
+    }
     ~FunctionBrushSetColor() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionBrushSetShaderEffect : public TestBase {
 public:
-    FunctionBrushSetShaderEffect() { fileName_ = "FunctionBrushSetShaderEffect"; }
+    FunctionBrushSetShaderEffect()
+    {
+        fileName_ = "FunctionBrushSetShaderEffect";
+    }
     ~FunctionBrushSetShaderEffect() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 
-#endif //FUNCTION_BRUSH_NULL_TEST_H
+#endif // FUNCTION_BRUSH_NULL_TEST_H

@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,8 +34,7 @@
 #define DRAW_COLORGRAY 0xFF888888
 #define DRAW_COLORTRANSPARENT 0x00000000
 
-template <typename ENUM>
-ENUM DrawGetEnum(ENUM start, ENUM end, int index)
+template <typename ENUM> ENUM DrawGetEnum(ENUM start, ENUM end, int index)
 {
     return static_cast<ENUM>(start + index % (end - start + 1));
 }
@@ -96,10 +95,16 @@ typedef enum RAND_INDEX {
 
 class TestRend {
 public:
-    TestRend() { init(0); }
-    explicit TestRend(uint32_t seed) { init(seed); }
+    TestRend()
+    {
+        init(0);
+    }
+    explicit TestRend(uint32_t seed)
+    {
+        init(seed);
+    }
     ~TestRend() = default;
-    
+
     uint32_t nextU();
     uint32_t nextRangeU(uint32_t min, uint32_t max);
     float_t nextUScalar1();
@@ -107,6 +112,7 @@ public:
     float_t nextF();
     float_t nextRangeF(float_t min, float_t max);
     uint32_t nextBits(unsigned bitCount);
+
 protected:
     void init(uint32_t seed);
     uint32_t next(uint32_t seed);
@@ -122,11 +128,26 @@ struct DrawRect {
     float top;
     float right;
     float bottom;
-    bool Contains(float x, float y) const { return x >= left && x < right && y >= top && y < bottom; }
-    float Width(){ return (right - left); }
-    float Height(){ return (bottom - top); }
-    float CenterX(){ return (right - left) / 2; } // 2 for mid
-    float CenterY(){ return (bottom - top) / 2; } // 2 for mid
+    bool Contains(float x, float y) const
+    {
+        return x >= left && x < right && y >= top && y < bottom;
+    }
+    float Width()
+    {
+        return (right - left);
+    }
+    float Height()
+    {
+        return (bottom - top);
+    }
+    float CenterX()
+    {
+        return (right - left) / 2;
+    } // 2 for mid
+    float CenterY()
+    {
+        return (bottom - top) / 2;
+    } // 2 for mid
     bool Inset(float dx, float dy)
     {
         float l = left + dx;
@@ -158,15 +179,15 @@ struct DrawRect {
     }
 };
 
-OH_Drawing_Rect* DrawCreateRect(DrawRect r);
+OH_Drawing_Rect *DrawCreateRect(DrawRect r);
 
-void DrawPathAddCircle(OH_Drawing_Path* path, float centerX, float centerY, float radius);
-uint8_t* DrawBitmapGetAddr8(OH_Drawing_Bitmap* bitmap, int x, int y);
-uint16_t* DrawBitmapGetAddr16(OH_Drawing_Bitmap* bitmap, int x, int y);
-uint32_t* DrawBitmapGetAddr32(OH_Drawing_Bitmap* bitmap, int x, int y);
+void DrawPathAddCircle(OH_Drawing_Path *path, float centerX, float centerY, float radius);
+uint8_t *DrawBitmapGetAddr8(OH_Drawing_Bitmap *bitmap, int x, int y);
+uint16_t *DrawBitmapGetAddr16(OH_Drawing_Bitmap *bitmap, int x, int y);
+uint32_t *DrawBitmapGetAddr32(OH_Drawing_Bitmap *bitmap, int x, int y);
 
 void DrawingFunc(OH_Drawing_Canvas *canvas);
-void DrawPathGetBound(DrawRect& r, float x, float y);
+void DrawPathGetBound(DrawRect &r, float x, float y);
 
 bool ConvertStringFromJsValue(napi_env env, napi_value jsValue, std::string &value);
 bool ConvertIntFromJsValue(napi_env env, napi_value jsValue, uint32_t &value);

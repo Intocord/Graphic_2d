@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -62,11 +62,11 @@ uint32_t TestRend::nextU()
 
 uint32_t TestRend::nextRangeU(uint32_t min, uint32_t max)
 {
-    uint32_t range = max-min+1;
+    uint32_t range = max - min + 1;
     if (0 == range) {
         return this->nextU();
     } else {
-        return (min+this->nextU()%range);
+        return (min + this->nextU() % range);
     }
 }
 
@@ -134,7 +134,7 @@ OH_Drawing_Rect *DrawCreateRect(DrawRect r)
 
 void DrawPathAddCircle(OH_Drawing_Path *path, float centerX, float centerY, float radius)
 {
-    OH_Drawing_Rect *rc = DrawCreateRect({centerX - radius, centerY - radius, centerX + radius, centerY + radius});
+    OH_Drawing_Rect *rc = DrawCreateRect({ centerX - radius, centerY - radius, centerX + radius, centerY + radius });
     OH_Drawing_PathAddArc(path, rc, 0, 360); // 0,360 arc param
     OH_Drawing_RectDestroy(rc);
 }
@@ -207,15 +207,15 @@ bool ConvertIntFromJsValue(napi_env env, napi_value jsValue, uint32_t &value)
 void DrawingFunc(OH_Drawing_Canvas *canvas)
 {
     // 1.圆弧
-    float left = 0; // 0 for test
-    float top = 0; // 0 for test
-    float right = 256; // 256 for test
-    float bottom = 256; // 256 for test
+    float left = 0;                                                          // 0 for test
+    float top = 0;                                                           // 0 for test
+    float right = 256;                                                       // 256 for test
+    float bottom = 256;                                                      // 256 for test
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(left, top, right, bottom); // 0, 0, 256, 256 创建矩形
-    float dx = 0; // 0 for test
-    float dy = -100; // -100 for test
+    float dx = 0;                                                            // 0 for test
+    float dy = -100;                                                         // -100 for test
     OH_Drawing_CanvasTranslate(canvas, dx, dy);
-    float startAngle = 0; // 0 for test
+    float startAngle = 0;   // 0 for test
     float sweepAngle = 180; // 180 for test
     OH_Drawing_CanvasDrawArc(canvas, rect, startAngle, sweepAngle);
     OH_Drawing_RectDestroy(rect);
@@ -227,9 +227,9 @@ void DrawingFunc(OH_Drawing_Canvas *canvas)
     OH_Drawing_PointDestroy(point);
     // 3.画线
     OH_Drawing_Path *path = OH_Drawing_PathCreate();
-    float y1 = 350; // 350 for test
-    float y2 = 450; // 450 for test
-    float moveX = 0; // 0 for test
+    float y1 = 350;     // 350 for test
+    float y2 = 450;     // 450 for test
+    float moveX = 0;    // 0 for test
     float lineX1 = 100; // 100 for test
     float lineX2 = 200; // 200 for test
     float lineX3 = 300; // 300 for test
@@ -253,21 +253,21 @@ void DrawingFunc(OH_Drawing_Canvas *canvas)
     OH_Drawing_FontSetTextSize(font, fontSize);
     OH_Drawing_TextBlob *textblob =
         OH_Drawing_TextBlobCreateFromText(text, len, font, OH_Drawing_TextEncoding::TEXT_ENCODING_UTF8);
-    float x = 30; // 30 for test
+    float x = 30;  // 30 for test
     float y = 540; // 540 for test
     OH_Drawing_CanvasDrawTextBlob(canvas, textblob, x, y);
     OH_Drawing_FontDestroy(font);
     OH_Drawing_TextBlobDestroy(textblob);
     // 5.OH_Drawing_CanvasDrawBitmapRect
-    OH_Drawing_BitmapFormat format = {COLOR_FORMAT_ARGB_4444, ALPHA_FORMAT_OPAQUE};
+    OH_Drawing_BitmapFormat format = { COLOR_FORMAT_ARGB_4444, ALPHA_FORMAT_OPAQUE };
     // 0, 0, 700, 200 for test
-    OH_Drawing_Rect *src1 = OH_Drawing_RectCreate(0, 0, 700, 200);    // 创建矩形
+    OH_Drawing_Rect *src1 = OH_Drawing_RectCreate(0, 0, 700, 200); // 创建矩形
     // 10, 600, 710, 800 for test
     OH_Drawing_Rect *dst1 = OH_Drawing_RectCreate(10, 600, 710, 800); // 指定区域
     OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreate();
     OH_Drawing_SamplingOptions *sampling = OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode::FILTER_MODE_LINEAR,
-                                                                            OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
-    uint32_t width = 720; // 720 for test
+        OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
+    uint32_t width = 720;  // 720 for test
     uint32_t height = 720; // 720 for test
     OH_Drawing_BitmapBuild(bitmap, width, height, &format);
     OH_Drawing_CanvasDrawBitmapRect(canvas, bitmap, src1, dst1, sampling);

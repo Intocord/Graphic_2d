@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,18 +22,25 @@
 #include "test_common.h"
 class FunctionFilterSetMaskFilter : public TestBase {
 public:
-    FunctionFilterSetMaskFilter() { fileName_ = "FunctionFilterSetMaskFilter"; }
+    FunctionFilterSetMaskFilter()
+    {
+        fileName_ = "FunctionFilterSetMaskFilter";
+    }
     ~FunctionFilterSetMaskFilter() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionFilterSetColorFilter : public TestBase {
 public:
-    FunctionFilterSetColorFilter() { fileName_ = "FunctionFilterSetColorFilter"; }
+    FunctionFilterSetColorFilter()
+    {
+        fileName_ = "FunctionFilterSetColorFilter";
+    }
     ~FunctionFilterSetColorFilter() override{};
+
 protected:
     void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
-
-#endif //FUNCTION_FILTER_TEST_H
+#endif // FUNCTION_FILTER_TEST_H

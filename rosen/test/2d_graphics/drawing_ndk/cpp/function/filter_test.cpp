@@ -4,7 +4,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,14 +36,14 @@
 void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas *canvas)
 {
     DRAWING_LOGI("FunctionFilterSetMaskFilter OnTestReliability");
-    float sigma = 10.f; // 10.f 高斯模糊的标准偏差
+    float sigma = 10.f; // 10.f for test
     OH_Drawing_MaskFilter *maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, sigma, true);
     OH_Drawing_Filter *filter = OH_Drawing_FilterCreate();
     OH_Drawing_FilterSetMaskFilter(filter, NULL);
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xFF00FF00);
     OH_Drawing_BrushSetFilter(brush, filter);
-    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 100, 100 for test
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
@@ -62,7 +62,7 @@ void FunctionFilterSetColorFilter::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, 0xFF00FF00);
     OH_Drawing_BrushSetFilter(brush, filter);
-    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 100, 100 for test
     OH_Drawing_CanvasAttachBrush(canvas, brush);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     OH_Drawing_CanvasDetachBrush(canvas);
