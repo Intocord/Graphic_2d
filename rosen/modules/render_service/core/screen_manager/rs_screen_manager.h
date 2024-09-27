@@ -193,6 +193,11 @@ public:
     virtual int32_t SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace) = 0;
 
     virtual ScreenId GetActiveScreenId() = 0;
+
+    virtual uint32_t GetActivePhysicalScreenRefreshRate() = 0;
+
+    virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t refreshRate, uint32_t& actualRefreshRate) = 0;
+
     /* only used for mock tests */
     virtual void MockHdiScreenConnected(std::unique_ptr<impl::RSScreen>& rsScreen) = 0;
 
@@ -395,6 +400,10 @@ public:
     int32_t SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace) override;
 
     ScreenId GetActiveScreenId() override;
+
+    uint32_t GetActivePhysicalScreenRefreshRate() override;
+
+    int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t refreshRate, uint32_t& actualRefreshRate) override;
 
     /* only used for mock tests */
     void MockHdiScreenConnected(std::unique_ptr<impl::RSScreen>& rsScreen) override
