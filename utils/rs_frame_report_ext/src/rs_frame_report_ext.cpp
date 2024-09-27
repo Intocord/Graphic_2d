@@ -42,7 +42,10 @@ RsFrameReportExt::RsFrameReportExt()
     Init();
 }
 
-RsFrameReportExt::~RsFrameReportExt() {}
+RsFrameReportExt::~RsFrameReportExt()
+{
+    CloseLibrary();
+}
 
 void RsFrameReportExt::Init()
 {
@@ -75,6 +78,10 @@ bool RsFrameReportExt::LoadLibrary()
 
 void RsFrameReportExt::CloseLibrary()
 {
+    if (!frameSchedSoLoaded_) {
+        HILOG_ERROR(LOG_CORE, "RsFrameReportExt:[CloseLibrary]libframe_ui_intf.so failed, is not loaded!");
+        return;
+    }
     if (dlclose(frameSchedHandle_) != 0) {
         HILOG_ERROR(LOG_CORE, "RsFrameReportExt:[CloseLibrary]libframe_ui_intf.so failed!");
         return;
