@@ -60,26 +60,34 @@ void RSSkpCaptureDfx::TryCapture() const
     recordingCanvas_->SetGrRecordingContext(renderContext->GetSharedDrGPUContext());
 #endif
     curCanvas_->AddCanvas(recordingCanvas_.get());
+#ifdef ENABLE_RECORDING_DCL
     RSRecordingThread::Instance(renderContext.get()).CheckAndRecording();
+#endif
 }
 
 void RSSkpCaptureDfx::EndCapture() const
 {
+#if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK) || defined(NEW_RENDER_CONTEXT)
     auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
     if (!renderContext) {
         RS_LOGE("EndCapture renderContext is nullptr");
         return;
     }
+#endif
+#ifdef ENABLE_RECORDING_DCL
     if (!RSRecordingThread::Instance(renderContext.get()).GetRecordingEnabled()) {
 #ifdef RS_PROFILER_ENABLED
         RSCaptureRecorder::GetInstance().EndInstantCapture();
 #endif
         return;
     }
+#endif // ENABLE_RECORDING_DCL
     auto drawCmdList = recordingCanvas_->GetDrawCmdList();
+#ifdef ENABLE_RECORDING_DCL
     RS_TRACE_NAME("RSUniRender:RecordingToFile curFrameNum = " +
                   std::to_string(RSRecordingThread::Instance(renderContext.get()).GetCurDumpFrame()));
     RSRecordingThread::Instance(renderContext.get()).RecordingToFile(drawCmdList);
+#endif
 }
 
 } // namespace OHOS::Rosen

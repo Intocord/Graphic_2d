@@ -30,8 +30,9 @@
 #include "vulkan/vulkan_core.h"
 
 #include "rs_vulkan_context.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSemaphore.h"
-
+#endif
 
 #include "engine_adapter/skia_adapter/skia_surface.h"
 

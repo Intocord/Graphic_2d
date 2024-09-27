@@ -15,10 +15,10 @@
 
 #ifndef SKIA_TEXTURE_INFO_H
 #define SKIA_TEXTURE_INFO_H
+
 #ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
 #endif
-
 #include "image/image.h"
 
 namespace OHOS {
@@ -37,14 +37,12 @@ public:
                 return GrSurfaceOrigin::kTopLeft_GrSurfaceOrigin;
         }
     }
+
 #ifdef RS_ENABLE_VK
     static GrBackendTexture ConvertToGrBackendVKTexture(const TextureInfo& info);
-    
     static void ConvertToVKTexture(const GrBackendTexture& backendTexture, TextureInfo& info);
-#endif
-
+#endif // RS_ENABLE_VK
     static TextureInfo ConvertToTextureInfo(const GrBackendTexture& grBackendTexture);
-
     static GrBackendTexture ConvertToGrBackendTexture(const TextureInfo& info);
 };
 } // namespace Drawing

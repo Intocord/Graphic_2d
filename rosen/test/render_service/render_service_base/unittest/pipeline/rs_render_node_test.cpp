@@ -28,10 +28,12 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "skia_adapter/skia_canvas.h"
 #include "parameters.h"
+#ifdef ACE_ENABLE_GPU
 #ifdef NEW_SKIA
 #include "include/gpu/GrDirectContext.h"
 #else
 #include "third_party/flutter/skia/include/gpu/GrContext.h"
+#endif
 #endif
 
 using namespace testing;

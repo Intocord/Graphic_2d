@@ -78,6 +78,11 @@ void RSMotionBlurFilter::DrawImageRect(Drawing::Canvas& canvas, const std::share
 void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
+#ifndef ACE_ENABLE_GPU
+    lastRect_ = Drawing::Rect(0.f, 0.f, 0.f, 0.f);
+    OutputOriginalImage(canvas, image, src, dst);
+    return;
+#else
     if (motionBlurPara_ == nullptr) {
         lastRect_ = Drawing::Rect(0.f, 0.f, 0.f, 0.f);
         OutputOriginalImage(canvas, image, src, dst);
@@ -119,6 +124,7 @@ void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shar
     canvas.AttachBrush(brush);
     canvas.DrawRect(dst);
     canvas.DetachBrush();
+#endif
 }
 
 std::shared_ptr<Drawing::RuntimeShaderBuilder> RSMotionBlurFilter::MakeMotionBlurShader(

@@ -18,7 +18,9 @@
 #include "include/core/SkColorSpace.h"
 #include "native_buffer_inner.h"
 #include "platform/common/rs_log.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
+#endif
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "rs_trace.h"

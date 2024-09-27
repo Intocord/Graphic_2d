@@ -130,6 +130,9 @@ private:
         Drawing::ImageInfo info =
             Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
         if (!isAceDebugBoundaryEnabled_) {
+#ifndef ACE_ENABLE_GPU
+            auto gpuContext = nullptr;
+#else
             auto gpuContext = curCanvas_->GetGPUContext();
             if (gpuContext == nullptr) {
                 RS_LOGE("RSOverDrawDfx::StartOverDraw failed: need gpu canvas");
@@ -145,6 +148,7 @@ private:
         }
         overdrawCanvas_ = std::make_shared<Drawing::OverDrawCanvas>(overdrawSurface_->GetCanvas());
         curCanvas_->AddCanvas(overdrawCanvas_.get());
+#endif
     }
     void FinishOverDraw()
     {

@@ -82,10 +82,12 @@ void RSDrawFrame::RenderFrame()
 
 void RSDrawFrame::NotifyClearGpuCache()
 {
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (RSFilterCacheManager::GetFilterInvalid()) {
         unirenderInstance_.ClearMemoryCache(ClearMemoryMoment::FILTER_INVALID, true);
         RSFilterCacheManager::SetFilterInvalid(false);
     }
+#endif
 }
 
 void RSDrawFrame::ReleaseSelfDrawingNodeBuffer()

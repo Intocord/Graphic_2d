@@ -569,6 +569,7 @@ void RSBackgroundEffectDrawable::OnSync()
     RSFilterDrawable::OnSync();
 }
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 Drawing::RecordingCanvas::DrawFunc RSBackgroundEffectDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSBackgroundEffectDrawable>(shared_from_this());
@@ -585,6 +586,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundEffectDrawable::CreateDrawFunc() 
             paintFilterCanvas, ptr->filter_, ptr->cacheManager_, ptr->renderClearFilteredCacheAfterDrawing_);
     };
 }
+#endif
 
 RSDrawable::Ptr RSUseEffectDrawable::OnGenerate(const RSRenderNode& node)
 {

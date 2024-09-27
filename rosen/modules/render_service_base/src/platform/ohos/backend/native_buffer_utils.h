@@ -22,8 +22,10 @@
 #include "sync_fence.h"
 #include "rs_vulkan_context.h"
 #include "native_window.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
 #include "include/gpu/GrBackendSemaphore.h"
+#endif
 #include "include/core/SkSurface.h"
 #include "draw/surface.h"
 #include "image/image.h"

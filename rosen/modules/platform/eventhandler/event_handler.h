@@ -413,6 +413,7 @@ public:
         Priority priority = Priority::LOW, Caller caller = {})
     {
         return SendEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), delayTime, priority);
+        // return false;
     }
 
     /**
@@ -642,6 +643,7 @@ public:
                              Caller caller = {})
     {
         return SendSyncEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), priority);
+        // return false;
     }
 
     /**

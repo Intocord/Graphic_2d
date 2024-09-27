@@ -17,7 +17,9 @@
 #include "platform/common/rs_log.h"
 #include "effect/color_matrix.h"
 #include "effect/runtime_shader_builder.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "platform/common/rs_system_properties.h"
 #include "src/core/SkOpts.h"
 #include "property/rs_properties.h"

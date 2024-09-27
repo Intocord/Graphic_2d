@@ -138,6 +138,21 @@ bool EventHandler::SendSyncEvent(InnerEvent::Pointer &event, Priority priority)
     return true;
 }
 
+// bool EventHandler::PostTask(const Callback& callback, const std::string& name, int64_t delayTime, Priority priority, Caller caller)
+// {
+//    return SendEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), delayTime, priority);
+// }
+
+// bool EventHandler::PostSyncTask(const Callback& callback, const std::string& name, Priority priority, Caller caller)
+// {
+//    return SendSyncEvent(InnerEvent::Get(callback, name.empty() ? caller.ToString() : name), priority);
+// }
+
+// bool EventHandler::PostSyncTask(const Callback& callback, Priority priority, Caller caller)
+// {
+//    return PostSyncTask(callback, caller.ToString(), priority);
+// }
+
 void EventHandler::RemoveAllEvents()
 {
     if (!eventRunner_) {
