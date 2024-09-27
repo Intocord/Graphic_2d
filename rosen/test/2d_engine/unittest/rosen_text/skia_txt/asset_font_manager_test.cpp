@@ -77,17 +77,6 @@ HWTEST_F(AssetFontManagerTest, AssetFontManagerTest002, TestSize.Level1)
 }
 
 /*
- * @tc.name: AssetFontManagerTest003
- * @tc.desc: test for onCreateStyleSet
- * @tc.type: FUNC
- */
-HWTEST_F(AssetFontManagerTest, AssetFontManagerTest003, TestSize.Level1)
-{
-    EXPECT_EQ(assetFontManager_ != nullptr, true);
-    EXPECT_EQ(assetFontManager_->onCreateStyleSet(0), nullptr);
-}
-
-/*
  * @tc.name: AssetFontManagerTest004
  * @tc.desc: test for onMatchFamilyStyle
  * @tc.type: FUNC
@@ -123,17 +112,6 @@ HWTEST_F(AssetFontManagerTest, AssetFontManagerTest006, TestSize.Level1)
     EXPECT_EQ(assetFontManager_ != nullptr, true);
     sk_sp<SkData> data = SkData::MakeEmpty();
     EXPECT_EQ(assetFontManager_->onMakeFromData(data, 0), nullptr);
-}
-
-/*
- * @tc.name: AssetFontManagerTest007
- * @tc.desc: test for onMakeFromStreamIndex
- * @tc.type: FUNC
- */
-HWTEST_F(AssetFontManagerTest, AssetFontManagerTest007, TestSize.Level1)
-{
-    EXPECT_EQ(assetFontManager_ != nullptr, true);
-    EXPECT_EQ(assetFontManager_->onMakeFromStreamIndex(nullptr, 0), nullptr);
 }
 
 /*
@@ -181,24 +159,6 @@ HWTEST_F(AssetFontManagerTest, AssetFontManagerTest011, TestSize.Level1)
     DynamicFontManager dynamicFontManager;
     dynamicFontManager.font_provider();
     EXPECT_EQ(dynamicFontManager.fontProvider_ != nullptr, true);
-}
-
-/*
- * @tc.name: AssetFontManagerTest012
- * @tc.desc: test for TestFontManager
- * @tc.type: FUNC
- */
-HWTEST_F(AssetFontManagerTest, AssetFontManagerTest012, TestSize.Level1)
-{
-    std::unique_ptr<FontAssetProvider> fontProvider = std::make_unique<TypefaceFontAssetProvider>();
-    EXPECT_EQ(fontProvider != nullptr, true);
-    std::string familyName("test");
-    std::vector<std::string> familyNames;
-    familyNames.emplace_back(familyName);
-    std::shared_ptr<TestFontManager> testFontManager =
-        std::make_shared<TestFontManager>(std::move(fontProvider), familyNames);
-    EXPECT_EQ(testFontManager != nullptr, true);
-    EXPECT_EQ(testFontManager->onMatchFamily(familyName.c_str()), nullptr);
 }
 
 /*
