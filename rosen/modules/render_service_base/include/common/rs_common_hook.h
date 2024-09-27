@@ -24,7 +24,7 @@
 #include "animation/rs_frame_rate_range.h"
 
 namespace OHOS::Rosen {
-class RsCommonHook {
+class __attribute__ ((visibility ("default"))) RsCommonHook {
 public:
     static RsCommonHook& Instance();
     void RegisterStartNewAnimationListener(std::function<void(const std::string&)> listener);
