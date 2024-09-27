@@ -36,6 +36,7 @@ public:
     void CaclMaskColor(std::shared_ptr<Drawing::Image>& image);
     virtual void PreProcess(std::shared_ptr<Drawing::Image>& image) override;
     virtual void PostProcess(Drawing::Canvas& canvas) override;
+    virtual std::optional<float> GetPostProcessAlpha() override;
     static Drawing::ColorQuad CalcAverageColor(std::shared_ptr<Drawing::Image> image);
 private:
     int colorMode_;
