@@ -1339,3 +1339,4 @@ HWTEST_F(NativeDrawingLineTest, NativeDrawingLineTest043, TestSize.Level1)
     OH_Drawing_DestroyTextLines(textLines);
 }
 }
+}
