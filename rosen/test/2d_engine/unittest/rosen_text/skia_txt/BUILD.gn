@@ -49,8 +49,8 @@ ohos_unittest("rosen_text_skia_txt_test") {
 
   cflags_cc = [
     "-std=c++17",
-    "-Dprivate = public",
-    "-Dprotected = public",
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
 
   platform = current_os
