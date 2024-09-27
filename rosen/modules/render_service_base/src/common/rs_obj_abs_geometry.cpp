@@ -24,7 +24,7 @@ constexpr unsigned RIGHT_TOP_POINT = 1;
 constexpr unsigned RIGHT_BOTTOM_POINT = 2;
 constexpr unsigned LEFT_BOTTOM_POINT = 3;
 constexpr float INCH_TO_PIXEL = 72;
-constexpr float EPSILON = 1e-4f;
+constexpr float EPSILON = 1e-6f;
 constexpr float DEGREE_TO_RADIAN = M_PI / 180;
 
 RSObjAbsGeometry::RSObjAbsGeometry() = default;
@@ -141,11 +141,12 @@ namespace {
 
     void ApplyPerspToMatrix(const RSTransform& trans, Drawing::Matrix& m, bool preConcat)
     {
-        if (!ROSEN_EQ(trans.perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans.perspY_, 0.f, EPSILON)) {
+        if (!ROSEN_EQ(trans.perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans.perspY_, 0.f, EPSILON) || !ROSEN_EQ(trans.perspW_, 0.f, EPSILON)) {
             Drawing::Matrix perspM {};
             perspM.SetMatrix(1.f, 0.f, 0.f,
                 0.f, 1.f, 0.f,
-                trans.perspX_, trans.perspY_, 1.f);
+                trans.perspX_, trans.perspY_, trans.perspW_);
+                // trans.perspX_, trans.perspY_, 1.f);
             if (preConcat) {
                 m = perspM * m;
             } else {
@@ -161,7 +162,7 @@ namespace {
             perspM44.SetMatrix44RowMajor({1.f, 0.f, 0.f, 0.f,
                 0.f, 1.f, 0.f, 0.f,
                 0.f, 0.f, 1.f, 0.f,
-                trans.perspX_, trans.perspY_, 0.f, 1.f});
+                trans.perspX_, trans.perspY_, trans.perspZ_, trans.perspW_});
             if (preConcat) {
                 m44 = perspM44 * m44;
             } else {
@@ -176,27 +177,36 @@ void RSObjAbsGeometry::UpdateAbsMatrix2D()
     if (!trans_) {
         matrix_.PreTranslate(x_, y_);
     } else {
-        // Translate
-        if (!ROSEN_EQ(x_ + trans_->translateX_, 0.f, EPSILON) || !ROSEN_EQ(y_ + trans_->translateY_, 0.f, EPSILON)) {
-            matrix_.PreTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_);
-        }
         // Persp
         if (!ROSEN_EQ(trans_->perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->perspY_, 0.f, EPSILON)) {
             matrix_.PreTranslate(trans_->pivotX_ * width_, trans_->pivotY_ * height_);
-            ApplyPerspToMatrix(trans_.value(), matrix_, false);
+            ApplyPerspToMatrix(trans_.value(), matrix_, true);
             matrix_.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_);
         }
+
+        // Local Translate
+        if (!ROSEN_EQ(trans_->translateX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->translateY_, 0.f, EPSILON)) {
+            matrix_.PreTranslate(trans_->translateX_, trans_->translateY_);
+        }
+
         // rotation
         if (!ROSEN_EQ(trans_->rotation_, 0.f, EPSILON)) {
             matrix_.PreRotate(trans_->rotation_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
         }
+
         // Skew
         if (!ROSEN_EQ(trans_->skewX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->skewY_, 0.f, EPSILON)) {
             matrix_.PreSkew(trans_->skewX_, trans_->skewY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
         }
+
         // Scale
         if (!ROSEN_EQ(trans_->scaleX_, 1.f) || !ROSEN_EQ(trans_->scaleY_, 1.f)) {
             matrix_.PreScale(trans_->scaleX_, trans_->scaleY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
+        }
+
+        // Global Translate
+        if (!ROSEN_EQ(x_, 0.f, EPSILON) || !ROSEN_EQ(y_, 0.f, EPSILON)) {
+            matrix_.PostTranslate(x_, y_);
         }
     }
 }
@@ -211,10 +221,13 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
         Drawing::Matrix44 matrix3D;
         // Pivot
         matrix3D.Translate(trans_->pivotX_ * width_, trans_->pivotY_ * height_, 0);
+
         // Persp
-        ApplyPerspToMatrix44(trans_.value(), matrix3D, false);
+        ApplyPerspToMatrix44(trans_.value(), matrix3D, true);
+
         // Translate
-        matrix3D.PreTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_, z_ + trans_->translateZ_);
+        matrix3D.PreTranslate(trans_->translateX_, trans_->translateY_, trans_->translateZ_);
+
         // Rotate
         float x = trans_->quaternion_[0];
         float y = trans_->quaternion_[1];
@@ -228,14 +241,19 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
         Drawing::Matrix44 matrix4;
         matrix4.SetMatrix44ColMajor(buffer);
         matrix3D = matrix3D * matrix4;
+
         // Skew
         ApplySkewToMatrix44(trans_.value(), matrix3D, false);
+
         // Scale
         if (!ROSEN_EQ(trans_->scaleX_, 1.f) || !ROSEN_EQ(trans_->scaleY_, 1.f)) {
             matrix3D.PreScale(trans_->scaleX_, trans_->scaleY_, 1.f);
         }
+
         // Translate
         matrix3D.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_, 0);
+
+        matrix3D.PostTranslate(x_, y_, z_);
 
         // Concatenate the 3D matrix with the 2D matrix
         matrix_.PreConcat(matrix3D);

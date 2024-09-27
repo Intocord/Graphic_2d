@@ -63,6 +63,7 @@ public:
     Vector4 operator*(float scale) const;
     Vector4 operator*(const Vector4<T>& other) const;
     Vector4& operator*=(const Vector4<T>& other);
+    Vector4& operator+=(const Vector4<T>& other);
     Vector4& operator=(const Vector4<T>& other);
     bool operator==(const Vector4& other) const;
     bool operator!=(const Vector4& other) const;
@@ -372,6 +373,17 @@ Vector4<T>& Vector4<T>::operator*=(const Vector4<T>& other)
     data_[1] *= oData[1];
     data_[2] *= oData[2];
     data_[3] *= oData[3];
+    return *this;
+}
+
+template<typename T>
+Vector4<T>& Vector4<T>::operator+=(const Vector4<T>& other)
+{
+    const T* oData = other.data_;
+    data_[0] += oData[0];
+    data_[1] += oData[1];
+    data_[2] += oData[2];
+    data_[3] += oData[3];
     return *this;
 }
 
