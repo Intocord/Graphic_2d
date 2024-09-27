@@ -142,12 +142,12 @@ struct DrawRect {
     }
     float CenterX()
     {
-        return (right - left) / 2;
-    } // 2 for mid
+        return (right - left) / 2; // 2 for test
+    }
     float CenterY()
     {
-        return (bottom - top) / 2;
-    } // 2 for mid
+        return (bottom - top) / 2; // 2 for test
+    }
     bool Inset(float dx, float dy)
     {
         float l = left + dx;
