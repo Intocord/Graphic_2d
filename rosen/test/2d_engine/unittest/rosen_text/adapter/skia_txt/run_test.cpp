@@ -50,6 +50,7 @@ void OHDrawingRunTest::SetUp()
     ASSERT_NE(typography, nullptr);
     typography->Layout(layoutWidth);
     std::vector<std::unique_ptr<TextLineBase>> textLines = typography->GetTextLines();
+    ASSERT_EQ(textLines.size(), 1);
     runs = textLines.at(0)->GetGlyphRuns();
 }
 

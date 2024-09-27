@@ -39,7 +39,22 @@ HWTEST_F(ParagraphBuilderTest, ParagraphBuilderTest001, TestSize.Level1)
     ASSERT_NE(paragraphBuilder, nullptr);
     TextStyle style;
     paragraphBuilder->PushStyle(style);
-    EXPECT_EQ(paragraphBuilder->builder_->peekStyle(), paragraphBuilder->TextStyleToSkStyle(style));
+    auto peekStyle = paragraphBuilder->builder_->peekStyle();
+    EXPECT_EQ(peekStyle.fFontSize, style.fontSize);
+    EXPECT_EQ(peekStyle.fHeight, style.height);
+    EXPECT_EQ(peekStyle.fHeightOverride, style.heightOverride);
+    EXPECT_EQ(peekStyle.fBaselineShift, style.baseLineShift);
+    EXPECT_EQ(peekStyle.fHalfLeading, style.halfLeading);
+    EXPECT_EQ(peekStyle.fLocale, style.locale);
+    EXPECT_EQ(peekStyle.fBackgroundRect.color, style.backgroundRect.color);
+    EXPECT_EQ(peekStyle.fStyleId, style.styleId);
+    EXPECT_EQ(peekStyle.fLetterSpacing, style.letterSpacing);
+    EXPECT_EQ(peekStyle.fWordSpacing, style.wordSpacing);
+    EXPECT_EQ(static_cast<int>(peekStyle.fTextBaseline), static_cast<int>(style.baseline));
+    EXPECT_EQ(peekStyle.fColor, style.color);
+    EXPECT_EQ(peekStyle.fHasBackground, style.background.has_value());
+    EXPECT_EQ(peekStyle.fHasForeground, style.foreground.has_value());
+    EXPECT_EQ(peekStyle.fIsPlaceholder, style.isPlaceholder);
 }
 
 /*
@@ -54,6 +69,7 @@ HWTEST_F(ParagraphBuilderTest, ParagraphBuilderTest002, TestSize.Level1)
     auto paragraphBuilder = std::make_shared<ParagraphBuilderImpl>(paragraphStyle, fontCollection);
     ASSERT_NE(paragraphBuilder, nullptr);
     TextStyle style;
+    // 10 is just for test
     style.styleId = 10;
     paragraphBuilder->PushStyle(style);
     TextStyle style1;

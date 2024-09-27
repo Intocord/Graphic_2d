@@ -74,15 +74,8 @@ HWTEST_F(FontParserTest, FontParserTest1, TestSize.Level1)
     auto fontSet1 = GetFontSet(nullptr);
     EXPECT_EQ(fontSet1.size(), 0);
 
-    std::ifstream fileStream(FILE_NAME.c_str());
-    if (fileStream.is_open()) {
-        auto fontSet2 = GetFontSet(FILE_NAME.c_str());
-        EXPECT_NE(fontSet2.size(), 0);
-        fileStream.close();
-    } else {
-        auto fontSet2 = GetFontSet(FILE_NAME.c_str());
-        EXPECT_EQ(fontSet2.size(), 0);
-    }
+    auto fontSet2 = GetFontSet(FILE_NAME.c_str());
+    EXPECT_NE(fontSet2.size(), 0);
 }
 
 /**
@@ -95,14 +88,8 @@ HWTEST_F(FontParserTest, FontParserTest2, TestSize.Level1)
     FontParser fontParser;
     auto visibilityFonts = fontParser.GetVisibilityFonts();
     fontParser.GetVisibilityFontByName("Noto Sans Regular");
-    std::ifstream fileStream(FILE_NAME.c_str());
-    if (fileStream.is_open()) {
-        EXPECT_NE(visibilityFonts.size(), 0);
-        ShowVisibilityFonts(visibilityFonts);
-        fileStream.close();
-    } else {
-        EXPECT_EQ(visibilityFonts.size(), 0);
-    }
+    EXPECT_NE(visibilityFonts.size(), 0);
+    ShowVisibilityFonts(visibilityFonts);
 }
 
 /**
@@ -115,6 +102,7 @@ HWTEST_F(FontParserTest, FontParserTest3, TestSize.Level1)
     FontParser fontParser;
     std::unique_ptr<FontParser::FontDescriptor> font =
         fontParser.GetVisibilityFontByName("Noto Sans Regular");
+    EXPECT_EQ(font->fontFamily, "Noto Sans");
 }
 
 /**
@@ -248,6 +236,7 @@ HWTEST_F(FontParserTest, OpenTypeBasicTypeTest1, TestSize.Level1)
     struct OpenTypeBasicType::Uint32 uint32;
     struct OpenTypeBasicType::Fixed fixed;
     std::copy(std::begin(test), std::end(test), std::begin(tag.tags));
+    EXPECT_EQ(tag.Get(), "abcd");
     int16.data = (int16_t)uint16.data;
     fixed.data.data = int32.data = (int32_t)uint32.data;
 }

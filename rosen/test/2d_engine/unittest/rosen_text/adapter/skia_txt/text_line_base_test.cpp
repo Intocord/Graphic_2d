@@ -72,7 +72,7 @@ HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest001, TestSize.Level
     EXPECT_EQ(textLine.size(), 2);
     ASSERT_NE(textLine.at(0), nullptr);
     EXPECT_EQ(textLine.at(0)->GetGlyphCount(), textLine.at(0)->GetGlyphRuns().at(0)->GetGlyphs().size());
-    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), 5);
+    EXPECT_EQ(textLine.at(0)->GetGlyphCount(), 7);
 }
 
 /*
@@ -85,7 +85,7 @@ HWTEST_F(OHDrawingTextLineBaseTest, OHDrawingTextLineBaseTest002, TestSize.Level
     EXPECT_EQ(textLine.size(), 2);
     ASSERT_NE(textLine.at(0), nullptr);
     EXPECT_EQ(textLine.at(0)->GetTextRange().leftIndex, 0);
-    EXPECT_EQ(textLine.at(0)->GetTextRange().rightIndex, 5);
+    EXPECT_EQ(textLine.at(0)->GetTextRange().rightIndex, 7);
 }
 
 /*
