@@ -1633,6 +1633,22 @@ int32_t RSRenderServiceConnection::SetScreenSkipFrameInterval(ScreenId id, uint3
     }
 }
 
+int32_t RSRenderServiceConnection::SetVirtualScreenRefreshRate(
+    ScreenId id, uint32_t refreshRate, uint32_t& actualRefreshRate)
+{
+    if (!screenManager_) {
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+        return RSHardwareThread::Instance().ScheduleTask(
+            [&]() { return screenManager_->SetVirtualScreenRefreshRate(id, refreshRate, actualRefreshRate); }).get();
+    } else {
+        return mainThread_->ScheduleTask(
+            [&]() { return screenManager_->SetVirtualScreenRefreshRate(id, refreshRate, actualRefreshRate); }).get();
+    }
+}
+
 int32_t RSRenderServiceConnection::RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback)
 {
     if (!mainThread_) {
