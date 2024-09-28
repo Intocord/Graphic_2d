@@ -14,12 +14,17 @@
  */
 
 #include "drawing_text_font_descriptor.h"
+#include <fstream>
 #include "gtest/gtest.h"
 
 using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
+static const std::string STYLISH_FONT_CONFIG_FILE = "/system/fonts/visibility_list.json";
+static const std::string STYLISH_FONT_CONFIG_PROD_FILE = "/sys_prod/fonts/visibility_list.json";
+static const std::string INSTALLED_FONT_CONFIG_FILE =
+    "/data/service/el1/public/for-all-app/fonts/install_fontconfig.json";
 
 class OH_Drawing_FontDescriptorTest : public testing::Test {
 };
@@ -167,9 +172,13 @@ HWTEST_F(OH_Drawing_FontDescriptorTest, OH_Drawing_FontDescriptorTest007, TestSi
 {
     OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::INSTALLED;
     OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNamesByType(fontType);
-    EXPECT_NE(fontList, nullptr);
     size_t size = OH_Drawing_GetDrawingArraySize(fontList);
-    EXPECT_NE(size, 0);
+    std::ifstream installedFileStream(INSTALLED_FONT_CONFIG_FILE.c_str());
+    if (installedFileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        installedFileStream.close();
+    }
     for (size_t i = 0; i < size; i++) {
         const OH_Drawing_String *fontFullName = OH_Drawing_GetSystemFontFullNameByIndex(fontList, i);
         OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByFullName(fontFullName, fontType);
@@ -188,9 +197,19 @@ HWTEST_F(OH_Drawing_FontDescriptorTest, OH_Drawing_FontDescriptorTest008, TestSi
 {
     OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType::STYLISH;
     OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNamesByType(fontType);
-    EXPECT_NE(fontList, nullptr);
     size_t size = OH_Drawing_GetDrawingArraySize(fontList);
-    EXPECT_NE(size, 0);
+    std::ifstream fileStream(STYLISH_FONT_CONFIG_FILE.c_str());
+    if (fileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        fileStream.close();
+    }
+    std::ifstream prodFileStream(STYLISH_FONT_CONFIG_PROD_FILE.c_str());
+    if (prodFileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        prodFileStream.close();
+    }
     for (size_t i = 0; i < size; i++) {
         const OH_Drawing_String *fontFullName = OH_Drawing_GetSystemFontFullNameByIndex(fontList, i);
         OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByFullName(fontFullName, fontType);
@@ -230,9 +249,25 @@ HWTEST_F(OH_Drawing_FontDescriptorTest, OH_Drawing_FontDescriptorTest010, TestSi
 {
     OH_Drawing_SystemFontType fontType = OH_Drawing_SystemFontType(INSTALLED | STYLISH);
     OH_Drawing_Array *fontList = OH_Drawing_GetSystemFontFullNamesByType(fontType);
-    EXPECT_NE(fontList, nullptr);
     size_t size = OH_Drawing_GetDrawingArraySize(fontList);
-    EXPECT_NE(size, 0);
+    std::ifstream fileStream(STYLISH_FONT_CONFIG_FILE.c_str());
+    if (fileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        fileStream.close();
+    }
+    std::ifstream prodFileStream(STYLISH_FONT_CONFIG_PROD_FILE.c_str());
+    if (prodFileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        prodFileStream.close();
+    }
+    std::ifstream installedFileStream(INSTALLED_FONT_CONFIG_FILE.c_str());
+    if (installedFileStream.is_open()) {
+        EXPECT_NE(fontList, nullptr);
+        EXPECT_NE(size, 0);
+        installedFileStream.close();
+    }
     for (size_t i = 0; i < size; i++) {
         const OH_Drawing_String *fontFullName = OH_Drawing_GetSystemFontFullNameByIndex(fontList, i);
         OH_Drawing_FontDescriptor *descriptor = OH_Drawing_GetFontDescriptorByFullName(fontFullName, fontType);
