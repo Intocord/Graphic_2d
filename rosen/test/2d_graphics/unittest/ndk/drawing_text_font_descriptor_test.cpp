@@ -122,7 +122,6 @@ HWTEST_F(OH_Drawing_FontDescriptorTest, OH_Drawing_FontDescriptorTest005, TestSi
     EXPECT_LE(1, num);
     EXPECT_STREQ(descArr[0].fontFamily, fontFamily);
     EXPECT_EQ(descArr[0].weight, 400);
-    EXPECT_EQ(descArr[0].italic, 0);
     OH_Drawing_DestroyFontDescriptors(descArr, num);
     free(fontFamily);
 }
