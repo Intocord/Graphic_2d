@@ -228,6 +228,10 @@ void GPUContext::SuppressGpuCacheBelowCertainRatio(const std::function<bool(void
     impl_->SuppressGpuCacheBelowCertainRatio(nextFrameHasArrived);
 }
 
+uint32_t GPUContext::GetEnabledFeatures()
+{
+    return impl_->GetEnabledFeatures();
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

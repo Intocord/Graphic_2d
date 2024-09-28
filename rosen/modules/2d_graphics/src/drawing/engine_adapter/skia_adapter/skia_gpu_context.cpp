@@ -456,6 +456,14 @@ void SkiaGPUContext::VmaDefragment()
         grContext_->vmaDefragment();
     }
 }
+
+uint32_t SkiaGPUContext::GetEnabledFeatures()
+{
+    if (grContext_ != nullptr) {
+        return grContext_->getEnabledFeatures();
+    }
+    return 0;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
