@@ -73,6 +73,7 @@ public:
     static bool GetHideNotchStatus();
     static bool GetUIFirstDmaBufferEnabled();
     static bool GetTcacheEnabled();
+    static bool GetVRateExcludedSurfaces(std::vector<std::string>& excludedSurfaceNames);
 };
 
 } // namespace Rosen
