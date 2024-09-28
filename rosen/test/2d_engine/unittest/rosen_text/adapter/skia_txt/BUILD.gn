@@ -43,7 +43,7 @@ ohos_unittest("rosen_text_adapt_test") {
     "$skia_root_new",
   ]
 
-  cflags = [
+  cflags_cc = [
     "-std=c++17",
     "-Dprivate=public",
     "-Dprotected=public",
