@@ -189,7 +189,7 @@ HWTEST_F(HgmFrameRateMgrTest, HgmConfigCallbackManagerTest, Function | SmallTest
         }
     }
 }
-
+//断言缺失//
 /**
  * @tc.name: HgmSetTouchUpFPS001
  * @tc.desc: Verify the result of HgmSetTouchUpFPS001 function
