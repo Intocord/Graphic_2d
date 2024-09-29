@@ -34,6 +34,7 @@ public:
 private:
     // 50 is the width of the layout, just for test
     int layoutWidth = 50;
+    std::string familyName = "HarmonyOS-Sans";
 
     std::shared_ptr<Paragraph> paragraph;
     std::vector<std::unique_ptr<SPText::Run>> runs;
@@ -71,7 +72,7 @@ HWTEST_F(RunTest, RunTest001, TestSize.Level1)
 {
     EXPECT_EQ(runs.size(), 1);
     ASSERT_NE(runs.at(0), nullptr);
-    EXPECT_EQ(runs[0]->GetFont().GetTypeface()->GetFamilyName(), "HarmonyOS-Sans");
+    EXPECT_EQ(runs[0]->GetFont().GetTypeface()->GetFamilyName(), familyName);
 }
 
 /*

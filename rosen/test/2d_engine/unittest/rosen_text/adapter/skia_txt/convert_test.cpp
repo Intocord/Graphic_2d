@@ -235,7 +235,6 @@ HWTEST_F(OHDrawingConvertTest, OHDrawingConvertTest010, TestSize.Level2)
     EXPECT_EQ(sptextStyle.background->pen.value().GetColor(), Drawing::Color::COLOR_CYAN);
     EXPECT_EQ(sptextStyle.foreground->brush.value().GetColor(), Drawing::Color::COLOR_DKGRAY);
     EXPECT_EQ(sptextStyle.foreground->pen.value().GetColor(), Drawing::Color::COLOR_DKGRAY);
-
 }
 
 /*

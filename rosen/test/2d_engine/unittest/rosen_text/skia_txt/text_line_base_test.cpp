@@ -57,7 +57,7 @@ void TextLineBaseTest::SetUp()
     textLine = paragraph->GetTextLines();
 }
 
-void TextLineBaseTest::TearDown() 
+void TextLineBaseTest::TearDown()
 {
     paragraph.reset();
     textLine.clear();
