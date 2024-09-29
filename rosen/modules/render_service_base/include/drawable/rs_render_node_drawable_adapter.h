@@ -16,8 +16,8 @@
 #ifndef RENDER_SERVICE_BASE_DRAWABLE_RS_RENDER_NODE_DRAWABLE_ADAPTER_H
 #define RENDER_SERVICE_BASE_DRAWABLE_RS_RENDER_NODE_DRAWABLE_ADAPTER_H
 
-#include <map>
 #include <memory>
+#include <map>
 #include <mutex>
 
 #include "common/rs_common_def.h"
@@ -44,6 +44,7 @@ class Canvas;
 }
 
 struct DrawCmdIndex {
+    int8_t envForeGroundColorIndex_    = -1;
     int8_t shadowIndex_                = -1;
     int8_t renderGroupBeginIndex_      = -1;
     int8_t foregroundFilterBeginIndex_ = -1;
@@ -133,19 +134,21 @@ public:
     const RectI GetFilterCachedRegion() const;
 
     void SetSkipCacheLayer(bool hasSkipCacheLayer);
-    void SetFilterRectSize(int size)
+    size_t GetFilterNodeSize() const
     {
-        filterRectSize_ = size;
+        return filterNodeSize_;
     }
-    int GetFilterRectSize() const
+    void ReduceFilterNodeSize()
     {
-        return filterRectSize_;
-    }
-    void ReduceFilterRectSize(int size)
-    {
-        filterRectSize_ -= size;
+        if (filterNodeSize_ > 0) {
+            --filterNodeSize_;
+        }
     }
 
+    const std::unordered_map<NodeId, std::vector<Drawing::RectI>>& GetFilterRectMap() const
+    {
+        return filterRectMap_;
+    }
 protected:
     // Util functions
     std::string DumpDrawableVec(const std::shared_ptr<RSRenderNode>& renderNode) const;
@@ -160,6 +163,7 @@ protected:
     void DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+    void ApplyForegroundColorIfNeed(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
 
     // used for foreground filter
     void DrawBeforeCacheWithForegroundFilter(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
@@ -199,7 +203,8 @@ protected:
     std::unique_ptr<RSRenderParams> uifirstRenderParams_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> uifirstDrawCmdList_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> drawCmdList_;
-    std::vector<Drawing::RectI> filterRects_;
+    std::unordered_map<NodeId, std::vector<Drawing::RectI>> filterRectMap_;
+    size_t filterNodeSize_ = 0;
     std::shared_ptr<DrawableV2::RSFilterDrawable> backgroundFilterDrawable_ = nullptr;
     std::shared_ptr<DrawableV2::RSFilterDrawable> compositingFilterDrawable_ = nullptr;
 #ifdef ROSEN_OHOS
@@ -218,7 +223,7 @@ private:
     static inline std::mutex cacheMapMutex_;
     SkipType skipType_ = SkipType::NONE;
     int8_t GetSkipIndex() const;
-    int filterRectSize_ = 0;
+    static void RemoveDrawableFromCache(const NodeId nodeId);
 
     friend class OHOS::Rosen::RSRenderNode;
     friend class OHOS::Rosen::RSDisplayRenderNode;

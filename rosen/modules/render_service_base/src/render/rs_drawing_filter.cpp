@@ -45,6 +45,7 @@ const std::map<int, std::string> FILTER_TYPE_MAP {
     { RSFilter::COMPOUND_EFFECT, "CompoundEffect" },
     { RSFilter::MAGNIFIER, "RSMagnifierFilter" },
     { RSFilter::FLY_OUT, "FlyOut" },
+    { RSFilter::DISTORT, "RSDistortionFilter" },
 };
 }
 RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter, uint32_t hash)
@@ -317,7 +318,8 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
         }
         auto hpsParam = Drawing::HpsBlurParameter(src, dst, radius, saturationForHPS_, brightnessForHPS_);
         if (RSSystemProperties::GetHpsBlurEnabled() && GetFilterType() == RSFilter::MATERIAL &&
-            HpsBlurFilter::GetHpsBlurFilter().ApplyHpsBlur(canvas, outImage, hpsParam, brush)) {
+            HpsBlurFilter::GetHpsBlurFilter().ApplyHpsBlur(canvas, outImage, hpsParam, brush.GetColor().GetAlphaF(),
+                brush.GetFilter().GetColorFilter())) {
             RS_OPTIONAL_TRACE_NAME("ApplyHPSBlur " + std::to_string(radius));
         } else {
             auto effectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();

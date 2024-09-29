@@ -127,9 +127,6 @@ VSyncGenerator::~VSyncGenerator()
         std::unique_lock<std::mutex> locker(mutex_);
         vsyncThreadRunning_ = false;
     }
-    if (std::this_thread::get_id() == thread_.get_id()) {
-        return;
-    }
 
     if (thread_.joinable()) {
         con_.notify_all();
@@ -142,8 +139,10 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
 {
     SCOPED_DEBUG_TRACE_FMT("occurTimestamp:%ld, nextTimeStamp:%ld", occurTimestamp, nextTimeStamp);
     std::vector<Listener> listeners;
+    uint32_t vsyncMaxRefreshRate = 360;
     {
         std::unique_lock<std::mutex> locker(mutex_);
+        vsyncMaxRefreshRate = vsyncMaxRefreshRate_;
         int64_t newOccurTimestamp = SystemTime();
         if (isWakeup) {
             UpdateWakeupDelay(newOccurTimestamp, nextTimeStamp);
@@ -160,7 +159,8 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
     for (uint32_t i = 0; i < listeners.size(); i++) {
         RS_TRACE_NAME_FMT("listener phase is %ld", listeners[i].phase_);
         if (listeners[i].callback_ != nullptr) {
-            listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_, periodRecord_, currRefreshRate_, vsyncMode_);
+            listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_,
+                periodRecord_, currRefreshRate_, vsyncMode_, vsyncMaxRefreshRate);
         }
     }
 }
@@ -201,18 +201,20 @@ void VSyncGenerator::ThreadLoop()
                     con_.wait(locker);
                 }
                 continue;
-            } else if (vsyncMode_ == VSYNC_MODE_LTPO) {
-                bool modelChanged = UpdateChangeDataLocked(occurTimestamp, occurReferenceTime, nextTimeStamp);
-                if (modelChanged) {
-                    ScopedBytrace func("VSyncGenerator: LTPO mode change");
-                    bool clearAllSamplesFlag = clearAllSamplesFlag_;
-                    clearAllSamplesFlag_ = false;
-                    locker.unlock();
-                    ClearAllSamplesInternal(clearAllSamplesFlag);
+            } else if (vsyncMode_ == VSYNC_MODE_LTPO &&
+                UpdateChangeDataLocked(occurTimestamp, occurReferenceTime, nextTimeStamp)) {
+                ScopedBytrace func("VSyncGenerator: LTPO mode change");
+                bool clearAllSamplesFlag = clearAllSamplesFlag_;
+                clearAllSamplesFlag_ = false;
+                locker.unlock();
+                ClearAllSamplesInternal(clearAllSamplesFlag);
+                if (appVSyncDistributor_ != nullptr) {
                     appVSyncDistributor_->RecordVsyncModeChange(currRefreshRate_, period_);
-                    rsVSyncDistributor_->RecordVsyncModeChange(currRefreshRate_, period_);
-                    continue;
                 }
+                if (rsVSyncDistributor_ != nullptr) {
+                    rsVSyncDistributor_->RecordVsyncModeChange(currRefreshRate_, period_);
+                }
+                continue;
             }
         }
 
@@ -514,7 +516,7 @@ void VSyncGenerator::SubScribeSystemAbility()
     std::string strPid = std::to_string(getpid());
     std::string strTid = std::to_string(gettid());
 
-    saStatusChangeListener_ = new (std::nothrow)VSyncSystemAbilityListener(threadName, strUid, strPid, strTid);
+    saStatusChangeListener_ = new VSyncSystemAbilityListener(threadName, strUid, strPid, strTid);
     int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, saStatusChangeListener_);
     if (ret != ERR_OK) {
         VLOGE("%{public}s subscribe system ability %{public}d failed.", __func__, RES_SCHED_SYS_ABILITY_ID);
@@ -736,6 +738,7 @@ uint32_t VSyncGenerator::GetVSyncMaxRefreshRate()
 
 VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
 {
+    std::lock_guard<std::mutex> locker(mutex_);
     if (refreshRate < VSYNC_MAX_REFRESHRATE_RANGE_MIN ||
         refreshRate > VSYNC_MAX_REFRESHRATE_RANGE_MAX) {
         VLOGE("Not support max refresh rate: %{public}u", refreshRate);
@@ -763,6 +766,7 @@ VsyncError VSyncGenerator::StartRefresh()
 
 void VSyncGenerator::SetRSDistributor(sptr<VSyncDistributor> &rsVSyncDistributor)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     rsVSyncDistributor_ = rsVSyncDistributor;
 }
 
@@ -799,6 +803,7 @@ void VSyncGenerator::PeriodCheckLocked(int64_t hardwareVsyncInterval)
 
 void VSyncGenerator::SetAppDistributor(sptr<VSyncDistributor> &appVSyncDistributor)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     appVSyncDistributor_ = appVSyncDistributor;
 }
 
@@ -931,7 +936,9 @@ void VSyncGenerator::SetPendingMode(int64_t period, int64_t timestamp)
     std::lock_guard<std::mutex> lock(mutex_);
     pendingPeriod_ = period;
     pendingReferenceTime_ = timestamp;
-    rsVSyncDistributor_->UpdatePendingReferenceTime(pendingReferenceTime_);
+    if (rsVSyncDistributor_ != nullptr) {
+        rsVSyncDistributor_->UpdatePendingReferenceTime(pendingReferenceTime_);
+    }
 }
 
 void VSyncGenerator::Dump(std::string &result)

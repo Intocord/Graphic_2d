@@ -28,6 +28,8 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    static constexpr float outerRadius = 30.4f;
+    RRect rrect = RRect({0, 0, 0, 0}, outerRadius, outerRadius);
 };
 
 void RSSurfaceNodeCommandTest::SetUpTestCase() {}
@@ -267,12 +269,11 @@ HWTEST_F(RSSurfaceNodeCommandTest, SetContainerWindow001, TestSize.Level1)
     RSContext context;
     NodeId id = -10;
     bool hasContainerWindow = false;
-    float density = 0.1;
-    SurfaceNodeCommandHelper::SetContainerWindow(context, id, hasContainerWindow, density);
+    SurfaceNodeCommandHelper::SetContainerWindow(context, id, hasContainerWindow, rrect);
     NodeId id2 = 10;
     auto context2 = std::make_shared<RSContext>();
     SurfaceNodeCommandHelper::Create(*context2, id2);
-    SurfaceNodeCommandHelper::SetContainerWindow(*context2, id2, hasContainerWindow, density);
+    SurfaceNodeCommandHelper::SetContainerWindow(*context2, id2, hasContainerWindow, rrect);
 }
 
 /**
@@ -559,6 +560,21 @@ HWTEST_F(RSSurfaceNodeCommandTest, SetSkipDrawTest, TestSize.Level1)
     SurfaceNodeCommandHelper::SetSkipDraw(context, 0, true);
     SurfaceNodeCommandHelper::Create(context, 1);
     SurfaceNodeCommandHelper::SetSkipDraw(context, 1, true);
+    EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(1) != nullptr);
+}
+
+/**
+ * @tc.name: SetAbilityState
+ * @tc.desc: Verify function SetAbilityState
+ * @tc.type: FUNC
+ * @tc.require: issueIAQL48
+ */
+HWTEST_F(RSSurfaceNodeCommandTest, SetAbilityState, TestSize.Level1)
+{
+    RSContext context;
+    SurfaceNodeCommandHelper::SetAbilityState(context, 0, RSSurfaceNodeAbilityState::FOREGROUND);
+    SurfaceNodeCommandHelper::Create(context, 1);
+    SurfaceNodeCommandHelper::SetAbilityState(context, 1, RSSurfaceNodeAbilityState::FOREGROUND);
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(1) != nullptr);
 }
 } // namespace OHOS::Rosen

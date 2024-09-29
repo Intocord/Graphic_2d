@@ -488,7 +488,6 @@ HWTEST_F(RSRenderModifierTest, CalculateInvertColor, TestSize.Level1)
  */
 HWTEST_F(RSRenderModifierTest, RSCustomClipToFrameRenderModifier001, TestSize.Level1)
 {
-    auto prop = std::make_shared<RSRenderAnimatableProperty<Vector4f>>();
     auto property = std::make_shared<RSRenderAnimatableProperty<Vector4f>>();
     auto modifier = std::make_shared<RSCustomClipToFrameRenderModifier>(property);
     RSProperties properties;
@@ -516,6 +515,4 @@ HWTEST_F(RSRenderModifierTest, RSCustomClipToFrameRenderModifier002, TestSize.Le
     RSEFC->Update(prop, isDelta);
     ASSERT_NE(nullptr, RSEFC->property_);
 }
-
-
 }

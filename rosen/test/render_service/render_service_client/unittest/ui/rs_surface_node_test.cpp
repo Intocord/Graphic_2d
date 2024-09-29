@@ -29,6 +29,8 @@ public:
         0.0f, 485.44f, -34.4f,
         std::numeric_limits<float>::max(), std::numeric_limits<float>::min(),
         };
+    static constexpr float outerRadius = 30.4f;
+    RRect rrect = RRect({0, 0, 0, 0}, outerRadius, outerRadius);
     static void SetUpTestCase();
     static void TearDownTestCase();
     void SetUp() override;
@@ -322,6 +324,20 @@ HWTEST_F(RSSurfaceNodeTest, SetandGetBoundsHeight005, TestSize.Level1)
     surfaceNode->SetBoundsHeight(TestSrc::limitNumber::floatLimit[0]);
     auto bounds = surfaceNode->GetStagingProperties().GetBounds();
     EXPECT_TRUE(ROSEN_EQ(bounds.w_, TestSrc::limitNumber::floatLimit[0]));
+}
+
+/**
+ * @tc.name: SetWatermarkEnabled
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSSurfaceNodeTest, SetWatermarkEnabled001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    std::string waterMark = "watermark";
+    surfaceNode->SetWatermarkEnabled(waterMark, true);
+    surfaceNode->SetWatermarkEnabled(waterMark, false);
 }
 
 /**
@@ -1067,7 +1083,7 @@ HWTEST_F(RSSurfaceNodeTest, SetContainerWindow001, TestSize.Level1)
 {
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
-    surfaceNode->SetContainerWindow(true, 1.f);
+    surfaceNode->SetContainerWindow(true, rrect);
 }
 
 /**
@@ -1140,7 +1156,7 @@ HWTEST_F(RSSurfaceNodeTest, SetContainerWindow_True, TestSize.Level1)
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
     ASSERT_NE(surfaceNode, nullptr);
-    surfaceNode->SetContainerWindow(true, 1.0f);
+    surfaceNode->SetContainerWindow(true, rrect);
 }
 
 /**
@@ -1154,7 +1170,7 @@ HWTEST_F(RSSurfaceNodeTest, SetContainerWindow_False, TestSize.Level1)
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
     ASSERT_NE(surfaceNode, nullptr);
-    surfaceNode->SetContainerWindow(false, 1.0f);
+    surfaceNode->SetContainerWindow(false, rrect);
 }
 
 /**
@@ -1212,7 +1228,7 @@ HWTEST_F(RSSurfaceNodeTest, SetBoundsChangedCallbackTest, TestSize.Level1)
 {
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
-    RSSurfaceNode::BoundsChangedCallback callback = [](const Rosen::Vector4f& bounds) {};
+    BoundsChangedCallback callback = [](const Rosen::Vector4f& bounds) {};
     surfaceNode->SetBoundsChangedCallback(callback);
     ASSERT_NE(surfaceNode->boundsChangedCallback_, nullptr);
 }
@@ -1622,33 +1638,32 @@ HWTEST_F(RSSurfaceNodeTest, GetSkipDraw, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetLayerTop
- * @tc.desc: Test function SetLayerTop
+ * @tc.name: SetAbilityState
+ * @tc.desc: Test function SetAbilityState
  * @tc.type: FUNC
- * @tc.require: issueIAMKKL
+ * @tc.require: issueIAQL48
  */
-HWTEST_F(RSSurfaceNodeTest, SetLayerTop, TestSize.Level1)
+HWTEST_F(RSSurfaceNodeTest, SetAbilityState, TestSize.Level1)
 {
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
-    std::string nodeName = "123456";
-    surfaceNode->SetLayerTop(nodeName, true);
-    EXPECT_TRUE(surfaceNode->IsLayerTop());
-    surfaceNode->SetLayerTop(nodeName, false);
-    EXPECT_FALSE(surfaceNode->IsLayerTop());
+    surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND);
+
+    surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::BACKGROUND);
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::BACKGROUND);
 }
 
 /**
- * @tc.name: IsLayerTop
- * @tc.desc: Test function IsLayerTop
+ * @tc.name: GetAbilityState
+ * @tc.desc: Test function GetAbilityState
  * @tc.type: FUNC
- * @tc.require: issueIAMKKL
+ * @tc.require: issueIAQL48
  */
-HWTEST_F(RSSurfaceNodeTest, IsLayerTop, TestSize.Level1)
+HWTEST_F(RSSurfaceNodeTest, GetAbilityState, TestSize.Level1)
 {
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
-    EXPECT_FALSE(surfaceNode->IsLayerTop());
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND);
 }
-
 } // namespace OHOS::Rosen

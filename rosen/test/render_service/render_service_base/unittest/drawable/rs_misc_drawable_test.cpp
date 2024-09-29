@@ -353,7 +353,6 @@ HWTEST_F(RSChildrenDrawableTest, RSCustomClipToFrameDrawable001, TestSize.Level1
     property->GetRef() = drawCmdList;
     std::list<std::shared_ptr<RSRenderModifier>> list { std::make_shared<RSDrawCmdListRenderModifier>(property) };
     node.renderContent_->drawCmdModifiers_.emplace(RSModifierType::CUSTOM_CLIP_TO_FRAME, list);
-    node.GetMutableRenderProperties().SetColorBlendApplyType(2);
     auto drawable = std::static_pointer_cast<DrawableV2::RSCustomClipToFrameDrawable>(
         DrawableV2::RSCustomClipToFrameDrawable::OnGenerate(node));
     ASSERT_NE(drawable, nullptr);

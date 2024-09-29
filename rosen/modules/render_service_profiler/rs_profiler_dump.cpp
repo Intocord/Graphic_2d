@@ -230,7 +230,7 @@ void RSProfiler::DumpNodeDrawCmdModifier(
             out.PopObject();
         }
     } else if (modType == RSModifierType::CUSTOM_CLIP_TO_FRAME) {
-        auto propertyPtr = std::static_pointer_cast<RSRenderProperty<Vector4f>>(modifier.GetProperty());
+        auto propertyPtr = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(modifier.GetProperty());
         if (propertyPtr) {
             std::string str;
             propertyPtr->Dump(str);

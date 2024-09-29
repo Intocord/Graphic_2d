@@ -159,6 +159,8 @@ public:
         return watermarkFlag_;
     }
 
+    std::shared_ptr<Media::PixelMap> GetWatermark(const std::string& name) const;
+
     std::shared_ptr<Drawing::Image> GetWatermarkImg() const
     {
         return watermarkImg_;
@@ -169,6 +171,8 @@ public:
         watermarkFlag_ = watermarkFlag;
         watermarkImg_ = watermarkImg;
     }
+
+    void SetWatermarks(std::unordered_map<std::string, std::shared_ptr<Media::PixelMap>>& watermarks);
 
     void SetOcclusionEnabled(bool isOcclusionEnabled)
     {
@@ -198,6 +202,16 @@ public:
     bool GetForceCommitLayer() const
     {
         return isForceCommitLayer_;
+    }
+
+    void SetCacheEnabledForRotation(bool flag)
+    {
+        cacheEnabledForRotation_ = flag;
+    }
+
+    bool GetCacheEnabledForRotation() const
+    {
+        return cacheEnabledForRotation_;
     }
 
     void SetRequestNextVsyncFlag(bool flag)
@@ -325,6 +339,11 @@ public:
         return isDrawingCacheDfxEnabled_;
     }
 
+    bool IsAceDebugBoundaryEnabled() const
+    {
+        return isAceDebugBoundaryEnabled_;
+    }
+
 private:
     // Used by hardware thred
     uint64_t timestamp_ = 0;
@@ -348,6 +367,7 @@ private:
     bool isVirtualDirtyEnabled_ = false;
     bool isExpandScreenDirtyEnabled_ = false;
     bool isMirrorScreenDirty_ = false;
+    bool cacheEnabledForRotation_ = false;
     DirtyRegionDebugType dirtyRegionDebugType_ = DirtyRegionDebugType::DISABLED;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledTypeDrawables_;
@@ -357,6 +377,7 @@ private:
     Occlusion::Region accumulatedDirtyRegion_;
     bool watermarkFlag_ = false;
     std::shared_ptr<Drawing::Image> watermarkImg_ = nullptr;
+    std::unordered_map<std::string, std::shared_ptr<Media::PixelMap>> surfaceNodeWatermarks_;
 
     bool needRequestNextVsyncAnimate_ = false;
     bool isOverDrawEnabled_ = false;
@@ -368,6 +389,7 @@ private:
     bool isUniRenderAndOnVsync_ = false;
     std::weak_ptr<RSContext> context_;
     bool isCurtainScreenOn_ = false;
+    bool isAceDebugBoundaryEnabled_ = false;
 
     Drawing::Region clipRegion_;
     bool isImplicitAnimationEnd_ = false;

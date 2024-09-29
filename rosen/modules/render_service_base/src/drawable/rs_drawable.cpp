@@ -141,6 +141,7 @@ static constexpr std::array<RSDrawableSlot, DIRTY_LUT_SIZE> g_propertyToDrawable
     RSDrawableSlot::FOREGROUND_FILTER,             // MOTION_BLUR_PARA
     RSDrawableSlot::FOREGROUND_FILTER,             // FLY_OUT_DEGREE
     RSDrawableSlot::FOREGROUND_FILTER,             // FLY_OUT_PARAMS
+    RSDrawableSlot::FOREGROUND_FILTER,             // DISTORTION_K
     RSDrawableSlot::DYNAMIC_DIM,                   // DYNAMIC_DIM
     RSDrawableSlot::BACKGROUND_FILTER,             // MAGNIFIER_PARA,
     RSDrawableSlot::BACKGROUND_FILTER,             // BACKGROUND_BLUR_RADIUS
@@ -265,7 +266,7 @@ enum DrawableVecStatus : uint8_t {
     // Used by skip logic in RSRenderNode::UpdateDisplayList
     FRAME_NOT_EMPTY    = 1 << 4,
     NODE_NOT_EMPTY     = 1 << 5,
- 
+
     // masks
     BOUNDS_MASK  = CLIP_TO_BOUNDS | BG_BOUNDS_PROPERTY | FG_BOUNDS_PROPERTY,
     FRAME_MASK   = FRAME_NOT_EMPTY,
@@ -484,6 +485,12 @@ constexpr std::array borderDirtyTypes = {
     RSDrawableSlot::BACKGROUND_SHADER,
     RSDrawableSlot::BACKGROUND_IMAGE,
 };
+constexpr std::array bgfilterDirtyTypes = {
+    RSDrawableSlot::PIXEL_STRETCH,
+};
+constexpr std::array stretchDirtyTypes = {
+    RSDrawableSlot::BACKGROUND_FILTER,
+};
 const std::unordered_set<RSDrawableSlot> fuzeStretchBlurSafeList = {
     RSDrawableSlot::BG_RESTORE_BOUNDS,
     RSDrawableSlot::SAVE_FRAME,
@@ -551,13 +558,13 @@ std::unordered_set<RSDrawableSlot> RSDrawable::CalculateDirtySlots(
         dirtySlots.emplace(RSDrawableSlot::RESTORE_FOREGROUND_FILTER);
     }
 
-    // fuse pixel stretch with background filter
-    if (dirtySlots.count(RSDrawableSlot::PIXEL_STRETCH) &&
-        drawableVec[static_cast<size_t>(RSDrawableSlot::BACKGROUND_FILTER)]) {
-        dirtySlots.emplace(RSDrawableSlot::BACKGROUND_FILTER);
+    // if pixel stretch changed, mark affected drawables as dirty
+    if (dirtySlots.count(RSDrawableSlot::PIXEL_STRETCH)) {
+        MarkAffectedSlots(stretchDirtyTypes, drawableVec, dirtySlots);
     }
+    // if background filter changed, mark affected drawables as dirty
     if (dirtySlots.count(RSDrawableSlot::BACKGROUND_FILTER)) {
-        dirtySlots.emplace(RSDrawableSlot::PIXEL_STRETCH);
+        MarkAffectedSlots(bgfilterDirtyTypes, drawableVec, dirtySlots);
     }
 
     return dirtySlots;
@@ -585,6 +592,12 @@ bool RSDrawable::UpdateDirtySlots(
             }
         }
     }
+    // If at this point the child node happens to be null, and the scenario involves deleting the child node
+    // when the parent node is not on the tree, it is necessary to manually mark drawableAddedOrRemoved as true.
+    if (!drawableAddedOrRemoved && dirtySlots.count(RSDrawableSlot::CHILDREN) &&
+        drawableVec[static_cast<int8_t>(RSDrawableSlot::CHILDREN)] == nullptr) {
+        drawableAddedOrRemoved = true;
+    }
 
     return drawableAddedOrRemoved;
 }
@@ -597,7 +610,7 @@ bool RSDrawable::FuzeDrawableSlots(const RSRenderNode& node, Vec& drawableVec)
         !drawableVec[static_cast<size_t>(RSDrawableSlot::PIXEL_STRETCH)]) {
         return false;
     }
-    
+
     auto &filterDrawable = drawableVec[static_cast<size_t>(RSDrawableSlot::BACKGROUND_FILTER)];
     auto bgFilterDrawable = std::static_pointer_cast<RSBackgroundFilterDrawable>(filterDrawable);
     bgFilterDrawable->RemovePixelStretch();

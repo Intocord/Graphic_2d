@@ -569,10 +569,10 @@ void RSSurfaceNode::ResetContextAlpha() const
     transactionProxy->AddCommand(commandRS, true);
 }
 
-void RSSurfaceNode::SetContainerWindow(bool hasContainerWindow, float density)
+void RSSurfaceNode::SetContainerWindow(bool hasContainerWindow, RRect rrect)
 {
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetContainerWindow>(GetId(), hasContainerWindow, density);
+        std::make_unique<RSSurfaceNodeSetContainerWindow>(GetId(), hasContainerWindow, rrect);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
@@ -831,53 +831,41 @@ bool RSSurfaceNode::GetSkipDraw() const
     return isSkipDraw_;
 }
 
-void RSSurfaceNode::SetLayerTop(const std::string& targetName, bool isTop)
-{
-    isLayerTop_ = isTop;
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetLayerTop>(GetId(), targetName, isTop);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        ROSEN_LOGD("SetLayerTop  RSSurfaceNode");
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
-bool RSSurfaceNode::IsLayerTop() const
-{
-    return isLayerTop_;
-}
-
-void RSSurfaceNode::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetWatermark>(GetId(), name, watermark);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        ROSEN_LOGD("SetWatermark  RSSurfaceNode");
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
 void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
 {
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSSurfaceNodeSetWatermarkEnabled>(GetId(), name, isEnabled);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
-        ROSEN_LOGD("SetWatermarkEnabled  RSSurfaceNode");
+        ROSEN_LOGI("SetWatermarkEnabled[%{public}s, %{public}" PRIu64 " watermark:%{public}s]",
+            GetName().c_str(), GetId(), name.c_str());
         transactionProxy->AddCommand(command, true);
     }
 }
 
-void RSSurfaceNode::SetRSWindowMode(RSWindowMode mode)
+void RSSurfaceNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
 {
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetWindowMode>(GetId(), mode);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
+    if (abilityState_ == abilityState) {
+        ROSEN_LOGD("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], "
+            "ability state same with before: %{public}s",
+            GetId(), abilityState == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
     }
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetAbilityState>(GetId(), abilityState);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("RSSurfaceNode::SetAbilityState, transactionProxy is null!");
+        return;
+    }
+    abilityState_ = abilityState;
+    transactionProxy->AddCommand(command, true);
+    ROSEN_LOGD("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], ability state: %{public}s",
+        GetId(), abilityState_ == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
+}
+
+RSSurfaceNodeAbilityState RSSurfaceNode::GetAbilityState() const
+{
+    return abilityState_;
 }
 } // namespace Rosen
 } // namespace OHOS

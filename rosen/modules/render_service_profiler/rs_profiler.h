@@ -21,8 +21,9 @@
 #include <map>
 #include <string>
 
-#include "common/rs_vector4.h"
+#include "recording/draw_cmd_list.h"
 
+#include "common/rs_vector4.h"
 #include "params/rs_display_render_params.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
@@ -37,6 +38,7 @@
 #define RS_PROFILER_ON_PARCEL_RECEIVE(parcel, data) RSProfiler::OnRecvParcel(parcel, data)
 #define RS_PROFILER_COPY_PARCEL(parcel) RSProfiler::CopyParcel(parcel)
 #define RS_PROFILER_PATCH_NODE_ID(parcel, id) id = RSProfiler::PatchNodeId(parcel, id)
+#define RS_PROFILER_PATCH_TYPEFACE_GLOBALID(parcel, id) id = RSProfiler::PatchNodeId(parcel, id)
 #define RS_PROFILER_PATCH_PID(parcel, pid) pid = RSProfiler::PatchPid(parcel, pid)
 #define RS_PROFILER_PATCH_TIME(time) time = RSProfiler::PatchTime(time)
 #define RS_PROFILER_PATCH_TRANSACTION_TIME(parcel, time) time = RSProfiler::PatchTransactionTime(parcel, time)
@@ -55,6 +57,7 @@
 #define RS_PROFILER_ANIME_SET_START_TIME(id, time) RSProfiler::AnimeSetStartTime(id, time)
 #define RS_PROFILER_REPLAY_FIX_TRINDEX(curIndex, lastIndex) RSProfiler::ReplayFixTrIndex(curIndex, lastIndex)
 #define RS_PROFILER_PATCH_TYPEFACE_ID(parcel, val) RSProfiler::PatchTypefaceId(parcel, val)
+#define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) RSProfiler::DrawingNodeAddClearOp(drawCmdList)
 #else
 #define RS_PROFILER_INIT(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN()
@@ -67,6 +70,7 @@
 #define RS_PROFILER_ON_PARCEL_RECEIVE(parcel, data)
 #define RS_PROFILER_COPY_PARCEL(parcel) std::make_shared<MessageParcel>()
 #define RS_PROFILER_PATCH_NODE_ID(parcel, id)
+#define RS_PROFILER_PATCH_TYPEFACE_GLOBALID(parcel, id)
 #define RS_PROFILER_PATCH_PID(parcel, pid)
 #define RS_PROFILER_PATCH_TIME(time)
 #define RS_PROFILER_PATCH_TRANSACTION_TIME(parcel, time)
@@ -85,6 +89,7 @@
 #define RS_PROFILER_ANIME_SET_START_TIME(id, time) time
 #define RS_PROFILER_REPLAY_FIX_TRINDEX(curIndex, lastIndex)
 #define RS_PROFILER_PATCH_TYPEFACE_ID(parcel, val)
+#define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) (drawCmdList)->ClearOp()
 #endif
 
 #ifdef RS_PROFILER_ENABLED
@@ -181,7 +186,7 @@ public:
     RSB_EXPORT static std::unordered_map<AnimationId, std::vector<int64_t>> &AnimeGetStartTimes();
     RSB_EXPORT static int64_t AnimeSetStartTime(AnimationId id, int64_t nanoTime);
     RSB_EXPORT static std::string SendMessageBase();
-    RSB_EXPORT static void SendMessageBase(const std::string msg);
+    RSB_EXPORT static void SendMessageBase(const std::string& msg);
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
 public:
@@ -189,6 +194,9 @@ public:
     RSB_EXPORT static bool IsSharedMemoryEnabled();
     RSB_EXPORT static bool IsBetaRecordEnabled();
     RSB_EXPORT static bool IsBetaRecordEnabledWithMetrics();
+
+    RSB_EXPORT static void DrawingNodeAddClearOp(const std::shared_ptr<Drawing::DrawCmdList>& drawCmdList);
+    RSB_EXPORT static void SetDrawingCanvasNodeRedraw(bool enable);
 
 private:
     static const char* GetProcessNameByPid(int pid);
@@ -333,8 +341,7 @@ private:
     static void TypefaceUnmarshalling(std::stringstream& stream, uint32_t fileVersion);
 
     // Network interface
-    using Command = void (*)(const ArgList&);
-    static Command GetCommand(const std::string& command);
+    static void Invoke(const std::vector<std::string>& line);
     static void ProcessPauseMessage();
     static void ProcessCommands();
     static void Respond(const std::string& message);
@@ -361,12 +368,14 @@ private:
     static void CalcPerfNode(const ArgList& args);
     static void CalcPerfNodeAll(const ArgList& args);
     static void SocketShutdown(const ArgList& args);
+    static void DumpDrawingCanvasNodes(const ArgList& args);
 
     static void Version(const ArgList& args);
     static void FileVersion(const ArgList& args);
 
     static void SaveSkp(const ArgList& args);
     static void SaveRdc(const ArgList& args);
+    static void DrawingCanvasRedrawEnable(const ArgList& args);
 
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
@@ -393,6 +402,9 @@ private:
     static void OnWorkModeChanged();
     static void ProcessSignalFlag();
 
+private:
+    using CommandRegistry = std::map<std::string, void (*)(const ArgList&)>;
+    static const CommandRegistry COMMANDS;
     // set to true in DT only
     RSB_EXPORT static bool testing_;
 
@@ -405,6 +417,8 @@ private:
 
     inline static const char SYS_KEY_ENABLED[] = "persist.graphic.profiler.enabled";
     inline static const char SYS_KEY_BETARECORDING[] = "persist.graphic.profiler.betarecording";
+    // flag for enabling DRAWING_CANVAS_NODE redrawing
+    RSB_EXPORT static std::atomic_bool dcnRedraw_;
 };
 
 } // namespace OHOS::Rosen

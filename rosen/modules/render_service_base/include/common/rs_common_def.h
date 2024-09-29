@@ -190,6 +190,7 @@ enum class CacheProcessStatus : uint8_t {
     WAITING = 0, // waiting for process
     DOING, // processing
     DONE, // processed
+    SKIPPED, // skip cur process and wait for next new data to process
     UNKNOWN,
 };
 
@@ -264,15 +265,6 @@ enum class RSSurfaceNodeType : uint8_t {
     UI_EXTENSION_SECURE_NODE, // uiextension node that requires info callback
 };
 
-enum class RSWindowMode : uint32_t {
-    RS_WINDOW_MODE_UNDEFINED = 0,        // default
-    RS_WINDOW_MODE_FULLSCREEN = 1,       // full screen
-    RS_WINDOW_MODE_SPLIT_PRIMARY = 100,  // split screen, on top or left
-    RS_WINDOW_MODE_SPLIT_SECONDARY,      // split screen, on bottom or right
-    RS_WINDOW_MODE_FLOATING,             // floating mode
-    RS_WINDOW_MODE_PIP                   // picture-in-picture mode
-};
-
 enum class MultiThreadCacheType : uint8_t {
     NONE = 0,
     LEASH_WINDOW,
@@ -323,8 +315,14 @@ using RSSurfaceTextureUpdateCallBack = std::function<void(std::vector<float>&)>;
 struct RSDisplayNodeConfig {
     uint64_t screenId = 0;
     bool isMirrored = false;
-    bool isSync = false;
     NodeId mirrorNodeId = 0;
+    bool isSync = false;
+};
+
+// ability state of surface node
+enum class RSSurfaceNodeAbilityState : uint8_t {
+    BACKGROUND,
+    FOREGROUND,
 };
 
 constexpr int64_t NS_TO_S = 1000000000;
@@ -422,7 +420,14 @@ inline typename Container::size_type EraseIf(Container& container, Predicate pre
 }
 
 enum class AncoFlags : uint32_t {
-    IS_ANCO_NODE = 0x0001
+    IS_ANCO_NODE = 0x0001,
+    ANCO_SFV_NODE = 0x0011
+};
+
+enum class AncoHebcStatus : int32_t {
+    INITIAL,
+    NOT_USE_HEBC,
+    USE_HEBC
 };
 
 } // namespace Rosen
