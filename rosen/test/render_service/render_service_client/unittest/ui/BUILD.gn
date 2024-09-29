@@ -43,6 +43,7 @@ ohos_unittest("RSCanvasDrawingNodeTest") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
+    "init:libbegetutil",
   ]
 }
 
