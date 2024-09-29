@@ -285,7 +285,7 @@ private:
     ~RSInterfaces() noexcept;
 
     bool TakeSurfaceCaptureForUIWithoutUni(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
-        float scaleX, float scaleY);
+        float scaleX, float scaleY, bool isSync);
 
     std::unique_ptr<RSRenderServiceClient> renderServiceClient_;
 };

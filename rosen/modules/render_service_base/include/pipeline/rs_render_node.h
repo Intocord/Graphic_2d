@@ -459,6 +459,7 @@ public:
 
     bool HasFilter() const;
     void SetHasFilter(bool hasFilter);
+    void ExcuteSurfaceCaptureCommand();
     bool GetCommandExecuted() const
     {
         return commandExecuted_;
