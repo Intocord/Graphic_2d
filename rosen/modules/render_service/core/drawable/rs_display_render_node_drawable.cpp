@@ -575,12 +575,65 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             return;
         }
 
+        // DEBUG
+        int32_t visibleRectSet = system::GetIntParameter("rosen.uni.visibleRectSet", 0);
+        Rect visibleRect;
+        switch (visibleRectSet) {
+            case 0 : {  // B+C
+                visibleRect = {
+                    .x = 0,
+                    .y = 0,
+                    .w = screenInfo.width,
+                    .h = screenInfo.height
+                };
+                break;
+            }
+            case 1 : {  // B
+                visibleRect = {
+                    .x = 0,
+                    .y = 0,
+                    .w = screenInfo.width,
+                    .h = screenInfo.height / 2
+                };
+                break;
+            }
+            case 2 : {  // C
+                visibleRect = {
+                    .x = 0,
+                    .y = screenInfo.height / 2,
+                    .w = screenInfo.width,
+                    .h = screenInfo.height / 2
+                };
+                break;
+            }
+            default : {
+                visibleRect = {
+                    .x = 0,
+                    .y = 0,
+                    .w = screenInfo.width,
+                    .h = screenInfo.height
+                };
+                break;
+            }
+        }
+        RS_LOGE("zyf %{public}s: SetVirtualScreenVisibleRect [%{public}d, %{public}d, %{public}d, %{public}d].",
+            __func__, visibleRect.x, visibleRect.y, visibleRect.w, visibleRect.h);
+        screenManager->SetVirtualScreenVisibleRect(paramScreenId, visibleRect);
+
         if (!processor->InitForRenderThread(*this,
             mirrorParams ? mirrorParams->GetScreenId() : INVALID_SCREEN_ID, renderEngine)) {
             RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw processor init failed!");
             return;
         }
         if (mirrorParams) {
+            auto rect = screenManager->GetVirtualScreenVisibleRect(paramScreenId);
+            curVisibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+            RS_LOGE("zyf %{public}s: lastVisibleRect_[%{public}d, %{public}d, %{public}d, %{public}d],"
+                " curVisibleRect_[%{public}d, %{public}d, %{public}d, %{public}d].",
+                __func__, lastVisibleRect_.GetLeft(), lastVisibleRect_.GetTop(), lastVisibleRect_.GetWidth(),
+                lastVisibleRect_.GetHeight(), curVisibleRect_.GetLeft(), curVisibleRect_.GetTop(),
+                curVisibleRect_.GetWidth(), curVisibleRect_.GetHeight());
+
             if (params->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
                 RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw wired screen projection.");
                 WiredScreenProjection(*params, processor);
@@ -595,6 +648,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             DrawMirrorScreen(*params, processor);
             lastBlackList_ = currentBlackList_;
             lastSecExemption_ = curSecExemption_;
+            lastVisibleRect_ = curVisibleRect_;
         } else {
             bool isOpDropped = uniParam->IsOpDropped();
             uniParam->SetOpDropped(false);
@@ -758,7 +812,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
         specialLayerType_ = GetSpecialLayerType(*params);
         if (RSSystemProperties::GetDrawMirrorCacheImageEnabled() && uniParam->HasMirrorDisplay() &&
-            curCanvas_->GetSurface() != nullptr && specialLayerType_ != HAS_SPECIAL_LAYER) {
+            curCanvas_->GetSurface() != nullptr) {
             cacheImgForCapture_ = curCanvas_->GetSurface()->GetImageSnapshot();
         } else {
             SetCacheImgForCapture(nullptr);
@@ -827,7 +881,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorScreen(
 
     auto hardwareDrawables = uniParam->GetHardwareEnabledTypeDrawables();
     if (mirroredParams->GetSecurityDisplay() != params.GetSecurityDisplay() &&
-        specialLayerType_ == HAS_SPECIAL_LAYER) {
+        specialLayerType_ == HAS_SPECIAL_LAYER && params.GetVisibleRegionSecurity()) {
         DrawMirror(params, virtualProcesser,
             &RSDisplayRenderNodeDrawable::OnCapture, *uniParam);
     } else {
@@ -893,7 +947,8 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirty(
     }
     if (!(lastMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
         uniParam->GetForceMirrorScreenDirty() || lastBlackList_ != currentBlackList_ ||
-        mirrorParams->IsSpecialLayerChanged() || lastSecExemption_ != curSecExemption_ || virtualDirtyRefresh_) {
+        mirrorParams->IsSpecialLayerChanged() || lastSecExemption_ != curSecExemption_ || virtualDirtyRefresh_ ||
+        lastVisibleRect_ != curVisibleRect_ || params.IsVisibleRegionSecurityChanged()) {
         GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
         virtualDirtyRefresh_ = false;
         lastMatrix_ = canvasMatrix;
@@ -1001,7 +1056,9 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
     mirrorDrawable.DrawHardwareEnabledNodesMissedInCacheImage(*curCanvas_);
     if (cacheImage && RSSystemProperties::GetDrawMirrorCacheImageEnabled()) {
         RS_TRACE_NAME("DrawMirrorCopy with cacheImage");
-        RSUniRenderUtil::ProcessCacheImage(*curCanvas_, *cacheImage);
+        Drawing::Rect src = curVisibleRect_;
+        Drawing::Rect dst = Drawing::Rect(0, 0, src.GetWidth(), src.GetHeight());
+        RSUniRenderUtil::ProcessCacheImageRect(*curCanvas_, *cacheImage, src, dst);
     } else {
         RS_TRACE_NAME("DrawMirrorCopy with displaySurface");
         virtualProcesser->ProcessDisplaySurfaceForRenderThread(mirrorDrawable);
@@ -1065,12 +1122,16 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
     auto cacheImage = mirroredDrawable->GetCacheImgForCapture();
     if (cacheImage && RSSystemProperties::GetDrawMirrorCacheImageEnabled()) {
         RS_TRACE_NAME("DrawWiredMirrorCopy with cacheImage");
-        RSUniRenderUtil::ProcessCacheImage(*curCanvas_, *cacheImage);
+        Drawing::Rect src = curVisibleRect_;
+        Drawing::Rect dst = Drawing::Rect(0, 0, src.GetWidth(), src.GetHeight());
+        RSUniRenderUtil::ProcessCacheImageRect(*curCanvas_, *cacheImage, src, dst);
     } else {
         RS_TRACE_NAME("DrawWiredMirrorCopy with displaySurface");
         auto drawParams = RSUniRenderUtil::CreateBufferDrawParam(
             *mirroredDrawable->GetRSSurfaceHandlerOnDraw(), false); // false: draw with gpu
         auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+        drawParams.srcRect = curVisibleRect_;
+        drawParams.dstRect = Drawing::Rect(0, 0, curVisibleRect_.GetWidth(), curVisibleRect_.GetHeight());
         drawParams.isMirror = true;
         renderEngine->DrawDisplayNodeWithParams(*curCanvas_,
             *mirroredDrawable->GetRSSurfaceHandlerOnDraw(), drawParams);
@@ -1167,6 +1228,7 @@ void RSDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen(RSDisplayRe
     }
     curCanvas_->Clear(SK_ColorBLACK);
     // Scale
+    mainHeight = curVisibleRect_.GetHeight();
     if (mainWidth > 0 && mainHeight > 0) {
         auto scaleNum = std::min(mirrorWidth / mainWidth, mirrorHeight / mainHeight);
         // 2 for calc X and Y

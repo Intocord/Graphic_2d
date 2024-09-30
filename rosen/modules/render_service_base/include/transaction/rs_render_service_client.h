@@ -158,6 +158,8 @@ public:
 
     int32_t SetVirtualScreenSecurityExemptionList(ScreenId id, const std::vector<NodeId>& securityExemptionList);
 
+    int32_t SetVirtualScreenVisibleRect(ScreenId id, const Rect& rect);
+
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable);
 
     bool SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark);
