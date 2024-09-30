@@ -58,7 +58,7 @@ public:
     
     virtual void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) {};
     virtual void PostProcess(Drawing::Canvas& canvas) {};
-
+    virtual std::optional<float> GetPostProcessAlpha() { return std::nullopt; };
     uint32_t Hash() const
     {
         return hash_;

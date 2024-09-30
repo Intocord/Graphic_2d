@@ -290,6 +290,24 @@ void RSDrawingFilter::ApplyColorFilter(Drawing::Canvas& canvas, const std::share
     return;
 }
 
+void RSDrawingFilter::UpdataAlphaForOnScreenDraw(RSPaintFilterCanvas& paintFilterCanvas, bool offscreenDraw)
+{
+    /* If canvas alpha is 1.0 or 0.0 - result is same */
+    float canvasAlpha = paintFilterCanvas.GetAlpha();
+    if (!offscreenDraw && !ROSEN_EQ(canvasAlpha, 1.0f) && !ROSEN_EQ(canvasAlpha, 0.0f)) {
+        std::optional<float> postAlpha = std::nullopt;
+        auto findAlpha = [&](std::shared_ptr<RSShaderFilter>& postProcFilter) {
+            postAlpha = postProcFilter->GetPostProcessAlpha();
+            return postAlpha;
+        };
+        if (std::find_if(shaderFilters_.begin(), shaderFilters_.end(), findAlpha) != shaderFilters_.end()) {
+            float newAlpha = (1.0 - *postAlpha) / (1.0 - *postAlpha * canvasAlpha);
+            ROSEN_LOGE("OPT1 change alpha %{public}f %{public}f", *postAlpha, newAlpha);
+            paintFilterCanvas.MultiplyAlpha(newAlpha);
+        }
+    }
+}
+
 void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer, const Drawing::Rect& src,
     const Drawing::Rect& dst)
@@ -343,8 +361,13 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
 }
 
 void RSDrawingFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
-    const Drawing::Rect& src, const Drawing::Rect& dst, bool discardCanvas)
+    const Drawing::Rect& src, const Drawing::Rect& dst, bool discardCanvas, bool offscreenDraw)
 {
+    auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+    RSAutoCanvasRestore autoCanvasRestore(paintFilterCanvas, RSPaintFilterCanvas::kAlpha);
+    if (paintFilterCanvas) {
+        UpdataAlphaForOnScreenDraw(*paintFilterCanvas, offscreenDraw);
+    }
     auto visualEffectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
     bool kawaseHpsFilter = false;
     if (visualEffectContainer == nullptr) {
