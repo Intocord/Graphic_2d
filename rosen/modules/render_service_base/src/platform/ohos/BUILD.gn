@@ -105,7 +105,7 @@ ohos_source_set("rosen_ohos_sources") {
     if (defined(graphic_2d_platform_configs.shader_cache_util_ext_sources)) {
       sources += graphic_2d_platform_configs.shader_cache_util_ext_sources
     } else {
-      sources += [ "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache_util.cpp" ]
+      sources += [ "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache_utils.cpp" ]
     }
   }
 
