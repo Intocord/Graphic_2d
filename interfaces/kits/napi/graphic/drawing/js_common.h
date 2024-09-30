@@ -21,7 +21,7 @@
 
 namespace OHOS::Rosen {
 namespace Drawing {
-struct JsRect {
+struct JsRectF {
     float left = 0.0f;
     float right = 0.0f;
     float top = 0.0f;
