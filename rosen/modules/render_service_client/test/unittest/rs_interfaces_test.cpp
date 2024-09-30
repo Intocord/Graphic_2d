@@ -1832,6 +1832,87 @@ HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityExemptionList_005, Function |
 }
 
 /*
+ * @tc.name: SetVirtualScreenVisibleRect_001
+ * @tc.desc: Test SetVirtualScreenVisibleRect with abnormal params, screenId is INVALID_SCREEN_ID.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetVirtualScreenVisibleRect_001, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetVirtualScreenVisibleRect(INVALID_SCREEN_ID, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+}
+
+/*
+ * @tc.name: SetVirtualScreenVisibleRect_002
+ * @tc.desc: Test SetVirtualScreenVisibleRect with abnormal params, screen not found by screenId.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetVirtualScreenVisibleRect_002, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "VirtualScreenStatus0", defaultWidth, defaultHeight, pSurface, INVALID_SCREEN_ID, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+    ScreenId id = virtualScreenId + 1;
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetVirtualScreenVisibleRect(id, rect);
+    EXPECT_EQ(res, SCREEN_NOT_FOUND);
+}
+
+/*
+ * @tc.name: SetVirtualScreenVisibleRect_003
+ * @tc.desc: Test SetVirtualScreenVisibleRect with abnormal params, screen is not virtual.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetVirtualScreenVisibleRect_003, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetVirtualScreenVisibleRect(0, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+}
+
+/*
+ * @tc.name: SetVirtualScreenVisibleRect_004
+ * @tc.desc: Test SetVirtualScreenVisibleRect with normal params.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetVirtualScreenVisibleRect_004, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "VirtualScreenStatus0", defaultWidth, defaultHeight, pSurface, INVALID_SCREEN_ID, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetVirtualScreenVisibleRect(virtualScreenId, rect);
+    EXPECT_EQ(res, SUCCESS);
+}
+
+/*
  * @tc.name: SetFreeMultiWindowStatus_001
  * @tc.desc: Test SetFreeMultiWindowStatus with false.
  * @tc.type: FUNC

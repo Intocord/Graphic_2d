@@ -73,6 +73,9 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
         }
     }
 
+    const auto& rect = screenManager_->GetVirtualScreenVisibleRect(virtualScreenId_);
+    visibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+
     renderFrameConfig_.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
     FrameContextConfig frameContextConfig = {false, false};
     frameContextConfig.isVirtual = true;
@@ -291,15 +294,19 @@ void RSUniRenderVirtualProcessor::ScaleMirrorIfNeed(const ScreenRotation angle, 
         mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_,
         static_cast<int>(screenCorrection_), static_cast<int>(angle));
 
-    if (mirroredScreenWidth_ == virtualScreenWidth_ && mirroredScreenHeight_ == virtualScreenHeight_) {
+    // if (mirroredScreenWidth_ == virtualScreenWidth_ && mirroredScreenHeight_ == virtualScreenHeight_) {
+    //     return;
+    // }
+    if (visibleRect_.GetWidth() == virtualScreenWidth_ && visibleRect_.GetHeight() == virtualScreenHeight_) {
         return;
     }
 
     canvas.Clear(SK_ColorBLACK);
+    // scaleMode_ = ScreenScaleMode::UNISCALE_MODE;
     if (scaleMode_ == ScreenScaleMode::FILL_MODE) {
-        Fill(canvas, mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_);
+        Fill(canvas, visibleRect_.GetWidth(), visibleRect_.GetHeight(), virtualScreenWidth_, virtualScreenHeight_);
     } else if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
-        UniScale(canvas, mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_);
+        UniScale(canvas, visibleRect_.GetWidth(), visibleRect_.GetHeight(), virtualScreenWidth_, virtualScreenHeight_);
     }
 }
 

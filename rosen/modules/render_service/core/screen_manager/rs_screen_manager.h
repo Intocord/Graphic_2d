@@ -77,6 +77,10 @@ public:
 
     virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
 
+    virtual int32_t SetVirtualScreenVisibleRect(ScreenId id, const Rect& rect) = 0;
+
+    virtual Rect GetVirtualScreenVisibleRect(ScreenId id) = 0;
+
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
     
     virtual const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
@@ -280,6 +284,10 @@ public:
         ScreenId id, const std::vector<uint64_t>& securityExemptionList) override;
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
+
+    int32_t SetVirtualScreenVisibleRect(ScreenId id, const Rect& rect) override;
+
+    Rect GetVirtualScreenVisibleRect(ScreenId id) override;
 
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
     
