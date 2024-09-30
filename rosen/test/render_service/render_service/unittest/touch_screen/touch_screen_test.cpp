@@ -62,8 +62,8 @@ HWTEST_F(TouchScreenTest, SetFeatureConfig_001, TestSize.Level1)
 
     int32_t feature = 12;
     const char* config = "0";
-    bool isFlodScreen = system::GetParameter("const.window.foldscreen.type", "") != "";
-    if (isFlodScreen) {
+    auto foldScreenFlag = system::GetParameter("const.window.foldscreen.type", "");
+    if (!foldScreenFlag.empty() && foldScreenFlag[0] == '2') {
         ASSERT_EQ(TOUCH_SCREEN->tsSetFeatureConfig_(feature, config), 0);
     } else {
         ASSERT_LT(TOUCH_SCREEN->tsSetFeatureConfig_(feature, config), 0);
@@ -83,8 +83,8 @@ HWTEST_F(TouchScreenTest, SetFeatureConfig_002, TestSize.Level1)
 
     int32_t feature = 12;
     const char* config = "1";
-    bool isFlodScreen = system::GetParameter("const.window.foldscreen.type", "") != "";
-    if (isFlodScreen) {
+    auto foldScreenFlag = system::GetParameter("const.window.foldscreen.type", "");
+    if (!foldScreenFlag.empty() && foldScreenFlag[0] == '2') {
         ASSERT_EQ(TOUCH_SCREEN->tsSetFeatureConfig_(feature, config), 0);
     } else {
         ASSERT_LT(TOUCH_SCREEN->tsSetFeatureConfig_(feature, config), 0);
