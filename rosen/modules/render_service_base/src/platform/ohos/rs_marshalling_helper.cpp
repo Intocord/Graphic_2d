@@ -337,29 +337,94 @@ static void SkFreeReleaseproc(const void* ptr, void*)
     ptr = nullptr;
 }
 
+bool WriteOldTypeface(Parcel& parcel, std::shared_ptr<Drawing::Typeface>& typeface)
+{
+    std::shared_ptr<Drawing::Data> data = typeface->Serialize();
+    if (!data) {
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling Typeface serialize failed");
+        return false;
+    }
+    if (!parcel.WriteBool(false))  // old pass
+    {
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling Typeface serialize parcel.WriteBool failed");
+        return false;
+    }
+    RSMarshallingHelper::Marshalling(parcel, data);
+    return true;
+}
+
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, std::shared_ptr<Drawing::Typeface>& typeface)
 {
     if (!typeface) {
-        ROSEN_LOGD("unirender: RSMarshallingHelper::Marshalling Typeface is nullptr");
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling Typeface is nullptr");
         return false;
     }
-    std::shared_ptr<Drawing::Data> data = typeface->Serialize();
-    if (!data) {
-        ROSEN_LOGD("unirender: RSMarshallingHelper::Marshalling Typeface serialize failed");
+    size_t size = typeface->GetSize();
+    if (0 == size)
+    {
+        ROSEN_LOGD("unirender: RSMarshallingHelper::Marshalling Typeface could not get data size, fallback to old pass ");
+        return WriteOldTypeface(parcel, typeface);
+    }
+
+    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
+    if (!ashmemAllocator) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling typeface CreateAshmemAllocator fail");
         return false;
     }
-    Marshalling(parcel, data);
+    if (!typeface->Serialize(ashmemAllocator->GetData(), size))
+    {
+        ROSEN_LOGD("unirender: RSMarshallingHelper::Marshalling Typeface serialize failed, fallback to old pass");
+        return WriteOldTypeface(parcel, typeface);
+    }
+    if (!parcel.WriteBool(true))
+    {
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling Typeface serialize parcel.WriteBool failed");
+        return false;
+    }
+    if (!parcel.WriteUint32(size))
+    {
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Marshalling Typeface serialize parcel.WriteUint32 failed");
+        return false;
+    }
+    int fd = ashmemAllocator->GetFd();
+    if (!(static_cast<MessageParcel*>(&parcel)->WriteFileDescriptor(fd))) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling typeface WriteFileDescriptor error");
+        return false;
+    }
     return true;
 }
 
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::Typeface>& typeface)
 {
-    std::shared_ptr<Drawing::Data> data;
-    if (!Unmarshalling(parcel, data) || !data) {
-        ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Drawing::Typeface data");
-        return false;
+    if ( false == parcel.ReadBool())
+    {
+        std::shared_ptr<Drawing::Data> data;
+        if (!Unmarshalling(parcel, data) || !data) {
+            ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Drawing::Typeface data");
+            return false;
+        }
+        typeface = Drawing::Typeface::Deserialize(data->GetData(), data->GetSize());
     }
-    typeface = Drawing::Typeface::Deserialize(data->GetData(), data->GetSize());
+    else
+    {
+        size_t size = parcel.ReadUint32();
+        if (0 == size) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling typeface no font data");
+            return false;
+        }
+        int fd = static_cast<MessageParcel*>(&parcel)->ReadFileDescriptor();
+        auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocatorWithFd(fd, size, PROT_READ);
+        if (!ashmemAllocator) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling Typeface CreateAshmemAllocator fail");
+            return false;
+        }
+        const void* data = ashmemAllocator->GetData();
+        if (nullptr == data) {
+            ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Typeface ReadFromAshmem");
+            return false;
+        }
+        typeface = Drawing::Typeface::Deserialize(data, size);
+    }
     if (typeface == nullptr) {
         ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Drawing::Typeface Deserialize");
         return false;

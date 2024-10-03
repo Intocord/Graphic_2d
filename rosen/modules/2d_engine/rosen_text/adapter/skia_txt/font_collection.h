@@ -46,9 +46,13 @@ public:
 
     void ClearCaches() override;
 private:
+    std::shared_ptr<Drawing::Typeface> CheckIfExists(const uint8_t *data, size_t datalen, uint32_t& hash_value);
+    std::shared_ptr<Drawing::Typeface> CreateTypeFace(const uint8_t *data, size_t datalen);
+
     std::shared_ptr<txt::FontCollection> fontCollection_ = nullptr;
     std::shared_ptr<Drawing::FontMgr> dfmanager_ = nullptr;
-    std::unordered_map<uint32_t, std::shared_ptr<Drawing::Typeface>> typefaces_;
+    std::unordered_map<uint32_t, std::weak_ptr<Drawing::Typeface>> typefaces_;
+    std::vector<std::weak_ptr<Drawing::Typeface>> themeTypefaces_;
     std::mutex mutex_;
 };
 } // namespace AdapterTxt

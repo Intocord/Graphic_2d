@@ -14,7 +14,7 @@
  */
 
 #include "skia_memory_stream.h"
-
+#include "src/core/SkTraceEvent.h"
 #include "include/core/SkStream.h"
 
 namespace OHOS {
@@ -29,6 +29,33 @@ std::unique_ptr<SkMemoryStream> SkiaMemoryStream::GetSkMemoryStream()
 {
     return std::move(skMemoryStream_);
 }
+
+SkMemoryWStream::SkMemoryWStream(char* data, size_t size)
+    : fData(data), fSize(size), fFreeSize(size)
+{
+}
+
+SkMemoryWStream::~SkMemoryWStream()
+{
+}
+
+bool SkMemoryWStream::write(const void* void_buffer, size_t len) {
+    TRACE_EVENT0("skia", TRACE_FUNC);
+    const char* buffer = (const char*)void_buffer;
+    if (len <= fFreeSize) {
+        memcpy(fData, buffer, len);
+        fFreeSize -= len;
+        fData +=len;
+        return true;
+    }
+
+    return false;
+}
+
+size_t SkMemoryWStream::bytesWritten() const {
+    return fSize - fFreeSize;
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

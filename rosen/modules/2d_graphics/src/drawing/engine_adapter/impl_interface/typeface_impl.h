@@ -42,9 +42,20 @@ public:
     virtual std::shared_ptr<Typeface> MakeClone(const FontArguments& args) const = 0;
     virtual bool IsCustomTypeface() const = 0;
     virtual std::shared_ptr<Data> Serialize() const = 0;
-    // provide default implementation for hashes
-    virtual uint32_t GetHash() const = 0;
-    virtual void SetHash(uint32_t) = 0;
+    // compatibility, minimum defaults
+    virtual bool Serialize(void* dst, size_t size) const
+    {
+        return false;
+    }
+    virtual uint32_t GetSize() const
+    {
+        return 0u;
+    }
+    virtual uint32_t GetHash() const
+    {
+        return 0u;
+    }
+    virtual void SetHash(uint32_t){}
 
 protected:
     TypefaceImpl() noexcept = default;

@@ -53,7 +53,12 @@ FontCollection::~FontCollection()
 
     std::unique_lock<std::mutex> lock(mutex_);
     for (const auto& [id, typeface] : typefaces_) {
-        Drawing::Typeface::GetTypefaceUnRegisterCallBack()(typeface);
+        auto strong = typeface.lock();
+        if (strong) {
+            // in principle we should not release typefaces forcibly
+            // but the typeface register should hold reference counts by token
+            Drawing::Typeface::GetTypefaceUnRegisterCallBack()(strong);
+        }
     }
     typefaces_.clear();
 }
@@ -84,38 +89,93 @@ bool FontCollection::RegisterTypeface(std::shared_ptr<Drawing::Typeface> typefac
         return false;
     }
 
+    ScopeTrace t(__func__);
+
+    auto hash = typeface->GetHash();
+
     std::unique_lock<std::mutex> lock(mutex_);
-    if (typefaces_.find(typeface->GetUniqueID()) != typefaces_.end()) {
-        TEXT_LOGI("Find same typeface:familyname:%{public}s, uniqueid:%{public}u",
-            typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
-        return true;
+    const auto iterator = typefaces_.find(hash);
+    if (iterator != typefaces_.end()) {
+        if (auto typeface = iterator->second.lock()) {
+            TEXT_LOGI("Find same typeface:familyname:%{public}s, uniqueid:%{public}u",
+                typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
+            return true;
+        }
     }
+
+    // Holding the lock while registering typeface, this may take long time in server
+    // Currently it is safer to keep this locked, still
     if (!Drawing::Typeface::GetTypefaceRegisterCallBack()(typeface)) {
         return false;
     }
     TEXT_LOGI("Reg fontcollection typeface:familyname:%{public}s, uniqueid:%{public}u",
         typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
-    typefaces_.emplace(typeface->GetUniqueID(), typeface);
+    typefaces_.emplace(hash, typeface);
     return true;
+}
+
+std::shared_ptr<Drawing::Typeface> FontCollection::CheckIfExists(const uint8_t *data, size_t datalen, uint32_t& hash_value)
+{
+    std::shared_ptr<Drawing::Typeface> typeface;
+    hash_value = Drawing::Typeface::CalculateHash(data, datalen);
+    if (datalen) {
+        std::unique_lock<std::mutex> lock(mutex_);
+        auto existing = typefaces_.find(hash_value);
+        if (existing != typefaces_.cend()) {
+            typeface = existing->second.lock();
+        }
+    }
+    return typeface;
 }
 
 std::shared_ptr<Drawing::Typeface> FontCollection::LoadFont(
     const std::string &familyName, const uint8_t *data, size_t datalen)
 {
-    std::shared_ptr<Drawing::Typeface> typeface(dfmanager_->LoadDynamicFont(familyName, data, datalen));
-    if (!RegisterTypeface(typeface)) {
-        TEXT_LOGE("Register typeface failed.");
-        return nullptr;
+    uint32_t hash_value{0};
+    std::shared_ptr<Drawing::Typeface> typeface = CheckIfExists(data, datalen, hash_value);
+    if (!typeface) {
+        typeface.reset(dfmanager_->LoadDynamicFont(familyName, data, datalen));
+        if (typeface) {
+            typeface->SetHash(hash_value); // no need to recalculate
+            if (!RegisterTypeface(typeface)) {
+                TEXT_LOGE("register typeface failed.");
+                return nullptr;
+            }
+        }
     }
     fontCollection_->ClearFontFamilyCache();
     return typeface;
 }
 
-static std::shared_ptr<Drawing::Typeface> CreateTypeFace(const uint8_t *data, size_t datalen)
+std::shared_ptr<Drawing::Typeface> FontCollection::CreateTypeFace(const uint8_t *data, size_t datalen)
 {
     if (datalen != 0 && data != nullptr) {
         auto stream = std::make_unique<Drawing::MemoryStream>(data, datalen, true);
         return Drawing::Typeface::MakeFromStream(std::move(stream));
+    }
+    // ArkUI uses null data to purge old references, check if there are
+    // weak refs that are hold only by font registration
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (auto typeface = themeTypefaces_.cbegin() ; typeface != themeTypefaces_.cend();) {
+        if ( typeface->use_count() < 2) {
+            auto strong = typeface->lock();
+            if (strong) {
+                Drawing::Typeface::GetTypefaceUnRegisterCallBack()(strong);
+            }
+            if (typeface->expired()) {
+                typeface = themeTypefaces_.erase(typeface);
+                continue;
+            }
+        }
+        typeface++;
+    }
+    for (auto typeface = typefaces_.cbegin() ; typeface != typefaces_.cend();) {
+        if (typeface->second.expired()) {
+            TEXT_LOGD("### time to clean up %{public}u", typeface->first);
+            typeface = typefaces_.erase(typeface);
+            continue;
+        }
+        typeface++;
     }
     return nullptr;
 }
@@ -123,23 +183,25 @@ static std::shared_ptr<Drawing::Typeface> CreateTypeFace(const uint8_t *data, si
 std::shared_ptr<Drawing::Typeface> FontCollection::LoadThemeFont(
     const std::string &familyName, const uint8_t *data, size_t datalen)
 {
-    std::shared_ptr<Drawing::Typeface> face = CreateTypeFace(data, datalen);
-    if (face != nullptr) {
-        std::string name = face->GetFamilyName();
-        for (auto item : typefaces_) {
-            if (name == item.second->GetFamilyName()) {
-                TEXT_LOGI("Find same theme font:familyname:%{public}s, uniqueid:%{public}u",
-                    name.c_str(), item.second->GetUniqueID());
-                dfmanager_->LoadThemeFont(OHOS_THEME_FONT, item.second);
-                fontCollection_->ClearFontFamilyCache();
-                return item.second;
-            }
-        }
+    ScopeTrace t(__func__);
+
+    uint32_t hash_value{0};
+    std::shared_ptr<Drawing::Typeface> typeface = CheckIfExists(data, datalen, hash_value);
+    if (typeface) {
+        return typeface;
+    }
+    if (!datalen) {
+        // not really creating anything, but run the purge
+        CreateTypeFace(data, datalen);
     }
 
-    std::shared_ptr<Drawing::Typeface> typeface(dfmanager_->LoadThemeFont(familyName, OHOS_THEME_FONT, data, datalen));
-    if (!RegisterTypeface(typeface)) {
-        TEXT_LOGE("Register typeface failed.");
+    typeface.reset(dfmanager_->LoadThemeFont(familyName, OHOS_THEME_FONT, data, datalen));
+    if (typeface) {
+        themeTypefaces_.push_back(typeface);
+        typeface->SetHash(hash_value);
+        if (!RegisterTypeface(typeface)) {
+            TEXT_LOGE("register typeface failed.");
+        }
     }
     fontCollection_->ClearFontFamilyCache();
     return typeface;
