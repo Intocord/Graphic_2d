@@ -1609,7 +1609,13 @@ void RSMainThread::CheckIfHardwareForcedDisabled()
                 // wired projection case
                 return displayNodeSp->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
             }
-            return displayNodeSp->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE;
+            auto screenManager = CreateOrGetScreenManager();
+            if (!screenManager) {
+                return false;
+            }
+            RSScreenType screenType;
+            screenManager->GetScreenType(displayNodeSp->GetScreenId(), screenType);
+            return displayNodeSp->GetScreenId() != 0 && screenType != RSScreenType::VIRTUAL_TYPE_SCREEN;
     });
 
     bool isExpandScreenOrWiredProjectionCase = itr != children->end();
