@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 
+#include "pipeline/rs_record_cmd_utils.h"
 #include "recording/recording_canvas.h"
 #include "draw/path.h"
 
@@ -1292,6 +1293,48 @@ HWTEST_F(RecordingCanvasTest, ClipAdaptiveRoundRect001, TestSize.Level1)
     drawCmdList1->Playback(canvas, &rect);
     drawCmdList2->Playback(canvas, &rect);
 }
+
+/**
+ * @tc.name: DrawRecordCmd001
+ * @tc.desc: Test DrawRecordCmd function.
+ * @tc.type: FUNC
+ * @tc.require: I7OAIR
+ */
+HWTEST_F(RecordingCanvasTest, DrawRecordCmd001, TestSize.Level1)
+{
+    auto recordingCanvas1 = std::make_shared<RecordingCanvas>(CANAS_WIDTH, CANAS_HEIGHT);
+    EXPECT_NE(recordingCanvas1, nullptr);
+    auto recordCmdUtils1 = std::make_shared<RSRecordCmdUtils>();
+    EXPECT_NE(recordCmdUtils1, nullptr);
+    // except branch
+    auto exceptRecordCmd = recordCmdUtils1->FinishRecording();
+    EXPECT_EQ(exceptRecordCmd, nullptr);
+    auto emptyRect = Rect();
+    auto exceptRCanvas = recordCmdUtils1->BeginRecording(emptyRect);
+    EXPECT_EQ(exceptRCanvas, nullptr);
+
+    auto rect = Drawing::Rect{0, 0, CANAS_WIDTH, CANAS_HEIGHT};
+    Canvas* canvas1 = recordCmdUtils1->BeginRecording(rect);
+    EXPECT_NE(canvas1, nullptr);
+    canvas1->DrawRect(rect);
+    auto recordCmd1 = recordCmdUtils1->FinishRecording();
+    EXPECT_NE(recordCmd1, nullptr);
+
+    recordingCanvas1->DrawRecordCmd(recordCmd1, nullptr, nullptr);
+    Matrix matrix;
+    recordingCanvas1->DrawRecordCmd(recordCmd1, &matrix, nullptr);
+    Brush brush;
+    recordingCanvas1->DrawRecordCmd(recordCmd1, &matrix, &brush);
+
+    auto drawCmdList1 = recordingCanvas1->GetDrawCmdList();
+    EXPECT_NE(drawCmdList1, nullptr);
+
+    auto recordingCanvas2 = std::make_shared<RecordingCanvas>(CANAS_WIDTH, CANAS_HEIGHT);
+    drawCmdList1->Playback(*recordingCanvas2);
+    Canvas canvas;
+    drawCmdList1->Playback(canvas);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
