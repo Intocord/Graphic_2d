@@ -37,11 +37,12 @@
 #include "drawable/rs_property_drawable.h"
 #include "image/gpu_context.h"
 #include "memory/rs_dfx_string.h"
+#include "memory/rs_memory_snapshot.h"
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_dirty_region_manager.h"
+#include "pipeline/rs_render_display_sync.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_content.h"
-#include "pipeline/rs_render_display_sync.h"
 #include "pipeline/rs_single_frame_composer.h"
 #include "property/rs_properties.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
@@ -175,6 +176,11 @@ public:
         return isTextureExportNode_;
     }
 
+    inline RectI GetFilterRegion() const
+    {
+        return filterRegion_;
+    }
+
     using ChildrenListSharedPtr = std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>>;
     // return children and disappeared children, not guaranteed to be sorted by z-index
     ChildrenListSharedPtr GetChildren() const;
@@ -258,11 +264,9 @@ public:
         return preFirstLevelNodeIdSet_;
     }
 
-    void AddPreFirstLevelNodeIdSet(const std::set<NodeId>& preSet)
+    inline void AddPreFirstLevelNodeIdSet(const std::set<NodeId>& preSet)
     {
-        for (const auto& it : preSet) {
-            preFirstLevelNodeIdSet_.insert(it);
-        }
+        preFirstLevelNodeIdSet_.insert(preSet.begin(), preSet.end());
     }
 
     // only use for ARKTS_CARD
@@ -565,7 +569,7 @@ public:
         return isOpincNodeSupportFlag_;
     }
     bool IsMarkedRenderGroup();
-    bool OpincForcePrepareSubTree();
+    bool OpincForcePrepareSubTree(bool autoCacheEnable);
 
     // sync to drawable
     void OpincUpdateRootFlag(bool& unchangeMarkEnable);
@@ -744,7 +748,7 @@ public:
     {
         return renderDrawable_;
     }
-
+    void MarkBlurIntersectWithDRM(bool intersectWithDRM, bool isDark);
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -825,6 +829,7 @@ protected:
     bool startingWindowFlag_ = false;
     bool isNodeSingleFrameComposer_ = false;
     bool childHasSharedTransition_ = false;
+    bool flagIntersectWithDRM_ = false;
 private:
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;

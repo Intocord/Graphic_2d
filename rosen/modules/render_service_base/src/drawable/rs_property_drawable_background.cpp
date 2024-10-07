@@ -336,6 +336,8 @@ Drawing::ColorType RSBackgroundImageDrawable::GetColorTypeFromVKFormat(VkFormat 
             return Drawing::COLORTYPE_RGBA_F16;
         case VK_FORMAT_R5G6B5_UNORM_PACK16:
             return Drawing::COLORTYPE_RGB_565;
+        case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+            return Drawing::COLORTYPE_RGBA_1010102;
         default:
             return Drawing::COLORTYPE_RGBA_8888;
     }
@@ -376,7 +378,7 @@ std::shared_ptr<Drawing::Image> RSBackgroundImageDrawable::MakeFromTextureForVK(
         return nullptr;
     }
     std::shared_ptr<Media::PixelMap> pixelMap = bgImage_->GetPixelMap();
-    if (pixelMapId_ != pixelMap->GetUniqueId()) {
+    if (pixelMapId_ != pixelMap->GetUniqueId() || !backendTexture_.IsValid()) {
         backendTexture_ = {};
         ReleaseNativeWindowBuffer();
         sptr<SurfaceBuffer> sfBuffer(surfaceBuffer);
@@ -578,9 +580,13 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundEffectDrawable::CreateDrawFunc() 
         auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
         Drawing::AutoCanvasRestore acr(*canvas, true);
         paintFilterCanvas->ClipRect(*rect);
+        Drawing::Rect absRect(0.0, 0.0, 0.0, 0.0);
+        canvas->GetTotalMatrix().MapRect(absRect, *rect);
+        Drawing::RectI bounds(absRect.GetLeft(), absRect.GetTop(), absRect.GetRight() - absRect.GetLeft(),
+            absRect.GetBottom() - absRect.GetTop());
         RS_TRACE_NAME_FMT("RSBackgroundEffectDrawable::DrawBackgroundEffect nodeId[%lld]", ptr->renderNodeId_);
         RSPropertyDrawableUtils::DrawBackgroundEffect(
-            paintFilterCanvas, ptr->filter_, ptr->cacheManager_, ptr->renderClearFilteredCacheAfterDrawing_);
+            paintFilterCanvas, ptr->filter_, ptr->cacheManager_, ptr->renderClearFilteredCacheAfterDrawing_, bounds);
     };
 }
 

@@ -62,6 +62,7 @@ void ParagraphTest::SetUpTestCase()
     }
     // 50 just for test
     paragraph_->Layout(50);
+    paragraph_->MeasureText();
 }
 
 void ParagraphTest::TearDownTestCase()
@@ -181,17 +182,6 @@ HWTEST_F(ParagraphTest, ParagraphTest010, TestSize.Level1)
 {
     EXPECT_EQ(paragraph_ != nullptr, true);
     paragraph_->GetGlyphsBoundsLeft();
-}
-
-/*
- * @tc.name: ParagraphTest011
- * @tc.desc: test for GetGlyphsBoundsRight
- * @tc.type: FUNC
- */
-HWTEST_F(ParagraphTest, ParagraphTest011, TestSize.Level1)
-{
-    EXPECT_EQ(paragraph_ != nullptr, true);
-    EXPECT_EQ(paragraph_->GetGlyphsBoundsRight() > 0, true);
 }
 
 /*

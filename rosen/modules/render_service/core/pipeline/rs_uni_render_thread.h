@@ -75,7 +75,8 @@ public:
     void DefaultClearMemoryCache();
     void PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean);
     void MemoryManagementBetweenFrames();
-    void AsyncFreeVMAMemoryBetweenFrames();
+    void FlushGpuMemoryInWaitQueueBetweenFrames();
+    void SuppressGpuCacheBelowCertainRatioBetweenFrames();
     void ResetClearMemoryTask();
     bool GetClearMemoryFinished() const;
     bool GetClearMemDeeply() const;
@@ -237,7 +238,7 @@ private:
     std::unordered_set<NodeId> blackList_ = {};
     std::unordered_set<NodeId> whiteList_ = {};
 
-    sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
 
     // vma cache
     bool vmaOptimizeFlag_ = false; // enable/disable vma cache, global flag

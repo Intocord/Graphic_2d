@@ -287,6 +287,22 @@ std::vector<RectI> RSUniRenderUtil::FilpRects(const std::vector<RectI>& srcRects
     return retRects;
 }
 
+GraphicIRect RSUniRenderUtil::IntersectRect(const GraphicIRect& first, const GraphicIRect& second)
+{
+    int left = std::max(first.x, second.x);
+    int top = std::max(first.y, second.y);
+    int right = std::min(first.x + first.w, second.x + second.w);
+    int bottom = std::min(first.y + first.h, second.y + second.h);
+    int width = right - left;
+    int height = bottom - top;
+
+    if (width <= 0 || height <= 0) {
+        return GraphicIRect { 0, 0, 0, 0 };
+    } else {
+        return GraphicIRect { left, top, width, height };
+    }
+}
+
 void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
     const sptr<IConsumerSurface>& surface, RectF& localBounds)
 {
@@ -296,8 +312,8 @@ void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<Surfac
     }
     uint32_t srcWidth = static_cast<uint32_t>(params.srcRect.GetWidth());
     uint32_t srcHeight = static_cast<uint32_t>(params.srcRect.GetHeight());
-    uint32_t newWidth = 0;
-    uint32_t newHeight = 0;
+    float newWidth = 0.0f;
+    float newHeight = 0.0f;
     // Canvas is able to handle the situation when the window is out of screen, using bounds instead of dst.
     uint32_t boundsWidth = static_cast<uint32_t>(localBounds.GetWidth());
     uint32_t boundsHeight = static_cast<uint32_t>(localBounds.GetHeight());
@@ -318,17 +334,17 @@ void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<Surfac
     newHeight = newHeight * srcHeight / boundsHeight;
     newWidth = newWidth * srcWidth / boundsWidth;
     if (newWidth < srcWidth) {
-        auto halfdw = (srcWidth - newWidth) / 2;
+        float halfdw = (srcWidth - newWidth) / 2;
         params.dstRect =
-            Drawing::Rect(params.srcRect.GetLeft() + static_cast<int32_t>(halfdw), params.srcRect.GetTop(),
-                params.srcRect.GetLeft() + static_cast<int32_t>(halfdw) + static_cast<int32_t>(newWidth),
+            Drawing::Rect(params.srcRect.GetLeft() + halfdw, params.srcRect.GetTop(),
+                params.srcRect.GetLeft() + halfdw + newWidth,
                 params.srcRect.GetTop() + params.srcRect.GetHeight());
     } else if (newHeight < srcHeight) {
-        auto halfdh = (srcHeight - newHeight) / 2;
+        float halfdh = (srcHeight - newHeight) / 2;
         params.dstRect =
-            Drawing::Rect(params.srcRect.GetLeft(), params.srcRect.GetTop() + static_cast<int32_t>(halfdh),
+            Drawing::Rect(params.srcRect.GetLeft(), params.srcRect.GetTop() + halfdh,
                 params.srcRect.GetLeft() + params.srcRect.GetWidth(),
-                params.srcRect.GetTop() + static_cast<int32_t>(halfdh) + static_cast<int32_t>(newHeight));
+                params.srcRect.GetTop() + halfdh + newHeight);
     }
     RS_LOGD("RsDebug RSUniRenderUtil::SrcRectScaleFit name:%{public}s,"
         " dstRect [%{public}f %{public}f %{public}f %{public}f]",
@@ -1253,7 +1269,7 @@ Drawing::BackendTexture RSUniRenderUtil::MakeBackendTexture(uint32_t width, uint
     VkImage image = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
 
-    if (width * height > VKIMAGE_LIMIT_SIZE) {
+    if (width * height > OHOS::Rosen::NativeBufferUtils::VKIMAGE_LIMIT_SIZE) {
         ROSEN_LOGE(
             "RSUniRenderUtil::MakeBackendTexture failed, image is too large, width:%{public}u, height::%{public}u",
             width, height);
@@ -1305,8 +1321,8 @@ GraphicTransformType RSUniRenderUtil::GetRotateTransformForRotationFixed(RSSurfa
     auto transformType = RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(
         node.GetRSSurfaceHandler()->GetConsumer(), node.GetRSSurfaceHandler()->GetBuffer()));
     int extraRotation = 0;
-    int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(
-        node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix());
+    auto geoPtr = node.GetRenderProperties().GetBoundsGeometry();
+    int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(geoPtr ? geoPtr->GetAbsMatrix() : Drawing::Matrix());
     int32_t rotationDegree = static_cast<int32_t>(RSSystemProperties::GetDefaultDeviceRotationOffset());
     extraRotation = degree - rotationDegree;
     transformType = static_cast<GraphicTransformType>(

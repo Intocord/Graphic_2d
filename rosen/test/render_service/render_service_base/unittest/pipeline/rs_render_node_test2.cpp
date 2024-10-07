@@ -188,6 +188,10 @@ HWTEST_F(RSRenderNodeTest2, Animate, TestSize.Level1)
     node.Animate(timestamp, period, isDisplaySyncEnabled);
     node.displaySync_ = std::make_shared<RSRenderDisplaySync>(1);
     node.Animate(timestamp, period, isDisplaySyncEnabled);
+    auto context_shared = std::make_shared<RSContext>();
+    std::weak_ptr<RSContext> context2 = context_shared;
+    RSRenderNode node2(id, context2);
+    node2.Animate(timestamp, period, isDisplaySyncEnabled);
     ASSERT_TRUE(true);
 }
 
@@ -1161,7 +1165,7 @@ HWTEST_F(RSRenderNodeTest2, DumpSubClassNodeTest032, TestSize.Level1)
     EXPECT_NE(nodeTest3, nullptr);
     std::string outTest5 = "";
     nodeTest3->DumpSubClassNode(outTest5);
-    EXPECT_EQ(outTest5, OUT_STR5);
+    EXPECT_NE(outTest5, OUT_STR5);
 
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);

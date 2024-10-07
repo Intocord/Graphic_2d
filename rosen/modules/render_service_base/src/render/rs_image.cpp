@@ -92,12 +92,13 @@ bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canv
 
     sptr<SurfaceBuffer> sfBuffer(surfaceBuffer);
     RSPaintFilterCanvas& rscanvas = static_cast<RSPaintFilterCanvas&>(canvas);
+    auto targetColorSpace = GRAPHIC_COLOR_GAMUT_SRGB;
     if (LIKELY(!rscanvas.IsCapture())) {
         RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint_,
-            rscanvas.GetTargetColorGamut(), rscanvas.GetScreenId(), dynamicRangeMode_);
+            targetColorSpace, rscanvas.GetScreenId(), dynamicRangeMode_);
     } else {
         RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint_,
-            rscanvas.GetTargetColorGamut(), rscanvas.GetScreenId(), DynamicRangeMode::STANDARD);
+            targetColorSpace, rscanvas.GetScreenId(), DynamicRangeMode::STANDARD);
     }
     canvas.AttachPaint(paint_);
     return true;
@@ -122,7 +123,16 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
             ApplyImageFit();
             ApplyCanvasClip(canvas);
         }
+        bool isFitMatrixValid = !isBackground && imageFit_ == ImageFit::MATRIX &&
+                                fitMatrix_.has_value() && !fitMatrix_.value().IsIdentity();
+        if (isFitMatrixValid) {
+            canvas.Save();
+            canvas.ConcatMatrix(fitMatrix_.value());
+        }
         DrawImageRepeatRect(samplingOptions, canvas);
+        if (isFitMatrixValid) {
+            canvas.Restore();
+        }
     } else {
         Drawing::AutoCanvasRestore acr(canvas, HasRadius());
         if (pixelMap_ != nullptr && pixelMap_->IsAstc()) {
@@ -162,6 +172,9 @@ struct ImageParameter {
 RectF ApplyImageFitSwitch(ImageParameter &imageParameter, ImageFit imageFit_, RectF tempRectF)
 {
     switch (imageFit_) {
+        case ImageFit::MATRIX:
+            tempRectF.SetAll(0.f, 0.f, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
         case ImageFit::TOP_LEFT:
             tempRectF.SetAll(0.f, 0.f, imageParameter.srcW, imageParameter.srcH);
             return tempRectF;
@@ -291,9 +304,20 @@ Drawing::AdaptiveImageInfo RSImage::GetAdaptiveImageInfoWithCustomizedFrameRect(
         .width = 0,
         .height = 0,
         .dynamicRangeMode = dynamicRangeMode_,
-        .frameRect = frameRect
+        .frameRect = frameRect,
+        .fitMatrix = fitMatrix_.has_value() ? fitMatrix_.value() : Drawing::Matrix()
     };
     return imageInfo;
+}
+
+void RSImage::SetFitMatrix(const Drawing::Matrix& matrix)
+{
+    fitMatrix_ = matrix;
+}
+
+Drawing::Matrix RSImage::GetFitMatrix() const
+{
+    return fitMatrix_.value();
 }
 
 RectF RSImage::GetDstRect()
@@ -582,6 +606,10 @@ bool RSImage::Marshalling(Parcel& parcel) const
         ROSEN_LOGE("RSImage::Marshalling skip texture image");
     }
     RS_PROFILER_MARSHAL_DRAWINGIMAGE(image, compressData);
+    if (!parcel.WriteUint32(static_cast<uint32_t>(parcel.GetWritePosition()))) {
+        ROSEN_LOGE("RSImage::Marshalling, failed to write begin position");
+        return false;
+    }
     uint32_t versionId = pixelMap_ == nullptr ? 0 : pixelMap_->GetVersionId();
     bool success = RSMarshallingHelper::Marshalling(parcel, uniqueId_) &&
                    RSMarshallingHelper::Marshalling(parcel, static_cast<int>(srcRect_.width_)) &&
@@ -595,12 +623,21 @@ bool RSImage::Marshalling(Parcel& parcel) const
                    RSMarshallingHelper::Marshalling(parcel, imageFit) &&
                    RSMarshallingHelper::Marshalling(parcel, imageRepeat) &&
                    RSMarshallingHelper::Marshalling(parcel, radius_) &&
-                   RSMarshallingHelper::Marshalling(parcel, scale_);
+                   RSMarshallingHelper::Marshalling(parcel, scale_) &&
+                   parcel.WriteBool(fitMatrix_.has_value()) &&
+                   fitMatrix_.has_value() ? RSMarshallingHelper::Marshalling(parcel, fitMatrix_.value()) : true;
+    if (!parcel.WriteUint32(static_cast<uint32_t>(parcel.GetWritePosition()))) {
+        ROSEN_LOGE("RSImage::Marshalling, failed to write end position");
+        return false;
+    }
     return success;
 }
 
 RSImage* RSImage::Unmarshalling(Parcel& parcel)
 {
+    if (!RSMarshallingHelper::CheckReadPosition(parcel)) {
+        RS_LOGE("RSImage::Unmarshalling, CheckReadPosition begin failed");
+    }
     uint64_t uniqueId;
     int width;
     int height;
@@ -624,8 +661,13 @@ RSImage* RSImage::Unmarshalling(Parcel& parcel)
     int repeatNum;
     std::vector<Drawing::Point> radius(CORNER_SIZE);
     double scale;
-    if (!UnmarshalImageProperties(parcel, fitNum, repeatNum, radius, scale)) {
+    bool hasFitMatrix;
+    Drawing::Matrix fitMatrix;
+    if (!UnmarshalImageProperties(parcel, fitNum, repeatNum, radius, scale, hasFitMatrix, fitMatrix)) {
         return nullptr;
+    }
+    if (!RSMarshallingHelper::CheckReadPosition(parcel)) {
+        RS_LOGE("RSImage::Unmarshalling, CheckReadPosition end failed");
     }
     RSImage* rsImage = new RSImage();
     rsImage->SetImage(img);
@@ -637,6 +679,9 @@ RSImage* RSImage::Unmarshalling(Parcel& parcel)
     rsImage->SetRadius(radius);
     rsImage->SetScale(scale);
     rsImage->SetNodeId(nodeId);
+    if (hasFitMatrix && !fitMatrix.IsIdentity()) {
+        rsImage->SetFitMatrix(fitMatrix);
+    }
     ProcessImageAfterCreation(rsImage, uniqueId, useSkImage, pixelMap);
     return rsImage;
 }
@@ -656,7 +701,8 @@ bool RSImage::UnmarshalIdSizeAndNodeId(Parcel& parcel, uint64_t& uniqueId, int& 
 }
 
 bool RSImage::UnmarshalImageProperties(
-    Parcel& parcel, int& fitNum, int& repeatNum, std::vector<Drawing::Point>& radius, double& scale)
+    Parcel& parcel, int& fitNum, int& repeatNum, std::vector<Drawing::Point>& radius, double& scale,
+    bool& hasFitMatrix, Drawing::Matrix& fitMatrix)
 {
     if (!RSMarshallingHelper::Unmarshalling(parcel, fitNum)) {
         RS_LOGE("RSImage::Unmarshalling fitNum fail");
@@ -676,6 +722,17 @@ bool RSImage::UnmarshalImageProperties(
     if (!RSMarshallingHelper::Unmarshalling(parcel, scale)) {
         RS_LOGE("RSImage::Unmarshalling scale fail");
         return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, hasFitMatrix)) {
+        return false;
+    }
+
+    if (hasFitMatrix) {
+        if (!RSMarshallingHelper::Unmarshalling(parcel, fitMatrix)) {
+            RS_LOGE("RSImage::Unmarshalling fitMatrix fail");
+            return false;
+        }
     }
 
     return true;

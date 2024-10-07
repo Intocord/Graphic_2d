@@ -34,12 +34,14 @@ RSDisplayRenderNode::RSDisplayRenderNode(
     RS_LOGI("RSDisplayRenderNode ctor id:%{public}" PRIu64 "", id);
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
+    MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
 
 RSDisplayRenderNode::~RSDisplayRenderNode()
 {
     RS_LOGI("RSDisplayRenderNode dtor id:%{public}" PRIu64 "", GetId());
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
+    MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
 
 void RSDisplayRenderNode::CollectSurface(
@@ -168,6 +170,16 @@ void RSDisplayRenderNode::InitRenderParams()
     if (renderDrawable_ == nullptr) {
         RS_LOGE("RSDisplayRenderNode::InitRenderParams failed");
         return;
+    }
+}
+
+ReleaseDmaBufferTask RSDisplayRenderNode::releaseScreenDmaBufferTask_;
+void RSDisplayRenderNode::SetReleaseTask(ReleaseDmaBufferTask callback)
+{
+    if (!releaseScreenDmaBufferTask_ && callback) {
+        releaseScreenDmaBufferTask_ = callback;
+    } else {
+        RS_LOGE("RreleaseScreenDmaBufferTask_ register failed!");
     }
 }
 

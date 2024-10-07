@@ -40,7 +40,7 @@ RSRenderNodeDrawableAdapter* RSRenderNodeDrawableAdapter::curDrawingCacheRoot_ =
 #endif
 
 RSRenderNodeDrawableAdapter::RSRenderNodeDrawableAdapter(std::shared_ptr<const RSRenderNode>&& node)
-    : nodeType_(node->GetType()), renderNode_(std::move(node)) {}
+    : nodeType_(node ? node->GetType() : RSRenderNodeType::UNKNOW), renderNode_(std::move(node)) {}
 
 RSRenderNodeDrawableAdapter::~RSRenderNodeDrawableAdapter() = default;
 
@@ -65,10 +65,7 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerate(
         return node->renderDrawable_;
     }
     static const auto Destructor = [](RSRenderNodeDrawableAdapter* ptr) {
-        {
-            std::lock_guard<std::mutex> lock(cacheMapMutex_);
-            RenderNodeDrawableCache_.erase(ptr->nodeId_); // Remove from cache before deleting
-        }
+        RemoveDrawableFromCache(ptr->nodeId_); // Remove from cache before deleting
         RSRenderNodeGC::DrawableDestructor(ptr);
     };
     auto id = node->GetId();
@@ -77,6 +74,7 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerate(
         std::lock_guard<std::mutex> lock(cacheMapMutex_);
         if (const auto cacheIt = RenderNodeDrawableCache_.find(id); cacheIt != RenderNodeDrawableCache_.end()) {
             if (const auto ptr = cacheIt->second.lock()) {
+                ROSEN_LOGE("RSRenderNodeDrawableAdapter::OnGenerate, node id in Cache is %{public}" PRIu64, id);
                 return ptr;
             } else {
                 RenderNodeDrawableCache_.erase(cacheIt);
@@ -387,7 +385,11 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
                 curCanvas->ClipRect(shadowRect);
                 curCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
                 if (curDrawingCacheRoot_ != nullptr) {
-                    curDrawingCacheRoot_->filterRects_.emplace_back(curCanvas->GetDeviceClipBounds());
+                    if (curDrawingCacheRoot_->filterRectMap_.count(GetId()) > 0) {
+                        curDrawingCacheRoot_->filterRectMap_[GetId()].emplace_back(curCanvas->GetDeviceClipBounds());
+                    } else {
+                        curDrawingCacheRoot_->filterRectMap_[GetId()] = {curCanvas->GetDeviceClipBounds()};
+                    }
                 }
             } else {
                 drawCmdList_[index](&canvas, &bounds);
@@ -401,7 +403,11 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
             curCanvas->ClipRect(bounds, Drawing::ClipOp::INTERSECT, false);
             curCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
             if (curDrawingCacheRoot_ != nullptr) {
-                curDrawingCacheRoot_->filterRects_.emplace_back(curCanvas->GetDeviceClipBounds());
+                if (curDrawingCacheRoot_->filterRectMap_.count(GetId()) > 0) {
+                    curDrawingCacheRoot_->filterRectMap_[GetId()].emplace_back(curCanvas->GetDeviceClipBounds());
+                } else {
+                    curDrawingCacheRoot_->filterRectMap_[GetId()] = {curCanvas->GetDeviceClipBounds()};
+                }
             }
         } else {
             drawCmdList_[index](&canvas, &bounds);
@@ -418,9 +424,6 @@ void RSRenderNodeDrawableAdapter::CheckShadowRectAndDrawBackground(
     } else {
         DrawRangeImpl(
             canvas, params.GetBounds(), drawCmdIndex_.foregroundFilterBeginIndex_, drawCmdIndex_.backgroundEndIndex_);
-    }
-    if (curDrawingCacheRoot_) {
-        curDrawingCacheRoot_->ReduceFilterRectSize(ClipHoleForCacheSize(params));
     }
 }
 
@@ -467,12 +470,6 @@ bool RSRenderNodeDrawableAdapter::HasFilterOrEffect() const
            drawCmdIndex_.useEffectIndex_ != -1;
 }
 
-int RSRenderNodeDrawableAdapter::ClipHoleForCacheSize(const RSRenderParams& params) const
-{
-    return int(drawCmdIndex_.shadowIndex_ != -1 && !params.GetShadowRect().IsEmpty()) +
-           int(drawCmdIndex_.backgroundFilterIndex_ != -1) + int(drawCmdIndex_.useEffectIndex_ != -1);
-}
-
 int8_t RSRenderNodeDrawableAdapter::GetSkipIndex() const
 {
     switch (skipType_) {
@@ -484,6 +481,12 @@ int8_t RSRenderNodeDrawableAdapter::GetSkipIndex() const
         default:
             return -1;
     }
+}
+
+void RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(const NodeId nodeId)
+{
+    std::lock_guard<std::mutex> lock(cacheMapMutex_);
+    RenderNodeDrawableCache_.erase(nodeId);
 }
 
 void RSRenderNodeDrawableAdapter::RegisterClearSurfaceFunc(ClearSurfaceTask task)
@@ -532,4 +535,10 @@ void RSRenderNodeDrawableAdapter::SetSkipCacheLayer(bool hasSkipCacheLayer)
     hasSkipCacheLayer_ = hasSkipCacheLayer;
 }
 
+void RSRenderNodeDrawableAdapter::ApplyForegroundColorIfNeed(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+{
+    if (drawCmdIndex_.envForeGroundColorIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.envForeGroundColorIndex_](&canvas, &rect);
+    }
+}
 } // namespace OHOS::Rosen::DrawableV2

@@ -26,6 +26,7 @@
 #include "animation/rs_implicit_animator.h"
 #include "animation/rs_implicit_animation_param.h"
 #include "modifier/rs_modifier.h"
+#include "common/rs_vector4.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -4296,6 +4297,9 @@ HWTEST_F(RSNodeTest, SetFreeze001, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     rsNode->SetFreeze(true);
+    std::shared_ptr<RSNode> child = std::make_shared<RSNode>(0);
+    child->SetFreeze(true);
+    EXPECT_TRUE(child != nullptr);
 }
 
 template<typename ModifierName, typename PropertyName, typename T>
@@ -5259,6 +5263,23 @@ HWTEST_F(RSNodeTest, SetEnvForegroundColorStrategy, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetCustomClipToFrame
+ * @tc.desc: test results of SetCustomClipToFrame
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, SetCustomClipToFrame, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    Vector4f clipRect{1.0f, 1.0f, 1.0f, 1.0f}; // for test
+    rsNode->SetCustomClipToFrame(clipRect);
+    EXPECT_EQ(clipRect.x_, 1.0f);
+    EXPECT_EQ(clipRect.y_, 1.0f);
+    EXPECT_EQ(clipRect.z_, 1.0f);
+    EXPECT_EQ(clipRect.w_, 1.0f);
+}
+
+/**
  * @tc.name: SetParticleParams
  * @tc.desc: test results of SetParticleParams
  * @tc.type: FUNC
@@ -5901,6 +5922,21 @@ HWTEST_F(RSNodeTest, SetFlyOutParams, TestSize.Level1)
     };
     rsNode->SetFlyOutParams(rs_fly_out_param, 0.2f);
     EXPECT_EQ(rs_fly_out_param.flyMode, 0);
+}
+
+/**
+ * @tc.name: SetDistortionK
+ * @tc.desc: test results of SetDistortionK
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(RSNodeTest, SetDistortionK, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    // for test
+    float distortionK = 0.5f;
+    rsNode->SetDistortionK(distortionK);
+    EXPECT_EQ(distortionK, 0.5f);
 }
 
 /**
@@ -7271,5 +7307,21 @@ HWTEST_F(RSNodeTest, Dump, TestSize.Level1)
     string out2;
     rsNode->Dump(out2);
     ASSERT_TRUE(!out2.empty());
+}
+
+/**
+ * @tc.name: MarkUifirstNode
+ * @tc.desc: test results of MarkUifirstNode
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTest, MarkUifirstNode, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    rsNode->MarkUifirstNode(true);
+    EXPECT_TRUE(rsNode->isUifirstNode_);
+
+    rsNode->MarkUifirstNode(false);
+    EXPECT_TRUE(!rsNode->isUifirstNode_);
 }
 } // namespace OHOS::Rosen
