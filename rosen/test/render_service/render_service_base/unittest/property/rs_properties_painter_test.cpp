@@ -1668,5 +1668,30 @@ HWTEST_F(RSPropertiesPainterTest, DrawForegroundFilter002, TestSize.Level1)
 
     RSPropertiesPainter::DrawForegroundFilter(properties, canvas);
 }
+
+/**
+ * @tc.name: GetDistortionEffectDirtyRect
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPropertiesPainterTest, GetDistortionEffectDirtyRect, TestSize.Level1)
+{
+    RectI localDistortionEffectRect(0, 0, 0, 0);
+    RSProperties properties;
+    float width = 200.0f;
+    float height = 200.0f;
+    Vector4f bounds(0.0, 0.0, width, height);
+    properties.SetBounds(bounds);
+
+    properties.SetDistortionK(-0.5f);
+    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties, false);
+    EXPECT_FALSE(localDistortionEffectRect.width_ > static_cast<int>(width));
+    EXPECT_FALSE(localDistortionEffectRect.height_ > static_cast<int>(height));
+
+    properties.SetDistortionK(0.5f);
+    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties, false);
+    EXPECT_TRUE(localDistortionEffectRect.width_ > static_cast<int>(width));
+    EXPECT_TRUE(localDistortionEffectRect.height_ > static_cast<int>(height));
+}
 } // namespace Rosen
 } // namespace OHOS
