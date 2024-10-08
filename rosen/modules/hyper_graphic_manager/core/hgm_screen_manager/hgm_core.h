@@ -45,11 +45,6 @@ public:
         return screenIds_;
     }
 
-    bool IsEnabled() const
-    {
-        return isEnabled_;
-    }
-
     bool IsInit() const
     {
         return isInit_.load();
@@ -232,7 +227,10 @@ private:
     int32_t InitXmlConfig();
     int32_t SetCustomRateMode(int32_t mode);
 
-    bool isEnabled_ = true;
+    bool IsEnabled() const
+    {
+        return mPolicyConfigData_ != nullptr && !mPolicyConfigData_->refreshRateForSettings_.empty();
+    }
     std::atomic<bool> isInit_{false};
     static constexpr char configFileProduct[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     std::unique_ptr<XMLParser> mParser_ = nullptr;
@@ -248,7 +246,6 @@ private:
 
     std::string currentBundleName_;
     ScreenId activeScreenId_ = INVALID_SCREEN_ID;
-    std::unordered_set<SceneType> screenSceneSet_;
     std::shared_ptr<HgmFrameRateManager> hgmFrameRateMgr_ = nullptr;
 
     // for LTPO
