@@ -73,7 +73,7 @@ private:
     static void ErasePidInfo(const std::set<pid_t>& exitedPidSet);
 
     static std::mutex mutex_;
-    static std::unordered_map<pid_t, std::pair<std::string, uint64_t>> pidInfo_;
+    static std::unordered_map<pid_t, uint64_t> pidInfo_;
     static uint32_t frameCount_;
     static uint64_t memoryWarning_;
     static uint64_t totalMemoryReportTime_;

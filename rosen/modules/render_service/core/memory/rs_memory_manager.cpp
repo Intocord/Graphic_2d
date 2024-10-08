@@ -63,7 +63,7 @@ constexpr int DUPM_STRING_BUF_SIZE = 4000;
 }
 
 std::mutex MemoryManager::mutex_;
-std::unordered_map<pid_t, std::pair<std::string, uint64_t>> MemoryManager::pidInfo_;
+std::unordered_map<pid_t, uint64_t> MemoryManager::pidInfo_;
 uint32_t MemoryManager::frameCount_ = 0;
 uint64_t MemoryManager::memoryWarning_ = UINT64_MAX;
 uint64_t MemoryManager::totalMemoryReportTime_ = 0;
@@ -522,6 +522,10 @@ void MemoryManager::InitMemoryLimit(Drawing::GPUContext* gpuContext)
 {
     std::ifstream configFile;
     configFile.open(KERNEL_CONFIG_PATH);
+    if (!configFile.is_open()) {
+        RS_LOGE("MemoryManager::InitMemoryLimit can not find configFile");
+        return;
+    }
     std::stringstream filterParamsStream;
     filterParamsStream << configFile.rdbuf();
     configFile.close();
@@ -589,29 +593,27 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
             totalMemoryReportTime_ = currentTime + MEMORY_REPORT_INTERVAL;
         }
 
-        std::string bundleName;
-        bool needReport = false;
         for (const auto& [pid, memoryInfo] : infoMap) {
             if (memoryInfo.TotalMemory() <= memoryWarning_) {
                 continue;
             }
-            needReport = false;
+            bool needReport = false;
             {
                 std::lock_guard<std::mutex> lock(mutex_);
                 auto it = pidInfo_.find(pid);
                 if (it == pidInfo_.end()) {
-                    int32_t uid;
-                    auto& appMgrClient = RSSingleton<AppExecFwk::AppMgrClient>::GetInstance();
-                    appMgrClient.GetBundleNameByPid(pid, bundleName, uid);
-                    pidInfo_.emplace(pid, std::make_pair(bundleName, currentTime + MEMORY_REPORT_INTERVAL));
+                    pidInfo_.emplace(pid, currentTime + MEMORY_REPORT_INTERVAL);
                     needReport = true;
-                } else if (currentTime > it->second.second) {
-                    it->second.second = currentTime + MEMORY_REPORT_INTERVAL;
-                    bundleName = it->second.first;
+                } else if (currentTime > it->second) {
+                    it->second = currentTime + MEMORY_REPORT_INTERVAL;
                     needReport = true;
                 }
             }
             if (needReport) {
+                int32_t uid;
+                std::string bundleName;
+                auto& appMgrClient = RSSingleton<AppExecFwk::AppMgrClient>::GetInstance();
+                appMgrClient.GetBundleNameByPid(pid, bundleName, uid);
                 MemoryOverReport(pid, memoryInfo, bundleName, "RENDER_MEMORY_OVER_WARNING");
             }
         }
