@@ -17,20 +17,23 @@
 #include <surface.h>
 #include <parameters.h>
 
+#include "accesstoken_kit.h"
+#include "draw/color.h"
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "surface.h"
+#include "nativetoken_kit.h"
 #include "pipeline/rs_base_render_util.h"
 #include "pipeline/rs_render_service_listener.h"
-#include "wm/window.h"
-#include "draw/color.h"
 #include "platform/common/rs_system_properties.h"
 #include "render/rs_filter.h"
+#include "surface.h"
+#include "token_setproc.h"
 #include "transaction/rs_transaction.h"
-#include "ui/rs_root_node.h"
 #include "ui/rs_display_node.h"
+#include "ui/rs_root_node.h"
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_director.h"
+#include "wm/window.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -48,6 +51,26 @@ public:
     std::shared_ptr<RSCanvasNode> canvasNode;
     static constexpr int SLEEP_TIME_US = 100000;
 };
+
+void InitNativeTokenInfo()
+{
+    uint64_t tokenId;
+    const char *perms[1];
+    perms[0] = "ohos.permission.SYSTEM_FLOAT_WINDOW";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "rs_uni_render_pixelmap_demo",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+}
 
 void RSUniRenderTest::Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int height)
 {
@@ -70,12 +93,14 @@ void RSUniRenderTest::Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width
 
 void RSUniRenderTest::SetUpTestCase()
 {
+    InitNativeTokenInfo();
     system::SetParameter("rosen.dirtyregiondebug.enabled", "6");
     system::SetParameter("rosen.uni.partialrender.enabled", "4");
 }
 
 void RSUniRenderTest::TearDownTestCase()
 {
+    InitNativeTokenInfo();
     system::SetParameter("rosen.dirtyregiondebug.enabled", "0");
     system::SetParameter("rosen.uni.partialrender.enabled", "4");
     system::GetParameter("rosen.dirtyregiondebug.surfacenames", "0");
