@@ -258,7 +258,7 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
     auto dst = Drawing::Rect(0, 0, offscreenRect.GetWidth(), offscreenRect.GetHeight());
 
     // Draw the cached snapshot on the offscreen canvas, apply the filter, and post-process.
-    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst);
+    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst, true);
     filter->PostProcess(offscreenCanvas);
 
     // Update the cache state with the filtered snapshot.
