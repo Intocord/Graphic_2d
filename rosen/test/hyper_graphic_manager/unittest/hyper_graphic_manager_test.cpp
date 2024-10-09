@@ -407,6 +407,8 @@ HWTEST_F(HyperGraphicManagerTest, HgmScreenTests2, Function | MediumTest | Level
             STEP_ASSERT_EQ(screen1->IfSwitchToRate(screen1->GetActiveMode(), OLED_30_HZ), false);
             STEP_ASSERT_EQ(screen1->GetModeIdViaRate(0), -1);
             screen1->activeModeId_ = savedActiveMode;
+            screen1->ResetActiveModeId();
+            STEP_ASSERT_EQ(screen1->activeModeId_, 0);
 
             screen1 = nullptr;
             STEP_ASSERT_EQ(screen1, nullptr);
