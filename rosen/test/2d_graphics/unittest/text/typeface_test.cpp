@@ -14,9 +14,9 @@
  */
 
 #include <cstddef>
+#include <fstream>
 
 #include "gtest/gtest.h"
-#include "typeface_resource.h"
 
 #include "text/typeface.h"
 #include "utils/memory_stream.h"
@@ -24,23 +24,43 @@
 using namespace testing;
 using namespace testing::ext;
 
-#define HB_TAG(c1, c2, c3, c4)                                                                      \
-    ((((uint32_t)(c1)&0xFF) << 24) | (((uint32_t)(c2)&0xFF) << 16) | (((uint32_t)(c3)&0xFF) << 8) | \
-        ((uint32_t)(c4)&0xFF))
+constexpr uint32_t HB_TAG(char c1, char c2, char c3, char c4)
+{
+    const uint32_t c1_shift = static_cast<uint32_t>(c1) & 0xFF;
+    const uint32_t c2_shift = static_cast<uint32_t>(c2) & 0xFF;
+    const uint32_t c3_shift = static_cast<uint32_t>(c3) & 0xFF;
+    const uint32_t c4_shift = static_cast<uint32_t>(c4) & 0xFF;
+    return (c1_shift << 24) | (c2_shift << 16) | (c3_shift << 8) | c4_shift;
+}
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 class TypefaceTest : public testing::Test {
-protected:
-    static std::shared_ptr<Typeface> CreateTypeface();
+public:
+    static void SetUpTestCase();
+    static void TearDownTestCase();
+
+    static std::unique_ptr<char[]> ttfData_;
+    static size_t ttfLen_;
 };
 
-std::shared_ptr<Typeface> TypefaceTest::CreateTypeface()
+void TypefaceTest::SetUpTestCase()
 {
-    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
-    auto typeface = Typeface::MakeFromStream(std::move(stream));
-    return typeface;
+    std::ifstream ttfFile("/system/fonts/Roboto-Regular.ttf", std::ios::in | std::ios::binary);
+    ASSERT_TRUE(ttfFile.is_open());
+    ttfFile.seekg(0, std::ios::end);
+    ttfLen_ = ttfFile.tellg();
+    ttfFile.seekg(0, std::ios::beg);
+    ttfData_.reset(new char[ttfLen_]);
+    ASSERT_NE(ttfData_, nullptr);
+    ttfFile.read(ttfData_.get(), ttfLen_);
+    ttfFile.close();
+}
+
+void TypefaceTest::TearDownTestCase()
+{
+    ttfData_.reset();
 }
 
 /**
@@ -51,7 +71,7 @@ std::shared_ptr<Typeface> TypefaceTest::CreateTypeface()
  */
 HWTEST_F(TypefaceTest, MakeFromStream001, TestSize.Level1)
 {
-    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
+    auto stream = std::make_unique<MemoryStream>(ttfData_.get(), ttfLen_);
     ASSERT_NE(stream, nullptr);
     auto typeface = Typeface::MakeFromStream(std::move(stream));
     ASSERT_NE(typeface, nullptr);
@@ -68,9 +88,11 @@ HWTEST_F(TypefaceTest, MakeFromName001, TestSize.Level1)
 {
     FontStyle style;
     std::string familyName = "Arial";
+    std::string resultFamilyName = { 0x0048, 0x0061, 0x0072, 0x006D, 0x006F, 0x006E, 0x0079, 0x004F, 0x0053, 0x002D,
+        0x0053, 0x0061, 0x006E, 0x0073 };
     auto typeface = Typeface::MakeFromName(familyName.c_str(), style);
     ASSERT_NE(typeface, nullptr);
-    EXPECT_EQ(typeface->GetFamilyName(), "HarmonyOS-Sans");
+    EXPECT_EQ(typeface->GetFamilyName(), resultFamilyName);
 }
 
 /**
@@ -81,8 +103,9 @@ HWTEST_F(TypefaceTest, MakeFromName001, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, MakeClone001, TestSize.Level1)
 {
-    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
+    auto stream = std::make_unique<MemoryStream>(ttfData_.get(), ttfLen_);
     ASSERT_NE(stream, nullptr);
+
     auto typeface = Typeface::MakeFromStream(std::move(stream));
     ASSERT_NE(typeface, nullptr);
     FontArguments arg;
@@ -99,7 +122,10 @@ HWTEST_F(TypefaceTest, MakeClone001, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, GetTableSize001, TestSize.Level1)
 {
-    auto typeface = CreateTypeface();
+    auto stream = std::make_unique<MemoryStream>(ttfData_.get(), ttfLen_);
+    ASSERT_NE(stream, nullptr);
+
+    auto typeface = Typeface::MakeFromStream(std::move(stream));
     ASSERT_NE(typeface, nullptr);
     // 'cmap' table size is 4678
     EXPECT_EQ(typeface->GetTableSize(HB_TAG('c', 'm', 'a', 'p')), 4678);
@@ -113,7 +139,10 @@ HWTEST_F(TypefaceTest, GetTableSize001, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, Serialize001, TestSize.Level1)
 {
-    auto typeface = CreateTypeface();
+    auto stream = std::make_unique<MemoryStream>(ttfData_.get(), ttfLen_);
+    ASSERT_NE(stream, nullptr);
+
+    auto typeface = Typeface::MakeFromStream(std::move(stream));
     ASSERT_NE(typeface, nullptr);
     auto serialized = typeface->Serialize();
     ASSERT_NE(serialized, nullptr);
@@ -128,7 +157,10 @@ HWTEST_F(TypefaceTest, Serialize001, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, Deserialize001, TestSize.Level1)
 {
-    auto typeface = CreateTypeface();
+    auto stream = std::make_unique<MemoryStream>(ttfData_.get(), ttfLen_);
+    ASSERT_NE(stream, nullptr);
+
+    auto typeface = Typeface::MakeFromStream(std::move(stream));
     ASSERT_NE(typeface, nullptr);
     auto serialized = typeface->Serialize();
     ASSERT_NE(serialized, nullptr);
