@@ -16,6 +16,7 @@
 #include <cstddef>
 
 #include "gtest/gtest.h"
+#include "typeface_resource.h"
 
 #include "text/typeface.h"
 #include "utils/memory_stream.h"
@@ -23,21 +24,24 @@
 using namespace testing;
 using namespace testing::ext;
 
+#define HB_TAG(c1, c2, c3, c4)                                                                      \
+    ((((uint32_t)(c1)&0xFF) << 24) | (((uint32_t)(c2)&0xFF) << 16) | (((uint32_t)(c3)&0xFF) << 8) | \
+        ((uint32_t)(c4)&0xFF))
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 class TypefaceTest : public testing::Test {
-public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
-    void SetUp() override;
-    void TearDown() override;
+protected:
+    static std::shared_ptr<Typeface> CreateTypeface();
 };
 
-void TypefaceTest::SetUpTestCase() {}
-void TypefaceTest::TearDownTestCase() {}
-void TypefaceTest::SetUp() {}
-void TypefaceTest::TearDown() {}
+std::shared_ptr<Typeface> TypefaceTest::CreateTypeface()
+{
+    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
+    auto typeface = Typeface::MakeFromStream(std::move(stream));
+    return typeface;
+}
 
 /**
  * @tc.name: MakeFromStream001
@@ -47,11 +51,11 @@ void TypefaceTest::TearDown() {}
  */
 HWTEST_F(TypefaceTest, MakeFromStream001, TestSize.Level1)
 {
-    char data[10] = { 0 };
-    auto stream = std::make_unique<MemoryStream>(data, 10);
-    ASSERT_TRUE(stream != nullptr);
+    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
+    ASSERT_NE(stream, nullptr);
     auto typeface = Typeface::MakeFromStream(std::move(stream));
-    ASSERT_TRUE(typeface == nullptr);
+    ASSERT_NE(typeface, nullptr);
+    EXPECT_EQ(typeface->GetFamilyName(), "Roboto");
 }
 
 /**
@@ -64,88 +68,9 @@ HWTEST_F(TypefaceTest, MakeFromName001, TestSize.Level1)
 {
     FontStyle style;
     std::string familyName = "Arial";
-    auto ret = Typeface::MakeFromName(familyName.c_str(), style);
-
-    ASSERT_TRUE(ret != nullptr);
-}
-
-/**
- * @tc.name: GetFamilyName001
- * @tc.desc: Test GetFamilyName
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetFamilyName001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->GetFamilyName() == "");
-}
-
-/**
- * @tc.name: GetTableSize001
- * @tc.desc: Test GetTableSize
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetTableSize001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->GetTableSize(0) == 0);
-}
-
-/**
- * @tc.name: GetTableData001
- * @tc.desc: Test GetTableData
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetTableData001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    char data[10] = { 0 };
-    ASSERT_TRUE(typeface->GetTableData(0, 0, 10, data) == 0);
-}
-
-/**
- * @tc.name: GetItalic001
- * @tc.desc: Test GetItalic
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetItalic001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->GetItalic() == false);
-}
-
-/**
- * @tc.name: GetUniqueID001
- * @tc.desc: Test GetUniqueID
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetUniqueID001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->GetUniqueID() == 0);
-}
-
-/**
- * @tc.name: GetUnitsPerEm001
- * @tc.desc: Test GetUnitsPerEm
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, GetUnitsPerEm001, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->GetUnitsPerEm() == 0);
+    auto typeface = Typeface::MakeFromName(familyName.c_str(), style);
+    ASSERT_NE(typeface, nullptr);
+    EXPECT_EQ(typeface->GetFamilyName(), "HarmonyOS-Sans");
 }
 
 /**
@@ -156,26 +81,28 @@ HWTEST_F(TypefaceTest, GetUnitsPerEm001, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, MakeClone001, TestSize.Level1)
 {
-    auto typeface = Typeface::MakeDefault();
-    ASSERT_TRUE(typeface != nullptr);
+    auto stream = std::make_unique<MemoryStream>(roboto_regular_ttf, roboto_regular_ttf_len);
+    ASSERT_NE(stream, nullptr);
+    auto typeface = Typeface::MakeFromStream(std::move(stream));
+    ASSERT_NE(typeface, nullptr);
     FontArguments arg;
-    ASSERT_TRUE(typeface->MakeClone(arg) != nullptr);
+    auto clonedTypeface = typeface->MakeClone(arg);
+    ASSERT_NE(clonedTypeface, nullptr);
+    EXPECT_EQ(clonedTypeface->GetHash(), typeface->GetHash());
 }
 
 /**
- * @tc.name: MakeClone002
- * @tc.desc: Test MakeClone
+ * @tc.name: GetTableSize001
+ * @tc.desc: Test GetTableSize
  * @tc.type: FUNC
  * @tc.require:I91EDT
  */
-HWTEST_F(TypefaceTest, MakeClone002, TestSize.Level1)
+HWTEST_F(TypefaceTest, GetTableSize001, TestSize.Level1)
 {
-    auto typeface = Typeface::MakeDefault();
-    ASSERT_TRUE(typeface != nullptr);
-    FontArguments arg;
-    auto typefaceclone = typeface->MakeClone(arg);
-    ASSERT_TRUE(typefaceclone != nullptr);
-    ASSERT_TRUE(typeface->GetItalic() == typefaceclone->GetItalic());
+    auto typeface = CreateTypeface();
+    ASSERT_NE(typeface, nullptr);
+    // 'cmap' table size is 4678
+    EXPECT_EQ(typeface->GetTableSize(HB_TAG('c', 'm', 'a', 'p')), 4678);
 }
 
 /**
@@ -186,22 +113,11 @@ HWTEST_F(TypefaceTest, MakeClone002, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, Serialize001, TestSize.Level1)
 {
-    auto typeface = Typeface::MakeDefault();
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->Serialize() != nullptr);
-}
-
-/**
- * @tc.name: Serialize002
- * @tc.desc: Test Serialize
- * @tc.type: FUNC
- * @tc.require:I91EDT
- */
-HWTEST_F(TypefaceTest, Serialize002, TestSize.Level1)
-{
-    auto typeface = std::make_shared<Typeface>(nullptr);
-    ASSERT_TRUE(typeface != nullptr);
-    ASSERT_TRUE(typeface->Serialize() == nullptr);
+    auto typeface = CreateTypeface();
+    ASSERT_NE(typeface, nullptr);
+    auto serialized = typeface->Serialize();
+    ASSERT_NE(serialized, nullptr);
+    EXPECT_EQ(serialized->GetSize(), typeface->GetSize());
 }
 
 /**
@@ -212,10 +128,34 @@ HWTEST_F(TypefaceTest, Serialize002, TestSize.Level1)
  */
 HWTEST_F(TypefaceTest, Deserialize001, TestSize.Level1)
 {
-    char data[10] = { 0 };
-    ASSERT_TRUE(Typeface::Deserialize(data, 10) == nullptr);
+    auto typeface = CreateTypeface();
+    ASSERT_NE(typeface, nullptr);
+    auto serialized = typeface->Serialize();
+    ASSERT_NE(serialized, nullptr);
+    auto deserialized = Typeface::Deserialize(serialized->GetData(), serialized->GetSize());
+    ASSERT_NE(deserialized, nullptr);
+    EXPECT_EQ(deserialized->GetFamilyName(), "Roboto");
 }
 
+/**
+ * @tc.name: NullTests001
+ * @tc.desc: Test nullptr
+ * @tc.type: FUNC
+ * @tc.require:I91EDT
+ */
+HWTEST_F(TypefaceTest, NullTests001, TestSize.Level1)
+{
+    auto typeface = std::make_shared<Typeface>(nullptr);
+    ASSERT_NE(typeface, nullptr);
+    EXPECT_EQ(typeface->GetFamilyName(), "");
+    EXPECT_EQ(typeface->GetTableSize(0), 0);
+    EXPECT_EQ(typeface->GetTableData(0, 0, 0, nullptr), 0);
+    EXPECT_EQ(typeface->GetItalic(), false);
+    EXPECT_EQ(typeface->GetUniqueID(), 0);
+    EXPECT_EQ(typeface->Serialize(), nullptr);
+    char data[10] = { 0 };
+    EXPECT_EQ(Typeface::Deserialize(data, 10), nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
