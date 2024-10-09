@@ -237,21 +237,6 @@
           },
           {
             "type": "so",
-            "name": "//foundation/graphic/graphic_2d/rosen/modules/animation/window_animation:window_animation",
-            "header": {
-              "header_files": [
-                "rs_iwindow_animation_controller.h",
-                "rs_iwindow_animation_finished_callback.h",
-                "rs_window_animation_finished_callback_stub.h",
-                "rs_window_animation_finished_callback.h",
-                "rs_window_animation_stub.h",
-                "rs_window_animation_target.h"
-              ],
-              "header_base": "//foundation/graphic/graphic_2d/rosen/modules/animation/window_animation/include"
-            }
-          },
-          {
-            "type": "so",
             "name": "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
             "header": {
               "header_files": [
@@ -462,7 +447,6 @@
           "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:test",
           "//foundation/graphic/graphic_2d/rosen/modules/ressched/test/unittest:unittest",
           "//foundation/graphic/graphic_2d/rosen/test/2d_graphics:test",
-          "//foundation/graphic/graphic_2d/rosen/modules/animation/window_animation/test:test",
           "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/test:test",
           "//foundation/graphic/graphic_2d/rosen/test/2d_engine:test",
           "//foundation/graphic/graphic_2d/rosen/test/2d_graphics/drawing:drawing_demo"
