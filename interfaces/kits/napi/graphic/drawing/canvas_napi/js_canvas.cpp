@@ -260,6 +260,15 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
     JS_CALL_DRAWING_FUNC(
         m_canvas->DrawVertices(*builder.Detach(), Drawing::BlendMode::MODULATE));
 }
+
+void DrawingRoundImageById(uint64_t id, Drawing::RoundRect roundRect, Drawing::SamplingOptions sampling, Drawing::Canvas* m_canvas)
+{
+    if (m_canvas->GetDrawingType() != Drawing::DrawingType::RECORDING) {
+        ROSEN_LOGE("DrawingRoundImageById Drawing::DrawingType::RECORDING");
+    } else {
+        ROSEN_LOGE("DrawingRoundImageById is not Drawing::DrawingType::RECORDING");
+    }
+}
 }
 #endif
 
@@ -291,6 +300,7 @@ static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("drawShadow", JsCanvas::DrawShadow),
     DECLARE_NAPI_FUNCTION("drawBackground", JsCanvas::DrawBackground),
     DECLARE_NAPI_FUNCTION("drawRoundRect", JsCanvas::DrawRoundRect),
+    DECLARE_NAPI_FUNCTION("drawRoundImageById", JsCanvas::DrawRoundImageById),
     DECLARE_NAPI_FUNCTION("drawNestedRoundRect", JsCanvas::DrawNestedRoundRect),
     DECLARE_NAPI_FUNCTION("attachPen", JsCanvas::AttachPen),
     DECLARE_NAPI_FUNCTION("attachBrush", JsCanvas::AttachBrush),
@@ -1284,6 +1294,26 @@ napi_value JsCanvas::OnDrawRoundRect(napi_env env, napi_callback_info info)
 
     m_canvas->DrawRoundRect(jsRoundRect->GetRoundRect());
     return nullptr;
+}
+
+napi_value JsCanvas::DrawRoundImageById(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawRoundImageById(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawRoundImageById(napi_env env, napi_callback_info info)
+{
+#ifdef ROSEN_OHOS
+    Drawing::SamplingOptions sampling;
+    Drawing::Canvas* canvas = nullptr;
+    uint64_t id = 0;
+    Drawing::RoundRect roundRect;
+    DrawingRoundImageById(id, roundRect, sampling, canvas);
+    return nullptr;
+#else
+    return nullptr;
+#endif
 }
 
 napi_value JsCanvas::DrawNestedRoundRect(napi_env env, napi_callback_info info)
