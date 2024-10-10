@@ -62,7 +62,7 @@ bool ConvertToUTF16BE(uint8_t* data, uint32_t dataLen, FontByteArray& fullname)
         return false;
     }
     // If the encoding format of data is UTF-16, copy it directly
-    if (strlen(reinterpret_cast<char*>(data)) < dataLen || !IsUtf8(reinterpret_cast<const char*>(data))) {
+    if (strlen(reinterpret_cast<char*>(data)) < dataLen || !IsUtf8(reinterpret_cast<const char*>(data), dataLen)) {
         fullname.strData = std::make_unique<uint8_t[]>(dataLen);
         if (memcpy_s(fullname.strData.get(), dataLen, data, dataLen) == EOK) {
             fullname.strLen = dataLen;
