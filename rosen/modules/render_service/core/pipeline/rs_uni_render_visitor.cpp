@@ -1742,11 +1742,16 @@ void RSUniRenderVisitor::UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceR
     if (pointSurfaceHandler) {
         // globalZOrder_ + 2 is displayNode layer, point window must be at the top.
         pointSurfaceHandler->SetGlobalZOrder(globalZOrder_ + 2);
-        pointWindow->SetHardwareForcedDisabledState(!IsHardwareComposerEnabled() || !pointWindow->ShouldPaint() ||
-            hasUniRenderHdrSurface_);
+        bool isPcType = (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) ? true : false;
+        if (isPcType) {
+            pointWindow->SetHardwareForcedDisabledState(!pointWindow->ShouldPaint());
+        } else {
+            pointWindow->SetHardwareForcedDisabledState(!IsHardwareComposerEnabled() || !pointWindow->ShouldPaint() ||
+                hasUniRenderHdrSurface_);
+        }
         auto transform = RSUniRenderUtil::GetLayerTransform(*pointWindow, screenInfo_);
         pointWindow->UpdateHwcNodeLayerInfo(transform);
-        if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+        if (isPcType) {
             pointerWindowManager_.UpdatePointerDirtyToGlobalDirty(pointWindow, curDisplayNode_);
         }
     }
