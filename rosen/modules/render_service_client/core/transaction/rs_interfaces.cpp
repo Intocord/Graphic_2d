@@ -15,9 +15,6 @@
 
 #include <cstdint>
 #include <functional>
-#ifdef ROSEN_OHOS
-#include "parameters.h"
-#endif
 #include "rs_interfaces.h"
 #include "rs_trace.h"
 
@@ -120,8 +117,7 @@ void RSInterfaces::RemoveVirtualScreen(ScreenId id)
 bool RSInterfaces::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
 {
 #ifdef ROSEN_OHOS
-    static bool flag = system::GetParameter("const.product.devicetype", "pc") != "pc";
-    if (flag) {
+    if (!RSSystemProperties::IsPcType()) {
         return false;
     }
     if (renderServiceClient_ == nullptr) {
@@ -186,7 +182,7 @@ bool RSInterfaces::TakeSurfaceCapture(std::shared_ptr<RSSurfaceNode> node,
     std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig)
 {
     if (!node) {
-        ROSEN_LOGW("node is nullptr");
+        ROSEN_LOGE("%{public}s node is nullptr", __func__);
         return false;
     }
     return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig);
@@ -196,7 +192,7 @@ bool RSInterfaces::TakeSurfaceCapture(std::shared_ptr<RSDisplayNode> node,
     std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig)
 {
     if (!node) {
-        ROSEN_LOGW("node is nullptr");
+        ROSEN_LOGE("%{public}s node is nullptr", __func__);
         return false;
     }
     return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig);
