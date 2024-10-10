@@ -326,6 +326,21 @@ const std::shared_ptr<RSRenderNode> RSRenderNodeMap::GetAnimationFallbackNode() 
     return itr->second;
 }
 
+void RSRenderNodeMap::AddOffTreeNode(NodeId nodeId)
+{
+    purgeableNodeSet_.insert(nodeId);
+}
+
+void RSRenderNodeMap::RemoveOffTreeNode(NodeId nodeId)
+{
+    purgeableNodeSet_.erase(nodeId);
+}
+
+std::unordered_set<NodeId> RSRenderNodeMap::GetPurgeableNodeIds() const
+{
+    return purgeableNodeSet_;
+}
+
 const std::string RSRenderNodeMap::GetSelfDrawSurfaceNameByPid(pid_t nodePid) const
 {
     for (auto &t : surfaceNodeMap_) {

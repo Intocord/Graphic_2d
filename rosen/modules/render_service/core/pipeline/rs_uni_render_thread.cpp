@@ -21,6 +21,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
+#include "drawable/rs_canvas_drawing_render_node_drawable.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "drawable/rs_surface_render_node_drawable.h"
@@ -787,8 +788,26 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
         if (this->vmaOptimizeFlag_) {
             MemoryManager::VmaDefragment(grContext);
         }
+        std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> purgeDrawables;
+        if (RSSystemProperties::GetRsMemoryOptimizeEnabled()) {
+            purgeDrawables = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableVectorById(nodesNeedToBeClearMemory_);
+            for (auto& drawable : purgeDrawables) {
+                drawable->Purge();
+            }
+        }
         if (!isDefaultClean) {
             this->clearMemoryFinished_ = true;
+        } else {
+            if (RSSystemProperties::GetRsMemoryOptimizeEnabled()) {
+                for (auto& drawable : purgeDrawables) {
+                    if (drawable->GetNodeType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+                        auto cavasDrawable =
+                            std::static_pointer_cast<DrawableV2::RSCanvasDrawingRenderNodeDrawable>(drawable);
+                        cavasDrawable->ClearDrawingRenderNodeDrawable();
+                    }
+                }
+                grContext->PurgeUnlockedResources(false);
+            }
         }
         RSUifirstManager::Instance().TryReleaseTextureForIdleThread();
         this->exitedPidSet_.clear();
@@ -803,8 +822,9 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
     }
 }
 
-void RSUniRenderThread::ResetClearMemoryTask()
+void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_set<NodeId>&& ids)
 {
+    nodesNeedToBeClearMemory_ = ids;
     if (!GetClearMemoryFinished()) {
         RemoveTask(CLEAR_GPU_CACHE);
         ClearMemoryCache(clearMoment_, clearMemDeeply_);

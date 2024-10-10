@@ -70,6 +70,15 @@ public:
     void ObtainLauncherNodeId(const std::shared_ptr<RSSurfaceRenderNode> surfaceNode);
 
     uint32_t GetVisibleLeashWindowCount() const;
+
+    uint64_t GetSize() const
+    {
+        return renderNodeMap_.size();
+    }
+
+    void AddOffTreeNode(NodeId nodeId);
+    void RemoveOffTreeNode(NodeId nodeId);
+    std::unordered_set<NodeId> GetPurgeableNodeIds() const;
 private:
     explicit RSRenderNodeMap();
     ~RSRenderNodeMap() = default;
@@ -100,6 +109,7 @@ private:
 
     friend class RSContext;
     friend class RSMainThread;
+    std::unordered_set<NodeId> purgeableNodeSet_;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif
