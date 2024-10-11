@@ -51,6 +51,7 @@ std::shared_ptr<ShaderEffect> SkiaRuntimeShaderBuilder::MakeShader(const Matrix*
     return shader;
 }
 
+#ifdef ACE_ENABLE_GPU
 std::shared_ptr<Image> SkiaRuntimeShaderBuilder::MakeImage(GPUContext* grContext, const Matrix* localMatrix,
     ImageInfo resultInfo, bool mipmapped)
 {
@@ -66,6 +67,7 @@ std::shared_ptr<Image> SkiaRuntimeShaderBuilder::MakeImage(GPUContext* grContext
 
     return image;
 }
+#endif
 
 void SkiaRuntimeShaderBuilder::SetChild(const std::string& name, std::shared_ptr<ShaderEffect> shader)
 {

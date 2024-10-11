@@ -12,12 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include <chrono>
- 
+
 #include "ge_log.h"
 #include "ge_water_ripple_filter.h"
- 
+
 namespace OHOS {
 namespace Rosen {
 // Advanced Filter
@@ -30,13 +30,12 @@ const int SMALL2MEDIUM_SEND = 1;
 const int SMALL2SMALL = 2;
 
 } // namespace
- 
- 
+
 GEWaterRippleFilter::GEWaterRippleFilter(const Drawing::GEWaterRippleFilterParams& params)
     : progress_(params.progress), waveCount_(params.waveCount), rippleCenterX_(params.rippleCenterX),
     rippleCenterY_(params.rippleCenterY), rippleMode_(params.rippleMode)
 {}
- 
+
 std::shared_ptr<Drawing::Image> GEWaterRippleFilter::ProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
@@ -44,7 +43,7 @@ std::shared_ptr<Drawing::Image> GEWaterRippleFilter::ProcessImage(Drawing::Canva
         LOGE("GEWaterRippleFilter::ProcessImage input is invalid");
         return nullptr;
     }
- 
+
     Drawing::Matrix matrix;
     auto shader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), matrix);
@@ -80,7 +79,7 @@ std::shared_ptr<Drawing::Image> GEWaterRippleFilter::ProcessImage(Drawing::Canva
     builder.SetUniform("progress", progress_);
     builder.SetUniform("waveCount", static_cast<float>(waveCount_));
     builder.SetUniform("rippleCenter", rippleCenterX_, rippleCenterY_);
- 
+
     auto invertedImage = builder.MakeImage(canvas.GetGPUContext().get(), nullptr, imageInfo, false);
     if (invertedImage == nullptr) {
         LOGE("GEWaterRippleFilter::ProcessImage make image failed");

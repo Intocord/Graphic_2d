@@ -40,7 +40,7 @@
 #include "platform/ohos/backend/rs_surface_ohos_raster.h"
 #include "screen_manager/rs_screen_manager.h"
 
-#ifdef RS_ENABLE_EGLIMAGE
+#if (defined RS_ENABLE_EGLIMAGE) && (defined ACE_ENABLE_GPU)
 #include "src/gpu/gl/GrGLDefines.h"
 #endif
 
