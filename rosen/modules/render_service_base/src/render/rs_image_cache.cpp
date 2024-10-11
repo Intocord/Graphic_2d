@@ -156,10 +156,45 @@ void RSImageCache::ReleasePixelMapCache(uint64_t uniqueId)
                 pixelMapCache_.erase(it);
                 ReleaseDrawingImageCacheByPixelMapId(uniqueId);
             }
+        } else {
+            ReleaseDrawingImageCacheByPixelMapId(uniqueId);
         }
-    ReleaseDrawingImageCacheByPixelMapId(uniqueId);
     }
     pixelMap.reset();
+}
+
+int RSImageCache::ReleasePixelMapCacheIfOnlyOne(uint64_t uniqueId)
+{
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    int ret = -1;
+    {
+        // release the pixelMap if no RSImage holds it
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = pixelMapCache_.find(uniqueId);
+        if (it != pixelMapCache_.end()) {
+            if (it->second.second > 1) {
+                return it->second.second;
+            }
+            it->second.second--;
+            if (it->second.first == nullptr || it->second.second == 0) {
+                pixelMap = it->second.first;
+                bool shouldCount = pixelMap && pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC;
+                pid_t pid = uniqueId >> 32; // right shift 32 bit to restore pid
+                if (shouldCount && pid) {
+                    auto realSize = pixelMap->GetAllocatorType() == Media::AllocatorType::SHARE_MEM_ALLOC
+                        ? pixelMap->GetCapacity() / 2 // rs only counts half of the SHARE_MEM_ALLOC memory
+                        : pixelMap->GetCapacity();
+                    MemorySnapshot::Instance().RemoveCpuMemory(pid, realSize);
+                }
+                pixelMapCache_.erase(it);
+                ReleaseDrawingImageCacheByPixelMapId(uniqueId);
+            }
+        } else {
+            ReleaseDrawingImageCacheByPixelMapId(uniqueId);
+        }
+    }
+    pixelMap.reset();
+    return ret;
 }
 
 void RSImageCache::CacheRenderDrawingImageByPixelMapId(uint64_t uniqueId,

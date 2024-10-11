@@ -170,6 +170,16 @@ void RSCanvasDrawingRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     OnDraw(canvas);
 }
 
+void RSCanvasDrawingRenderNodeDrawable::ClearDrawingRenderNodeDrawable()
+{
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (curThreadInfo_.second && surface_) {
+        curThreadInfo_.second(std::move(surface_));
+        surface_ = nullptr;
+    }
+#endif
+}
+
 void RSCanvasDrawingRenderNodeDrawable::PlaybackInCorrespondThread()
 {
     auto canvasDrawingPtr = shared_from_this();

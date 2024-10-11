@@ -39,6 +39,8 @@ public:
     ~RSPropertyDrawable() override = default;
 
     void OnSync() override;
+    void OnPurge() override;
+    void OnDePurge() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
 protected:

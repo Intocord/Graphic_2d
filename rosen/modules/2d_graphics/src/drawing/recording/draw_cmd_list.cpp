@@ -599,6 +599,36 @@ void DrawCmdList::PatchTypefaceIds()
     } while (offset != 0 && offset < maxOffset);
 }
 
+void DrawCmdList::Purge()
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    for (auto op : drawOpItems_) {
+        if (!op) {
+            continue;
+        }
+        auto type = op->GetType();
+        if (type == DrawOpItem::PIXELMAP_RECT_OPITEM ||
+            type == DrawOpItem::PIXELMAP_WITH_PARM_OPITEM) {
+            op->Purge();
+        }
+    }
+}
+
+void DrawCmdList::DePurge()
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    for (auto op : drawOpItems_) {
+        if (!op) {
+            continue;
+        }
+        auto type = op->GetType();
+        if (type == DrawOpItem::PIXELMAP_RECT_OPITEM ||
+            type == DrawOpItem::PIXELMAP_WITH_PARM_OPITEM) {
+            op->DePurge();
+        }
+    }
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
