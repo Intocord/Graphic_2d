@@ -711,7 +711,8 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC && paramScreenId != 0) {
                 uniParam->SetOpDropped(false);
             }
-            bool needOffscreen = params->GetNeedOffscreen() || isHdrOn;
+            bool isScRGBEnable = RSMainThread::Instance()->IsNeedScRGBForP3(params->GetNewColorSpace());
+            bool needOffscreen = params->GetNeedOffscreen() || isHdrOn || isScRGBEnable;
             if (params->GetNeedOffscreen()) {
                 uniParam->SetOpDropped(false);
             }
@@ -1551,11 +1552,12 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
     }
     if (!params->GetNeedOffscreen() || !useFixedOffscreenSurfaceSize_ || offscreenSurface_ == nullptr) {
         RS_TRACE_NAME_FMT("make offscreen surface with fixed size: [%d, %d]", offscreenWidth, offscreenHeight);
-        if (!params->GetNeedOffscreen() && params->GetHDRPresent()) {
+        bool isScRGBEnable = RSMainThread::Instance()->IsNeedScRGBForP3(params->GetNewColorSpace());
+        if (!params->GetNeedOffscreen() && (params->GetHDRPresent() || isScRGBEnable)) {
             offscreenWidth = curCanvas_->GetWidth();
             offscreenHeight = curCanvas_->GetHeight();
         }
-        if (params->GetHDRPresent()) {
+        if (params->GetHDRPresent() || isScRGBEnable) {
             PrepareHdrDraw(offscreenWidth, offscreenHeight);
         } else {
             offscreenSurface_ = curCanvas_->GetSurface()->MakeSurface(offscreenWidth, offscreenHeight);
