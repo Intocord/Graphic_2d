@@ -284,7 +284,7 @@ HWTEST_F(RSNodeCommandTest, SetTakeSurfaceForUIFlag001, TestSize.Level1)
     RSOffscreenRenderThread::Instance().handler_.reset();
     RSNodeCommandHelper::SetTakeSurfaceForUIFlag(context, nodeId);
     ASSERT_EQ(node->GetCommandExecuted(), true);
- }
+}
 
 /**
  * @tc.name: RegisterGeometryTransitionPair001
