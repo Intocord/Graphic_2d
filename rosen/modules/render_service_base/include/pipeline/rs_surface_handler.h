@@ -275,6 +275,7 @@ public:
     }
     void ReleaseBuffer(SurfaceBufferEntry& buffer);
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
+    void ConsumeAndUpdateBuffer(const uint64_t& vsyncTimestamp);
     void CacheBuffer(SurfaceBufferEntry buffer);
     RSSurfaceHandler::SurfaceBufferEntry GetBufferFromCache(uint64_t vsyncTimestamp);
     bool HasBufferCache() const;
@@ -288,6 +289,8 @@ protected:
     bool isCurrentFrameBufferConsumed_ = false;
 
 private:
+    void ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer);
+    void GetBufferFromCacheLocked(const uint64_t& vsyncTimestamp, RSSurfaceHandler::SurfaceBufferEntry& buffer);
 #ifndef ROSEN_CROSS_PLATFORM
     ScalingMode scalingModePre = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
 #endif
