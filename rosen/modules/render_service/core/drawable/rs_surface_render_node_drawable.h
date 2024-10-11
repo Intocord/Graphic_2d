@@ -142,7 +142,7 @@ public:
     }
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     void UpdateBackendTexture();
-#endif 
+#endif
 
     bool DrawCacheSurface(RSPaintFilterCanvas& canvas, const Vector2f& boundSize,
         uint32_t threadIndex = UNI_MAIN_THREAD_INDEX, bool isUIFirst = false);
