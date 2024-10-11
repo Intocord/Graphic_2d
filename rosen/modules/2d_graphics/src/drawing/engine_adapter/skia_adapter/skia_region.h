@@ -34,16 +34,22 @@ public:
         return AdapterType::SKIA_ADAPTER;
     }
 
+    bool Equals(const Region& a, const Region& b) const override;
     bool Contains(int32_t x, int32_t y) const override;
     bool SetRect(const RectI& rectI) override;
     bool SetPath(const Path& path, const Region& clip) override;
+    RectI GetBounds() const override;
     bool GetBoundaryPath(Path* path) const override;
     bool IsIntersects(const Region& other) const override;
     bool IsEmpty() const override;
     bool IsRect() const override;
     bool IsRegionContained(const Region& other) const override;
     bool Op(const Region& region, RegionOp op) override;
+    bool Op(const RectI& rectI, const Region& region, RegionOp op) override;
     bool QuickReject(const RectI& rectI) const override;
+    bool QuickReject(const Region& region) const override;
+    bool QuickContains(const RectI& rectI) const override;
+    void Translate(int32_t x, int32_t y, Region& dst) const override;
     void Clone(const Region& other) override;
     std::shared_ptr<Data> Serialize() const override;
     bool Deserialize(std::shared_ptr<Data> data) override;

@@ -25,6 +25,7 @@ import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, Mat
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
 import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanvasDrawLine, PerformanceCanvasDrawTextBlob, PerformanceCanvasDrawPath,
   PerformanceCanvasPoint} from '../testcase/interface/performancetest';
+import {RegionIsEqual, RegionGetBounds, RegionQuickContains, RegionQuickReject, RegionOpWithRect, RegionTranslate} from '../testcase/interface/regiontest';
 import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } from '../testcase/interface/roundrecttest';
 import { PenGetFillPath } from '../testcase/interface/pentest'
 import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
@@ -70,6 +71,13 @@ export class CaseFactory {
       ['createcolorimagefilter', () => { return new CreateColorImageFilter(); }],
 
       ['textblob_createfrom_postext', () => { return new MakeFromPosText(StyleType.DRAW_STYLE_COMPLEX); }],
+
+      ['regionisequal', () => { return new RegionIsEqual(); }],
+      ['regiongetbounds', () => { return new RegionGetBounds(); }],
+      ['regionopwithrect', () => { return new RegionOpWithRect(); }],
+      ['regionquickcontains', () => { return new RegionQuickContains(); }],
+      ['regionquickreject', () => { return new RegionQuickReject(); }],
+      ['regiontranslate', () => { return new RegionTranslate(); }],
 
       ['roundrectsetcorner', () => { return new RoundRectSetCornerTest(); }],
       ['roundrectgetcorner', () => { return new RoundRectGetCornerTest(); }],
@@ -164,6 +172,13 @@ export class CaseFactory {
       ['pen_set_image_filter', () => { return new PenSetImageFilter(StyleType.DRAW_STYLE_COMPLEX); }],
       ['create_blur_image_filter', () => { return new CreateBlurImageFilter(StyleType.DRAW_STYLE_COMPLEX); }],
       ['create_color_image_filter', () => { return new CreateColorImageFilter(StyleType.DRAW_STYLE_COMPLEX); }],
+
+      ['region_isequal', () => { return new RegionIsEqual(); }],
+      ['region_getbounds', () => { return new RegionGetBounds(); }],
+      ['region_opwithrect', () => { return new RegionOpWithRect(); }],
+      ['region_quickcontains', () => { return new RegionQuickContains(); }],
+      ['region_quickreject', () => { return new RegionQuickReject(); }],
+      ['region_translate', () => { return new RegionTranslate(); }],
 
       ['roundrect_setcorner', () => { return new RoundRectSetCornerTest(); }],
       ['roundrect_getcorner', () => { return new RoundRectGetCornerTest(); }],
