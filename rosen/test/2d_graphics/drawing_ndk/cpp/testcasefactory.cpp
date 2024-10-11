@@ -57,6 +57,7 @@
 #include "interface/memory_stream_test.h"
 #include "interface/path_test.h"
 #include "interface/pen_test.h"
+#include "interface/region_test.h"
 #include "interface/sample_option_test.h"
 #include "interface/shader_effect_test.h"
 #include "interface/surface_test.h"
@@ -351,6 +352,26 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
             return std::make_shared<PathAddPathWithOffsetAndMode>(
                 TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
         } },
+
+    // region
+    { "region_getbounds",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionGetBounds>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_equals",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionEquals>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "region_quickcontains",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<RegionQuickContains>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "region_reject",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<RegionQuickReject>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "region_opwithrect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<RegionOpWithRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "region_translate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<RegionTranslate>(TestBase::DRAW_STYLE_COMPLEX); } },
 
     // textblob
     { "textblob_createbuilder",

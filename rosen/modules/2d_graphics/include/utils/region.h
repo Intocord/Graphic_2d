@@ -35,6 +35,7 @@ public:
     Region();
     Region(const Region& other);
     Region& operator=(const Region& other);
+    bool operator==(const Region& r) const;
     virtual ~Region() = default;
 
     void Clone(const Region& other)
@@ -63,6 +64,12 @@ public:
      * @return Return true if constructed Region is not empty.
      */
     virtual bool SetPath(const Path& path, const Region& clip);
+
+    /**
+     * @brief Get the external rect with the smallest region.
+     * @return Return the external rect with the smallest region.
+     */
+    RectI GetBounds() const;
 
     /**
      * @brief Appends outline of Region to path.
@@ -105,12 +112,43 @@ public:
      */
     virtual bool Op(const Region& region, RegionOp op);
 
+    /**
+     * @brief Replaces Region with the result of Region op region.
+     * @param rectI Operand.
+     * @param region Operand.
+     * @param op     Operation type.
+     * @return Returns true if replaced Region is not empty.
+     */
+    virtual bool Op(const RectI& rectI, const Region& region, RegionOp op);
+
      /**
      * @brief Determines whether rect and region does not intersect.
      * @param rectI RectI to intersect.
      * @return Returns true if rect and region is not intersect.
      */
     virtual bool QuickReject(const RectI& rectI) const;
+
+    /**
+     * @brief Determines whether two regions does not intersect.
+     * @param region Region to intersect.
+     * @return Returns true if two regions are not intersect.
+     */
+    virtual bool QuickReject(const Region& region) const;
+
+    /**
+     * @brief Determines whether the region contains the rect.
+     * @param rectI RectI to contain.
+     * @return Returns true if rect is inside region.
+     */
+    bool QuickContains(const RectI& rectI) const;
+
+    /**
+     * @brief Translate the region by (x, y), and assign the result to the dst region.
+     * @param x horizontal translation.
+     * @param y vertical translation.
+     * @param dst target region.
+     */
+    void Translate(int32_t x, int32_t y, Region& dst) const;
 
     inline void Dump(std::string& out) const;
 

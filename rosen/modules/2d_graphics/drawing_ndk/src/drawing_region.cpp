@@ -33,14 +33,27 @@ static Region* CastToRegion(OH_Drawing_Region* cRegion)
     return reinterpret_cast<Region*>(cRegion);
 }
 
-static const Rect* CastToRect(const OH_Drawing_Rect* cRect)
+static Rect* CastToRect(OH_Drawing_Rect* cRect)
 {
-    return reinterpret_cast<const Rect*>(cRect);
+    return reinterpret_cast<Rect*>(cRect);
 }
 
 OH_Drawing_Region* OH_Drawing_RegionCreate()
 {
     return (OH_Drawing_Region*)new Region();
+}
+
+bool OH_Drawing_RegionEquals(OH_Drawing_Region* from, OH_Drawing_Region* to)
+{
+    if (from == to) {
+        return true;
+    }
+    if (from == nullptr || to == nullptr) {
+        return false;
+    }
+    Region* r1 = CastToRegion(from);
+    Region* r2 = CastToRegion(to);
+    return *r1 == *r2;
 }
 
 bool OH_Drawing_RegionContains(OH_Drawing_Region* cRegion, int32_t x, int32_t y)
@@ -51,6 +64,29 @@ bool OH_Drawing_RegionContains(OH_Drawing_Region* cRegion, int32_t x, int32_t y)
         return false;
     }
     return region->Contains(x, y);
+}
+
+bool OH_Drawing_RegionQuickContains(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect)
+{
+    if (cRegion == nullptr || cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return false;
+    }
+    Region* region = CastToRegion(cRegion);
+    Rect* rect = CastToRect(const_cast<OH_Drawing_Rect*>(cRect));
+    RectI rectI(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
+    return region->QuickContains(rectI);
+}
+
+bool OH_Drawing_RegionQuickReject(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cOther)
+{
+    if (cRegion == nullptr || cOther == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return false;
+    }
+    Region* region = CastToRegion(cRegion);
+    Region* other = CastToRegion(const_cast<OH_Drawing_Region*>(cOther));
+    return region->QuickReject(*other);
 }
 
 bool OH_Drawing_RegionOp(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cDst, OH_Drawing_RegionOpMode op)
@@ -68,19 +104,48 @@ bool OH_Drawing_RegionOp(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cD
     return region->Op(*dst, static_cast<RegionOp>(op));
 }
 
-bool OH_Drawing_RegionSetRect(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect)
+bool OH_Drawing_RegionOpWithRect(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect,
+    const OH_Drawing_Region* cDst, OH_Drawing_RegionOpMode op)
 {
-    const Rect* rect = CastToRect(cRect);
-    Region* region = CastToRegion(cRegion);
-    if (region == nullptr || rect == nullptr) {
+    if (cRegion == nullptr || cRect == nullptr || cDst == nullptr) {
         g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
         return false;
     }
-    int left = rect->GetLeft();
-    int right = rect->GetRight();
-    int top = rect->GetTop();
-    int bottom = rect->GetBottom();
-    RectI rectI(left, top, right, bottom);
+    Region* region = CastToRegion(cRegion);
+    Region* dst = CastToRegion(const_cast<OH_Drawing_Region*>(cDst));
+    Rect* rect = CastToRect(const_cast<OH_Drawing_Rect*>(cRect));
+    RectI rectI(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
+    if (op < REGION_OP_MODE_DIFFERENCE || op > REGION_OP_MODE_REPLACE) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+        return false;
+    }
+    return region->Op(rectI, *dst, static_cast<RegionOp>(op));
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionGetBounds(OH_Drawing_Region* cRegion, OH_Drawing_Rect* cRect)
+{
+    if (cRegion == nullptr || cRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Region* region = CastToRegion(cRegion);
+    Rect* rect = CastToRect(cRect);
+    RectI src = region->GetBounds();
+    rect->SetLeft(src.GetLeft());
+    rect->SetTop(src.GetTop());
+    rect->SetRight(src.GetRight());
+    rect->SetBottom(src.GetBottom());
+    return OH_DRAWING_SUCCESS;
+}
+
+bool OH_Drawing_RegionSetRect(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect)
+{
+    if (cRegion == nullptr || cRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return false;
+    }
+    Region* region = CastToRegion(cRegion);
+    Rect* rect = CastToRect(const_cast<OH_Drawing_Rect*>(cRect));
+    RectI rectI(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
     return region->SetRect(rectI);
 }
 
@@ -94,6 +159,17 @@ bool OH_Drawing_RegionSetPath(OH_Drawing_Region* cRegion, const OH_Drawing_Path*
         return false;
     }
     return region->SetPath(*path, *clip);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionTranslate(OH_Drawing_Region* cRegion, int32_t x, int32_t y, OH_Drawing_Region* cDst)
+{
+    if (cRegion == nullptr || cDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Region* region = CastToRegion(cRegion);
+    Region* dst = CastToRegion(cDst);
+    region->Translate(x, y, *dst);
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_RegionDestroy(OH_Drawing_Region* cRegion)
