@@ -15,8 +15,8 @@
 #include "render/rs_distortion_shader_filter.h"
 
 #include "common/rs_optional_trace.h"
-#include "platform/common/rs_log.h"
 #include "common/rs_common_def.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -120,7 +120,7 @@ void RSDistortionFilter::DrawDistortion(Drawing::Canvas& canvas, const std::shar
 void RSDistortionFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
-    if (!image || image->GetWidth() == 0 || image->GetHeight() == 0) {
+    if (!image || image->GetWidth() <= 0 || image->GetHeight() <= 0) {
         ROSEN_LOGE("RSDistortionFilter::image error");
         return;
     }

@@ -1308,5 +1308,23 @@ HWTEST_F(RSRenderNodeTest2, SetDrawRegionTest, TestSize.Level1)
     ASSERT_TRUE(true);
 }
 
+/**
+ * @tc.name: CollectAndUpdateLocalDistortionEffectRecttest
+ * @tc.desc: CollectAndUpdateLocalDistortionEffectRect
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalDistortionEffectRecttest, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    float width = 100.0f;
+    float height = 100.0f;
+    Vector4f bounds(0.0, 0.0, width, height);
+    node.renderContent_->renderProperties_.SetDistortionK(0.5f);
+    node.renderContent_->renderProperties_.SetBounds(bounds);
+    node.CollectAndUpdateLocalDistortionEffectRect();
+    EXPECT_TRUE(node.localDistortionEffectRect_.width_ > static_cast<int>(width));
+    EXPECT_TRUE(node.localDistortionEffectRect_.height_ > static_cast<int>(height));
+}
 } // namespace Rosen
 } // namespace OHOS

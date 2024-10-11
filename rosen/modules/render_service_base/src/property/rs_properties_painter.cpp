@@ -57,6 +57,8 @@ constexpr float MAX_TRANS_RATIO = 0.95f;
 constexpr float MIN_SPOT_RATIO = 1.0f;
 constexpr float MAX_SPOT_RATIO = 1.95f;
 constexpr float MAX_AMBIENT_RADIUS = 150.0f;
+// 0.24 means a mapping between the external input and the actual calculated value.
+static const float DISTORTION_SCALE = 0.24f;
 } // namespace
 
 const bool RSPropertiesPainter::BLUR_ENABLED = RSSystemProperties::GetBlurEnabled();
@@ -906,6 +908,34 @@ void RSPropertiesPainter::GetForegroundEffectDirtyRect(RectI& dirtyForegroundEff
     dirtyForegroundEffect.top_ = std::floor(drawingRect.GetTop());
     dirtyForegroundEffect.width_ = std::ceil(drawingRect.GetWidth()) + PARAM_DOUBLE;
     dirtyForegroundEffect.height_ = std::ceil(drawingRect.GetHeight()) + PARAM_DOUBLE;
+}
+
+void RSPropertiesPainter::GetDistortionEffectDirtyRect(RectI& dirtyDistortionEffect,
+    const RSProperties& properties, const bool isAbsCoordinate)
+{
+    if (!properties.GetDistortionDirty()) {
+        return;
+    }
+    auto boundsRect = properties.GetBoundsRect();
+    auto distortionK = properties.GetDistortionK();
+    float distortionKScale = (*distortionK) * DISTORTION_SCALE;
+    // 0.5: move the origin to the center point
+    float width = boundsRect.width_ * 0.5f;
+    float height = boundsRect.height_ * 0.5f;
+    float r = width * width + height * height;
+    float w = abs((1 + distortionKScale * r) * width - width);
+    float h = abs((1 + distortionKScale * r) * width - width);
+
+    Vector4f dirtyExtension(w, h, w, h);
+    auto scaledBounds = boundsRect.MakeOutset(dirtyExtension);
+    auto& geoPtr = properties.GetBoundsGeometry();
+    Drawing::Matrix matrix = (geoPtr && isAbsCoordinate) ? geoPtr->GetAbsMatrix() : Drawing::Matrix();
+    auto drawingRect = Rect2DrawingRect(scaledBounds);
+    matrix.MapRect(drawingRect, drawingRect);
+    dirtyDistortionEffect.left_ = std::floor(drawingRect.GetLeft());
+    dirtyDistortionEffect.top_ = std::floor(drawingRect.GetTop());
+    dirtyDistortionEffect.width_ = std::ceil(drawingRect.GetWidth()) + PARAM_DOUBLE;
+    dirtyDistortionEffect.height_ = std::ceil(drawingRect.GetHeight()) + PARAM_DOUBLE;
 }
 
 void RSPropertiesPainter::DrawPixelStretch(const RSProperties& properties, RSPaintFilterCanvas& canvas)
