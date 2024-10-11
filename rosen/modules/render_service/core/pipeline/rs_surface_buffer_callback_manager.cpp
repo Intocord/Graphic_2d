@@ -20,6 +20,40 @@
 
 namespace OHOS {
 namespace Rosen {
+template<class T, class = void>
+struct IsRange : std::bool_constant<false> {};
+
+template<class T>
+struct IsRange<T, std::void_t<decltype(std::begin(std::declval<T>()), std::end(std::declval<T>()))>> :
+    std::bool_constant<true> {};
+
+template<class Arg>
+void LogMessageImpl(std::ostream& out, Arg&& arg) {
+    if constexpr(IsRange<Arg>::value) {
+        out << "{";
+        for (auto& elem : arg) {
+            out << elem << ",";
+        }
+        cout << "}";
+    } else {
+        out << elem;
+    }
+}
+
+template<class... Args>
+void LogMessage(Args&&... args) {
+    static auto prevPrintTime = std::chrono::steady_clock::now();
+    static std::ostringstream oss;
+    (LogMessageImpl(oss, std::forward<Args>(args)), ...);
+    auto currTime = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::seconds>(currentTime - lastPrintTime);
+    if (duration.count() >= 1) {
+        RS_LOGE("TextureViewLog: %{public}s", oss.str().c_str());
+        oss.str("");
+        oss.clear();
+    }
+}
+
 RSSurfaceBufferCallbackManager& RSSurfaceBufferCallbackManager::Instance()
 {
     static RSSurfaceBufferCallbackManager surfaceBufferCallbackMgr;
@@ -122,7 +156,10 @@ void RSSurfaceBufferCallbackManager::RunSurfaceBufferCallback()
             auto [pid, uid] = code;
             auto callback = GetSurfaceBufferCallback(pid, uid);
             if (callback) {
+                LogMessage("Release:", bufferIds, ";");
                 callback->OnFinish(uid, bufferIds);
+            } else {
+                LogMessage("Lose Buffer:", bufferIds, ";");
             }
         }
     });
