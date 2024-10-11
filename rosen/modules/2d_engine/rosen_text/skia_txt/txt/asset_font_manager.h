@@ -59,6 +59,8 @@ private:
 
     sk_sp<SkTypeface> onLegacyMakeTypeface(const char familyName[], SkFontStyle) const override;
 
+    std::vector<sk_sp<SkTypeface>> onGetSystemFonts() const override;
+
     DISALLOW_COPY_AND_ASSIGN(AssetFontManager);
 };
 
