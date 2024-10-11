@@ -348,9 +348,15 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     bool isHdrOn = displayParams->GetHDRPresent();
     ScreenId id = displayParams->GetScreenId();
     drawable->SetHDRPresent(isHdrOn);
-    if (isHdrOn) {
-        drawable->SetScreenId(id);
-        drawable->SetTargetColorGamut(displayParams->GetNewColorSpace());
+    bool isScRGBEnable = RSMainThread::Instance()->IsNeedScRGBForP3(displayParams->GetNewColorSpace());
+    bool changeColorSpace = drawable->GetTargetColorGamut() != displayParams->GetNewColorSpace();
+    if (isHdrOn || isScRGBEnable || changeColorSpace) {
+        if (isScRGBEnable && changeColorSpace) {
+            RS_LOGD("UIFirstHDR SyncDisplayParam: ColorSpace change, ClearCacheSurface");
+            drawable->ClearCacheSurfaceInThread();
+    }
+    drawable->SetScreenId(id);
+    drawable->SetTargetColorGamut(displayParams->GetNewColorSpace());
     }
     RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, ratio:%{public}f", drawable->GetHDRPresent(),
         surfaceParams->GetBrightnessRatio());
