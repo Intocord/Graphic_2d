@@ -149,6 +149,16 @@ public:
         return isSecurityExemption_;
     }
 
+    bool GetVisibleRegionSecurity() const
+    {
+        return isVisibleRegionSecurity_;
+    }
+
+    bool IsVisibleRegionSecurityChanged() const
+    {
+        return isVisibleRegionSecurityChanged_;
+    }
+
     // dfx
     std::string ToString() const override;
 
@@ -169,6 +179,8 @@ private:
     uint64_t screenId_ = 0;
     bool isSecurityDisplay_ = false;
     bool isSecurityExemption_ = false;
+    bool isVisibleRegionSecurity_ = false;
+    bool isVisibleRegionSecurityChanged_ = false;
     std::weak_ptr<RSDisplayRenderNode> mirrorSource_;
     std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter> mirrorSourceDrawable_ = nullptr;
     NodeId mirrorSourceId_ = INVALID_NODEID;

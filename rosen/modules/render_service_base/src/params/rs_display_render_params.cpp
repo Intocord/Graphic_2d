@@ -180,6 +180,8 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->screenId_ = screenId_;
     targetDisplayParams->isSecurityDisplay_ = isSecurityDisplay_;
     targetDisplayParams->isSecurityExemption_ = isSecurityExemption_;
+    targetDisplayParams->isVisibleRegionSecurity_ = isVisibleRegionSecurity_;
+    targetDisplayParams->isVisibleRegionSecurityChanged_ = isVisibleRegionSecurityChanged_;
     targetDisplayParams->mirroredId_ = mirroredId_;
     targetDisplayParams->compositeType_ = compositeType_;
     targetDisplayParams->mirrorSourceDrawable_ = mirrorSourceDrawable_;

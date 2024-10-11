@@ -119,6 +119,8 @@ void RSScreen::VirtualScreenInit() noexcept
         hdrCapability_.formats.emplace_back(RS_TO_HDI_HDR_FORMAT_MAP[item]);
         ++hdrCapability_.formatCount;
     }
+    virtualScreenVisibleRect_.w = width_;
+    virtualScreenVisibleRect_.h = height_;
 }
 
 void RSScreen::PhysicalScreenInit() noexcept
@@ -1088,6 +1090,16 @@ void RSScreen::SetSecurityExemptionList(const std::vector<uint64_t>& securityExe
 const std::vector<uint64_t>& RSScreen::GetSecurityExemptionList() const
 {
     return securityExemptionList_;
+}
+
+void RSScreen::SetVirtualScreenVisibleRect(const Rect& rect)
+{
+    virtualScreenVisibleRect_ = rect;
+}
+
+Rect RSScreen::GetVirtualScreenVisibleRect() const
+{
+    return virtualScreenVisibleRect_;
 }
 } // namespace impl
 } // namespace Rosen
