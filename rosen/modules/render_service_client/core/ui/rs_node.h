@@ -458,16 +458,58 @@ public:
         return isTextureExportNode_;
     }
 
+    /**
+     * Judge whether the node is dirty for geometry.
+     *
+     * @return Returns true if the node is dirty for geometry, otherwise returns false.
+     */
     bool IsGeometryDirty() const;
+    /**
+     * Judge whether the node is dirty for appearance.
+     *
+     * @return Returns true if the node is dirty for geometry, otherwise returns false.
+     */
     bool IsAppearanceDirty() const;
+    /**
+     * Mark the node dirty.
+     *
+     * @param type Specific dirty type for the node.
+     * @param isDirty Mark the node dirty or not.
+     */
     void MarkDirty(NodeDirtyType type, bool isDirty);
-
+    /**
+     * Get the global position of th node without transform.
+     *
+     * @return Returns the global position of th node without transform.
+     */
     float GetGlobalPositionX() const;
+    /**
+     * Get the global position of th node without transform.
+     *
+     * @return Returns the global position of th node without transform.
+     */
     float GetGlobalPositionY() const;
-
+    /**
+     * Get the geometry relative to parent.
+     *
+     * @return Returns the geometry relative to parent.
+     */
     std::shared_ptr<RSObjAbsGeometry> GetLocalGeometry() const;
+    /**
+     * Get the geometry relative to display.
+     *
+     * @return Returns the geometry relative to display.
+     */
     std::shared_ptr<RSObjAbsGeometry> GetGlobalGeometry() const;
+    /**
+     * Update the geometry relative to parent.
+     */
     void UpdateLocalGeometry();
+    /**
+     * Update the geometry relative to display.
+     *
+     * @param parentGlobalGeometry Parent's geometry relative to display.
+     */
     void UpdateGlobalGeometry(const std::shared_ptr<RSObjAbsGeometry>& parentGlobalGeometry);
 
     std::mutex childrenNodeLock_; // lock for map operation
@@ -567,12 +609,10 @@ private:
     void ClearAllModifiers();
 
     uint32_t dirtyType_ = static_cast<uint32_t>(NodeDirtyType::NOT_DIRTY);
-
-    std::shared_ptr<RSObjAbsGeometry> localGeometry_;
-    std::shared_ptr<RSObjAbsGeometry> globalGeometry_;
-
     float globalPositionX_ = 0.f;
     float globalPositionY_ = 0.f;
+    std::shared_ptr<RSObjAbsGeometry> localGeometry_;
+    std::shared_ptr<RSObjAbsGeometry> globalGeometry_;
 
     pid_t implicitAnimatorTid_ = 0;
     bool extendModifierIsDirty_ { false };
