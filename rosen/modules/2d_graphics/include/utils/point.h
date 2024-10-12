@@ -47,6 +47,10 @@ public:
 
     inline void Offset(scalar x, scalar y);
 
+    inline float Length() const;
+
+    inline void Negate();
+
     inline PointF& operator+=(const PointF& p);
     inline PointF& operator-=(const PointF& p);
     inline PointF& operator*=(scalar scale);
@@ -110,6 +114,17 @@ inline void PointF::Offset(scalar x, scalar y)
 {
     x_ += x;
     y_ += y;
+}
+
+inline float PointF::Length() const
+{
+    return static_cast<float>(std::hypot(x_, y_));
+}
+
+inline void PointF::Negate()
+{
+    x_ = -x_;
+    y_ = -y_;
 }
 
 inline PointF& PointF::operator+=(const PointF& p)
