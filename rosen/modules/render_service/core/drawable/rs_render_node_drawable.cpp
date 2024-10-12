@@ -680,7 +680,7 @@ void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSR
 {
     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     pid_t threadId = gettid();
-    bool isHdrOn = RSLuminanceControl::Get().IsHdrOn(curCanvas->GetScreenId());
+    bool isHdrOn = curCanvas->GetHdrOn();
     bool isScRGBEnable = RSMainThread::Instance()->IsNeedScRGBForP3(curCanvas->GetTargetColorGamut());
     auto cacheSurface = GetCachedSurface(threadId);
     if (cacheSurface == nullptr) {
