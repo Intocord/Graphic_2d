@@ -126,7 +126,7 @@ uint32_t LoadFontDataFromFile(const std::string& path, std::unique_ptr<char[]>& 
         ifs.close();
         return ERROR_SEEK_FAILED;
     }
-    std::unique_ptr<char[]> buffer = std::make_unique<char[]>(size);
+    buffer = std::make_unique<char[]>(size);
     ifs.read(buffer.get(), size);
     if (!ifs.good()) {
         ifs.close();
@@ -139,7 +139,7 @@ uint32_t LoadFontDataFromFile(const std::string& path, std::unique_ptr<char[]>& 
 uint32_t OH_Drawing_RegisterFont(
     OH_Drawing_FontCollection* fontCollection, const char* fontFamily, const char* familySrc)
 {
-    if (fontCollection == nullptr || fontSrc == nullptr) {
+    if (fontCollection == nullptr || familySrc == nullptr) {
         return ERROR_NULL_FONT_COLLECTION;
     }
     const std::string path = familySrc;

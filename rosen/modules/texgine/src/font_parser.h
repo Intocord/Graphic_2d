@@ -32,10 +32,10 @@ namespace TextEngine {
 const std::string SIMPLIFIED_CHINESE = "zh-hans";
 const std::string TRADITIONAL_CHINESE = "zh-hant";
 const std::string ENGLISH = "en-latn";
-const std::string LANGUAGE_SC = 2052;
-const std::string LANGUAGE_TC = 1028;
-const std::string LANGUAGE_EN = 1033;
-const std::string LANGUAGE_DEFAULT = LANGUAGE_SC;
+const unsigned int LANGUAGE_SC = 2052;
+const unsigned int LANGUAGE_TC = 1028;
+const unsigned int LANGUAGE_EN = 1033;
+const unsigned int LANGUAGE_DEFAULT = LANGUAGE_SC;
 
 class FontParser {
 public:
