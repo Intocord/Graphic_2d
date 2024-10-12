@@ -14,6 +14,7 @@
  */
 
 #ifndef IOS_PLATFORM
+#ifdef ACE_ENABLE_GPU
 #include "egl_manager.h"
 #endif
 
@@ -23,6 +24,7 @@
 #include <include/gpu/GrContext.h>
 #endif
 #include "include/gpu/gl/GrGLInterface.h"
+#endif
 
 #if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))
 #include "rs_trace.h"

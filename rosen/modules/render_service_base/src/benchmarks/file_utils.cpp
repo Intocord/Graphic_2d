@@ -21,11 +21,12 @@
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #include "directory_ex.h"
+#include "message_parcel.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Benchmarks {
-bool IsValidFile(const std::string& realPathStr, const std::string& validFile)
+bool IsValidFile(const std::string& realPathStr, const std::string& validFile = "/data/")
 {
     return realPathStr.find(validFile) == 0;
 }

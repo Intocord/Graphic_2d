@@ -455,13 +455,14 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
     std::shared_ptr<RSCanvasListener> overdrawListener = nullptr;
 
     if (RSOverdrawController::GetInstance().IsEnabled()) {
-        auto &oc = RSOverdrawController::GetInstance();
         listenedCanvas = std::make_shared<RSListenedCanvas>(*surface);
+#ifdef ACE_ENABLE_GPU
+        auto& oc = RSOverdrawController::GetInstance();
         overdrawListener = oc.CreateListener<RSCPUOverdrawCanvasListener>(listenedCanvas.get());
         if (overdrawListener == nullptr) {
             overdrawListener = oc.CreateListener<RSGPUOverdrawCanvasListener>(listenedCanvas.get());
         }
-
+#endif
         if (overdrawListener != nullptr) {
             listenedCanvas->SetListener(overdrawListener);
         } else {
@@ -614,7 +615,11 @@ void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
 bool RSRenderThreadVisitor::UpdateAnimatePropertyCacheSurface(RSRenderNode& node)
 {
     if (!node.GetCacheSurface()) {
+#ifdef ACE_ENABLE_GPU
         node.InitCacheSurface(canvas_ ? canvas_->GetGPUContext().get() : nullptr);
+#else
+        node.InitCacheSurface(nullptr);
+#endif
     }
     if (!node.GetCacheSurface()) {
         return false;

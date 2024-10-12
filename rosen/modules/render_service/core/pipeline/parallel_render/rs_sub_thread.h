@@ -20,8 +20,10 @@
 #include "EGL/egl.h"
 #include "EGL/eglext.h"
 #include "include/core/SkSurface.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
-#ifdef RS_ENABLE_VK
+#endif
+#if (defined RS_ENABLE_VK) && (defined ACE_ENABLE_GPU)
 #include "include/gpu/vk/GrVkBackendContext.h"
 #endif
 #include "pipeline/parallel_render/rs_render_task.h"

@@ -27,10 +27,12 @@
 #include "EGL/egl.h"
 #include "EGL/eglext.h"
 #include "include/core/SkSurface.h"
+#ifdef ACE_ENABLE_GPU
 #if defined(NEW_SKIA)
 #include "include/gpu/GrDirectContext.h"
 #else
 #include "include/gpu/GrContext.h"
+#endif
 #endif
 #include "recording/draw_cmd_list.h"
 #include "render_context/render_context.h"

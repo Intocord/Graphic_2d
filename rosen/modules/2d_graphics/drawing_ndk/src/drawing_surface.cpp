@@ -36,6 +36,7 @@ static Surface* CastToSurface(OH_Drawing_Surface* cSurface)
     return reinterpret_cast<Surface*>(cSurface);
 }
 
+#ifdef ACE_ENABLE_GPU
 static GPUContext* CastToGpuContext(OH_Drawing_GpuContext* cGpuContext)
 {
     return reinterpret_cast<GPUContext*>(cGpuContext);
@@ -59,6 +60,7 @@ OH_Drawing_Surface* OH_Drawing_SurfaceCreateFromGpuContext(OH_Drawing_GpuContext
     g_surfaceMap.insert({surface.get(), surface});
     return (OH_Drawing_Surface*)(surface.get());
 }
+#endif
 
 OH_Drawing_Canvas* OH_Drawing_SurfaceGetCanvas(OH_Drawing_Surface* cSurface)
 {

@@ -17,7 +17,9 @@
 #include "platform/drawing/rs_surface_converter.h"
 #include "rs_surface_ohos.h"
 #include "platform/ohos/backend/rs_surface_ohos_raster.h"
+#ifdef RS_ENABLE_GL
 #include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#endif
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #endif

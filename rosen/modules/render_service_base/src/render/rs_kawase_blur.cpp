@@ -17,7 +17,9 @@
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "common/rs_optional_trace.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "effect/runtime_shader_builder.h"
 
 namespace OHOS {
@@ -25,7 +27,10 @@ namespace Rosen {
 // Advanced Filter
 #define PROPERTY_HIGPU_VERSION "const.gpu.vendor"
 #define PROPERTY_DEBUG_SUPPORT_AF "persist.sys.graphic.supports_af"
+
+#ifdef ACE_ENABLE_GPU
 static constexpr uint32_t BLUR_SAMPLE_COUNT = 5;
+#endif
 
 // Advanced Filter: we can get normalized uv offset from width and height
 struct OffsetInfo {
@@ -154,6 +159,7 @@ void KawaseBlurFilter::SetupSimpleFilter()
     simpleFilter_ = std::move(simpleFilter);
 }
 
+#ifdef ACE_ENABLE_GPU
 static void getNormalizedOffset(SkV2* offsets, const uint32_t offsetCount, const OffsetInfo& offsetInfo)
 {
     if (offsets == nullptr || offsetCount != BLUR_SAMPLE_COUNT) {
@@ -175,6 +181,7 @@ static void getNormalizedOffset(SkV2* offsets, const uint32_t offsetCount, const
         offsets[i] = normalizedOffsets[i];
     }
 }
+#endif
 
 Drawing::Matrix KawaseBlurFilter::GetShaderTransform(const Drawing::Canvas* canvas, const Drawing::Rect& blurRect,
     float scaleW, float scaleH)
@@ -190,6 +197,7 @@ Drawing::Matrix KawaseBlurFilter::GetShaderTransform(const Drawing::Canvas* canv
 void KawaseBlurFilter::CheckInputImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const KawaseParameter& param, std::shared_ptr<Drawing::Image>& checkedImage)
 {
+#ifdef ACE_ENABLE_GPU
     auto src = param.src;
     auto srcRect = Drawing::RectI(src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom());
     if (image->GetImageInfo().GetBound() != srcRect) {
@@ -207,6 +215,7 @@ void KawaseBlurFilter::CheckInputImage(Drawing::Canvas& canvas, const std::share
             ROSEN_LOGE("KawaseBlurFilter::resize image failed, use original image");
         }
     }
+#endif
 }
 
 void KawaseBlurFilter::OutputOriginalImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
@@ -241,6 +250,7 @@ std::shared_ptr<Drawing::ShaderEffect> KawaseBlurFilter::ApplySimpleFilter(Drawi
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Matrix& blurMatrix,
     const Drawing::ImageInfo& scaledInfo, const Drawing::SamplingOptions& linear) const
 {
+#ifdef ACE_ENABLE_GPU
     Drawing::RuntimeShaderBuilder simpleBlurBuilder(simpleFilter_);
     simpleBlurBuilder.SetChild("imageInput", Drawing::ShaderEffect::CreateImageShader(*input, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, linear, blurMatrix));
@@ -248,6 +258,9 @@ std::shared_ptr<Drawing::ShaderEffect> KawaseBlurFilter::ApplySimpleFilter(Drawi
         canvas.GetGPUContext().get(), nullptr, scaledInfo, false));
     return Drawing::ShaderEffect::CreateImageShader(*tmpSimpleBlur, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP,
         linear, Drawing::Matrix());
+#else
+    return nullptr;
+#endif
 }
 
 bool KawaseBlurFilter::ApplyKawaseBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
@@ -291,6 +304,7 @@ bool KawaseBlurFilter::ApplyKawaseBlur(Drawing::Canvas& canvas, const std::share
 std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const KawaseParameter& inParam, const BlurParams& blur) const
 {
+#ifdef ACE_ENABLE_GPU
     auto originImageInfo = input->GetImageInfo();
     auto scaledInfo = Drawing::ImageInfo(std::ceil(blur.width * blurScale_), std::ceil(blur.height * blurScale_),
         originImageInfo.GetColorType(), originImageInfo.GetAlphaType(), originImageInfo.GetColorSpace());
@@ -346,6 +360,9 @@ std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::C
         tmpBlur = blurBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
     }
     return tmpBlur;
+#else
+    return nullptr;
+#endif
 }
 
 bool KawaseBlurFilter::ApplyBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,

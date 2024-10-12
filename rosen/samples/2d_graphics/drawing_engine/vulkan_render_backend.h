@@ -20,12 +20,14 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkSurface.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrBackendSurface.h"
 #include "include/gpu/GrContextOptions.h"
 #if defined(USE_CANVASKIT0310_SKIA) || defined(NEW_SKIA)
 #include "include/gpu/GrDirectContext.h"
 #else
 #include "include/gpu/GrContext.h"
+#endif
 #endif
 #include "interface_render_backend.h"
 

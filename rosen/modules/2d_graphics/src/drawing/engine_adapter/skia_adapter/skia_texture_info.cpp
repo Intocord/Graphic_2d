@@ -113,7 +113,7 @@ void SkiaTextureInfo::ConvertToVKTexture(const GrBackendTexture& backendTexture,
 
     info.SetVKTextureInfo(vkInfo);
 }
-#endif
+#endif // RS_ENABLE_VK
 
 GrBackendTexture SkiaTextureInfo::ConvertToGrBackendTexture(const TextureInfo& info)
 {
