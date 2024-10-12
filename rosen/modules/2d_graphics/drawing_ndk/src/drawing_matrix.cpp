@@ -185,10 +185,12 @@ void OH_Drawing_MatrixConcat(OH_Drawing_Matrix* cTotal, const OH_Drawing_Matrix*
         return;
     }
     Matrix* total = CastToMatrix(cTotal);
+
     Matrix* a = CastToMatrix(const_cast<OH_Drawing_Matrix*>(cA));
     Matrix* b = CastToMatrix(const_cast<OH_Drawing_Matrix*>(cB));
+    Matrix matrix = *b;
     *total = *a;
-    total->PreConcat(*b);
+    total->PreConcat(matrix);
 }
 
 float OH_Drawing_MatrixGetValue(OH_Drawing_Matrix* cMatrix, int index)
