@@ -224,7 +224,6 @@ void RSUifirstManager::ProcessForceUpdateNode()
         }
     }
     for (auto& node : toDirtyNodes) {
-        ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, force update", node->GetId());
         node->SetDirty(true);
     }
     pendingForceUpdateNode_.clear();
@@ -320,7 +319,9 @@ void RSUifirstManager::ProcessDoneNode()
             ++it;
             continue;
         }
-        if (drawable->HasCachedTexture() && drawable->GetCacheSurfaceProcessedStatus() == CacheProcessStatus::WAITING) {
+        auto cacheStatus = drawable->GetCacheSurfaceProcessedStatus();
+        if ((drawable->HasCachedTexture() && cacheStatus == CacheProcessStatus::WAITING) ||
+            cacheStatus == CacheProcessStatus::SKIPPED) {
             it = subthreadProcessingNode_.erase(it);
             continue;
         }
@@ -348,13 +349,11 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     ScreenId id = displayParams->GetScreenId();
     drawable->SetHDRPresent(isHdrOn);
     if (isHdrOn) {
-        // 0 means defalut brightnessRatio
-        drawable->SetBrightnessRatio(RSLuminanceControl::Get().GetHdrBrightnessRatio(id, 0));
         drawable->SetScreenId(id);
         drawable->SetTargetColorGamut(displayParams->GetNewColorSpace());
     }
     RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, ratio:%{public}f", drawable->GetHDRPresent(),
-        drawable->GetBrightnessRatio());
+        surfaceParams->GetBrightnessRatio());
 }
 
 bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(std::shared_ptr<RSSurfaceRenderNode> node)
@@ -405,11 +404,6 @@ void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
             continue;
         }
         SyncHDRDisplayParam(drawable);
-        // Skipping drawing is not allowed when there is an HDR display.
-        if (drawable->GetHDRPresent()) {
-            ++it;
-            continue;
-        }
         auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
         auto node = it->second;
         if (!surfaceParams || !node) {
@@ -616,7 +610,7 @@ RSUifirstManager::SkipSyncState RSUifirstManager::CollectSkipSyncNodeWithDrawabl
         node->GetStagingRenderParams()->GetUifirstRootNodeId(), node->GetStagingRenderParams()->GetFirstLevelNodeId(),
         params->GetUifirstRootNodeId(), params->GetFirstLevelNodeId(), node->GetId(), curRootIdState);
 
-    if (curRootIdState == CacheProcessStatus::DOING ||
+    if (curRootIdState == CacheProcessStatus::DOING || curRootIdState == CacheProcessStatus::WAITING ||
         /* unknow state to check prefirstLevelNode */
         (uifirstRootId == INVALID_NODEID && IsPreFirstLevelNodeDoing(node))) {
         pendingSyncForSkipBefore_[uifirstRootId].push_back(node);
@@ -742,7 +736,7 @@ bool RSUifirstManager::IsPreFirstLevelNodeDoing(std::shared_ptr<RSRenderNode> no
     for (auto it = preFirstLevelNodeIdSet.begin(); it != preFirstLevelNodeIdSet.end();
          it = preFirstLevelNodeIdSet.erase(it)) {
         auto& curRootIdState = GetUifirstCachedState(*it);
-        if (curRootIdState == CacheProcessStatus::DOING) {
+        if (curRootIdState == CacheProcessStatus::DOING || curRootIdState == CacheProcessStatus::WAITING) {
             return true;
         }
     }
@@ -1275,7 +1269,7 @@ void RSUifirstManager::UpdateUIFirstNodeUseDma(RSSurfaceRenderNode& node, const 
     }
     bool intersect = false;
     for (auto& rect : rects) {
-        if (rect.Intersect(node.GetDstRect())) {
+        if (rect.Intersect(node.GetAbsDrawRect())) {
             intersect = true;
             break;
         }
@@ -1487,7 +1481,7 @@ bool RSUiFirstProcessStateCheckerHelper::CheckAndWaitPreFirstLevelDrawableNotify
     auto pred = [uifirstRootSurfaceNodeDrawable] {
         auto curState = uifirstRootSurfaceNodeDrawable->GetCacheSurfaceProcessedStatus();
         return curState == CacheProcessStatus::DONE || curState == CacheProcessStatus::UNKNOWN ||
-            uifirstRootSurfaceNodeDrawable->IsSubThreadSkip();
+            curState == CacheProcessStatus::SKIPPED;
     };
     std::unique_lock<std::mutex> lock(notifyMutex_);
     notifyCv_.wait_for(lock, TIME_OUT, pred);

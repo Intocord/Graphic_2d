@@ -438,7 +438,7 @@ void RSPixelMapMaskDrawable::Draw(const RSRenderContent& content, RSPaintFilterC
 RSPropertyDrawable::DrawablePtr RSShadowBaseDrawable::Generate(const RSRenderContent& content)
 {
     auto& properties = content.GetRenderProperties();
-    if (properties.IsSpherizeValid() || properties.IsAttractionValid() || !properties.IsShadowValid()) {
+    if (properties.IsSpherizeValid() || !properties.IsShadowValid()) {
         return nullptr;
     }
     if (properties.GetShadowMask()) {
@@ -583,7 +583,7 @@ void RSColorfulShadowDrawable::Draw(const RSRenderContent& content, RSPaintFilte
     // draw node content as shadow
     // [PLANNING]: maybe we should also draw background color / image here, and we should cache the shadow image
     if (auto node = RSBaseRenderNode::ReinterpretCast<RSCanvasRenderNode>(node_.lock())) {
-        node->InternalDrawContent(canvas);
+        node->InternalDrawContent(canvas, false);
     }
 }
 

@@ -29,7 +29,6 @@
 #include "effect/runtime_blender_builder.h"
 #include "modifier/rs_modifier_type.h"
 #include "property/rs_properties_def.h"
-#include "render/rs_aibar_filter.h"
 #include "render/rs_border.h"
 #include "render/rs_filter.h"
 #include "render/rs_gradient_blur_para.h"
@@ -41,7 +40,6 @@
 #include "render/rs_path.h"
 #include "render/rs_shader.h"
 #include "render/rs_shadow.h"
-#include "render/rs_attraction_effect_filter.h"
 
 #include "property/rs_filter_cache_manager.h"
 
@@ -452,14 +450,6 @@ public:
     bool IsSpherizeValid() const;
     void CreateSphereEffectFilter();
 
-    bool IsAttractionValid() const;
-    void SetAttractionFraction(float fraction);
-    void SetAttractionDstPoint(Vector2f dstPoint);
-    float GetAttractionFraction() const;
-    Vector2f GetAttractionDstPoint() const;
-    void CreateAttractionEffectFilter();
-    RectI GetAttractionEffectCurrentDirtyRegion() const;
-
     void SetLightUpEffect(float lightUpEffectDegree);
     float GetLightUpEffect() const;
     bool IsLightUpEffectValid() const;
@@ -642,11 +632,6 @@ private:
     std::shared_ptr<RSFilter> foregroundFilter_ = nullptr; // view content filter
     std::shared_ptr<RSFilter> foregroundFilterCache_ = nullptr; // view content filter via cache
     bool foregroundEffectDirty_ = false;
-
-    float attractFraction_ = 0.f;
-    Vector2f attractDstPoint_ = {0.f, 0.f};
-    bool isAttractionValid_ = false;
-    RectI attractionEffectCurrentDirtyRegion_ = {0, 0, 0, 0};
 
     // filter property
     float backgroundBlurRadius_ = 0.f;

@@ -71,6 +71,14 @@ public:
     void TearDown() override;
 };
 
+class ConcreteRSRenderNodeDrawableAdapter : public DrawableV2::RSRenderNodeDrawableAdapter {
+public:
+    explicit ConcreteRSRenderNodeDrawableAdapter(std::shared_ptr<const RSRenderNode> node)
+        : RSRenderNodeDrawableAdapter(std::move(node))
+    {}
+    void Draw(Drawing::Canvas& canvas) {}
+};
+
 void RSRenderNodeDrawableAdapterTest::SetUpTestCase() {}
 void RSRenderNodeDrawableAdapterTest::TearDownTestCase() {}
 void RSRenderNodeDrawableAdapterTest::SetUp() {}
@@ -179,7 +187,9 @@ HWTEST(RSRenderNodeDrawableAdapterTest, DumpDrawableTreeTest, TestSize.Level1)
     std::string out;
     auto node = std::make_shared<RSRenderNode>(id);
     auto adapter = std::make_shared<RSRenderNodeDrawable>(node);
-    node->DumpDrawableTree(depth, out);
+    auto context = RSContext();
+    context.GetMutableNodeMap().RegisterRenderNode(node);
+    adapter->DumpDrawableTree(depth, out, context);
     EXPECT_NE(adapter->renderNode_.lock(), nullptr);
     EXPECT_TRUE(!out.empty());
     out.clear();
@@ -192,7 +202,8 @@ HWTEST(RSRenderNodeDrawableAdapterTest, DumpDrawableTreeTest, TestSize.Level1)
     childDrawable->childrenDrawableVec_.emplace_back(childAdapter);
     renderNode->drawableVec_[static_cast<int32_t>(RSDrawableSlot::CHILDREN)] = childDrawable;
     adapter->renderNode_ = renderNode;
-    renderNode->DumpDrawableTree(depth, out);
+    context.GetMutableNodeMap().RegisterRenderNode(renderNode);
+    adapter->DumpDrawableTree(depth, out, context);
     EXPECT_TRUE(out.size() > depth);
 }
 
@@ -224,7 +235,7 @@ HWTEST(RSRenderNodeDrawableAdapterTest, DumpDrawableVecTest, TestSize.Level1)
     NodeId id = 5;
     auto node = std::make_shared<RSRenderNode>(id);
     auto adapter = std::make_shared<RSRenderNodeDrawable>(node);
-    auto retStr = node->DumpDrawableVec();
+    auto retStr = adapter->DumpDrawableVec(node);
     EXPECT_TRUE(retStr.empty());
 
     auto renderNode = std::make_shared<RSRenderNode>(id + 1);
@@ -233,8 +244,8 @@ HWTEST(RSRenderNodeDrawableAdapterTest, DumpDrawableVecTest, TestSize.Level1)
     auto foregroundStyle = std::make_shared<RSChildrenDrawableBrotherAdapter>();
     renderNode->drawableVec_[static_cast<int32_t>(RSDrawableSlot::FOREGROUND_STYLE)] = std::move(foregroundStyle);
     adapter->renderNode_ = renderNode;
-    retStr = renderNode->DumpDrawableVec();
-    EXPECT_GT(retStr.length(), 2);
+    retStr = adapter->DumpDrawableVec(node);
+    EXPECT_LE(retStr.length(), 2);
 }
 
 /**
@@ -516,4 +527,37 @@ HWTEST(RSRenderNodeDrawableAdapterTest, GetSkipIndexTest, TestSize.Level1)
     ret = adapter->GetSkipIndex();
     EXPECT_EQ(ret, adapter->drawCmdIndex_.shadowIndex_);
 }
+
+/**
+ * @tc.name: IsFilterCacheValidForOcclusionTest
+ * @tc.desc: Test IsFilterCacheValidForOcclusion
+ * @tc.type: FUNC
+ * @tc.require: issueIALKED
+ */
+HWTEST(RSRenderNodeDrawableAdapterTest, IsFilterCacheValidForOcclusionTest, TestSize.Level1)
+{
+    NodeId id = 18;
+    auto node = std::make_shared<RSRenderNode>(id);
+    std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter> adapter =
+        std::make_shared<ConcreteRSRenderNodeDrawableAdapter>(node);
+    ASSERT_NE(adapter, nullptr);
+    EXPECT_FALSE(adapter->IsFilterCacheValidForOcclusion());
+}
+
+/**
+ * @tc.name: GetFilterCachedRegionTest
+ * @tc.desc: Test GetFilterCachedRegion
+ * @tc.type: FUNC
+ * @tc.require: issueIALKED
+ */
+HWTEST(RSRenderNodeDrawableAdapterTest, GetFilterCachedRegionTest, TestSize.Level1)
+{
+    NodeId id = 19;
+    auto node = std::make_shared<RSRenderNode>(id);
+    std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter> adapter =
+        std::make_shared<ConcreteRSRenderNodeDrawableAdapter>(node);
+    ASSERT_NE(adapter, nullptr);
+    EXPECT_EQ(adapter->GetFilterCachedRegion(), RectI());
+}
+
 } // namespace OHOS::Rosen

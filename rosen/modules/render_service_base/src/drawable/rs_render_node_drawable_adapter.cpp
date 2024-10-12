@@ -25,6 +25,7 @@
 #include "params/rs_display_render_params.h"
 #include "params/rs_effect_render_params.h"
 #include "params/rs_surface_render_params.h"
+#include "pipeline/rs_context.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
@@ -32,6 +33,8 @@
 namespace OHOS::Rosen::DrawableV2 {
 std::map<RSRenderNodeType, RSRenderNodeDrawableAdapter::Generator> RSRenderNodeDrawableAdapter::GeneratorMap;
 std::map<NodeId, RSRenderNodeDrawableAdapter::WeakPtr> RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_;
+RSRenderNodeDrawableAdapter::DrawableVec RSRenderNodeDrawableAdapter::toClearDrawableVec_;
+RSRenderNodeDrawableAdapter::CmdListVec RSRenderNodeDrawableAdapter::toClearCmdListVec_;
 #ifdef ROSEN_OHOS
 thread_local RSRenderNodeDrawableAdapter* RSRenderNodeDrawableAdapter::curDrawingCacheRoot_ = nullptr;
 #else
@@ -208,7 +211,7 @@ void RSRenderNodeDrawableAdapter::DrawImpl(Drawing::Canvas& canvas, const Drawin
             return;
         }
     }
-    
+
     drawCmdList_[index](&canvas, &rect);
 }
 
@@ -252,10 +255,10 @@ void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& ca
     const auto& drawCmdList = uifirstDrawCmdList_;
     auto contentIdx = uifirstDrawCmdIndex_.contentIndex_;
     auto childrenIdx = uifirstDrawCmdIndex_.childrenIndex_;
-    if (0 <= contentIdx && contentIdx < drawCmdList.size()) {
+    if (contentIdx != -1) {
         drawCmdList[contentIdx](&canvas, &rect);
     }
-    if (0 <= childrenIdx && childrenIdx < drawCmdList.size()) {
+    if (childrenIdx != -1) {
         drawCmdList[childrenIdx](&canvas, &rect);
     }
 }
@@ -268,6 +271,66 @@ void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const 
 void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.endIndex_);
+}
+
+// can only run in sync mode
+void RSRenderNodeDrawableAdapter::DumpDrawableTree(int32_t depth, std::string& out, const RSContext& context) const
+{
+    for (int32_t i = 0; i < depth; ++i) {
+        out += "  ";
+    }
+    auto renderNode = (depth == 0 && nodeId_ == INVALID_NODEID) ? context.GetGlobalRootRenderNode()
+                                                        : context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId_);
+    if (renderNode == nullptr) {
+        out += "[" + std::to_string(nodeId_) + ": nullptr]\n";
+        return;
+    }
+    RSRenderNode::DumpNodeType(nodeType_, out);
+    out += "[" + std::to_string(nodeId_) +  "]";
+    renderNode->DumpSubClassNode(out);
+    out += ", DrawableVec:[" + DumpDrawableVec(renderNode) + "]";
+    if (renderParams_ == nullptr) {
+        out += ", StagingParams null";
+    } else {
+        out += ", " + renderParams_->ToString();
+    }
+
+    if (skipType_ != SkipType::NONE) {
+        out += ", SkipType:" + std::to_string(static_cast<int>(skipType_));
+        out += ", SkipIndex:" + std::to_string(GetSkipIndex());
+    }
+
+    out += "\n";
+
+    auto childrenDrawable = std::static_pointer_cast<RSChildrenDrawable>(
+        renderNode->drawableVec_[static_cast<int32_t>(RSDrawableSlot::CHILDREN)]);
+    if (childrenDrawable) {
+        for (const auto& renderNodeDrawable : childrenDrawable->childrenDrawableVec_) {
+            renderNodeDrawable->DumpDrawableTree(depth + 1, out, context);
+        }
+    }
+}
+
+// can only run in sync mode
+std::string RSRenderNodeDrawableAdapter::DumpDrawableVec(const std::shared_ptr<RSRenderNode>& renderNode) const
+{
+    if (renderNode == nullptr) {
+        return "";
+    }
+    const auto& drawableVec = renderNode->drawableVec_;
+    std::string str;
+    for (uint8_t i = 0; i < drawableVec.size(); ++i) {
+        if (drawableVec[i]) {
+            str += std::to_string(i) + ", ";
+        }
+    }
+    // str has more than 2 chars
+    if (str.length() > 2) {
+        str.pop_back();
+        str.pop_back();
+    }
+
+    return str;
 }
 
 bool RSRenderNodeDrawableAdapter::QuickReject(Drawing::Canvas& canvas, const RectF& localDrawRect)
@@ -399,6 +462,14 @@ bool RSRenderNodeDrawableAdapter::HasFilterOrEffect() const
            drawCmdIndex_.useEffectIndex_ != -1;
 }
 
+void RSRenderNodeDrawableAdapter::ClearResource()
+{
+    RS_TRACE_NAME_FMT("ClearResource count drawable %d, cmdList %d",
+        toClearDrawableVec_.size(), toClearCmdListVec_.size());
+    toClearDrawableVec_.clear();
+    toClearCmdListVec_.clear();
+}
+
 int RSRenderNodeDrawableAdapter::GetCountOfClipHoleForCache(const RSRenderParams& params) const
 {
     int count = drawCmdIndex_.shadowIndex_ != -1 && !params.GetShadowRect().IsEmpty() ? 1 : 0;
@@ -455,4 +526,40 @@ void RSRenderNodeDrawableAdapter::ApplyForegroundColorIfNeed(Drawing::Canvas& ca
         drawCmdList_[drawCmdIndex_.envForeGroundColorIndex_](&canvas, &rect);
     }
 }
+
+bool RSRenderNodeDrawableAdapter::IsFilterCacheValidForOcclusion() const
+{
+    if (!RSSystemProperties::GetBlurEnabled() || !RSSystemProperties::GetFilterCacheEnabled() ||
+        !RSUniRenderJudgement::IsUniRender()) {
+        ROSEN_LOGD("blur is disabled or filter cache is disabled.");
+        return false;
+    }
+
+    bool val = false;
+    if (backgroundFilterDrawable_) {
+        val = val || backgroundFilterDrawable_->IsFilterCacheValidForOcclusion();
+    }
+    if (compositingFilterDrawable_) {
+        val = val || compositingFilterDrawable_->IsFilterCacheValidForOcclusion();
+    }
+    return val;
+}
+
+const RectI RSRenderNodeDrawableAdapter::GetFilterCachedRegion() const
+{
+    RectI rect{0, 0, 0, 0};
+    if (!RSSystemProperties::GetBlurEnabled()) {
+        ROSEN_LOGD("blur is disabled");
+        return rect;
+    }
+
+    if (compositingFilterDrawable_) {
+        return compositingFilterDrawable_->GetFilterCachedRegion();
+    } else if (backgroundFilterDrawable_) {
+        return backgroundFilterDrawable_->GetFilterCachedRegion();
+    } else {
+        return rect;
+    }
+}
+
 } // namespace OHOS::Rosen::DrawableV2
