@@ -311,6 +311,8 @@ if (exec_script(check_graphic_ext_file_script,
 }
 
 flutter_root = "//third_party/flutter"
+text_root = "//foundation/graphic/graphic_2d_ext/text"
+text_build = "//foundation/graphic/graphic_2d/rosen/build"
 ace_flutter_engine_root = "$flutter_root/build"
 graphic_2d_root = "//foundation/graphic/graphic_2d"
 graphic_2d_ext_root = "//foundation/graphic/graphic_2d_ext"
