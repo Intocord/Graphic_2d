@@ -321,6 +321,104 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat007, TestSize.Le
 }
 
 /*
+ * @tc.name: NativeDrawingMatrixTest_Concat008
+ * @tc.desc: test for Concat.total == matrixB
+ * @tc.type: FUNC
+ * @tc.require: IAWKDR
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat008, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrixA = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* matrixB = OH_Drawing_MatrixCreate();
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixAValue[9] = {1, 2, 3, 4, 5, 6, 7, 8, -9};
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixBValue[9] = {-9, 8, 7, 6, 5, 4, 3, 2, 1};
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixAValue
+    OH_Drawing_MatrixSetMatrix(matrixA,
+        matrixAValue[0], matrixAValue[1], matrixAValue[2],
+        matrixAValue[3], matrixAValue[4], matrixAValue[5],
+        matrixAValue[6], matrixAValue[7], matrixAValue[8]);
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixBValue
+    OH_Drawing_MatrixSetMatrix(matrixB,
+        matrixBValue[0], matrixBValue[1], matrixBValue[2],
+        matrixBValue[3], matrixBValue[4], matrixBValue[5],
+        matrixBValue[6], matrixBValue[7], matrixBValue[8]);
+    OH_Drawing_MatrixConcat(matrixB, matrixA, matrixB);
+    // 3 row length
+    const int row = 3;
+    // 3 column length
+    const int column = 3;
+    float result[row * column];
+    for (int i = 0; i < row; i++) {
+        for (int j = 0; j < column; j++) {
+            float tem = 0;
+            for (int k = 0; k < column; k++) {
+                tem += matrixAValue[i * row + k] * matrixBValue[k * row + j];
+            }
+            result[i * row + j] = tem;
+        }
+    }
+    float value[row * column];
+    OH_Drawing_ErrorCode code = OH_DRAWING_SUCCESS;
+    code = OH_Drawing_MatrixGetAll(matrixB, value);
+    for (int i = 0; i < row * column; i++) {
+        EXPECT_TRUE(IsScalarAlmostEqual(value[i], result[i]));
+    }
+    OH_Drawing_MatrixDestroy(matrixA);
+    OH_Drawing_MatrixDestroy(matrixB);
+}
+
+/*
+ * @tc.name: NativeDrawingMatrixTest_Concat009
+ * @tc.desc: test for Concat.total == matrixA
+ * @tc.type: FUNC
+ * @tc.require: IAWKDR
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat009, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrixA = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* matrixB = OH_Drawing_MatrixCreate();
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixAValue[9] = {1, 2, 3, 4, 5, 6, 7, 8, -9};
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixBValue[9] = {-9, 8, 7, 6, 5, 4, 3, 2, 1};
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixAValue
+    OH_Drawing_MatrixSetMatrix(matrixA,
+        matrixAValue[0], matrixAValue[1], matrixAValue[2],
+        matrixAValue[3], matrixAValue[4], matrixAValue[5],
+        matrixAValue[6], matrixAValue[7], matrixAValue[8]);
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixBValue
+    OH_Drawing_MatrixSetMatrix(matrixB,
+        matrixBValue[0], matrixBValue[1], matrixBValue[2],
+        matrixBValue[3], matrixBValue[4], matrixBValue[5],
+        matrixBValue[6], matrixBValue[7], matrixBValue[8]);
+    OH_Drawing_MatrixConcat(matrixA, matrixA, matrixB);
+    // 3 row length
+    const int row = 3;
+    // 3 column length
+    const int column = 3;
+    float result[row * column];
+    for (int i = 0; i < row; i++) {
+        for (int j = 0; j < column; j++) {
+            float tem = 0;
+            for (int k = 0; k < column; k++) {
+                tem += matrixAValue[i * row + k] * matrixBValue[k * row + j];
+            }
+            result[i * row + j] = tem;
+        }
+    }
+    float value[row * column];
+    OH_Drawing_ErrorCode code = OH_DRAWING_SUCCESS;
+    code = OH_Drawing_MatrixGetAll(matrixA, value);
+    for (int i = 0; i < row * column; i++) {
+        EXPECT_TRUE(IsScalarAlmostEqual(value[i], result[i]));
+    }
+    OH_Drawing_MatrixDestroy(matrixA);
+    OH_Drawing_MatrixDestroy(matrixB);
+}
+
+/*
  * @tc.name: NativeDrawingMatrixTest_Rotate008
  * @tc.desc: test for Rotate.
  * @tc.type: FUNC
