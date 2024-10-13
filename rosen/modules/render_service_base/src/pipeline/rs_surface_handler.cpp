@@ -56,7 +56,7 @@ void RSSurfaceHandler::ReleaseBuffer(SurfaceBufferEntry& buffer)
 {
     auto consumer = GetConsumer();
     if (consumer != nullptr && buffer.buffer != nullptr) {
-        auto ret = consumer->ReleaseBuffer(buffer.buffer, SyncFence::INVALID_FENCE);
+        auto ret = consumer->ReleaseBuffer(buffer.buffer, SyncFence::InvalidFence());
         if (ret != OHOS::SURFACE_ERROR_OK) {
             RS_LOGD("RsDebug surfaceHandler(id: %{public}" PRIu64 ") ReleaseBuffer failed(ret: %{public}d)!",
                 GetNodeId(), ret);
@@ -102,7 +102,7 @@ void RSSurfaceHandler::ConsumeAndUpdateBuffer(const uint64_t& vsyncTimestamp)
 
 void RSSurfaceHandler::CacheBuffer(SurfaceBufferEntry buffer)
 {
-    std::lock_guard<std::mutex> lock(bufMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
     uint64_t bufferTimestamp = static_cast<uint64_t>(buffer.timestamp);
     auto found = bufferCache_.find(bufferTimestamp);
     if (found != bufferCache_.end()) {
@@ -114,13 +114,13 @@ void RSSurfaceHandler::CacheBuffer(SurfaceBufferEntry buffer)
 
 bool RSSurfaceHandler::HasBufferCache() const
 {
-    std::lock_guard<std::mutex> lock(bufMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return bufferCache_.size() != 0;
 }
 
 RSSurfaceHandler::SurfaceBufferEntry RSSurfaceHandler::GetBufferFromCache(uint64_t vsyncTimestamp)
 {
-    std::lock_guard<std::mutex> lock(bufMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
     RSSurfaceHandler::SurfaceBufferEntry buffer;
     GetBufferFromCacheLocked(vsyncTimestamp, buffer);
     return buffer;
@@ -149,7 +149,7 @@ void RSSurfaceHandler::GetBufferFromCacheLocked(
 
 void RSSurfaceHandler::ClearBufferCache()
 {
-    std::lock_guard<std::mutex> lock(bufMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
     while (!bufferCache_.empty()) {
         ReleaseBuffer(bufferCache_.begin()->second);
         bufferCache_.erase(bufferCache_.begin());

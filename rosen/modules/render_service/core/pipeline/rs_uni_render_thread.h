@@ -56,6 +56,7 @@ public:
     void PostRTTask(const std::function<void()>& task);
     void PostImageReleaseTask(const std::function<void()>& task);
     void RunImageReleaseTask();
+    void ClearResource();
     void PostTask(RSTaskMessage::RSTask task, const std::string& name, int64_t delayTime,
         AppExecFwk::EventQueue::Priority priority = AppExecFwk::EventQueue::Priority::HIGH);
     void PostSyncTask(const std::function<void()>& task);
@@ -78,6 +79,7 @@ public:
     void AsyncFreeVMAMemoryBetweenFrames();
     void ResetClearMemoryTask();
     bool GetClearMemoryFinished() const;
+    void SetClearMemoryFinished();
     bool GetClearMemDeeply() const;
     void SetClearMoment(ClearMemoryMoment moment);
     ClearMemoryMoment GetClearMoment() const;
@@ -110,7 +112,7 @@ public:
         return renderThreadParams_;
     }
 
-    void RenderServiceTreeDump(std::string& dumpString) const;
+    void RenderServiceTreeDump(std::string& dumpString);
     void ReleaseSurface();
     void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface);
 
@@ -206,7 +208,7 @@ private:
     bool postImageReleaseTaskFlag_ = false;
     int imageReleaseCount_ = 0;
 
-    sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
 
     // vma cache
     bool vmaOptimizeFlag_ = false; // enable/disable vma cache, global flag
