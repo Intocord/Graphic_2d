@@ -270,8 +270,8 @@ bool SkiaCanvasAutoCache::RecordDrawArea(const SkRect& bounds, const SkPaint& pa
 
     if (PaintCanCache(paint) && paint.canComputeFastBounds()) {
         SkRect oriBound = matrix ? matrix->mapRect(bounds) : bounds;
-        SkRect devRect = getTotalMatrix().mapRect(paint.computeFastBounds(oriBound, &oriBound));
-        if (!devRect.isEmpty()) {
+        SkRect devRect  = getTotalMatrix().mapRect(paint.computeFastBounds(oriBound, &oriBound));
+        if (!devRect .isEmpty()) {
             drawAreaRects_.push_back(devRect);
             totalOpNums_++;
             totalDrawAreas_ += std::min(std::max(static_cast<int>(devRect.width()), 0), MAX_DRAW_RECT) *
