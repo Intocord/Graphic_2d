@@ -92,47 +92,56 @@ public:
 
     void SetSurface(const sptr<IConsumerSurface> &surface)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         cSurface_ = surface;
     }
 
     void SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<SyncFence> &acquireFence)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         sbuffer_ = sbuffer;
         acquireFence_ = acquireFence;
     }
 
     void SetPreBuffer(const sptr<SurfaceBuffer> &buffer)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         pbuffer_ = buffer;
     }
 
     void SetZorder(int32_t zOrder)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         zOrder_ = static_cast<uint32_t>(zOrder);
     }
 
     void SetType(const GraphicLayerType& layerType)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         layerType_ = layerType;
     }
 
     GraphicLayerType GetType() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerType_;
     }
 
     void SetAlpha(const GraphicLayerAlpha &alpha)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         layerAlpha_ = alpha;
     }
 
     void SetTransform(GraphicTransformType type)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         transformType_ = type;
     }
 
     void SetCompositionType(GraphicCompositionType type)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         compositionType_ = type;
     }
 
@@ -150,96 +159,115 @@ public:
 
     void SetBlendType(GraphicBlendType type)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         blendType_ = type;
     }
 
     void SetCropRect(const GraphicIRect &crop)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         cropRect_ = crop;
     }
 
     void SetPreMulti(bool preMulti)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         preMulti_ = preMulti;
     }
 
     void SetLayerSize(const GraphicIRect &layerRect)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         layerRect_ = layerRect;
     }
 
     void SetBoundSize(const GraphicIRect &boundRect)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         boundRect_ = boundRect;
     }
 
     void SetLayerAdditionalInfo(void *info)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         additionalInfo_ = info;
     }
 
     void* GetLayerAdditionalInfo()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return additionalInfo_;
     }
 
     void SetLayerColor(GraphicLayerColor layerColor)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         layerColor_ = layerColor;
     }
 
     void SetColorTransform(const std::vector<float> &matrix)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         colorTransformMatrix_ = matrix;
     }
 
     void SetColorDataSpace(GraphicColorDataSpace colorSpace)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         colorSpace_ = colorSpace;
     }
 
     void SetMetaData(const std::vector<GraphicHDRMetaData> &metaData)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         metaData_ = metaData;
     }
 
     void SetMetaDataSet(const GraphicHDRMetaDataSet &metaDataSet)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         metaDataSet_ = metaDataSet;
     }
 
     void SetMatrix(GraphicMatrix matrix)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         matrix_ = matrix;
     }
 
     void SetGravity(int32_t gravity)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         gravity_ = gravity;
     }
 
     void SetUniRenderFlag(bool isUniRender)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         isUniRender_ = isUniRender;
     }
 
     void SetTunnelHandleChange(bool change)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         tunnelHandleChange_ = change;
     }
 
     void SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         tunnelHandle_ = handle;
     }
 
     bool IsSupportedPresentTimestamp() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return IsSupportedPresentTimestamp_;
     }
 
     const GraphicPresentTimestamp &GetPresentTimestamp()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return presentTimestamp_;
     }
 
@@ -248,41 +276,49 @@ public:
     /* hdiLayer get layer info begin */
     sptr<IConsumerSurface> GetSurface() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return cSurface_;
     }
 
     sptr<SurfaceBuffer> GetBuffer() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return sbuffer_;
     }
 
     sptr<SurfaceBuffer> GetPreBuffer() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return pbuffer_;
     }
 
     uint32_t GetZorder() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return zOrder_;
     }
 
     sptr<SyncFence> GetAcquireFence() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return acquireFence_;
     }
 
     const GraphicLayerAlpha &GetAlpha()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerAlpha_;
     }
 
     GraphicTransformType GetTransformType() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return transformType_;
     }
 
     GraphicCompositionType GetCompositionType() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return compositionType_;
     }
 
@@ -300,166 +336,199 @@ public:
 
     GraphicBlendType GetBlendType() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return blendType_;
     }
 
     const GraphicIRect &GetCropRect()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return cropRect_;
     }
 
     const GraphicIRect &GetLayerSize()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerRect_;
     }
 
     GraphicIRect GetBoundSize() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return boundRect_;
     }
 
     GraphicMatrix GetMatrix() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return matrix_;
     }
 
     int32_t GetGravity() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return gravity_;
     }
 
     bool GetUniRenderFlag() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return isUniRender_;
     }
 
     bool IsPreMulti() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return preMulti_;
     }
 
     void SetWindowsName(std::vector<std::string>& windowsName)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         windowsName_ = windowsName;
     }
 
     const std::vector<std::string>& GetWindowsName()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return windowsName_;
     }
 
     const std::vector<float> &GetColorTransform()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return colorTransformMatrix_;
     }
 
     GraphicColorDataSpace GetColorDataSpace() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return colorSpace_;
     }
 
     GraphicLayerColor GetLayerColor() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerColor_;
     }
 
     std::vector<GraphicHDRMetaData> &GetMetaData()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return metaData_;
     }
 
     GraphicHDRMetaDataSet &GetMetaDataSet()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return metaDataSet_;
     }
 
     bool GetTunnelHandleChange() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return tunnelHandleChange_;
     }
 
     sptr<SurfaceTunnelHandle> GetTunnelHandle() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return tunnelHandle_;
     }
 
     void SetIsSupportedPresentTimestamp(bool isSupported)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         IsSupportedPresentTimestamp_ = isSupported;
     }
 
     void SetPresentTimestamp(const GraphicPresentTimestamp &timestamp)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         presentTimestamp_ = timestamp;
     }
 
     int32_t GetSdrNit() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return sdrNit_;
     }
 
     int32_t GetDisplayNit() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return displayNit_;
     }
 
     float GetBrightnessRatio() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return brightnessRatio_;
     }
 
     int32_t SetSdrNit(int32_t sdrNit)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return sdrNit_ = sdrNit;
     }
 
     int32_t SetDisplayNit(int32_t displayNit)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return displayNit_ = displayNit;
     }
 
     int32_t SetBrightnessRatio(float brightnessRatio)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return brightnessRatio_ = brightnessRatio;
     }
 
     void SetScalingMode(ScalingMode scalingMode)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         scalingMode_ = scalingMode;
     }
 
     ScalingMode GetScalingMode() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return scalingMode_;
     }
     // source crop tuning
     int32_t GetLayerSourceTuning() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerSource_;
     }
 
     void SetLayerSourceTuning(int32_t layerSouce)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         layerSource_ = layerSouce;
     }
 
     void SetRotationFixed(bool rotationFixed)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         rotationFixed_ = rotationFixed;
     }
 
     bool GetRotationFixed() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return rotationFixed_;
     }
 
     void SetLayerArsr(bool arsrTag)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         arsrTag_ = arsrTag;
     }
 
     bool GetLayerArsr() const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return arsrTag_;
     }
 
@@ -545,6 +614,7 @@ public:
 
     RosenError SetLayerMaskInfo(LayerMask mask)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         switch (mask) {
             case LayerMask::LAYER_MASK_NORMAL:
             case LayerMask::LAYER_MASK_HBM_SYNC:
@@ -560,16 +630,19 @@ public:
 
     LayerMask GetLayerMaskInfo()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return layerMask_;
     }
 
     inline uint64_t GetNodeId()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return nodeId_;
     }
 
     void SetNodeId(uint64_t nodeId)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         nodeId_ = nodeId;
     }
     /* hdiLayer get layer info end */
