@@ -666,6 +666,9 @@ void RSUniRenderVisitor::CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node
 void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty)
 {
     // Recursively traverses until the globalDirty do not change
+    if (!curDisplayNode_ || !curSurfaceNode_) {
+        return;
+    }
     auto dirtyManager = isGlobalDirty ? curDisplayNode_->GetDirtyManager() : curSurfaceNode_->GetDirtyManager();
     if (dirtyManager == nullptr) {
         return;
