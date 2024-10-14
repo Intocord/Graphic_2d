@@ -582,6 +582,8 @@ HWTEST_F(HgmMultiAppStrategyTest, SpecialBranch, Function | SmallTest | Level1)
 {
     std::vector<std::string> pkgs0 = {"com.app10", "com.app15"};
     std::vector<std::string> pkgs1 = {"com.app10"};
+    ASSERT_EQ(pkgs0[1],"com.app10");
+    ASSERT_EQ(pkgs1,pkgs0[1]);
     MultiAppStrategyType undefineType = static_cast<MultiAppStrategyType>(100);
     auto multiAppStrategy = std::make_shared<HgmMultiAppStrategy>();
 
