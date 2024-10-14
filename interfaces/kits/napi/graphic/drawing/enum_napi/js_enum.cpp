@@ -223,6 +223,12 @@ static const std::vector<struct JsEnumInt> g_pathOp = {
     { "REVERSE_DIFFERENCE", static_cast<int32_t>(PathOp::REVERSE_DIFFERENCE) },
 };
 
+static const std::vector<struct JsEnumInt> g_vertexMode = {
+    { "TRIANGLES", static_cast<int32_t>(VertexMode::TRIANGLES_VERTEXMODE) },
+    { "TRIANGLES_STRIP", static_cast<int32_t>(VertexMode::TRIANGLESSTRIP_VERTEXMODE) },
+    { "TRIANGLE_FAN", static_cast<int32_t>(VertexMode::TRIANGLEFAN_VERTEXMODE) },
+};
+
 static const std::map<std::string_view, const std::vector<struct JsEnumInt>&> g_intEnumClassMap = {
     { "BlendMode", g_blendMode },
     { "TextEncoding", g_textEncoding },
@@ -246,6 +252,7 @@ static const std::map<std::string_view, const std::vector<struct JsEnumInt>&> g_
     { "SrcRectConstraint", g_srcRectConstraint },
     { "ScaleToFit", g_scaleToFit },
     { "CornerPos", g_cornerPos },
+    { "VertexMode", g_vertexMode },
 };
 
 napi_value JsEnum::JsEnumIntInit(napi_env env, napi_value exports)
