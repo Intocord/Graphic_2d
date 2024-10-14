@@ -61,6 +61,10 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    interface/font_mgr_test.cpp
+    interface/point_test.cpp
+    interface/rect_test.cpp
+    interface/round_rect_test.cpp
 )
 
 add_library(myxnode SHARED
@@ -115,6 +119,10 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    interface/font_mgr_test.cpp
+    interface/point_test.cpp
+    interface/rect_test.cpp
+    interface/round_rect_test.cpp
 )
 
 find_library(
