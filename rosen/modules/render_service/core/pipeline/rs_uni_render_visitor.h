@@ -127,8 +127,6 @@ public:
         return newColorSpace_;
     }
 
-    void SetAppWindowNum(uint32_t num);
-
     void SetScreenInfo(ScreenInfo screenInfo)
     {
         screenInfo_ = screenInfo;
@@ -299,7 +297,6 @@ private:
     void MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> node) const;
 
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
-    uint32_t appWindowNum_ = 0;
     bool isSurfaceRotationChanged_ = false;
     bool isCompleteRenderEnabled_ = false;
     bool isCanvasNodeSkipDfxEnabled_ = false;

@@ -1248,10 +1248,6 @@ int32_t RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback(
 
 void RSRenderServiceClient::SetAppWindowNum(uint32_t num)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetAppWindowNum(num);
-    }
 }
 
 bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes)

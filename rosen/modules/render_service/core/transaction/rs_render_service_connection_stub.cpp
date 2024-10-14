@@ -1451,8 +1451,6 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_APP_WINDOW_NUM): {
-            uint32_t num = data.ReadUint32();
-            SetAppWindowNum(num);
             break;
         }
         case static_cast<uint32_t>(
