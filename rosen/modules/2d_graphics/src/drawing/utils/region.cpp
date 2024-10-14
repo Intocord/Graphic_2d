@@ -53,6 +53,11 @@ bool Region::GetBoundaryPath(Path* path) const
     return impl_->GetBoundaryPath(path);
 }
 
+bool Region::IsComplex() const
+{
+    return impl_->IsComplex();
+}
+
 bool Region::IsIntersects(const Region& other) const
 {
     return impl_->IsIntersects(other);

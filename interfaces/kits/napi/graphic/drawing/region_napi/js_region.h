@@ -35,6 +35,7 @@ public:
 
     static napi_value IsPointContained(napi_env env, napi_callback_info info);
     static napi_value IsRegionContained(napi_env env, napi_callback_info info);
+    static napi_value IsComplex(napi_env env, napi_callback_info info);
     static napi_value Op(napi_env env, napi_callback_info info);
     static napi_value QuickReject(napi_env env, napi_callback_info info);
     static napi_value SetRect(napi_env env, napi_callback_info info);
@@ -45,6 +46,7 @@ public:
 private:
     napi_value OnIsPointContained(napi_env env, napi_callback_info info);
     napi_value OnIsRegionContained(napi_env env, napi_callback_info info);
+    napi_value OnIsComplex(napi_env env, napi_callback_info info);
     napi_value OnOp(napi_env env, napi_callback_info info);
     napi_value OnQuickReject(napi_env env, napi_callback_info info);
     napi_value OnSetRect(napi_env env, napi_callback_info info);
