@@ -534,6 +534,80 @@ HWTEST_F(MatrixTest, GetAll001, TestSize.Level1)
     Matrix::Buffer buffer;
     matrix->GetAll(buffer);
 }
+
+/**
+ * @tc.name: SetSinCos001
+ * @tc.desc: the test set the transformation matrix to rotate around a specified point (px, py) using the given
+ * specified sine and cosine.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(MatrixTest, SetSinCos001, TestSize.Level1)
+{
+    std::unique_ptr<Matrix> matrix = std::make_unique<Matrix>();
+    ASSERT_TRUE(matrix != nullptr);
+
+    // Initialize the matrix to the identity matrix
+    matrix->SetMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
+
+    // Define the angle for rotation
+    float angle = 45.0f;                   // Angle in degrees
+    float radians = angle * M_PI / 180.0f; // Convert angle to radians
+
+    // Calculate sine and cosine values based on the angle
+    float sinValue = sin(radians); // Calculate sine of the angle
+    float cosValue = cos(radians); // Calculate cosine of the angle
+
+    // Define the pivot point coordinates (px, py)
+    float px = 100.0f; // X coordinate of the pivot point
+    float py = 100.0f; // Y coordinate of the pivot point
+    matrix->SetSinCos(sinValue, cosValue, px, py);
+    Matrix::Buffer identityMatrix = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+    Matrix::Buffer matrixNew;
+    matrix->GetAll(matrixNew);
+    EXPECT_TRUE(identityMatrix != matrixNew);
+}
+
+/**
+ * @tc.name: IsAffine001
+ * @tc.desc: the test is the specified transformation matrix an affine transformation.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(MatrixTest, IsAffine001, TestSize.Level1)
+{
+    std::unique_ptr<Matrix> matrix = std::make_unique<Matrix>();
+    ASSERT_TRUE(matrix != nullptr);
+    matrix->SetMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    EXPECT_TRUE(matrix->IsAffine());
+
+    matrix->Reset();
+    float kMPersp0 = 0.5f;
+    matrix->SetMatrix(1, 0, 0, 0, 1, 0, kMPersp0, 0, 1);
+    EXPECT_FALSE(matrix->IsAffine());
+}
+
+/**
+ * @tc.name: RectStaysRect001
+ * @tc.desc: Will a rectangle be mapped to another rectangle after applying the transformation defined by the specified
+ * matrix.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(MatrixTest, RectStaysRect001, TestSize.Level1)
+{
+    std::unique_ptr<Matrix> matrix = std::make_unique<Matrix>();
+    ASSERT_TRUE(matrix != nullptr);
+
+    matrix->SetMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
+
+    std::unique_ptr<Matrix> deepCopyMatrix = std::make_unique<Matrix>(*(matrix.get()));
+    ASSERT_TRUE(deepCopyMatrix != nullptr);
+    EXPECT_TRUE(deepCopyMatrix->RectStaysRect());
+
+    deepCopyMatrix->SetSkew(0.5f, 0.5f, 0, 0);
+    EXPECT_FALSE(deepCopyMatrix->RectStaysRect());
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

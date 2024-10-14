@@ -172,6 +172,11 @@ bool Matrix::SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf)
     return matrixImplPtr->SetRectToRect(src, dst, stf);
 }
 
+void Matrix::SetSinCos(scalar sinValue, scalar cosValue, scalar px, scalar py)
+{
+    return matrixImplPtr->SetSinCos(sinValue, cosValue, px, py);
+}
+
 void Matrix::MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const
 {
     matrixImplPtr->MapPoints(dst, src, count);
@@ -207,6 +212,11 @@ void Matrix::SetAll(Buffer& buffer)
     matrixImplPtr->SetAll(buffer);
 }
 
+bool Matrix::IsAffine() const
+{
+    return matrixImplPtr->IsAffine();
+}
+
 bool Matrix::IsIdentity() const
 {
     return matrixImplPtr->IsIdentity();
@@ -225,6 +235,11 @@ void Matrix::PreScale(scalar sx, scalar sy, scalar px, scalar py)
 void Matrix::Reset()
 {
     matrixImplPtr->Reset();
+}
+
+bool Matrix::RectStaysRect() const
+{
+    return matrixImplPtr->RectStaysRect();
 }
 
 bool Matrix::GetMinMaxScales(scalar scaleFactors[2])

@@ -105,6 +105,38 @@ bool OH_Drawing_MatrixSetRectToRect(OH_Drawing_Matrix* cMatrix, const OH_Drawing
     return matrix->SetRectToRect(CastToRect(*src), CastToRect(*dst), static_cast<ScaleToFit>(stf));
 }
 
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSinCos(OH_Drawing_Matrix* cMatrix, float sinValue, float cosValue, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->SetSinCos(sinValue, cosValue, px, py);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->SetSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixRectStaysRect(const OH_Drawing_Matrix* cMatrix, bool* mapping)
+{
+    if (mapping == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *mapping = matrix->RectStaysRect();
+    return OH_DRAWING_SUCCESS;
+}
 
 void OH_Drawing_MatrixPreScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, float px, float py)
 {
@@ -250,6 +282,19 @@ bool OH_Drawing_MatrixInvert(OH_Drawing_Matrix* cMatrix, OH_Drawing_Matrix* inve
         return false;
     }
     return matrix->Invert(*inverseMatrix);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixIsAffine(const OH_Drawing_Matrix* cMatrix, bool* affine)
+{
+    if (affine == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *affine = matrix->IsAffine();
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_MatrixIsEqual(OH_Drawing_Matrix* cMatrix, OH_Drawing_Matrix* other)

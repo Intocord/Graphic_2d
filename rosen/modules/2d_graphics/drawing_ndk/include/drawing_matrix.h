@@ -162,6 +162,44 @@ bool OH_Drawing_MatrixSetRectToRect(OH_Drawing_Matrix*, const OH_Drawing_Rect* s
     const OH_Drawing_Rect* dst, OH_Drawing_ScaleToFit stf);
 
 /**
+ * @brief Sets the transformation matrix to rotate around a specified point (px, py) using the given specified sine and
+ * cosine.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param sinValue Indicates the sine of the angle of rotation.
+ * @param cosValue Indicates the cosine of the angle of rotation.
+ * @param px Indicates the x-coordinate of the point around which to rotate.
+ * @param py Indicates the y-coordinate of the point around which to rotate.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSinCos(
+    OH_Drawing_Matrix* cMatrix, float sinValue, float cosValue, float px, float py);
+
+/**
+ * @brief Sets the transformation matrix to apply the given tilt factor (kx, ky) at the specified point (px, py).
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param kx Indicates the skew factor in the x direction.
+ * @param ky Indicates the skew factor in the y direction.
+ * @param px Indicates the x-coordinate of the point around which to skew.
+ * @param py Indicates the y-coordinate of the point around which to skew.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py);
+
+/**
  * @brief Sets matrix to matrix multiplied by matrix constructed from rotating by degrees
  * about pivot point(px, py), positive degrees rotates clockwise.
  *        Given:
@@ -324,6 +362,22 @@ void OH_Drawing_MatrixPostScale(OH_Drawing_Matrix*, float sx, float sy, float px
 void OH_Drawing_MatrixPostTranslate(OH_Drawing_Matrix*, float dx, float dy);
 
 /**
+ * @brief Determines whether a rectangle will be mapped to another rectangle after the specified matrix transformation.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param mapping Indicates a pointer to a boolean variable that will be set to true if the rectangle will map
+ * to another rectangle, or false otherwise.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix or mapping is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixRectStaysRect(const OH_Drawing_Matrix* cMatrix, bool* mapping);
+
+/**
  * @brief Reset matrix to identity, which has no effect on mapped point, sets matrix to:
  *        | 1 0 0 |
  *        | 0 1 0 |
@@ -475,6 +529,22 @@ void OH_Drawing_MatrixMapPoints(const OH_Drawing_Matrix*, const OH_Drawing_Point
  * @version 1.0
  */
 bool OH_Drawing_MatrixMapRect(const OH_Drawing_Matrix*, const OH_Drawing_Rect* src, OH_Drawing_Rect* dst);
+
+/**
+ * @brief Determines whether the specified transformation matrix is an affine transformation.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param affine Indicates a pointer to a boolean variable that will be set to true if the matrix is affine,
+ *               or false otherwise.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is or affine is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixIsAffine(const OH_Drawing_Matrix* cMatrix, bool* affine);
 
 /**
  * @brief Returns true if the first matrix equals the second matrix.
