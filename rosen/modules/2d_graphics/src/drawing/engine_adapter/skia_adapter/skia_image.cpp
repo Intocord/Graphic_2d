@@ -58,6 +58,7 @@ SkiaImage::~SkiaImage()
 
 void SkiaImage::PostSkImgToTargetThread()
 {
+#ifdef ACE_ENABLE_GPU
     if (skiaImage_ == nullptr) {
         return;
     }
@@ -67,6 +68,7 @@ void SkiaImage::PostSkImgToTargetThread()
         auto image = skiaImage_;
         func([image]() {});
     }
+#endif
 }
 
 std::shared_ptr<Image> SkiaImage::MakeFromRaster(const Pixmap& pixmap,
@@ -113,6 +115,20 @@ bool SkiaImage::BuildFromBitmap(const Bitmap& bitmap)
     return false;
 }
 
+
+bool SkiaImage::MakeFromEncoded(const std::shared_ptr<Data>& data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaImage::MakeFromEncoded failed, data is invalid");
+        return false;
+    }
+
+    auto skData = data->GetImpl<SkiaData>()->GetSkData();
+    PostSkImgToTargetThread();
+    skiaImage_ = SkImage::MakeFromEncoded(skData);
+    return (skiaImage_ != nullptr);
+}
+
 #ifdef ACE_ENABLE_GPU
 std::shared_ptr<Image> SkiaImage::MakeFromYUVAPixmaps(GPUContext& gpuContext, const YUVInfo& info, void* memory)
 {
@@ -120,7 +136,7 @@ std::shared_ptr<Image> SkiaImage::MakeFromYUVAPixmaps(GPUContext& gpuContext, co
         LOGD("memory nullprt, %{public}s, %{public}d",  __FUNCTION__, __LINE__);
         return nullptr;
     }
-    
+
     auto grContext = gpuContext.GetImpl<SkiaGPUContext>()->GetGrContext();
     if (grContext == nullptr) {
         LOGD("grContext nullprt, %{public}s, %{public}d",  __FUNCTION__, __LINE__);
@@ -150,19 +166,6 @@ bool SkiaImage::BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap)
     skiaImage_ = SkImage::MakeCrossContextFromPixmap(grContext_.get(), skBitmap.pixmap(), false);
 
     return (skiaImage_ != nullptr) ? true : false;
-}
-
-bool SkiaImage::MakeFromEncoded(const std::shared_ptr<Data>& data)
-{
-    if (data == nullptr) {
-        LOGD("SkiaImage::MakeFromEncoded failed, data is invalid");
-        return false;
-    }
-
-    auto skData = data->GetImpl<SkiaData>()->GetSkData();
-    PostSkImgToTargetThread();
-    skiaImage_ = SkImage::MakeFromEncoded(skData);
-    return (skiaImage_ != nullptr);
 }
 
 bool SkiaImage::BuildSubset(const std::shared_ptr<Image> image, const RectI& rect, GPUContext& gpuContext)
@@ -353,7 +356,7 @@ bool SkiaImage::IsValid(GPUContext* context) const
     }
     return skiaImage_->isValid(context->GetImpl<SkiaGPUContext>()->GetGrContext().get());
 }
-#endif
+#endif // ACE_ENABLE_GPU
 
 bool SkiaImage::AsLegacyBitmap(Bitmap& bitmap) const
 {
@@ -532,10 +535,12 @@ bool SkiaImage::IsOpaque() const
     return (skiaImage_ == nullptr) ? false : skiaImage_->isOpaque();
 }
 
+#ifdef ACE_ENABLE_GPU
 void SkiaImage::HintCacheGpuResource() const
 {
     as_IB(skiaImage_.get())->hintCacheGpuResource();
 }
+#endif
 
 const sk_sp<SkImage> SkiaImage::GetImage() const
 {
