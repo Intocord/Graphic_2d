@@ -42,6 +42,7 @@ bool RegionFuzzTest001(const uint8_t* data, size_t size)
     g_pos = 0;
 
     Region region = Region();
+    Region regionCopy = Region();
     Region regionOne = Region(region);
     region.Clone(regionOne);
     region.GetDrawingType();
@@ -68,6 +69,7 @@ bool RegionFuzzTest001(const uint8_t* data, size_t size)
     region.IsEmpty();
     region.IsRect();
     region.IsRegionContained(regionOne);
+    regionCopy.SetRegion(region);
     uint32_t op = GetObject<uint32_t>();
     region.Op(regionOne, static_cast<RegionOp>(op % OPTYPE_SIZE));
     region.QuickReject(rect);
