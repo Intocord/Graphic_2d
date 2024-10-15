@@ -17,8 +17,9 @@
 #define SKIA_RUNTIME_SHADER_BUILDER_H
 
 #include "include/effects/SkRuntimeEffect.h"
-
+#ifdef ACE_ENABLE_GPU
 #include "skia_gpu_context.h"
+#endif
 #include "skia_shader_effect.h"
 
 #include "impl_interface/runtime_shader_builder_impl.h"
@@ -41,9 +42,11 @@ public:
         return AdapterType::SKIA_ADAPTER;
     }
 
+#ifdef ACE_ENABLE_GPU
     std::shared_ptr<ShaderEffect> MakeShader(const Matrix* localMatrix, bool isOpaque) override;
     std::shared_ptr<Image> MakeImage(GPUContext* grContext, const Matrix* localMatrix,
         ImageInfo resultInfo, bool mipmapped) override;
+#endif
 
     void SetChild(const std::string& name, std::shared_ptr<ShaderEffect> shader) override;
     void SetUniform(const std::string& name, float val) override;

@@ -41,6 +41,7 @@ public:
 #ifdef ACE_ENABLE_GPU
     bool Bind(const Image& image) override;
     bool Bind(const FrameBuffer& frameBuffer) override;
+    BackendTexture GetBackendTexture(BackendAccess access) const override;
 #ifdef RS_ENABLE_VK
     static std::shared_ptr<Surface> MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
         TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
@@ -50,7 +51,7 @@ public:
         TextureOrigin origin, int sampleCnt, ColorType colorType,
         std::shared_ptr<ColorSpace> colorSpace, void (*deleteVkImage)(void *), void* cleanHelper);
     static std::shared_ptr<Surface> MakeRenderTarget(GPUContext* gpuContext, bool budgeted, const ImageInfo& imageInfo);
-#endif
+#endif // ACE_ENABLE_GPU
     static std::shared_ptr<Surface> MakeRaster(const ImageInfo& imageInfo);
     static std::shared_ptr<Surface> MakeRasterDirect(const ImageInfo& imageInfo, void* pixels, size_t rowBytes);
     static std::shared_ptr<Surface> MakeRasterN32Premul(int32_t width, int32_t height);
@@ -60,7 +61,6 @@ public:
     std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds) const override;
     std::shared_ptr<Surface> MakeSurface(int width, int height) const override;
     std::shared_ptr<Surface> MakeSurface(const ImageInfo& imageInfo) const override;
-    BackendTexture GetBackendTexture(BackendAccess access) const override;
     void SetSkSurface(const sk_sp<SkSurface>& skSurface);
     void FlushAndSubmit(bool syncCpu) override;
     void Flush(FlushInfo *drawingflushInfo = nullptr) override;
