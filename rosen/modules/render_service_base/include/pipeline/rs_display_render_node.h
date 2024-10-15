@@ -73,9 +73,6 @@ public:
 
     void SetScreenId(uint64_t screenId)
     {
-        if (releaseScreenDmaBufferTask_ && screenId_ != screenId) {
-            releaseScreenDmaBufferTask_(screenId_);
-        }
         screenId_ = screenId;
     }
 
