@@ -70,6 +70,11 @@ bool SkiaRegion::GetBoundaryPath(Path* path) const
     return res;
 }
 
+bool SkiaRegion::IsComplex() const
+{
+    return skRegion_->isComplex();
+}
+
 bool SkiaRegion::IsIntersects(const Region& other) const
 {
     auto skRegion = other.GetImpl<SkiaRegion>()->GetSkRegion();
