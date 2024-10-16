@@ -679,6 +679,29 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_DestroyArray002, TestSize.
 {
     EXPECT_EQ(OH_Drawing_RectDestroyArray(nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
 }
+
+/*
+ * @tc.name: NativeOH_Drawing_RectEquals001
+ * @tc.desc: test for OH_Drawing_RectEquals
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(NativeDrawingRectTest, NativeOH_Drawing_RectEquals001, TestSize.Level1)
+{
+    OH_Drawing_Rect* cRect = OH_Drawing_RectCreate(10, 10, 10, 10);
+    OH_Drawing_Rect* dRect = OH_Drawing_RectCreate(20, 20, 20, 20);
+    bool rectEquals = false;
+    auto result = OH_Drawing_RectEquals(nullptr, dRect, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, nullptr, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, dRect, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, dRect, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    OH_Drawing_RectDestroy(cRect);
+    OH_Drawing_RectDestroy(dRect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -241,3 +241,26 @@ OH_Drawing_ErrorCode OH_Drawing_RectDestroyArray(OH_Drawing_Array* rectArray)
     delete obj;
     return OH_DRAWING_SUCCESS;
 }
+
+OH_Drawing_ErrorCode OH_Drawing_RectEquals(OH_Drawing_Rect* cRect, OH_Drawing_Rect* dRect, bool* rectEquals)
+{
+    if (cRect == nullptr || dRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    if (rectEquals == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    Rect* rect = CastToRect(cRect);
+    Rect* rectDst = CastToRect(dRect);
+    if (rect == nullptr || rectDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    RectF r1(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
+    RectF r2(rectDst->GetLeft(), rectDst->GetTop(), rectDst->GetRight(), rectDst->GetBottom());
+    *rectEquals = (r1 == r2);
+    
+    return OH_DRAWING_SUCCESS;
+}

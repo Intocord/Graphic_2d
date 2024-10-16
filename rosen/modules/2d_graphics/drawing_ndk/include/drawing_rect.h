@@ -269,6 +269,18 @@ OH_Drawing_ErrorCode OH_Drawing_RectGetArrayElement(OH_Drawing_Array* rectArray,
  */
 OH_Drawing_ErrorCode OH_Drawing_RectDestroyArray(OH_Drawing_Array* rectArray);
 
+/**
+ * @brief Equals the original rectangular object to the destination rectangular object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param src Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param dst Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param rectEquals Indicates if other object is rect object.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RectEquals(OH_Drawing_Rect* src, OH_Drawing_Rect* dst, bool* rectEquals);
+
 #ifdef __cplusplus
 }
 #endif
