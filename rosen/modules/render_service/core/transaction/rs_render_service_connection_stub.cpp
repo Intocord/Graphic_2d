@@ -1567,7 +1567,6 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 reply.WriteInt32(static_cast<int32_t>(RSInterfaceErrorCode::NON_SYSTEM_CALLING));
                 break;
             }
-
             if (ExtractPid(id) != callingPid) {
                 RS_LOGW("The SetHidePrivacyContent isn't legal, nodeId:%{public}" PRIu64 ", callingPid:%{public}d",
                     id, callingPid);
