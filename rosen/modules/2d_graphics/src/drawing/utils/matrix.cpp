@@ -177,6 +177,11 @@ void Matrix::MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, u
     matrixImplPtr->MapPoints(dst, src, count);
 }
 
+scalar Matrix::MapRadius(scalar radius) const
+{
+    return matrixImplPtr->MapRadius(radius);
+}
+
 bool Matrix::MapRect(Rect& dst, const Rect& src) const
 {
     return matrixImplPtr->MapRect(dst, src);

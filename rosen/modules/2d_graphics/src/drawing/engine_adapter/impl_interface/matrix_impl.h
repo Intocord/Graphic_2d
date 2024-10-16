@@ -70,6 +70,7 @@ public:
         scalar persp0, scalar persp1, scalar persp2) = 0;
     virtual bool SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf);
     virtual void MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const;
+    virtual scalar MapRadius(scalar radius) const;
     virtual bool MapRect(Rect& dst, const Rect& src) const;
     virtual bool SetPolyToPoly(const Point src[], const Point dst[], uint32_t count);
     virtual void Set(int index, scalar value);
