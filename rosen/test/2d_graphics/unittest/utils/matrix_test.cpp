@@ -232,6 +232,23 @@ HWTEST_F(MatrixTest, MatrixPreConcatTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: MatrixPostConcatTest001
+ * @tc.desc: test for seting matrix to matrix other multiplied by matrix.
+ * @tc.type: FUNC
+ * @tc.require: IAW2TO
+ */
+HWTEST_F(MatrixTest, MatrixPostConcatTest001, TestSize.Level1)
+{
+    Matrix matrix1;
+    Matrix matrix2;
+    matrix1.Rotate(3.0f, 2.0f, 1.0f);
+    matrix2.Rotate(1.5f, 2.5f, 3.5f);
+    Matrix matrix3 = matrix1 * matrix2;
+    matrix2.PostConcat(matrix1);
+    EXPECT_TRUE(matrix3 == matrix2);
+}
+
+/**
  * @tc.name: MatrixMultiplyTest001
  * @tc.desc:
  * @tc.type: FUNC
@@ -368,6 +385,27 @@ HWTEST_F(MatrixTest, MatrixMapPointsTest002, TestSize.Level1)
     std::vector<Point> dst = { { 3, 2 } };
     std::vector<Point> src = { { 1, 3 } };
     matrix->MapPoints(dst, src, 1);
+}
+
+/**
+ * @tc.name: MatrixMapRadiusTest001
+ * @tc.desc: test for map radius.
+ * @tc.type: FUNC
+ * @tc.require: IAW2TO
+ */
+HWTEST_F(MatrixTest, MatrixMapRadiusTest001, TestSize.Level1)
+{
+    std::unique_ptr<Matrix> matrix = std::make_unique<Matrix>();
+    ASSERT_TRUE(matrix != nullptr);
+    // 2 for test
+    scalar sx = 2;
+    // 3 for test
+    scalar  sy = 3;
+    matrix->Scale(sx, sy, 0, 0);
+    scalar radius = 10;
+    scalar radiusDst = 0;
+    radiusDst = matrix->MapRadius(radius);
+    EXPECT_TRUE(abs(radiusDst * radiusDst - radius * sx* radius*sy) < 1e-6f);
 }
 
 /**

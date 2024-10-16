@@ -116,6 +116,16 @@ void OH_Drawing_MatrixPreScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, f
     matrix->PreScale(sx, sy, px, py);
 }
 
+OH_Drawing_ErrorCode OH_Drawing_MatrixPreSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->PreSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_MatrixPreTranslate(OH_Drawing_Matrix* cMatrix, float dx, float dy)
 {
     Matrix* matrix = CastToMatrix(cMatrix);
@@ -125,7 +135,6 @@ void OH_Drawing_MatrixPreTranslate(OH_Drawing_Matrix* cMatrix, float dx, float d
     }
     matrix->PreTranslate(dx, dy);
 }
-
 
 void OH_Drawing_MatrixPreRotate(OH_Drawing_Matrix* cMatrix, float degree, float px, float py)
 {
@@ -145,6 +154,16 @@ void OH_Drawing_MatrixPostScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, 
         return;
     }
     matrix->PostScale(sx, sy, px, py);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixPostSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->PostSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_MatrixPostTranslate(OH_Drawing_Matrix* cMatrix, float dx, float dy)
@@ -306,6 +325,16 @@ void OH_Drawing_MatrixMapPoints(const OH_Drawing_Matrix* cMatrix, const OH_Drawi
     for (int idx = 0; idx < count; idx++) {
         dstTemp[idx] = dstPoints[idx];
     }
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixMapRadius(const OH_Drawing_Matrix* cMatrix, float radius, float* radiusDst)
+{
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr || radiusDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *radiusDst = matrix->MapRadius(radius);
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_MatrixMapRect(const OH_Drawing_Matrix* cMatrix, const OH_Drawing_Rect* src, OH_Drawing_Rect* dst)

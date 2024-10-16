@@ -16,6 +16,7 @@
 #include "skia_matrix.h"
 
 #include "utils/matrix.h"
+#include "utils/performanceCaculate.h"
 #include "skia_matrix44.h"
 
 namespace OHOS {
@@ -122,6 +123,7 @@ void SkiaMatrix::PreSkew(scalar kx, scalar ky)
 
 void SkiaMatrix::PreSkew(scalar kx, scalar ky, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preSkew(kx, ky, px, py);
 }
 void SkiaMatrix::PostSkew(scalar kx, scalar ky)
@@ -131,11 +133,13 @@ void SkiaMatrix::PostSkew(scalar kx, scalar ky)
 
 void SkiaMatrix::PostSkew(scalar kx, scalar ky, scalar px, scalar py)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.postSkew(kx, ky, px, py);
 }
 
 void SkiaMatrix::PreConcat(const Matrix& other)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.preConcat(other.GetImpl<SkiaMatrix>()->ExportSkiaMatrix());
 }
 
@@ -146,6 +150,7 @@ void SkiaMatrix::PreConcat(const Matrix44& other)
 
 void SkiaMatrix::PostConcat(const Matrix& other)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skMatrix_.postConcat(other.GetImpl<SkiaMatrix>()->ExportSkiaMatrix());
 }
 
@@ -209,6 +214,12 @@ void SkiaMatrix::MapPoints(std::vector<Point>& dst, const std::vector<Point>& sr
     }
     skMatrix_.mapPoints(
         reinterpret_cast<SkPoint*>(dst.data()), reinterpret_cast<const SkPoint*>(src.data()), count);
+}
+
+scalar SkiaMatrix::MapRadius(scalar radius) const
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.f);
+    return skMatrix_.mapRadius(radius);
 }
 
 bool SkiaMatrix::MapRect(Rect& dst, const Rect& src) const
