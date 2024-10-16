@@ -1561,7 +1561,6 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             auto isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
                 RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ +
                 "::SET_HIDE_PRIVACY_CONTENT");
-            
             if (!isSystemCalling) {
                 RS_LOGW("The SetHidePrivacyContent is non-systemcalling");
                 reply.WriteInt32(static_cast<int32_t>(RSInterfaceErrorCode::NON_SYSTEM_CALLING));
