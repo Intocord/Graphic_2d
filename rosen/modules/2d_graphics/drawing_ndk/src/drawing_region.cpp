@@ -53,6 +53,16 @@ bool OH_Drawing_RegionContains(OH_Drawing_Region* cRegion, int32_t x, int32_t y)
     return region->Contains(x, y);
 }
 
+OH_Drawing_ErrorCode OH_Drawing_RegionIsComplex(OH_Drawing_Region* cRegion, bool* contain)
+{
+    Region* region = CastToRegion(cRegion);
+    if (region == nullptr || contain == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *contain = region->IsComplex();
+    return OH_DRAWING_SUCCESS;
+}
+
 bool OH_Drawing_RegionOp(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cDst, OH_Drawing_RegionOpMode op)
 {
     Region* region = CastToRegion(cRegion);
@@ -66,6 +76,22 @@ bool OH_Drawing_RegionOp(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cD
         return false;
     }
     return region->Op(*dst, static_cast<RegionOp>(op));
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionQuickReject(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect, bool* res)
+{
+    Region* region = CastToRegion(cRegion);
+    const Rect* rect = CastToRect(cRect);
+    if (region == nullptr || rect == nullptr || res == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    int left = rect->GetLeft();
+    int right = rect->GetRight();
+    int top = rect->GetTop();
+    int bottom = rect->GetBottom();
+    RectI rectI(left, top, right, bottom);
+    *res = region->QuickReject(rectI);
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_RegionSetRect(OH_Drawing_Region* cRegion, const OH_Drawing_Rect* cRect)
