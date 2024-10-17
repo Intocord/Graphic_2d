@@ -187,6 +187,7 @@ void VSyncSampler::UpdateReferenceTimeLocked()
     }
 }
 
+
 void VSyncSampler::UpdateModeLocked()
 {
     if (!CreateVSyncGenerator()->GetFrameRateChaingStatus() && (numSamples_ >= MIN_SAMPLES_FOR_UPDATE)) {
