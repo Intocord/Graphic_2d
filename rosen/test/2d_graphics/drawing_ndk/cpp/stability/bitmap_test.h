@@ -15,12 +15,48 @@
 
 #ifndef STABILITY_BITMAP_TEST_H
 #define STABILITY_BITMAP_TEST_H
+#include <map>
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
 
 #include "test_base.h"
 #include "test_common.h"
+
+
+typedef enum OperateFunctionBitmap {
+//operate function
+OperateFunctionBitmapGetWidth,
+OperateFunctionBitmapGetHeight,
+OperateFunctionBitmapGetColorFormat,
+OperateFunctionBitmapGetAlphaFormat,
+OperateFunctionBitmapGetPixels,
+OperateFunctionBitmapGetImageInfo,
+OperateFunctionBitmapReadPixels,
+};
+
+typedef enum {
+//setting function
+FunctionBitmapCreate = 0,
+FunctionBitmapDestroy = 1,
+FunctionBitmapCreateFromPixels,
+FunctionBitmapBuild,
+} SettingFunctionBitmap;
+
+typedef enum {
+//operate function
+OperateFunctionImageGetWidth,
+OperateFunctionImageGetHeight,
+OperateFunctionImageGetImageInfo,
+} OperateFunctionImage;
+
+typedef enum {
+//setting function
+FunctionImageCreate = 0,
+FunctionImageDestroy = 1,
+FunctionImageCreateFromPixels,
+FunctionImageBuild,
+} SettingFunctionImage;
 
 class StabilityBitmapCreate : public TestBase {
 public:
@@ -76,6 +112,30 @@ public:
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+    void BitmapGetWidthTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapGetHeightTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapGetColorFormatTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapGetAlphaFormatTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapGetPixelsTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapGetImageInfoTest(OH_Drawing_Bitmap* bitmap);
+    void BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap);
+    using HandlerFunc = std::function<void(OH_Drawing_Bitmap*)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        {OperateFunctionBitmapGetWidth,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetWidthTest(image);}},
+         {OperateFunctionBitmapGetHeight,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetHeightTest(image);}},
+         {OperateFunctionBitmapGetColorFormat,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetColorFormatTest(image);}},
+         {OperateFunctionBitmapGetAlphaFormat,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetAlphaFormatTest(image);}},
+         {OperateFunctionBitmapGetPixels,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetPixelsTest(image);}},
+         {OperateFunctionBitmapGetImageInfo,
+            [this](OH_Drawing_Bitmap* image) { return BitmapGetImageInfoTest(image);}},
+        {OperateFunctionBitmapReadPixels,
+            [this](OH_Drawing_Bitmap* image) { return BitmapReadPixelsTest(image);}}
+       };
 };
 
 class StabilityImageCreate : public TestBase {

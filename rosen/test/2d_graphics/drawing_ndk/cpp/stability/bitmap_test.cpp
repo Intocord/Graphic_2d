@@ -137,36 +137,43 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
     delete[] pixels;
 }
 
-static void RandInvoke(OH_Drawing_Bitmap* bitmap)
+void StabilityBitmapRandInvoke::BitmapGetWidthTest(OH_Drawing_Bitmap* bitmap)
 {
-    TestRend rand;
-    // 4, max func index in switch case
-    uint32_t funcIndexMax = RAND_INDEX_4;
-    uint32_t index = rand.nextRangeU(0, funcIndexMax);
-    switch (index) {
-        case RAND_INDEX_0: {
-            OH_Drawing_BitmapGetWidth(bitmap);
-            break;
-        }
-        case RAND_INDEX_1: {
-            OH_Drawing_BitmapGetHeight(bitmap);
-            break;
-        }
-        case RAND_INDEX_2: {
-            OH_Drawing_BitmapGetColorFormat(bitmap);
-            break;
-        }
-        case RAND_INDEX_3: {
-            OH_Drawing_BitmapGetAlphaFormat(bitmap);
-            break;
-        }
-        case RAND_INDEX_4: {
-            OH_Drawing_BitmapGetPixels(bitmap);
-            break;
-        }
-        default:
-            break;
-    }
+    OH_Drawing_BitmapGetWidth(bitmap);
+}
+
+void StabilityBitmapRandInvoke::BitmapGetHeightTest(OH_Drawing_Bitmap* bitmap){
+    OH_Drawing_BitmapGetHeight(bitmap);
+}
+
+void StabilityBitmapRandInvoke::BitmapGetColorFormatTest(OH_Drawing_Bitmap* bitmap)
+{
+   OH_Drawing_BitmapGetColorFormat(bitmap);
+}
+
+void StabilityBitmapRandInvoke::BitmapGetAlphaFormatTest(OH_Drawing_Bitmap* bitmap)
+{
+    OH_Drawing_BitmapGetAlphaFormat(bitmap);
+}
+
+void StabilityBitmapRandInvoke::BitmapGetPixelsTest(OH_Drawing_Bitmap* bitmap)
+{
+    OH_Drawing_BitmapGetPixels(bitmap);
+}
+
+void StabilityBitmapRandInvoke::BitmapGetImageInfoTest(OH_Drawing_Bitmap* bitmap)
+{
+    OH_Drawing_Image_Info info;
+    OH_Drawing_BitmapGetImageInfo(bitmap, &info);
+}
+
+void StabilityBitmapRandInvoke::BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap)
+{
+    uint32_t* pixels1 = new uint32_t[bitmapWidth_ * bitmapHeight_];
+    OH_Drawing_Image_Info info;
+    OH_Drawing_BitmapGetImageInfo(bitmap, &info);
+    OH_Drawing_BitmapReadPixels(bitmap, &info, pixels1, bitmapWidth_ * 4, 0, 0);
+    delete[] pixels1;
 }
 
 // Bitmap相关操作随机循环调用
@@ -193,7 +200,10 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
             // 4 rgba,会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
-        RandInvoke(bm);
+        TestRend rand;
+        uint32_t funcIndexMax = OperateFunctionBitmapReadPixels;
+        uint32_t index = rand.nextRangeU(0, funcIndexMax);
+        handlers_[index](bm);
         if (!bm) {
             // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             DRAWING_LOGE("StabilityBitmapRandInvoke OnTestStability error, bitmap empty", i);
