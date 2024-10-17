@@ -70,6 +70,14 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp
+    performance/canvas_clip_path_test.cpp
+    performance/canvas_draw_image_rect_with_src.cpp
+    performance/canvas_draw_image_rect.cpp
+    performance/canvas_draw_text_blob_text.cpp
+    performance/canvas_draw_shadow_test.cpp
+    performance/canvas_draw_performance.cpp
+    performance/sub_basic_graphics_special_performance_c_property.cpp
+    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
     reliability/bitmap_test.cpp
     reliability/pen_exception_test.cpp
     reliability/reliability_brush_test.cpp
@@ -95,14 +103,6 @@ add_library(entry SHARED
     stability/color_test.cpp
     stability/filter_test.cpp
     stability/surface_test.cpp
-    performance/canvas_clip_path_test.cpp
-    performance/canvas_draw_image_rect_with_src.cpp
-    performance/canvas_draw_image_rect.cpp
-    performance/canvas_draw_text_blob_text.cpp
-    performance/canvas_draw_shadow_test.cpp
-    performance/canvas_draw_performance.cpp
-    performance/sub_basic_graphics_special_performance_c_property.cpp
-    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
 )
 
 add_library(myxnode SHARED
@@ -166,6 +166,14 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp
+    performance/canvas_clip_path_test.cpp
+    performance/canvas_draw_image_rect_with_src.cpp
+    performance/canvas_draw_image_rect.cpp
+    performance/canvas_draw_text_blob_text.cpp
+    performance/canvas_draw_shadow_test.cpp
+    performance/canvas_draw_performance.cpp
+    performance/sub_basic_graphics_special_performance_c_property.cpp
+    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
     reliability/bitmap_test.cpp
     reliability/pen_exception_test.cpp
     reliability/reliability_brush_test.cpp
@@ -191,14 +199,6 @@ add_library(myxnode SHARED
     stability/color_test.cpp
     stability/filter_test.cpp
     stability/surface_test.cpp
-	performance/canvas_clip_path_test.cpp
-    performance/canvas_draw_image_rect_with_src.cpp
-    performance/canvas_draw_image_rect.cpp
-    performance/canvas_draw_text_blob_text.cpp
-    performance/canvas_draw_shadow_test.cpp
-    performance/canvas_draw_performance.cpp
-    performance/sub_basic_graphics_special_performance_c_property.cpp
-    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
 )
 
 find_library(
