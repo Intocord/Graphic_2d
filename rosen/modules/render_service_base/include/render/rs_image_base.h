@@ -64,6 +64,7 @@ public:
     virtual bool Marshalling(Parcel& parcel) const;
     [[nodiscard]] static RSImageBase* Unmarshalling(Parcel& parcel);
 #endif
+    uint64_t GetUniqueId() const;
 
     void ConvertPixelMapToDrawingImage(bool parallelUpload = false);
 
