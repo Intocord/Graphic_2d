@@ -1624,6 +1624,19 @@ void RSScreenManager::SurfaceDump(std::string& dumpString)
     }
 }
 
+void RSScreenManager::CurrentFrameLayersDump()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    int32_t index = 0;
+    for (const auto &[id, screen] : screens_) {
+        if (screen == nullptr) {
+            continue;
+        }
+        screen->CurrentFrameLayersDump(index);
+        index++;
+    }
+}
+
 void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg)
 {
     std::lock_guard<std::mutex> lock(mutex_);

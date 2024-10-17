@@ -543,6 +543,13 @@ public:
             ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     }
 
+    void DumpCurrentFrameLayers() const
+    {
+        if (cSurface_ != nullptr) {
+            cSurface_->DumpCurrentFrameLayers();
+        }
+    }
+
     RosenError SetLayerMaskInfo(LayerMask mask)
     {
         switch (mask) {
