@@ -616,6 +616,10 @@ void RSScreenManager::ProcessScreenConnectedLocked(std::shared_ptr<HdiOutput> &o
 
     screens_[id] = std::make_unique<RSScreen>(id, isVirtual, output, nullptr);
 
+    // SetMirror with mainId for physical mirror screen
+    screens_[id]->SetMirror(defaultScreenId_);
+    SetMainScreenVisibleRectLocked(id, defaultScreenId_);
+
     if (screens_[id]->GetCapability().type == GraphicInterfaceType::GRAPHIC_DISP_INTF_MIPI) {
         if (!mipiCheckInFirstHotPlugEvent_) {
             defaultScreenId_ = id;
@@ -978,6 +982,7 @@ ScreenId RSScreenManager::CreateVirtualScreen(
 
     screens_[newId] = std::make_unique<RSScreen>(configs);
     ++currentVirtualScreenNum_;
+    SetMainScreenVisibleRectLocked(newId, mirrorId);
     RS_LOGD("RSScreenManager %{public}s: create virtual screen(id %{public}" PRIu64 ").", __func__, newId);
     return newId;
 }
@@ -1068,6 +1073,83 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
         return {};
     }
     return virtualScreen->second->GetSecurityExemptionList();
+}
+
+void RSScreenManager::SetMainScreenVisibleRectLocked(ScreenId mirrorId, ScreenId mainId)
+{
+    // SetMainScreenVisibleRect for virtual mirror screen and physical mirror screen
+    auto mirrorScreen = screens_.find(mirrorId);
+    if (mirrorScreen == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return;
+    }
+    if (mirrorScreen->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return;
+    }
+
+    auto mainScreen = screens_.find(mainId);
+    if (mainScreen == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, mainId);
+        return;
+    }
+    if (mainScreen->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, mainId);
+        return;
+    }
+    auto mainScreenRect = Rect {
+        .x = 0,
+        .y = 0,
+        .w = mainScreen->second->Width(),
+        .h = mainScreen->second->Height()
+    };
+    mirrorScreen->second->SetMainScreenVisibleRect(mainScreenRect);
+}
+
+int32_t RSScreenManager::SetMirrorScreenVisibleRect(
+    ScreenId mainId, ScreenId mirrorId, const Rect& mainScreenRect)
+{
+    if (mainId == INVALID_SCREEN_ID || mirrorId == INVALID_SCREEN_ID) {
+        RS_LOGD("RSScreenManager %{public}s: INVALID_SCREEN_ID.", __func__);
+        return INVALID_ARGUMENTS;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto mirrorScreen = screens_.find(mirrorId);
+    if (mirrorScreen == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return SCREEN_NOT_FOUND;
+    }
+
+    if (mirrorScreen->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return SCREEN_NOT_FOUND;
+    }
+    if (mirrorScreen->second->MirrorId() != mainId) {
+        RS_LOGW("RSScreenManager %{public}s: mirrorId %{public}" PRIu64 " not mirror screen for "
+            "mainId %{public}" PRIu64 ".", __func__, mirrorId, mainId);
+        return INVALID_ARGUMENTS;
+    }
+    mirrorScreen->second->SetMainScreenVisibleRect(mainScreenRect);
+    RS_LOGD("RSScreenManager %{public}s: mirror screen(id %{public}" PRIu64 "), "
+        "visible rect[%{public}d, %{public}d, %{public}d, %{public}d].",
+        __func__, mirrorId, mainScreenRect.x, mainScreenRect.y, mainScreenRect.w, mainScreenRect.h);
+    return SUCCESS;
+}
+
+Rect RSScreenManager::GetMirrorScreenVisibleRect(ScreenId mirrorId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto mirrorScreen = screens_.find(mirrorId);
+    if (mirrorScreen == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return {};
+    }
+
+    if (mirrorScreen->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, mirrorId);
+        return {};
+    }
+    return mirrorScreen->second->GetMainScreenVisibleRect();
 }
 
 const std::unordered_set<NodeId> RSScreenManager::GetVirtualScreenBlackList(ScreenId id) const

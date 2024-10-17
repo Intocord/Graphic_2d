@@ -77,6 +77,11 @@ public:
 
     virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
 
+    virtual int32_t SetMirrorScreenVisibleRect(
+        ScreenId mainId, ScreenId mirrorId, const Rect& mainScreenRect) = 0;
+
+    virtual Rect GetMirrorScreenVisibleRect(ScreenId mirrorId) = 0;
+
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
     
     virtual const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
@@ -283,6 +288,11 @@ public:
         ScreenId id, const std::vector<uint64_t>& securityExemptionList) override;
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
+
+    int32_t SetMirrorScreenVisibleRect(
+        ScreenId mainId, ScreenId mirrorId, const Rect& mainScreenRect) override;
+
+    Rect GetMirrorScreenVisibleRect(ScreenId mirrorId) override;
 
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
     
@@ -498,6 +508,7 @@ private:
     int32_t SetScreenColorSpaceLocked(ScreenId id, GraphicCM_ColorSpaceType colorSpace);
     ScreenInfo QueryScreenInfoLocked(ScreenId id) const;
     bool GetCastScreenEnableSkipWindow(ScreenId id) const;
+    void SetMainScreenVisibleRectLocked(ScreenId mirrorId, ScreenId mainId);
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     void RegisterSensorCallback();

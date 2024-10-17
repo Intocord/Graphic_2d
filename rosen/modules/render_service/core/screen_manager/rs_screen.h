@@ -112,6 +112,8 @@ public:
     virtual VirtualScreenStatus GetVirtualScreenStatus() const = 0;
     virtual void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) = 0;
     virtual const std::vector<uint64_t>& GetSecurityExemptionList() const = 0;
+    virtual void SetMainScreenVisibleRect(const Rect& mainScreenRect) = 0;
+    virtual Rect GetMainScreenVisibleRect() const = 0;
 };
 
 namespace impl {
@@ -196,6 +198,8 @@ public:
     VirtualScreenStatus GetVirtualScreenStatus() const override;
     void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) override;
     const std::vector<uint64_t>& GetSecurityExemptionList() const override;
+    void SetMainScreenVisibleRect(const Rect& mainScreenRect) override;
+    Rect GetMainScreenVisibleRect() const override;
 
 private:
     // create hdiScreen and get some information from drivers.
@@ -261,6 +265,7 @@ private:
     std::unordered_set<uint64_t> blackList_ = {};
     std::vector<uint64_t> securityExemptionList_ = {};
     std::atomic<bool> skipWindow_ = false;
+    Rect mainScreenVisibleRect_ = {};
 };
 } // namespace impl
 } // namespace Rosen
