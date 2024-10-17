@@ -584,6 +584,7 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
     std::u16string arg19(u"flushJankStatsRs");
     std::u16string arg20(u"client");
     std::u16string arg21(u"client-server");
+    std::u16string arg22(u"buffer");
     if (argSets.count(arg21)) {
         argSets.insert(arg9);
         argSets.insert(arg20);
@@ -679,6 +680,10 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
                 mainThread_->SendClientDumpNodeTreeCommands(taskId);
             }).wait();
         mainThread_->CollectClientNodeTreeResult(taskId, dumpString, CLIENT_DUMP_TREE_TIMEOUT);
+    }
+    if (argSets.count(arg22)) {
+        mainThread_->ScheduleTask(
+            [this, &dumpString]() { return screenManager_->CurrentFrameLayersDump(); }).wait();
     }
 }
 } // namespace Rosen
