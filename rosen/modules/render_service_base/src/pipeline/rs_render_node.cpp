@@ -325,6 +325,18 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     if (flag == isOnTheTree_) {
         return;
     }
+
+    if (RSSystemProperties::GetRsMemoryOptimizeEnabled()) {
+        auto context = GetContext().lock();
+        if (context) {
+            if (flag) {
+                context->GetMutableNodeMap().RemoveOffTreeNode(id_);
+            } else {
+                context->GetMutableNodeMap().AddOffTreeNode(id_);
+            }
+        }
+    }
+
     isNewOnTree_ = flag && !isOnTheTree_;
     isOnTheTree_ = flag;
     if (isOnTheTree_) {
@@ -1122,6 +1134,11 @@ RSRenderNode::~RSRenderNode()
             completedSurfaceThreadIndex_);
     }
     DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(GetId());
+    if (RSSystemProperties::GetRsMemoryOptimizeEnabled()) {
+        if (auto context = GetContext().lock()) {
+            context->GetMutableNodeMap().RemoveOffTreeNode(id_);
+        }
+    }
     ClearCacheSurface();
     auto context = GetContext().lock();
     if (!context) {
@@ -1187,15 +1204,15 @@ std::tuple<bool, bool, bool> RSRenderNode::Animate(int64_t timestamp, int64_t pe
     }
     RSSurfaceNodeAbilityState abilityState = RSSurfaceNodeAbilityState::FOREGROUND;
     
-    if (auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetInstanceRootNode())) {
-        abilityState = surfaceNode->GetAbilityState();
+    // If instanceRootNode is surfaceNode, get its ability state. If not, regard it as foreground ability state.
+    if (auto instanceRootNode = GetInstanceRootNode()) {
+        abilityState = instanceRootNode->GetAbilityState();
         RS_OPTIONAL_TRACE_NAME("RSRenderNode:Animate node id: [" + std::to_string(GetId()) +
-            "], surface node id: [" + std::to_string(surfaceNode->GetId()) +
+            "], instanceRootNode id: [" + std::to_string(instanceRootNode->GetId()) +
             "], abilityState: " +
             std::string(abilityState == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background"));
-    } else {
-        ROSEN_LOGE("RSRenderNode::Animate surfaceNode is null!");
     }
+    
     RS_OPTIONAL_TRACE_BEGIN("RSRenderNode:Animate node id: [" + std::to_string(GetId()) + "]");
     auto animateResult = animationManager_.Animate(timestamp, IsOnTheTree(), abilityState);
     if (displaySync_) {
@@ -1369,10 +1386,12 @@ bool RSRenderNode::CheckAndUpdateGeoTrans(std::shared_ptr<RSObjAbsGeometry>& geo
 void RSRenderNode::UpdateAbsDirtyRegion(RSDirtyRegionManager& dirtyManager, const RectI& clipRect)
 {
     dirtyManager.MergeDirtyRect(oldDirty_);
-    if (isSelfDrawingNode_ && absDrawRect_ != oldAbsDrawRect_) {
-        // merge self drawing node last frame size and join current frame size to absDrawRect_ when changed
-        dirtyManager.MergeDirtyRect(oldAbsDrawRect_.IntersectRect(clipRect));
-        selfDrawingNodeAbsDirtyRect_.JoinRect(absDrawRect_);
+    if (absDrawRect_ != oldAbsDrawRect_) {
+        if (isSelfDrawingNode_) {
+            // merge self drawing node last frame size and join current frame size to absDrawRect_ when changed
+            dirtyManager.MergeDirtyRect(oldAbsDrawRect_.IntersectRect(clipRect));
+            selfDrawingNodeAbsDirtyRect_.JoinRect(absDrawRect_);
+        }
         oldAbsDrawRect_ = absDrawRect_;
     }
     // easily merge oldDirty if switch to invisible
@@ -1418,7 +1437,7 @@ bool RSRenderNode::UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManag
             if (isSelfDrawingNode_) {
                 selfDrawingNodeAbsDirtyRect_ = geoPtr->MapAbsRect(selfDrawingNodeDirtyRect_);
             }
-            UpdateClipAbsDrawRectChangeState(clipRect);
+            UpdateAbsDrawRectChangeState();
         }
     }
     // 3. update dirtyRegion if needed
@@ -1429,7 +1448,7 @@ bool RSRenderNode::UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManag
     isDirtyRegionUpdated_ = false; // todo make sure why windowDirty use it
     // Only when satisfy following conditions, absDirtyRegion should update:
     // 1.The node is dirty; 2.The clip absDrawRect change; 3.Parent clip property change or has GeoUpdateDelay dirty;
-    if ((IsDirty() || clipAbsDrawRectChange_ || (parent && (parent->GetAccumulatedClipFlagChange() ||
+    if ((IsDirty() || absDrawRectChange_ || (parent && (parent->GetAccumulatedClipFlagChange() ||
         parent->GetGeoUpdateDelay()))) && (shouldPaint_ || isLastVisible_)) {
         // update ForegroundFilterCache
         UpdateAbsDirtyRegion(dirtyManager, clipRect);
@@ -2466,7 +2485,7 @@ void RSRenderNode::ApplyModifiers()
 
     UpdateFilterCacheWithBackgroundDirty();
 
-    //Clear node some resource
+    // Clear node some resource
     ClearResource();
     // update state
     dirtyTypes_.reset();
@@ -2535,6 +2554,9 @@ void RSRenderNode::UpdateDrawableVecV2()
     } else {
         dirtySlots_.insert(dirtySlots.begin(), dirtySlots.end());
     }
+
+    waitSync_ = true;
+    ClearResource();
 }
 
 void RSRenderNode::UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawableSlot> dirtySlots)
@@ -3365,6 +3387,10 @@ void RSRenderNode::UpdateFullScreenFilterCacheRect(
 
 void RSRenderNode::OnTreeStateChanged()
 {
+    if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        ClearNeverOnTree();
+    }
+
     if (!isOnTheTree_) {
         startingWindowFlag_ = false;
     }
@@ -4081,20 +4107,19 @@ void RSRenderNode::UpdateCurCornerRadius(Vector4f& curCornerRadius)
 
 void RSRenderNode::ResetChangeState()
 {
-    clipAbsDrawRectChange_ = false;
+    absDrawRectChange_ = false;
     geometryChangeNotPerceived_ = false;
 }
 
-void RSRenderNode::UpdateClipAbsDrawRectChangeState(const RectI& clipRect)
+void RSRenderNode::UpdateAbsDrawRectChangeState()
 {
     if (RSSystemProperties::GetSkipGeometryNotChangeEnabled()) {
         if (geometryChangeNotPerceived_) {
-            clipAbsDrawRectChange_ = false;
+            absDrawRectChange_ = false;
             return;
         }
     }
-    auto clipAbsDrawRect = absDrawRect_.IntersectRect(clipRect);
-    clipAbsDrawRectChange_ = clipAbsDrawRect != oldDirtyInSurface_;
+    absDrawRectChange_ = (absDrawRect_ != oldAbsDrawRect_);
 }
 
 void RSRenderNode::OnSync()
@@ -4109,6 +4134,14 @@ void RSRenderNode::OnSync()
         std::swap(stagingDrawCmdList_, renderDrawable_->drawCmdList_);
         stagingDrawCmdList_.clear();
         renderDrawable_->drawCmdIndex_ = stagingDrawCmdIndex_;
+        if (RSSystemProperties::GetRsMemoryOptimizeEnabled()) {
+            std::shared_ptr<RSDrawable> drawable = drawableVec_[static_cast<int32_t>(RSDrawableSlot::CONTENT_STYLE)];
+            if (drawable) {
+                renderDrawable_->purgeFunc_ = [drawable]() {
+                    drawable->OnPurge();
+                };
+            }
+        }
         drawCmdListNeedSync_ = false;
     }
 
@@ -4166,6 +4199,10 @@ void RSRenderNode::OnSync()
     backgroundFilterInteractWithDirty_ = false;
     foregroundFilterRegionChanged_ = false;
     foregroundFilterInteractWithDirty_ = false;
+
+    // Reset Sync Flag
+    renderDrawable_->SetNeedDraw(true);
+    waitSync_ = false;
 
     lastFrameSynced_ = !isLeashWindowPartialSkip;
 }

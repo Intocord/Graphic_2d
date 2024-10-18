@@ -195,6 +195,12 @@ bool RSSystemProperties::GetRSScreenRoundCornerEnable()
     return isNeedScreenRCD;
 }
 
+bool RSSystemProperties::GetRsMemoryOptimizeEnabled()
+{
+    static bool isNeedUnMap = system::GetParameter("persist.rosen.rsmemory.optimize.enabled", "1") != "0";
+    return isNeedUnMap;
+}
+
 DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.dirtyregiondebug.enabled", "0");
@@ -1139,7 +1145,7 @@ bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
     static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.batchRemovingOnRemoteDied.enabled", "1");
     int changed = 0;
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
-    return isUniRenderEnabled_ && ConvertToInt(num, 1) != 0;
+    return ConvertToInt(num, 1) != 0;
 }
 
 std::string RSSystemProperties::GetVersionType()
