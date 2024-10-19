@@ -351,6 +351,28 @@ static void ClipRegion(Drawing::Canvas& canvas, Drawing::Region& region, bool cl
     }
 }
 
+bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor)
+{
+    bool ret = false;
+    auto& hardCursorDrawables = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardCursorDrawables();
+    for (const auto& drawable : hardCursorDrawables) {
+        if (drawable.id != GetId() || !drawable.drawablePtr) {
+            continue;
+        }
+        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable.drawablePtr->GetRenderParams().get());
+        if (!surfaceParams) {
+            continue;
+        }
+        auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable.drawablePtr);
+        if (surfaceParams->IsHardCursorEnabled()) {
+            RS_TRACE_NAME_FMT("HardCursorCreateLayer createlayer");
+            processor->CreateLayerForRenderThread(*surfaceDrawable);
+            ret = true;
+        }
+    }
+    return ret;
+}
+
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
@@ -368,7 +390,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 #endif
     auto pendingDrawables = RSUifirstManager::Instance().GetPendingPostDrawables();
     if (!RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer() &&
-        pendingDrawables.size() == 0) {
+        pendingDrawables.size() == 0 && !HardCursorCreateLayer(processor)) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
     }
@@ -518,7 +540,13 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         }
         drawable->GetRenderParams()->SetLayerCreated(false);
     }
-
+    auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
+    for (const auto& drawable : hardCursorDrawables) {
+        if (drawable.id != GetId() || !drawable.drawablePtr) {
+            continue;
+        }
+        drawable.drawablePtr->GetRenderParams()->SetLayerCreated(false);
+    }
     // if screen power off, skip on draw
     if (SkipDisplayIfScreenOff()) {
         return;
@@ -805,6 +833,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             processor->CreateLayerForRenderThread(*surfaceDrawable);
         }
     }
+    HardCursorCreateLayer(processor);
     SetDirtyRects(damageRegionrects);
     processor->ProcessDisplaySurfaceForRenderThread(*this);
     RSUifirstManager::Instance().CreateUIFirstLayer(processor);
@@ -1394,6 +1423,20 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
         } else {
             // surfaceNode which should be drawn below displayNode
             params.GetHardwareEnabledDrawables().emplace_back(drawable);
+        }
+    }
+    auto& hardCursorDrawables = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardCursorDrawables();
+    for (const auto& drawable : hardCursorDrawables) {
+        if (drawable.id != GetId() || !drawable.drawablePtr) {
+            continue;
+        }
+        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable.drawablePtr->GetRenderParams().get());
+        if (!surfaceParams) {
+            continue;
+        }
+        auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable.drawablePtr);
+        if (surfaceParams->IsHardCursorEnabled()) {
+            params.GetHardwareEnabledTopDrawables().emplace_back(drawable.drawablePtr);
         }
     }
 }
