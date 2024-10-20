@@ -628,6 +628,7 @@ private:
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     bool isHardwareForcedDisabled_ = false; // if app node has shadow or filter, disable hardware composer for all
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledDrwawables_;
+    std::vector<HardCursorInfo> hardCursorDrawables_;
 
     // for client node tree dump
     struct NodeTreeDumpTask {
