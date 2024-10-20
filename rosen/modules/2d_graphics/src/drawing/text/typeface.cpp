@@ -18,6 +18,9 @@
 #include "impl_interface/typeface_impl.h"
 #include "static_factory.h"
 
+#include "src/core/SkOpts.h"
+#include "utils/log.h"
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -184,14 +187,24 @@ void Typeface::SetHash(uint32_t hash)
     }
 }
 
-uint32_t Typeface::GetSize()
+uint32_t Typeface::GetSize() const
 {
     if (size_ != 0) {
         return size_;
     }
+
     if (!typefaceImpl_) {
         return 0;
     }
+
+    // fast path, ask adapter to provide size without full
+    // serialization
+    size_ = typefaceImpl_->GetSize();
+    if (size_ != 0) {
+        return size_;
+    }
+
+    // slow path, perform full serialization and ask size
     auto data = typefaceImpl_->Serialize();
     if (!data) {
         return 0;
@@ -204,6 +217,72 @@ void Typeface::SetSize(uint32_t size)
 {
     size_ = size;
 }
+
+bool Typeface::Serialize(void * dst, size_t dstSize) const
+{
+    if (!typefaceImpl_) {
+        return false;
+    }
+    return typefaceImpl_->Serialize(dst, dstSize);
+}
+
+// OpenType font table constants
+constexpr size_t MIN_HEADER_LEN{6};// first four bytes tell the type, two subsequent bytes toc size
+constexpr size_t TABLE_COUNT{4};// Tables count is defined in fourth and fifth bytes
+constexpr size_t STATIC_HEADER_LEN{12};// tables are listed after 12 bytes
+constexpr size_t TABLE_ENTRY_LEN{16};// table entry contains 16 bytes of data
+constexpr size_t COLLECTION_HEAD_LEN{16};// font collection header contains minimum 16 bytes of data
+constexpr size_t NUM_FONTS_SHIFT{8};// eight bytes from header begin
+constexpr size_t COLLECTION_TABLE_OFFSET{12};// tables are listed after 12 bytes
+
+// bit-shift, read data as bytes to avoid possible endianess problems
+constexpr size_t ONE_BYTE_SHIFT{8};// one byte requires 8 bit shift
+
+template<typename T>
+T read(const uint8_t *data, size_t size = sizeof(T)) {
+    T result = 0;
+    for (auto ii = size; ii > 0 ; ii--) {
+        result += data[size - ii] << (ii - 1) * ONE_BYTE_SHIFT;
+    }
+    return result;
+}
+
+uint32_t Typeface::CalculateHash(const uint8_t *data, size_t datalen)
+{
+    uint32_t hash_value = 0;
+
+    size_t extra_offset = 0; // if the data is font collection file, search first font index
+    if (datalen >= MIN_HEADER_LEN) {
+        // if the font data points to font collection instead single font
+        if (datalen > COLLECTION_HEAD_LEN && strncmp((const char*)data, "ttfc", 4) == 0) {
+            if (read<uint32_t>(data + NUM_FONTS_SHIFT) > 0) { // and collection contains at least one font
+                extra_offset = read<uint32_t>(data + COLLECTION_TABLE_OFFSET);
+                LOGD("### Using Font Collection w/ offset %{public}zu", extra_offset);
+            } else {
+                return hash_value;
+            }
+        }
+        size_t size = extra_offset + STATIC_HEADER_LEN +
+            TABLE_ENTRY_LEN * read<uint16_t>(data + extra_offset + TABLE_COUNT);
+        LOGD("### 0x%{public}x, 0x%{public}x, %{public}zu",
+             data[extra_offset + TABLE_COUNT], data[extra_offset + TABLE_COUNT + 1], size);
+        hash_value ^= SkOpts::hash_fn(data, size, 0);
+#ifdef FIND_NAME_TABLE_DEBUG
+        const char* read_ptr = (const char*)data + extra_offset + STATIC_HEADER_LEN;
+        while (read_ptr - (const char*)data <= size - TABLE_ENTRY_LEN) {
+            if (strncmp(read_ptr, "name", 0x4) == 0) {
+                LOGD("### Found 'Name'-table, checksum:  0x%{public}x, offset: %{public}d, size: %{public}d",
+                     read<uint32_t>((const uint8_t*)read_ptr + 0x4),
+                     read<uint32_t>((const uint8_t*)read_ptr + 0x8),
+                     read<uint32_t>((const uint8_t*)read_ptr + 0xc));
+            }
+            read_ptr +=TABLE_ENTRY_LEN;
+        }
+#endif
+    }
+    return hash_value;
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

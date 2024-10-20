@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <string>
 #ifdef OHOS_PLATFORM
 #include <hilog/log.h>
 #endif
@@ -50,6 +51,23 @@ namespace Rosen {
 #define LOGE(fmt, ...)
 #endif
 #endif
+
+class ScopeTrace {
+public:
+    ScopeTrace(const char* message) : msg(message)
+    {
+       using namespace std::chrono;
+       tickcount = duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+    }
+    ~ScopeTrace()
+    {
+        using namespace std::chrono;
+        LOGD("### %{public}s: duration: %{public}lluns", msg.c_str(), duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count() - tickcount);
+    }
+    uint64_t tickcount {0};
+    std::string msg;
+};
+
 } // namespace Rosen
 } // namespace OHOS
 #endif

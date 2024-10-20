@@ -43,6 +43,25 @@ public:
 private:
     std::unique_ptr<SkMemoryStream> skMemoryStream_;
 };
+
+/**
+  * Provide a stream wrapper to memory allocated by someone else
+  */
+class SkMemoryWStream final : public SkWStream {
+public:
+    SkMemoryWStream(char* data, size_t size);
+
+    // The SkWStream interface:
+    ~SkMemoryWStream() override;
+    bool write(const void*, size_t) override;
+    size_t bytesWritten() const override;
+
+private:
+   char* fData;
+   const size_t fSize;
+   size_t fFreeSize;
+};
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

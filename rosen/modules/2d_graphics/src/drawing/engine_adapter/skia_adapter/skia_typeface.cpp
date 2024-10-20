@@ -308,6 +308,27 @@ std::shared_ptr<Data> SkiaTypeface::Serialize() const
     return data;
 }
 
+bool SkiaTypeface::Serialize(void* dst, size_t dstSize) const
+{
+    if (!skTypeface_) {
+        LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
+        return false;
+    }
+    SkMemoryWStream stream ((char*)dst, dstSize);
+    skTypeface_->serialize(&stream, SkTypeface::SerializeBehavior::kDoIncludeData);
+    return true;
+}
+
+uint32_t SkiaTypeface::GetSize() const
+{
+    if (!skTypeface_) {
+        LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
+        return 0;
+    }
+
+    return skTypeface_->getSize(SkTypeface::SerializeBehavior::kDoIncludeData);
+}
+
 std::shared_ptr<Typeface> SkiaTypeface::Deserialize(const void* data, size_t size)
 {
     SkMemoryStream stream(data, size);
@@ -320,6 +341,14 @@ std::shared_ptr<Typeface> SkiaTypeface::Deserialize(const void* data, size_t siz
     return std::make_shared<Typeface>(typefaceImpl);
 }
 
+// OpenType font table constants
+// These are bit duplicating the generic implementation because we need to access skia streams
+constexpr size_t MIN_HEADER_LEN{6};// first four bytes tell the type, two subsequent bytes toc size
+constexpr size_t TABLE_COUNT{4};// Tables count is defined in fourth and fifth bytes
+constexpr size_t STATIC_HEADER_LEN{12};// tables are listed after 12 bytes
+constexpr size_t TABLE_ENTRY_LEN{16};// table entry contains 16 bytes of data
+constexpr size_t BYTE_SHIFT{8};// need to shift a byte when reading data in bits
+
 uint32_t SkiaTypeface::GetHash() const
 {
     if (hash_ != 0) {
@@ -330,10 +359,23 @@ uint32_t SkiaTypeface::GetHash() const
         return hash_;
     }
 
-    auto skData = skTypeface_->serialize(SkTypeface::SerializeBehavior::kDontIncludeData);
-    std::unique_ptr<SkStreamAsset> ttfStream = skTypeface_->openExistingStream(0);
-    uint32_t seed = ttfStream.get() != nullptr ? ttfStream->getLength() : 0;
-    hash_ = SkOpts::hash_fn(skData->data(), skData->size(), seed);
+    int index = 0;
+    if (auto stream = skTypeface_->openExistingStream(&index)) {
+        char peek_buf_head[MIN_HEADER_LEN] = {0};
+        if (stream->peek(peek_buf_head, MIN_HEADER_LEN) == MIN_HEADER_LEN) {
+            size_t size = STATIC_HEADER_LEN +
+                TABLE_ENTRY_LEN * ((peek_buf_head[TABLE_COUNT] << BYTE_SHIFT) ^ (peek_buf_head[TABLE_COUNT + 1]));
+            size = std::min(stream->getLength(), size);
+            auto peek_buf = new unsigned char[size];
+            size = stream->peek(peek_buf, size);
+            hash_ = Typeface::CalculateHash(peek_buf, size);
+            delete[] peek_buf;
+        }
+    } else { // if we don't have font stream, try to register with dynamically generated data
+        auto skData = skTypeface_->serialize(SkTypeface::SerializeBehavior::kDontIncludeData);
+        hash_ = SkOpts::hash_fn(skData->data(), skData->size(), 0);
+    }
+
     return hash_;
 }
 

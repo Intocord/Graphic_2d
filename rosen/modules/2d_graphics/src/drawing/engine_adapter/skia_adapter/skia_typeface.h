@@ -62,11 +62,14 @@ public:
     static sk_sp<SkData> SerializeTypeface(SkTypeface* typeface, void* ctx);
     static sk_sp<SkTypeface> DeserializeTypeface(const void* data, size_t length, void* ctx);
     std::shared_ptr<Data> Serialize() const override;
+    bool Serialize(void* dst, size_t dstSize) const override;
     static std::shared_ptr<Typeface> Deserialize(const void* data, size_t size);
     /** return stored hash, calculates the hash if no value is stored */
     uint32_t GetHash() const override;
     /** store hash, storing a zero causes recalculating a hash when asked */
     void SetHash(uint32_t hash) override;
+    /** different from hash, the size is stored on adapter, always calculate new value */
+    uint32_t GetSize() const override;
 
 private:
     SkiaTypeface() = default;

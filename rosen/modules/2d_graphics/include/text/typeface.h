@@ -94,7 +94,19 @@ public:
 
     bool IsCustomTypeface() const;
 
+    /**
+     * @brief Serialize this typeface to a new data object.
+     */
     std::shared_ptr<Data> Serialize() const;
+
+    /**
+     * @brief Serialize this typeface to a preallocated memory.
+     */
+    bool Serialize(void* dst, size_t dstSize) const;
+
+    /**
+     * @brief Create a new typeface instance from font data.
+     */
     static std::shared_ptr<Typeface> Deserialize(const void* data, size_t size);
 
     template<typename T>
@@ -118,21 +130,27 @@ public:
     void SetHash(uint32_t hash);
 
     /**
-     * @brief   Get serialized data size of typeface. Firstly set size before GetSize().
+     * @brief   Get serialized data size of typeface. If size has not been set, it is calculated.
      * @return  serialized data size
      */
-    uint32_t GetSize();
+    uint32_t GetSize() const;
 
     /**
      * @brief Set serialized data size of typeface.
      */
     void SetSize(uint32_t size);
 
+    /**
+     * @brief Calculate hash for the open type font file tables.
+     * @return Hash that can be used for raw font data and instantiated typefaces.
+     **/
+    static uint32_t CalculateHash(const uint8_t *data, size_t datalen);
+
 private:
     std::shared_ptr<TypefaceImpl> typefaceImpl_;
     static std::function<bool(std::shared_ptr<Typeface>)> registerTypefaceCallBack_;
     static std::function<bool(std::shared_ptr<Typeface>)> unregisterTypefaceCallBack_;
-    uint32_t size_ = 0;
+    mutable uint32_t size_ {0};
 };
 } // namespace Drawing
 } // namespace Rosen
