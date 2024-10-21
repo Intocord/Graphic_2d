@@ -683,8 +683,9 @@ void RSScreen::SetScreenBacklight(uint32_t level)
         return;
     }
 
-    RS_LOGD("RSScreen_%{public}" PRIu64 " SetScreenBacklight, level is %{public}u", id_, level);
+    RS_LOGI("RSScreen_%{public}" PRIu64 " SetScreenBacklight, level is %{public}u", id_, level);
     if (hdiScreen_->SetScreenBacklight(level) < 0) {
+        RS_LOGE("RSScreen_%{public}" PRIu64 " SetScreenBacklight error.", id_);
         return;
     }
     screenBacklightLevel_ = static_cast<int32_t>(level);
