@@ -1140,7 +1140,7 @@ RSRenderNode::~RSRenderNode()
     ClearCacheSurface();
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGD("RSRenderNode::~RSRenderNode: Invalid context");
+        ROSEN_LOGD("RSRDnderNode::~RSRenderNode: Invalid context");
         return;
     }
 }
@@ -1153,7 +1153,7 @@ void RSRenderNode::FallbackAnimationsToRoot()
 
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::FallbackAnimationsToRoot Invalid context");
+        ROSEN_LOGD("RSRenderNode::FallbackAnimationsToRoot Invalid context");
         return;
     }
     auto target = context->GetNodeMap().GetAnimationFallbackNode();
@@ -3612,7 +3612,7 @@ const std::shared_ptr<RSRenderNode> RSRenderNode::GetInstanceRootNode() const
 {
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::GetInstanceRootNode Invalid context");
+        ROSEN_LOGD("RSRenderNode::GetInstanceRootNode Invalid context");
         return nullptr;
     }
     return context->GetNodeMap().GetRenderNode(instanceRootNodeId_);
@@ -3635,7 +3635,7 @@ const std::shared_ptr<RSRenderNode> RSRenderNode::GetFirstLevelNode() const
 {
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::GetFirstLevelNode Invalid context");
+        ROSEN_LOGD("RSRenderNode::GetFirstLevelNode Invalid context");
         return nullptr;
     }
     return context->GetNodeMap().GetRenderNode(firstLevelNodeId_);
@@ -3645,7 +3645,7 @@ const std::shared_ptr<RSRenderNode> RSRenderNode::GetUifirstRootNode() const
 {
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::GetUifirstRootNode Invalid context");
+        ROSEN_LOGD("RSRenderNode::GetUifirstRootNode Invalid context");
         return nullptr;
     }
     return context->GetNodeMap().GetRenderNode(uifirstRootNodeId_);
