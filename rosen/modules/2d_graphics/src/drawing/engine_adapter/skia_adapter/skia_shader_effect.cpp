@@ -221,6 +221,33 @@ void SkiaShaderEffect::InitWithSweepGradient(const Point& centerPt, const std::v
         static_cast<SkTileMode>(mode), startAngle, endAngle, 0, skMatrix);
 }
 
+void SkiaShaderEffect::InitWithWaveGradient(const Point& centerPt, scalar radius,
+    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix)
+{
+    SkPoint center;
+    center.set(centerPt.GetX(), centerPt.GetY());
+
+    if (colors.empty()) {
+        return;
+    }
+    size_t colorsCount = colors.size();
+
+    std::vector<SkColor> c;
+    std::vector<SkScalar> p;
+    for (size_t i = 0; i < colorsCount; ++i) {
+        c.emplace_back(colors[i]);
+    }
+    for (size_t i = 0; i < pos.size(); ++i) {
+        p.emplace_back(pos[i]);
+    }
+    const SkMatrix *skMatrix = nullptr;
+    if (matrix != nullptr) {
+        skMatrix = &matrix->GetImpl<SkiaMatrix>()->ExportSkiaMatrix();
+    }
+    shader_ = SkGradientShader::MakeRadial(center, radius, &c[0],
+        pos.empty() ? nullptr : &p[0], colorsCount, static_cast<SkTileMode>(mode), 0, skMatrix);
+}
+
 void SkiaShaderEffect::InitWithLightUp(const float& lightUpDeg, const ShaderEffect& imageShader)
 {
     auto imageShaderImpl_ = imageShader.GetImpl<SkiaShaderEffect>();

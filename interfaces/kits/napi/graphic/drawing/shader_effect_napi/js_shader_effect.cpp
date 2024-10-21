@@ -32,6 +32,7 @@ napi_value JsShaderEffect::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_STATIC_FUNCTION("createRadialGradient", JsShaderEffect::CreateRadialGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createSweepGradient", JsShaderEffect::CreateSweepGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createConicalGradient", JsShaderEffect::CreateConicalGradient),
+        DECLARE_NAPI_STATIC_FUNCTION("createWaveGradient", JsShaderEffect::CreateWaveGradient),
     };
     napi_value constructor = nullptr;
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
@@ -442,6 +443,88 @@ napi_value JsShaderEffect::CreateConicalGradient(napi_env env, napi_callback_inf
         drawingStartPoint, startRadius, drawingEndPoint, endRadius, colors, pos,
         static_cast<TileMode>(jsTileMode), drawingMatrixPtr);
     return JsShaderEffect::Create(env, twoPointConicalGradient);
+}
+
+napi_value JsShaderEffect::CreateWaveGradient(napi_env env, napi_callback_info info)
+{
+    size_t argc = ARGC_SIX;
+    napi_value argv[ARGC_SIX] = {nullptr};
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_FOUR, ARGC_SIX);
+    Drawing::Point drawingCenterPoint;
+    double centerPoint[ARGC_TWO] = {0};
+    if (!ConvertFromJsPoint(env, argv[ARGC_ZERO], centerPoint, ARGC_TWO)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect parameter0 type. The type of x, y be number.");
+    }
+    drawingCenterPoint = Drawing::Point(centerPoint[ARGC_ZERO], centerPoint[ARGC_ONE]);
+
+    double radius = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, radius);
+
+    napi_value arrayColors = argv[ARGC_TWO];
+    uint32_t size = 0;
+    napi_get_array_length(env, arrayColors, &size);
+    std::vector<ColorQuad> colors;
+    colors.reserve(size);
+    for (uint32_t i = 0; i < size; i++) {
+        napi_value element;
+        napi_get_element(env, arrayColors, i, &element);
+        int32_t value = 0;
+        napi_get_value_int32(env, element, &value);
+        colors.emplace_back(value);
+    }
+
+    int32_t jsTileMode = 0;
+    GET_ENUM_PARAM(ARGC_THREE, jsTileMode, 0, static_cast<int32_t>(TileMode::DECAL));
+
+    std::vector<scalar> pos;
+    Drawing::Matrix* drawingMatrixPtr = nullptr;
+
+    if (argc == ARGC_FOUR) {
+        std::shared_ptr<ShaderEffect> waveGradient = ShaderEffect::CreateWaveGradient(drawingCenterPoint,
+            radius, colors, pos, static_cast<TileMode>(jsTileMode), drawingMatrixPtr);
+        return JsShaderEffect::Create(env, waveGradient);
+    }
+    napi_valuetype valueType = napi_undefined;
+    if (napi_typeof(env, argv[ARGC_FOUR], &valueType) != napi_ok ||
+        (valueType != napi_null && valueType != napi_object)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect CreateWaveGradient parameter4 type.");
+    }
+    if (valueType != napi_null) {
+        napi_value arrayPos = argv[ARGC_FOUR];
+        napi_get_array_length(env, arrayPos, &size);
+        pos.reserve(size);
+        for (uint32_t i = 0; i < size; i++) {
+            napi_value element;
+            napi_get_element(env, arrayPos, i, &element);
+            double value = 0;
+            napi_get_value_double(env, element, &value);
+            pos.emplace_back(value);
+        }
+    }
+    if (argc == ARGC_FIVE) {
+        std::shared_ptr<ShaderEffect> waveGradient = ShaderEffect::CreateWaveGradient(drawingCenterPoint,
+            radius, colors, pos, static_cast<TileMode>(jsTileMode), drawingMatrixPtr);
+        return JsShaderEffect::Create(env, waveGradient);
+    }
+
+    if (napi_typeof(env, argv[ARGC_FIVE], &valueType) != napi_ok ||
+        (valueType != napi_null && valueType != napi_object)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect CreateWaveGradient parameter5 type.");
+    }
+    if (valueType == napi_object) {
+        JsMatrix* jsMatrix = nullptr;
+        GET_UNWRAP_PARAM(ARGC_FIVE, jsMatrix);
+        if (jsMatrix->GetMatrix() != nullptr) {
+            drawingMatrixPtr = jsMatrix->GetMatrix().get();
+        }
+    }
+
+    std::shared_ptr<ShaderEffect> waveGradient = ShaderEffect::CreateWaveGradient(drawingCenterPoint,
+        radius, colors, pos, static_cast<TileMode>(jsTileMode), drawingMatrixPtr);
+    return JsShaderEffect::Create(env, waveGradient);
 }
 
 napi_value JsShaderEffect::Create(napi_env env, const std::shared_ptr<ShaderEffect> gradient)

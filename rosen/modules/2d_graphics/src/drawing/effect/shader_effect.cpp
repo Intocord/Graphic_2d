@@ -89,6 +89,14 @@ ShaderEffect::ShaderEffect(ShaderEffectType t, const Point& centerPt, const std:
     impl_->InitWithSweepGradient(centerPt, colors, pos, mode, startAngle, endAngle, matrix);
 }
 
+/* WaveGradient */
+ShaderEffect::ShaderEffect(ShaderEffectType t, const Point& centerPt, scalar radius,
+    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix) noexcept
+    : ShaderEffect(t)
+{
+    impl_->InitWithWaveGradient(centerPt, radius, colors, pos, mode, matrix);
+}
+
 /* LightUpShader */
 ShaderEffect::ShaderEffect(ShaderEffectType t, const float& lightUpDeg, ShaderEffect& imageShader) noexcept
     : ShaderEffect(t)
@@ -169,6 +177,13 @@ std::shared_ptr<ShaderEffect> ShaderEffect::CreateSweepGradient(const Point& cen
 {
     return std::make_shared<ShaderEffect>(
         ShaderEffect::ShaderEffectType::SWEEP_GRADIENT, centerPt, colors, pos, mode, startAngle, endAngle, matrix);
+}
+
+std::shared_ptr<ShaderEffect> ShaderEffect::CreateWaveGradient(const Point& centerPt, scalar radius,
+    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix)
+{
+    return std::make_shared<ShaderEffect>(
+        ShaderEffect::ShaderEffectType::WAVE_GRADIENT, centerPt, radius, colors, pos, mode, matrix);
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateLightUp(const float& lightUpDeg, ShaderEffect& imageShader)

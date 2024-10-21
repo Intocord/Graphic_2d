@@ -631,6 +631,16 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSGradientColorModifier : public RSBackgroundModifier {
+public:
+    explicit RSGradientColorModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSGradientColorModifier
+    () = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSFlyOutDegreeModifier : public RSForegroundModifier {
 public:
     explicit RSFlyOutDegreeModifier(const std::shared_ptr<RSPropertyBase>& property);

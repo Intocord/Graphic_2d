@@ -67,6 +67,9 @@ public:
     virtual void InitWithSweepGradient(const Point& centerPt, const std::vector<ColorQuad>& colors,
         const std::vector<scalar>& pos, TileMode mode, scalar startAngle, scalar endAngle, const Matrix *matrix) = 0;
 
+    virtual void InitWithWaveGradient(const Point& centerPt, scalar radius, const std::vector<ColorQuad>& colors,
+        const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix) = 0;
+
     virtual void InitWithLightUp(const float& lightUpDeg, const ShaderEffect& imageShader) = 0;
 
     virtual std::shared_ptr<Data> Serialize() const = 0;

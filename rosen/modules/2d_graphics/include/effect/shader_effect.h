@@ -42,6 +42,7 @@ public:
         RADIAL_GRADIENT,
         CONICAL_GRADIENT,
         SWEEP_GRADIENT,
+        WAVE_GRADIENT,
         LIGHT_UP,
         EXTEND_SHADER,
     };
@@ -82,6 +83,10 @@ public:
     static std::shared_ptr<ShaderEffect> CreateSweepGradient(const Point& centerPt,
         const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, scalar startAngle,
         scalar endAngle, const Matrix* matrix = nullptr);
+
+    static std::shared_ptr<ShaderEffect> CreateWaveGradient(const Point& centerPt, scalar radius,
+        const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode,
+        const Matrix *matrix = nullptr);
 
     static std::shared_ptr<ShaderEffect> CreateLightUp(const float& lightUpDeg, ShaderEffect& imageShader);
 
