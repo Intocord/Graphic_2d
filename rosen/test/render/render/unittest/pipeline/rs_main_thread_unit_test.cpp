@@ -28,9 +28,6 @@
 #include "pipeline/rs_uni_render_engine.h"
 #include "platform/common/rs_innovation.h"
 #include "platform/common/rs_system_properties.h"
-#if defined(ACCESSIBILITY_ENABLE)
-#include "accessibility_config.h"
-#endif
 
 using namespace testing;
 using namespace testing::ext;
