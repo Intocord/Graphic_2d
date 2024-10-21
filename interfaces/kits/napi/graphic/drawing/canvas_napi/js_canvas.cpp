@@ -49,6 +49,11 @@
 #ifdef OHOS_PLATFORM
 #include "pipeline/rs_recording_canvas.h"
 #endif
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+#include "surface_buffer.h"
+#else
+#include "refbase.h"
+#endif
 
 namespace OHOS::Rosen {
 #ifdef ROSEN_OHOS
@@ -109,11 +114,35 @@ static Drawing::AlphaType AlphaTypeToDrawingAlphaType(AlphaType alphaType)
     }
 }
 
+void FlushSurfaceBuffer(PixelMap* pixelMap)
+{
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+    if (!pixelMap || pixelMap->GetAllocatorType() != AllocatorType::DMA_ALLOC) {
+        return;
+    }
+    SurfaceBuffer* surfaceBuffer = static_cast<SurfaceBuffer*>(pixelMap->GetFd());
+    if (surfaceBuffer && (surfaceBuffer->GetUsage() & BUFFER_USAGE_MEM_MMZ_CACHE)) {
+        GSError err = surfaceBuffer->Map();
+        if (err != GSERROR_OK) {
+            ROSEN_LOGE("Drawing_napi::FlushSurfaceBuffer Map failed, GSError=%{public}d", err);
+            return;
+        }
+        err = surfaceBuffer->FlushCache();
+        if (err != GSERROR_OK) {
+            ROSEN_LOGE("Drawing_napi::FlushSurfaceBuffer FlushCache failed, GSError=%{public}d", err);
+        }
+    }
+#else
+    return;
+#endif
+}
+
 struct PixelMapReleaseContext {
     explicit PixelMapReleaseContext(std::shared_ptr<PixelMap> pixelMap) : pixelMap_(pixelMap) {}
 
     ~PixelMapReleaseContext()
     {
+        FlushSurfaceBuffer(pixelMap_.get());
         pixelMap_ = nullptr;
     }
 
@@ -347,6 +376,7 @@ napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
     Canvas* canvas = new Canvas();
     canvas->Bind(bitmap);
     JsCanvas *jsCanvas = new JsCanvas(canvas, true);
+    jsCanvas->pixelMap_ = pixelMapNapi->GetPixelNapiInner();
     status = napi_wrap(env, jsThis, jsCanvas, JsCanvas::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
         delete jsCanvas;
@@ -569,6 +599,7 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
         spotColor[ARGC_TWO], spotColor[ARGC_THREE]);
     m_canvas->DrawShadow(*jsPath->GetPath(), offset, lightPos, lightRadius, ambientColorPara, spotColorPara,
         static_cast<ShadowFlags>(shadowFlag));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -601,6 +632,7 @@ napi_value JsCanvas::OnDrawArc(napi_env env, napi_callback_info info)
     GET_DOUBLE_PARAM(ARGC_TWO, sweepAngle);
 
     JS_CALL_DRAWING_FUNC(m_canvas->DrawArc(drawingRect, startAngle, sweepAngle));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -646,6 +678,7 @@ napi_value JsCanvas::OnDrawRect(napi_env env, napi_callback_info info)
 
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawRect(drawingRect);
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -676,6 +709,7 @@ napi_value JsCanvas::OnDrawCircle(napi_env env, napi_callback_info info)
     Drawing::Point centerPt = Drawing::Point(x, y);
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawCircle(centerPt, radius);
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -723,6 +757,7 @@ napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
             Drawing::Rect src(0, 0, pixel->GetWidth(), pixel->GetHeight());
             Drawing::Rect dst(px, py, px + pixel->GetWidth(), py + pixel->GetHeight());
             canvas_->DrawPixelMapRect(pixel, src, dst, Drawing::SamplingOptions());
+            FlushSurfaceBuffer(pixelMap_.get());
             return nullptr;
         }
         m_canvas->DrawImage(*image, px, py, Drawing::SamplingOptions());
@@ -740,12 +775,14 @@ napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
             Drawing::Rect src(0, 0, pixel->GetWidth(), pixel->GetHeight());
             Drawing::Rect dst(px, py, px + pixel->GetWidth(), py + pixel->GetHeight());
             canvas_->DrawPixelMapRect(pixel, src, dst, *samplingOptions.get());
+            FlushSurfaceBuffer(pixelMap_.get());
             return nullptr;
         }
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->DrawImage(*image, px, py, *samplingOptions.get());
     }
 
+    FlushSurfaceBuffer(pixelMap_.get());
 #endif
     return nullptr;
 }
@@ -821,6 +858,7 @@ napi_value JsCanvas::OnDrawColor(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -847,6 +885,7 @@ napi_value JsCanvas::OnDrawOval(napi_env env, napi_callback_info info)
     Drawing::Rect drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
 
     JS_CALL_DRAWING_FUNC(m_canvas->DrawOval(drawingRect));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -874,6 +913,7 @@ napi_value JsCanvas::OnDrawPoint(napi_env env, napi_callback_info info)
 
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawPoint(Point(px, py));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -930,6 +970,7 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
             return nullptr;
         }
         JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
+        FlushSurfaceBuffer(pixelMap_.get());
         delete [] points;
         return nullptr;
     }
@@ -947,6 +988,7 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
         return nullptr;
     }
     JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(static_cast<PointMode>(pointMode), size, points));
+    FlushSurfaceBuffer(pixelMap_.get());
     delete [] points;
     return nullptr;
 }
@@ -978,6 +1020,7 @@ napi_value JsCanvas::OnDrawPath(napi_env env, napi_callback_info info)
 
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawPath(*jsPath->GetPath());
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1009,6 +1052,7 @@ napi_value JsCanvas::OnDrawLine(napi_env env, napi_callback_info info)
 
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawLine(Point(startPx, startPy), Point(endPx, endPy));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1038,6 +1082,7 @@ napi_value JsCanvas::OnDrawText(napi_env env, napi_callback_info info)
 
     DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawTextBlob(jsTextBlob->GetTextBlob().get(), x, y);
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1092,6 +1137,7 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
             "Parameter verification failed. Input parameter0 should be single character.");
     }
     m_canvas->DrawSingleCharacter(unicode, *font, x, y);
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1203,6 +1249,7 @@ napi_value JsCanvas::OnDrawPixelMapMesh(napi_env env, napi_callback_info info)
     uint32_t* colorsMesh = colors + colorOffset;
 
     DrawingPixelMapMesh(pixelMap, column, row, verticesMesh, colorsMesh, m_canvas);
+    FlushSurfaceBuffer(pixelMap_.get());
     delete []vertices;
     delete []colors;
     return nullptr;
@@ -1233,6 +1280,7 @@ napi_value JsCanvas::OnDrawRegion(napi_env env, napi_callback_info info)
         return nullptr;
     }
     JS_CALL_DRAWING_FUNC(m_canvas->DrawRegion(*jsRegion->GetRegion()));
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1260,6 +1308,7 @@ napi_value JsCanvas::OnDrawBackground(napi_env env, napi_callback_info info)
     }
 
     m_canvas->DrawBackground(*jsBrush->GetBrush());
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1283,6 +1332,7 @@ napi_value JsCanvas::OnDrawRoundRect(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM(ARGC_ZERO, jsRoundRect);
 
     m_canvas->DrawRoundRect(jsRoundRect->GetRoundRect());
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -1309,6 +1359,7 @@ napi_value JsCanvas::OnDrawNestedRoundRect(napi_env env, napi_callback_info info
     GET_UNWRAP_PARAM(ARGC_ONE, jsInner);
 
     m_canvas->DrawNestedRoundRect(jsOuter->GetRoundRect(), jsInner->GetRoundRect());
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 
@@ -2040,6 +2091,7 @@ napi_value JsCanvas::OnDrawImageRect(napi_env env, napi_callback_info info)
         DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->DrawImageRect(*image, dstRect, *samplingOptions.get());
     }
+    FlushSurfaceBuffer(pixelMap_.get());
 #endif
     return nullptr;
 }
@@ -2084,6 +2136,7 @@ static napi_value OnDrawingImageRectWithSrc(napi_env env, napi_value* argv, size
     } else { // argc > 5:
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "More than 5 parameters are not supported");
     }
+    FlushSurfaceBuffer(pixelMap_.get());
     return nullptr;
 }
 #endif
