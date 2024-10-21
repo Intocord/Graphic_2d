@@ -458,14 +458,19 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
     return cacheEnabledForRotation_;
 }
 
-void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
+void RSSystemProperties::SetDefaultScreenRotationOffset(uint32_t offset)
 {
     defaultDeviceRotationOffset_ = offset;
 }
 
+void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
+{
+    defaultDeviceOffset_ = offset;
+}
+
 uint32_t RSSystemProperties::GetDefaultDeviceRotationOffset()
 {
-    return defaultDeviceRotationOffset_;
+    return defaultDeviceOffset_.load().value_or(defaultDeviceRotationOffset_);
 }
 
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
