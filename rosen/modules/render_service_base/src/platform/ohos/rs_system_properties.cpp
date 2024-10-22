@@ -468,11 +468,6 @@ void RSSystemProperties::SetDefaultScreenRotationOffset(uint32_t offset)
     defaultScreenRotationOffset_ = offset;
 }
 
-void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
-{
-    defaultDeviceOffset_ = offset;
-}
-
 uint32_t RSSystemProperties::GetDefaultDeviceRotationOffset()
 {
     return defaultDeviceRotationOffset_.load().value_or(defaultScreenRotationOffset_);
