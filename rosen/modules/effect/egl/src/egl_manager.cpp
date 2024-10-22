@@ -106,6 +106,7 @@ bool EglManager::CreateEGLSurface()
             LOGE("EglManager Init eglCreateContext eglSurface = null");
             return false;
         }
+
     }
 #else
     LOGI("EglManager Init eglSurface from PBuffer width = %{public}d, height = %{public}d", EGLWidth_, EGLHeight_);
