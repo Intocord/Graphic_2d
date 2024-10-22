@@ -267,7 +267,7 @@ HWTEST_F(RsPhysicalScreenProcessorTest, ProcessDisplaySurface01, TestSize.Level1
  * @tc.require: issueI9JY8B
  */
 HWTEST_F(RsPhysicalScreenProcessorTest, SetDisplayHasSecSurface01, TestSize.Level1)
-{   
+{
     auto processor = RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::
         HARDWARE_COMPOSITE);
     processor->SetSecurityDisplay(true);
@@ -377,7 +377,7 @@ HWTEST_F(RsPhysicalScreenProcessorTest, CalculateMirrorAdaptiveCoefficient01, Te
     float mirroredWidth = .0f;
     float mirroredHeight = .0f;
     processor->CalculateMirrorAdaptiveCoefficient(curWidth, curHeight, mirroredWidth, mirroredHeight);
-    mirroredHeight =1.0f;
+    mirroredHeight = 1.0f;
     processor->CalculateMirrorAdaptiveCoefficient(curWidth, curHeight, mirroredWidth, mirroredHeight);
     mirroredWidth = 1.0f;
     processor->CalculateMirrorAdaptiveCoefficient(curWidth, curHeight, mirroredWidth, mirroredHeight);
