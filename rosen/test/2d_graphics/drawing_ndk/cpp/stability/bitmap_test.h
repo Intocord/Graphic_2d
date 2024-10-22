@@ -23,41 +23,28 @@
 #include "test_base.h"
 #include "test_common.h"
 
-
-typedef enum OperateFunctionBitmap {
-//operate function
-OperateFunctionBitmapGetWidth = 0,
-OperateFunctionBitmapGetHeight,
-OperateFunctionBitmapGetColorFormat,
-OperateFunctionBitmapGetAlphaFormat,
-OperateFunctionBitmapGetPixels,
-OperateFunctionBitmapGetImageInfo,
-OperateFunctionBitmapReadPixels,
-};
+typedef enum {
+    // Operation function
+    OperationFunctionBitmapGetWidth = 0,
+    OperationFunctionBitmapGetHeight,
+    OperationFunctionBitmapGetColorFormat,
+    OperationFunctionBitmapGetAlphaFormat,
+    OperationFunctionBitmapGetPixels,
+    OperationFunctionBitmapGetImageInfo,
+    OperationFunctionBitmapReadPixels,
+    OperationFunctionBitmapMax,
+} OperationFunctionBitmap;
 
 typedef enum {
-//setting function
-FunctionBitmapCreate = 0,
-FunctionBitmapDestroy,
-FunctionBitmapCreateFromPixels,
-FunctionBitmapBuild,
-} SettingFunctionBitmap;
+    // Operation function
+    OperationFunctionImageGetWidth = 0,
+    OperationFunctionImageGetHeight,
+    OperationFunctionImageGetImageInfo,
+    OperationFunctionImageMax,
+} OperationFunctionImage;
 
-typedef enum {
-//operate function
-OperateFunctionImageGetWidth = 0,
-OperateFunctionImageGetHeight,
-OperateFunctionImageGetImageInfo,
-} OperateFunctionImage;
-
-typedef enum {
-//setting function
-FunctionImageCreate = 0,
-FunctionImageDestroy,
-FunctionImageCreateFromPixels,
-FunctionImageBuild,
-} SettingFunctionImage;
-
+// BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
+// 无配置接口
 class StabilityBitmapCreate : public TestBase {
 public:
     StabilityBitmapCreate()
@@ -72,6 +59,8 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// BitmapCreateFromPixels-相关配置接口全调用-BitmapDestroy循环
+// 无配置接口
 class StabilityBitmapCreateFromPixels : public TestBase {
 public:
     StabilityBitmapCreateFromPixels()
@@ -86,6 +75,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// BitmapBuild多次循环调用
 class StabilityBitmapInit : public TestBase {
 public:
     StabilityBitmapInit()
@@ -100,6 +90,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// Bitmap相关操作随机循环调用
 class StabilityBitmapRandInvoke : public TestBase {
 public:
     StabilityBitmapRandInvoke()
@@ -112,6 +103,7 @@ public:
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+
 private:
     void BitmapGetWidthTest(OH_Drawing_Bitmap* bitmap);
     void BitmapGetHeightTest(OH_Drawing_Bitmap* bitmap);
@@ -122,23 +114,21 @@ private:
     void BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap);
     using HandlerFunc = std::function<void(OH_Drawing_Bitmap*)>;
     std::map<uint32_t, HandlerFunc> handlers_ = {
-        {OperateFunctionBitmapGetWidth,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetWidthTest(bitmap);}},
-         {OperateFunctionBitmapGetHeight,
-            [this](OH_Drawing_Bitmap* image) { return BitmapGetHeightTest(bitmap);}},
-         {OperateFunctionBitmapGetColorFormat,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetColorFormatTest(bitmap);}},
-         {OperateFunctionBitmapGetAlphaFormat,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetAlphaFormatTest(bitmap);}},
-         {OperateFunctionBitmapGetPixels,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetPixelsTest(bitmap);}},
-         {OperateFunctionBitmapGetImageInfo,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetImageInfoTest(bitmap);}},
-        {OperateFunctionBitmapReadPixels,
-            [this](OH_Drawing_Bitmap* bitmap) { return BitmapReadPixelsTest(bitmap);}}
-       };
+        { OperationFunctionBitmapGetWidth, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetWidthTest(bitmap); } },
+        { OperationFunctionBitmapGetHeight, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetHeightTest(bitmap); } },
+        { OperationFunctionBitmapGetColorFormat,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetColorFormatTest(bitmap); } },
+        { OperationFunctionBitmapGetAlphaFormat,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetAlphaFormatTest(bitmap); } },
+        { OperationFunctionBitmapGetPixels, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetPixelsTest(bitmap); } },
+        { OperationFunctionBitmapGetImageInfo,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetImageInfoTest(bitmap); } },
+        { OperationFunctionBitmapReadPixels,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapReadPixelsTest(bitmap); } }
+    };
 };
 
+// ImageCreate-ImageBuildFromBitmap-ImageDestroy循环
 class StabilityImageCreate : public TestBase {
 public:
     StabilityImageCreate()
@@ -153,6 +143,8 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ImageCreate-相关配置接口全调用-ImageDestroy循环
+// 无配置接口
 class StabilityImageInvoke : public TestBase {
 public:
     StabilityImageInvoke()
@@ -167,6 +159,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// Image相关操作接口随机循环调用
 class StabilityImageRandInvoke : public TestBase {
 public:
     StabilityImageRandInvoke()
@@ -179,6 +172,18 @@ public:
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+
+private:
+    void ImageGetWidthTest(OH_Drawing_Image* image);
+    void ImageGetHeightTest(OH_Drawing_Image* image);
+    void ImageGetImageInfoTest(OH_Drawing_Image* image);
+    using HandlerFunc = std::function<void(OH_Drawing_Image*)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        { OperationFunctionImageGetWidth, [this](OH_Drawing_Image* image) { return ImageGetWidthTest(image); } },
+        { OperationFunctionImageGetHeight, [this](OH_Drawing_Image* image) { return ImageGetHeightTest(image); } },
+        { OperationFunctionImageGetImageInfo,
+            [this](OH_Drawing_Image* image) { return ImageGetImageInfoTest(image); } },
+    };
 };
 
 #endif // STABILITY_BITMAP_TEST_H

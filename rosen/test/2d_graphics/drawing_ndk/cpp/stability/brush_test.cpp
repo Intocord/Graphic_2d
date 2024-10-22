@@ -26,32 +26,54 @@
 
 #include "common/log_common.h"
 
+void StabilityBrushCreate::BrushSetAntiAliasTest(OH_Drawing_Brush* brush)
+{
+    // 2 for test,rand true or false
+    OH_Drawing_BrushSetAntiAlias(brush, rand_.nextU() % 2 == 0);
+}
+void StabilityBrushCreate::BrushSetColorTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushSetColor(brush, rand_.nextU());
+}
+void StabilityBrushCreate::BrushSetAlphaTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushSetAlpha(brush, rand_.nextULessThan(0xFF));
+}
+
+void StabilityBrushCreate::BrushSetFilterTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushSetFilter(brush, filter_);
+}
+void StabilityBrushCreate::BrushSetShaderEffectTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand_.nextU());
+    OH_Drawing_BrushSetShaderEffect(brush, effect);
+    OH_Drawing_ShaderEffectDestroy(effect);
+}
+void StabilityBrushCreate::BrushSetShadowLayerTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_ShadowLayer* layer =
+        OH_Drawing_ShadowLayerCreate(rand_.nextRangeF(1, bitmapWidth_), rand_.nextF(), rand_.nextF(), rand_.nextU());
+    OH_Drawing_BrushSetShadowLayer(brush, layer);
+    OH_Drawing_ShadowLayerDestroy(layer);
+}
+
+void StabilityBrushCreate::BrushSetSetBlendModeTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, rand_.nextU()));
+    OH_Drawing_FilterDestroy(filter);
+}
+
 // BrushCreate-相关配置接口全调用-BrushDestroy循环调用
 void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("StabilityBrushCreate OnTestStability %{public}d", i);
         OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-        OH_Drawing_BrushSetColor(brush, rand.nextU());
-        OH_Drawing_BrushGetColor(brush);
-        // 2 for test,rand true or false
-        OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
-        OH_Drawing_BrushIsAntiAlias(brush);
-        OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
-        OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
-        OH_Drawing_BrushSetShaderEffect(brush, effect);
-        OH_Drawing_ShadowLayer* layer =
-            OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
-        OH_Drawing_BrushSetShadowLayer(brush, layer);
-        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-        OH_Drawing_BrushSetFilter(brush, filter);
-        OH_Drawing_BrushGetFilter(brush, filter);
-        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
-        OH_Drawing_BrushReset(brush);
-        OH_Drawing_FilterDestroy(filter);
-        OH_Drawing_ShadowLayerDestroy(layer);
-        OH_Drawing_ShaderEffectDestroy(effect);
+        for (int j = 0; j < SettingFunctionBrushMax; j++) {
+            handlers_[j](brush);
+        }
         OH_Drawing_BrushDestroy(brush);
     }
 };
@@ -62,106 +84,46 @@ void StabilityBrushCopy::OnTestStability(OH_Drawing_Canvas* canvas)
     TestRend rand;
     OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("StabilityBrushCreate OnTestStability %{public}d", i);
         OH_Drawing_Brush* brush = OH_Drawing_BrushCopy(brush1);
-        OH_Drawing_BrushSetColor(brush, rand.nextU());
-        OH_Drawing_BrushGetColor(brush);
-        // 2 for test,rand true or false
-        OH_Drawing_BrushSetAntiAlias(brush, i % 2 == 0);
-        OH_Drawing_BrushIsAntiAlias(brush);
-        OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
-        OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
-        OH_Drawing_BrushSetShaderEffect(brush, effect);
-        OH_Drawing_ShadowLayer* layer =
-            OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, bitmapWidth_), rand.nextF(), rand.nextF(), rand.nextU());
-        OH_Drawing_BrushSetShadowLayer(brush, layer);
-        OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-        OH_Drawing_BrushSetFilter(brush, filter);
-        OH_Drawing_BrushGetFilter(brush, filter);
-        OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, i));
-        OH_Drawing_BrushReset(brush);
-        OH_Drawing_FilterDestroy(filter);
-        OH_Drawing_ShadowLayerDestroy(layer);
-        OH_Drawing_ShaderEffectDestroy(effect);
         OH_Drawing_BrushDestroy(brush);
     }
     OH_Drawing_BrushDestroy(brush1);
 };
 
-static void RandInvoke(OH_Drawing_Brush* brush)
+void StabilityBrushRandInvoke::BrushIsAntiAliasTest(OH_Drawing_Brush* brush)
 {
-    TestRend rand;
-    uint32_t funcIndexMax = 10;
-    uint32_t index = rand.nextRangeU(0, funcIndexMax);
-    switch (index) {
-        case RAND_INDEX_0: {
-            OH_Drawing_BrushSetColor(brush, rand.nextU());
-            break;
-        }
-        case RAND_INDEX_1: {
-            OH_Drawing_BrushGetColor(brush);
-            break;
-        }
-        case RAND_INDEX_2: {
-            // 2 for test,rand true or false
-            OH_Drawing_BrushSetAntiAlias(brush, rand.nextU() % 2 == 0);
-            break;
-        }
-        case RAND_INDEX_3: {
-            OH_Drawing_BrushIsAntiAlias(brush);
-            break;
-        }
-        case RAND_INDEX_4: {
-            OH_Drawing_BrushSetAlpha(brush, rand.nextULessThan(0xFF));
-            break;
-        }
-        case RAND_INDEX_5: {
-            OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateColorShader(rand.nextU());
-            OH_Drawing_BrushSetShaderEffect(brush, effect);
-            OH_Drawing_ShaderEffectDestroy(effect);
-            break;
-        }
-        case RAND_INDEX_6: {
-            OH_Drawing_ShadowLayer* layer =
-                OH_Drawing_ShadowLayerCreate(rand.nextRangeF(1, 100), rand.nextF(), rand.nextF(), rand.nextU());
-            OH_Drawing_BrushSetShadowLayer(brush, layer);
-            OH_Drawing_ShadowLayerDestroy(layer);
-            break;
-        }
-        case RAND_INDEX_7: {
-            OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-            OH_Drawing_BrushSetFilter(brush, filter);
-            OH_Drawing_FilterDestroy(filter);
-            break;
-        }
-        case RAND_INDEX_8: {
-            OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-            OH_Drawing_BrushGetFilter(brush, filter);
-            OH_Drawing_FilterDestroy(filter);
-            break;
-        }
-        case RAND_INDEX_9: {
-            OH_Drawing_BrushSetBlendMode(brush, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, rand.nextU()));
-            break;
-        }
-        case RAND_INDEX_10: {
-            OH_Drawing_BrushReset(brush);
-            break;
-        }
-        default:
-            break;
-    }
+    OH_Drawing_BrushIsAntiAlias(brush);
+}
+
+void StabilityBrushRandInvoke::BrushGetColorTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushGetColor(brush);
+}
+
+void StabilityBrushRandInvoke::BrushGetAlphaTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushGetAlpha(brush);
+}
+
+void StabilityBrushRandInvoke::BrushGetFilterTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_BrushGetFilter(brush, filter);
+    OH_Drawing_FilterDestroy(filter);
+}
+
+void StabilityBrushRandInvoke::BrushResetTest(OH_Drawing_Brush* brush)
+{
+    OH_Drawing_BrushReset(brush);
 }
 
 // Brush相关操作随机循环调用
 void StabilityBrushRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand;
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("StabilityBrushRandInvoke OnTestStability %{public}d", i);
-        OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-        RandInvoke(brush);
-        OH_Drawing_BrushDestroy(brush);
+        uint32_t index = rand_.nextRangeU(0, OperationFunctionBrushMax - 1);
+        handlers_[index](brush);
     }
+    OH_Drawing_BrushDestroy(brush);
 };
