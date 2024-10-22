@@ -122,6 +122,148 @@ void RSRenderParticleEmitterTest::SetUp()
 void RSRenderParticleEmitterTest::TearDown() {}
 
 /**
+ * @tc.name: PreEmit001
+ * @tc.desc: Verify the PreEmit
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit001 start";
+    particleEmitter->PreEmit();
+    ASSERT_TRUE(particleEmitter != nullptr);
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == false);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit001 end";
+}
+
+/**
+ * @tc.name: PreEmit002
+ * @tc.desc: Verify the PreEmit when particleEmitter->particleParams_ == nullptr
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit002 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_ = nullptr;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit002 end";
+}
+
+/**
+ * @tc.name: PreEmit003
+ * @tc.desc: Verify the PreEmit
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit003 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->opacity_.updator_ = ParticleUpdator::NONE;
+    particleEmitter->particleParams_->opacity_.val_.end_ = 0.f;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit003 end";
+}
+
+/**
+ * @tc.name: PreEmit004
+ * @tc.desc: Verify the PreEmit
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit004 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->opacity_.updator_ = ParticleUpdator::RANDOM;
+    particleEmitter->particleParams_->opacity_.val_.end_ = 0.f;
+    particleEmitter->particleParams_->opacity_.random_.end_ = 0.f;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit004 end";
+}
+
+/**
+ * @tc.name: PreEmit005
+ * @tc.desc: Verify the PreEmit when scaleUpdater == ParticleUpdator::NONE && particleParams_->GetScaleEndValue() <= 0.f
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit005 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->scale_.updator_ = ParticleUpdator::NONE;
+    particleEmitter->particleParams_->scale_.val_.end_ = 0.f;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit005 end";
+}
+
+/**
+ * @tc.name: PreEmit006
+ * @tc.desc: Verify the PreEmit
+ * @tc.type:FUNC
+*/
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit006, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit006 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->scale_.updator_ = ParticleUpdator::RANDOM;
+    particleEmitter->particleParams_->scale_.val_.end_ = 0.f;
+    particleEmitter->particleParams_->scale_.random_.end_ = 0.f;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit006 end";
+}
+
+/**
+ * @tc.name: PreEmit007
+ * @tc.desc: Verify the PreEmit when particleType == ParticleType::IMAGES && particleImage == nullptr
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit007, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit007 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->emitterConfig_.type_ = ParticleType::IMAGES;
+    particleEmitter->particleParams_->emitterConfig_.image_ = nullptr;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit007 end";
+}
+
+/**
+ * @tc.name: PreEmit008
+ * @tc.desc: Verify the PreEmit when particleType == ParticleType::POINTS && radius <= 0.f
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderParticleEmitterTest, PreEmit008, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit008 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    ASSERT_TRUE(particleEmitter->particleParams_ != nullptr);
+    particleEmitter->particleParams_->emitterConfig_.type_ = ParticleType::POINTS;
+    particleEmitter->particleParams_->emitterConfig_.radius_ = 0.f;
+    particleEmitter->PreEmit();
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest PreEmit008 end";
+}
+
+/**
  * @tc.name: EmitParticle001
  * @tc.desc: Verify the EmitParticle
  * @tc.type:FUNC
@@ -167,6 +309,22 @@ HWTEST_F(RSRenderParticleEmitterTest, EmitParticle003, TestSize.Level1)
     bool isFinish = particleEmitter->IsEmitterFinish();
     EXPECT_TRUE(isFinish == true);
     GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest EmitParticle003 end";
+}
+
+/**
+ * @tc.name: EmitParticle004
+ * @tc.desc: Verify the EmitParticle when maxParticle <= 0
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderParticleEmitterTest, EmitParticle004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest EmitParticle004 start";
+    ASSERT_TRUE(particleEmitter != nullptr);
+    particleEmitter->particleParams_->emitterConfig_.particleCount_ = 0.f;
+    particleEmitter->EmitParticle(NS_TO_S);
+    bool isFinish = particleEmitter->IsEmitterFinish();
+    EXPECT_TRUE(isFinish == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleEmitterTest EmitParticle004 end";
 }
 
 } // namespace Rosen
