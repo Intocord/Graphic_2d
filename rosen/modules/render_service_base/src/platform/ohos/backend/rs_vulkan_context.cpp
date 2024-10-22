@@ -92,7 +92,7 @@ void RsVulkanInterface::Init(bool isProtected)
 
 RsVulkanInterface::~RsVulkanInterface()
 {
-    for (auto&& semaphoreFence : usedSemaphoreFenceList_) {
+    for (auto& semaphoreFence : usedSemaphoreFenceList_) {
         if (semaphoreFence.fence != nullptr) {
             semaphoreFence.fence->Wait(-1);
         }
@@ -475,7 +475,7 @@ void RsVulkanInterface::DestroyAllSemaphoreFence()
 {
     std::lock_guard<std::mutex> lock(semaphoreLock_);
     RS_LOGE("Device lost clear all semaphore fences, count [%{public}zu] ", usedSemaphoreFenceList_.size());
-    for (auto&& semaphoreFence : usedSemaphoreFenceList_) {
+    for (auto& semaphoreFence : usedSemaphoreFenceList_) {
         vkDestroySemaphore(device_, semaphoreFence.semaphore, nullptr);
     }
     usedSemaphoreFenceList_.clear();
@@ -488,7 +488,7 @@ VkSemaphore RsVulkanInterface::RequireSemaphore()
         // 3000 means too many used semaphore fences
         if (usedSemaphoreFenceList_.size() >= 3000) {
             RS_LOGE("Too many used semaphore fences, count [%{public}zu] ", usedSemaphoreFenceList_.size());
-            for (auto&& semaphoreFence : usedSemaphoreFenceList_) {
+            for (auto& semaphoreFence : usedSemaphoreFenceList_) {
                 if (semaphoreFence.fence != nullptr) {
                     semaphoreFence.fence->Wait(-1);
                 }
