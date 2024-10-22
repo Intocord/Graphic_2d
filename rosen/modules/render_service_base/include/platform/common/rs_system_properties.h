@@ -292,8 +292,8 @@ private:
     static inline bool isUniRenderEnabled_ = false;
     inline static bool isDrawTextAsBitmap_ = false;
     inline static bool cacheEnabledForRotation_ = false;
-    inline static std::atomic<uint32_t> defaultDeviceOffset_ = 0;
-    inline static uint32_t defaultDeviceRotationOffset_;
+    inline static std::atomic<std::optional<uint32_t>> defaultDeviceRotationOffset_;
+    inline static uint32_t defaultDefaultScreenRotationOffset_ = 0;
     static inline bool forceHpsBlurDisabled_ = false;
     static const GpuApiType systemGpuApiType_;
     static const DdgrOpincType ddgrOpincType_;
