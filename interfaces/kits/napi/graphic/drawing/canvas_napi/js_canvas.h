@@ -19,6 +19,10 @@
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
 
+namespace OHOS::Media {
+    class PixelMap;
+}
+
 namespace OHOS::Rosen {
 namespace Drawing {
 
@@ -150,6 +154,7 @@ private:
     static thread_local napi_ref constructor_;
     Canvas* m_canvas = nullptr;
     bool owned_ = false;
+    std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen
