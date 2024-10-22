@@ -168,6 +168,10 @@ napi_value JsParagraphBuilder::OnAddText(napi_env env, napi_callback_info info)
     }
     std::string text = "";
     if (ConvertFromJsValue(env, argv[0], text)) {
+        if (!IsUtf8(text.c_str())) {
+            TEXT_LOGE("invalid utf-8 text");
+            return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        }
         typographyCreate_->AppendText(Str8ToStr16(text));
     }
     return NapiGetUndefined(env);

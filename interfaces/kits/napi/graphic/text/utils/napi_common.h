@@ -547,5 +547,7 @@ napi_value GetTypographicBoundsAndConvertToJsValue(napi_env env, float ascent,
     float descent, float leading, float width);
 
 bool GetStartEndParams(napi_env env, napi_value arg, int64_t &start, int64_t &end);
+
+bool IsUtf8(const char* text);
 } // namespace OHOS::Rosen
 #endif // OHOS_JS_TEXT_UTILS_H
