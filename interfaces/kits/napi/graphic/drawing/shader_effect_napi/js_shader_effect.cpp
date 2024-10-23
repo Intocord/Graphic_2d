@@ -17,10 +17,117 @@
 #include "matrix_napi/js_matrix.h"
 
 #include <cstdint>
+#include "image/image.h"
 #include "js_drawing_utils.h"
+#ifdef ROSEN_OHOS
+#include "pixel_map.h"
+#include "pixel_map_napi.h"
+#endif
+#include "sampling_options_napi/js_sampling_options.h"
 #include "utils/log.h"
 
 namespace OHOS::Rosen {
+#ifdef ROSEN_OHOS
+using namespace Media;
+static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(ColorSpace colorSpace)
+{
+    switch (colorSpace) {
+        case ColorSpace::DISPLAY_P3:
+            return Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+        case ColorSpace::LINEAR_SRGB:
+            return Drawing::ColorSpace::CreateSRGBLinear();
+        case ColorSpace::SRGB:
+            return Drawing::ColorSpace::CreateSRGB();
+        default:
+            return Drawing::ColorSpace::CreateSRGB();
+    }
+}
+
+static Drawing::ColorType PixelFormatToDrawingColorType(PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case PixelFormat::RGB_565:
+            return Drawing::ColorType::COLORTYPE_RGB_565;
+        case PixelFormat::RGBA_8888:
+            return Drawing::ColorType::COLORTYPE_RGBA_8888;
+        case PixelFormat::BGRA_8888:
+            return Drawing::ColorType::COLORTYPE_BGRA_8888;
+        case PixelFormat::ALPHA_8:
+            return Drawing::ColorType::COLORTYPE_ALPHA_8;
+        case PixelFormat::RGBA_F16:
+            return Drawing::ColorType::COLORTYPE_RGBA_F16;
+        case PixelFormat::UNKNOWN:
+        case PixelFormat::ARGB_8888:
+        case PixelFormat::RGB_888:
+        case PixelFormat::NV21:
+        case PixelFormat::NV12:
+        case PixelFormat::CMYK:
+        default:
+            return Drawing::ColorType::COLORTYPE_UNKNOWN;
+    }
+}
+
+static Drawing::AlphaType AlphaTypeToDrawingAlphaType(AlphaType alphaType)
+{
+    switch (alphaType) {
+        case AlphaType::IMAGE_ALPHA_TYPE_UNKNOWN:
+            return Drawing::AlphaType::ALPHATYPE_UNKNOWN;
+        case AlphaType::IMAGE_ALPHA_TYPE_OPAQUE:
+            return Drawing::AlphaType::ALPHATYPE_OPAQUE;
+        case AlphaType::IMAGE_ALPHA_TYPE_PREMUL:
+            return Drawing::AlphaType::ALPHATYPE_PREMUL;
+        case AlphaType::IMAGE_ALPHA_TYPE_UNPREMUL:
+            return Drawing::AlphaType::ALPHATYPE_UNPREMUL;
+        default:
+            return Drawing::AlphaType::ALPHATYPE_UNKNOWN;
+    }
+}
+
+struct PixelMapReleaseContext {
+    explicit PixelMapReleaseContext(std::shared_ptr<PixelMap> pixelMap) : pixelMap_(pixelMap) {}
+
+    ~PixelMapReleaseContext()
+    {
+        pixelMap_ = nullptr;
+    }
+
+private:
+    std::shared_ptr<PixelMap> pixelMap_;
+};
+
+static void PixelMapReleaseProc(const void* /* pixels */, void* context)
+{
+    PixelMapReleaseContext* ctx = static_cast<PixelMapReleaseContext*>(context);
+    if (ctx) {
+        delete ctx;
+        ctx = nullptr;
+    }
+}
+
+std::shared_ptr<Drawing::Image> ExtractDrawingImage(std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    if (!pixelMap) {
+        ROSEN_LOGE("Drawing_napi::pixelMap fail");
+        return nullptr;
+    }
+    ImageInfo imageInfo;
+    pixelMap->GetImageInfo(imageInfo);
+    Drawing::ImageInfo drawingImageInfo { imageInfo.size.width, imageInfo.size.height,
+        PixelFormatToDrawingColorType(imageInfo.pixelFormat), AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
+        ColorSpaceToDrawingColorSpace(imageInfo.colorSpace) };
+    Drawing::Pixmap imagePixmap(
+        drawingImageInfo, reinterpret_cast<const void*>(pixelMap->GetPixels()), pixelMap->GetRowStride());
+    PixelMapReleaseContext* releaseContext = new PixelMapReleaseContext(pixelMap);
+    auto image = Drawing::Image::MakeFromRaster(imagePixmap, PixelMapReleaseProc, releaseContext);
+    if (!image) {
+        ROSEN_LOGE("Drawing_napi :RSPixelMapUtil::ExtractDrawingImage fail");
+        delete releaseContext;
+        releaseContext = nullptr;
+    }
+    return image;
+}
+#endif
+
 namespace Drawing {
 thread_local napi_ref JsShaderEffect::constructor_ = nullptr;
 const std::string CLASS_NAME = "ShaderEffect";
@@ -28,6 +135,7 @@ napi_value JsShaderEffect::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createColorShader", JsShaderEffect::CreateColorShader),
+        DECLARE_NAPI_STATIC_FUNCTION("createImageShader", JsShaderEffect::CreateImageShader),
         DECLARE_NAPI_STATIC_FUNCTION("createLinearGradient", JsShaderEffect::CreateLinearGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createRadialGradient", JsShaderEffect::CreateRadialGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createSweepGradient", JsShaderEffect::CreateSweepGradient),
@@ -100,6 +208,59 @@ napi_value JsShaderEffect::CreateColorShader(napi_env env, napi_callback_info in
 
     std::shared_ptr<ShaderEffect> colorShader = ShaderEffect::CreateColorShader(color);
     return JsShaderEffect::Create(env, colorShader);
+}
+
+napi_value JsShaderEffect::CreateImageShader(napi_env env, napi_callback_info info)
+{
+#ifdef ROSEN_OHOS
+    size_t argc = ARGC_FIVE;
+    napi_value argv[ARGC_FIVE] = { nullptr };
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_THREE, ARGC_FIVE);
+
+    PixelMapNapi* pixelMapNapi = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, pixelMapNapi);
+    auto pixel = pixelMapNapi->GetPixelNapiInner();
+    if (pixel == nullptr) {
+        ROSEN_LOGE("JsShaderEffect::CreateImageShader pixelmap GetPixelNapiInner is nullptr");
+        return nullptr;
+    }
+    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixel);
+    if (image == nullptr) {
+        ROSEN_LOGE("JsShaderEffect::CreateImageShader image is nullptr");
+        return nullptr;
+    }
+    int32_t jsTileModeX = 0;
+    int32_t jsTileModeY = 0;
+    GET_ENUM_PARAM(ARGC_ONE, jsTileModeX, 0, static_cast<int32_t>(TileMode::DECAL));
+    GET_ENUM_PARAM(ARGC_TWO, jsTileModeY, 0, static_cast<int32_t>(TileMode::DECAL));
+    Drawing::Matrix* drawingMatrixPtr = nullptr;
+    JsSamplingOptions* jsSamplingOptions = nullptr;
+    GET_UNWRAP_PARAM(ARGC_THREE, jsSamplingOptions);
+    std::shared_ptr<SamplingOptions> samplingOptions = jsSamplingOptions->GetSamplingOptions();
+    if (samplingOptions == nullptr) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect samplingOptions parameter.");
+    }
+
+    if (argc == ARGC_FOUR) {
+        std::shared_ptr<ShaderEffect> imageShader =
+            ShaderEffect::CreateImageShader(*image, static_cast<TileMode>(jsTileModeX),
+                static_cast<TileMode>(jsTileModeY), *samplingOptions.get(), Drawing::Matrix());
+        return JsShaderEffect::Create(env, imageShader);
+    } else if (argc == ARGC_FIVE) {
+        JsMatrix* jsMatrix = nullptr;
+        GET_UNWRAP_PARAM(ARGC_FOUR, jsMatrix);
+        if (jsMatrix->GetMatrix() != nullptr) {
+            drawingMatrixPtr = jsMatrix->GetMatrix().get();
+        }
+        std::shared_ptr<ShaderEffect> imageShader =
+            ShaderEffect::CreateImageShader(*image, static_cast<TileMode>(jsTileModeX),
+                static_cast<TileMode>(jsTileModeY), *samplingOptions.get(), *drawingMatrixPtr);
+        return JsShaderEffect::Create(env, imageShader);
+    } else { // argc > 5:
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "More than 5 parameters are not supported");
+    }
+#endif
+    return nullptr;
 }
 
 napi_value JsShaderEffect::CreateLinearGradient(napi_env env, napi_callback_info info)
