@@ -26,6 +26,7 @@
 #include "recording/recording_canvas.h"
 #include "utils/log.h"
 
+
 using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
@@ -60,9 +61,14 @@ static const Bitmap& CastToBitmap(const OH_Drawing_Bitmap& cBitmap)
     return reinterpret_cast<const Bitmap&>(cBitmap);
 }
 
-static const Drawing::Rect& CastToRect(const OH_Drawing_Rect& cRect)
+static const Drawing::Rect& CastToRect(const OH_Drawing_Rect& cRect) 
 {
     return reinterpret_cast<const Drawing::Rect&>(cRect);
+}
+
+static const Drawing::Rect* CastToRect(const OH_Drawing_Rect* cRect)
+{
+    return reinterpret_cast<const Drawing::Rect*>(cRect);
 }
 
 static const Point& CastToPoint(const OH_Drawing_Point& cPoint)
@@ -478,8 +484,7 @@ void OH_Drawing_CanvasDrawOval(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect
     canvas->DrawOval(CastToRect(*cRect));
 }
 
-void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
-    float startAngle, float sweepAngle)
+void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect, float startAngle, float sweepAngle)
 {
     if (cRect == nullptr) {
         g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
@@ -491,6 +496,21 @@ void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect*
         return;
     }
     canvas->DrawArc(CastToRect(*cRect), startAngle, sweepAngle);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawArcWithCenter(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    float startAngle, float sweepAngle, bool useCenter)
+{
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+       return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Drawing::Rect* rect = CastToRect(cRect);
+    if (rect == nullptr) {
+      return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    canvas->DrawArc(*rect, startAngle, sweepAngle, useCenter);
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* cRoundRect)
@@ -505,6 +525,24 @@ void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing
         return;
     }
     canvas->DrawRoundRect(CastToRoundRect(*cRoundRect));
+}
+
+void OH_Drawing_CanvasDrawNestedRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* outer, const OH_Drawing_RoundRect* inner)
+{
+    if (outer == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    if (inner == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return;
+    }
+    canvas->DrawNestedRoundRect(CastToRoundRect(*outer),CastToRoundRect(*inner));
 }
 
 OH_Drawing_ErrorCode OH_Drawing_CanvasDrawSingleCharacter(OH_Drawing_Canvas* cCanvas, const char* str,

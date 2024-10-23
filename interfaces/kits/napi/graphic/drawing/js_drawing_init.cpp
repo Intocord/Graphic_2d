@@ -35,6 +35,7 @@
 #include "shadow_layer_napi/js_shadow_layer.h"
 #include "text_blob_napi/js_text_blob.h"
 
+
 namespace OHOS::Rosen {
 namespace Drawing {
 napi_value DrawingInit(napi_env env, napi_value exportObj)
