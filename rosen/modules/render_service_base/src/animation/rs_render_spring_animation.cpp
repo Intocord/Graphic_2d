@@ -202,7 +202,7 @@ void RSRenderSpringAnimation::InheritSpringAnimation(const std::shared_ptr<RSRen
 {
     // return if no other spring animation(s) running, or the other animation is finished
     // meanwhile, align run time for both spring animations, prepare for status inheritance
-    if (prevAnimation == nullptr || prevAnimation->Animate(animationFraction_.GetLastFrameTime())) {
+    if (prevAnimation == nullptr || prevAnimation->Animate(prevAnimation->GetAnimationFraction().GetLastFrameTime())) {
         blendDuration_ = 0;
         return;
     }
