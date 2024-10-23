@@ -21,14 +21,21 @@ import { CanvasDrawRect, CanvasDrawLine, CanvasDrawPath, CanvasDrawPoint, Canvas
   CreateBlurImageFilter, CreateColorImageFilter, CanvasDrawImageRect, CanvasDrawImageRectWithSrc, CanvasClipRegion,CanvasClear,
   CanvasDrawShadow,CanvasCreateLattice} from '../testcase/interface/canvastest';
 import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor } from '../testcase/interface/pathtest';
-import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
+import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect,
+  MatrixSetSinCos, MatrixSetSkew, MatrixRectStaysRect, MatrixIsAffine, MatrixPreSkew, MatrixSetConcat, MatrixPostConcat, MatrixMapRadius, MatrixPostSkew
+ } from '../testcase/interface/matrixtest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
 import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanvasDrawLine, PerformanceCanvasDrawTextBlob, PerformanceCanvasDrawPath,
   PerformanceCanvasPoint} from '../testcase/interface/performancetest';
+import { PerformanceRegionIsComplex } from '../testcase/interface/performanceregiontest';
 import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } from '../testcase/interface/roundrecttest';
 import { PenGetFillPath } from '../testcase/interface/pentest'
 import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
 import { ColorFilterCreateMatrix } from '../testcase/interface/colorfiltertests';
+import { RegionIsComplex } from '../testcase/interface/regiontest';
+import { PerformanceMatrixIsAffine, PerformanceMatrixPreSkew, PerformanceMatrixRectStaysRect, PerformanceMatrixSetSinCos, PerformanceMatrixSetSkew, PerformanceMatrixSetConcat, PerformanceMatrixPostConcat,
+  PerformanceMatrixMapRadius, PerformanceMatrixPostSkew
+} from '../testcase/interface/performancematrixtest';
 
 const TAG = '[DrawingTest]';
 
@@ -92,6 +99,15 @@ export class CaseFactory {
       ['matrix_pretranslate', () => { return new MatrixPreTranslate(); }],
       ['matrix_prerotate', () => { return new MatrixPreRotate(); }],
       ['matrix_postscale', () => { return new MatrixPostScale(); }],
+      ['matrix_setSinCos', () => { return new MatrixSetSinCos(); }],
+      ['matrix_setSkew', () => { return new MatrixSetSkew(); }],
+      ['matrix_rectStaysRect', () => { return new MatrixRectStaysRect(); }],
+      ['matrix_isAffine', () => { return new MatrixIsAffine(); }],
+      ['matrix_preSkew', () => { return new MatrixPreSkew(); }],
+      ['matrix_setConcat', () => { return new MatrixSetConcat(); }],
+      ['matrix_postConcat', () => { return new MatrixPostConcat(); }],
+      ['matrix_mapRadius', () => { return new MatrixMapRadius(); }],
+      ['matrix_postSkew', () => { return new MatrixPostSkew(); }],
       ['textblob_unique_id', () => { return new MakeUniqueId(); }],
       ['textblob_createfrom_string', () => { return new MakeFromString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['pengetfillpath', () => { return new PenGetFillPath(); }],
@@ -99,6 +115,8 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+      // region
+      ['region_isComplex', () => { return new RegionIsComplex(); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
@@ -168,6 +186,16 @@ export class CaseFactory {
       ['roundrect_setcorner', () => { return new RoundRectSetCornerTest(); }],
       ['roundrect_getcorner', () => { return new RoundRectGetCornerTest(); }],
       ['roundrect_offset', () => { return new RoundRectOffsetTest(); }],
+      ['performance_region_isComplex', () => { return new PerformanceRegionIsComplex(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_isAffine', () => { return new PerformanceMatrixIsAffine(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_rectStaysRect', () => { return new PerformanceMatrixRectStaysRect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_setSinCos', () => { return new PerformanceMatrixSetSinCos(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_setSkew', () => { return new PerformanceMatrixSetSkew(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_preSkew', () => { return new PerformanceMatrixPreSkew(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_setConcat', () => { return new PerformanceMatrixSetConcat(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_postConcat', () => { return new PerformanceMatrixPostConcat(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_mapRadius', () => { return new PerformanceMatrixMapRadius(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_matrix_postSkew', () => { return new PerformanceMatrixPostSkew(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
 
       ['matrix_getvalue', () => { return new MatrixGetValue(); }],
       ['matrix_getall', () => { return new MatrixGetAll(); }],
