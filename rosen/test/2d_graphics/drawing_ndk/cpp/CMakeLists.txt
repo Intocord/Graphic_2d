@@ -61,6 +61,8 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_matrix_test.cpp
+    simpleperformance/simple_performance_region_test.cpp
 )
 
 add_library(myxnode SHARED
@@ -115,6 +117,8 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_matrix_test.cpp
+    simpleperformance/simple_performance_region_test.cpp
 )
 
 find_library(

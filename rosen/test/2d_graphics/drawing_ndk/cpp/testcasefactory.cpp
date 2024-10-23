@@ -62,6 +62,8 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
+#include "simpleperformance/simple_performance_matrix_test.h"
+#include "simpleperformance/simple_performance_region_test.h"
 
 #include "common/log_common.h"
 
@@ -523,6 +525,80 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    { "simple_performance_matrix_setSinCos",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixSetSinCos>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_setSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixSetSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_rectStaysRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixRectStaysRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_isAffine",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixIsAffine>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_preSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPreSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_postSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPostSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_mapRadius",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixMapRadius>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    { "simple_performance_region_isComplex",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionIsComplex>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_quickReject",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionQuickReject>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_isRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionIsRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_isEmpty",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionIsEmpty>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_setRegion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionSetRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_isEqual",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionIsEqual>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_getBounds",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionGetBounds>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_opWithRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionOpWithRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_quickContains",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionQuickContains>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_quickRejectWithRegion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionQuickRejectWithRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_translate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
