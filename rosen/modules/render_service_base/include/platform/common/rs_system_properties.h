@@ -19,6 +19,7 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include <optional>
 
 #include "common/rs_macros.h"
 #include "utils/system_properties.h"
