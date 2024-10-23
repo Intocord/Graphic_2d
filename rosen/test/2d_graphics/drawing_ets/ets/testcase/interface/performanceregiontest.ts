@@ -14,6 +14,7 @@
  */
 
 import drawing from '@ohos.graphics.drawing';
+import common2D from '@ohos.graphics.common2D';
 import { StyleType, TestBase } from '../../pages/testbase';
 
 export class PerformanceRegionIsPointContained extends TestBase {
@@ -110,4 +111,149 @@ export class PerformanceRegionSetPath extends TestBase {
   }
 }
 
+export class PerformanceRegionIsComplex extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
 
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.isComplex();
+    }
+  }
+}
+
+export class PerformanceRegionIsRect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.isRect();
+    }
+  }
+}
+
+export class PerformanceRegionIsEmpty extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.isEmpty();
+    }
+  }
+}
+
+export class PerformanceRegionSetRegion extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let region2 = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.setRegion(region);
+    }
+  }
+}
+
+export class PerformanceRegionIsEqual extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let region2 = region;
+    for (let i = 0; i < this.testCount_; i++) {
+      region.isEqual(region2);
+    }
+  }
+}
+
+export class PerformanceRegionGetBounds extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.getBounds();
+    }
+  }
+}
+
+export class PerformanceRegionOpWithRect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let rect: common2D.Rect = {left: 0, top: 0, right: 100, bottom: 100};
+    let other = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.op(rect, other, drawing.RegionOp.REPLACE);
+    }
+  }
+}
+
+export class PerformanceRegionQuickContains extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let rect: common2D.Rect = {left: 0, top: 0, right: 100, bottom: 100};
+    for (let i = 0; i < this.testCount_; i++) {
+      region.quickContains(rect);
+    }
+  }
+}
+
+export class PerformanceRegionQuickRejectWithRegion extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let other = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.quickReject(other);
+    }
+  }
+}
+
+export class PerformanceRegionTranslate extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let region = new drawing.Region();
+    let other = new drawing.Region();
+    for (let i = 0; i < this.testCount_; i++) {
+      region.translate(100, 100, other); // Shift by 100 on the x and y axis
+    }
+  }
+}
