@@ -30,6 +30,20 @@ export class PerformanceTypeFaceGetFamilyName extends TestBase {
   }
 }
 
+export class PerformanceTypeFaceIsEqual extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE){
+    super();
+    this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let typeface  = new drawing.Typeface();
+    let typeface2  = new drawing.Typeface();
+    for (let i = 0; i < this.testCount_; i++) {
+      typeface.isEqual(typeface2);
+    }
+  }
+}
+
 export class PerformanceTypeFaceMakeFromFile extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE){
     super();
