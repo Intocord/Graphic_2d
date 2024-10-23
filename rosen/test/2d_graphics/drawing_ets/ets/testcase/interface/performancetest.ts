@@ -726,6 +726,76 @@ export class PerformanceCanvasGetTotalMatrix extends TestBase {
   }
 }
 
+export class PerformanceCanvasDrawVertices extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    for (let i = 0; i < this.testCount_; i++) {
+      canvas.drawVertices(drawing.VertexMode.TRIANGLES, 3, [{x : 0, y : 0},{x : 100, y : 100},{x : 300, y : 100}],
+        [{x : 0, y : 0}, {x : 1, y : 1}, {x : 2, y : 0}], [0xFFFF0000, 0xFFFF0000, 0xFFFF0000], 3, [0 , 1, 2],
+        drawing.BlendMode.COLOR);
+    }
+  }
+}
+
+export class PerformanceCanvasIsOpaque extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    for (let i = 0; i < this.testCount_; i++) {
+      canvas.isOpaque();
+    }
+  }
+}
+
+export class PerformanceCanvasQuickRejectByPath extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let path: drawing.Path = new drawing.Path();
+    for (let i = 0; i < this.testCount_; i++) {
+      canvas.quickRejectPath(path);
+    }
+  }
+}
+
+export class PerformanceCanvasQuickRejectByRect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let rect: common2D.Rect = {left: 0, top: 0, right: 100, bottom: 100};
+    for (let i = 0; i < this.testCount_; i++) {
+      canvas.quickRejectRect(rect);
+    }
+  }
+}
+
+export class PerformanceCanvasDrawArcWithCenter extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let rect: common2D.Rect = { left: 10, top: 20, right: 30, bottom: 60 };
+    for (let i = 0; i < this.testCount_; i++) {
+      canvas.drawArcWithCenter(rect, 20, 30, false); // 20:startAngle, 30:sweepAngle
+    }
+  }
+}
+
 export class PerformanceCanvasIsClipEmpty extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
     super();
