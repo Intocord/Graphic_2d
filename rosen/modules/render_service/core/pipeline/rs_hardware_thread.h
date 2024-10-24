@@ -76,7 +76,6 @@ private:
     void AddRefreshRateCount();
     int64_t GetCurTimeCount();
     bool IsInAdaptiveMode(const OutputPtr &output);
-
     RefreshRateParam GetRefreshRateParam();
     std::shared_ptr<RSSurfaceOhos> CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface);
 #ifdef RES_SCHED_ENABLE
