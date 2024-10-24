@@ -18,9 +18,8 @@
 
 namespace OHOS {
 namespace Rosen {
-bool IsUtf8(const char* text)
+bool IsUtf8(const char* text, int len)
 {
-    int len = strlen(text);
     int n;
     int i = 0;
     while (i < len) {
