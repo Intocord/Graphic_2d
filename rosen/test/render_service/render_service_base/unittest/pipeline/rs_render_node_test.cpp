@@ -334,6 +334,20 @@ HWTEST_F(RSRenderNodeTest, ResetDrawingCacheNeedUpdateTest002, TestSize.Level2)
 }
 
 /**
+ * @tc.name: ExecuteSurfaceCaptureCommandTest
+ * @tc.desc: test ExecuteSurfaceCaptureCommand api
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderNodeTest, ExecuteSurfaceCaptureCommandTest, TestSize.Level2)
+{
+    RSRenderNode node(id, context);
+    RSOffscreenRenderThread::Instance().handler_.reset();
+    node.ExecuteSurfaceCaptureCommand();
+    ASSERT_EQ(node.GetCommandExecuted(), true);
+}
+
+/**
  * @tc.name: SetVisitedCacheRootIdsTest
  * @tc.desc: test SetVisitedCacheRootIds api
  * @tc.type: FUNC

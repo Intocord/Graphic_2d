@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "include/command/rs_node_command.h"
+#include "offscreen_render/rs_offscreen_render_thread.h"
 #include "params/rs_render_params.h"
 
 using namespace testing;
@@ -264,6 +265,24 @@ HWTEST_F(RSNodeCommandTest, SetOutOfParent001, TestSize.Level1)
     nodeId = 1;
     RSNodeCommandHelper::SetOutOfParent(context, nodeId, outOfParent);
     ASSERT_EQ(context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId), nullptr);
+}
+
+/**
+ * @tc.name: SetTakeSurfaceForUIFlag001
+ * @tc.desc: test results of SetTakeSurfaceForUIFlag
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeCommandTest, SetTakeSurfaceForUIFlag001, TestSize.Level1)
+{
+    RSContext context;
+    NodeId nodeId = 0;
+    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    ASSERT_NE(node, nullptr);
+
+    RSOffscreenRenderThread::Instance().handler_.reset();
+    RSNodeCommandHelper::SetTakeSurfaceForUIFlag(context, nodeId);
+    ASSERT_EQ(node->GetCommandExecuted(), true);
 }
 
 /**
