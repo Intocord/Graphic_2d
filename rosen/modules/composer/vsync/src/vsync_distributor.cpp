@@ -1004,7 +1004,8 @@ VsyncError VSyncDistributor::QosGetPidByName(const std::string& name, uint32_t& 
     if (name.find("WM") == std::string::npos) {
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
-    if ((name.find("NWeb") != std::string::npos) && (name.find("ArkWebCore") != std::string::npos)) {
+    // exclude names like NWeb_WM or ArkWebCore_WM
+    if ((name.find("NWeb") != std::string::npos) || (name.find("ArkWebCore") != std::string::npos)) {
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
     std::string::size_type pos = name.find("_");
@@ -1221,6 +1222,16 @@ void VSyncDistributor::UpdatePendingReferenceTime(int64_t &timeStamp)
         dvsync_->UpdatePendingReferenceTime(timeStamp);
     }
 #endif
+}
+
+uint64_t VSyncDistributor::GetRealTimeOffsetOfDvsync(int64_t time)
+{
+#if defined(RS_ENABLE_DVSYNC)
+    if (IsDVsyncOn()) {
+        return dvsync_->GetRealTimeOffsetOfDvsync(time);
+    }
+#endif
+    return 0;
 }
 
 void VSyncDistributor::SetHardwareTaskNum(uint32_t num)

@@ -126,6 +126,7 @@ public:
     static bool GetVkQueuePriorityEnable();
 
     static bool GetProfilerEnabled();
+    static void SetProfilerDisabled();
     static bool GetInstantRecording();
     static void SetInstantRecording(bool flag);
     static uint32_t GetBetaRecordingMode();
@@ -245,6 +246,7 @@ public:
     static SubTreePrepareCheckType GetSubTreePrepareCheckType();
     static bool GetHDRImageEnable();
     static bool IsForceClient();
+    static bool GetDrmMarkedFilterEnabled();
     static bool GetUnmarshParallelFlag();
     static uint32_t GetUnMarshParallelSize();
     static bool GetGpuOverDrawBufferOptimizeEnabled();
@@ -255,7 +257,7 @@ public:
     static DdgrOpincDfxType GetDdgrOpincDfxType();
     static bool IsOpincRealDrawCacheEnable();
     static bool GetSkipDisplayIfScreenOffEnabled();
-
+    static bool GetBatchRemovingOnRemoteDiedEnabled();
 #ifdef RS_ENABLE_STACK_CULLING
     static bool GetViewOcclusionCullingEnabled();
 #endif
@@ -279,7 +281,7 @@ public:
     }
 
     static int GetRSNodeLimit();
-    static bool GetMemoryOverTreminateEnabled();
+    static std::string GetVersionType();
     static bool GetHwcDirtyRegionEnabled();
 private:
     RSSystemProperties() = default;

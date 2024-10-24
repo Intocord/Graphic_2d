@@ -137,6 +137,7 @@ void RSUIDirector::GoForeground(bool isTextureExport)
         auto surfaceNode = surfaceNode_.lock();
         if (surfaceNode) {
             surfaceNode->MarkUIHidden(false);
+            surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
         }
     }
 }
@@ -155,6 +156,7 @@ void RSUIDirector::GoBackground(bool isTextureExport)
         auto surfaceNode = surfaceNode_.lock();
         if (surfaceNode) {
             surfaceNode->MarkUIHidden(true);
+            surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::BACKGROUND);
         }
         if (isTextureExport || isUniRenderEnabled_) {
             return;
@@ -219,14 +221,14 @@ void RSUIDirector::SetRTRenderForced(bool isRenderForced)
     RSRenderThread::Instance().SetRTRenderForced(isRenderForced);
 }
 
-void RSUIDirector::SetContainerWindow(bool hasContainerWindow, float density)
+void RSUIDirector::SetContainerWindow(bool hasContainerWindow, RRect rrect)
 {
     auto node = surfaceNode_.lock();
     if (!node) {
         ROSEN_LOGI("RSUIDirector::SetContainerWindow, surfaceNode_ is nullptr");
         return;
     }
-    node->SetContainerWindow(hasContainerWindow, density);
+    node->SetContainerWindow(hasContainerWindow, rrect);
 }
 
 void RSUIDirector::SetRoot(NodeId root)
@@ -278,16 +280,24 @@ void RSUIDirector::SetCacheDir(const std::string& cacheFilePath)
 
 bool RSUIDirector::FlushAnimation(uint64_t timeStamp, int64_t vsyncPeriod)
 {
-    bool hasRunningAnimation = false;
     auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager != nullptr) {
         modifierManager->SetDisplaySyncEnable(true);
         modifierManager->SetFrameRateGetFunc([](const RSPropertyUnit unit, float velocity) -> int32_t {
             return RSFrameRatePolicy::GetInstance()->GetExpectedFrameRate(unit, velocity);
         });
-        hasRunningAnimation = modifierManager->Animate(timeStamp, vsyncPeriod);
+        return modifierManager->Animate(timeStamp, vsyncPeriod);
     }
-    return hasRunningAnimation;
+    return false;
+}
+
+bool RSUIDirector::HasFirstFrameAnimation()
+{
+    auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
+    if (modifierManager != nullptr) {
+        return modifierManager->HasFirstFrameAnimation();
+    }
+    return false;
 }
 
 void RSUIDirector::FlushAnimationStartTime(uint64_t timeStamp)

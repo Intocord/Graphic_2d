@@ -119,6 +119,9 @@ public:
 
     // set scale mode for virtual screen
     bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode);
+
+    // WMS set dark color display mode to RS
+    bool SetGlobalDarkColorMode(bool isDark);
 #ifndef ROSEN_ARKUI_X
     RSVirtualScreenResolution GetVirtualScreenResolution(ScreenId id);
 
@@ -200,6 +203,8 @@ public:
        DEFAULT_SKIP_FRAME_INTERVAL means refresh each frame,
        change screen refresh rate finally */
     int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval);
+
+    int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate);
 
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
@@ -295,6 +300,7 @@ public:
 
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
 
+    // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
 private:
     RSInterfaces();

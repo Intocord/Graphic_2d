@@ -96,13 +96,15 @@ public:
     void SetPendingMode(int64_t period, int64_t timestamp);
     void ReleaseLayers(sptr<SyncFence>& releaseFence);
     int32_t GetBufferCacheSize();
+    void SetVsyncSamplerEnabled(bool enabled);
+    bool GetVsyncSamplerEnabled();
 
 private:
     HdiDevice *device_ = nullptr;
     sptr<VSyncSampler> sampler_ = nullptr;
 
     std::vector<sptr<SyncFence>> historicalPresentfences_;
-    sptr<SyncFence> thirdFrameAheadPresentFence_ = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> thirdFrameAheadPresentFence_ = SyncFence::InvalidFence();
     int32_t presentFenceIndex_ = 0;
 
     sptr<SurfaceBuffer> currFrameBuffer_ = nullptr;
@@ -149,6 +151,7 @@ private:
 
     void ClearBufferCache();
     std::map<LayerInfoPtr, sptr<SyncFence>> GetLayersReleaseFenceLocked();
+    std::atomic<bool> enableVsyncSample_ = true;
 };
 } // namespace Rosen
 } // namespace OHOS

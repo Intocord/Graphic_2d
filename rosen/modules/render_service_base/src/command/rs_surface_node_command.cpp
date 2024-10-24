@@ -184,10 +184,10 @@ void SurfaceNodeCommandHelper::SetSurfaceNodeType(RSContext& context, NodeId nod
 }
 
 void SurfaceNodeCommandHelper::SetContainerWindow(
-    RSContext& context, NodeId nodeId, bool hasContainerWindow, float density)
+    RSContext& context, NodeId nodeId, bool hasContainerWindow, RRect rrect)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
-        node->SetContainerWindow(hasContainerWindow, density);
+        node->SetContainerWindow(hasContainerWindow, rrect);
     }
 }
 
@@ -237,6 +237,13 @@ void SurfaceNodeCommandHelper::SetBootAnimation(RSContext& context, NodeId nodeI
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
         node->SetBootAnimation(isBootAnimation);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetGlobalPositionEnabled(RSContext& context, NodeId nodeId, bool isEnabled)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetGlobalPositionEnabled(isEnabled);
     }
 }
 
@@ -308,5 +315,15 @@ void SurfaceNodeCommandHelper::SetWatermarkEnabled(RSContext& context, NodeId no
     }
 }
 
+void SurfaceNodeCommandHelper::SetAbilityState(RSContext& context, NodeId nodeId,
+    RSSurfaceNodeAbilityState abilityState)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (!node) {
+        ROSEN_LOGE("SurfaceNodeCommandHelper::SetAbilityState node is null!");
+        return;
+    }
+    node->SetAbilityState(abilityState);
+}
 } // namespace Rosen
 } // namespace OHOS

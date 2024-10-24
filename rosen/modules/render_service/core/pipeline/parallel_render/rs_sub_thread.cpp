@@ -271,9 +271,10 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
     RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
         surfaceParams->GetFirstLevelNodeId(), surfaceParams->GetUifirstRootNodeId(), surfaceParams->GetId());
     nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
-    if (nodeDrawable->GetTaskFrameCount() != RSUniRenderThread::Instance().GetFrameCount()) {
+    if (nodeDrawable->HasCachedTexture() &&
+        nodeDrawable->GetTaskFrameCount() != RSUniRenderThread::Instance().GetFrameCount()) {
         RS_TRACE_NAME_FMT("subthread skip node id %llu", nodeId);
-        nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::WAITING);
+        nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::SKIPPED);
         nodeDrawable->SetSubThreadSkip(true);
         doingCacheProcessNum_--;
         return;
@@ -352,8 +353,11 @@ void RSSubThread::DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurface
     }
     auto cacheSurface = nodeDrawable->GetCacheSurface(threadIndex_, true);
     if (!cacheSurface || nodeDrawable->NeedInitCacheSurface()) {
+        bool isScRGBEnable = RSSystemParameters::IsNeedScRGBForP3(nodeDrawable->GetTargetColorGamut()) &&
+            RSMainThread::Instance()->IsUIFirstOn();
+        bool isNeedFP16 = nodeDrawable->GetHDRPresent() || isScRGBEnable;
         DrawableV2::RSSurfaceRenderNodeDrawable::ClearCacheSurfaceFunc func = &RSUniRenderUtil::ClearNodeCacheSurface;
-        nodeDrawable->InitCacheSurface(grContext_.get(), func, threadIndex_, nodeDrawable->GetHDRPresent());
+        nodeDrawable->InitCacheSurface(grContext_.get(), func, threadIndex_, isScRGBEnable);
         cacheSurface = nodeDrawable->GetCacheSurface(threadIndex_, true);
     }
 

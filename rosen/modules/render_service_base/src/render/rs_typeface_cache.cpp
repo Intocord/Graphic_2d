@@ -20,6 +20,7 @@
 #include "sandbox_utils.h"
 #include "src/core/SkLRUCache.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 #include <sstream>
 #include <algorithm>
 
@@ -195,11 +196,12 @@ void RSTypefaceCache::RemoveDrawingTypefaceByGlobalUniqueId(uint64_t globalUniqu
     RemoveHashQueue(typefaceHashQueue_, globalUniqueId);
 
     if (typefaceHashCode_.find(globalUniqueId) == typefaceHashCode_.end()) {
+        RS_LOGI("RSTypefaceCache:Failed to find typeface, uniqueid:%{public}u", GetTypefaceId(globalUniqueId));
         return;
     }
     auto hash_value = typefaceHashCode_[globalUniqueId];
     typefaceHashCode_.erase(globalUniqueId);
-
+    RS_LOGI("RSTypefaceCache:Remove typeface, uniqueid:%{public}u", GetTypefaceId(globalUniqueId));
     RemoveHashMap(GetTypefacePid(globalUniqueId), typefaceHashMap_, hash_value);
 }
 
@@ -269,6 +271,7 @@ void RSTypefaceCache::AddDelayDestroyQueue(uint64_t globalUniqueId)
 
 void RSTypefaceCache::HandleDelayDestroyQueue()
 {
+    RS_TRACE_FUNC();
     std::lock_guard<std::mutex> lock(listMutex_);
     for (auto it = delayDestroyTypefaces_.begin(); it != delayDestroyTypefaces_.end();) {
         it->refCount--;

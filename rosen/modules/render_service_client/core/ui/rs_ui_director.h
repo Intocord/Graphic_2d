@@ -48,7 +48,7 @@ public:
      * @param isRenderForced if true, rt will reject partial render and be forced to render all frames
      */
     void SetRTRenderForced(bool isRenderForced);
-    void SetContainerWindow(bool hasContainerWindow, float density);
+    void SetContainerWindow(bool hasContainerWindow, RRect rrect);
     void SetFlushEmptyCallback(FlushEmptyCallback flushEmptyCallback);
 
     void SetRoot(NodeId root);
@@ -59,6 +59,7 @@ public:
     void SetCacheDir(const std::string& cacheFilePath);
 
     bool FlushAnimation(uint64_t timeStamp, int64_t vsyncPeriod = 0);
+    bool HasFirstFrameAnimation();
     void FlushModifier();
     bool HasUIRunningAnimation();
     void FlushAnimationStartTime(uint64_t timeStamp);

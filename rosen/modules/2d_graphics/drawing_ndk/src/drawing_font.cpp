@@ -20,6 +20,7 @@
 #include "src/utils/SkUTF.h"
 
 #include "drawing_canvas_utils.h"
+#include "drawing_path.h"
 #include "text/font.h"
 
 using namespace OHOS;
@@ -379,11 +380,22 @@ float OH_Drawing_FontGetMetrics(OH_Drawing_Font* cFont, OH_Drawing_Font_Metrics*
     FontMetrics metrics;
     ret = font->GetMetrics(&metrics);
 
+    cFontMetrics->flags = metrics.fFlags;
     cFontMetrics->top = metrics.fTop;
     cFontMetrics->ascent = metrics.fAscent;
     cFontMetrics->descent = metrics.fDescent;
     cFontMetrics->leading = metrics.fLeading;
     cFontMetrics->bottom = metrics.fBottom;
+    cFontMetrics->avgCharWidth = metrics.fAvgCharWidth;
+    cFontMetrics->maxCharWidth = metrics.fMaxCharWidth;
+    cFontMetrics->xMin = metrics.fXMin;
+    cFontMetrics->xMax = metrics.fXMax;
+    cFontMetrics->xHeight = metrics.fXHeight;
+    cFontMetrics->capHeight = metrics.fCapHeight;
+    cFontMetrics->underlineThickness = metrics.fUnderlineThickness;
+    cFontMetrics->underlinePosition = metrics.fUnderlinePosition;
+    cFontMetrics->strikeoutThickness = metrics.fStrikeoutThickness;
+    cFontMetrics->strikeoutPosition = metrics.fStrikeoutPosition;
     return ret;
 }
 
@@ -421,5 +433,16 @@ OH_Drawing_ErrorCode OH_Drawing_FontGetPathForGlyph(const OH_Drawing_Font* cFont
     if (!font->GetPathForGlyph(glyph, reinterpret_cast<Path*>(path))) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_FontGetTextPath(const OH_Drawing_Font* cFont, const void* text, size_t byteLength,
+    OH_Drawing_TextEncoding encoding, float x, float y, OH_Drawing_Path* path)
+{
+    const Font* font = CastToFont(cFont);
+    if (font == nullptr || text == nullptr || byteLength == 0 || path == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    font->GetTextPath(text, byteLength, static_cast<TextEncoding>(encoding), x, y, reinterpret_cast<Path*>(path));
     return OH_DRAWING_SUCCESS;
 }

@@ -37,8 +37,9 @@ namespace OHOS::Rosen {
 namespace {
 constexpr int32_t DEFAULT_CANVAS_SIZE = 100;
 constexpr NodeId DEFAULT_ID = 0xFFFF;
-constexpr NodeId DEFAULT_SURFACE_NODE_ID = 1;
-constexpr NodeId DEFAULT_RENDER_NODE_ID = 2;
+constexpr NodeId DEFAULT_DISPLAY_NODE_ID = 9;
+constexpr NodeId DEFAULT_SURFACE_NODE_ID = 10;
+constexpr NodeId DEFAULT_RENDER_NODE_ID = 11;
 }
 class RSDisplayRenderNodeDrawableTest : public testing::Test {
 public:
@@ -178,7 +179,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ClearTransparentBeforeSaveLayer, TestS
     ASSERT_NE(displayDrawable_, nullptr);
     auto& rtThread = RSUniRenderThread::Instance();
     if (!rtThread.GetRSRenderThreadParams()) {
-        rtThread.Sync(std::make_unique<RSRenderThreadParams>());
+        rtThread.renderParamsManager_.renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
     }
     NodeId id = 1;
     auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(id);
@@ -207,6 +208,9 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawCurtainScreen, TestSize.Level1)
     displayDrawable_->DrawCurtainScreen();
     ASSERT_TRUE(!RSUniRenderThread::Instance().IsCurtainScreenOn());
 
+    auto params = std::make_unique<RSRenderThreadParams>();
+    params->isCurtainScreenOn_ = true;
+    RSUniRenderThread::Instance().Sync(move(params));
     RSUniRenderThread::Instance().GetRSRenderThreadParams()->isCurtainScreenOn_ = true;
     displayDrawable_->DrawCurtainScreen();
     ASSERT_TRUE(RSUniRenderThread::Instance().IsCurtainScreenOn());
@@ -260,11 +264,11 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen001
         renderFrame, *params, canvasMatrix);
     ASSERT_EQ(damageRects.size(), 0);
 
-    auto node = std::make_shared<RSRenderNode>(0);
+    RSDisplayNodeConfig config;
+    auto node = std::make_shared<RSDisplayRenderNode>(DEFAULT_DISPLAY_NODE_ID, config);
     params->mirrorSourceDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
     damageRects = displayDrawable_->CalculateVirtualDirtyForWiredScreen(renderFrame, *params, canvasMatrix);
     ASSERT_EQ(damageRects.size(), 0);
-    sleep(1);
 }
 
 /**
@@ -423,6 +427,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
+    RSUniRenderThread::Instance().Sync(std::make_unique<RSRenderThreadParams>());
     auto result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, true);
 
@@ -1002,7 +1007,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorCopy, TestSize.Level1)
     ASSERT_TRUE(virtualProcesser->GetCanvas());
     mirrorDrawable->cacheImgForCapture_ = std::make_shared<Drawing::Image>();
     displayDrawable_->DrawMirrorCopy(*mirrorDrawable, *params, virtualProcesser, *uniParam);
-    ASSERT_FALSE(virtualProcesser->GetCanvas());
+    ASSERT_TRUE(virtualProcesser->GetCanvas());
     uniParam->isVirtualDirtyEnabled_ = true;
     sleep(1);
 }
@@ -1111,6 +1116,12 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SwitchColorFilter, TestSize.Level1)
 
     RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_DISABLE_MODE;
     displayDrawable_->SwitchColorFilter(canvas);
+    displayDrawable_->SwitchColorFilter(canvas, 0.6);
+
+    RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_ENABLE_MODE;
+    displayDrawable_->SwitchColorFilter(canvas);
+    displayDrawable_->SwitchColorFilter(canvas, 0.6);
+
     ASSERT_TRUE(RSUniRenderThread::Instance().GetRenderEngine());
     RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
 }

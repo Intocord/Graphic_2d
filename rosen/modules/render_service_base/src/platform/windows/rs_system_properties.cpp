@@ -527,12 +527,22 @@ bool RSSystemProperties::GetSkipDisplayIfScreenOffEnabled()
     return false;
 }
 
-bool RSSystemProperties::GetMemoryOverTreminateEnabled()
+bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
 {
     return false;
 }
 
+std::string RSSystemProperties::GetVersionType()
+{
+    return "";
+}
+
 bool RSSystemProperties::GetHwcDirtyRegionEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 {
     return false;
 }

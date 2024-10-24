@@ -62,10 +62,10 @@ inline void DrawCapturedImg(Drawing::Image& image,
 }
 }
 
-void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id)
+void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id, bool useCurWindow)
 {
     RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::CheckModifiers");
-    bool needSync = RSMainThread::Instance()->IsOcclusionNodesNeedSync(id) ||
+    bool needSync = RSMainThread::Instance()->IsOcclusionNodesNeedSync(id, useCurWindow) ||
         RSMainThread::Instance()->IsHardwareEnabledNodesNeedSync();
     if (!needSync) {
         return;
@@ -74,12 +74,14 @@ void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id)
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::SyncModifiers");
         auto& pendingSyncNodes = RSMainThread::Instance()->GetContext().pendingSyncNodes_;
         for (auto& [id, weakPtr] : pendingSyncNodes) {
-            if (auto node = weakPtr.lock()) {
-                if (!RSUifirstManager::Instance().CollectSkipSyncNode(node)) {
-                    node->Sync();
-                } else {
-                    node->SkipSync();
-                }
+            auto node = weakPtr.lock();
+            if (node == nullptr) {
+                continue;
+            }
+            if (!RSUifirstManager::Instance().CollectSkipSyncNode(node)) {
+                node->Sync();
+            } else {
+                node->SkipSync();
             }
         }
         pendingSyncNodes.clear();
@@ -98,7 +100,7 @@ void RSSurfaceCaptureTaskParallel::Capture(NodeId id,
     std::shared_ptr<RSSurfaceCaptureTaskParallel> captureHandle =
         std::make_shared<RSSurfaceCaptureTaskParallel>(id, captureConfig);
     if (captureHandle == nullptr) {
-        RS_LOGD("RSSurfaceCaptureTaskParallel::Capture captureHandle is nullptr!");
+        RS_LOGE("RSSurfaceCaptureTaskParallel::Capture captureHandle is nullptr!");
         callback->OnSurfaceCapture(id, nullptr);
         return;
     }
@@ -143,10 +145,12 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
             }
         }
         if (!curNode->ShouldPaint()) {
-            RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: Node should not paint!");
+            RS_LOGW("RSSurfaceCaptureTaskParallel::CreateResources: curNode should not paint!");
             return false;
         }
-
+        if (curNode->GetSortedChildren()->size() == 0) {
+            RS_LOGW("RSSurfaceCaptureTaskParallel::CreateResources: curNode has no childrenList!");
+        }
         surfaceNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(curNode));
         pixelMap_ = CreatePixelMapBySurfaceNode(curNode);
@@ -188,6 +192,7 @@ bool RSSurfaceCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback)
         curNodeParams = static_cast<RSSurfaceRenderParams*>(surfaceNodeDrawable_->GetRenderParams().get());
         // make sure the previous uifirst task is completed.
         if (!RSUiFirstProcessStateCheckerHelper::CheckMatchAndWaitNotify(*curNodeParams, false)) {
+            RS_LOGE("RSSurfaceCaptureTaskParallel::Run: CheckMatchAndWaitNotify failed");
             return false;
         }
         RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
@@ -409,12 +414,15 @@ std::function<void()> RSSurfaceCaptureTaskParallel::CreateSurfaceSyncCopyTask(
         std::shared_ptr<Drawing::Surface> surface;
         auto grContext = RSBackgroundThread::Instance().GetShareGPUContext();
         if (!grContext) {
+            RS_LOGE("RSSurfaceCaptureTaskParallel: grContext == nullptr");
             callback->OnSurfaceCapture(id, nullptr);
+            RSUniRenderUtil::ClearNodeCacheSurface(
+                std::move(std::get<0>(*wrapperSf)), nullptr, UNI_MAIN_THREAD_INDEX, 0);
             return;
         }
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
         DmaMem dmaMem;
-        if (useDma && RSMainThread::Instance()->GetDeviceType() == DeviceType::PHONE &&
+        if (useDma &&
             (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
             RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR)) {
             sptr<SurfaceBuffer> surfaceBuffer = dmaMem.DmaMemAlloc(info, pixelmap);
@@ -556,18 +564,13 @@ std::shared_ptr<Drawing::Surface> DmaMem::GetSurfaceFromSurfaceBuffer(
     if (cleanUpHelper == nullptr) {
         return nullptr;
     }
-
+    // attention: cleanUpHelper will be delete by NativeBufferUtils::DeleteVkImage, don't delete again
     auto drawingSurface = Drawing::Surface::MakeFromBackendTexture(
         gpuContext.get(),
         backendTextureTmp.GetTextureInfo(),
         Drawing::TextureOrigin::TOP_LEFT,
         1, Drawing::ColorType::COLORTYPE_RGBA_8888, nullptr,
         NativeBufferUtils::DeleteVkImage, cleanUpHelper);
-    if (!drawingSurface) {
-        delete cleanUpHelper;
-        cleanUpHelper = nullptr;
-        RS_LOGE("DmaMem::GetSurfaceFromSurfaceBuffer: MakeFromBackendTexture fail.");
-    }
     return drawingSurface;
 }
 #endif

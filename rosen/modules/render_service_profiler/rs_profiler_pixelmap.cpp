@@ -290,6 +290,10 @@ void ImageSource::CacheImage(
         return;
     }
 
+    if (Rosen::RSProfiler::GetMode() != Rosen::Mode::WRITE && Rosen::RSProfiler::GetMode() != Rosen::Mode::WRITE_EMUL) {
+        return;
+    }
+
     Rosen::Image image;
     image.data = data;
 
@@ -584,6 +588,16 @@ Media::PixelMap* RSProfiler::UnmarshalPixelMap(Parcel& parcel)
     }
 
     return PixelMapHelper::Unmarshal(parcel);
+}
+
+bool RSProfiler::SkipPixelMap(Parcel& parcel)
+{
+    if (RSProfiler::IsEnabled() && RSProfiler::GetMode() == Mode::WRITE) {
+        std::shared_ptr<Media::PixelMap> pixelMap;
+        RSMarshallingHelper::Unmarshalling(parcel, pixelMap);
+        return true;
+    }
+    return false;
 }
 
 bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::PixelMap>& map)
