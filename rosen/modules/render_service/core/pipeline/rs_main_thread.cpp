@@ -498,7 +498,9 @@ void RSMainThread::Init()
     }
     Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
         RSSurfaceBufferCallbackManager::Instance().GetSurfaceBufferOpItemCallback());
-
+    RSSurfaceBufferCallbackManager::Instance().SetSurfaceBufferReleaseCallback([]() {
+        RSMainThread::Instance()->RequestNextVSync();
+    });
     RSSurfaceBufferCallbackManager::Instance().SetRunPolicy([](auto task) {
         RSHardwareThread::Instance().PostTask(task);
     });

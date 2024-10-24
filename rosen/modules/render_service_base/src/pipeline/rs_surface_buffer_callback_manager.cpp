@@ -46,6 +46,11 @@ void RSSurfaceBufferCallbackManager::SetRunPolicy(std::function<void(std::functi
     runPolicy_ = runPolicy;
 }
 
+void RSSurfaceBufferCallbackManager::SetSurfaceBufferReleaseCallback(std::function<void()> callback)
+{
+    releaseBufferCallback_ = callback;
+}
+
 void RSSurfaceBufferCallbackManager::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
     sptr<RSISurfaceBufferCallback> callback)
 {
@@ -149,6 +154,9 @@ void RSSurfaceBufferCallbackManager::RunSurfaceBufferCallback()
                 callback->OnFinish(uid, bufferIds);
                 LogMessage();
             }
+        }
+        if (surfaceBufferIds.size() > 0 && releaseBufferCallback_) {
+            std::invoke(releaseBufferCallback_);
         }
     });
 }
