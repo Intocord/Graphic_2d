@@ -100,7 +100,6 @@ std::unordered_map<uint32_t, std::string> typeOpDes = {
 
 namespace {
 constexpr int TEXT_BLOB_CACHE_MARGIN = 10;
-constexpr float HIGH_CONTRAST_OFFSCREEN_THREASHOLD = 0.99f;
 
 template<class A, class F>
 void DumpArray(std::string& out, const A& array, F func)
@@ -1625,52 +1624,21 @@ void DrawTextBlobOpItem::DrawHighContrastEnabled(Canvas* canvas) const
         canvas->DrawTextBlob(textBlob_.get(), x_, y_);
         return;
     }
-    // in case of perceptible transparent, text should be drawn offscreen to avoid stroke and content overlap.
-    if (canvas->GetAlphaSaveCount() > 0 && canvas->GetAlpha() < HIGH_CONTRAST_OFFSCREEN_THREASHOLD) {
-        std::shared_ptr<Drawing::Surface> offScreenSurface;
-        std::shared_ptr<Canvas> offScreenCanvas;
-        if (GetOffScreenSurfaceAndCanvas(*canvas, offScreenSurface, offScreenCanvas)) {
-            DrawHighContrast(offScreenCanvas.get(), true);
-            offScreenCanvas->Flush();
-            auto image = offScreenSurface->GetImageSnapshot();
-            if (image == nullptr) {
-                return;
-            }
-            Drawing::Brush paint;
-            paint.SetAntiAlias(true);
-            canvas->AttachBrush(paint);
-            Drawing::SamplingOptions sampling =
-                Drawing::SamplingOptions(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NEAREST);
-            canvas->DrawImage(*image, x_ + textBlob_->Bounds()->GetLeft(),
-                y_ + textBlob_->Bounds()->GetTop(), sampling);
-            canvas->DetachBrush();
-            return;
-        }
-    }
     DrawHighContrast(canvas);
 }
 
-void DrawTextBlobOpItem::DrawHighContrast(Canvas* canvas, bool offScreen) const
+void DrawTextBlobOpItem::DrawHighContrast(Canvas* canvas) const
 {
     ColorQuad colorQuad = paint_.GetColor().CastToColorQuad();
     uint32_t channelSum = Color::ColorQuadGetR(colorQuad) + Color::ColorQuadGetG(colorQuad) +
         Color::ColorQuadGetB(colorQuad);
     bool flag = channelSum < 594; // 594 is empirical value
 
-    // draw outline stroke with pen
-    Drawing::Pen outlinePen;
-    outlinePen.SetColor(flag ? Color::COLOR_WHITE : Color::COLOR_BLACK);
-    outlinePen.SetAntiAlias(true);
-    outlinePen.SetBlenderEnabled(false);
-    canvas->AttachPen(outlinePen);
-    offScreen ? canvas->DrawTextBlob(textBlob_.get(), 0, 0) : canvas->DrawTextBlob(textBlob_.get(), x_, y_);
-
     // draw inner content with brush
     Drawing::Brush innerBrush;
     innerBrush.SetColor(flag ? Color::COLOR_BLACK : Color::COLOR_WHITE);
-    canvas->DetachPen();
     canvas->AttachBrush(innerBrush);
-    offScreen ? canvas->DrawTextBlob(textBlob_.get(), 0, 0) : canvas->DrawTextBlob(textBlob_.get(), x_, y_);
+    canvas->DrawTextBlob(textBlob_.get(), x_, y_);
 }
 
 bool DrawTextBlobOpItem::ConstructorHandle::GenerateCachedOpItem(

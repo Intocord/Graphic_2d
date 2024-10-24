@@ -910,7 +910,7 @@ public:
 
     std::shared_ptr<DrawImageRectOpItem> GenerateCachedOpItem(Canvas* canvas);
 protected:
-    void DrawHighContrast(Canvas* canvas, bool offSreen = false) const;
+    void DrawHighContrast(Canvas* canvas) const;
     void DrawHighContrastEnabled(Canvas* canvas) const;
     bool GetOffScreenSurfaceAndCanvas(const Canvas& canvas,
         std::shared_ptr<Drawing::Surface>& offScreenSurface, std::shared_ptr<Canvas>& offScreenCanvas) const;
