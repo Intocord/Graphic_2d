@@ -85,7 +85,7 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
     OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, std::max(top, bottom) + space + space);
     OH_Drawing_TextBlobDestroy(textBlob);
     OH_Drawing_FontDestroy(font);
-    free(buf);
+    delete[] buf;
     OH_Drawing_RectDestroy(rect);
 }
 
@@ -133,7 +133,7 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, OH_Drawing_RectGetBottom(rect) + 20);
     OH_Drawing_TextBlobDestroy(textBlob);
     OH_Drawing_FontDestroy(font);
-    free(buf);
+    delete[] buf;
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);
 }
@@ -195,39 +195,39 @@ void FunctionRectIntersect::OnTestFunction(OH_Drawing_Canvas* canvas)
     float bottom = top + itemHeight;
     bool res = DrawRectIntersect(
         canvas, { left, top, right, bottom }, { left + space, top + space, right - space, bottom - space });
-    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "大矩形包含小矩形:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:A large rectangle contains a small rectangle%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "A large rectangle contains a small rectangle:%s", res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(
         canvas, { left + space, top + space, right - space, bottom - space }, { left, top, right, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "小矩形包含大矩形:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:A large rectangle contains a small rectangle%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "A large rectangle contains a small rectangle:%s", res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { left, top, right, bottom }, { right - space, top, right + itemWidth, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:左右相交判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "左右相交判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:Intersection judgment between left and right%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "Intersection judgment between left and right:%s", res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { left, top, right, bottom },
         { left, bottom - space, right, bottom + itemHeight });
-    DRAWING_LOGI("FunctionRectIntersect:上下相交判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom - space - space, "上下相交判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:Intersection judgment of up and down%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom - space - space, "Intersection judgment of up and down:%s", res ? "true" : "false");
     // 2, get middle of bitmap width, for test
     left = this->GetBitmapWidth() / 2;
     right = left + itemWidth;
     top = space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { right, top, left, bottom }, { left + space, top, right - space, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:rect的left >right 的情况判断%{public}s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:left >right ?%{public}s", res ? "true" : "false");
     DRAWING_DRAW_TEXT_BLOB(
-        canvas, left, bottom + space + space, "rect的left >right 的情况判断:%s", res ? "正确" : "错误");
+        canvas, left, bottom + space + space, "left >right ?:%s", res ? "true" : "false");
     top = bottom + space + itemHeight;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { left, bottom, right, top }, { left, top + space, right, bottom - space });
-    DRAWING_LOGI("FunctionRectIntersect:top >bottom的情况判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom的情况判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:top >bottom ?%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom ?:%s", res ? "true" : "false");
 }
 
 // OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外

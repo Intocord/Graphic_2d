@@ -83,7 +83,7 @@ void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 void FunctionRoundRectCreate::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RoundRectCreate OnTestFunction");
-    // 100, 470, 200, 570, 60, 60; for test first
+    // 100, 470, 200, 570, 60, 60; for test first   
     DrawRoundRect(canvas, 100, 470, 200, 570, 60, 60);
     // 100, 360, 300, 460, 20, 20; for test second
     DrawRoundRect(canvas, 100, 360, 300, 460, 20, 20);
