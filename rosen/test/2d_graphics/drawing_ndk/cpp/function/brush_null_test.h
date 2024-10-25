@@ -18,6 +18,7 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
 class FunctionBrushSetColor : public TestBase {
@@ -26,10 +27,10 @@ public:
     {
         fileName_ = "FunctionBrushSetColor";
     }
-    ~FunctionBrushSetColor() override{};
+    ~FunctionBrushSetColor() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
 class FunctionBrushSetShaderEffect : public TestBase {
@@ -38,11 +39,10 @@ public:
     {
         fileName_ = "FunctionBrushSetShaderEffect";
     }
-    ~FunctionBrushSetShaderEffect() override{};
+    ~FunctionBrushSetShaderEffect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-
 
 #endif // FUNCTION_BRUSH_NULL_TEST_H
