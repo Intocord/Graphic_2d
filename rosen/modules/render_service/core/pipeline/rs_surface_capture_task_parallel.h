@@ -81,8 +81,11 @@ private:
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     int32_t finalRotationAngle_ = RS_ROTATION_0;
 
+#ifdef ACE_ENABLE_GPU
+    void SetupGpuContext();
     // only used for RSUniRenderThread
     std::shared_ptr<Drawing::GPUContext> gpuContext_ = nullptr;
+#endif
 };
 
 } // namespace Rosen

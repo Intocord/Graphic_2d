@@ -28,7 +28,7 @@
 #ifdef RES_SCHED_ENABLE
 #include "vsync_system_ability_listener.h"
 #endif
-
+#include "event_handler.h"
 namespace OHOS {
 namespace Rosen {
 namespace DrawableV2 {
@@ -95,7 +95,7 @@ public:
         frameCount_++;
     }
     bool GetWatermarkFlag() const;
-    
+
     bool IsCurtainScreenOn() const;
     bool IsColorFilterModeOn() const;
     bool IsHighContrastTextModeOn() const;

@@ -14,7 +14,9 @@
  */
 
 #include "common/rs_background_thread.h"
+#ifdef ACE_ENABLE_GPU
 #include "src/gpu/gl/GrGLDefines.h"
+#endif
 #include "rs_trace.h"
 #include "pipeline/rs_uni_render_processor.h"
 #include "pipeline/rs_uni_render_util.h"

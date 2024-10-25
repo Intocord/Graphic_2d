@@ -586,11 +586,12 @@ std::shared_ptr<Drawing::Image> RSRenderNodeDrawable::GetCachedImage(RSPaintFilt
         RS_LOGE("RSRenderNodeDrawable::GetCachedImage invalid cachedSurface_");
         return nullptr;
     }
-
+#ifdef ACE_ENABLE_GPU
     // do not use threadId to judge image grcontext change
     if (cachedImage_->IsValid(canvas.GetGPUContext().get())) {
         return cachedImage_;
     }
+#endif
 #ifdef RS_ENABLE_GL
     if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::VULKAN &&
         OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::DDGR) {
