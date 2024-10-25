@@ -118,6 +118,12 @@ public:
     void UpdateDirtyByAligned(int32_t alignedBits = ALIGNED_BITS);
     bool SetBufferAge(const int age);
     bool SetSurfaceSize(const int32_t width, const int32_t height);
+
+    bool IsSurfaceRectChanged() const
+    {
+        return surfaceRectChangedFlag_;
+    }
+
     RectI GetSurfaceRect() const
     {
         return surfaceRect_;
@@ -185,6 +191,7 @@ private:
     RectI GetHistory(unsigned int i) const;
     void AlignHistory();
 
+    bool surfaceRectChangedFlag_ = false;
     RectI surfaceRect_;             // dirtyregion clipbounds
     RectI dirtyRegion_;             // dirtyregion after merge history
     RectI currentFrameDirtyRegion_; // dirtyRegion in current frame

@@ -332,7 +332,9 @@ bool RSDirtyRegionManager::SetSurfaceSize(const int32_t width, const int32_t hei
     if (width < 0 || height < 0) {
         return false;
     }
-    surfaceRect_ = RectI(0, 0, width, height);
+    RectI newSurfaceRect(0, 0, width, height);
+    surfaceRectChangedFlag_ = (surfaceRect_ != newSurfaceRect);
+    surfaceRect_ = std::move(newSurfaceRect);
     return true;
 }
 
