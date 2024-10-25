@@ -32,6 +32,7 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+static constexpr float POSITIONX = 1;
 class RSRenderServiceConnectionProxyTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -479,6 +480,19 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, TakeSurfaceCapture, TestSize.Level1
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     callback = iface_cast<RSISurfaceCaptureCallback>(remoteObject);
     proxy->TakeSurfaceCapture(id, callback, captureConfig);
+    ASSERT_EQ(proxy->transactionDataIndex_, 0);
+}
+
+/**
+ * @tc.name: SetHwcNodeBounds Test
+ * @tc.desc: SetHwcNodeBounds Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9KXXE
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetHwcNodeBounds, TestSize.Level1)
+{
+    NodeId id = 1;
+    proxy->SetHwcNodeBounds(id, POSITIONX, POSITIONX, POSITIONX, POSITIONX);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
