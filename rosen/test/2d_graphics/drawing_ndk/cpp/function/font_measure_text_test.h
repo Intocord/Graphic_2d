@@ -17,46 +17,35 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
+
+/*
+ * OH_Drawing_FontMeasureText接口正常入参验证,第五个参数传空
+ * OH_Drawing_FontMeasureText接口正常入参验证,第四个参数枚举值各种情况
+ * OH_Drawing_FontMeasureText接口正常入参验证,第五个参数边界框设置小于文本大小
+ * OH_Drawing_FontMeasureText接口正常入参验证，text传入特殊字符
+ * OH_Drawing_FontMeasureText接口正常入参验证，text传入中文
+ */
 class FunctionFontMeasureText : public TestBase {
 public:
-    FunctionFontMeasureText() { fileName_ = "FunctionFontMeasureText"; }
-    ~FunctionFontMeasureText() override{};
+    FunctionFontMeasureText(
+        const char* text, OH_Drawing_TextEncoding textEncoding, OH_Drawing_Rect* bounds, float textWidth)
+    {
+        fileName_ = "FunctionFontMeasureText";
+        text_ = text;
+        textEncoding_ = textEncoding;
+        bounds_ = bounds;
+        textWidth_ = textWidth;
+    }
+    ~FunctionFontMeasureText() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionFontMeasureText2 : public TestBase {
-public:
-    FunctionFontMeasureText2() { fileName_ = "FunctionFontMeasureText2"; }
-    ~FunctionFontMeasureText2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionFontMeasureText3 : public TestBase {
-public:
-    FunctionFontMeasureText3() { fileName_ = "FunctionFontMeasureText3"; }
-    ~FunctionFontMeasureText3() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionFontMeasureText4 : public TestBase {
-public:
-    FunctionFontMeasureText4() { fileName_ = "FunctionFontMeasureText4"; }
-    ~FunctionFontMeasureText4() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionFontMeasureText5 : public TestBase {
-public:
-    FunctionFontMeasureText5() { fileName_ = "FunctionFontMeasureText5"; }
-    ~FunctionFontMeasureText5() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    const char* text_ = nullptr;
+    OH_Drawing_Rect* bounds_ = nullptr;
+    OH_Drawing_TextEncoding textEncoding_ = TEXT_ENCODING_UTF8;
+    float textWidth_ = 0.0f;
 };
 #endif // FUNCTION_FONT_MEASURE_TEXT_TEST_H
