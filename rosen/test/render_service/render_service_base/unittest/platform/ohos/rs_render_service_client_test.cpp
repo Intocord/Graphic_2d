@@ -28,6 +28,7 @@ namespace OHOS {
 namespace Rosen {
 static constexpr uint32_t SET_REFRESHRATE_SLEEP_US = 50000;  // wait for refreshrate change
 static constexpr uint64_t TEST_ID = 123;
+static constexpr float POSITIONX = 1;
 class RSClientTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -117,6 +118,19 @@ HWTEST_F(RSClientTest, TakeSurfaceCapture01, TestSize.Level1)
     captureConfig.isSync = true;
     bool ret = rsClient->TakeSurfaceCapture(TEST_ID, nullptr, captureConfig);
     ASSERT_NE(ret, true);
+}
+
+/**
+ * @tc.name: SetHwcNodeBounds_Test
+ * @tc.desc: Test Set HwcNode Bounds
+ * @tc.type:FUNC
+ * @tc.require: IAY2PW
+ */
+HWTEST_F(RSClientTest, SetHwcNodeBounds_Test, TestSize.Level1)
+{
+    ASSERT_NE(rsClient, nullptr);
+    bool ret = rsClient->SetHwcNodeBounds(TEST_ID, POSITIONX, POSITIONX, POSITIONX, POSITIONX);
+    ASSERT_EQ(ret, true);
 }
 
 /**
