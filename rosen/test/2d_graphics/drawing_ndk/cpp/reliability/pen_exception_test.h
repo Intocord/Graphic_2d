@@ -21,6 +21,8 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+// detach pen后，再调用draw接口
 class ReliabilityDetachPen : public TestBase {
 public:
     ReliabilityDetachPen()
@@ -33,6 +35,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// attach pen后调用destroy接口，再调用draw接口
 class ReliabilityDestroyPen : public TestBase {
 public:
     ReliabilityDestroyPen()
@@ -45,6 +48,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen setShaderEffect后销毁ShaderEffect，再调用draw接口
 class ReliabilitySetShaderEffect : public TestBase {
 public:
     ReliabilitySetShaderEffect()
@@ -57,6 +61,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// brush setShadowLayer后销毁ShadowLayer，再调用draw接口
 class ReliabilitySetShadowLayer : public TestBase {
 public:
     ReliabilitySetShadowLayer()
@@ -69,6 +74,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen SetPathEffect后销毁PathEffect，再调用draw接口
 class ReliabilitySetPathEffect : public TestBase {
 public:
     ReliabilitySetPathEffect()
@@ -81,6 +87,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen setFilter后销毁Filter，再调用draw接口
 class ReliabilitySetFilter : public TestBase {
 public:
     ReliabilitySetFilter()
@@ -93,6 +100,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen setFilter后销毁ImageFilter，再调用draw接口
 class ReliabilityImageFilterDestroy : public TestBase {
 public:
     ReliabilityImageFilterDestroy()
@@ -105,6 +113,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen setFilter后销毁MaskFilter，再调用draw接口
 class ReliabilityMaskFilterDestroy : public TestBase {
 public:
     ReliabilityMaskFilterDestroy()
@@ -117,6 +126,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// pen setFilter后销毁ColorFilter，再调用draw接口
 class ReliabilityColorFilterDestroy : public TestBase {
 public:
     ReliabilityColorFilterDestroy()
@@ -129,6 +139,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，detach pen
 class ReliabilityThreadDetachPen : public TestBase {
 public:
     ReliabilityThreadDetachPen()
@@ -141,6 +152,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen调用destroy接口
 class ReliabilityThreadDestroyPen : public TestBase {
 public:
     ReliabilityThreadDestroyPen()
@@ -153,6 +165,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁ShaderEffect
 class ReliabilityThreadDestroyShaderEffect : public TestBase {
 public:
     ReliabilityThreadDestroyShaderEffect()
@@ -165,6 +178,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁ShadowLayer
 class ReliabilityThreadDestroyShadowLayer : public TestBase {
 public:
     ReliabilityThreadDestroyShadowLayer()
@@ -177,6 +191,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁PathEffect
 class ReliabilityThreadDestroyPathEffect : public TestBase {
 public:
     ReliabilityThreadDestroyPathEffect()
@@ -189,6 +204,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁Filter
 class ReliabilityThreadDestroyFilter : public TestBase {
 public:
     ReliabilityThreadDestroyFilter()
@@ -201,6 +217,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁ImageFilter
 class ReliabilityThreadDestroyImageFilter : public TestBase {
 public:
     ReliabilityThreadDestroyImageFilter()
@@ -213,6 +230,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁MaskFilter
 class ReliabilityThreadDestroyMaskFilter : public TestBase {
 public:
     ReliabilityThreadDestroyMaskFilter()
@@ -225,6 +243,7 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// draw过程中，pen 销毁ColorFilter
 class ReliabilityThreadDestroyColorFilter : public TestBase {
 public:
     ReliabilityThreadDestroyColorFilter()

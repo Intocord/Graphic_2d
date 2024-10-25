@@ -21,6 +21,7 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
 // 销毁Bitmap后调用draw接口
 class ReliabilityDeleteBitmap : public TestBase {
 public:
