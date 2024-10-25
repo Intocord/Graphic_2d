@@ -42,7 +42,7 @@ import { PerformanceBrushSetColor,PerformanceBrushGetColor,PerformanceBrushSetAn
   PerformanceBrushIsAntiAlias, PerformanceBrushConstructor } from '../testcase/interface/performancebrushtest';
 import { PerformanceColorFilterCreateBlendModeColorFilter, PerformanceColorFilterCreateComposeColorFilter,
   PerformanceColorFilterCreateLinearToSRGBGamma, PerformanceColorFilterCreateLumaColorFilter, PerformanceColorFilterCreateMatrixColorFilter,
-  PerformanceColorFilterCreateSRGBGammaToLinear } from '../testcase/interface/performancecolorfiltertest';
+  PerformanceColorFilterCreateSRGBGammaToLinear, PerformanceColorFiltercreateLightingColorFilter, PerformanceColorFiltercreateLightingColorFilter1 } from '../testcase/interface/performancecolorfiltertest';
 import { PerformanceFontCountText, PerformanceFontEnableEmbolden, PerformanceFontEnableLinearMetrics, PerformanceFontEnableSubpixel,
   PerformanceFontGetEdging, PerformanceFontGetHinting, PerformanceFontGetMetrics, PerformanceFontGetScaleX, PerformanceFontGetSkewX,
   PerformanceFontGetWidths, PerformanceFontIsBaselineSnap, PerformanceFontIsEmbeddedBitmaps, PerformanceFontIsEmbolden,
@@ -50,13 +50,17 @@ import { PerformanceFontCountText, PerformanceFontEnableEmbolden, PerformanceFon
   PerformanceFontMeasureText, PerformanceFontSetBaselineSnap, PerformanceFontSetEdging, PerformanceFontSetEmbeddedBitmaps,
   PerformanceFontSetForceAutoHinting, PerformanceFontSetHinting, PerformanceFontSetScaleX, PerformanceFontSetSize, PerformanceFontSetSkewX,
   PerformanceFontTextToGlyphs, PerformanceFontGetSize, PerformanceFontGetTypeface, PerformanceFontSetTypeface } from '../testcase/interface/performancefonttest';
-import { PerformanceTypeFaceCreateBlurMaskFilter } from '../testcase/interface/performancemaskfiltertest';
-import { PerformancePathEffectCreateCornerPathEffect, PerformancePathEffectCreateDashPathEffect } from '../testcase/interface/performancepatheffecttest';
+import { PerformanceTypeFaceCreateBlurMaskFilter,PerformanceMaskFilterCreateClipTableMaskFilter, PerformanceMaskFilterCreateGammaTableMaskFilter, PerformanceMaskFilterCreateTableMaskFilter } from '../testcase/interface/performancemaskfiltertest';
+import { PerformancePathEffectCreateCornerPathEffect, PerformancePathEffectCreateDashPathEffect, PerformancePathEffectCreateDiscretePathEffect, PerformancePathEffectCreateComposePathEffect, PerformancePathEffectCreatePathDashEffect,
+  PerformancePathEffectCreateSumPathEffect } from '../testcase/interface/performancepatheffecttest';
+import { PerformanceImageFilterCreateComposeImageFilter, PerformanceImageFilterCreateOffsetImageFilter,
+  PerformanceImageFilterCreateShaderImageFilter, PerformanceImageFilterCreateFromBitmap, PerformanceImageFiltercreateFromBlend} from '../testcase/interface/performanceimagefiltertest';
 import { PerformanceTextBlobMakeFromRunBuffer, PerformanceTextBlobMakeFromString } from '../testcase/interface/performancetextblobtest';
 import { PerformanceTypeFaceGetFamilyName, PerformanceTypeFaceMakeFromFile } from '../testcase/interface/performancetypefacetest';
 import { PerformanceRegionIsPointContained, PerformanceRegionIsRegionContained,
   PerformanceRegionOp, PerformanceRegionQuickReject, PerformanceRegionSetPath,
   PerformanceRegionSetRect } from '../testcase/interface/performanceregiontest';
+import { PerformanceShaderEffectCreateBlendShader, PerformanceShaderEffectCreateImageShader } from '../testcase/interface/performanceshadereffecttest';
 import { PerformancePenGetAlpha, PerformancePenGetCapStyle, PerformancePenGetColor,
   PerformancePenGetColorFilter, PerformancePenGetFillPath, PerformancePenGetJoinStyler,
   PerformancePenGetMiterLimit, PerformancePenGetWidth, PerformancePenIsAntiAlias,
@@ -71,7 +75,10 @@ import { PerformancePathAddArc, PerformancePathAddCircle, PerformancePathAddOval
   PerformancePathArcTo, PerformancePathBuildFromSvgString, PerformancePathClose, PerformancePathConicTo, PerformancePathContains, PerformancePathCubicTo, PerformancePathGetBounds, PerformancePathGetLength,
   PerformancePathGetMatrix, PerformancePathGetPositionAndTangent, PerformancePathIsClosed, PerformancePathLineTo, PerformancePathMoveTo, PerformancePathOffset, PerformancePathOp, PerformancePathQuadTo,
   PerformancePathRConicTo, PerformancePathRCubicTo, PerformancePathReset, PerformancePathRLineTo, PerformancePathRMoveTo, PerformancePathRQuadTo, PerformancePathSetFillType, PerformancePathTransform,
+  PerformancePathGetPathIterator,
   PerformancePathConstructorWithPath } from '../testcase/interface/performancepathtest';
+import { PerformancePathIteratorConstructor, PerformancePathIteratorConstructorWidthPath, PerformancePathIteratorNext,
+  PerformancePathIteratorPeek } from '../testcase/interface/performancepathiteratortest';
 
 const TAG = '[DrawingTest]';
 
@@ -280,6 +287,7 @@ export class CaseFactory {
       ['performance_path_isClosed', () => { return new PerformancePathIsClosed(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_path_constructor', () => { return new PerformancePathConstructor(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_path_constructor_withpath', () => { return new PerformancePathConstructorWithPath(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_getPathIterator', () => { return new PerformancePathGetPathIterator(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
 
       ['brush_get_color_filter', () => { return new BrushGetColorFilter(StyleType.DRAW_STYLE_COMPLEX); }],
       ['brush_set_image_filter', () => { return new BrushSetImageFilter(StyleType.DRAW_STYLE_COMPLEX); }],
@@ -327,6 +335,8 @@ export class CaseFactory {
       ['performance_colorFilter_createLinearToSRGBGamma', () => { return new PerformanceColorFilterCreateLinearToSRGBGamma(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_colorFilter_createSRGBGammaToLinear', () => { return new PerformanceColorFilterCreateSRGBGammaToLinear(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_colorFilter_createLumaColorFilter', () => { return new PerformanceColorFilterCreateLumaColorFilter(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_colorFilter_createLightingColorFilter', () => { return new PerformanceColorFiltercreateLightingColorFilter(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_colorFilter_createLightingColorFilter1', () => { return new PerformanceColorFiltercreateLightingColorFilter1(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_font_enableSubpixel', () => { return new PerformanceFontEnableSubpixel(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_font_enableEmbolden', () => { return new PerformanceFontEnableEmbolden(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_font_enableLinearMetrics', () => { return new PerformanceFontEnableLinearMetrics(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
@@ -357,15 +367,33 @@ export class CaseFactory {
       ['performance_font_getHinting', () => { return new PerformanceFontGetHinting(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_font_getEdging', () => { return new PerformanceFontGetEdging(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_font_textToGlyphs', () => { return new PerformanceFontTextToGlyphs(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_imageFilter_createComposeImageFilter', () => { return new PerformanceImageFilterCreateComposeImageFilter(); }],
+      ['performance_imageFilter_createOffsetImageFilter', () => { return new PerformanceImageFilterCreateOffsetImageFilter(); }],
+      ['performance_imageFilter_createShaderImageFilter', () => { return new PerformanceImageFilterCreateShaderImageFilter(); }],
+      ['performance_imageFilter_createFromBitmap', () => { return new PerformanceImageFilterCreateFromBitmap(); }],
+      ['performance_imageFilter_createFromBlend', () => { return new PerformanceImageFiltercreateFromBlend(); }],
+      ['performance_maskfilter_createTableMaskFilter', () => { return new PerformanceMaskFilterCreateTableMaskFilter(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_maskfilter_createGammaTableMaskFilter', () => { return new PerformanceMaskFilterCreateGammaTableMaskFilter(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_maskfilter_createClipTableMaskFilter', () => { return new PerformanceMaskFilterCreateClipTableMaskFilter(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_maskfilter_createblurmaskfilter', () => { return new PerformanceTypeFaceCreateBlurMaskFilter(); }],
       ['performance_patheffect_createdashpatheffect', () => { return new PerformancePathEffectCreateDashPathEffect(); }],
       ['performance_patheffect_createcornerpatheffect', () => { return new PerformancePathEffectCreateCornerPathEffect(); }],
+      ['performance_path_effect_createDiscretePathEffect', () => { return new PerformancePathEffectCreateDiscretePathEffect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_effect_createComposePathEffect', () => { return new PerformancePathEffectCreateComposePathEffect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_effect_createPathDashEffect', () => { return new PerformancePathEffectCreatePathDashEffect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_effect_createSumPathEffect', () => { return new PerformancePathEffectCreateSumPathEffect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_iterator_constructor', () => { return new PerformancePathIteratorConstructor(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_iterator_constructor_withpath', () => { return new PerformancePathIteratorConstructorWidthPath(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_iterator_next', () => { return new PerformancePathIteratorNext(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_path_iterator_peek', () => { return new PerformancePathIteratorPeek(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_textblob_makefromstring', () => { return new PerformanceTextBlobMakeFromString(); }],
       ['performance_textblob_makefromrunbuffer', () => { return new PerformanceTextBlobMakeFromRunBuffer(); }],
       ['performance_textblob_makefrompostext', () => { return new PerformanceTextBlobMakeFromRunBuffer(); }],
       ['performance_typeface_getfamilyname', () => { return new PerformanceTypeFaceGetFamilyName(); }],
       ['performance_typeface_makefromfile', () => { return new PerformanceTypeFaceMakeFromFile(); }],
       ['performance_shadowLayer_create', () => { return new PerformanceShadowLayerCreate(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_shader_effect_createBlendShader', () => { return new PerformanceShaderEffectCreateBlendShader(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_shader_effect_createImageShader', () => { return new PerformanceShaderEffectCreateImageShader(); }],
       ['performance_pen_setColor', () => { return new PerformancePenSetColor(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_pen_getColor', () => { return new PerformancePenGetColor(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_pen_setStrokeWidth', () => { return new PerformancePenSetStrokeWidth(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
