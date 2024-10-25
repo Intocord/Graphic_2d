@@ -21,7 +21,6 @@
 
 #include "test_base.h"
 #include "test_common.h"
-
 // OH_Drawing_RectCopy一半画布内，一半画布外)
 class FunctionRectCopy : public TestBase {
 public:
@@ -34,7 +33,6 @@ public:
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-
 /*
  * OH_Drawing_RectGetWidth接口绘制图形，一半画布内，一半画布外
  * OH_Drawing_RectGetWidth接口绘制图形全部画布外
@@ -68,7 +66,6 @@ public:
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-
 /*
  * OH_Drawing_RectIntersect接口正常入参验证（大矩形包含小矩形，参数1，2互换验证)
  * OH_Drawing_RectIntersect接口正常入参验证（左右相交判断，上下相交判断）
@@ -86,7 +83,6 @@ public:
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-
 // OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外
 class FunctionRegionSetRect : public TestBase {
 public:

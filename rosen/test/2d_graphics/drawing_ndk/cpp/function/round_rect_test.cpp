@@ -44,7 +44,6 @@ static void DrawRoundRectOffset(
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RoundRectDestroy(roundRect);
 }
-
 static void DrawRoundRect(
     OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom, float xRad, float yRad)
 {
@@ -54,7 +53,6 @@ static void DrawRoundRect(
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RoundRectDestroy(roundRect);
 }
-
 /*
  * OH_Drawing_RoundRectOffset接口绘制图形一半在画布内，一半在画布外
  * OH_Drawing_RoundRectOffset接口绘制图形全部在画布外
@@ -62,16 +60,11 @@ static void DrawRoundRect(
 void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRoundRectOffset OnTestFunction");
-    // reference, -50, 30, 150, 80, 0, 0 for test;
-    DrawRoundRectOffset(canvas, -50, 30, 150, 80, 0, 0);
-    // reference,  300, 100, 400, 200, 0, 0 for test
-    DrawRoundRectOffset(canvas, 300, 100, 400, 200, 0, 0);
-    // -50, 100, 150, 200, 20, 30 for test
-    DrawRoundRectOffset(canvas, -50, 100, 150, 200, 20, 30);
-    // 100, -100, 300, -10, 20, 30 for test
-    DrawRoundRectOffset(canvas, 100, -100, 300, -10, 20, 30);
+    DrawRoundRectOffset(canvas, -50, 30, 150, 80, 0, 0);      // reference, -50, 30, 150, 80, 0, 0 for test;
+    DrawRoundRectOffset(canvas, 300, 100, 400, 200, 0, 0);    // reference,  300, 100, 400, 200, 0, 0 for test
+    DrawRoundRectOffset(canvas, -50, 100, 150, 200, 20, 30);  // -50, 100, 150, 200, 20, 30 for test
+    DrawRoundRectOffset(canvas, 100, -100, 300, -10, 20, 30); // 100, -100, 300, -10, 20, 30 for test
 }
-
 /*
  * OH_Drawing_RoundRectCreate接口异常入参验证传入正方形，参数2,3设置超过正方形边长一半
  * OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,20
@@ -83,7 +76,7 @@ void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 void FunctionRoundRectCreate::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RoundRectCreate OnTestFunction");
-    // 100, 470, 200, 570, 60, 60; for test first   
+    // 100, 470, 200, 570, 60, 60; for test first
     DrawRoundRect(canvas, 100, 470, 200, 570, 60, 60);
     // 100, 360, 300, 460, 20, 20; for test second
     DrawRoundRect(canvas, 100, 360, 300, 460, 20, 20);
