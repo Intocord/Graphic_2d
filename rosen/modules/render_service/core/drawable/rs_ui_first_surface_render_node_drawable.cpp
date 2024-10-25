@@ -47,6 +47,7 @@
 #endif
 
 namespace {
+static constexpr float IMG_DEFORM_MAX_RATIO = 1.5f;
 static const OHOS::Rosen::Drawing::Matrix IDENTITY_MATRIX = []() {
     OHOS::Rosen::Drawing::Matrix matrix;
     matrix.SetMatrix(1.0f, 0.0f, 0.0f,
@@ -233,10 +234,21 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheSurface(RSPaintFilterCanvas& canvas, 
         RS_LOGE("RSSurfaceRenderNodeDrawable::DrawCacheSurface return %d", __LINE__);
         return false;
     }
-    float scaleX = boundSize.x_ / static_cast<float>(cacheImage->GetWidth());
-    float scaleY = boundSize.y_ / static_cast<float>(cacheImage->GetHeight());
+    bool imgWillDeformed = false;
+    float cacheImgWidth = static_cast<float>(cacheImage->GetWidth());
+    float cacheImgHeight = static_cast<float>(cacheImage->GetHeight());
+    if (!ROSEN_EQ(boundSize.x_, 0.f) && !ROSEN_EQ(boundSize.y_, 0.f)) {
+        float ratioBefore = cacheImgWidth / cacheImgHeight;
+        float ratioAfter = boundSize.x_ / boundSize.y_;
+        imgWillDeformed = std::max(ratioBefore, ratioAfter) / std::min(ratioBefore, ratioAfter) > IMG_DEFORM_MAX_RATIO;
+    }
     canvas.Save();
-    canvas.Scale(scaleX, scaleY);
+    // check whether the cached image will be deformed, if deformed too much, we dont't scale it.
+    if (!imgWillDeformed) {
+        float scaleX = boundSize.x_ / cacheImgWidth;
+        float scaleY = boundSize.y_ / cacheImgHeight;
+        canvas.Scale(scaleX, scaleY);
+    }
     if (RSSystemProperties::GetRecordingEnabled()) {
         if (cacheImage->IsTextureBacked()) {
             RS_LOGI("RSSurfaceRenderNodeDrawable::DrawCacheSurface convert cacheImage from texture to raster image");
