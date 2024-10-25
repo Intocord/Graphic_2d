@@ -31,7 +31,6 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-
 // 两个线程
 static void threadFunction(OH_Drawing_Canvas* canvas)
 {
@@ -40,7 +39,6 @@ static void threadFunction(OH_Drawing_Canvas* canvas)
         DrawingFunc(canvas);
     }
 }
-
 // detach brush后，再调用draw接口
 void ReliabilityDetachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -51,7 +49,6 @@ void ReliabilityDetachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // attach brush后调用destroy接口，再调用draw接口
 void ReliabilityAttachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -61,7 +58,6 @@ void ReliabilityAttachBrush::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_BrushDestroy(brush);
     DrawingFunc(canvas);
 }
-
 // brush setShaderEffect后销毁ShaderEffect，再调用draw接口
 void ReliabilityBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -74,7 +70,6 @@ void ReliabilityBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // brush setShadowLayer后销毁ShadowLayer，再调用draw接口
 void ReliabilityBrushSetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -87,7 +82,6 @@ void ReliabilityBrushSetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // brush setFilter后销毁Filter，再调用draw接口
 void ReliabilityBrushSetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -100,7 +94,6 @@ void ReliabilityBrushSetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // brush setFilter后销毁ImageFilter，再调用draw接口
 void ReliabilityBrushSetImageFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -120,7 +113,6 @@ void ReliabilityBrushSetImageFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // brush setFilter后销毁MaskFilter，再调用draw接口
 void ReliabilityBrushSetMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -154,7 +146,6 @@ void ReliabilityBrushSetColorFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，detach brush
 void ReliabilityDetachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -169,7 +160,6 @@ void ReliabilityDetachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush调用destroy接口
 void ReliabilityAttachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -183,7 +173,6 @@ void ReliabilityAttachBrushJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
     }
     subThread.join();
 }
-
 // draw过程中，brush 销毁ShaderEffect
 void ReliabilityBrushSetShaderEffectJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -200,7 +189,6 @@ void ReliabilityBrushSetShaderEffectJoinThread::OnTestFunction(OH_Drawing_Canvas
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush 销毁ShadowLayer
 void ReliabilityBrushSetShadowLayerJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -217,7 +205,6 @@ void ReliabilityBrushSetShadowLayerJoinThread::OnTestFunction(OH_Drawing_Canvas*
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush 销毁Filter
 void ReliabilityBrushSetFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -234,7 +221,6 @@ void ReliabilityBrushSetFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canv
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush 销毁ImageFilter
 void ReliabilityBrushSetImageFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -258,7 +244,6 @@ void ReliabilityBrushSetImageFilterJoinThread::OnTestFunction(OH_Drawing_Canvas*
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush 销毁MaskFilter
 void ReliabilityBrushSetMaskFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -281,7 +266,6 @@ void ReliabilityBrushSetMaskFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* 
     subThread.join();
     OH_Drawing_BrushDestroy(brush);
 }
-
 // draw过程中，brush 销毁ColorFilter
 void ReliabilityBrushSetColorFilterJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
