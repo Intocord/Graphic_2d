@@ -18,7 +18,6 @@
 
 #include "test_base.h"
 #include "test_common.h"
-
 // CreateDashPathEffect-PathEffectDestroy循环调用
 class CreateDashPathEffectStability : public TestBase {
 public:

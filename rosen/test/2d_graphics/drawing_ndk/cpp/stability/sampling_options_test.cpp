@@ -37,7 +37,6 @@ void SamplingOptionsCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SamplingOptionsCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("SamplingOptionsCreate=%{public}d ", i);
         OH_Drawing_SamplingOptions* samplingOptions =
             OH_Drawing_SamplingOptionsCreate(DrawGetEnum(FILTER_MODE_NEAREST, FILTER_MODE_LINEAR, i),
                 DrawGetEnum(MIPMAP_MODE_NONE, MIPMAP_MODE_LINEAR, i));

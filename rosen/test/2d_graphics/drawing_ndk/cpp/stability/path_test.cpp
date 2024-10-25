@@ -25,364 +25,242 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-
 // PathCreate-PathDestroy循环
 void PathCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
+    DRAWING_LOGI("PathCreateStability OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         OH_Drawing_PathDestroy(path);
-        DRAWING_LOGI("PathCreateStability OnTestStability %{public}d", i);
     }
 }
 // PathCopy-PathDestroy循环
 void PathCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand = TestRend();
-    float x = rand.nextUScalar1() * 300; // 300 for test
-    float y = rand.nextUScalar1() * 300; // 300 for test
-    float x1 = rand.nextUScalar1() * 300; // 300 for test
-    float y1 = rand.nextUScalar1() * 300; // 300 for test
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    OH_Drawing_CanvasAttachPen(canvas, pen);
+    DRAWING_LOGI("PathCopyStability OnTestStability");
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Path* pathCopy = OH_Drawing_PathCopy(path);
         OH_Drawing_PathDestroy(pathCopy);
-        DRAWING_LOGI("PathCopyStability OnTestStability %{public}d", i);
     }
     OH_Drawing_PathDestroy(path);
-    OH_Drawing_CanvasDrawLine(canvas, x, y, x1, y1);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_PenDestroy(pen);
 }
 // PathCreate-相关配置接口全调用-PathDestroy循环
+void PathAllStability::PathCreateTest(OH_Drawing_Path* path)
+{
+    path = OH_Drawing_PathCreate();
+}
+void PathAllStability::PathCopyTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_Path* pathCopy = OH_Drawing_PathCopy(path);
+}
+void PathAllStability::PathBuildFromSvgStringTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathBuildFromSvgString(path, str_);
+}
+void PathAllStability::PathSetFillTypeTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathSetFillType(path, DrawGetEnum(PATH_FILL_TYPE_WINDING, PATH_FILL_TYPE_INVERSE_EVEN_ODD, index_));
+}
+void PathAllStability::PathResetTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathReset(path);
+}
+void PathAllStability::PathDestroyTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathDestroy(path);
+}
 void PathAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand = TestRend();
-    float sMin = 0;
-    float sMax = 100; // 100 for test
-    float endMin = 200; // 200 for test
-    float endMax = 300; // 300 for test
-    float maxWeight = 1;
-    float radMin = 1;
-    float radMax = 20; // 20 for test
-    float angleMin = 0;
-    float angleMax = 360; // 360 for test
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    float penWidth = 2;
-    OH_Drawing_PenSetWidth(pen, penWidth);  // 2 for test
-    OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
-    OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, 1, 0, 0, 0, 1, 0, 0, 0, 1);
+    DRAWING_LOGI("PathAllStability OnTestStability");
     for (int i = 0; i < testCount_; i++) {
-        float left = rand.nextRangeF(sMin, sMax);
-        float top = rand.nextRangeF(sMin, sMax);
-        float right = rand.nextRangeF(endMin, endMax);
-        float bottom = rand.nextRangeF(endMin, endMax);
-        float startDeg = rand.nextRangeF(sMin, sMax);
-        float sweepDeg = rand.nextRangeF(sMin, sMax);
-        float weight = rand.nextRangeF(sMin, maxWeight);
-        uint32_t start = rand.nextRangeF(sMin, sMax);
-        float xRad = rand.nextRangeF(radMin, radMax);
-        float yRad = rand.nextRangeF(radMin, radMax);
-        float startAngle = rand.nextRangeF(angleMin, angleMax);
-        float sweepAngle = rand.nextRangeF(angleMin, angleMax);
-        bool forceClosed = false;
-        float distance = rand.nextRangeF(sMin, sMax);
-        OH_Drawing_Point2D position[] = { { 400, 400 } };  // 400,400 for test
-        OH_Drawing_Point2D tangent[] = { { 500, 500 } };  // 500,500 for test
-        bool applyPerspectiveClip = true;
-        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };  // 500,550,500,600 for test
-        uint32_t count = 2; // 2 points length
-        bool isClosed = false;
-        const char* str = "M150 0 L75 200 L225 200 Z";
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
-        OH_Drawing_RoundRect* RoundRect = OH_Drawing_RoundRectCreate(rect, xRad, yRad);
-        OH_Drawing_Path* path = OH_Drawing_PathCreate();
-        OH_Drawing_Path* srcPath = OH_Drawing_PathCreate();
-        OH_Drawing_Path* dstPath = OH_Drawing_PathCreate();
-        OH_Drawing_PathOp(path, srcPath, DrawGetEnum(PATH_OP_MODE_DIFFERENCE, PATH_OP_MODE_REVERSE_DIFFERENCE, i));
-        OH_Drawing_PathBuildFromSvgString(path, str);
-        OH_Drawing_PathMoveTo(path, top, left);
-        OH_Drawing_PathLineTo(path, right, bottom);
-        OH_Drawing_Path* pathCopy = OH_Drawing_PathCopy(path);
-        OH_Drawing_PathArcTo(path, top, left, right, bottom, startDeg, sweepDeg);
-        OH_Drawing_PathQuadTo(path, top, left, right, bottom);
-        OH_Drawing_PathConicTo(path, top, left, right, bottom, weight);
-        OH_Drawing_PathCubicTo(path, top, left, top, left, right, bottom);
-        OH_Drawing_PathRMoveTo(path, top, left);
-        OH_Drawing_PathRLineTo(path, right, bottom);
-        OH_Drawing_PathRQuadTo(path, top, left, right, bottom);
-        OH_Drawing_PathRConicTo(path, top, left, right, bottom, weight);
-        OH_Drawing_PathRCubicTo(path, top, left, top, left, right, bottom);
-        OH_Drawing_PathAddRect(path, top, left, right, bottom, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-        OH_Drawing_PathAddRectWithInitialCorner(
-            path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i), start);
-        OH_Drawing_PathAddRoundRect(path, RoundRect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-        OH_Drawing_PathAddOvalWithInitialPoint(
-            path, rect, start, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-        OH_Drawing_PathAddOval(path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-        OH_Drawing_PathAddArc(path, rect, startAngle, sweepAngle);
-        OH_Drawing_PathAddPath(path, srcPath, matrix);
-        OH_Drawing_PathAddPathWithMatrixAndMode(
-            path, srcPath, matrix, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-        OH_Drawing_PathAddPathWithMode(path, srcPath, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-        OH_Drawing_PathAddPathWithOffsetAndMode(
-            path, srcPath, left, right, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-        OH_Drawing_PathAddPolygon(path, points, count, isClosed);
-        OH_Drawing_PathAddCircle(path, top, left, xRad, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-        OH_Drawing_PathContains(path, top, left);
-        OH_Drawing_PathTransform(path, matrix);
-        OH_Drawing_PathTransformWithPerspectiveClip(srcPath, matrix, dstPath, applyPerspectiveClip);
-        OH_Drawing_PathSetFillType(path, DrawGetEnum(PATH_FILL_TYPE_WINDING, PATH_FILL_TYPE_INVERSE_EVEN_ODD, i));
-        OH_Drawing_PathGetLength(pathCopy, forceClosed);
-        OH_Drawing_PathGetBounds(path, rect);
-        OH_Drawing_PathOffset(srcPath, dstPath, top, left);
-        OH_Drawing_PathGetPositionTangent(path, forceClosed, distance, position, tangent);
-        OH_Drawing_PathGetMatrix(
-            path, forceClosed, distance, matrix, DrawGetEnum(GET_POSITION_MATRIX, GET_POSITION_AND_TANGENT_MATRIX, i));
-        OH_Drawing_PathClose(pathCopy);
-        OH_Drawing_PathReset(pathCopy);
-        OH_Drawing_PathIsClosed(path, forceClosed);
-        OH_Drawing_CanvasDrawPath(canvas, path);
-        OH_Drawing_CanvasDrawPath(canvas, pathCopy);
-        OH_Drawing_CanvasDrawPath(canvas, srcPath);
-        OH_Drawing_CanvasDrawPath(canvas, dstPath);
-        OH_Drawing_RectDestroy(rect);
-        OH_Drawing_PathDestroy(path);
-        OH_Drawing_PathDestroy(srcPath);
-        OH_Drawing_PathDestroy(dstPath);
-        OH_Drawing_PathDestroy(pathCopy);
-        DRAWING_LOGI("PathAllStability OnTestStability %{public}d", i);
+        index_ = i;
+        uint32_t funcIndexMax = SETTING_FUNCTION_PATH_DESTROY;
+        for (int j = 0; j <= funcIndexMax; j++) {
+            handlers_[j](path_);
+        }
     }
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_PenDestroy(pen);
-    OH_Drawing_MatrixDestroy(matrix);
 }
 // Path相关操作接口随机循环调用
+void PathRandomStability::PathOpTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathOp(path, srcPath_, DrawGetEnum(PATH_OP_MODE_DIFFERENCE, PATH_OP_MODE_REVERSE_DIFFERENCE, index_));
+}
+void PathRandomStability::PathMoveToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathMoveTo(path, left_, top_);
+}
+void PathRandomStability::PathLineToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathLineTo(path, right_, bottom_);
+}
+void PathRandomStability::PathArcToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathArcTo(path, top_, left_, right_, bottom_, startDeg_, sweepDeg_);
+}
+void PathRandomStability::PathQuadToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathQuadTo(path, top_, left_, right_, bottom_);
+}
+void PathRandomStability::PathConicToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathConicTo(path, top_, left_, right_, bottom_, weight_);
+}
+void PathRandomStability::PathCubicToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathCubicTo(path, top_, left_, top_, left_, right_, bottom_);
+}
+void PathRandomStability::PathRMoveToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathRMoveTo(path, top_, left_);
+}
+void PathRandomStability::PathRLineToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathRLineTo(path, right_, bottom_);
+}
+void PathRandomStability::PathRQuadToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathRQuadTo(path, top_, left_, right_, bottom_);
+}
+void PathRandomStability::PathRConicToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathRConicTo(path, top_, left_, right_, bottom_, weight_);
+}
+void PathRandomStability::PathRCubicToTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathRCubicTo(path, top_, left_, top_, left_, right_, bottom_);
+}
+void PathRandomStability::PathAddRectTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddRect(
+        path, top_, left_, right_, bottom_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_));
+}
+void PathRandomStability::PathAddRectWithInitialCornerTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddRectWithInitialCorner(
+        path, rect_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_), start_);
+}
+void PathRandomStability::PathAddRoundRectTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddRoundRect(path, RoundRect_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_));
+}
+void PathRandomStability::PathAddOvalWithInitialPointTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddOvalWithInitialPoint(
+        path, rect_, start_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_));
+}
+void PathRandomStability::PathAddOvalTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddOval(path, rect_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_));
+}
+void PathRandomStability::PathAddArcTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddArc(path, rect_, startAngle_, sweepAngle_);
+}
+void PathRandomStability::PathAddPathTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddPath(path, srcPath_, matrix_);
+}
+void PathRandomStability::PathAddPathWithMatrixAndModeTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddPathWithMatrixAndMode(
+        path, srcPath_, matrix_, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, index_));
+}
+void PathRandomStability::PathAddPathWithModeTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddPathWithMode(path, srcPath_, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, index_));
+}
+void PathRandomStability::PathAddPathWithOffsetAndModeTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddPathWithOffsetAndMode(
+        path, srcPath_, left_, right_, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, index_));
+}
+void PathRandomStability::PathAddPolygonTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } }; // 500, 550, 500, 600 for test
+    OH_Drawing_PathAddPolygon(path, points, count_, isClosed_);
+}
+void PathRandomStability::PathAddCircleTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathAddCircle(path, top_, left_, xRad_, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, index_));
+}
+void PathRandomStability::PathContainsTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathContains(path, top_, left_);
+}
+void PathRandomStability::PathTransformTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathTransform(path, matrix_);
+}
+void PathRandomStability::PathTransformWithPerspectiveClipTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathTransformWithPerspectiveClip(srcPath_, matrix_, dstPath_, applyPerspectiveClip_);
+}
+void PathRandomStability::PathGetLengthTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathGetLength(path, forceClosed_);
+}
+void PathRandomStability::PathGetBoundsTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathGetBounds(path, rect_);
+}
+void PathRandomStability::PathOffsetTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathOffset(srcPath_, dstPath_, top_, left_);
+}
+void PathRandomStability::PathGetPositionTangentTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_Point2D position[] = { { 400, 400 } }; // 400,400 for test
+    OH_Drawing_Point2D tangent[] = { { 500, 500 } };  // 500,500 for test
+    OH_Drawing_PathGetPositionTangent(path, forceClosed_, distance_, position, tangent);
+}
+void PathRandomStability::PathGetMatrixTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathGetMatrix(path, forceClosed_, distance_, matrix_,
+        DrawGetEnum(GET_POSITION_MATRIX, GET_POSITION_AND_TANGENT_MATRIX, index_));
+}
+void PathRandomStability::PathCloseTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathClose(path);
+}
+void PathRandomStability::PathIsClosedTest(OH_Drawing_Path* path)
+{
+    OH_Drawing_PathIsClosed(path, forceClosed_);
+}
 void PathRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
+    DRAWING_LOGI("PathRandomStability OnTestStability");
     TestRend rand = TestRend();
-    float sMin = 0;
-    float sMax = 100; // 100 for test
-    float endMin = 200; // 200 for test
-    float endMax = 300; // 300 for test
-    float maxWeight = 1;
-    float radMin = 1;
-    float radMax = 20; // 20 for test
-    float angleMin = 0;
-    float angleMax = 360; // 360 for test
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    float penWidth = 2;
-    OH_Drawing_PenSetWidth(pen, penWidth);
-    OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
-    OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix, 1, 0, 0, 0, 1, 0, 0, 0, 1);
+    left_ = rand.nextRangeF(sMin_, sMax_);
+    top_ = rand.nextRangeF(sMin_, sMax_);
+    right_ = rand.nextRangeF(endMin_, endMax_);
+    bottom_ = rand.nextRangeF(endMin_, endMax_);
+    startDeg_ = rand.nextRangeF(sMin_, sMax_);
+    sweepDeg_ = rand.nextRangeF(sMin_, sMax_);
+    weight_ = rand.nextRangeF(sMin_, maxWeight_);
+    start_ = rand.nextRangeF(sMin_, sMax_);
+    xRad_ = rand.nextRangeF(radMin_, radMax_);
+    yRad_ = rand.nextRangeF(radMin_, radMax_);
+    startAngle_ = rand.nextRangeF(angleMin_, angleMax_);
+    sweepAngle_ = rand.nextRangeF(angleMin_, angleMax_);
+    distance_ = rand.nextRangeF(sMin_, sMax_);
+    matrix_ = OH_Drawing_MatrixCreate();
+    OH_Drawing_MatrixSetMatrix(matrix_, 1, 0, 0, 0, 1, 0, 0, 0, 1); // 1 for test
+    path_ = OH_Drawing_PathCreate();
+    srcPath_ = OH_Drawing_PathCreate();
+    dstPath_ = OH_Drawing_PathCreate();
+    rect_ = OH_Drawing_RectCreate(left_, top_, right_, bottom_);
+    RoundRect_ = OH_Drawing_RoundRectCreate(rect_, xRad_, yRad_);
     for (int i = 0; i < testCount_; i++) {
-        float left = rand.nextRangeF(sMin, sMax);
-        float top = rand.nextRangeF(sMin, sMax);
-        float right = rand.nextRangeF(endMin, endMax);
-        float bottom = rand.nextRangeF(endMin, endMax);
-        float startDeg = rand.nextRangeF(sMin, sMax);
-        float sweepDeg = rand.nextRangeF(sMin, sMax);
-        float weight = rand.nextRangeF(sMin, maxWeight);
-        uint32_t start = rand.nextRangeF(sMin, sMax);
-        float xRad = rand.nextRangeF(radMin, radMax);
-        float yRad = rand.nextRangeF(radMin, radMax);
-        float startAngle = rand.nextRangeF(angleMin, angleMax);
-        float sweepAngle = rand.nextRangeF(angleMin, angleMax);
-        bool forceClosed = false;
-        float distance = rand.nextRangeF(sMin, sMax);
-        OH_Drawing_Point2D position[] = { { 400, 400 } };  // 400,400 for test
-        OH_Drawing_Point2D tangent[] = { { 500, 500 } };  // 500,500 for test
-        bool applyPerspectiveClip = true;
-        OH_Drawing_Point2D points[] = { { 500, 550 }, { 500, 600 } };  // 500,550,500,600 for test
-        uint32_t count = 2; //2 points length
-        bool isClosed = false;
-        const char* str = "M150 0 L75 200 L225 200 Z";
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
-        OH_Drawing_RoundRect* RoundRect = OH_Drawing_RoundRectCreate(rect, xRad, yRad);
-        OH_Drawing_Path* path = OH_Drawing_PathCreate();
-        OH_Drawing_Path* srcPath = OH_Drawing_PathCreate();
-        OH_Drawing_Path* dstPath = OH_Drawing_PathCreate();
-        OH_Drawing_Path* pathCopy = OH_Drawing_PathCopy(path);
-        int InterfaceCount = 36; // 36 function max index
-        switch (rand.nextRangeU(0, InterfaceCount)) {
-            case RAND_INDEX_0: {
-                OH_Drawing_PathOp(
-                    path, srcPath, DrawGetEnum(PATH_OP_MODE_DIFFERENCE, PATH_OP_MODE_REVERSE_DIFFERENCE, i));
-                break;
-            }
-            case RAND_INDEX_1: {
-                OH_Drawing_PathBuildFromSvgString(path, str);
-                break;
-            }
-            case RAND_INDEX_2: {
-                OH_Drawing_PathMoveTo(path, top, left);
-                break;
-            }
-            case RAND_INDEX_3: {
-                OH_Drawing_PathLineTo(path, right, bottom);
-                break;
-            }
-            case RAND_INDEX_4: {
-                OH_Drawing_PathArcTo(path, top, left, right, bottom, startDeg, sweepDeg);
-                break;
-            }
-            case RAND_INDEX_5: {
-                OH_Drawing_PathQuadTo(path, top, left, right, bottom);
-                break;
-            }
-            case RAND_INDEX_6: {
-                OH_Drawing_PathConicTo(path, top, left, right, bottom, weight);
-                break;
-            }
-            case RAND_INDEX_7: {
-                OH_Drawing_PathCubicTo(path, top, left, top, left, right, bottom);
-                break;
-            }
-            case RAND_INDEX_8: {
-                OH_Drawing_PathRMoveTo(path, top, left);
-                break;
-            }
-            case RAND_INDEX_9: {
-                OH_Drawing_PathRLineTo(path, right, bottom);
-                break;
-            }
-            case RAND_INDEX_10: {
-                OH_Drawing_PathRQuadTo(path, top, left, right, bottom);
-                break;
-            }
-            case RAND_INDEX_11: {
-                OH_Drawing_PathRConicTo(path, top, left, right, bottom, weight);
-                break;
-            }
-            case RAND_INDEX_12: {
-                OH_Drawing_PathRCubicTo(path, top, left, top, left, right, bottom);
-                break;
-            }
-            case RAND_INDEX_13: {
-                OH_Drawing_PathAddRect(
-                    path, top, left, right, bottom, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-                break;
-            }
-            case RAND_INDEX_14: {
-                OH_Drawing_PathAddRectWithInitialCorner(
-                    path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i), start);
-                break;
-            }
-            case RAND_INDEX_15: {
-                OH_Drawing_PathAddRoundRect(path, RoundRect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-                break;
-            }
-            case RAND_INDEX_16: {
-                OH_Drawing_PathAddOvalWithInitialPoint(
-                    path, rect, start, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-                break;
-            }
-            case RAND_INDEX_17: {
-                OH_Drawing_PathAddOval(path, rect, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-                break;
-            }
-            case RAND_INDEX_18: {
-                OH_Drawing_PathAddArc(path, rect, startAngle, sweepAngle);
-                break;
-            }
-            case RAND_INDEX_19: {
-                OH_Drawing_PathAddPath(path, srcPath, matrix);
-                break;
-            }
-            case RAND_INDEX_20: {
-                OH_Drawing_PathAddPathWithMatrixAndMode(
-                    path, srcPath, matrix, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-                break;
-            }
-            case RAND_INDEX_21: {
-                OH_Drawing_PathAddPathWithMode(
-                    path, srcPath, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-                break;
-            }
-            case RAND_INDEX_22: {
-                OH_Drawing_PathAddPathWithOffsetAndMode(
-                    path, srcPath, left, right, DrawGetEnum(PATH_ADD_MODE_APPEND, PATH_ADD_MODE_EXTEND, i));
-                break;
-            }
-            case RAND_INDEX_23: {
-                OH_Drawing_PathAddPolygon(path, points, count, isClosed);
-                break;
-            }
-            case RAND_INDEX_24: {
-                OH_Drawing_PathAddCircle(path, top, left, xRad, DrawGetEnum(PATH_DIRECTION_CW, PATH_DIRECTION_CCW, i));
-                break;
-            }
-            case RAND_INDEX_25: {
-                OH_Drawing_PathContains(path, top, left);
-                break;
-            }
-            case RAND_INDEX_26: {
-                OH_Drawing_PathTransform(path, matrix);
-                break;
-            }
-            case RAND_INDEX_27: {
-                OH_Drawing_PathTransformWithPerspectiveClip(srcPath, matrix, dstPath, applyPerspectiveClip);
-                break;
-            }
-            case RAND_INDEX_28: {
-                OH_Drawing_PathSetFillType(
-                    path, DrawGetEnum(PATH_FILL_TYPE_WINDING, PATH_FILL_TYPE_INVERSE_EVEN_ODD, i));
-                break;
-            }
-            case RAND_INDEX_29: {
-                OH_Drawing_PathGetLength(pathCopy, forceClosed);
-                break;
-            }
-            case RAND_INDEX_30: {
-                OH_Drawing_PathGetBounds(path, rect);
-                break;
-            }
-            case RAND_INDEX_31: {
-                OH_Drawing_PathOffset(srcPath, dstPath, top, left);
-                break;
-            }
-            case RAND_INDEX_32: {
-                OH_Drawing_PathGetPositionTangent(path, forceClosed, distance, position, tangent);
-                break;
-            }
-            case RAND_INDEX_33: {
-                OH_Drawing_PathGetMatrix(path, forceClosed, distance, matrix,
-                    DrawGetEnum(GET_POSITION_MATRIX, GET_POSITION_AND_TANGENT_MATRIX, i));
-                break;
-            }
-            case RAND_INDEX_34: {
-                OH_Drawing_PathClose(pathCopy);
-                break;
-            }
-            case RAND_INDEX_35: {
-                OH_Drawing_PathReset(pathCopy);
-                break;
-            }
-            case RAND_INDEX_36: {
-                OH_Drawing_PathIsClosed(path, forceClosed);
-                break;
-            }
-            default:
-                break;
-        }
-        OH_Drawing_CanvasDrawPath(canvas, path);
-        OH_Drawing_CanvasDrawPath(canvas, pathCopy);
-        OH_Drawing_CanvasDrawPath(canvas, srcPath);
-        OH_Drawing_CanvasDrawPath(canvas, dstPath);
-        OH_Drawing_RectDestroy(rect);
-        OH_Drawing_PathDestroy(path);
-        OH_Drawing_PathDestroy(srcPath);
-        OH_Drawing_PathDestroy(dstPath);
-        OH_Drawing_PathDestroy(pathCopy);
-        DRAWING_LOGI("PathRandomStability OnTestStability %{public}d", i);
+        index_ = i;
+        uint32_t funcIndexMax = OPERATION_FUNCTION_PATH_IS_CLOSED;
+        uint32_t index = rand.nextRangeU(0, funcIndexMax);
+        handlers_[index](path_);
     }
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_PenDestroy(pen);
-    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_RectDestroy(rect_);
+    OH_Drawing_RoundRectDestroy(RoundRect_);
+    OH_Drawing_PathDestroy(path_);
+    OH_Drawing_PathDestroy(srcPath_);
+    OH_Drawing_PathDestroy(dstPath_);
+    OH_Drawing_MatrixDestroy(matrix_);
 }

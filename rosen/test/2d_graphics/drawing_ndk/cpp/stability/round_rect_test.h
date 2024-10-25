@@ -15,12 +15,25 @@
 
 #ifndef STABILITY_ROUND_RECT_TEST_H
 #define STABILITY_ROUND_RECT_TEST_H
+#include <map>
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+#include <native_drawing/drawing_round_rect.h>
 
 #include "test_base.h"
 #include "test_common.h"
+typedef enum {
+    SETTING_FUNCTION_ROUND_RECT_CREATE = 0,
+    SETTING_FUNCTION_ROUND_RECT_SET_CORNER,
+    SETTING_FUNCTION_ROUND_RECT_DESTROY
+} SettingFunctionRoundRect;
+
+typedef enum {
+    OPERATION_FUNCTION_ROUND_RECT_GET_CORNER = 0,
+} OperationFunctionRoundRect;
+
+// RoundRectCreate-RoundRectDestroy循环
 class RoundRectCreateStability : public TestBase {
 public:
     RoundRectCreateStability()
@@ -32,7 +45,7 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
-
+// RoundRectCreate-相关配置接口全调用-RoundRectDestroy循环
 class RoundRectAllStability : public TestBase {
 public:
     RoundRectAllStability()
@@ -41,10 +54,27 @@ public:
     }
     ~RoundRectAllStability() override {};
 
+private:
+    OH_Drawing_RoundRect* roundRect_ = nullptr;
+    int index_ = 0;
+    TestRend rand_;
+
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+    void RoundRectCreateTest(OH_Drawing_RoundRect* roundRect);
+    void RoundRectSetCornerTest(OH_Drawing_RoundRect* roundRect);
+    void RoundRectDestroyTest(OH_Drawing_RoundRect* roundRect);
+    using HandlerFunc = std::function<void(OH_Drawing_RoundRect* roundRect)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        { SETTING_FUNCTION_ROUND_RECT_CREATE,
+            [this](OH_Drawing_RoundRect* roundRect) { return RoundRectCreateTest(roundRect); } },
+        { SETTING_FUNCTION_ROUND_RECT_SET_CORNER,
+            [this](OH_Drawing_RoundRect* roundRect) { return RoundRectSetCornerTest(roundRect); } },
+        { SETTING_FUNCTION_ROUND_RECT_DESTROY,
+            [this](OH_Drawing_RoundRect* roundRect) { return RoundRectDestroyTest(roundRect); } },
+    };
 };
-
+// RoundRect相关操作接口随机循环调用
 class RoundRectRandomFuncStability : public TestBase {
 public:
     RoundRectRandomFuncStability()
@@ -53,8 +83,18 @@ public:
     }
     ~RoundRectRandomFuncStability() override {};
 
+private:
+    OH_Drawing_RoundRect* roundRect_ = nullptr;
+    int index_ = 0;
+    TestRend rand_;
+
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+    void RoundRectGetCornerTest(OH_Drawing_RoundRect* roundRect);
+    using HandlerFunc = std::function<void(OH_Drawing_RoundRect* roundRect)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        { OPERATION_FUNCTION_ROUND_RECT_GET_CORNER,
+            [this](OH_Drawing_RoundRect* roundRect) { return RoundRectGetCornerTest(roundRect); } },
+    };
 };
-
 #endif // STABILITY_ROUND_RECT_TEST_H

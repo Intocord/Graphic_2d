@@ -21,6 +21,7 @@
 
 #include "test_base.h"
 #include "test_common.h"
+// SamplingOptionsCreate-SamplingOptionsDestroy循环
 class SamplingOptionsCreateStability : public TestBase {
 public:
     SamplingOptionsCreateStability()
@@ -32,5 +33,4 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
-
 #endif // STABILITY_SAMPLING_OPTIONS_H

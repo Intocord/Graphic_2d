@@ -22,29 +22,15 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-
 // CreateDashPathEffect-PathEffectDestroy循环调用
 void CreateDashPathEffectStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    OH_Drawing_PenSetColor(pen, DRAW_COLORGREEN);
-    float penWidth = 5;
-    OH_Drawing_PenSetWidth(pen, penWidth);
-    OH_Drawing_CanvasAttachPen(canvas, pen);
-    TestRend rand = TestRend();
+    DRAWING_LOGI("CreateDashPathEffectStability OnTestStability");
     float intervals[2] = { 1, 1 };
     int count = 2;
     float phase = 0;
-    float x = rand.nextUScalar1() * 300;
-    float y = rand.nextUScalar1() * 300;
-    float x1 = rand.nextUScalar1() * 300;
-    float y1 = rand.nextUScalar1() * 300;
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateDashPathEffect(intervals, count, phase);
         OH_Drawing_PathEffectDestroy(pathEffect);
-        DRAWING_LOGI("CreateDashPathEffectStability OnTestStability %{public}d", i);
     }
-    OH_Drawing_CanvasDrawLine(canvas, x, y, x1, y1);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_PenDestroy(pen);
 }

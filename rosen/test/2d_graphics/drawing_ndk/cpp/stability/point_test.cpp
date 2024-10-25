@@ -25,16 +25,14 @@
 // PointCreate-PointDestroy循环
 void PointCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
+    DRAWING_LOGI("PointCreateStability OnTestStability");
     TestRend rand = TestRend();
-    // 10 for test
-    float min = 10;
-    // 200 for test
-    float max = 200;
+    float min = 10;  // 10 for test
+    float max = 200; // 200 for test
     for (int i = 0; i < testCount_; i++) {
         float x = rand.nextRangeF(min, max);
         float y = rand.nextRangeF(min, max);
         OH_Drawing_Point* point = OH_Drawing_PointCreate(x, y);
         OH_Drawing_PointDestroy(point);
-        DRAWING_LOGI("PointCreateStability OnTestStability %{public}d", i);
     }
 }

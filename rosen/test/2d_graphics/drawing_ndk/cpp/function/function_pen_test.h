@@ -19,16 +19,16 @@
 #include "test_base.h"
 #include "test_common.h"
 
-// SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PEN_2001
+// OH_Drawing_PenSetShaderEffect参数shaderEffect传空
 class PenSetShaderEffectTestArgs : public TestBase {
 public:
     PenSetShaderEffectTestArgs()
     {
         fileName_ = "PenSetShaderEffectTestArgs";
     }
-    ~PenSetShaderEffectTestArgs() override{};
+    ~PenSetShaderEffectTestArgs() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 #endif

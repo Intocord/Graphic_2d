@@ -30,6 +30,5 @@ void MemoryStreamCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_MemoryStream* memoryStream = OH_Drawing_MemoryStreamCreate(data, length, isCopy);
         OH_Drawing_MemoryStreamDestroy(memoryStream);
-        DRAWING_LOGI("MemoryStreamCreateStability OnTestStability %{public}d", i);
     }
 }
