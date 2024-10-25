@@ -596,6 +596,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE): {
+            if (!securityManager_.IsInterfaceCodeAccessible(code)) {
+                RS_LOGE("OnRemoteRequest no permission to access GET_CURRENT_REFRESH_RATE_MODE");
+                return ERR_INVALID_STATE;
+            }
             int32_t refreshRateMode = GetCurrentRefreshRateMode();
             if (!reply.WriteInt32(refreshRateMode)) {
                 ret = ERR_INVALID_REPLY;
@@ -603,6 +607,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES): {
+            if (!securityManager_.IsInterfaceCodeAccessible(code)) {
+                RS_LOGE("OnRemoteRequest no permission to access GET_SCREEN_SUPPORTED_REFRESH_RATES");
+                return ERR_INVALID_STATE;
+            }
             ScreenId id = data.ReadUint64();
             std::vector<int32_t> rates = GetScreenSupportedRefreshRates(id);
             if (!reply.WriteUint64(static_cast<uint64_t>(rates.size()))) {

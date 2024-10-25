@@ -122,7 +122,9 @@ HWTEST_F(HgmFrameRateMgrTest, HgmSetTouchUpFPS001, Function | SmallTest | Level1
     PART("CaseDescription") {
         STEP("1. init") {
             frameRateMgr.idleDetector_.SetAppSupportedState(true);
-            frameRateMgr.UpdateSurfaceTime(otherSurface, lastTime, appPid);
+            std::vector<std::string> supportedAppBufferList = { otherSurface };
+            frameRateMgr.idleDetector_.UpdateSupportAppBufferList(supportedAppBufferList);
+            frameRateMgr.UpdateSurfaceTime(otherSurface, lastTime, appPid, UIFWKType::SURFACE);
         }
         STEP("2. handle touch up event") {
             frameRateMgr.HandleTouchEvent(appPid, TouchStatus::TOUCH_DOWN, touchCount);
@@ -180,7 +182,9 @@ HWTEST_F(HgmFrameRateMgrTest, HgmSetTouchUpFPS002, Function | SmallTest | Level1
     PART("CaseDescription") {
         STEP("1. init") {
             frameRateMgr.idleDetector_.SetAppSupportedState(true);
-            frameRateMgr.UpdateSurfaceTime(otherSurface, lastTime, appPid);
+            std::vector<std::string> supportedAppBufferList = { otherSurface };
+            frameRateMgr.idleDetector_.UpdateSupportAppBufferList(supportedAppBufferList);
+            frameRateMgr.UpdateSurfaceTime(otherSurface, lastTime, appPid, UIFWKType::SURFACE);
         }
         STEP("2. handle touch up event") {
             std::vector<std::string> appBufferBlackList = { otherSurface };

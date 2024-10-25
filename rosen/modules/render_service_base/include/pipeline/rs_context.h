@@ -158,6 +158,12 @@ public:
     void SetClearMoment(ClearMemoryMoment moment);
     ClearMemoryMoment GetClearMoment() const;
 
+    const std::unordered_map<NodeId,
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>>> GetActiveNodesInRootMap() const
+    {
+        return activeNodesInRoot_;
+    }
+
     void SetRequestedNextVsyncAnimate(bool requestedNextVsyncAnimate)
     {
         requestedNextVsyncAnimate_ = requestedNextVsyncAnimate;

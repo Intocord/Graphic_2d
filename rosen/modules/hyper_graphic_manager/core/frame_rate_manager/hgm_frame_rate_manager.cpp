@@ -44,7 +44,7 @@ namespace {
     constexpr uint32_t REPORT_VOTER_INFO_LIMIT = 20;
     constexpr int32_t LAST_TOUCH_CNT = 1;
 
-    constexpr uint32_t FIRST_FRAME_TIME_OUT = 50; // 50ms
+    constexpr uint32_t FIRST_FRAME_TIME_OUT = 100; // 100ms
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
     constexpr uint64_t ENERGY_ASSURANCE_TASK_DELAY_TIME = 1000; //1s
     constexpr uint64_t UI_ENERGY_ASSURANCE_TASK_DELAY_TIME = 3000; // 3s
@@ -121,16 +121,21 @@ void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncContr
     auto& hgmCore = HgmCore::Instance();
     hgmCore.RegisterRefreshRateModeChangeCallback([rsController, appController](int32_t mode) {
         if (HgmCore::Instance().IsLTPOSwitchOn()) {
-            rsController->SetPhaseOffset(0);
-            appController->SetPhaseOffset(0);
-            CreateVSyncGenerator()->SetVSyncMode(VSYNC_MODE_LTPO);
-        } else {
-            if (RSUniRenderJudgement::IsUniRender()) {
+            if (rsController) {
+                rsController->SetPhaseOffset(0);
+            }
+            if (appController) {
+                appController->SetPhaseOffset(0);
+            }
+        } else if (RSUniRenderJudgement::IsUniRender()) {
+            if (rsController) {
                 rsController->SetPhaseOffset(UNI_RENDER_VSYNC_OFFSET);
+            }
+            if (appController) {
                 appController->SetPhaseOffset(UNI_RENDER_VSYNC_OFFSET);
             }
-            CreateVSyncGenerator()->SetVSyncMode(VSYNC_MODE_LTPS);
         }
+        CreateVSyncGenerator()->SetVSyncMode(HgmCore::Instance().IsLTPOSwitchOn() ? VSYNC_MODE_LTPO : VSYNC_MODE_LTPS);
     });
 
     hgmCore.RegisterRefreshRateUpdateCallback([](int32_t refreshRate) {
@@ -205,11 +210,17 @@ void HgmFrameRateManager::ProcessPendingRefreshRate(uint64_t timestamp, uint32_t
     }
 }
 
-void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, uint64_t timestamp,  pid_t pid)
+void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, uint64_t timestamp,
+    pid_t pid, UIFWKType uifwkType)
 {
-    idleDetector_.UpdateSurfaceTime(surfaceName, timestamp, pid);
+    idleDetector_.UpdateSurfaceTime(surfaceName, timestamp, pid, uifwkType);
 }
 
+void HgmFrameRateManager::ProcessNuknownIdleState(const std::unordered_map<NodeId,
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>>>& activeNodesInRoot, uint64_t timestamp)
+{
+    idleDetector_.ProcessNuknownIdleState(activeNodesInRoot, timestamp);
+}
 void HgmFrameRateManager::UpdateAppSupportedState()
 {
     bool appNeedHighRefresh = false;
@@ -251,18 +262,18 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
     if (!idleDetector_.GetAppSupportedState()) {
         return;
     }
-    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurFaceIdleStatus = [%d]  AceAnimatorIdleState = [%d]",
+    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurFaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
         touchManager_.GetState(), idleDetector_.GetSurfaceIdleState(timestamp),
         idleDetector_.GetAceAnimatorIdleState());
 
-    // Wait touch up FIRST_FRAME_TIME_OUT ms
+    // After touch up, wait FIRST_FRAME_TIME_OUT ms
     if (!startCheck_.load() || touchManager_.GetState() == TouchState::IDLE_STATE) {
         needHighRefresh_ = false;
         lastTouchUpExpectFps_ = 0;
         return;
     }
 
-    // Check if needed third frame need high refresh
+    // Check if third framework need high refresh
     if (!needHighRefresh_) {
         needHighRefresh_ = true;
         if (!idleDetector_.ThirdFrameNeedHighRefresh()) {
