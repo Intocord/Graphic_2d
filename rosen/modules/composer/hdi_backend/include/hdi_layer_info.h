@@ -173,16 +173,6 @@ public:
         boundRect_ = boundRect;
     }
 
-    void SetLayerAdditionalInfo(void *info)
-    {
-        additionalInfo_ = info;
-    }
-
-    void* GetLayerAdditionalInfo()
-    {
-        return additionalInfo_;
-    }
-
     void SetLayerColor(GraphicLayerColor layerColor)
     {
         layerColor_ = layerColor;
@@ -408,19 +398,19 @@ public:
         return brightnessRatio_;
     }
 
-    int32_t SetSdrNit(int32_t sdrNit)
+    void SetSdrNit(int32_t sdrNit)
     {
-        return sdrNit_ = sdrNit;
+        sdrNit_ = sdrNit;
     }
 
-    int32_t SetDisplayNit(int32_t displayNit)
+    void SetDisplayNit(int32_t displayNit)
     {
-        return displayNit_ = displayNit;
+        displayNit_ = displayNit;
     }
 
-    int32_t SetBrightnessRatio(float brightnessRatio)
+    void SetBrightnessRatio(float brightnessRatio)
     {
-        return brightnessRatio_ = brightnessRatio;
+        brightnessRatio_ = brightnessRatio;
     }
 
     void SetScalingMode(ScalingMode scalingMode)
@@ -600,7 +590,6 @@ private:
     bool IsSupportedPresentTimestamp_ = false;
     GraphicPresentTimestamp presentTimestamp_ = {GRAPHIC_DISPLAY_PTS_UNSUPPORTED, 0};
 
-    void *additionalInfo_ = nullptr;
     sptr<IConsumerSurface> cSurface_ = nullptr;
     sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     sptr<SurfaceBuffer> sbuffer_ = nullptr;
