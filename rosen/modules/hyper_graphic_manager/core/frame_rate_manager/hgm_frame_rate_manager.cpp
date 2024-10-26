@@ -121,21 +121,16 @@ void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncContr
     auto& hgmCore = HgmCore::Instance();
     hgmCore.RegisterRefreshRateModeChangeCallback([rsController, appController](int32_t mode) {
         if (HgmCore::Instance().IsLTPOSwitchOn()) {
-            if (rsController) {
-                rsController->SetPhaseOffset(0);
-            }
-            if (appController) {
-                appController->SetPhaseOffset(0);
-            }
-        } else if (RSUniRenderJudgement::IsUniRender()) {
-            if (rsController) {
+            rsController->SetPhaseOffset(0);
+            appController->SetPhaseOffset(0);
+            CreateVSyncGenerator()->SetVSyncMode(VSYNC_MODE_LTPO);
+        } else {
+            if (RSUniRenderJudgement::IsUniRender()) {
                 rsController->SetPhaseOffset(UNI_RENDER_VSYNC_OFFSET);
-            }
-            if (appController) {
                 appController->SetPhaseOffset(UNI_RENDER_VSYNC_OFFSET);
             }
+            CreateVSyncGenerator()->SetVSyncMode(VSYNC_MODE_LTPS);
         }
-        CreateVSyncGenerator()->SetVSyncMode(HgmCore::Instance().IsLTPOSwitchOn() ? VSYNC_MODE_LTPO : VSYNC_MODE_LTPS);
     });
 
     hgmCore.RegisterRefreshRateUpdateCallback([](int32_t refreshRate) {
@@ -211,15 +206,15 @@ void HgmFrameRateManager::ProcessPendingRefreshRate(uint64_t timestamp, uint32_t
 }
 
 void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, uint64_t timestamp,
-    pid_t pid, UIFWKType uifwkType)
+    pid_t pid, UIFWKType uiFwkType)
 {
-    idleDetector_.UpdateSurfaceTime(surfaceName, timestamp, pid, uifwkType);
+    idleDetector_.UpdateSurfaceTime(surfaceName, timestamp, pid, uiFwkType);
 }
 
-void HgmFrameRateManager::ProcessNuknownIdleState(const std::unordered_map<NodeId,
+void HgmFrameRateManager::ProcessUnknownUIFwkIdleState(const std::unordered_map<NodeId,
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>>>& activeNodesInRoot, uint64_t timestamp)
 {
-    idleDetector_.ProcessNuknownIdleState(activeNodesInRoot, timestamp);
+    idleDetector_.ProcessUnknownUIFwkIdleState(activeNodesInRoot, timestamp);
 }
 void HgmFrameRateManager::UpdateAppSupportedState()
 {
@@ -262,7 +257,7 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
     if (!idleDetector_.GetAppSupportedState()) {
         return;
     }
-    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurFaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
+    RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurfaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
         touchManager_.GetState(), idleDetector_.GetSurfaceIdleState(timestamp),
         idleDetector_.GetAceAnimatorIdleState());
 
