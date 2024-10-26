@@ -141,7 +141,7 @@ public:
 
     virtual void SurfaceDump(std::string& dumpString) = 0;
 
-    virtual void CurrentFrameLayersDump() = 0;
+    virtual void DumpCurrentFrameLayers() = 0;
 
     virtual void FpsDump(std::string& dumpString, std::string& arg) = 0;
 
@@ -346,7 +346,7 @@ public:
 
     void SurfaceDump(std::string& dumpString) override;
 
-    void CurrentFrameLayersDump() override;
+    void DumpCurrentFrameLayers() override;
 
     void FpsDump(std::string& dumpString, std::string& arg) override;
 
