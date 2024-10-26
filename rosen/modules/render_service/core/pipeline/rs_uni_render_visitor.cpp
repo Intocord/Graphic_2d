@@ -638,7 +638,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     displayNodeRotationChanged_ = node.IsRotationChanged();
     dirtyFlag_ = isDirty_ || displayNodeRotationChanged_ || zoomStateChange_;
     prepareClipRect_ = screenRect_;
-    hasAccumulatedClip_ = false;
+    hasAccumulatedClip_ = curDisplayDirtyManager_->IsSurfaceRectChanged();
 
     curAlpha_ = 1.0f;
     globalZOrder_ = 0.0f;

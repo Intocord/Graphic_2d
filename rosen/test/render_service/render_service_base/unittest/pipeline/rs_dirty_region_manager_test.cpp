@@ -295,6 +295,7 @@ HWTEST_F(RSDirtyRegionManagerTest, SetSurfaceSizeValid, Function | SmallTest | L
     validHeight = 1;
     ret = rsDirtyManager->SetSurfaceSize(validWidth, validHeight);
     EXPECT_EQ(ret, true);
+    EXPECT_EQ(rsDirtyManager->IsSurfaceRectChanged(), true);
 }
 
 /*
