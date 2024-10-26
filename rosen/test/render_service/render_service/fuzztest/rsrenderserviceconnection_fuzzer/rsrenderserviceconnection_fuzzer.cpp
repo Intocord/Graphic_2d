@@ -858,6 +858,34 @@ bool DoTakeSurfaceCapture(const uint8_t* data, size_t size)
     return true;
 }
 
+bool DoSetHwcNodeBounds(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    if (size < MAX_SIZE) {
+        return false;
+    }
+
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    auto rsConn = RSRenderServiceConnectHub::GetRenderService();
+    if (rsConn == nullptr) {
+        return false;
+    }
+    uint64_t nodeId = GetData<uint64_t>();
+    float positionX = GetData<float>();
+    float positionY = GetData<float>();
+    float positionZ = GetData<float>();
+    float positionW = GetData<float>();
+    rsConn->SetHwcNodeBounds(nodeId, positionX, positionY, positionZ, positionW);
+    return true;
+}
+
+
 bool DoSetScreenChangeCallback(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -1059,6 +1087,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoRegisterOcclusionChangeCallback(data, size);
     OHOS::Rosen::DoShowWatermark(data, size);
     OHOS::Rosen::DoTakeSurfaceCapture(data, size);
+    OHOS::Rosen::SetHwcNodeBounds(data, size);
     OHOS::Rosen::DoSetScreenChangeCallback(data, size);
     OHOS::Rosen::DoSetFocusAppInfo(data, size);
     OHOS::Rosen::DoSetAncoForceDoDirect(data, size);
