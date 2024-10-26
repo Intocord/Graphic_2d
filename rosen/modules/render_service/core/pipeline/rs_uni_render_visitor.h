@@ -256,7 +256,9 @@ private:
     void CheckMergeDisplayDirtyByAttraction(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeSurfaceDirtysForDisplay(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentRegions(RSSurfaceRenderNode& surfaceNode) const;
-    void CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty);
+    void CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, RSDirtyRegionManager& dirtyManager);
+    // This function should be called after the global dirty region collection was finished.
+    void CheckMergeFilterDirtyByIntersectWithDirtyInSurface();
 
     bool IfSkipInCalcGlobalDirty(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentFilter(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
@@ -384,8 +386,8 @@ private:
     FilterRectISet containerFilter_;
     // record nodes in surface which has filter may influence globalDirty
     OcclusionRectISet globalFilter_;
-    // record filter in current surface when there is no below dirty
-    OcclusionRectISet curSurfaceNoBelowDirtyFilter_;
+    // record filter in surface when there is no below dirty. (filters can be influenced by surface/global dirty later.)
+    std::unordered_map<NodeId, OcclusionRectISet> surfaceNoBelowDirtyFilter_;
     // vector of current frame mainwindow surface visible info
     VisibleData allDstCurVisVec_;
     GraphicPixelFormat newPixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
@@ -424,7 +426,6 @@ private:
     static inline VisibleData allLastVisVec_;
     std::mutex occlusionMutex_;
     static void ProcessUnpairedSharedTransitionNode();
-    std::vector<RectI> globalFilterRects_;
     NodeId FindInstanceChildOfDisplay(std::shared_ptr<RSRenderNode> node);
     void UpdateSurfaceRenderNodeScale(RSSurfaceRenderNode& node);
     RSPointerWindowManager pointerWindowManager_;

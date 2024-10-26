@@ -177,7 +177,10 @@ public:
     {
         return hwcDirtyRegion_;
     }
-
+    bool IsDisplayDirtyManager() const
+    {
+        return isDisplayDirtyManager_;
+    }
 private:
     RectI MergeHistory(unsigned int age, RectI rect) const;
     void PushHistory(RectI rect);

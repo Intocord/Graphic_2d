@@ -694,28 +694,30 @@ void RSUniRenderVisitor::CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node
     node.CheckBlurFilterCacheNeedForceClearOrSave(rotationChanged, rotationStatusChanged);
 }
 
-// private method, curDisplayNode_ or curSurfaceNode_ will not be nullptr
-void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty)
+// private method, curDisplayNode_ /curDisplayDirtyManager_ can't be null. If not so, this function will not be called.
+void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirty(
+    OcclusionRectISet& filterSet, RSDirtyRegionManager& dirtyManager)
 {
-    // Recursively traverses until the globalDirty do not change
-    auto dirtyManager = isGlobalDirty ? curDisplayNode_->GetDirtyManager() : curSurfaceNode_->GetDirtyManager();
-    if (dirtyManager == nullptr) {
-        return;
-    }
+    bool isGlobalDirty = dirtyManager.IsDisplayDirtyManager();
+    auto globalDirtyRegion =
+        Occlusion::Region{ Occlusion::Rect{ curDisplayDirtyManager_->GetCurrentFrameDirtyRegion() } };
+    // Global filters will be recursively traversed until the global dirty region remains unchanged.
+    // Filters in surface will be recursively traversed until the surface dirty region remains unchanged.
     for (auto it = filterSet.begin(); it != filterSet.end();) {
-        auto dirtyRect = dirtyManager->GetCurrentFrameDirtyRegion();
+        auto dirtyRect = dirtyManager.GetCurrentFrameDirtyRegion();
         auto filterRegion = Occlusion::Region{ Occlusion::Rect{ it->second } };
         auto dirtyRegion = Occlusion::Region{ Occlusion::Rect{ dirtyRect } };
+        if (!isGlobalDirty) {
+            dirtyRegion.OrSelf(globalDirtyRegion);
+        }
         auto filterDirtyRegion = filterRegion.And(dirtyRegion);
         if (!filterDirtyRegion.IsEmpty()) {
-            if (isGlobalDirty) {
-                RS_LOGD("RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay global merge, "
-                    "global dirty %{public}s, add filterRegion %{public}s",
-                    dirtyRect.ToString().c_str(), (it->second).ToString().c_str());
-            }
-            dirtyManager->MergeDirtyRect(it->second);
+            RS_LOGD("RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay filterRegion %{public}s added into dirty "
+                "region %{public}s, isGlobalDirty: %{public}d",
+                (it->second).ToString().c_str(), dirtyRect.ToString().c_str(), static_cast<int>(isGlobalDirty));
+            dirtyManager.MergeDirtyRect(it->second);
             it = filterSet.erase(it);
-            if (dirtyRect != dirtyManager->GetCurrentFrameDirtyRegion()) {
+            if (dirtyRect != dirtyManager.GetCurrentFrameDirtyRegion()) {
                 // When dirtyRegion is changed, collect dirty filter region from begin.
                 // After all filter region is added, the cycle will definitely stop.
                 it = filterSet.begin();
@@ -725,6 +727,18 @@ void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRect
         }
     }
     filterSet.clear();
+}
+
+void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirtyInSurface()
+{
+    auto checkFiltersForEachSurface = [this](std::pair<const NodeId, OcclusionRectISet>& surfaceFilters) {
+        const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+        auto surfaceNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(surfaceFilters.first);
+        if (surfaceNode && surfaceNode->GetDirtyManager()) {
+            CheckMergeFilterDirtyByIntersectWithDirty(surfaceFilters.second, *(surfaceNode->GetDirtyManager()));
+        }
+    };
+    std::for_each(surfaceNoBelowDirtyFilter_.begin(), surfaceNoBelowDirtyFilter_.end(), checkFiltersForEachSurface);
 }
 
 void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
@@ -800,7 +814,6 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     if (node.IsHardwareEnabledTopSurface() && node.shared_from_this()) {
         UpdateHwcNodeProperty(node.shared_from_this()->ReinterpretCastTo<RSSurfaceRenderNode>());
     }
-    CheckMergeFilterDirtyByIntersectWithDirty(curSurfaceNoBelowDirtyFilter_, false);
     curAlpha_ = prevAlpha;
     prepareClipRect_ = prepareClipRect;
     hasAccumulatedClip_ = hasAccumulatedClip;
@@ -2007,6 +2020,7 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
     curDisplayNode_->SetMainAndLeashSurfaceDirty(hasMainAndLeashSurfaceDirty);
     CheckMergeDebugRectforRefreshRate(curMainAndLeashSurfaces);
     CheckMergeGlobalFilterForDisplay(accumulatedDirtyRegion);
+    CheckMergeFilterDirtyByIntersectWithDirtyInSurface();
     ResetDisplayDirtyRegion();
     curDisplayNode_->ClearCurrentSurfacePos();
     std::swap(preMainAndLeashWindowNodesIds_, curMainAndLeashWindowNodesIds_);
@@ -2321,7 +2335,10 @@ void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter(
     }
     auto surfaceDirtyRegion = Occlusion::Region{
         Occlusion::Rect{ surfaceNode->GetDirtyManager()->GetCurrentFrameDirtyRegion() } };
-    accumulatedDirtyRegion.OrSelf(surfaceDirtyRegion);
+    auto visibleRegion = surfaceNode->GetVisibleRegion();
+    auto surfaceVisbleDirtyRegion =
+        surfaceNode->IsMainWindowType() ? surfaceDirtyRegion.And(visibleRegion) : surfaceDirtyRegion;
+    accumulatedDirtyRegion.OrSelf(surfaceVisbleDirtyRegion);
 }
 
 void RSUniRenderVisitor::UpdateDisplayDirtyAndExtendVisibleRegion()
@@ -2438,7 +2455,7 @@ void RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay(Occlusion::Region& acc
     }
 
     UpdateDisplayDirtyAndExtendVisibleRegion();
-    CheckMergeFilterDirtyByIntersectWithDirty(globalFilter_, true);
+    CheckMergeFilterDirtyByIntersectWithDirty(globalFilter_, *(curDisplayNode_->GetDirtyManager()));
 }
 
 void RSUniRenderVisitor::CollectEffectInfo(RSRenderNode& node)
@@ -2846,14 +2863,13 @@ void RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty(RSRenderNode& node,
         if (isIntersect) {
             dirtyManager.MergeDirtyRect(globalFilterRect);
         } else {
-            curSurfaceNoBelowDirtyFilter_.insert({node.GetId(), globalFilterRect});
+            surfaceNoBelowDirtyFilter_[curSurfaceNode_->GetId()].insert({node.GetId(), globalFilterRect});
         }
         if (node.GetRenderProperties().GetFilter()) {
             node.UpdateFilterCacheWithBelowDirty(dirtyManager, true);
         }
         node.UpdateFilterCacheWithSelfDirty();
         if (curSurfaceNode_->IsTransparent()) {
-            globalFilterRects_.emplace_back(globalFilterRect);
             if (!isIntersect || (isIntersect && node.GetRenderProperties().GetBackgroundFilter() &&
                 !node.IsBackgroundInAppOrNodeSelfDirty())) {
                 // record nodes which has transparent clean filter
@@ -2870,12 +2886,8 @@ void RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty(RSRenderNode& node,
                     globalFilterRect.ToString().c_str());
                 curDisplayDirtyManager_->MergeDirtyRect(globalFilterRect);
             }
-        } else {
-            // record surface nodes and nodes in surface which has clean filter
-            globalFilter_.insert({node.GetId(), globalFilterRect});
         }
     } else {
-        globalFilterRects_.emplace_back(globalFilterRect);
         // record container nodes which need filter
         containerFilter_.insert({node.GetId(), globalFilterRect});
     }

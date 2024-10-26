@@ -536,10 +536,10 @@ void RSSurfaceRenderNodeDrawable::MergeDirtyRegionBelowCurSurface(
                 }
             }
         }
-        // [planing] surfaceDirtyRegion can be optimized by visibleDirtyRegion in some case.
         auto surfaceDirtyRegion = Occlusion::Region {
             Occlusion::Rect{ GetSyncDirtyManager()->GetDirtyRegion() } };
-        accumulatedDirtyRegion.OrSelf(surfaceDirtyRegion);
+        auto surfaceVisibleDirtyRegion = isMainWindowType ? surfaceDirtyRegion.And(visibleRegion) : surfaceDirtyRegion;
+        accumulatedDirtyRegion.OrSelf(surfaceVisibleDirtyRegion);
         // add children window dirty here for uifirst leasf window will not traverse cached children
         if (surfaceParams->GetUifirstNodeEnableParam() != MultiThreadCacheType::NONE) {
             auto childrenDirtyRegion = Occlusion::Region {
