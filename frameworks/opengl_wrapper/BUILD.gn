@@ -87,13 +87,15 @@ if (current_os != "ohos") {
 
     public_external_deps = [
       "egl:libEGL",
-      "jsoncpp:jsoncpp",
       "opengles:libGLES",
+      "jsoncpp:jsoncpp",
     ]
+
     external_deps = [
       "bundle_framework:appexecfwk_base",
       "bundle_framework:appexecfwk_core",
       "c_utils:utils",
+      "config_policy:configpolicy_util",
       "graphic_surface:surface",
       "hilog:libhilog",
       "init:libbeget_proxy",
