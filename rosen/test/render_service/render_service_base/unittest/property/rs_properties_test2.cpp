@@ -996,8 +996,7 @@ HWTEST_F(PropertiesTest, GetDistortionDirtyTest, TestSize.Level1)
 HWTEST_F(PropertiesTest, SetUseEffectTypeTest, TestSize.Level1)
 {
     RSProperties properties;
-    const int BEHIND_WINDOW = 1;
-    properties.SetUseEffectType(BEHIND_WINDOW);
+    properties.SetUseEffectType(1);
     ASSERT_EQ(properties.isDrawn_, true);
     ASSERT_EQ(properties.contentDirty_, true);
 }
