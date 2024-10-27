@@ -338,7 +338,8 @@ void RSBehindWindowFilterSaturationRenderModifier::Marshalling(Parcel& parcel)
         RSMarshallingHelper::Marshalling(parcel, renderProperty);
 }
 
-void RSBehindWindowFilterBrightnessRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta)
+void RSBehindWindowFilterBrightnessRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop,
+    bool isDelta)
 {
     if (auto property = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(prop)) {
         auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(property_);
@@ -353,7 +354,8 @@ void RSBehindWindowFilterBrightnessRenderModifier::Marshalling(Parcel& parcel)
         RSMarshallingHelper::Marshalling(parcel, renderProperty);
 }
 
-void RSBehindWindowFilterMaskColorRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta)
+void RSBehindWindowFilterMaskColorRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop,
+    bool isDelta)
 {
     if (auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(prop)) {
         auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(property_);
