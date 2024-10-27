@@ -1367,8 +1367,7 @@ HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowOnTreeStateChangedTest, TestSize.
     auto rootNode = std::make_shared<RSRenderNode>(1);
     rsContext->nodeMap.renderNodeMap_.emplace(1, rootNode);
     node->renderContent_->renderProperties_.SetUseEffect(true);
-    const int BEHIND_WINDOW = 1;
-    node->renderContent_->renderProperties_.SetUseEffectType(BEHIND_WINDOW);
+    node->renderContent_->renderProperties_.SetUseEffectType(1);
     node->isOnTheTree_ = true;
     node->ProcessBehindWindowOnTreeStateChanged();
     node->isOnTheTree_ = false;
@@ -1391,8 +1390,7 @@ HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowAfterApplyModifiersTest, TestSize
     node->renderContent_->renderProperties_.SetUseEffect(false);
     node->ProcessBehindWindowAfterApplyModifiers();
     node->renderContent_->renderProperties_.SetUseEffect(true);
-    const int BEHIND_WINDOW = 1;
-    node->renderContent_->renderProperties_.SetUseEffectType(BEHIND_WINDOW);
+    node->renderContent_->renderProperties_.SetUseEffectType(1);
     node->ProcessBehindWindowAfterApplyModifiers();
 }
 } // namespace Rosen
