@@ -342,7 +342,7 @@ enum class UseEffectType : int16_t {
     BEHIND_WINDOW,
     DEFAULT = EFFECT_COMPONENT,
     MAX = BEHIND_WINDOW
-}
+};
 } // namespace Rosen
 } // namespace OHOS
 
