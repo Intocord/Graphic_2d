@@ -118,6 +118,16 @@ bool RSUiCaptureTaskParallel::CreateResources()
         return false;
     }
 
+    float nodeBoundsWidth = node->GetRenderProperties().GetBoundsWidth();
+    float nodeBoundsHeight = node->GetRenderProperties().GetBoundsHeight();
+    int32_t width = ceil(nodeBoundsWidth * captureConfig_.scaleX);
+    int32_t height = ceil(nodeBoundsHeight * captureConfig_.scaleY);
+    if (width * height > OHOS::Rosen::NativeBufferUtils::VKIMAGE_LIMIT_SIZE) {
+        RS_LOGE("RSUiCaptureTaskParallel::CreateResources: image is too large, width:%{public}u, height::%{public}u",
+            width, height);
+        return false;
+    }
+
     if (auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>()) {
         // Determine whether cache can be used
         auto curNode = surfaceNode;
