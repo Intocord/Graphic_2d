@@ -1684,14 +1684,17 @@ HWTEST_F(RSPropertiesTest, SetMotionBlurPara001, TestSize.Level1)
     std::shared_ptr<MotionBlurParam> para;
     properties.SetMotionBlurPara(para);
     EXPECT_EQ(para, nullptr);
+    EXPECT_FALSE(properties.IsMotionBlurValid());
 
     Vector2f scaleAnchor = Vector2f(0.f, 0.f);
     para = std::make_shared<MotionBlurParam>(0.f, scaleAnchor);
     properties.SetMotionBlurPara(para);
+    EXPECT_FALSE(properties.IsMotionBlurValid());
     EXPECT_NE(para, nullptr);
 
     para->radius = 1.f;
     properties.SetMotionBlurPara(para);
+    EXPECT_TRUE(properties.IsMotionBlurValid());
     EXPECT_NE(para, nullptr);
 }
 

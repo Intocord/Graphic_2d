@@ -1821,6 +1821,11 @@ void RSProperties::IfLinearGradientBlurInvalid()
     }
 }
 
+bool RSProperties::IsLinearGradientBlurValid() const
+{
+    return (linearGradientBlurPara_ != nullptr) && ROSEN_GNE(linearGradientBlurPara_->blurRadius_, 0.0);
+}
+
 const std::optional<float>& RSProperties::GetDynamicLightUpRate() const
 {
     return dynamicLightUpRate_;
@@ -1855,6 +1860,11 @@ const std::shared_ptr<RSFilter>& RSProperties::GetFilter() const
 const std::shared_ptr<MotionBlurParam>& RSProperties::GetMotionBlurPara() const
 {
     return motionBlurPara_;
+}
+
+bool RSProperties::IsMotionBlurValid() const
+{
+    return (motionBlurPara_ != nullptr) && ROSEN_GNE(motionBlurPara_->radius, 0.0);
 }
 
 bool RSProperties::IsDynamicLightUpValid() const

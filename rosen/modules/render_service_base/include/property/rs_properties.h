@@ -302,8 +302,10 @@ public:
     const std::vector<std::shared_ptr<EmitterUpdater>>& GetEmitterUpdater() const;
     const std::shared_ptr<ParticleNoiseFields>& GetParticleNoiseFields() const;
     void IfLinearGradientBlurInvalid();
+    bool IsLinearGradientBlurValid() const;
     const std::shared_ptr<RSFilter>& GetFilter() const;
     const std::shared_ptr<MotionBlurParam>& GetMotionBlurPara() const;
+    bool IsMotionBlurValid() const;
     const std::shared_ptr<RSMagnifierParams>& GetMagnifierPara() const;
     bool NeedFilter() const;
     void SetGreyCoef(const std::optional<Vector2f>& greyCoef);
