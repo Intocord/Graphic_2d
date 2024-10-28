@@ -4410,7 +4410,7 @@ void RSRenderNode::ProcessBehindWindowOnTreeStateChanged()
     UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
     RS_LOGD("RSRenderNode::ProcessBehindWindowOnTreeStateChanged nodeId = %{public}" PRIu64
         ", isOnTheTree_ = %{public}d, useEffect = %{public}d, useEffectType = %{public}hd",
-        isOnTheTree_, useEffect, useEffectType);
+        GetId(), isOnTheTree_, useEffect, useEffectType);
     auto rootNode = GetInstanceRootNode();
     if (!rootNode || !useEffect || useEffectType != UseEffectType::BEHIND_WINDOW) {
         return;
@@ -4429,7 +4429,7 @@ void RSRenderNode::ProcessBehindWindowAfterApplyModifiers()
     UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
     RS_LOGD("RSRenderNode::ProcessBehindWindowOnTreeStateChanged nodeId = %{public}" PRIu64
         ", isOnTheTree_ = %{public}d, useEffect = %{public}d, useEffectType = %{public}hd",
-        isOnTheTree_, useEffect, useEffectType);
+        GetId(), isOnTheTree_, useEffect, useEffectType);
     auto rootNode = GetInstanceRootNode();
     if (!rootNode) {
         return;
