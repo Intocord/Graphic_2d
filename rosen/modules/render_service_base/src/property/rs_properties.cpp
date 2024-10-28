@@ -3146,7 +3146,7 @@ bool RSProperties::GetUseEffect() const
     return useEffect_;
 }
 
-void RSProperties::SetUseEffectType(bool useEffectType)
+void RSProperties::SetUseEffectType(UseEffectType useEffectType)
 {
     useEffectType_ = std::clamp<int>(useEffectType, 0, static_cast<int>(UseEffectType::MAX));
     isDrawn_ = true;
