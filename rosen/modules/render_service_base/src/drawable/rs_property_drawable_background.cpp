@@ -587,7 +587,7 @@ bool RSBackgroundFilterDrawable::GetModifierProperty(const RSRenderNode& node, R
         return false;
     }
     auto& modifier = iter->second.back();
-    property = std::static_pointer_cast<RSRenderAnimatableProperty<T>(modifier->GetProperty())->Get();
+    property = std::static_pointer_cast<RSRenderAnimatableProperty<T>>(modifier->GetProperty())->Get();
     return true;
 }
 
