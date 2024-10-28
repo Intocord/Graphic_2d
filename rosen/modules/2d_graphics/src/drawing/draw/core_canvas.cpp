@@ -228,6 +228,11 @@ void CoreCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle)
     DRAW_API_WITH_PAINT(DrawArc, oval, startAngle, sweepAngle);
 }
 
+void CoreCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter)
+{
+    DRAW_API_WITH_PAINT(DrawArc, oval, startAngle, sweepAngle, useCenter);
+}
+
 void CoreCanvas::DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle)
 {
     DRAW_API_WITH_PAINT(DrawPie, oval, startAngle, sweepAngle);
