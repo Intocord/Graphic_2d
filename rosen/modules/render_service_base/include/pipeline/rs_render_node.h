@@ -791,7 +791,7 @@ public:
 
     void ProcessBehindWindowOnTreeStateChanged();
     void ProcessBehindWindowAfterApplyModifiers();
-    bool NeedDrawBehindWindow();
+    bool NeedDrawBehindWindow() const;
     void AddChildBlurBehindWindow(NodeId id);
     void RemoveChildBlurBehindWindow(NodeId id);
 protected:
