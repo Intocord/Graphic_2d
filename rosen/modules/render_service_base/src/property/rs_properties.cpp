@@ -143,6 +143,7 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
                              prop->SetPixelStretchPercent({}); },        // PIXEL_STRETCH_PERCENT
     [](RSProperties* prop) { prop->SetPixelStretchTileMode(0); },        // PIXEL_STRETCH_TILE_MODE
     [](RSProperties* prop) { prop->SetUseEffect(false); },               // USE_EFFECT
+    [](RSProperties* prop) { prop->SetUseEffectType(0); },               // USE_EFFECT_TYPE
     [](RSProperties* prop) { prop->SetColorBlendMode(0); },              // COLOR_BLENDMODE
     [](RSProperties* prop) { prop->SetColorBlendApplyType(0); },         // COLOR_BLENDAPPLY_TYPE
     [](RSProperties* prop) { prop->ResetSandBox(); },                    // SANDBOX
@@ -3143,6 +3144,20 @@ void RSProperties::SetUseEffect(bool useEffect)
 bool RSProperties::GetUseEffect() const
 {
     return useEffect_;
+}
+
+void RSProperties::SetUseEffectType(int useEffectType)
+{
+    useEffectType_ = std::clamp<int>(useEffectType, 0, static_cast<int>(UseEffectType::MAX));
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+int RSProperties::GetUseEffect() const
+{
+    return useEffectType_;
 }
 
 void RSProperties::SetUseShadowBatching(bool useShadowBatching)
