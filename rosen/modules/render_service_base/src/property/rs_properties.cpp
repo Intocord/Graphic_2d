@@ -3155,7 +3155,7 @@ void RSProperties::SetUseEffectType(bool useEffectType)
     contentDirty_ = true;
 }
 
-bool RSProperties::GetUseEffect() const
+int RSProperties::GetUseEffect() const
 {
     return useEffectType_;
 }

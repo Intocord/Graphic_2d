@@ -551,7 +551,7 @@ bool RSBackgroundFilterDrawable::OnUpdate(const RSRenderNode& node)
         RecordFilterInfos(behindWindowFilter);
         needSync_ = true;
         stagingFilter_ = behindWindowFilter;
-        stagingNeedDrawBehindWindow_ = false;
+        stagingNeedDrawBehindWindow_ = true;
         return true;
     }
     return false;
