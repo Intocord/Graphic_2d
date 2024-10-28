@@ -41,6 +41,7 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
+#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 
 #include "app_mgr_client.h"
 #include "hisysevent.h"
