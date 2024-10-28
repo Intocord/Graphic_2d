@@ -534,7 +534,7 @@ public:
 
     void SetUseEffect(bool useEffect);
     bool GetUseEffect() const;
-    void SetUseEffectType(int useEffectType);
+    void SetUseEffectType(UseEffectType useEffectType);
     int GetUseEffectType() const;
 
     void SetColorBlendMode(int colorBlendMode);
