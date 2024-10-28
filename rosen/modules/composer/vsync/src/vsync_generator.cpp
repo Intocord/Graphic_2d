@@ -624,8 +624,13 @@ VsyncError VSyncGenerator::SetExpectNextVsyncTimeInternal(int64_t expectNextVsyn
 
 VsyncError VSyncGenerator::ChangeGeneratorRefreshRateModel(const ListenerRefreshRateData &listenerRefreshRates,
                                                            const ListenerPhaseOffsetData &listenerPhaseOffset,
-                                                           uint32_t generatorRefreshRate, int64_t expectNextVsyncTime)
+                                                           uint32_t generatorRefreshRate,
+                                                           int64_t &rsVsyncCount,
+                                                           int64_t expectNextVsyncTime)
 {
+    if (rsVSyncDistributor_ != nullptr) {
+        rsVsyncCount = rsVSyncDistributor_->GetVsyncCount();
+    }
     RS_TRACE_NAME_FMT("ChangeGeneratorRefreshRateModel:%u, phaseByPulseNum:%d, expectNextVsyncTime:%ld",
         generatorRefreshRate, listenerPhaseOffset.phaseByPulseNum, expectNextVsyncTime);
     for (std::pair<uint64_t, uint32_t> rateVec : listenerRefreshRates.refreshRates) {
