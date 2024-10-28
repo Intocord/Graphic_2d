@@ -788,6 +788,12 @@ public:
     {
         return isAccessibilityConfigChanged_;
     }
+
+    void ProcessBehindWindowOnTreeStateChanged();
+    void ProcessBehindWindowAfterApplyModifiers();
+    const std::unordered_set<NodeId>& GetChildrenBlurBehindWindow() const;
+    void AddChildBlurBehindWindow(NodeId id);
+    void RemoveChildBlurBehindWindow(NodeId id);
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -1044,6 +1050,8 @@ private:
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
+    // for behindWindow
+    std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
 
     void SetParent(WeakPtr parent);
     void ResetParent();
