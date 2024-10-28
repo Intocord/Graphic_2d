@@ -315,7 +315,7 @@ void RSBehindWindowFilterRadiusRenderModifier::Update(const std::shared_ptr<RSRe
     }
 }
 
-void RSBehindWindowFilterRadiusRenderModifier::Marshalling(Parcel& parcel)
+bool RSBehindWindowFilterRadiusRenderModifier::Marshalling(Parcel& parcel)
 {
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(property_);
     return parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BEHIND_WINDOW_FILTER_RADIUS)) &&
@@ -331,7 +331,7 @@ void RSBehindWindowFilterSaturationRenderModifier::Update(const std::shared_ptr<
     }
 }
 
-void RSBehindWindowFilterSaturationRenderModifier::Marshalling(Parcel& parcel)
+bool RSBehindWindowFilterSaturationRenderModifier::Marshalling(Parcel& parcel)
 {
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(property_);
     return parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BEHIND_WINDOW_FILTER_SATURATION)) &&
@@ -347,7 +347,7 @@ void RSBehindWindowFilterBrightnessRenderModifier::Update(const std::shared_ptr<
     }
 }
 
-void RSBehindWindowFilterBrightnessRenderModifier::Marshalling(Parcel& parcel)
+bool RSBehindWindowFilterBrightnessRenderModifier::Marshalling(Parcel& parcel)
 {
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(property_);
     return parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS)) &&
@@ -363,7 +363,7 @@ void RSBehindWindowFilterMaskColorRenderModifier::Update(const std::shared_ptr<R
     }
 }
 
-void RSBehindWindowFilterMaskColorRenderModifier::Marshalling(Parcel& parcel)
+bool RSBehindWindowFilterMaskColorRenderModifier::Marshalling(Parcel& parcel)
 {
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(property_);
     return parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR)) &&
