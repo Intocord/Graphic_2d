@@ -4441,9 +4441,9 @@ void RSRenderNode::ProcessBehindWindowAfterApplyModifiers()
     }
 }
 
-const std::unordered_set<NodeId>& RSRenderNode::GetChildrenBlurBehindWindow() const
+bool RSRenderNode::NeedDrawBehindWindow() const
 {
-    return childrenBlurBehindWindow_;
+    return !childrenBlurBehindWindow_.empty();
 }
 
 void RSRenderNode::AddChildBlurBehindWindow(NodeId id)

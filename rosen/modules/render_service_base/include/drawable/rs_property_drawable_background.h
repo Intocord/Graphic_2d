@@ -145,7 +145,6 @@ public:
     void RemovePixelStretch();
     bool FuzePixelStretch(const RSRenderNode& node);
 private:
-    inline static bool NeedDrawBehindWindow(const RSRenderNode& node);
     static std::shared_ptr<RSFilter> GetBehindWindowFilter(const RSRenderNode& node);
     template <typename T>
     static bool GetModifierProperty(const RSRenderNode& node, RSModifierType type, T& property);

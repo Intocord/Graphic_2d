@@ -516,7 +516,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundImageDrawable::CreateDrawFunc() c
 RSDrawable::Ptr RSBackgroundFilterDrawable::OnGenerate(const RSRenderNode& node)
 {
     auto& rsFilter = node.GetRenderProperties().GetBackgroundFilter();
-    if (rsFilter == nullptr && !NeedDrawBehindWindow(node)) {
+    if (rsFilter == nullptr && !node.NeedDrawBehindWindow()) {
         return nullptr;
     }
 
@@ -543,7 +543,7 @@ bool RSBackgroundFilterDrawable::OnUpdate(const RSRenderNode& node)
         stagingNeedDrawBehindWindow_ = false;
         return true;
     }
-    if (NeedDrawBehindWindow(node)) {
+    if (node.NeedDrawBehindWindow()) {
         auto behindWindowFilter = GetBehindWindowFilter(node);
         if (behindWindowFilter == nullptr) {
             return false;
@@ -555,11 +555,6 @@ bool RSBackgroundFilterDrawable::OnUpdate(const RSRenderNode& node)
         return true;
     }
     return false;
-}
-
-inline bool RSBackgroundFilterDrawable::NeedDrawBehindWindow(const RSRenderNode& node)
-{
-    return !node.GetChildrenBlurBehindWindow().empty();
 }
 
 std::shared_ptr<RSFilter> RSBackgroundFilterDrawable::GetBehindWindowFilter(const RSRenderNode& node)

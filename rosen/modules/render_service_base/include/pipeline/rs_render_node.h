@@ -791,7 +791,7 @@ public:
 
     void ProcessBehindWindowOnTreeStateChanged();
     void ProcessBehindWindowAfterApplyModifiers();
-    const std::unordered_set<NodeId>& GetChildrenBlurBehindWindow() const;
+    bool NeedDrawBehindWindow();
     void AddChildBlurBehindWindow(NodeId id);
     void RemoveChildBlurBehindWindow(NodeId id);
 protected:

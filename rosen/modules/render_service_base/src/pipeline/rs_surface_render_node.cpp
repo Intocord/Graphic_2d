@@ -557,7 +557,7 @@ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
 
 void RSSurfaceRenderNode::PreProcessApplyModifiers()
 {
-    if (GetChildrenBlurBehindWindow().empty()) {
+    if (!NeedDrawBehindWindow()) {
         return;
     }
     AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
