@@ -565,5 +565,22 @@ HWTEST_F(RSSurfaceRenderNodeFourTest, GetAbilityState, TestSize.Level2)
     abilityState = node->GetAbilityState();
     ASSERT_FALSE(abilityState == RSSurfaceNodeAbilityState::FOREGROUND);
 }
+
+/**
+ * @tc.name: PreProcessApplyModifiersTest
+ * @tc.desc: PreProcessApplyModifiersTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(RSSurfaceRenderNodeFourTest, PreProcessApplyModifiersTest, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    node->PreProcessApplyModifiers();
+    node->childrenBlurBehindWindow_.emplace(id + 1);
+    node->PreProcessApplyModifiers();
+    ASSERT_TRUE(node->dirtyTypes_.test(static_cast<int>(RSModifierType::BACKGROUND_BLUR_RADIUS)));
+    ASSERT_TRUE(node->dirtyStatus_ == RSRenderNode::NodeDirty::DIRTY);
+}
 } // namespace Rosen
 } // namespace OHOS

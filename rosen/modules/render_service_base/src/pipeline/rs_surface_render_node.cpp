@@ -546,12 +546,22 @@ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
     if (!visitor) {
         return;
     }
+    PreProcessApplyModifiers();
     ApplyModifiers();
     visitor->QuickPrepareSurfaceRenderNode(*this);
 
     if ((IsAppWindow() || IsScbScreen()) && !IsNotifyUIBufferAvailable() && IsFirstFrameReadyToDraw(*this)) {
         NotifyUIBufferAvailable();
     }
+}
+
+void RSSurfaceRenderNode::PreProcessApplyModifiers()
+{
+    if (GetChildrenBlurBehindWindow().empty()) {
+        return;
+    }
+    AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
+    SetDirty(true);
 }
 
 bool RSSurfaceRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
