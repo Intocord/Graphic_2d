@@ -986,5 +986,19 @@ HWTEST_F(PropertiesTest, GetDistortionDirtyTest, TestSize.Level1)
     properties.SetDistortionK(0.7f);
     ASSERT_TRUE(properties.GetDistortionDirty());
 }
+
+/**
+ * @tc.name: SetUseEffectTypeTest
+ * @tc.desc: SetUseEffectTypeTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(PropertiesTest, SetUseEffectTypeTest, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.SetUseEffectType(1);
+    ASSERT_EQ(properties.isDrawn_, true);
+    ASSERT_EQ(properties.contentDirty_, true);
+}
 } // namespace Rosen
 } // namespace OHOS
