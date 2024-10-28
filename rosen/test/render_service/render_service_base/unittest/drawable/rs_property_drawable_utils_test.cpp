@@ -717,25 +717,25 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawBackgroundEffectTest002, testing::ext:
  */
 HWTEST_F(RSPropertyDrawableUtilsTest, DrawUseEffectTest002, testing::ext::TestSize.Level1)
 {
-    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest1 = std::make_shared<RSPropertyDrawableUtils>();
-    EXPECT_NE(rsPropertyDrawableUtilsTest1, nullptr);
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest = std::make_shared<RSPropertyDrawableUtils>();
+    EXPECT_NE(rsPropertyDrawableUtilsTest, nullptr);
     Drawing::Canvas canvasTest;
     RSPaintFilterCanvas paintFilterCanvasTest(&canvasTest);
     std::shared_ptr<RSPaintFilterCanvas::CachedEffectData> effectData = nullptr;
     paintFilterCanvasTest.SetBehindWindowData(effectData);
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
     effectData = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
     EXPECT_NE(effectData, nullptr);
     effectData->cachedImage_ = nullptr;
     paintFilterCanvasTest.SetBehindWindowData(effectData);
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
 
     std::shared_ptr<Drawing::Image> cachedImage = std::make_shared<Drawing::Image>();
     EXPECT_NE(cachedImage, nullptr);
     effectData->cachedImage_ = cachedImage;
     paintFilterCanvasTest.SetBehindWindowData(effectData);
     paintFilterCanvasTest.SetVisibleRect(Drawing::Rect(0.0f, 0.0f, 1.0f, 1.0f));
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, static_cast<int>(UseEffectType::BEHIND_WINDOW));
 }
 
 /**

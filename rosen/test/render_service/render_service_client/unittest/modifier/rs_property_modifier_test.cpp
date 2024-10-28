@@ -356,7 +356,7 @@ HWTEST_F(RSPropertyModifierTest, Apply05, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(PropertiesTest, RSBehindWindowFilterRadiusModifierTest, TestSize.Level1)
+HWTEST_F(RSPropertyModifierTest, RSBehindWindowFilterRadiusModifierTest, TestSize.Level1)
 {
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
     ASSERT_NE(property, nullptr);
@@ -374,7 +374,7 @@ HWTEST_F(PropertiesTest, RSBehindWindowFilterRadiusModifierTest, TestSize.Level1
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(PropertiesTest, RSBehindWindowFilterSaturationModifierTest, TestSize.Level1)
+HWTEST_F(RSPropertyModifierTest, RSBehindWindowFilterSaturationModifierTest, TestSize.Level1)
 {
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
     ASSERT_NE(property, nullptr);
@@ -392,7 +392,7 @@ HWTEST_F(PropertiesTest, RSBehindWindowFilterSaturationModifierTest, TestSize.Le
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(PropertiesTest, RSBehindWindowFilterBrightnessModifierTest, TestSize.Level1)
+HWTEST_F(RSPropertyModifierTest, RSBehindWindowFilterBrightnessModifierTest, TestSize.Level1)
 {
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
     ASSERT_NE(property, nullptr);
@@ -410,7 +410,7 @@ HWTEST_F(PropertiesTest, RSBehindWindowFilterBrightnessModifierTest, TestSize.Le
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(PropertiesTest, RSBehindWindowFilterMaskColorModifierTest, TestSize.Level1)
+HWTEST_F(RSPropertyModifierTest, RSBehindWindowFilterMaskColorModifierTest, TestSize.Level1)
 {
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
     ASSERT_NE(property, nullptr);

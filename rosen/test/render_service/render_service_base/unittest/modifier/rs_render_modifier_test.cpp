@@ -600,18 +600,18 @@ HWTEST_F(RSRenderModifierTest, RSBehindWindowFilterBrightnessRenderModifier001, 
  */
 HWTEST_F(RSRenderModifierTest, RSBehindWindowFilterMaskColorRenderModifier001, TestSize.Level1)
 {
-    auto prop = std::make_shared<RSRenderAnimatableProperty<float>>(colorData[0], id);
+    auto prop = std::make_shared<RSRenderAnimatableProperty<Color>>(colorData[0], id);
     ASSERT_TRUE(prop != nullptr);
     auto modifier = std::make_shared<RSBehindWindowFilterMaskColorRenderModifier>(prop);
     ASSERT_EQ(modifier->GetProperty(), prop);
 
-    auto prop1 = std::make_shared<RSRenderAnimatableProperty<float>>(colorData[1], id);
+    auto prop1 = std::make_shared<RSRenderAnimatableProperty<Color>>(colorData[1], id);
     modifier->Update(prop1, false);
-    ASSERT_EQ(std::static_pointer_cast<RSRenderAnimatableProperty<float>>(modifier->GetProperty())->Get(),
+    ASSERT_EQ(std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(modifier->GetProperty())->Get(),
         colorData[1]);
-    auto prop2 = std::make_shared<RSRenderAnimatableProperty<float>>(colorData[2], id);
+    auto prop2 = std::make_shared<RSRenderAnimatableProperty<Color>>(colorData[2], id);
     modifier->Update(prop2, true);
-    ASSERT_EQ(std::static_pointer_cast<RSRenderProperty<float>>(modifier->GetProperty())->Get(),
+    ASSERT_EQ(std::static_pointer_cast<RSRenderProperty<Color>>(modifier->GetProperty())->Get(),
         colorData[1] + colorData[2]);
     Parcel parcel;
     ASSERT_TRUE(modifier->Marshalling(parcel));

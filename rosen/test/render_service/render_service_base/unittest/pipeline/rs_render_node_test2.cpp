@@ -1342,7 +1342,7 @@ HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalDistortionEffectRecttest, TestS
 HWTEST_F(RSRenderNodeTest2, ChildrenBlurBehindWindowTest, TestSize.Level1)
 {
     auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSrenderNode>(0, rsContext);
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
     NodeId idOne = 1;
     NodeId idTwo = 2;
     node->AddChildBlurBehindWindow(idOne);
@@ -1362,7 +1362,7 @@ HWTEST_F(RSRenderNodeTest2, ChildrenBlurBehindWindowTest, TestSize.Level1)
 HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowOnTreeStateChangedTest, TestSize.Level1)
 {
     auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSrenderNode>(0, rsContext);
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
     node->ProcessBehindWindowOnTreeStateChanged();
     auto rootNode = std::make_shared<RSRenderNode>(1);
     rsContext->nodeMap.renderNodeMap_.emplace(1, rootNode);
@@ -1383,7 +1383,7 @@ HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowOnTreeStateChangedTest, TestSize.
 HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowAfterApplyModifiersTest, TestSize.Level1)
 {
     auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSrenderNode>(0, rsContext);
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
     node->ProcessBehindWindowAfterApplyModifiers();
     auto rootNode = std::make_shared<RSRenderNode>(1);
     rsContext->nodeMap.renderNodeMap_.emplace(1, rootNode);

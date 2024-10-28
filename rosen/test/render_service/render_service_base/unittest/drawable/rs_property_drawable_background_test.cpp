@@ -509,7 +509,7 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable003, TestSize.Level1)
     RSRenderNode node(id);
     node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
     node.renderContent_->GetMutableRenderProperties().SetUseEffectType(1);
-    auto drawable = std::make_shared<DrawableV2::RSUseEffectDrawable>(node);
+    auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
     ASSERT_NE(drawable, nullptr);
     auto useEffectDrawable = std::static_pointer_cast<DrawableV2::RSUseEffectDrawable>(drawable);
     ASSERT_EQ(useEffectDrawable->useEffectType_, 1);
@@ -534,7 +534,7 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable004, TestSize.Level1)
     RSRenderNode node(id);
     node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
     node.renderContent_->GetMutableRenderProperties().SetUseEffectType(1);
-    auto drawable = std::make_shared<DrawableV2::RSUseEffectDrawable>(node);
+    auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
     ASSERT_NE(drawable, nullptr);
     auto canvas = std::make_shared<Drawing::Canvas>();
     auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());

@@ -5832,7 +5832,7 @@ HWTEST_F(RSNodeTest, SetUseEffect, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(PropertiesTest, SetUseEffectType, TestSize.Level1)
+HWTEST_F(RSNodeTest, SetUseEffectType, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     rsNode->SetUseEffectType(UseEffectType::EFFECT_COMPONENT);

@@ -1362,7 +1362,7 @@ std::shared_ptr<RSFilter> RSPropertyDrawableUtils::GenerateBehindWindowFilter(fl
     return filter;
 }
 
-std::shared_ptr<Drawing::ColorFilter> GenerateMaterialColorFilter(float sat, float brt)
+std::shared_ptr<Drawing::ColorFilter> RSPropertyDrawableUtils::GenerateMaterialColorFilter(float sat, float brt)
 {
     float normalizedDegree = brt - 1.0;
     const float brightnessMat[] = {
