@@ -89,7 +89,7 @@ OH_Drawing_Image* precondItions()
     return image;
 }
 
-void OHCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
+void PerformanceCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFCCCCCC);
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -100,8 +100,8 @@ void OHCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
     auto image = precondItions();
     OH_Drawing_Rect* arrayRect[4]; // 4 for test
     arrayRect[0] = OH_Drawing_RectCreate(0, 0, G_THIRTY_TWO, G_THIRTY_TWO);
-    arrayRect[1] = OH_Drawing_RectCreate(0, 0, G_EIGHTY, G_EIGHTY); // 1 for test
-    arrayRect[2] = OH_Drawing_RectCreate(G_THIRTY_TWO, G_THIRTY_TWO, G_NINETY_SIX, G_NINETY_SIX); // 2 for test
+    arrayRect[1] = OH_Drawing_RectCreate(0, 0, G_EIGHTY, G_EIGHTY);                                 // 1 for test
+    arrayRect[2] = OH_Drawing_RectCreate(G_THIRTY_TWO, G_THIRTY_TWO, G_NINETY_SIX, G_NINETY_SIX);   // 2 for test
     arrayRect[3] = OH_Drawing_RectCreate(-G_THIRTY_TWO, -G_THIRTY_TWO, G_THIRTY_TWO, G_THIRTY_TWO); // 3 for test
     const size_t ARRAY_SIZE = sizeof(arrayRect) / sizeof(arrayRect[0]);
     OH_Drawing_Rect* dstR = OH_Drawing_RectCreate(0, G_TWO_HUNDRED, G_HUNDRED_TWENTY_EIGHT, G_THREE_HUNDRED_EIGHTY);

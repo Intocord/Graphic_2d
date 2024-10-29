@@ -39,9 +39,10 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
+// detach pen后，再调用draw接口
 void ReliabilityDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("DetachPenDrawReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilityDetachPen OnTestReliability");
     // 3.OH_Drawing_CanvasAttachPen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
@@ -56,9 +57,10 @@ void ReliabilityDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// attach pen后调用destroy接口，再调用draw接口
 void ReliabilityDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("AttachDestroyDrawReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilityDestroyPen OnTestReliability");
     // 3.OH_Drawing_CanvasAttachPen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
@@ -70,9 +72,11 @@ void ReliabilityDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 5.draw相关接口全调用
     DrawingFunc(canvas);
 }
+
+// pen setShaderEffect后销毁ShaderEffect，再调用draw接口
 void ReliabilitySetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SetShaderEffectReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilitySetShaderEffect OnTestReliability");
     // 3.OH_Drawing_PenSetShaderEffect&&OH_Drawing_CanvasAttachPen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(0xFFFF0000);
@@ -85,14 +89,14 @@ void ReliabilitySetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 6.释放内存
     OH_Drawing_PenDestroy(pen);
 }
-
+// brush setShadowLayer后销毁ShadowLayer，再调用draw接口
 void ReliabilitySetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SetShadowLayerReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilitySetShadowLayer OnTestReliability");
     // 3.OH_Drawing_PenSetShaderEffect&&OH_Drawing_ShadowLayer
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
-    //1,10,-5,10,-5,10 for test
+    // 1,10,-5,10,-5,10 for test
     OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(
         rand.nextRangeF(1, 10), rand.nextRangeF(-5, 10), rand.nextRangeF(-5, 10), rand.nextULessThan(0xffffffff));
     OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
@@ -105,13 +109,14 @@ void ReliabilitySetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// pen SetPathEffect后销毁PathEffect，再调用draw接口
 void ReliabilitySetPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SetPathEffectReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilitySetPathEffect OnTestReliability");
     // 3.OH_Drawing_PenSetPathEffect
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
-    //1,30 for test
+    // 1,30 for test
     float intervals = rand.nextRangeF(1, 30);
     // 10,1,10 for test
     OH_Drawing_PathEffect* pathEffect =
@@ -126,9 +131,10 @@ void ReliabilitySetPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// pen setFilter后销毁Filter，再调用draw接口
 void ReliabilitySetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SetFilterReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilitySetFilter OnTestReliability");
     // 3.OH_Drawing_PenSetFilter
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -141,9 +147,11 @@ void ReliabilitySetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 6.释放内存
     OH_Drawing_PenDestroy(pen);
 }
+
+// pen setFilter后销毁ImageFilter，再调用draw接口
 void ReliabilityImageFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("ImageFilterDestroyReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilityImageFilterDestroy OnTestReliability");
     // 3.H_Drawing_ImageFilterCreateBlur()
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -164,9 +172,10 @@ void ReliabilityImageFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// pen setFilter后销毁MaskFilter，再调用draw接口
 void ReliabilityMaskFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MaskFilterDestroyReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilityMaskFilterDestroy OnTestReliability");
     // 3.创建maskFilter，再把maskFilter设置给filter,filter再设置给pen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -184,9 +193,10 @@ void ReliabilityMaskFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// pen setFilter后销毁ColorFilter，再调用draw接口
 void ReliabilityColorFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("ColorFilterDestroyReliability OnTestReliability");
+    DRAWING_LOGI("ReliabilityColorFilterDestroy OnTestReliability");
     // 3.创建maskFilter，再把maskFilter设置给filter,filter再设置给pen
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -208,10 +218,11 @@ static void threadFunction(OH_Drawing_Canvas* canvas)
 {
     // 20, test count
     for (int i = 0; i < 20; i++) {
-        DRAWING_LOGI("DrawingFunc=%{public}d ", i);
         DrawingFunc(canvas);
     }
 }
+
+// draw过程中，detach pen
 void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDetachPen OnTestReliability");
@@ -219,7 +230,6 @@ void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDetachPen=%{public}d ", i);
         OH_Drawing_CanvasAttachPen(canvas, pen);
         OH_Drawing_CanvasDetachPen(canvas);
     }
@@ -227,19 +237,21 @@ void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen调用destroy接口
 void ReliabilityThreadDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPen OnTestReliability");
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyPen=%{public}d ", i);
         OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
         OH_Drawing_CanvasAttachPen(canvas, pen);
         OH_Drawing_PenDestroy(pen);
     }
     t.join();
 }
+
+// draw过程中，pen 销毁ShaderEffect
 void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyShaderEffect OnTestReliability");
@@ -247,7 +259,6 @@ void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* can
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyShaderEffect=%{public}d ", i);
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(0xFFFF0000);
         OH_Drawing_PenSetShaderEffect(pen, shaderEffect);
         OH_Drawing_CanvasAttachPen(canvas, pen);
@@ -257,16 +268,16 @@ void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* can
     OH_Drawing_PenDestroy(pen);
 }
 
-void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas *canvas)
+// draw过程中，pen 销毁ShadowLayer
+void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyShadowLayer OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     TestRend rand;
     std::thread t(threadFunction, canvas);
     int drawCount = 300;
     for (int i = 0; i < drawCount; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyShadowLayer=%{public}d ", i);
-        OH_Drawing_ShadowLayer *shadowLayer = OH_Drawing_ShadowLayerCreate(
+        OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(
             rand.nextRangeF(1, 10), rand.nextRangeF(-5, 10), rand.nextRangeF(-5, 10), rand.nextULessThan(0xffffffff));
         OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
         OH_Drawing_CanvasAttachPen(canvas, pen);
@@ -276,6 +287,7 @@ void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas *canv
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen 销毁PathEffect
 void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPathEffect OnTestReliability");
@@ -284,7 +296,6 @@ void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canva
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyPathEffect=%{public}d ", i);
         // 1,30, for test
         float intervals = rand.nextRangeF(1, 30);
         // 1,10, for test
@@ -298,6 +309,7 @@ void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen 销毁Filter
 void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyFilter OnTestReliability");
@@ -305,7 +317,6 @@ void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyFilter=%{public}d ", i);
         OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
         OH_Drawing_PenSetFilter(pen, filter);
         OH_Drawing_CanvasAttachPen(canvas, pen);
@@ -315,6 +326,7 @@ void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen 销毁ImageFilter
 void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyImageFilter OnTestReliability");
@@ -323,7 +335,6 @@ void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canv
     std::thread t(threadFunction, canvas);
     // 300, test count
     for (int i = 0; i < 300; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyImageFilter=%{public}d ", i);
         // 10,20, for test
         OH_Drawing_ImageFilter* imageFilter = OH_Drawing_ImageFilterCreateBlur(10, 20, CLAMP, nullptr);
         // 10,20, for test
@@ -339,6 +350,7 @@ void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canv
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen 销毁MaskFilter
 void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyMaskFilter OnTestReliability");
@@ -348,7 +360,6 @@ void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canva
     std::thread t(threadFunction, canvas);
     // 500, test count
     for (int i = 0; i < 500; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyMaskFilter=%{public}d ", i);
         OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, sigma, true);
         OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
         OH_Drawing_PenSetFilter(pen, filter);
@@ -360,6 +371,7 @@ void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_PenDestroy(pen);
 }
 
+// draw过程中，pen 销毁ColorFilter
 void ReliabilityThreadDestroyColorFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyColorFilter OnTestReliability");
@@ -368,7 +380,6 @@ void ReliabilityThreadDestroyColorFilter::OnTestFunction(OH_Drawing_Canvas* canv
     std::thread t(threadFunction, canvas);
     // 500, test count
     for (int i = 0; i < 500; i++) {
-        DRAWING_LOGI("ReliabilityThreadDestroyColorFilter=%{public}d ", i);
         OH_Drawing_ColorFilter* colorFilter =
             OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORBLUE, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
         OH_Drawing_FilterSetColorFilter(filter, colorFilter);

@@ -47,7 +47,6 @@ struct TestRect {
     float right;
     float bottom;
 };
-
 static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom)
 {
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 0, 0);
@@ -56,10 +55,8 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
     OH_Drawing_RectSetRight(rect, right);
     OH_Drawing_RectSetBottom(rect, bottom);
     OH_Drawing_CanvasDrawRect(canvas, rect);
-
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    // 16 default for test
-    OH_Drawing_FontSetTextSize(font, 16);
+    OH_Drawing_FontSetTextSize(font, 16); // 16 default for test
     char* buf = new char[bufferSize];
     int ret = sprintf(buf, "FunctionRectSetAndGet set left=%.1f,get left=%.1f;set top=%.1f,get top=%.1f;", left,
         OH_Drawing_RectGetLeft(rect), top, OH_Drawing_RectGetTop(rect));
@@ -67,8 +64,7 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
         return;
     }
     DRAWING_LOGI("%{public}s", buf);
-    // 30 for test
-    int32_t space = 30;
+    int32_t space = 30; // 30 for test
     OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
     OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, std::max(top, bottom) + space);
     OH_Drawing_TextBlobDestroy(textBlob);
@@ -88,12 +84,10 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
     delete[] buf;
     OH_Drawing_RectDestroy(rect);
 }
-
 static bool DrawRectIntersect(OH_Drawing_Canvas* canvas, struct TestRect testRect1, struct TestRect testRect2)
 {
     OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(testRect1.left, testRect1.top, testRect1.right, testRect1.bottom);
     OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(testRect2.left, testRect2.top, testRect2.right, testRect2.bottom);
-
     bool ret = OH_Drawing_RectIntersect(rect1, rect2);
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFF00FFFF);
@@ -112,10 +106,9 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRectCopy OnTestFunction");
     OH_Drawing_CanvasDetachBrush(canvas);
-    // -10, -50, 200, 200 for test
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-10, -50, 200, 180);
-    // 300, 200, 400, 100 for test, will be override by rect
-    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(300, 200, 400, 100);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-10, -50, 200, 180); // -10, -50, 200, 200 for test
+    OH_Drawing_Rect* rect1 =
+        OH_Drawing_RectCreate(300, 200, 400, 100); // 300, 200, 400, 100 for test, will be override by rect
     OH_Drawing_RectCopy(rect, rect1);
     OH_Drawing_CanvasDrawRect(canvas, rect1);
     char* buf = new char[bufferSize];
@@ -126,18 +119,15 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
     }
     DRAWING_LOGI("%{public}s", buf);
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    // 16 default for test
-    OH_Drawing_FontSetTextSize(font, 16);
+    OH_Drawing_FontSetTextSize(font, 16); // 16 default for test
     OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobCreateFromString(buf, font, TEXT_ENCODING_UTF8);
-    // 20 space
-    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, OH_Drawing_RectGetBottom(rect) + 20);
+    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 0, OH_Drawing_RectGetBottom(rect) + 20); // 20 space
     OH_Drawing_TextBlobDestroy(textBlob);
     OH_Drawing_FontDestroy(font);
     delete[] buf;
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);
 }
-
 /*
  * OH_Drawing_RectGetWidth接口绘制图形，一半画布内，一半画布外
  * OH_Drawing_RectGetWidth接口绘制图形全部画布外
@@ -164,12 +154,9 @@ void FunctionRectSetAndGet::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRectSetAndGet OnTestFunction");
     OH_Drawing_CanvasDetachBrush(canvas);
-    //-50,-30,100,100 test, rect part in canvas
-    DrawRect(canvas, -50, -30, 100, 100);
-    //-30,200,-100,300 test, rect out of canvas
-    DrawRect(canvas, -30, 200, -100, 300);
+    DrawRect(canvas, -50, -30, 100, 100);  //-50,-30,100,100 test, rect part in canvas
+    DrawRect(canvas, -30, 200, -100, 300); //-30,200,-100,300 test, rect out of canvas
 }
-
 /*
  * OH_Drawing_RectIntersect接口正常入参验证（大矩形包含小矩形，参数1，2互换验证)
  * OH_Drawing_RectIntersect接口正常入参验证（左右相交判断，上下相交判断）
@@ -179,64 +166,59 @@ void FunctionRectSetAndGet::OnTestFunction(OH_Drawing_Canvas* canvas)
 void FunctionRectIntersect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRectIntersect OnTestFunction");
-    OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_CanvasDetachPen(canvas);
-    // 5 space for test
-    float space = 5;
-    // 10 left for test
-    float left = 10;
-    // 100 itemHeight for test
-    float itemWidth = 100;
+    float space = 5;       // 5 space for test
+    float left = 10;       // 10 left for test
+    float itemWidth = 100; // 100 itemHeight for test
     float right = left + itemWidth;
-    // 10 left for test
-    float top = space;
-    // 100 itemHeight for test
-    float itemHeight = 100;
+    float top = space;      // 10 left for test
+    float itemHeight = 100; // 100 itemHeight for test
     float bottom = top + itemHeight;
     bool res = DrawRectIntersect(
         canvas, { left, top, right, bottom }, { left + space, top + space, right - space, bottom - space });
-    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "大矩形包含小矩形:%s", res ? "正确" : "错误");
+    DRAWING_LOGI(
+        "FunctionRectIntersect:A large rectangle contains a small rectangle%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(
+        canvas, right, bottom, "A large rectangle contains a small rectangle:%s", res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(
         canvas, { left + space, top + space, right - space, bottom - space }, { left, top, right, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:大矩形包含小矩形%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, right, bottom, "小矩形包含大矩形:%s", res ? "正确" : "错误");
+    DRAWING_LOGI(
+        "FunctionRectIntersect:A large rectangle contains a small rectangle%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(
+        canvas, right, bottom, "A large rectangle contains a small rectangle:%s", res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { left, top, right, bottom }, { right - space, top, right + itemWidth, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:左右相交判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "左右相交判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI(
+        "FunctionRectIntersect:Intersection judgment between left and right%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "Intersection judgment between left and right:%s",
+        res ? "true" : "false");
     top = bottom + space;
     bottom = top + itemHeight;
-    res = DrawRectIntersect(canvas, { left, top, right, bottom },
-        { left, bottom - space, right, bottom + itemHeight });
-    DRAWING_LOGI("FunctionRectIntersect:上下相交判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom - space - space, "上下相交判断:%s", res ? "正确" : "错误");
-    // 2, get middle of bitmap width, for test
-    left = this->GetBitmapWidth() / 2;
+    res = DrawRectIntersect(canvas, { left, top, right, bottom }, { left, bottom - space, right, bottom + itemHeight });
+    DRAWING_LOGI("FunctionRectIntersect:Intersection judgment of up and down%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(
+        canvas, left, bottom - space - space, "Intersection judgment of up and down:%s", res ? "true" : "false");
+    left = this->GetBitmapWidth() / 2; // 2, get middle of bitmap width, for test
     right = left + itemWidth;
     top = space;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { right, top, left, bottom }, { left + space, top, right - space, bottom });
-    DRAWING_LOGI("FunctionRectIntersect:rect的left >right 的情况判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(
-        canvas, left, bottom + space + space, "rect的left >right 的情况判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:left >right ?%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "left >right ?:%s", res ? "true" : "false");
     top = bottom + space + itemHeight;
     bottom = top + itemHeight;
     res = DrawRectIntersect(canvas, { left, bottom, right, top }, { left, top + space, right, bottom - space });
-    DRAWING_LOGI("FunctionRectIntersect:top >bottom的情况判断%{public}s", res ? "正确" : "错误");
-    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom的情况判断:%s", res ? "正确" : "错误");
+    DRAWING_LOGI("FunctionRectIntersect:top >bottom ?%{public}s", res ? "true" : "false");
+    DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom ?:%s", res ? "true" : "false");
 }
-
 // OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外
 void FunctionRegionSetRect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRegionSetRect OnTestFunction");
     OH_Drawing_CanvasDetachBrush(canvas);
-    // -50, 0, 150, 200 for test,part out of canvas
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-50, 0, 150, 200);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(-50, 0, 150, 200); // -50, 0, 150, 200 for test,part out of canvas
     OH_Drawing_Region* region = OH_Drawing_RegionCreate();
     OH_Drawing_RegionSetRect(region, rect);
     OH_Drawing_CanvasDrawRegion(canvas, region);

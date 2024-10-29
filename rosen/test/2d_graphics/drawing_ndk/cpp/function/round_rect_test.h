@@ -21,6 +21,11 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+/*
+ * OH_Drawing_RoundRectOffset接口绘制图形一半在画布内，一半在画布外
+ * OH_Drawing_RoundRectOffset接口绘制图形全部在画布外
+ */
 class FunctionRoundRectOffset : public TestBase {
 public:
     FunctionRoundRectOffset()
@@ -33,6 +38,14 @@ protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+/*
+ * OH_Drawing_RoundRectCreate接口异常入参验证传入正方形，参数2,3设置超过正方形边长一半
+ * OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,20
+ * OH_Drawing_RoundRectCreate接口异常入参验证传入长方形，参数2,3设置超过最短边长一半
+ * OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,80
+ * OH_Drawing_RoundRectCreate接口绘制图形一半在画布内，一半在画布外
+ * OH_Drawing_RoundRectCreate接口绘制图形全部在画布外
+ */
 class FunctionRoundRectCreate : public TestBase {
 public:
     FunctionRoundRectCreate()

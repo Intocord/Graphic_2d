@@ -17,575 +17,268 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+
 #include "test_base.h"
 #include "test_common.h"
-class FunctionCanvasDrawLine1 : public TestBase {
+
+/*
+ * OH_Drawing_CanvasDrawLine接口绘制在画布外
+ * OH_Drawing_CanvasDrawLine接口绘制在一半画布内一半画布外
+ */
+class FunctionCanvasDrawLine : public TestBase {
 public:
-    FunctionCanvasDrawLine1()
+    FunctionCanvasDrawLine(float x1, float y1, float x2, float y2)
     {
-        fileName_ = "FunctionCanvasDrawLine1";
+        fileName_ = "FunctionCanvasDrawLine";
+        startX_ = x1;
+        startY_ = y1;
+        endX_ = x2;
+        endY_ = y2;
     }
-    ~FunctionCanvasDrawLine1() override{};
+    ~FunctionCanvasDrawLine() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float startX_ = 0.0f;
+    float startY_ = 0.0f;
+    float endX_ = 0.0f;
+    float endY_ = 0.0f;
 };
-class FunctionCanvasDrawLine2 : public TestBase {
-public:
-    FunctionCanvasDrawLine2()
-    {
-        fileName_ = "FunctionCanvasDrawLine2";
-    }
-    ~FunctionCanvasDrawLine2() override{};
 
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
+/*
+ * OH_Drawing_CanvasDrawRegion绘制在画布外
+ * OH_Drawing_CanvasDrawRegion一半绘制在画布内一半绘制在画布外
+ */
 class FunctionCanvasDrawRegion : public TestBase {
 public:
-    FunctionCanvasDrawRegion()
+    FunctionCanvasDrawRegion(float left, float top, float right, float bottom)
     {
         fileName_ = "FunctionCanvasDrawRegion";
+        left_ = left;
+        top_ = top;
+        right_ = right;
+        bottom_ = bottom;
     }
-    ~FunctionCanvasDrawRegion() override{};
+    ~FunctionCanvasDrawRegion() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float left_ = 0.0f;
+    float top_ = 0.0f;
+    float right_ = 0.0f;
+    float bottom_ = 0.0f;
 };
 
-class FunctionCanvasDrawRegion2 : public TestBase {
-public:
-    FunctionCanvasDrawRegion2()
-    {
-        fileName_ = "FunctionCanvasDrawRegion2";
-    }
-    ~FunctionCanvasDrawRegion2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+// OH_Drawing_CanvasDrawPoint点绘制在画布外
 class FunctionCanvasDrawPoint : public TestBase {
 public:
     FunctionCanvasDrawPoint()
     {
         fileName_ = "FunctionCanvasDrawPoint";
     }
-    ~FunctionCanvasDrawPoint() override{};
+    ~FunctionCanvasDrawPoint() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
+
+/*
+ * OH_Drawing_CanvasDrawPoints点绘制在画布外
+ * OH_Drawing_CanvasDrawPoints点个数一半绘制在画布内一半绘制在画布外
+ */
 class FunctionCanvasDrawPoints : public TestBase {
 public:
-    FunctionCanvasDrawPoints()
+    FunctionCanvasDrawPoints(float pts1X, float pts1Y, float pts2X, float pts2Y)
     {
         fileName_ = "FunctionCanvasDrawPoints";
+        pts1X_ = pts1X;
+        pts1Y_ = pts1Y;
+        pts2X_ = pts2X;
+        pts2Y_ = pts2Y;
     }
-    ~FunctionCanvasDrawPoints() override{};
+    ~FunctionCanvasDrawPoints() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float pts1X_ = 0.0f;
+    float pts1Y_ = 0.0f;
+    float pts2X_ = 0.0f;
+    float pts2Y_ = 0.0f;
 };
 
-class FunctionCanvasDrawPoints2 : public TestBase {
-public:
-    FunctionCanvasDrawPoints2()
-    {
-        fileName_ = "FunctionCanvasDrawPoints2";
-    }
-    ~FunctionCanvasDrawPoints2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+/*
+ * OH_Drawing_CanvasDrawOval绘制在画布外
+ * OH_Drawing_CanvasDrawOval一半绘制在画布内一半绘制在画布外
+ */
 class FunctionCanvasDrawOval : public TestBase {
 public:
-    FunctionCanvasDrawOval()
+    FunctionCanvasDrawOval(float left, float top, float right, float bottom)
     {
         fileName_ = "FunctionCanvasDrawOval";
+        left_ = left;
+        top_ = top;
+        right_ = right;
+        bottom_ = bottom;
     }
-    ~FunctionCanvasDrawOval() override{};
+    ~FunctionCanvasDrawOval() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float left_ = 0.0f;
+    float top_ = 0.0f;
+    float right_ = 0.0f;
+    float bottom_ = 0.0f;
 };
 
-class FunctionCanvasDrawOval2 : public TestBase {
-public:
-    FunctionCanvasDrawOval2()
-    {
-        fileName_ = "FunctionCanvasDrawOval2";
-    }
-    ~FunctionCanvasDrawOval2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+// OH_Drawing_CanvasClipRoundRect接口clipop传入INTERSECT
 class FunctionCanvasClipRoundRect : public TestBase {
 public:
     FunctionCanvasClipRoundRect()
     {
         fileName_ = "FunctionCanvasClipRoundRect";
     }
-    ~FunctionCanvasClipRoundRect() override{};
+    ~FunctionCanvasClipRoundRect() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// OH_Drawing_CanvasClipRoundRect接口doAntialias遍历验证
 class FunctionCanvasClipRoundRect2 : public TestBase {
 public:
     FunctionCanvasClipRoundRect2()
     {
         fileName_ = "FunctionCanvasClipRoundRect2";
     }
-    ~FunctionCanvasClipRoundRect2() override{};
+    ~FunctionCanvasClipRoundRect2() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+/*
+ * OH_Drawing_CanvasSkew参数sx设置为负数
+ * OH_Drawing_CanvasSkew参数sy设置为正数
+ * OH_Drawing_CanvasSkew参数sy设置为负数
+ */
 class FunctionCanvasSkew : public TestBase {
 public:
-    FunctionCanvasSkew()
+    FunctionCanvasSkew(float sx, float sy)
     {
         fileName_ = "FunctionCanvasSkew";
+        sx_ = sx;
+        sy_ = sy;
     }
-    ~FunctionCanvasSkew() override{};
+    ~FunctionCanvasSkew() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float sx_ = 0.0f;
+    float sy_ = 0.0f;
 };
 
-class FunctionCanvasSkew2 : public TestBase {
-public:
-    FunctionCanvasSkew2()
-    {
-        fileName_ = "FunctionCanvasSkew2";
-    }
-    ~FunctionCanvasSkew2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionCanvasSkew3 : public TestBase {
-public:
-    FunctionCanvasSkew3()
-    {
-        fileName_ = "FunctionCanvasSkew3";
-    }
-    ~FunctionCanvasSkew3() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+/*
+ * OH_Drawing_CanvasDrawImageRectWithSrc参数src设置在画布外
+ * OH_Drawing_CanvasDrawImageRectWithSrc参数src设置为一半画布内一半画布外
+ * OH_Drawing_CanvasDrawImageRectWithSrc参数dst设置在画布外
+ * OH_Drawing_CanvasDrawImageRectWithSrc参数dst设置为一半画布内一半画布外
+ */
 class FunctionCanvasDrawImageRectWithSrc : public TestBase {
 public:
-    FunctionCanvasDrawImageRectWithSrc()
+    FunctionCanvasDrawImageRectWithSrc(float srcLeft, float srcTop, float srcRight, float srcBottom, float dstLeft,
+        float dstTop, float dstRight, float dstBottom)
     {
         fileName_ = "FunctionCanvasDrawImageRectWithSrc";
+        srcLeft_ = srcLeft;
+        srcTop_ = srcTop;
+        srcRight_ = srcRight;
+        srcBottom_ = srcBottom;
+        dstLeft_ = dstLeft;
+        dstTop_ = dstTop;
+        dstRight_ = dstRight;
+        dstBottom_ = dstBottom;
     }
-    ~FunctionCanvasDrawImageRectWithSrc() override{};
+    ~FunctionCanvasDrawImageRectWithSrc() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    float srcLeft_ = 0.0f;
+    float srcTop_ = 0.0f;
+    float srcRight_ = 0.0f;
+    float srcBottom_ = 0.0f;
+    float dstLeft_ = 0.0f;
+    float dstTop_ = 0.0f;
+    float dstRight_ = 0.0f;
+    float dstBottom_ = 0.0f;
 };
 
-class FunctionCanvasDrawImageRectWithSrc2 : public TestBase {
-public:
-    FunctionCanvasDrawImageRectWithSrc2()
-    {
-        fileName_ = "FunctionCanvasDrawImageRectWithSrc2";
-    }
-    ~FunctionCanvasDrawImageRectWithSrc2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawImageRectWithSrc3 : public TestBase {
-public:
-    FunctionCanvasDrawImageRectWithSrc3()
-    {
-        fileName_ = "FunctionCanvasDrawImageRectWithSrc3";
-    }
-    ~FunctionCanvasDrawImageRectWithSrc3() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawImageRectWithSrc4 : public TestBase {
-public:
-    FunctionCanvasDrawImageRectWithSrc4()
-    {
-        fileName_ = "FunctionCanvasDrawImageRectWithSrc4";
-    }
-    ~FunctionCanvasDrawImageRectWithSrc4() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+/*
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SRC
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DST
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SRC_OVER
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DST_OVER
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SRC_IN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DST_IN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SRC_OUT
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DST_OUT
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SRC_ATOP
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DST_ATOP
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_XOR
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_PLUS
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_MODULATE
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SCREEN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_OVERLAY
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DARKEN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_LIGHTEN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_COLOR_DODGE
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_COLOR_BURN
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_HARD_LIGHT
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SOFT_LIGHT
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_DIFFERENCE
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_EXCLUSION
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_MULTIPLY
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_HUE
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_SATURATION
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_COLOR
+ * OH_Drawing_CanvasDrawVertices参数blendMode传BLEND_MODE_LUMINOSITY
+ */
 class FunctionCanvasDrawVertices : public TestBase {
 public:
-    FunctionCanvasDrawVertices()
+    FunctionCanvasDrawVertices(OH_Drawing_BlendMode mode)
     {
         fileName_ = "FunctionCanvasDrawVertices";
+        mode_ = mode;
     }
-    ~FunctionCanvasDrawVertices() override{};
+    ~FunctionCanvasDrawVertices() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    OH_Drawing_BlendMode mode_;
 };
 
-class FunctionCanvasDrawVertices2 : public TestBase {
-public:
-    FunctionCanvasDrawVertices2()
-    {
-        fileName_ = "FunctionCanvasDrawVertices2";
-    }
-    ~FunctionCanvasDrawVertices2() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices3 : public TestBase {
-public:
-    FunctionCanvasDrawVertices3()
-    {
-        fileName_ = "FunctionCanvasDrawVertices3";
-    }
-    ~FunctionCanvasDrawVertices3() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices4 : public TestBase {
-public:
-    FunctionCanvasDrawVertices4()
-    {
-        fileName_ = "FunctionCanvasDrawVertices4";
-    }
-    ~FunctionCanvasDrawVertices4() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices5 : public TestBase {
-public:
-    FunctionCanvasDrawVertices5()
-    {
-        fileName_ = "FunctionCanvasDrawVertices5";
-    }
-    ~FunctionCanvasDrawVertices5() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices6 : public TestBase {
-public:
-    FunctionCanvasDrawVertices6()
-    {
-        fileName_ = "FunctionCanvasDrawVertices6";
-    }
-    ~FunctionCanvasDrawVertices6() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices7 : public TestBase {
-public:
-    FunctionCanvasDrawVertices7()
-    {
-        fileName_ = "FunctionCanvasDrawVertices7";
-    }
-    ~FunctionCanvasDrawVertices7() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices8 : public TestBase {
-public:
-    FunctionCanvasDrawVertices8()
-    {
-        fileName_ = "FunctionCanvasDrawVertices8";
-    }
-    ~FunctionCanvasDrawVertices8() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices9 : public TestBase {
-public:
-    FunctionCanvasDrawVertices9()
-    {
-        fileName_ = "FunctionCanvasDrawVertices9";
-    }
-    ~FunctionCanvasDrawVertices9() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices10 : public TestBase {
-public:
-    FunctionCanvasDrawVertices10()
-    {
-        fileName_ = "FunctionCanvasDrawVertices10";
-    }
-    ~FunctionCanvasDrawVertices10() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices11 : public TestBase {
-public:
-    FunctionCanvasDrawVertices11()
-    {
-        fileName_ = "FunctionCanvasDrawVertices11";
-    }
-    ~FunctionCanvasDrawVertices11() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices12 : public TestBase {
-public:
-    FunctionCanvasDrawVertices12()
-    {
-        fileName_ = "FunctionCanvasDrawVertices12";
-    }
-    ~FunctionCanvasDrawVertices12() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices13 : public TestBase {
-public:
-    FunctionCanvasDrawVertices13()
-    {
-        fileName_ = "FunctionCanvasDrawVertices13";
-    }
-    ~FunctionCanvasDrawVertices13() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices14 : public TestBase {
-public:
-    FunctionCanvasDrawVertices14()
-    {
-        fileName_ = "FunctionCanvasDrawVertices14";
-    }
-    ~FunctionCanvasDrawVertices14() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices15 : public TestBase {
-public:
-    FunctionCanvasDrawVertices15()
-    {
-        fileName_ = "FunctionCanvasDrawVertices15";
-    }
-    ~FunctionCanvasDrawVertices15() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionCanvasDrawVertices16 : public TestBase {
-public:
-    FunctionCanvasDrawVertices16()
-    {
-        fileName_ = "FunctionCanvasDrawVertices16";
-    }
-    ~FunctionCanvasDrawVertices16() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices17 : public TestBase {
-public:
-    FunctionCanvasDrawVertices17()
-    {
-        fileName_ = "FunctionCanvasDrawVertices17";
-    }
-    ~FunctionCanvasDrawVertices17() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices18 : public TestBase {
-public:
-    FunctionCanvasDrawVertices18()
-    {
-        fileName_ = "FunctionCanvasDrawVertices18";
-    }
-    ~FunctionCanvasDrawVertices18() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices19 : public TestBase {
-public:
-    FunctionCanvasDrawVertices19()
-    {
-        fileName_ = "FunctionCanvasDrawVertices19";
-    }
-    ~FunctionCanvasDrawVertices19() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices20 : public TestBase {
-public:
-    FunctionCanvasDrawVertices20()
-    {
-        fileName_ = "FunctionCanvasDrawVertices20";
-    }
-    ~FunctionCanvasDrawVertices20() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-class FunctionCanvasDrawVertices21 : public TestBase {
-public:
-    FunctionCanvasDrawVertices21()
-    {
-        fileName_ = "FunctionCanvasDrawVertices21";
-    }
-    ~FunctionCanvasDrawVertices21() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices22 : public TestBase {
-public:
-    FunctionCanvasDrawVertices22()
-    {
-        fileName_ = "FunctionCanvasDrawVertices22";
-    }
-    ~FunctionCanvasDrawVertices22() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices23 : public TestBase {
-public:
-    FunctionCanvasDrawVertices23()
-    {
-        fileName_ = "FunctionCanvasDrawVertices23";
-    }
-    ~FunctionCanvasDrawVertices23() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices24 : public TestBase {
-public:
-    FunctionCanvasDrawVertices24()
-    {
-        fileName_ = "FunctionCanvasDrawVertices24";
-    }
-    ~FunctionCanvasDrawVertices24() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices25 : public TestBase {
-public:
-    FunctionCanvasDrawVertices25()
-    {
-        fileName_ = "FunctionCanvasDrawVertices25";
-    }
-    ~FunctionCanvasDrawVertices25() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices26 : public TestBase {
-public:
-    FunctionCanvasDrawVertices26()
-    {
-        fileName_ = "FunctionCanvasDrawVertices26";
-    }
-    ~FunctionCanvasDrawVertices26() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices27 : public TestBase {
-public:
-    FunctionCanvasDrawVertices27()
-    {
-        fileName_ = "FunctionCanvasDrawVertices27";
-    }
-    ~FunctionCanvasDrawVertices27() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
-class FunctionCanvasDrawVertices28 : public TestBase {
-public:
-    FunctionCanvasDrawVertices28()
-    {
-        fileName_ = "FunctionCanvasDrawVertices28";
-    }
-    ~FunctionCanvasDrawVertices28() override{};
-
-protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
-};
-
+// OH_Drawing_CanvasIsClipEmpty参数isClipEmpty获取为true
 class FunctionCanvasIsClipEmpty : public TestBase {
 public:
     FunctionCanvasIsClipEmpty()
     {
         fileName_ = "FunctionCanvasIsClipEmpty";
     }
-    ~FunctionCanvasIsClipEmpty() override{};
+    ~FunctionCanvasIsClipEmpty() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 
+// OH_Drawing_CanvasClipRegion参数clipop传入DIFFERENCE
 class FunctionCanvasClipRegion : public TestBase {
 public:
     FunctionCanvasClipRegion()
     {
         fileName_ = "FunctionCanvasClipRegion";
     }
-    ~FunctionCanvasClipRegion() override{};
+    ~FunctionCanvasClipRegion() override {};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
 #endif // FUNCTION_CANVAS_TEST_H

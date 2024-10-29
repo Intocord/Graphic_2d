@@ -14,7 +14,7 @@
  */
 
 #include "canvas_draw_shadow_test.h"
-#include "common/drawing_type.h"
+
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -46,24 +46,17 @@ const int G_ZERO = 0;
 const float G_FIFTY = 50.f;
 const float G_HUNDRED_F = 100.f;
 
-void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void PerformanceCanvasDrawShadowLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
+    DRAWING_LOGI("PerformanceCanvasDrawShadowLine OnTestPerformance OH_Drawing_CanvasDrawShadow");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasDrawShadowLine OnTestPerformance canvas ==nullptr");
+        return;
     }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
+
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
     planeParams.x = G_ZERO;
@@ -77,7 +70,7 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
     TestRend rand = TestRend();
-    for (int j = 1; j <= testCount; j++) {
+    for (int j = 1; j <= testCount_; j++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         OH_Drawing_PathMoveTo(path, 0, G_TWO * (j - 1));
         for (int i = 0; i <= G_SIZE; i++) {
@@ -88,31 +81,20 @@ void CanvasDrawShadowLineOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTyp
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
         OH_Drawing_PathDestroy(path);
     }
-    DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_BrushDestroy(brush);
-    OH_Drawing_PenDestroy(pen);
 }
 
-void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void PerformanceCanvasDrawShadowCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
+    DRAWING_LOGI("PerformanceCanvasDrawShadowCurve OnTestPerformance OH_Drawing_CanvasDrawShadow");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasDrawShadowCurve OnTestPerformance canvas ==nullptr");
+        return;
     }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
 
     OH_Drawing_Point3D planeParams;
     OH_Drawing_Point3D devLightPos;
@@ -127,7 +109,7 @@ void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
     uint32_t spotColor = 0x40000000;
     OH_Drawing_CanvasShadowFlags flag = SHADOW_FLAGS_ALL;
 
-    for (int j = 0; j < testCount; j++) {
+    for (int j = 0; j < testCount_; j++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         for (int i = 0; i < G_HUNDRED; i++) {
             OH_Drawing_PathMoveTo(path, (i + 1) * G_FOUR, 1 + j * G_TWO);
@@ -138,39 +120,6 @@ void CanvasDrawShadowCurveOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingTy
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
         OH_Drawing_PathDestroy(path);
     }
-    DESTROY_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_BrushDestroy(brush);
-    OH_Drawing_PenDestroy(pen);
-}
-
-void CanvasDrawShadowLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowLineOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-
-void CanvasDrawShadowLinePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowLineOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-
-void CanvasDrawShadowLineBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowLineOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
-}
-
-void CanvasDrawShadowCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowCurveOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-
-void CanvasDrawShadowCurvePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowCurveOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-
-void CanvasDrawShadowCurveBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawShadowCurveOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }

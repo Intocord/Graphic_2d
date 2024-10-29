@@ -275,31 +275,31 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionBrushSetShaderEffect>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3601
     {"functionCanvasDrawLine1",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine1>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine>(-100, -100, 0, 0); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3602
     {"functionCanvasDrawLine2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine>(-200, -200, 200, 200); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3801
     {"functionCanvasDrawRegion",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(-200, -200, 0, 0); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3802
     {"functionCanvasDrawRegion2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(-200, -200, 200, 200); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3901
     {"functionCanvasDrawPoint",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoint>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4001
     {"functionCanvasDrawPoints",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(-50, -50, -100, -100); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4002
     {"functionCanvasDrawPoints2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(-50, -50, 100, 100); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4101
-    {"functionCanvasDrawOval",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(); }},
+     {"functionCanvasDrawOval",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(-100, -100, -300, -300); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4102
     {"functionCanvasDrawOval2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(-200, 200, 200, 400); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4201
     {"functionCanvasClipRoundRect",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasClipRoundRect>(); }},
@@ -310,80 +310,80 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     {"functionCanvasClipRoundRect2",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasClipRoundRect2>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4301
-    {"functionCanvasSkew", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(); }},
+    {"functionCanvasSkew", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(-0.5, 0); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4302
-    {"functionCanvasSkew2", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew2>(); }},
+    {"functionCanvasSkew2", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(0, 0.5); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4303
-    {"functionCanvasSkew3", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew3>(); }},
+    {"functionCanvasSkew3", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(0, -0.5); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4501
     {"functionCanvasDrawImageRectWithSrc",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(0, 0, -200, -200,0, 0, 256, 256); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4502
     {"functionCanvasDrawImageRectWithSrc2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(-200, -200, 200, 200, 250, 250, 350, 350); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4503
     {"functionCanvasDrawImageRectWithSrc3",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc3>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(0, 0, 200, 200,-100,-100, -200, -200); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4504
     {"functionCanvasDrawImageRectWithSrc4",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc4>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(250, 250, 350, 350,-200, -200, 200, 200); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4701
     {"functionCanvasDrawVertices",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SRC); }},
     {"functionCanvasDrawVertices2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices2>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DST); }},
     {"functionCanvasDrawVertices3",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices3>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SRC_OVER); }},
     {"functionCanvasDrawVertices4",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices4>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DST_OVER); }},
     {"functionCanvasDrawVertices5",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices5>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SRC_IN); }},
     {"functionCanvasDrawVertices6",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices6>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DST_IN); }},
     {"functionCanvasDrawVertices7",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices7>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SRC_OUT); }},
     {"functionCanvasDrawVertices8",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices8>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DST_OUT); }},
     {"functionCanvasDrawVertices9",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices9>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SRC_ATOP); }},
     {"functionCanvasDrawVertices10",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices10>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DST_ATOP); }},
     {"functionCanvasDrawVertices11",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices11>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_XOR); }},
     {"functionCanvasDrawVertices12",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices12>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_PLUS); }},
     {"functionCanvasDrawVertices13",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices13>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_MODULATE); }},
     {"functionCanvasDrawVertices14",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices14>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SCREEN); }},
     {"functionCanvasDrawVertices15",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices15>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_OVERLAY); }},
     {"functionCanvasDrawVertices16",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices16>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DARKEN); }},
     {"functionCanvasDrawVertices17",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices17>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_LIGHTEN); }},
     {"functionCanvasDrawVertices18",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices18>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_COLOR_DODGE); }},
     {"functionCanvasDrawVertices19",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices19>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_COLOR_BURN); }},
     {"functionCanvasDrawVertices20",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices20>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_HARD_LIGHT); }},
     {"functionCanvasDrawVertices21",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices21>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SOFT_LIGHT); }},
     {"functionCanvasDrawVertices22",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices22>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_DIFFERENCE); }},
     {"functionCanvasDrawVertices23",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices23>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_EXCLUSION); }},
     {"functionCanvasDrawVertices24",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices24>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_MULTIPLY); }},
     {"functionCanvasDrawVertices25",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices25>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_HUE); }},
     {"functionCanvasDrawVertices26",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices26>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_SATURATION); }},
     {"functionCanvasDrawVertices27",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices27>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_COLOR); }},
     {"functionCanvasDrawVertices28",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices28>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawVertices>(OH_Drawing_BlendMode::BLEND_MODE_LUMINOSITY); }},
     {"functionCanvasIsClipEmpty",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasIsClipEmpty>(); }},
     {"functionCanvasClipRegion",
@@ -396,19 +396,25 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFilterSetColorFilter>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2901
     {"functionFontMeasureText",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_UTF8,nullptr,50); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2902
     {"functionFontMeasureText2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText2>(); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2903
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_UTF8,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
     {"functionFontMeasureText3",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText3>(); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2904
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_UTF16,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
     {"functionFontMeasureText4",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText4>(); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2905
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_UTF32,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
     {"functionFontMeasureText5",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText5>(); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_GLYPH_ID,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2903
+    {"functionFontMeasureText6",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("hello world",TEXT_ENCODING_UTF8,OH_Drawing_RectCreate(0, 0, 50, 50),80); }},
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2904
+    {"functionFontMeasureText7",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("$^*)^%)*^@%&^*",TEXT_ENCODING_UTF8,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2905
+    {"functionFontMeasureText8",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>("中文",TEXT_ENCODING_UTF8,OH_Drawing_RectCreate(0, 0, 400, 400),50); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2601
     {"functionPathReset", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathReset>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2701
@@ -938,32 +944,32 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowline",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowLine>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowLine>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowlinepen",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowLinePen>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowLine>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
     { "canvas_drawshadowlinebrush",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowLineBrush>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowLine>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurve",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowCurve>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowCurve>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurvepen",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowCurve>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
     { "canvas_drawshadowcurvebrush",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<CanvasDrawShadowCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasDrawShadowCurve>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////
         //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
@@ -999,31 +1005,31 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathline",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathLine>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasClipPathLine>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathlinepen",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathLinePen>(TestBase::DRAW_STYLE_COMPLEX); } },
+        { return std::make_shared<PerformanceCanvasClipPathLine>(DRAWING_TYPE_ATTACH_PEN); } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
     { "canvas_drawclippathlinebrush",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathLineBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasClipPathLine>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurve",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathCurve>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasClipPathCurve>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurvepen",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathCurvePen>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasClipPathCurve>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
     { "canvas_drawclippathcurvebrush",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasClipPathCurveBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasClipPathCurve>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1500
     { "canvas_ohdrawImageRectWithSrc",
@@ -1033,47 +1039,47 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
     { "canvas_ohdrawImageRect",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<OHCanvasDrawImageRect>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawImageRect>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
     { "canvas_ohdrawImageRectpen",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<OHCanvasDrawImageRectPen>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawImageRect>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1600
     { "canvas_ohdrawImageRectbrush",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<OHCanvasDrawImageRectBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawImageRect>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
     { "canvas_drawTextBlobLong",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobLong>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobLong>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
     { "canvas_drawTextBlobLongPen",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobLongPen>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobLong>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
     { "canvas_drawTextBlobLongBrush",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobLongBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobLong>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
     { "canvas_drawTextBlobMax",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobMax>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobMax>(DRAWING_TYPE_ATTACH_BOTH);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
     { "canvas_drawTextBlobMaxPen",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobMaxPen>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobMax>(DRAWING_TYPE_ATTACH_PEN);
         } },
     //SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1000
     { "canvas_drawTextBlobMaxBrush",
         []() -> std::shared_ptr<TestBase>
-        { return std::make_shared<CanvasDrawTextBlobMaxBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        { return std::make_shared<PerformanceCanvasDrawTextBlobMax>(DRAWING_TYPE_ATTACH_BRUSH);
         } },
         // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0100
     {"canvas_draw_points_performance",
