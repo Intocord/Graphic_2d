@@ -865,32 +865,22 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     } else if (status == ScreenPowerStatus::POWER_STATUS_SUSPEND) {
         ReportHiSysEvent({.voterName = "SCREEN_POWER", .extInfo = "OFF"});
     }
-
-    //Record the internal screen status to determin dual-screen display
-    static int fullScreenStatus = -1;
-    if (id == SCREEN_ID_FULL) {
-        fullScreenStatus = status;
-    }
     if (status != ScreenPowerStatus::POWER_STATUS_ON || curScreenId_ == id) {
         return;
     }
 
     auto& hgmCore = HgmCore::Instance();
-    auto configData = hgmCore.GetPolicyConfigData();
-    auto screenList = hgmCore.GetScreenIds();
-    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
+    auto screen = hgmCore.GetScreen(id);
+    if (!screen) {
+        HGM_LOGW("HgmCore failed to find screen " PUBU64 "", id);
+        return;
+    }
+    if (!screen->GetSelfOwnedScreenFlag()) {
         return;
     }
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
     auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
-    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
-    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
-        return;
-    }
-    if (fullScreenStatus == ScreenPowerStatus::POWER_STATUS_ON && id != SCREEN_ID_FULL) {
-        // determine dual-screen display
-        return;
-    }
+    auto configData = hgmCore.GetPolicyConfigData();
     curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
     if (curScreenStrategyId_.empty()) {
         curScreenStrategyId_ = "LTPO-DEFAULT";

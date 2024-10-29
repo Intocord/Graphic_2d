@@ -106,11 +106,17 @@ public:
         return yDpi_;
     }
 
+    bool GetSelfOwnedScreenFlag() const
+    {
+        return isSelfOwnedScreenFlag;
+    }
+
     uint32_t GetActiveRefreshRate() const;
     int32_t SetActiveRefreshRate(int32_t sceneId, uint32_t rate);
     int32_t SetRateAndResolution(int32_t sceneId, uint32_t rate, int32_t width, int32_t height);
     int32_t SetRefreshRateRange(uint32_t minRate, uint32_t maxRate);
     int32_t AddScreenModeInfo(int32_t width, int32_t height, uint32_t rate, int32_t modeId);
+    void SetSelfOwnedScreenFlag(ScreenId id);
 
 private:
     class ScreenProfile {
@@ -166,6 +172,7 @@ private:
     float xDpi_ = 0;
     float yDpi_ = 0;
     int32_t customFrameRateMode_ = -1;
+    bool isSelfOwnedScreenFlag = false;
     std::unordered_set<uint32_t> supportedRefreshRates_;
     std::unordered_set<int32_t> supportedModeIds_;
     std::vector<std::shared_ptr<ScreenProfile>> screenModeInfos_;

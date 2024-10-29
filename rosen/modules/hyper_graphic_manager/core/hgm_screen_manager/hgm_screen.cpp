@@ -191,4 +191,22 @@ int32_t HgmScreen::GetModeIdViaResolutionAndRate(int32_t width, int32_t height, 
         width, height, rate);
     return HGM_ERROR;
 }
+
+void HgmScreen::SetSelfOwnedScreenFlag(ScreenId id)
+{
+    auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
+    auto screenList = hgmCore.GetScreenIds();
+    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
+        return;
+    }
+    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
+    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
+    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
+        return;
+    }
+    isSelfOwnedScreenFlag = true;
+    return;
+}
 } // namespace OHOS::Rosen
