@@ -1050,6 +1050,7 @@ private:
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
+    const bool isPurgeable_;
     // for behindWindow
     std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
 
@@ -1098,6 +1099,9 @@ private:
     void UpdateShadowRect();
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
+    // purge resource
+    inline void SetPurgeStatus(bool flag);
+    inline void SyncPurgeFunc();
 
     friend class DrawFuncOpItem;
     friend class RSAliasDrawable;
