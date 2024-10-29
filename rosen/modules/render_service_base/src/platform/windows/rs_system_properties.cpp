@@ -462,6 +462,11 @@ bool RSSystemProperties::GetHwcRegionDfxEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetDrawMirrorCacheImageEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetPixelmapDfxEnabled()
 {
     return false;
