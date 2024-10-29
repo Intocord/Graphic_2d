@@ -634,9 +634,6 @@ ohos_shared_library("librender_service_base") {
   if (rs_enable_gpu) {
     public_external_deps += [ "openssl:libcrypto_shared" ]
   }
-
-  part_name = "graphic_2d"
-  subsystem_name = "graphic"
 }
 
 ohos_source_set("librender_service_base_static") {
@@ -678,7 +675,4 @@ ohos_source_set("librender_service_base_static") {
       public_external_deps += [ "openssl:libcrypto_shared" ]
     }
   }
-
-  part_name = "graphic_2d"
-  subsystem_name = "graphic"
 }
