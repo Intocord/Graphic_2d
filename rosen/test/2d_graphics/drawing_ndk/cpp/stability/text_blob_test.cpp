@@ -40,9 +40,7 @@
 // TextBlobBuilderCreate-TextBlobBuilderMake-TextBlobDestroy-TextBlobBuilderDestroy循环
 void TextBlobBuilderCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TextBlobBuilderCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobBuilderCreate=%{public}d ", i);
         OH_Drawing_TextBlobBuilder* textBlobBuilder = OH_Drawing_TextBlobBuilderCreate();
         OH_Drawing_TextBlob* textBlob = OH_Drawing_TextBlobBuilderMake(textBlobBuilder);
         OH_Drawing_TextBlobDestroy(textBlob);
@@ -52,45 +50,39 @@ void TextBlobBuilderCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 // TextBlobCreateFromText-TextBlobDestroy循环
 void TextBlobCreateFromTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TextBlobCreateFromText OnTestStability");
     const char* text = "hello%&(*$#&**(*(";
     size_t len = strlen(text);
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobCreateFromText=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text, len, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
-        OH_Drawing_TextBlobDestroy(textblob);
-    }
-    OH_Drawing_FontDestroy(font);
-}
-// TextBlobCreateFromPosText-TextBlobDestroy循环
-void TextBlobCreateFromStringStability::OnTestStability(OH_Drawing_Canvas* canvas)
-{
-    DRAWING_LOGI("TextBlobCreateFromString OnTestStability");
-    const char* text = "hello%&(*$#&**(*(";
-    OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobCreateFromString=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromString(text, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(
+            text, len, font, DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobDestroy(textblob);
     }
     OH_Drawing_FontDestroy(font);
 }
 // TextBlobCreateFromString-TextBlobDestroy循环
+void TextBlobCreateFromStringStability::OnTestStability(OH_Drawing_Canvas* canvas)
+{
+    const char* text = "hello%&(*$#&**(*(";
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_TextBlob* textblob =
+            OH_Drawing_TextBlobCreateFromString(text, font, DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
+        OH_Drawing_TextBlobDestroy(textblob);
+    }
+    OH_Drawing_FontDestroy(font);
+}
+// TextBlobCreateFromPosText-TextBlobDestroy循环
 void TextBlobCreateFromPosTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TextBlobCreateFromPosText OnTestStability");
     TestRend rand;
     const char* text = "hello%&(*$#&**(*(";
     size_t len = strlen(text);
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobCreateFromPosText=%{public}d ", i);
         OH_Drawing_Point2D pos = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
-        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
+        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromPosText(
+            text, len, &pos, font, DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
         OH_Drawing_TextBlobDestroy(textblob);
     }
     OH_Drawing_FontDestroy(font);
@@ -98,48 +90,34 @@ void TextBlobCreateFromPosTextStability::OnTestStability(OH_Drawing_Canvas* canv
 // TextBlobBuilderAllocRunPos-TextBlobBuilderDestroy循环
 void TextBlobBuilderAllocRunPosStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TextBlobBuilderAllocRunPos OnTestStability");
     TestRend rand;
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_),
+        rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_));
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobBuilderAllocRunPos=%{public}d ", i);
         int32_t count = (int32_t)rand.nextULessThan(bitmapHeight_);
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(rand.nextULessThan(bitmapWidth_),
-            rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_));
         OH_Drawing_TextBlobBuilder* textBlobBuilder = OH_Drawing_TextBlobBuilderCreate();
         const OH_Drawing_RunBuffer* buffer = OH_Drawing_TextBlobBuilderAllocRunPos(textBlobBuilder, font, count, rect);
-        DRAWING_LOGI("buffer build");
-        OH_Drawing_RectDestroy(rect);
     }
+    OH_Drawing_RectDestroy(rect);
     OH_Drawing_FontDestroy(font);
 }
 // TextBlobCreate-相关配置接口全调用-TextBlobDestroy循环
+// OH_Drawing_TextBlobGetBounds,
+// OH_Drawing_TextBlobUniqueID,
 void TextBlobRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TextBlobRandomFunc OnTestStability");
     TestRend rand;
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    const char* text = "hello%&(*$#&**(*(";
+    const char* text = "hello%&(*$#&**(*(你好";
     size_t len = strlen(text);
-    OH_Drawing_Rect* bound = nullptr;
+    OH_Drawing_Rect* bound = OH_Drawing_RectCreate(rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_),
+        rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_));
+    OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(
+        text, len, font, DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, rand.nextU()));
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TextBlobRandomFunc=%{public}d ", i);
-        OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text, len, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
-        OH_Drawing_Point2D pos = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
-        textblob = OH_Drawing_TextBlobCreateFromPosText(text, len, &pos, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
-        textblob = OH_Drawing_TextBlobCreateFromString(text, font,
-            DrawGetEnum(TEXT_ENCODING_UTF8, TEXT_ENCODING_GLYPH_ID, i));
-        OH_Drawing_TextBlobGetBounds(textblob, bound); // 有可能过不了
+        OH_Drawing_TextBlobGetBounds(textblob, bound);
         OH_Drawing_TextBlobUniqueID(textblob);
-        int32_t count = (int32_t)rand.nextULessThan(bitmapHeight_);
-        OH_Drawing_Rect* rect = OH_Drawing_RectCreate(rand.nextULessThan(bitmapWidth_),
-            rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapWidth_));
-        OH_Drawing_TextBlobBuilder* textBlobBuilder = OH_Drawing_TextBlobBuilderCreate();
-        OH_Drawing_TextBlobBuilderAllocRunPos(textBlobBuilder, font, count, rect);
-        OH_Drawing_TextBlobDestroy(textblob);
-        OH_Drawing_TextBlobBuilderDestroy(textBlobBuilder);
     }
     OH_Drawing_FontDestroy(font);
 }

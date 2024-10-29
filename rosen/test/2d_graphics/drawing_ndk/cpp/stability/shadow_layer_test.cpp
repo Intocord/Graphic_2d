@@ -33,13 +33,13 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
+
 // ShadowLayerCreate-ShadowLayerDestroy循环
 void ShadowLayerCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShadowLayerCreate OnTestStability");
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShadowLayerCreate=%{public}d ", i);
         float blurRadius = rand.nextRangeF(0, bitmapWidth_);
         float x = rand.nextRangeF(0, bitmapWidth_);
         float y = rand.nextRangeF(0, bitmapHeight_);

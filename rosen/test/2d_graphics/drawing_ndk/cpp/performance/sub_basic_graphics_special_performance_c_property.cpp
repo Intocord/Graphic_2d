@@ -19,7 +19,6 @@
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_color_filter.h>
-#include "native_drawing/drawing_error_code.h"
 #include <native_drawing/drawing_filter.h>
 #include <native_drawing/drawing_font.h>
 #include <native_drawing/drawing_image.h>
@@ -27,90 +26,57 @@
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_path_effect.h>
 #include <native_drawing/drawing_pen.h>
-#include "native_drawing/drawing_pixel_map.h"
 #include <native_drawing/drawing_point.h>
 #include <native_drawing/drawing_region.h>
 #include <native_drawing/drawing_round_rect.h>
 #include <native_drawing/drawing_sampling_options.h>
 #include <native_drawing/drawing_shader_effect.h>
-#include "native_drawing/drawing_shadow_layer.h"
 #include <native_drawing/drawing_text_blob.h>
 #include <rawfile/raw_file.h>
 #include <unistd.h>
 
-#include "common/drawing_type.h"
-#include "common/log_common.h"
 #include "hilog/log.h"
 #include "interface/sample_option_test.h"
+#include "native_drawing/drawing_error_code.h"
+#include "native_drawing/drawing_pixel_map.h"
+#include "native_drawing/drawing_shadow_layer.h"
 #include "performance.h"
 #include "test_common.h"
 
-void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType,
-                                                     int32_t testCount)
+#include "common/drawing_type.h"
+#include "common/log_common.h"
+
+std::map<uint32_t, std::string> PerformanceCCanvasLargeImageLoad::functionNameMap_ = {
+    { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC, "DrawImageRectWithSrc" },
+    { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT, "DrawImageRect" },
+    { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_READ_PIXELS, "ReadPixels" }
+};
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1700
+@Description:超多顶点数组绘制-OH_Drawing_CanvasDrawVertices
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、OH_Drawing_CanvasDrawVertices，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
+void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasDrawVertices");
-    // 100 width for test
-    const int32_t itemWidth = 100;
-    // 100 height for test
-    const int32_t itemHeight = 100;
     if (!canvas) {
         DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
-
-    SET_PEN_AND_BRUSH_EFFECT;
-
-    OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
-    // 12 for test
-    OH_Drawing_FontSetTextSize(titleFont, 12);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    static int func = 0;
-    std::string funcTitles[] = {
-        "OH_Drawing_CanvasDrawVertices",
-    };
-    OH_Drawing_SamplingOptions *samplingOptions =
-        OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
-    OH_Drawing_Image *image = OH_Drawing_ImageCreate();
-
-    int32_t imageWidth = 100 * 4;
-    int32_t imageHeight = 100 * 4;
-    OH_Drawing_Image_Info imageInfo{imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888,
-                                    ALPHA_FORMAT_PREMUL}; // 100 用于宽高
-    char *srcPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4)); // 100 4 用于像素计算
-    if (srcPixels == nullptr) {
-        return;
-    }
-    for (int i = 0; i < imageHeight * imageHeight; i++) {
-        ((uint32_t *)srcPixels)[i] = 0xFF5500FF;
-    }
-    OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels, imageWidth * 4);
-    ErrorCheck();
-    if (!bitmap) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
-    }
-    ErrorCheck();
-    OH_Drawing_ImageBuildFromBitmap(image, bitmap);
-    OH_Drawing_Matrix *matrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_ShaderEffect *shaderEffect1 = OH_Drawing_ShaderEffectCreateImageShader(
-        image, OH_Drawing_TileMode::CLAMP, OH_Drawing_TileMode::MIRROR, samplingOptions, matrix);
-
-    OH_Drawing_BrushSetShaderEffect(brush, shaderEffect1);
-    std::string str;
-    str.append("brush");
-    str.append(funcTitles[func]);
-    OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-    // 300, 600 for test
-    OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 600);
-    OH_Drawing_TextBlobDestroy(textBlob);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-
-    OH_Drawing_FontDestroy(titleFont);
+    performance_->AttachWithType(canvas, attachType_);
     OH_Drawing_VertexMode mode = VERTEX_MODE_TRIANGLES;
     const int32_t vertexCount = 1000; // 1000 for test
     OH_Drawing_Point2D positions[vertexCount];
@@ -119,19 +85,19 @@ void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, 
 
     uint32_t colors[vertexCount];
 
-    uint16_t indexes[] = {0, 1, 2, 3, 4}; // 1, 2, 3, 4 for test
+    uint16_t indexes[] = { 0, 1, 2, 3, 4 }; // 1, 2, 3, 4 for test
     uint32_t min = 0;
     uint32_t max = 500;
     uint32_t colorMax = 255;
     // 10 testCount for test
     for (int i = 0; i < 10; i++) {
         for (int i = 0; i < vertexCount; i++) {
-            positions[i] = {itemWidth + static_cast<float>(CreateRandomNum(min, max)),
-                            itemHeight + static_cast<float>(CreateRandomNum(min, max))};
+            positions[i] = { itemWidth + static_cast<float>(CreateRandomNum(min, max)),
+                itemHeight + static_cast<float>(CreateRandomNum(min, max)) };
         }
         for (int i = 0; i < vertexCount; i++) {
-            textures[i] = {itemWidth + static_cast<float>(CreateRandomNum(min, max)),
-                           itemHeight + static_cast<float>(CreateRandomNum(min, max))};
+            textures[i] = { itemWidth + static_cast<float>(CreateRandomNum(min, max)),
+                itemHeight + static_cast<float>(CreateRandomNum(min, max)) };
         }
         // 4 for test
         uint32_t color1 = ((CreateRandomNum(min, colorMax)) << 4);
@@ -141,529 +107,238 @@ void PerformanceCCanvasDrawVerticesOnTestPerformance(OH_Drawing_Canvas *canvas, 
         for (int i = 0; i < vertexCount; i++) {
             colors[i] = 0xFF000000 + color1 + color2 + color3;
         }
-        OH_Drawing_CanvasDrawVertices(canvas, mode, vertexCount, positions, textures, colors, 0, indexes,
-                                      OH_Drawing_BlendMode::BLEND_MODE_SRC);
+        OH_Drawing_CanvasDrawVertices(
+            canvas, mode, vertexCount, positions, textures, colors, 0, indexes, OH_Drawing_BlendMode::BLEND_MODE_SRC);
     }
-    DESTROY_EFFECT;
-    OH_Drawing_ShaderEffectDestroy(shaderEffect1);
-    OH_Drawing_MatrixDestroy(matrix);
-    OH_Drawing_BitmapDestroy(bitmap);
-    free(srcPixels);
-    OH_Drawing_ImageDestroy(image);
-    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PenDestroy(pen);
-
-    OH_Drawing_BrushDestroy(brush);
 }
 
-// 超多顶点数组绘制-OH_Drawing_CanvasDrawVertices attach brush
-void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+void PerformanceCCanvasReadPixels::CreatePixelMap()
 {
-    PerformanceCCanvasDrawVerticesOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
-}
+    samplingOptions_ = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
+    image_ = OH_Drawing_ImageCreate();
+    // draw bitmap
 
-void PerformanceCCanvasReadPixelsOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int testCount)
+    OH_Drawing_BitmapFormat bitmapFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+
+    OH_Drawing_Image_Info imageInfo { imageWidth_, imageHeight_, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+    // 4 rgba
+    srcPixels_ = static_cast<char*>(malloc(imageWidth_ * imageHeight_ * 4));
+    if (srcPixels_ == nullptr) {
+        return;
+    }
+    for (int i = 0; i < imageWidth_ * imageHeight_; i++) {
+        // 3 for test
+        if (i % 3 == 0) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF5500FF;
+            // 3, 1 for test
+        } else if (i % 3 == 1) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF0055FF;
+        } else {
+            ((uint32_t*)srcPixels_)[i] = 0xFFFF5500;
+        }
+    }
+    bitmap1_ = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels_, imageWidth_ * 4); // 4 for test
+    if (!bitmap1_) {
+        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
+    }
+
+    OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
+    ErrorCheck();
+    imageRectSrc_ = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
+
+    imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
+        itemHeight * 3 + 100);                                               // 3, 100 for test
+    dstPixels_ = static_cast<char*>(malloc(imageWidth_ * imageHeight_ * 4)); // 4 rgba
+    if (dstPixels_ == nullptr) {
+        return;
+    }
+}
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach brush
+void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance OH_Drawing_CanvasReadPixels");
-    // 100 width for test
-    const int32_t itemWidth = 100;
-    // 100 height for test
-    const int32_t itemHeight = 100;
+    DRAWING_LOGI("PerformanceCCanvasReadPixels OnTestPerformance");
     if (!canvas) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
+        DRAWING_LOGE("PerformanceCCanvasReadPixels canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_SamplingOptions *samplingOptions =
-        OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
-    OH_Drawing_Image *image = OH_Drawing_ImageCreate();
-    // draw bitmap
-
-    OH_Drawing_BitmapFormat bitmapFormat{COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    int32_t imageWidth = 1024 * 4; // 1024, 4 for test
-    int32_t imageHeight = 1080 * 2; // 1080, 2 for test
-    OH_Drawing_Image_Info imageInfo{imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    // 4 rgba
-    char *srcPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4));
-    if (srcPixels == nullptr) {
-        return;
-    }
-    for (int i = 0; i < imageWidth * imageHeight; i++) {
-        // 3 for test
-        if (i % 3 == 0) {
-            ((uint32_t *)srcPixels)[i] = 0xFF5500FF;
-            // 3, 1 for test
-        } else if (i % 3 == 1) {
-            ((uint32_t *)srcPixels)[i] = 0xFF0055FF;
-        } else {
-            ((uint32_t *)srcPixels)[i] = 0xFFFF5500;
-        }
-    }
-    OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels, imageWidth * 4); // 4 for test
-    ErrorCheck();
-    if (!bitmap) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
-    }
+    performance_->AttachWithType(canvas, attachType_);
+    bool res;
+    CreatePixelMap();
     uint32_t bitmapX = 100; // 100 for test
     uint32_t bitmapY = 100; // 100 for test
-    OH_Drawing_CanvasDrawBitmap(canvas, bitmap, bitmapX, bitmapY);
-    ErrorCheck();
-    OH_Drawing_ImageBuildFromBitmap(image, bitmap);
-    ErrorCheck();
-    OH_Drawing_Rect *imageRectSrc = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
-
-    OH_Drawing_Rect *imageRect = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
-                                                       itemHeight * 3 + 100); // 3, 100 for test
-
-    OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
-    // 12 for test
-    OH_Drawing_FontSetTextSize(titleFont, 12);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    static int func = 0;
-    std::string funcTitles[] = {"OH_Drawing_CanvasReadPixels"};
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        std::string str;
-        str.append("pen&&brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300, 600 for test
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 600);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        std::string str;
-        str.append("pen");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300, 600 for test
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 600);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        std::string str;
-        str.append("brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300, 600 for test
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 600);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-    }
-    OH_Drawing_FontDestroy(titleFont);
-
-    bool res;
-
-    char *dstPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4)); // 4 rgba
-    if (dstPixels == nullptr) {
-        return;
-    }
-    for (int i = 0; i < testCount; i++) {
-        res = OH_Drawing_CanvasReadPixels(canvas, &imageInfo, dstPixels, imageWidth * 4, bitmapX, bitmapY); // 4 rgba
+    OH_Drawing_CanvasDrawBitmap(canvas, bitmap1_, bitmapX, bitmapY);
+    for (int i = 0; i < testCount_; i++) {
+        res = OH_Drawing_CanvasReadPixels(canvas, &imageInfo_, dstPixels_, imageWidth_ * 4, bitmapX, bitmapY); // 4 rgba
     }
     if (!res) {
         DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OH_Drawing_CanvasReadPixels failed");
     }
-    OH_Drawing_Bitmap *bitmap1 = OH_Drawing_BitmapCreateFromPixels(&imageInfo, dstPixels, imageWidth * 4);
-    ErrorCheck();
+    OH_Drawing_Bitmap* bitmap1 = OH_Drawing_BitmapCreateFromPixels(&imageInfo_, dstPixels_, imageWidth_ * 4);
     // 500,500 bitmap position (x,y)
     OH_Drawing_CanvasDrawBitmap(canvas, bitmap1, 500, 500);
-    ErrorCheck();
     OH_Drawing_BitmapDestroy(bitmap1);
-    ErrorCheck();
-    DESTROY_EFFECT;
-    free(dstPixels);
-    OH_Drawing_RectDestroy(imageRect);
-    OH_Drawing_RectDestroy(imageRectSrc);
-    free(srcPixels);
-    OH_Drawing_BitmapDestroy(bitmap);
-    OH_Drawing_ImageDestroy(image);
-    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PenDestroy(pen);
-
-    OH_Drawing_BrushDestroy(brush);
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas)
+void PerformanceCCanvasReadPixelsToBitmap::CreatePixelMap()
 {
-    PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
+    samplingOptions_ = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
+    image_ = OH_Drawing_ImageCreate();
+    // draw bitmap
+
+    OH_Drawing_BitmapFormat bitmapFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+
+    OH_Drawing_Image_Info imageInfo { imageWidth_, imageHeight_, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+    // 4 rgba
+    srcPixels_ = static_cast<char*>(malloc(imageWidth_ * imageHeight_ * 4));
+    if (srcPixels_ == nullptr) {
+        return;
+    }
+    for (int i = 0; i < imageWidth_ * imageHeight_; i++) {
+        // 3 for test
+        if (i < imageWidth_ * imageHeight_ / 3) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF5500FF;
+            // 2/3 for test
+        } else if (i < imageWidth_ * imageHeight_ * 2 / 3) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF0055FF;
+        } else {
+            ((uint32_t*)srcPixels_)[i] = 0xFFFF5500;
+        }
+    }
+    bitmap1_ = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels_, imageWidth_ * 4); // 4 for test
+    if (!bitmap1_) {
+        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
+    }
+
+    OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
+
+    imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
+        itemHeight * 3 + imageHeight_); // 3, 100 for test
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen
-void PerformanceCCanvasReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach brush
-void PerformanceCCanvasReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCCanvasReadPixelsOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
-}
-
-void PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType,
-                                                           int testCount)
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush,attach pen,attach brush
+void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasReadPixelsToBitmap");
-    // 100 width for test
-    const int32_t itemWidth = 100;
-    // 100 height for test
-    const int32_t itemHeight = 100;
     if (!canvas) {
         DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
 
-    OH_Drawing_SamplingOptions *samplingOptions =
-        OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
-    OH_Drawing_Image *image = OH_Drawing_ImageCreate();
-    // draw bitmap
-    ErrorCheck();
-    OH_Drawing_BitmapFormat bitmapFormat{COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    int32_t imageWidth = 1024 * 4; // 1024,4 for test
-    int32_t imageHeight = 1080 * 2; // 108,2 for test
-    OH_Drawing_Image_Info imageInfo{imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    // 4 rgab
-    char *srcPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4));
-    if (srcPixels == nullptr) {
-        return;
-    }
-    for (int i = 0; i < imageWidth * imageHeight; i++) {
-        // 3 for test
-        if (i < imageWidth * imageHeight / 3) {
-            ((uint32_t *)srcPixels)[i] = 0xFF5500FF;
-            // 2/3 for test
-        } else if (i < imageWidth * imageHeight * 2 / 3) {
-            ((uint32_t *)srcPixels)[i] = 0xFF0055FF;
-        } else {
-            ((uint32_t *)srcPixels)[i] = 0xFFFF5500;
-        }
-    }
-    OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels, imageWidth * 4);
-    if (!bitmap) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
-    }
-
-    void *data = OH_Drawing_BitmapGetPixels(bitmap);
-
-    OH_Drawing_ImageBuildFromBitmap(image, bitmap);
-    // rect for test
-    OH_Drawing_Rect *imageRect =
-        OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + imageWidth, itemHeight * 3 + imageHeight);
-
-    ErrorCheck();
-    OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
-    // 12 for test
-    OH_Drawing_FontSetTextSize(titleFont, 12);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    static int func = 0;
-    std::string funcTitles[] = {
-        "OH_Drawing_CanvasReadPixelsToBitmap",
-    };
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        std::string str;
-        str.append("pen &&brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100); // 300, 100 for test
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        std::string str;
-        str.append("pen");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100); // 300, 100 for test
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        std::string str;
-        str.append("brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100); // 300, 100 for test
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-    }
-    OH_Drawing_FontDestroy(titleFont);
+    OH_Drawing_CanvasDrawImageRect(canvas, image_, imageRect_, samplingOptions_);
 
     bool res;
-
-    OH_Drawing_CanvasDrawImageRect(canvas, image, imageRect, samplingOptions);
-    OH_Drawing_Bitmap *bitmap1 = OH_Drawing_BitmapCreate();
-    OH_Drawing_BitmapBuild(bitmap1, imageWidth, imageHeight, &bitmapFormat);
-    ErrorCheck();
-
-    for (int i = 0; i < testCount; i++) {
-        res = OH_Drawing_CanvasReadPixelsToBitmap(canvas, bitmap1, OH_Drawing_RectGetLeft(imageRect),
-                                                  OH_Drawing_RectGetTop(imageRect));
+    for (int i = 0; i < testCount_; i++) {
+        res = OH_Drawing_CanvasReadPixelsToBitmap(
+            canvas, bitmap1_, OH_Drawing_RectGetLeft(imageRect_), OH_Drawing_RectGetTop(imageRect_));
     }
     if (!res) {
         DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OH_Drawing_CanvasReadPixelsToBitmap faild");
     }
-    DESTROY_EFFECT;
-    OH_Drawing_BitmapDestroy(bitmap1);
-    ErrorCheck();
-    free(srcPixels);
-    OH_Drawing_BitmapDestroy(bitmap);
-    OH_Drawing_ImageDestroy(image);
-    OH_Drawing_RectDestroy(imageRect);
-
-    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
-
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PenDestroy(pen);
-
-    OH_Drawing_BrushDestroy(brush);
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush
-void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas *canvas)
+void PerformanceCCanvasLargeImageLoad::CreatePixelMap()
 {
-    PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
+    samplingOptions_ = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
+    image_ = OH_Drawing_ImageCreate();
+    // draw bitmap
+
+    OH_Drawing_BitmapFormat bitmapFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+
+    OH_Drawing_Image_Info imageInfo { imageWidth_, imageHeight_, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+    // 4 rgba
+    srcPixels_ = static_cast<char*>(malloc(imageWidth_ * imageHeight_ * 4));
+    if (srcPixels_ == nullptr) {
+        return;
+    }
+
+    for (int i = 0; i < imageWidth_ * imageHeight_; i++) {
+        // 3 for test
+        if (i < imageWidth_ * imageHeight_ / 3) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF5500FF;
+            // 2/3 for test
+        } else if (i < imageWidth_ * imageHeight_ * 2 / 3) {
+            ((uint32_t*)srcPixels_)[i] = 0xFF0055FF;
+        } else {
+            ((uint32_t*)srcPixels_)[i] = 0xFFFF5500;
+        }
+    }
+    bitmap1_ = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels_, imageWidth_ * 4); // 4 for test
+    if (!bitmap1_) {
+        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
+    }
+
+    OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
+
+    imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
+        itemHeight * 3 + imageHeight_); // 3, 100 for test
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen
-void PerformanceCCanvasReadPixelsToBitmapPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc
+void PerformanceCCanvasLargeImageLoad::DrawImageRectWithSrcTest(OH_Drawing_Canvas* canvas)
 {
-    PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
+    for (int i = 0; i < testCount_; i++) {
+        // 0.5, 3, 0.5, 3, for test
+        OH_Drawing_Rect* imageRectDst =
+            OH_Drawing_RectCreate(itemWidth + i * 0.5, itemHeight, itemWidth + imageWidth_ + i * 0.5, itemHeight * 6);
+        OH_Drawing_CanvasDrawImageRectWithSrc(
+            canvas, image_, imageRectSrc_, imageRectDst, samplingOptions_, STRICT_SRC_RECT_CONSTRAINT);
+        OH_Drawing_RectDestroy(imageRectDst);
+    }
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach brush
-void PerformanceCCanvasReadPixelsToBitmapBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect
+void PerformanceCCanvasLargeImageLoad::DrawImageRectTest(OH_Drawing_Canvas* canvas)
 {
-    PerformanceCCanvasReadPixelsToBitmapOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
+    for (int i = 0; i < testCount_; i++) {
+        // 0.5, 3, 0.5, 3, for test
+        OH_Drawing_Rect* imageRect =
+            OH_Drawing_RectCreate(itemWidth + i * 0.5, itemHeight, itemWidth + imageWidth_ + i * 0.5, itemHeight * 6);
+        OH_Drawing_CanvasDrawImageRect(canvas, image_, imageRect, samplingOptions_);
+        OH_Drawing_RectDestroy(imageRect);
+    }
 }
 
-void PerformanceCLargeImageLoadOnTestPerformance(OH_Drawing_Canvas *canvas, DrawingType drawingType, int testCount,
-                                                 int func)
+// 超大字体包加载性能OH_Drawing_CanvasReadPixels
+void PerformanceCCanvasLargeImageLoad::ReadPixelsTest(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("PerformanceCLargeImageLoad OnTestPerformance");
-    // 100 width for test
-    const int32_t itemWidth = 100;
-    // 100 height for test
-    const int32_t itemHeight = 100;
+    uint32_t bitmapX = 100; // 100 for test
+    uint32_t bitmapY = 100; // 100 for test
+    OH_Drawing_Rect* imageRectDst = OH_Drawing_RectCreate(bitmapX, bitmapY, itemWidth + bitmapX, bitmapY + itemHeight);
+    OH_Drawing_CanvasDrawImageRectWithSrc(
+        canvas, image_, imageRectSrc_, imageRectDst, samplingOptions_, STRICT_SRC_RECT_CONSTRAINT);
+    OH_Drawing_CanvasDrawBitmap(canvas, bitmap1_, bitmapX, bitmapY);
+    OH_Drawing_Image_Info imageInfo { imageWidth_, imageHeight_, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL };
+    bool res;
+    for (int i = 0; i < testCount_; i++) {
+        // imageWidth * 4 argb buffer width
+        res = OH_Drawing_CanvasReadPixels(canvas, &imageInfo, dstPixels_, imageWidth_ * 4, bitmapX, bitmapY);
+    }
+    OH_Drawing_RectDestroy(imageRectDst);
+}
+
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect
+// 超大字体包加载性能OH_Drawing_CanvasReadPixels
+void PerformanceCCanvasLargeImageLoad::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("PerformanceCCanvasLargeImageLoadDrawImageRect OnTestPerformance");
     if (!canvas) {
         DRAWING_LOGE("PerformanceCLargeImageLoad OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-
-    OH_Drawing_Brush *brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-
-    OH_Drawing_SamplingOptions *samplingOptions =
-        OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
-    //
-    OH_Drawing_Image *image = OH_Drawing_ImageCreate();
-    // draw bitmap
-    int32_t imageWidth = 1024 * 4; // 1024, 4 for test
-    int32_t imageHeight = 1080 * 2; // 1080, 2 for test
-    OH_Drawing_BitmapFormat bitmapFormat{COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_PREMUL};
-    OH_Drawing_Image_Info imageInfo{imageWidth, imageHeight, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE};
-    // 4 rgba
-    char *srcPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4));
-    if (srcPixels == nullptr) {
-        return;
-    }
-
-    for (int i = 0; i < imageWidth * imageHeight; i++) {
-        // 3 for test
-        if (i < imageWidth * imageHeight / 3) {
-            ((uint32_t *)srcPixels)[i] = 0xFF5500FF;
-            // 2/3 for test
-        } else if (i < imageWidth * imageHeight * 2 / 3) {
-            ((uint32_t *)srcPixels)[i] = 0xFF0055FF;
-        } else {
-            ((uint32_t *)srcPixels)[i] = 0xFFFF5500;
-        }
-    }
-    OH_Drawing_Bitmap *bitmap = OH_Drawing_BitmapCreateFromPixels(&imageInfo, srcPixels, imageWidth * 4);
-    if (!bitmap) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformance create bitmap error");
-    }
-    uint32_t bitmapX = 100; // 100 for test
-    uint32_t bitmapY = 100; // 100 for test
-
-    OH_Drawing_ImageBuildFromBitmap(image, bitmap);
-    OH_Drawing_Rect *imageRectSrc = OH_Drawing_RectCreate(0, 0, imageWidth, imageHeight);
-    OH_Drawing_Font *titleFont = OH_Drawing_FontCreate();
-    // 12 for test
-    OH_Drawing_FontSetTextSize(titleFont, 12);
+    performance_->AttachWithType(canvas, attachType_);
+    handlers_[function_](canvas);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    std::string funcTitles[] = {"OH_Drawing_CanvasDrawImageRectWithSrc", "OH_Drawing_CanvasDrawImageRect",
-                                "OH_Drawing_CanvasReadPixels"};
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        std::string str;
-        str.append("pen &&brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300,100 for test position x,y
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        std::string str;
-        str.append("pen");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300,100 for test position x,y
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        std::string str;
-        str.append("brush");
-        str.append(funcTitles[func]);
-        OH_Drawing_TextBlob *textBlob = OH_Drawing_TextBlobCreateFromString(str.c_str(), titleFont, TEXT_ENCODING_UTF8);
-        // 300,100 for test position x,y
-        OH_Drawing_CanvasDrawTextBlob(canvas, textBlob, 300, 100);
-        OH_Drawing_TextBlobDestroy(textBlob);
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-    }
-    OH_Drawing_FontDestroy(titleFont);
-
-    bool res;
-    // 4 rgba
-    char *dstPixels = static_cast<char *>(malloc(imageWidth * imageHeight * 4));
-    uint32_t pixelX = 0;
-    uint32_t pixelY = 0;
-    if (dstPixels == nullptr) {
-        return;
-    }
-    if (func == 0) {
-        for (int i = 0; i < testCount; i++) {
-            // 0.5, 3, 0.5, 3, for test
-            OH_Drawing_Rect *imageRectDst = OH_Drawing_RectCreate(itemWidth + i * 0.5, itemHeight,
-                                                                  itemWidth + imageWidth + i * 0.5, itemHeight * 6);
-            OH_Drawing_CanvasDrawImageRectWithSrc(canvas, image, imageRectSrc, imageRectDst, samplingOptions,
-                                                  STRICT_SRC_RECT_CONSTRAINT);
-            OH_Drawing_RectDestroy(imageRectDst);
-        }
-    } else if (func == 1) {
-        for (int i = 0; i < testCount; i++) {
-            // 0.5, 3, 0.5, 3, for test
-            OH_Drawing_Rect *imageRect = OH_Drawing_RectCreate(itemWidth + i * 0.5, itemHeight,
-                                                               itemWidth + imageWidth + i * 0.5, itemHeight * 6);
-            OH_Drawing_CanvasDrawImageRect(canvas, image, imageRect, samplingOptions);
-            OH_Drawing_RectDestroy(imageRect);
-        }
-    } else {
-        OH_Drawing_Rect *imageRectDst =
-            OH_Drawing_RectCreate(bitmapX, bitmapY, itemWidth + bitmapX, bitmapY + itemHeight);
-        OH_Drawing_CanvasDrawImageRectWithSrc(canvas, image, imageRectSrc, imageRectDst, samplingOptions,
-                                              STRICT_SRC_RECT_CONSTRAINT);
-        OH_Drawing_RectDestroy(imageRectDst);
-        OH_Drawing_CanvasDrawBitmap(canvas, bitmap, bitmapX, bitmapY);
-
-        for (int i = 0; i < testCount; i++) {
-            // imageWidth * 4 argb buffer width
-            res = OH_Drawing_CanvasReadPixels(canvas, &imageInfo, dstPixels, imageWidth * 4, bitmapX, bitmapY);
-            if (res) {
-                DRAWING_LOGE("OH_Drawing_CanvasReadPixels surcess %{public}d", i);
-                OH_Drawing_Rect *imageRectDst =
-                    OH_Drawing_RectCreate(bitmapX, bitmapY, itemWidth + bitmapX, bitmapY + itemHeight);
-                OH_Drawing_CanvasDrawImageRectWithSrc(canvas, image, imageRectSrc, imageRectDst, samplingOptions,
-                                                      STRICT_SRC_RECT_CONSTRAINT);
-                OH_Drawing_RectDestroy(imageRectDst);
-            } else {
-                DRAWING_LOGE("OH_Drawing_CanvasReadPixels failed %{public}d", i);
-            }
-        }
-    }
-
-    DESTROY_EFFECT;
-    ErrorCheck();
-    free(dstPixels);
-    free(srcPixels);
-    OH_Drawing_BitmapDestroy(bitmap);
-    OH_Drawing_ImageDestroy(image);
-    OH_Drawing_RectDestroy(imageRectSrc);
-
-    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
-
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PenDestroy(pen);
-
-    OH_Drawing_BrushDestroy(brush);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach pen and brush
-void PerformanceCCanvasLargeImageLoadDrawImageRect::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 1);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach pen
-void PerformanceCCanvasLargeImageLoadDrawImageRectPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 1);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc attach brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 1);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach pen and brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 0);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach pen
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 0);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect attach brush
-void PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 0);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixels::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    // 2 func index
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_, 2);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixelsPen::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    // 2 func index
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_, 2);
-}
-
-// 超大字体包加载性能OH_Drawing_CanvasReadPixels attach pen and brush
-void PerformanceCCanvasLargeImageLoadReadPixelsBrush::OnTestPerformance(OH_Drawing_Canvas *canvas)
-{
-    // 2 func index
-    PerformanceCLargeImageLoadOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_, 2);
 }

@@ -21,6 +21,19 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+typedef enum {
+    // setting function
+    SETTING_FUNCTION_TEXT_BLOB_BUILDER_CREATE = 0,
+    SETTING_FUNCTION_TEXT_BLOB_CREATE_FROM_POS_TEXT,
+    SETTING_FUNCTION_TEXT_BLOB_CREATE_FROM_STRING,
+    SETTING_FUNCTION_TEXT_BLOB_GET_BOUNDS,
+    SETTING_FUNCTION_TEXT_BLOB_UNIQUE_ID,
+    SETTING_FUNCTION_TEXT_BLOB_BUILDER_ALLOC_RUN_POS,
+    SETTING_FUNCTION_TEXT_BLOB_BUILDER_MAKE,
+} SetttingFunctionTextBlob;
+
+// TextBlobBuilderCreate-TextBlobBuilderMake-TextBlobDestroy-TextBlobBuilderDestroy循环
 class TextBlobBuilderCreateStability : public TestBase {
 public:
     TextBlobBuilderCreateStability()
@@ -33,6 +46,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// TextBlobCreateFromText-TextBlobDestroy循环
 class TextBlobCreateFromTextStability : public TestBase {
 public:
     TextBlobCreateFromTextStability()
@@ -45,6 +59,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// TextBlobCreateFromString-TextBlobDestroy循环
 class TextBlobCreateFromStringStability : public TestBase {
 public:
     TextBlobCreateFromStringStability()
@@ -57,6 +72,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// TextBlobCreateFromPosText-TextBlobDestroy循环
 class TextBlobCreateFromPosTextStability : public TestBase {
 public:
     TextBlobCreateFromPosTextStability()
@@ -68,6 +84,7 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
+// TextBlobBuilderAllocRunPos-TextBlobBuilderDestroy循环
 class TextBlobBuilderAllocRunPosStability : public TestBase {
 public:
     TextBlobBuilderAllocRunPosStability()
@@ -80,6 +97,9 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// TextBlobCreate-相关配置接口全调用-TextBlobDestroy循环
+// OH_Drawing_TextBlobGetBounds,
+// OH_Drawing_TextBlobUniqueID,
 class TextBlobRandomFuncStability : public TestBase {
 public:
     TextBlobRandomFuncStability()

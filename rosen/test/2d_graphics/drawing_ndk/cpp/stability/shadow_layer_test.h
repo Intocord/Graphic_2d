@@ -21,6 +21,8 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+// ShadowLayerCreate-ShadowLayerDestroy循环
 class ShadowLayerCreateStability : public TestBase {
 public:
     ShadowLayerCreateStability()

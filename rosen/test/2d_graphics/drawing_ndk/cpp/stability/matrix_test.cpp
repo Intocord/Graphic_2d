@@ -27,19 +27,17 @@
 // MatrixCreate-MatrixDestroy循环
 void MatrixCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
+    DRAWING_LOGI("MatrixCreateStability OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
-        // 2, 1 for test
-        OH_Drawing_MatrixSetMatrix(matrix, 2, 1, 1, 1, 1, 1, 1, 1, 1);
-        int matrixValue = OH_Drawing_MatrixGetValue(matrix, 0);
         OH_Drawing_MatrixDestroy(matrix);
-        DRAWING_LOGI("MatrixCreateStability OnTestStability %{public}d", matrixValue);
     }
 }
 // MatrixCreateRotation-MatrixDestroy循环
 void MatrixCreateRotationStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand = TestRend();
+    DRAWING_LOGI("MatrixCreateRotationStability OnTestStability");
+    TestRend rand;
     float min = 0;
     float max = 30;
     for (int i = 0; i < testCount_; i++) {
@@ -47,14 +45,14 @@ void MatrixCreateRotationStability::OnTestStability(OH_Drawing_Canvas* canvas)
         float x = rand.nextRangeF(min, max);
         float y = rand.nextRangeF(min, max);
         OH_Drawing_Matrix* rotationMatrix = OH_Drawing_MatrixCreateRotation(deg, x, y);
-        DRAWING_LOGI("MatrixCreateRotationStability OnTestStability %{public}d", i);
         OH_Drawing_MatrixDestroy(rotationMatrix);
     }
 }
 // MatrixCreateScale-MatrixDestroy循环
 void MatrixCreateScaleStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand = TestRend();
+    DRAWING_LOGI("MatrixCreateScaleStability OnTestStability");
+    TestRend rand;
     float min = 1;
     float max = 10;
     for (int i = 0; i < testCount_; i++) {
@@ -63,241 +61,148 @@ void MatrixCreateScaleStability::OnTestStability(OH_Drawing_Canvas* canvas)
         float px = rand.nextRangeF(min, max);
         float py = rand.nextRangeF(min, max);
         OH_Drawing_Matrix* scaleMatrix = OH_Drawing_MatrixCreateScale(sx, sy, px, py);
-        DRAWING_LOGI("MatrixCreateScaleStability OnTestStability %{public}d", i);
         OH_Drawing_MatrixDestroy(scaleMatrix);
     }
 }
 // MatrixCreateTranslation-MatrixDestroy循环
 void MatrixCreateTranslationStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    TestRend rand = TestRend();
+    DRAWING_LOGI("MatrixCreateTranslationStability OnTestStability");
+    TestRend rand;
     float min = 0;
     float max = 200;
     for (int i = 0; i < testCount_; i++) {
         float dx = rand.nextRangeF(min, max);
         float dy = rand.nextRangeF(min, max);
         OH_Drawing_Matrix* translationMatrix = OH_Drawing_MatrixCreateTranslation(dx, dy);
-        DRAWING_LOGI("MatrixCreateTranslationStability OnTestStability %{public}d", i);
         OH_Drawing_MatrixDestroy(translationMatrix);
     }
+}
+
+void MatrixAllStability::MatrixSetMatrixTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixSetMatrix(matrix, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 }
 // MatrixCreate-相关配置接口全调用-MatrixDestroy循环
 void MatrixAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Matrix* matrix0 = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* matrix1 = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* totalMatrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* inverse = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix0, 1, 0, 0, 0, 1, 0, 0, 0, 1);
-    OH_Drawing_MatrixSetMatrix(matrix1, 1, 0, 0, 0, 1, 0, 0, 0, 1);
-    // 0,0,200,200 for test
-    OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(0, 0, 200, 200);
-    // 200,200,500,500 for test
-    OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500);
-    // 0, 100 for test
-    OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } };
-    // 20, 200 for test
-    OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+
     TestRend rand = TestRend();
-    float min = 0;
-    // 100 for test
-    float max = 100;
+
     for (int i = 0; i < testCount_; i++) {
-        float deg = rand.nextRangeF(min, max);
-        float x = rand.nextRangeF(min, max);
-        float y = rand.nextRangeF(min, max);
-        float sx = rand.nextRangeF(min, max);
-        float sy = rand.nextRangeF(min, max);
-        float px = rand.nextRangeF(min, max);
-        float py = rand.nextRangeF(min, max);
-        float dx = rand.nextRangeF(min, max);
-        float dy = rand.nextRangeF(min, max);
-        OH_Drawing_Matrix* rotationMatrix = OH_Drawing_MatrixCreateRotation(deg, x, y);
-        OH_Drawing_Matrix* scaleMatrix = OH_Drawing_MatrixCreateScale(sx, sy, px, py);
-        OH_Drawing_Matrix* translationMatrix = OH_Drawing_MatrixCreateTranslation(dx, dy);
-        OH_Drawing_MatrixSetRectToRect(
-            rotationMatrix, rectSrc, rectDst, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, i));
-        OH_Drawing_MatrixPreRotate(rotationMatrix, deg, x, y);
-        OH_Drawing_MatrixPreScale(scaleMatrix, sx, sy, px, py);
-        OH_Drawing_MatrixPreTranslate(translationMatrix, dx, dy);
-        OH_Drawing_MatrixPostRotate(rotationMatrix, deg, x, y);
-        OH_Drawing_MatrixPostScale(scaleMatrix, sx, sy, px, py);
-        OH_Drawing_MatrixPostTranslate(translationMatrix, dx, dy);
-        OH_Drawing_MatrixReset(rotationMatrix);
-        OH_Drawing_MatrixConcat(totalMatrix, matrix0, matrix1);
-        bool result = false;
-        result = OH_Drawing_MatrixIsEqual(translationMatrix, matrix0);
-        OH_Drawing_MatrixPostRotate(scaleMatrix, deg, x, y);
-        float value[] = {};
-        OH_Drawing_MatrixGetAll(totalMatrix, value);
-        float index = 0;
-        OH_Drawing_MatrixGetValue(totalMatrix, index);
-        OH_Drawing_MatrixRotate(rotationMatrix, deg, x, y);
-        OH_Drawing_MatrixTranslate(translationMatrix, dx, dy);
-        OH_Drawing_MatrixScale(scaleMatrix, sx, sy, px, py);
-        OH_Drawing_MatrixInvert(matrix0, inverse);
-        int srcLen = 4;
-        float count = rand.nextRangeF(0, srcLen);
-        OH_Drawing_MatrixSetPolyToPoly(matrix0, src, dst, count);
-        OH_Drawing_MatrixMapPoints(matrix0, src, dst, count);
-        OH_Drawing_MatrixMapRect(matrix0, rectSrc, rectDst);
-        OH_Drawing_MatrixIsEqual(matrix0, matrix1);
-        OH_Drawing_MatrixIsIdentity(matrix0);
-        OH_Drawing_MatrixDestroy(rotationMatrix);
-        OH_Drawing_MatrixDestroy(scaleMatrix);
-        OH_Drawing_MatrixDestroy(translationMatrix);
-        DRAWING_LOGI("MatrixAllStability OnTestStability %{public}d ", i);
+        handlers_[rand.nextRangeU(0, SETTING_FUNCTION_MATRIX_MAX - 1)](matrix);
     }
-    OH_Drawing_MatrixDestroy(matrix0);
-    OH_Drawing_MatrixDestroy(matrix1);
-    OH_Drawing_MatrixDestroy(totalMatrix);
-    OH_Drawing_MatrixDestroy(inverse);
-    OH_Drawing_RectDestroy(rectSrc);
-    OH_Drawing_RectDestroy(rectDst);
+    OH_Drawing_MatrixDestroy(matrix);
 }
-// Matrix相关操作接口随机循环调用
-void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+void MatrixRandomStability::MatrixSetRectToRectTest(OH_Drawing_Matrix* matrix)
 {
-    OH_Drawing_Matrix* matrix0 = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* matrix1 = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* totalMatrix = OH_Drawing_MatrixCreate();
-    OH_Drawing_Matrix* inverse = OH_Drawing_MatrixCreate();
-    OH_Drawing_MatrixSetMatrix(matrix0, 1, 0, 0, 0, 1, 0, 0, 0, 1);
-    OH_Drawing_MatrixSetMatrix(matrix1, 1, 0, 0, 0, 1, 0, 0, 0, 1);
-    // 0,0,200,200 for test
-    OH_Drawing_Rect* rectSrc = OH_Drawing_RectCreate(0, 0, 200, 200);
-    // 200,200,500,500 for test
-    OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500);
+    OH_Drawing_MatrixSetRectToRect(
+        matrix, rectSrc_, rectDst_, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, rand_.nextU()));
+}
+void MatrixRandomStability::MatrixSetPolyToPolyTest(OH_Drawing_Matrix* matrix)
+{
     // 4 ployto ploy points count
     int count = 4;
     // 0,100 for test
     OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } };
     // 20,200 for test
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
-    // 21 function max index
-    uint32_t  interfaceCount = 21;
-    TestRend rand = TestRend();
-    float min = 0;
-    float max = 100;
-    for (int i = 0; i < testCount_; i++) {
-        float deg = rand.nextRangeF(min, max);
-        float x = rand.nextRangeF(min, max);
-        float y = rand.nextRangeF(min, max);
-        float sx = rand.nextRangeF(min, max);
-        float sy = rand.nextRangeF(min, max);
-        float px = rand.nextRangeF(min, max);
-        float py = rand.nextRangeF(min, max);
-        float dx = rand.nextRangeF(min, max);
-        float dy = rand.nextRangeF(min, max);
-        OH_Drawing_Matrix* rotationMatrix = OH_Drawing_MatrixCreateRotation(deg, x, y);
-        OH_Drawing_Matrix* scaleMatrix = OH_Drawing_MatrixCreateScale(sx, sy, px, py);
-        OH_Drawing_Matrix* translationMatrix = OH_Drawing_MatrixCreateTranslation(dx, dy);
-        switch (rand.nextRangeU(0, interfaceCount)) {
-            case RAND_INDEX_0: {
-                OH_Drawing_MatrixSetRectToRect(
-                    rotationMatrix, rectSrc, rectDst, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, i));
-                break;
-            }
-            case RAND_INDEX_1: {
-                OH_Drawing_MatrixPreRotate(rotationMatrix, deg, x, y);
-                break;
-            }
-            case RAND_INDEX_2: {
-                OH_Drawing_MatrixPreScale(scaleMatrix, sx, sy, px, py);
-                break;
-            }
-            case RAND_INDEX_3: {
-                OH_Drawing_MatrixPreTranslate(translationMatrix, dx, dy);
-                break;
-            }
-            case RAND_INDEX_4: {
-                OH_Drawing_MatrixPostRotate(rotationMatrix, deg, x, y);
-                break;
-            }
-            case RAND_INDEX_5: {
-                OH_Drawing_MatrixPostScale(scaleMatrix, sx, sy, px, py);
-                break;
-            }
-            case RAND_INDEX_6: {
-                OH_Drawing_MatrixPostTranslate(translationMatrix, dx, dy);
-                break;
-            }
-            case RAND_INDEX_7: {
-                OH_Drawing_MatrixReset(rotationMatrix);
-                break;
-            }
-            case RAND_INDEX_8: {
-                OH_Drawing_MatrixConcat(totalMatrix, matrix0, matrix1);
-                break;
-            }
-            case RAND_INDEX_9: {
-                bool result = false;
-                result = OH_Drawing_MatrixIsEqual(translationMatrix, matrix0);
-                break;
-            }
-            case RAND_INDEX_10: {
-                OH_Drawing_MatrixPostRotate(scaleMatrix, deg, x, y);
-                break;
-            }
-            case RAND_INDEX_11: {
-                float value[] = {};
-                OH_Drawing_MatrixGetAll(totalMatrix, value);
-                break;
-            }
-            case RAND_INDEX_12: {
-                float index = 0;
-                OH_Drawing_MatrixGetValue(totalMatrix, index);
-                break;
-            }
-            case RAND_INDEX_13: {
-                OH_Drawing_MatrixRotate(rotationMatrix, deg, x, y);
-                break;
-            }
-            case RAND_INDEX_14: {
-                OH_Drawing_MatrixTranslate(translationMatrix, dx, dy);
-                break;
-            }
-            case RAND_INDEX_15: {
-                OH_Drawing_MatrixScale(scaleMatrix, sx, sy, px, py);
-                break;
-            }
-            case RAND_INDEX_16: {
-                OH_Drawing_MatrixInvert(matrix0, inverse);
-                break;
-            }
-            case RAND_INDEX_17: {
-                OH_Drawing_MatrixSetPolyToPoly(matrix0, src, dst, count);
-                break;
-            }
-            case RAND_INDEX_18: {
-                OH_Drawing_MatrixMapPoints(matrix0, src, dst, count);
-                break;
-            }
-            case RAND_INDEX_19: {
-                OH_Drawing_MatrixMapRect(matrix0, rectSrc, rectDst);
-                break;
-            }
-            case RAND_INDEX_20: {
-                OH_Drawing_MatrixIsEqual(matrix0, matrix1);
-                break;
-            }
-            case RAND_INDEX_21: {
-                OH_Drawing_MatrixIsIdentity(matrix0);
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-        OH_Drawing_MatrixDestroy(rotationMatrix);
-        OH_Drawing_MatrixDestroy(scaleMatrix);
-        OH_Drawing_MatrixDestroy(translationMatrix);
-        DRAWING_LOGI("MatrixRandomStability OnTestStability %{public}d ", i);
+    OH_Drawing_MatrixSetPolyToPoly(matrix, src, dst, count);
+}
+void MatrixRandomStability::MatrixPreRotateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPreRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixPreScaleTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPreScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+
+void MatrixRandomStability::MatrixPreTranslateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPreTranslate(matrix, rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixPostRotateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPostRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixPostScaleTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPostScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+
+void MatrixRandomStability::MatrixPostTranslateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixPostTranslate(matrix, rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixResetTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixReset(matrix);
+}
+void MatrixRandomStability::MatrixConcatTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixConcat(matrix, matrixA_, matrixB_);
+}
+void MatrixRandomStability::MatrixGetAllTest(OH_Drawing_Matrix* matrix)
+{
+    float value[9];
+    OH_Drawing_MatrixGetAll(matrix, value);
+}
+void MatrixRandomStability::MatrixGetValueTest(OH_Drawing_Matrix* matrix)
+{
+    // 9 matrix = 3 * 3
+    for (int i = 0; i < 9; i++) {
+        OH_Drawing_MatrixGetValue(matrix, i);
     }
-    OH_Drawing_MatrixDestroy(matrix0);
-    OH_Drawing_MatrixDestroy(matrix1);
-    OH_Drawing_MatrixDestroy(totalMatrix);
-    OH_Drawing_MatrixDestroy(inverse);
-    OH_Drawing_RectDestroy(rectSrc);
-    OH_Drawing_RectDestroy(rectDst);
+}
+void MatrixRandomStability::MatrixRotateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixTranslateTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixTranslate(matrix, rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixScaleTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
+}
+void MatrixRandomStability::MatrixInvertTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixInvert(matrix, matrixA_);
+}
+void MatrixRandomStability::MatrixMapPointsTest(OH_Drawing_Matrix* matrix)
+{
+    int count = 4;
+    // 0,100 for test
+    OH_Drawing_Point2D src[] = { { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } };
+    // 20,200 for test
+    OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
+    OH_Drawing_MatrixMapPoints(matrix, src, dst, count);
+}
+
+void MatrixRandomStability::MatrixMapRectTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixMapRect(matrix, rectSrc_, rectDst_);
+}
+void MatrixRandomStability::MatrixIsEqualTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixIsEqual(matrix, matrixB_);
+}
+void MatrixRandomStability::MatrixIsIdentityTest(OH_Drawing_Matrix* matrix)
+{
+    OH_Drawing_MatrixIsIdentity(matrix);
+}
+
+// Matrix相关操作接口随机循环调用
+void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("MatrixRandomStability OnTestStability");
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreateScale(1, 1, 0, 0);
+    for (int i = 0; i < testCount_; i++) {
+        handlers_[rand_.nextRangeU(0, OPERATION_FUNCTION_MATRIX_MAX - 1)](matrix);
+    }
+    OH_Drawing_MatrixDestroy(matrix);
 }
