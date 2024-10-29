@@ -59,7 +59,7 @@ if (!is_mingw && !is_mac && !is_cross_platform) {
   }
 }
 
-ohos_source_set("render_service_base_src") {
+config("render_service_base_src_config") {
   branch_protector_ret = "pac_ret"
   sanitize = {
     cfi = false
@@ -607,7 +607,10 @@ ohos_shared_library("librender_service_base") {
 
   all_dependent_configs = [ ":render_service_base_all_deps_config" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
+  public_configs = [
+    ":render_service_base_src_config",
+    ":render_service_base_all_deps_config"
+  ]
 
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
@@ -617,8 +620,6 @@ ohos_shared_library("librender_service_base") {
     "$rosen_root/modules/platform:eventhandler",
     "src/platform:platform",
   ]
-
-  public_deps = [ ":render_service_base_src" ]
 
   external_deps = [ "hilog:libhilog" ]
 
@@ -648,7 +649,10 @@ ohos_source_set("librender_service_base_static") {
   }
   all_dependent_configs = [ ":render_service_base_all_deps_config" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
+  public_configs = [
+    ":render_service_base_src_config",
+    ":render_service_base_all_deps_config"
+  ]
 
   if (is_arkui_x) {
     sources = [ "src/common/rs_common_hook.cpp" ]
@@ -656,7 +660,6 @@ ohos_source_set("librender_service_base_static") {
 
   deps = [ "$rosen_root/modules/platform:eventhandler" ]
   public_deps = [
-    ":render_service_base_src",
     "src/platform:platform",
   ]
 
