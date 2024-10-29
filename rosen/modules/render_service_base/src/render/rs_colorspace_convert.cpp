@@ -165,7 +165,10 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         const auto& data = *reinterpret_cast<HdrStaticMetadata*>(parameter.staticMetadata.data());
         scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
     }
-
+    if (!rsLuminance.IsPictureHdrOn()) {
+        scaler = 1.0f;
+        parameter.disableHeadRoom = true;
+    }
     ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
     if (ret != GSERROR_OK) {
         RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
