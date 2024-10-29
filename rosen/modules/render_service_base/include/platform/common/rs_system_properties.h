@@ -159,6 +159,7 @@ public:
     static bool GetHardwareComposerEnabled();
     static bool GetHardwareComposerEnabledForMirrorMode();
     static bool GetHwcRegionDfxEnabled();
+    static bool GetDrawMirrorCacheImageEnabled();
     static bool GetPixelmapDfxEnabled();
     static bool GetAFBCEnabled();
     static bool GetReleaseResourceEnabled();
