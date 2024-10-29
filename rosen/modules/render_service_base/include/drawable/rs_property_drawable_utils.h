@@ -65,7 +65,7 @@ public:
         const float& elevation, const bool& isFilled, Color spotColor);
     static void DrawShadowMaskFilter(Drawing::Canvas* canvas, Drawing::Path& path, const float& offsetX,
         const float& offsetY, const float& radius, const bool& isFilled, Color spotColor);
-    static void DrawUseEffect(RSPaintFilterCanvas* canvas, int useEffectType);
+    static void DrawUseEffect(RSPaintFilterCanvas* canvas, UseEffectType useEffectType);
 
     static bool IsDangerousBlendMode(int blendMode, int blendApplyType);
     static void BeginBlender(RSPaintFilterCanvas& canvas, std::shared_ptr<Drawing::Blender> blender,

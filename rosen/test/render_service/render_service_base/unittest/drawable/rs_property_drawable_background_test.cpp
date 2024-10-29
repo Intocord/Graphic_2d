@@ -508,17 +508,17 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable003, TestSize.Level1)
     NodeId id = 1;
     RSRenderNode node(id);
     node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
-    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(1);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(UseEffectType::BEHIND_WINDOW);
     auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
     ASSERT_NE(drawable, nullptr);
     auto useEffectDrawable = std::static_pointer_cast<DrawableV2::RSUseEffectDrawable>(drawable);
-    ASSERT_EQ(useEffectDrawable->useEffectType_, 1);
+    ASSERT_EQ(useEffectDrawable->useEffectType_, UseEffectType::BEHIND_WINDOW);
     node.renderContent_->GetMutableRenderProperties().SetUseEffectType(0);
     ASSERT_TRUE(useEffectDrawable->OnUpdate(node));
-    ASSERT_EQ(useEffectDrawable->stagingUseEffectType_, 0);
+    ASSERT_EQ(useEffectDrawable->stagingUseEffectType_, UseEffectType::EFFECT_COMPONENT);
     ASSERT_TRUE(useEffectDrawable->needSync_);
     useEffectDrawable->OnSync();
-    ASSERT_EQ(useEffectDrawable->useEffectType_, 0);
+    ASSERT_EQ(useEffectDrawable->useEffectType_, UseEffectType::EFFECT_COMPONENT);
     ASSERT_FALSE(useEffectDrawable->needSync_);
 }
 
@@ -533,7 +533,7 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable004, TestSize.Level1)
     NodeId id = 1;
     RSRenderNode node(id);
     node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
-    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(1);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(UseEffectType::BEHIND_WINDOW);
     auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
     ASSERT_NE(drawable, nullptr);
     auto canvas = std::make_shared<Drawing::Canvas>();

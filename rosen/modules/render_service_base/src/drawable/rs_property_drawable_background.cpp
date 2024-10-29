@@ -645,7 +645,7 @@ RSDrawable::Ptr RSUseEffectDrawable::OnGenerate(const RSRenderNode& node)
         return nullptr;
     }
     if (node.GetRenderProperties().GetUseEffectType() == static_cast<int>(UseEffectType::BEHIND_WINDOW)) {
-        return std::make_shared<RSUseEffectDrawable>(node.GetRenderProperties().GetUseEffectType());
+        return std::make_shared<RSUseEffectDrawable>(UseEffectType::BEHIND_WINDOW);
     }
     // Find effect render node
     auto parentNode = node.GetParent().lock();
@@ -667,7 +667,7 @@ bool RSUseEffectDrawable::OnUpdate(const RSRenderNode& node)
         return false;
     }
     needSync_ = true;
-    stagingUseEffectType_ = node.GetRenderProperties().GetUseEffectType();
+    stagingUseEffectType_ = static_cast<UseEffectType>(node.GetRenderProperties().GetUseEffectType());
     return true;
 }
 
@@ -692,7 +692,7 @@ Drawing::RecordingCanvas::DrawFunc RSUseEffectDrawable::CreateDrawFunc() const
             return;
         }
         const auto& effectData = paintFilterCanvas->GetEffectData();
-        if (ptr->useEffectType_ != static_cast<int>(UseEffectType::BEHIND_WINDOW) &&
+        if (ptr->useEffectType_ != UseEffectType::BEHIND_WINDOW &&
             (effectData == nullptr || effectData->cachedImage_ == nullptr)) {
             ROSEN_LOGD("RSPropertyDrawableUtils::DrawUseEffect effectData null, try to generate.");
             auto drawable = ptr->effectRenderNodeDrawableWeakRef_.lock();

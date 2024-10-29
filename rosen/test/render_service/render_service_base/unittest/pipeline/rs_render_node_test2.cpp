@@ -1346,9 +1346,9 @@ HWTEST_F(RSRenderNodeTest2, ChildrenBlurBehindWindowTest, TestSize.Level1)
     NodeId idOne = 1;
     NodeId idTwo = 2;
     node->AddChildBlurBehindWindow(idOne);
-    ASSERT_TRUE(node->NeedDrawBehindWindow());
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
     node->RemoveChildBlurBehindWindow(idTwo);
-    ASSERT_TRUE(node->NeedDrawBehindWindow());
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
     node->RemoveChildBlurBehindWindow(idOne);
     ASSERT_FALSE(node->NeedDrawBehindWindow());
 }

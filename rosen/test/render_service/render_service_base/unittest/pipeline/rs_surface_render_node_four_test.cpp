@@ -567,20 +567,40 @@ HWTEST_F(RSSurfaceRenderNodeFourTest, GetAbilityState, TestSize.Level2)
 }
 
 /**
- * @tc.name: PreProcessApplyModifiersTest
- * @tc.desc: PreProcessApplyModifiersTest
+ * @tc.name: QuickPrepareTest001
+ * @tc.desc: QuickPrepareTest
  * @tc.type: FUNC
  * @tc.require: issueIAXVQJ
  */
-HWTEST_F(RSSurfaceRenderNodeFourTest, PreProcessApplyModifiersTest, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeFourTest, QuickPrepareTest001, TestSize.Level1)
 {
+    auto visitor = std::make_shared<RSNodeVisitor>();
     auto rsContext = std::make_shared<RSContext>();
     auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    node->PreProcessApplyModifiers();
     node->childrenBlurBehindWindow_.emplace(id + 1);
-    node->PreProcessApplyModifiers();
+    node->QuickPrepare(visitor);
     ASSERT_TRUE(node->dirtyTypes_.test(static_cast<int>(RSModifierType::BACKGROUND_BLUR_RADIUS)));
     ASSERT_TRUE(node->dirtyStatus_ == RSRenderNode::NodeDirty::DIRTY);
+}
+
+/**
+ * @tc.name: ChildrenBlurBehindWindowTest
+ * @tc.desc: ChildrenBlurBehindWindowTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(RSSurfaceRenderNodeFourTest, ChildrenBlurBehindWindowTest, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSSurfaceRenderNode>(0, rsContext);
+    NodeId idOne = 1;
+    NodeId idTwo = 2;
+    node->AddChildBlurBehindWindow(idOne);
+    ASSERT_TRUE(node->NeedDrawBehindWindow());
+    node->RemoveChildBlurBehindWindow(idTwo);
+    ASSERT_TRUE(node->NeedDrawBehindWindow());
+    node->RemoveChildBlurBehindWindow(idOne);
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -791,9 +791,9 @@ public:
 
     void ProcessBehindWindowOnTreeStateChanged();
     void ProcessBehindWindowAfterApplyModifiers();
-    bool NeedDrawBehindWindow() const;
-    void AddChildBlurBehindWindow(NodeId id);
-    void RemoveChildBlurBehindWindow(NodeId id);
+    virtual bool NeedDrawBehindWindow() { return false; }
+    virtual void AddChildBlurBehindWindow(NodeId id) {}
+    virtual void RemoveChildBlurBehindWindow(NodeId id) {}
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -1051,8 +1051,6 @@ private:
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
     const bool isPurgeable_;
-    // for behindWindow
-    std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
 
     void SetParent(WeakPtr parent);
     void ResetParent();

@@ -2477,7 +2477,11 @@ void RSRenderNode::ApplyModifiers()
     OnApplyModifiers();
     MarkForegroundFilterCache();
     UpdateShouldPaint();
-    ProcessBehindWindowAfterApplyModifiers();
+
+    if (dirtyType_.test(static_cast<size_t>(RSModifierType::USE_EFFECT) &&
+        dirtyType_.test(static_cast<size_t>(RSModifierType::USE_EFFECT_TYPE))) {
+        ProcessBehindWindowAfterApplyModifiers();
+    }
 
     RS_LOGI_IF(DEBUG_NODE,
         "RSRenderNode::apply modifiers RenderProperties's sandBox's hasValue is %{public}d"
@@ -3434,7 +3438,12 @@ void RSRenderNode::OnTreeStateChanged()
         uifirstNeedSync_ = true;
         AddToPendingSyncList();
     }
-    ProcessBehindWindowOnTreeStateChanged();
+    auto& properties = GetMutableRenderProperties();
+    bool useEffect = properties.GetUseEffect();
+    UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
+    if (useEffect && useEffectType == UseEffectType::BEHIND_WINDOW) {
+        ProcessBehindWindowOnTreeStateChanged();
+    }
 }
 
 bool RSRenderNode::HasDisappearingTransition(bool recursive) const
@@ -4422,16 +4431,12 @@ void SharedTransitionParam::InternalUnregisterSelf()
 
 void RSRenderNode::ProcessBehindWindowOnTreeStateChanged()
 {
-    auto& properties = GetMutableRenderProperties();
-    bool useEffect = properties.GetUseEffect();
-    UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
-    RS_LOGD("RSRenderNode::ProcessBehindWindowOnTreeStateChanged nodeId = %{public}" PRIu64
-        ", isOnTheTree_ = %{public}d, useEffect = %{public}d, useEffectType = %{public}hd",
-        GetId(), isOnTheTree_, useEffect, useEffectType);
     auto rootNode = GetInstanceRootNode();
-    if (!rootNode || !useEffect || useEffectType != UseEffectType::BEHIND_WINDOW) {
+    if (!rootNode) {
         return;
     }
+    RS_LOGD("RSSurfaceRenderNode::ProcessBehindWindowOnTreeStateChanged nodeId = %{public}" PRIu64
+        ", isOnTheTree_ = %{public}d", GetId(), isOnTheTree_);
     if (isOnTheTree_) {
         rootNode->AddChildBlurBehindWindow(GetId());
     } else {
@@ -4441,41 +4446,21 @@ void RSRenderNode::ProcessBehindWindowOnTreeStateChanged()
 
 void RSRenderNode::ProcessBehindWindowAfterApplyModifiers()
 {
-    auto& properties = GetMutableRenderProperties();
-    bool useEffect = properties.GetUseEffect();
-    UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
-    RS_LOGD("RSRenderNode::ProcessBehindWindowOnTreeStateChanged nodeId = %{public}" PRIu64
-        ", isOnTheTree_ = %{public}d, useEffect = %{public}d, useEffectType = %{public}hd",
-        GetId(), isOnTheTree_, useEffect, useEffectType);
     auto rootNode = GetInstanceRootNode();
     if (!rootNode) {
         return;
     }
+    auto& properties = GetMutableRenderProperties();
+    bool useEffect = properties.GetUseEffect();
+    UseEffectType useEffectType = static_cast<UseEffectType>(properties.GetUseEffectType());
+    RS_LOGD("RSSurfaceRenderNode::ProcessBehindWindowAfterApplyModifiers nodeId = %{public}" PRIu64
+        ", isOnTheTree_ = %{public}d, useEffect = %{public}d, useEffectType = %{public}hd",
+        GetId(), isOnTheTree_, useEffect, useEffectType);
     if (useEffect && useEffectType == UseEffectType::BEHIND_WINDOW) {
         rootNode->AddChildBlurBehindWindow(GetId());
     } else {
         rootNode->RemoveChildBlurBehindWindow(GetId());
     }
-}
-
-bool RSRenderNode::NeedDrawBehindWindow() const
-{
-    return !childrenBlurBehindWindow_.empty();
-}
-
-void RSRenderNode::AddChildBlurBehindWindow(NodeId id)
-{
-    childrenBlurBehindWindow_.emplace(id);
-}
-
-void RSRenderNode::RemoveChildBlurBehindWindow(NodeId id)
-{
-    auto iter = childrenBlurBehindWindow_.find(id);
-    if (iter == childrenBlurBehindWindow_.end()) {
-        RS_LOGD("RSRenderNode::RemoveChildBlurBehindWindow no specified element.");
-        return;
-    }
-    childrenBlurBehindWindow_.erase(iter);
 }
 } // namespace Rosen
 } // namespace OHOS

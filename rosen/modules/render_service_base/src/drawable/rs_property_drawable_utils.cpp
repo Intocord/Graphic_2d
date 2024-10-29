@@ -973,9 +973,9 @@ void RSPropertyDrawableUtils::DrawShadowMaskFilter(Drawing::Canvas* canvas, Draw
     canvas->DetachBrush();
 }
 
-void RSPropertyDrawableUtils::DrawUseEffect(RSPaintFilterCanvas* canvas, int useEffectType)
+void RSPropertyDrawableUtils::DrawUseEffect(RSPaintFilterCanvas* canvas, UseEffectType useEffectType)
 {
-    const auto& effectData = useEffectType == static_cast<int>(UseEffectType::EFFECT_COMPONENT) ?
+    const auto& effectData = useEffectType == UseEffectType::EFFECT_COMPONENT ?
         canvas->GetEffectData() : canvas->GetBehindWindowData();
     if (effectData == nullptr || effectData->cachedImage_ == nullptr || !RSSystemProperties::GetEffectMergeEnabled()) {
         return;

@@ -163,7 +163,7 @@ public:
 class RSUseEffectDrawable : public RSDrawable {
 public:
     RSUseEffectDrawable() = default;
-    RSUseEffectDrawable(int useEffectType) : useEffectType_(useEffectType) {}
+    RSUseEffectDrawable(UseEffectType useEffectType) : useEffectType_(useEffectType) {}
     RSUseEffectDrawable(DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr drawable)
         : effectRenderNodeDrawableWeakRef_(drawable)
     {}
@@ -176,8 +176,8 @@ public:
 
 private:
     bool needSync_ = false;
-    int stagingUseEffectType_ = 0;
-    int useEffectType_ = 0;
+    UseEffectType stagingUseEffectType_ = 0;
+    UseEffectType useEffectType_ = 0;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr effectRenderNodeDrawableWeakRef_;
 };
 

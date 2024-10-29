@@ -412,7 +412,6 @@ public:
 
     void CollectSurface(const std::shared_ptr<RSBaseRenderNode>& node, std::vector<RSBaseRenderNode::SharedPtr>& vec,
         bool isUniRender, bool onlyFirstLevel) override;
-    void PreProcessApplyModifiers();
     void QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     // keep specified nodetype preparation
     virtual bool IsSubTreeNeedPrepare(bool filterInGloba, bool isOccluded = false) override;
@@ -1271,6 +1270,11 @@ public:
     {
         subThreadAssignable_ = subThreadAssignable;
     }
+
+    bool NeedUpdateDrawableBehindWindow();
+    bool NeedDrawBehindWindow() override;
+    void AddChildBlurBehindWindow(NodeId id) override;
+    void RemoveChildBlurBehindWindow(NodeId id) override;
 protected:
     void OnSync() override;
     void OnSkipSync() override;
@@ -1559,6 +1563,8 @@ private:
     bool arsrTag_ = true;
 
     bool subThreadAssignable_ = false;
+    bool oldHasChildrenBlurBehindWindow_ = false;
+    std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
 
     // UIExtension record, <UIExtension, hostAPP>
     inline static std::unordered_map<NodeId, NodeId> secUIExtensionNodes_ = {};
