@@ -29,6 +29,10 @@ import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } f
 import { PenGetFillPath } from '../testcase/interface/pentest'
 import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
 import { ColorFilterCreateMatrix } from '../testcase/interface/colorfiltertests';
+import { PerformanceRegionGetBounds, PerformanceRegionIsEqual, PerformanceRegionOpWithRect, PerformanceRegionQuickContains,
+  PerformanceRegionQuickRejectWithRegion, PerformanceRegionTranslate } from '../testcase/interface/performanceregiontest';
+import { RegionGetBounds, RegionIsEqual, RegionOpWithRect, RegionQuickContains, RegionQuickRejectWithRegion,
+  RegionTranslate } from '../testcase/interface/regiontest';
 
 const TAG = '[DrawingTest]';
 
@@ -99,6 +103,13 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+      // region
+      ['region_isEqual', () => { return new RegionIsEqual(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['region_getBounds', () => { return new RegionGetBounds(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['region_opWithRect', () => { return new RegionOpWithRect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['region_quickContains', () => { return new RegionQuickContains(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['region_quickRejectWithRegion', () => { return new RegionQuickRejectWithRegion(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['region_translate', () => { return new RegionTranslate(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
@@ -158,6 +169,14 @@ export class CaseFactory {
       ['performance_canvas_drawTextBlob', () => { return new PerformanceCanvasDrawTextBlob(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_canvas_drawPoint', () => { return new PerformanceCanvasPoint(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_canvas_drawPath', () => { return new PerformanceCanvasDrawPath(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      // region
+      ['performance_region_isEqual', () => { return new PerformanceRegionIsEqual(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_region_getBounds', () => { return new PerformanceRegionGetBounds(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_region_opWithRect', () => { return new PerformanceRegionOpWithRect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_region_quickContains', () => { return new PerformanceRegionQuickContains(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_region_quickRejectWithRegion', () => { return new PerformanceRegionQuickRejectWithRegion(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_region_translate', () => { return new PerformanceRegionTranslate(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+
       ['brush_get_color_filter', () => { return new BrushGetColorFilter(StyleType.DRAW_STYLE_COMPLEX); }],
       ['brush_set_image_filter', () => { return new BrushSetImageFilter(StyleType.DRAW_STYLE_COMPLEX); }],
       ['pen_get_color_filter', () => { return new PenGetColorFilter(StyleType.DRAW_STYLE_COMPLEX); }],
