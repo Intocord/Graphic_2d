@@ -21,6 +21,8 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+// ShaderEffectCreateColorShader-ShaderEffectDestroy循环
 class ShaderEffectCreateColorShaderStability : public TestBase {
 public:
     ShaderEffectCreateColorShaderStability()
@@ -32,6 +34,8 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
+
+// ShaderEffectCreateLinearGradient-ShaderEffectDestroy循环
 class ShaderEffectCreateLinearGradientStability : public TestBase {
 public:
     ShaderEffectCreateLinearGradientStability()
@@ -44,6 +48,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ShaderEffectCreateLinearGradientWithLocalMatrix-ShaderEffectDestroy循环
 class ShaderEffectCreateLinearGradientWithLocalMatrixStability : public TestBase {
 public:
     ShaderEffectCreateLinearGradientWithLocalMatrixStability()
@@ -56,6 +61,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ShaderEffectCreateRadialGradient-ShaderEffectDestroy循环
 class ShaderEffectCreateRadialGradientStability : public TestBase {
 public:
     ShaderEffectCreateRadialGradientStability()
@@ -67,6 +73,8 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
+
+// ShaderEffectCreateRadialGradientWithLocalMatrix-ShaderEffectDestroy循环
 class ShaderEffectCreateRadialGradientWithLocalMatrixStability : public TestBase {
 public:
     ShaderEffectCreateRadialGradientWithLocalMatrixStability()
@@ -79,6 +87,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ShaderEffectCreateSweepGradient-ShaderEffectDestroy循环
 class ShaderEffectCreateSweepGradientStability : public TestBase {
 public:
     ShaderEffectCreateSweepGradientStability()
@@ -91,6 +100,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ShaderEffectCreateImageShader-ShaderEffectDestroy循环
 class ShaderEffectCreateImageShaderStability : public TestBase {
 public:
     ShaderEffectCreateImageShaderStability()
@@ -103,6 +113,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// ShaderEffectCreateTwoPointConicalGradient-ShaderEffectDestroy循环
 class ShaderEffectCreateTwoPointConicalGradientStability : public TestBase {
 public:
     ShaderEffectCreateTwoPointConicalGradientStability()

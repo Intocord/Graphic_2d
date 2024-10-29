@@ -27,28 +27,14 @@
 // MaskFilterCreateBlur-MaskFilterDestroy循环
 void MaskFilterCreateBlurStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100, 100, 200, 200);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_BrushSetColor(brush, DRAW_COLORGREEN);
-    OH_Drawing_BrushSetAntiAlias(brush, true);
-    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    DRAWING_LOGI("MaskFilterCreateBlurStability OnTestStability");
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         float min = 1;
         // 50 for test
         float max = 50;
         float sigma = rand.nextRangeF(min, max);
-        OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(
-            DrawGetEnum(NORMAL, INNER, i), sigma, true);
+        OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(DrawGetEnum(NORMAL, INNER, i), sigma, true);
         OH_Drawing_MaskFilterDestroy(maskFilter);
-        OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
-        DRAWING_LOGI("MaskFilterCreateBlurStability OnTestStability %{public}d", i);
     }
-    OH_Drawing_BrushSetFilter(brush, filter);
-    OH_Drawing_CanvasAttachBrush(canvas, brush);
-    OH_Drawing_CanvasDrawRect(canvas, rect);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_RectDestroy(rect);
-    OH_Drawing_FilterDestroy(filter);
-    OH_Drawing_BrushDestroy(brush);
 }
