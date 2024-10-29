@@ -2123,7 +2123,7 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
 void RSRenderServiceConnection::RegisterTransactionDataCallback(
     uint64_t timeStamp, sptr<RSITransactionDataCallback> callback)
 {
-    TransactionDataCallbackManager::Instance().RegisterTransactionDataCallback(timeStamp, callback);
+    RSTransactionDataCallbackManager::Instance().RegisterTransactionDataCallback(timeStamp, callback);
 }
 } // namespace Rosen
 } // namespace OHOS

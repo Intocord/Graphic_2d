@@ -186,7 +186,7 @@ void RSTransactionData::Process(RSContext& context)
             command->Process(context);
         }
     }
-    RSTransactionDataCallbackManager::Instance().TriggerTransactionDataCallback(timeStamp_);
+    RSTransactionDataCallbackManager::Instance().TriggerTransactionDataCallback(timestamp_);
 }
 
 void RSTransactionData::Clear()

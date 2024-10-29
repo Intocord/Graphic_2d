@@ -28,7 +28,7 @@ int RSTransactionDataCallbackStub::OnRemoteRequest(
     }
     int ret = ERR_NONE;
     switch (code) {
-        case static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::ON_AFTER_PROCESS): {
+        case static_cast<uint32_t>(RSITransactionDataCallbackInterfaceCode::ON_AFTER_PROCESS): {
             uint64_t timeStamp = {};
             auto readRet = data.ReadUint64(timeStamp);
             if (!readRet) {

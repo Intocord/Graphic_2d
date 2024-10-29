@@ -19,7 +19,7 @@
 
 namespace OHOS {
 namespace Rosen {
-RSTransactionDataCallbackManager& Instance()
+RSTransactionDataCallbackManager& RSTransactionDataCallbackManager::Instance()
 {
     static RSTransactionDataCallbackManager mgr;
     return mgr;
@@ -48,7 +48,9 @@ bool RSTransactionDataCallbackManager::PushTransactionDataCallback(
     std::lock_guard<std::mutex> lock { transactionDataCbMutex_ };
     if (transactionDataCallbacks_.find(timeStamp) == std::end(transactionDataCallbacks_)) {
         transactionDataCallbacks_.emplace(timeStamp, callback);
+        return true;
     }
+    return false;
 }
 
 sptr<RSITransactionDataCallback> RSTransactionDataCallbackManager::PopTransactionDataCallback(
@@ -57,7 +59,7 @@ sptr<RSITransactionDataCallback> RSTransactionDataCallbackManager::PopTransactio
     std::lock_guard<std::mutex> lock { transactionDataCbMutex_ };
     if (auto iter = transactionDataCallbacks_.find(timeStamp); iter != std::end(transactionDataCallbacks_)) {
         auto callback = iter->second;
-        map.erase(iter);
+        transactionDataCallbacks_.erase(iter);
         return callback;
     }
     return nullptr;

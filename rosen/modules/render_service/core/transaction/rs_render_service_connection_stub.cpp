@@ -1897,7 +1897,13 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK) : {
             uint64_t timeStamp = data.ReadUint64();
-            sptr<RSITransactionDataCallback> callback = iface_cast<RSISurfaceBufferCallback>(remoteObject);
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest remoteObject == nullptr");
+                break;
+            }
+            sptr<RSITransactionDataCallback> callback = iface_cast<RSITransactionDataCallback>(remoteObject);
             if (callback == nullptr) {
                 ret = ERR_NULL_OBJECT;
                 RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest remoteObject cast error");

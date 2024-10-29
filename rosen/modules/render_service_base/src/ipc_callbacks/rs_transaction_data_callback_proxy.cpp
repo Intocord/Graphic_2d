@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "rs_transaction_data_proxy.h"
+#include "rs_transaction_data_callback_proxy.h"
 #include <message_option.h>
 #include <message_parcel.h>
 #include "platform/common/rs_log.h"

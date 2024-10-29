@@ -33,6 +33,7 @@
 #include "ipc_callbacks/pointer_render/pointer_luminance_change_callback.h"
 #endif
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
 #include "memory/rs_memory_graphic.h"

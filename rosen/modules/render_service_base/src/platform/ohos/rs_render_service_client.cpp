@@ -1632,7 +1632,7 @@ void RSRenderServiceClient::TriggerSurfaceBufferCallback(uint64_t uid,
     }
 }
 
-class TransactionDataCallbackDirector : public RSSurfaceBufferCallbackStub {
+class TransactionDataCallbackDirector : public RSTransactionDataCallbackStub {
 public:
     explicit TransactionDataCallbackDirector(RSRenderServiceClient* client) : client_(client) {}
     ~TransactionDataCallbackDirector() noexcept override = default;
@@ -1679,7 +1679,7 @@ void RSRenderServiceClient::TriggerTransactionDataCallback(uint64_t timeStamp) c
     std::function<void()> callback = nullptr;
     {
         std::shared_lock<std::shared_mutex> lock { transactionDataCallbackMutex_ };
-        if (auto iter = transactionDataCallbacks_.find(uid); iter != std::cend(transactionDataCallbacks_)) {
+        if (auto iter = transactionDataCallbacks_.find(timeStamp); iter != std::cend(transactionDataCallbacks_)) {
             callback = iter->second;
         }
     }
