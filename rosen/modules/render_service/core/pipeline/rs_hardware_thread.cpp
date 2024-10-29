@@ -519,7 +519,7 @@ void RSHardwareThread::AddRefreshRateCount()
         if (frameRateMgr == nullptr) {
             return;
         }
-        frameRateMgr->GetTouchManager().HandleRsFrame();
+        frameRateMgr->HandleRsFrame();
     });
 }
 
