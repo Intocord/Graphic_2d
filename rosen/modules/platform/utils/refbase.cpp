@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -14,8 +14,8 @@
  */
 
 #include "refbase.h"
-#include "utils_log.h"
 #ifdef DEBUG_REFBASE
+#include "utils_log.h"
 #include <unistd.h>
 #endif
 
@@ -70,107 +70,94 @@ bool WeakRefCounter::AttemptIncStrongRef(const void *objectId)
     return refCounter_->AttemptIncStrongRef(objectId, unuse);
 }
 
-#if ((defined DEBUG_REFBASE) && (!defined PRINT_TRACK_AT_ONCE))
-// RefTracker is a debug tool, used to record the trace of RefBase.
-// RefTracker will save the information about the count of RefBase,
-// including the pointer of sptr/wptr(The pointer of itself, not the pointer
-// it manages), the amount of strong/weak/refcout and the PID&TID.
-// The Tracker can live with RefCounter.
-// User should keep thread-safety of RefTracker.
-class RefTracker {
-public:
-    RefTracker(RefTracker* exTracker, const void* id, int strong, int weak, int ref, int pid, int tid);
-
-    void PrintTrace(const void* refCounterPtr);
-
-    RefTracker* PopTrace(const void* refCounterPtr);
-
-private:
-    const void* ptrID;
-    int strongRefCnt;
-    int weakRefCnt;
-    int refCnt;
-    int PID;
-    int TID;
-    RefTracker* exTrace;
-};
-
+#ifdef DEBUG_REFBASE
 RefTracker::RefTracker(RefTracker* exTracker, const void* id, int strong, int weak, int ref, int pid, int tid)
-    : ptrID (id), strongRefCnt (strong), weakRefCnt (weak), refCnt (ref), PID (pid), TID (tid), exTrace (exTracker)
+    : ptrID (id), strongRefCNT (strong), weakRefCNT (weak), refCNT (ref), PID (pid), TID (tid), exTrace (exTracker)
 {
 }
 
-void RefTracker::PrintTrace(const void* refCounterPtr)
+void RefTracker::GetTrace(RefTracker* exTracker, const void* id, int strong, int weak, int ref, int pid, int tid)
 {
-    UTILS_LOGI("%{public}p call %{public}p. strong: %{public}d weak: %{public}d " \
+    ptrID = id;
+    strongRefCNT = strong;
+    weakRefCNT = weak;
+    refCNT = ref;
+    PID = pid;
+    TID = tid;
+    exTrace = exTracker;
+}
+
+void RefTracker::GetStrongTrace(RefTracker* exTracker, const void* id, int strong, int pid, int tid)
+{
+    ptrID = id;
+    strongRefCNT = strong;
+    weakRefCNT = -(INITIAL_PRIMARY_VALUE);
+    refCNT = -(INITIAL_PRIMARY_VALUE);
+    PID = pid;
+    TID = tid;
+    exTrace = exTracker;
+}
+
+void RefTracker::GetWeakTrace(RefTracker* exTracker, const void* id, int weak, int pid, int tid)
+{
+    ptrID = id;
+    strongRefCNT = -(INITIAL_PRIMARY_VALUE);
+    weakRefCNT = weak;
+    refCNT = -(INITIAL_PRIMARY_VALUE);
+    PID = pid;
+    TID = tid;
+    exTrace = exTracker;
+}
+
+void RefTracker::PrintTrace(const void* root)
+{
+    UTILS_LOGI("ptrID(%{public}lx) call %{public}lx. strongcnt: %{public}d weakcnt: %{public}d " \
         "refcnt: %{public}d PID: %{public}d TID: %{public}d",
-        ptrID, refCounterPtr, strongRefCnt, weakRefCnt, refCnt, PID, TID);
+        reinterpret_cast<size_t>(ptrID), reinterpret_cast<size_t>(root), strongRefCNT, weakRefCNT, refCNT, PID, TID);
 }
 
-RefTracker* RefTracker::PopTrace(const void* refCounterPtr)
+void RefTracker::PrintStrongTrace(const void* root)
+{
+    UTILS_LOGI("ptrID(%{public}lx) call %{public}lx. strongcnt: %{public}d PID: %{public}d TID: %{public}d",
+        reinterpret_cast<size_t>(ptrID), reinterpret_cast<size_t>(root), strongRefCNT, PID, TID);
+}
+
+void RefTracker::PrintWeakTrace(const void* root)
+{
+    UTILS_LOGI("ptrID(%{public}lx) call %{public}lx. weakcnt: %{public}d PID: %{public}d TID: %{public}d",
+        reinterpret_cast<size_t>(ptrID), reinterpret_cast<size_t>(root), weakRefCNT, PID, TID);
+}
+
+RefTracker* RefTracker::GetexTrace()
+{
+    return exTrace;
+}
+
+RefTracker* RefTracker::PopTrace(const void* root)
 {
     RefTracker* ref = exTrace;
-    PrintTrace(refCounterPtr);
+    PrintTrace(root);
     delete this;
     return ref;
 }
-#endif
 
-#ifdef DEBUG_REFBASE
-#ifdef PRINT_TRACK_AT_ONCE
-void RefCounter::PrintRefs(const void* objectId)
-{
-    std::lock_guard<std::mutex> lock(trackerMutex);
-    UTILS_LOGI("%{public}p call %{public}p. strong: %{public}d weak: %{public}d " \
-        "refcnt: %{public}d", objectId, this, atomicStrong_.load(std::memory_order_relaxed),
-        atomicWeak_.load(std::memory_order_relaxed), atomicRefCount_.load(std::memory_order_relaxed));
-}
-#else
 void RefCounter::GetNewTrace(const void* objectId)
 {
     std::lock_guard<std::mutex> lock(trackerMutex);
-    RefTracker* newTracker = new RefTracker(refTracker, objectId, atomicStrong_,
-        atomicWeak_, atomicRefCount_, getpid(), gettid());
+    RefTracker* newTracker = new RefTracker(refTracker, objectId, atomicStrong_.load(std::memory_order_relaxed),
+        atomicWeak_.load(std::memory_order_relaxed), atomicRefCount_.load(std::memory_order_relaxed),
+        getpid(), gettid());
     refTracker = newTracker;
 }
 
 void RefCounter::PrintTracker()
 {
     std::lock_guard<std::mutex> lock(trackerMutex);
-    if (refTracker) {
-        UTILS_LOGI("%{public}p start backtrace", this);
-        while (refTracker) {
-            refTracker = refTracker->PopTrace(this);
-        }
-        UTILS_LOGI("%{public}p end backtrace", this);
+    while (refTracker) {
+        refTracker = refTracker->PopTrace(this);
     }
 }
 #endif
-
-#ifndef TRACK_ALL
-void RefCounter::EnableTracker()
-{
-    std::lock_guard<std::mutex> lock(trackerMutex);
-#ifdef PRINT_TRACK_AT_ONCE
-    UTILS_LOGI("%{public}p start tracking", this);
-#endif
-    enableTrack = true;
-}
-#endif
-#endif
-
-void RefCounter::DebugRefBase([[maybe_unused]]const void* objectId)
-{
-#ifdef DEBUG_REFBASE
-    if (enableTrack) {
-#ifdef PRINT_TRACK_AT_ONCE
-        PrintRefs(objectId);
-#else
-        GetNewTrace(objectId);
-#endif
-    }
-#endif
-}
 
 RefCounter::RefCounter()
     : atomicStrong_(INITIAL_PRIMARY_VALUE), atomicWeak_(0), atomicRefCount_(0), atomicFlags_(0), atomicAttempt_(0)
@@ -211,39 +198,18 @@ bool RefCounter::IsRefPtrValid()
     return callback_ != nullptr;
 }
 
-#ifndef EMULATOR_PLATFORM
-void RefCounter::SetCanPromote(const CanPromote &canPromote)
-{
-    canPromote_ = canPromote;
-}
-
-void RefCounter::RemoveCanPromote()
-{
-    canPromote_ = nullptr;
-}
-
-bool RefCounter::IsCanPromoteValid()
-{
-    return canPromote_ != nullptr;
-}
-#endif
-
 RefCounter::~RefCounter()
 {
 #ifdef DEBUG_REFBASE
-    if (enableTrack) {
-#ifdef PRINT_TRACK_AT_ONCE
-        UTILS_LOGI("%{public}p end tracking", this);
-#else
-        PrintTracker();
-#endif
-    }
+    PrintTracker();
 #endif
 }
 
 int RefCounter::IncStrongRefCount(const void* objectId)
 {
-    DebugRefBase(objectId);
+#ifdef DEBUG_REFBASE
+    GetNewTrace(objectId);
+#endif
     int curCount = atomicStrong_.load(std::memory_order_relaxed);
     if (curCount >= 0) {
         curCount = atomicStrong_.fetch_add(1, std::memory_order_relaxed);
@@ -257,11 +223,12 @@ int RefCounter::IncStrongRefCount(const void* objectId)
 
 int RefCounter::DecStrongRefCount(const void* objectId)
 {
-    DebugRefBase(objectId);
+#ifdef DEBUG_REFBASE
+    GetNewTrace(objectId);
+#endif
     int curCount = GetStrongRefCount();
     if (curCount == INITIAL_PRIMARY_VALUE) {
         // unexpected case: there had never a strong reference.
-        UTILS_LOGD("decStrongRef when there is nerver a strong reference");
     } else if (curCount > 0) {
         // we should update the current count here.
         // it may be changed after last operation.
@@ -278,13 +245,17 @@ int RefCounter::GetStrongRefCount()
 
 int RefCounter::IncWeakRefCount(const void* objectId)
 {
-    DebugRefBase(objectId);
+#ifdef DEBUG_REFBASE
+    GetNewTrace(objectId);
+#endif
     return atomicWeak_.fetch_add(1, std::memory_order_relaxed);
 }
 
 int RefCounter::DecWeakRefCount(const void* objectId)
 {
-    DebugRefBase(objectId);
+#ifdef DEBUG_REFBASE
+    GetNewTrace(objectId);
+#endif
     int curCount = GetWeakRefCount();
     if (curCount > 0) {
         curCount = atomicWeak_.fetch_sub(1, std::memory_order_release);
@@ -293,15 +264,14 @@ int RefCounter::DecWeakRefCount(const void* objectId)
     if (curCount != 1) {
         return curCount;
     }
-    std::atomic_thread_fence(std::memory_order_acquire);
-    if (IsLifeTimeExtended()) {
+
+    if (IsLifeTimeExtended() && GetStrongRefCount() == 0) {
         if (callback_) {
             callback_();
         }
     } else {
-        // only weak ptr but never had a strong ref, we should do nothing here theoretically. But it may cause a leak.
+        // only weak ptr case: no strong reference, delete the object
         if (GetStrongRefCount() == INITIAL_PRIMARY_VALUE) {
-            UTILS_LOGW("dec the last weakRef before it had a strong reference, delete refbase to avoid Memory Leak");
             if (callback_) {
                 callback_();
             }
@@ -317,11 +287,6 @@ int RefCounter::DecWeakRefCount(const void* objectId)
 int RefCounter::GetWeakRefCount()
 {
     return atomicWeak_.load(std::memory_order_relaxed);
-}
-
-int RefCounter::GetAttemptAcquire()
-{
-    return atomicAttempt_.load(std::memory_order_relaxed);
 }
 
 void RefCounter::SetAttemptAcquire()
@@ -374,16 +339,11 @@ bool RefCounter::AttemptIncStrongRef(const void *objectId, int &outCount)
     }
 
     if (IsLifeTimeExtended()) {
-#ifndef EMULATOR_PLATFORM
-        if (!IsCanPromoteValid() || !canPromote_()) {
-            return false;
-        }
-#endif
         curCount = atomicStrong_.fetch_add(1, std::memory_order_relaxed);
     }
 
 ATTEMPT_SUCCESS:
-    if (curCount == INITIAL_PRIMARY_VALUE) {
+    if (curCount >= INITIAL_PRIMARY_VALUE) {
         outCount = curCount;
         atomicStrong_.fetch_sub(INITIAL_PRIMARY_VALUE, std::memory_order_release);
         return true;
@@ -417,10 +377,7 @@ bool RefCounter::AttemptIncStrong(const void *objectId)
 RefBase::RefBase() : refs_(new RefCounter())
 {
     refs_->IncRefCount();
-    refs_->SetCallback([this] { this->RefPtrCallback(); });
-#ifndef EMULATOR_PLATFORM
-    refs_->SetCanPromote([this] { return this->CanPromote(); });
-#endif
+    refs_->SetCallback(std::bind(&RefBase::RefPtrCallback, this));
 }
 
 RefBase::RefBase(const RefBase &)
@@ -428,19 +385,9 @@ RefBase::RefBase(const RefBase &)
     refs_ = new (std::nothrow) RefCounter();
     if (refs_ != nullptr) {
         refs_->IncRefCount();
-        refs_->SetCallback([this] { this->RefPtrCallback(); });
-#ifndef EMULATOR_PLATFORM
-        refs_->SetCanPromote([this] { return this->CanPromote(); });
-#endif
+        refs_->SetCallback(std::bind(&RefBase::RefPtrCallback, this));
     }
 }
-
-#ifndef EMULATOR_PLATFORM
-bool RefBase::CanPromote()
-{
-    return true;
-}
-#endif
 
 void RefBase::RefPtrCallback()
 {
@@ -463,10 +410,7 @@ RefBase &RefBase::operator=(const RefBase &)
     refs_ = new (std::nothrow) RefCounter();
     if (refs_ != nullptr) {
         refs_->IncRefCount();
-        refs_->SetCallback([this] { this->RefPtrCallback(); });
-#ifndef EMULATOR_PLATFORM
-        refs_->SetCanPromote([this] { return this->CanPromote(); });
-#endif
+        refs_->SetCallback(std::bind(&RefBase::RefPtrCallback, this));
     }
 
     return *this;
@@ -519,23 +463,11 @@ void RefBase::IncStrongRef(const void *objectId)
 
     IncWeakRef(objectId);
     const int curCount = refs_->IncStrongRefCount(objectId);
-    if (!refs_->IsLifeTimeExtended() && curCount == 0) {
-        UTILS_LOGF("%{public}p still incStrongRef after last strong ref", this);
-    }
     if (curCount == INITIAL_PRIMARY_VALUE) {
         OnFirstStrongRef(objectId);
     }
-}
-
-void RefBase::CheckIsAttemptAcquireSet(const void *objectId)
-{
     if (refs_->IsAttemptAcquireSet()) {
         refs_->ClearAttemptAcquire();
-        const int attemptCount = refs_->GetAttemptAcquire();
-        if (attemptCount < 0) {
-            UTILS_LOGF("Multi-threads trigger illegal decstrong from %{public}d due to AttemptIncStrong in ipc",
-                attemptCount);
-        }
         refs_->DecStrongRefCount(objectId);
         refs_->DecWeakRefCount(objectId);
     }
@@ -549,11 +481,7 @@ void RefBase::DecStrongRef(const void *objectId)
 
     RefCounter * const refs = refs_;
     const int curCount = refs->DecStrongRefCount(objectId);
-    if (curCount <= 0) {
-        UTILS_LOGF("%{public}p call decStrongRef too many times", this);
-    }
     if (curCount == 1) {
-        std::atomic_thread_fence(std::memory_order_acquire);
         OnLastStrongRef(objectId);
         if (!refs->IsLifeTimeExtended()) {
             if (refs->callback_) {
@@ -681,16 +609,5 @@ bool RefBase::OnAttemptPromoted(const void*)
 {
     return true;
 }
-
-#if ((defined DEBUG_REFBASE) && (!defined TRACK_ALL))
-void RefBase::EnableTracker()
-{
-    refs_->EnableTracker();
-}
-#else
-void RefBase::EnableTracker()
-{
-}
-#endif
 
 }  // namespace OHOS
