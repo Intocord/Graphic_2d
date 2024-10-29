@@ -332,8 +332,8 @@ public:
     const RSLayerInfo& GetLayerInfo() const override;
     void SetHardwareEnabled(bool enabled);
     bool GetHardwareEnabled() const override;
-    void SetHardCursorEnabled(bool enabled);
-    bool IsHardCursorEnabled() const override;
+    void SetHardCursorStatus(bool status);
+    bool GetHardCursorStatus() const override;
     void SetLastFrameHardwareEnabled(bool enabled);
     bool GetLastFrameHardwareEnabled() const override;
     void SetFixRotationByUser(bool flag);
@@ -373,17 +373,17 @@ public:
     const std::unordered_map<std::string, bool>& GetWatermarksEnabled() const;
     bool IsWatermarkEmpty() const;
 
-    void SetPreScalingMode(ScalingMode scalingMode) override
+    void SetScalingMode(ScalingMode scalingMode) override
     {
-        if (preScalingMode_ == scalingMode) {
+        if (scalingMode_ == scalingMode) {
             return;
         }
-        preScalingMode_ = scalingMode;
+        scalingMode_ = scalingMode;
         needSync_ = true;
     }
-    ScalingMode GetPreScalingMode() const override
+    ScalingMode GetScalingMode() const override
     {
-        return preScalingMode_;
+        return scalingMode_;
     }
 
 #ifndef ROSEN_CROSS_PLATFORM
@@ -397,6 +397,16 @@ public:
 #endif
 
     virtual void OnSync(const std::unique_ptr<RSRenderParams>& target) override;
+
+    void SetRoundedCornerRegion(const Occlusion::Region& roundedCornerRegion)
+    {
+        roundedCornerRegion_ = roundedCornerRegion;
+    }
+
+    const Occlusion::Region& GetRoundedCornerRegion() const
+    {
+        return roundedCornerRegion_;
+    }
 
     // DFX
     std::string ToString() const override;
@@ -449,6 +459,20 @@ public:
     }
     bool GetFingerprint() override {
         return false;
+    }
+
+    void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo)
+    {
+        if (drmCornerRadiusInfo_ == drmCornerRadiusInfo) {
+            return;
+        }
+        drmCornerRadiusInfo_ = drmCornerRadiusInfo;
+        needSync_ = true;
+    }
+
+    const std::vector<float>& GetCornerRadiusInfoForDRM() const
+    {
+        return drmCornerRadiusInfo_;
     }
 
     void SetSdrNit(int32_t sdrNit)
@@ -523,6 +547,7 @@ private:
     RRect rrect_;
     NodeId uifirstUseStarting_ = INVALID_NODEID;
     Occlusion::Region transparentRegion_;
+    Occlusion::Region roundedCornerRegion_;
     Occlusion::Region opaqueRegion_;
 
     LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
@@ -547,7 +572,7 @@ private:
     Rect damageRect_ = {0, 0, 0, 0};
 #endif
     bool isHardwareEnabled_ = false;
-    bool isHardCursorEnabled_ = false;
+    bool isHardCursor_ = false;
     bool isLastFrameHardwareEnabled_ = false;
     bool isFixRotationByUser_ = false;
     bool isInFixedRotation_ = false;
@@ -573,12 +598,13 @@ private:
     bool isGpuOverDrawBufferOptimizeNode_ = false;
     bool isSkipDraw_ = false;
     bool isLayerTop_ = false;
-    ScalingMode preScalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
+    ScalingMode scalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     bool needHidePrivacyContent_ = false;
     bool needOffscreen_ = false;
     bool layerCreated_ = false;
     int32_t layerSource_ = 0;
     std::unordered_map<std::string, bool> watermarkHandles_ = {};
+    std::vector<float> drmCornerRadiusInfo_;
 
     Drawing::Matrix totalMatrix_;
     float globalAlpha_ = 1.0f;
