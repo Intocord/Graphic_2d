@@ -42,8 +42,10 @@ public:
                              const Drawing::scalar px, const Drawing::scalar py);
     static bool IsYUVFormat(std::shared_ptr<Media::PixelMap> pixelMap);
     static bool IsSupportZeroCopy(std::shared_ptr<Media::PixelMap> pixelMap, const Drawing::SamplingOptions& sampling);
+#ifdef ACE_ENABLE_GPU
     static std::shared_ptr<Drawing::Image> ConvertYUVPixelMapToDrawingImage(
         std::shared_ptr<Drawing::GPUContext> gpuContext, std::shared_ptr<Media::PixelMap> pixelMap);
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

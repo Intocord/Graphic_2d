@@ -28,9 +28,10 @@
 #include "pipeline/rs_main_thread.h"
 
 namespace OHOS::Rosen::DrawableV2 {
-#ifdef RS_ENABLE_VK
+#if (defined RS_ENABLE_VK) && (defined RS_ENABLE_GPU)
 #include "include/gpu/GrBackendSurface.h"
-
+#endif
+#ifdef RS_ENABLE_GPU
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
@@ -587,11 +588,12 @@ std::shared_ptr<Drawing::Image> RSRenderNodeDrawable::GetCachedImage(RSPaintFilt
         RS_LOGE("RSRenderNodeDrawable::GetCachedImage invalid cachedSurface_");
         return nullptr;
     }
-
+#ifdef RS_ENABLE_GPU
     // do not use threadId to judge image grcontext change
     if (cachedImage_->IsValid(canvas.GetGPUContext().get())) {
         return cachedImage_;
     }
+#endif
 #ifdef RS_ENABLE_GL
     if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::VULKAN &&
         OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::DDGR) {
@@ -749,11 +751,15 @@ void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSR
     auto cacheSurface = GetCachedSurface(threadId);
     if (cacheSurface == nullptr) {
         RS_TRACE_NAME_FMT("InitCachedSurface size:[%.2f, %.2f]", params.GetCacheSize().x_, params.GetCacheSize().y_);
+#ifdef RS_ENABLE_GPU
         InitCachedSurface(curCanvas->GetGPUContext().get(), params.GetCacheSize(), threadId, isNeedFP16);
         cacheSurface = GetCachedSurface(threadId);
         if (cacheSurface == nullptr) {
             return;
         }
+#else
+        return;
+#endif
     }
 
     auto cacheCanvas = std::make_shared<RSPaintFilterCanvas>(cacheSurface.get());

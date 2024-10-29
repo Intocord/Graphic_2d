@@ -63,6 +63,7 @@ void GEGreyShaderFilterTest::TearDown() {}
  * @tc.desc: Verify the DrawImageEffect: image is nullptr
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEGreyShaderFilterTest, ProcessImage002, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage002 start";
@@ -75,12 +76,14 @@ HWTEST_F(GEGreyShaderFilterTest, ProcessImage002, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage002 end";
 }
+#endif
 
 /**
  * @tc.name: ProcessImage003
  * @tc.desc: Verify the DrawImageEffect: filter params is invalid
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEGreyShaderFilterTest, ProcessImage003, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage003 start";
@@ -93,12 +96,14 @@ HWTEST_F(GEGreyShaderFilterTest, ProcessImage003, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage003 end";
 }
+#endif
 
 /**
  * @tc.name: ProcessImage004
  * @tc.desc: Verify the DrawImageEffect: filter params is invalid
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEGreyShaderFilterTest, ProcessImage004, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage004 start";
@@ -111,6 +116,7 @@ HWTEST_F(GEGreyShaderFilterTest, ProcessImage004, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEGreyShaderFilterTest ProcessImage004 end";
 }
+#endif
 
 } // namespace Rosen
 } // namespace OHOS

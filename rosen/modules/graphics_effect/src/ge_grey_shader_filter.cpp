@@ -33,6 +33,7 @@ GEGreyShaderFilter::GEGreyShaderFilter(const Drawing::GEGreyShaderFilterParams& 
 
 static std::shared_ptr<Drawing::RuntimeEffect> g_greyAdjustEffect;
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEGreyShaderFilter::ProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
@@ -60,6 +61,7 @@ std::shared_ptr<Drawing::Image> GEGreyShaderFilter::ProcessImage(Drawing::Canvas
     }
     return greyImage;
 };
+#endif
 
 bool GEGreyShaderFilter::InitGreyAdjustmentEffect()
 {

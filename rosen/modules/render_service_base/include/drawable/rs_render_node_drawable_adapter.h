@@ -41,6 +41,7 @@ class RSSurfaceRenderNode;
 class RSSurfaceHandler;
 class RSContext;
 class RSDrawWindowCache;
+class RSDirtyRegionManager;
 namespace Drawing {
 class Canvas;
 }

@@ -22,6 +22,7 @@
 #include "include/core/SkPicture.h"
 #ifdef RS_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#include "include/gpu/GrBackendSurface.h"
 #endif
 #include "skia_bitmap.h"
 #include "skia_color_space.h"
@@ -29,7 +30,6 @@
 #include "skia_paint.h"
 #include "skia_picture.h"
 #include "skia_yuv_info.h"
-#include "include/gpu/GrBackendSurface.h"
 
 #include "impl_interface/image_impl.h"
 
@@ -54,12 +54,13 @@ public:
     static std::shared_ptr<Image> MakeRasterData(const ImageInfo& info, std::shared_ptr<Data> pixels,
         size_t rowBytes);
     bool BuildFromBitmap(const Bitmap& bitmap) override;
+    bool MakeFromEncoded(const std::shared_ptr<Data>& data) override;
+
 #ifdef RS_ENABLE_GPU
     static std::shared_ptr<Image> MakeFromYUVAPixmaps(GPUContext& gpuContext, const YUVInfo& info, void* memory);
     bool BuildFromSurface(GPUContext& gpuContext, Surface& surface, TextureOrigin origin,
         BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace) override;
     bool BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap) override;
-    bool MakeFromEncoded(const std::shared_ptr<Data>& data) override;
     bool BuildSubset(const std::shared_ptr<Image> image, const RectI& rect, GPUContext& gpuContext) override;
     bool BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
         CompressedType type, const std::shared_ptr<ColorSpace>& colorSpace = nullptr) override;
@@ -70,6 +71,7 @@ public:
     BackendTexture GetBackendTexture(bool flushPendingGrContextIO, TextureOrigin* origin) override;
     void SetGrBackendTexture(const GrBackendTexture& grBackendTexture);
     bool IsValid(GPUContext* context) const override;
+    void HintCacheGpuResource() const override;
 #endif
     bool AsLegacyBitmap(Bitmap& bitmap) const override;
     int GetWidth() const override;
@@ -94,7 +96,6 @@ public:
     bool CanPeekPixels() const override;
 
     bool IsOpaque() const override;
-    void HintCacheGpuResource() const override;
 
     const sk_sp<SkImage> GetImage() const;
 
@@ -118,7 +119,9 @@ private:
     sk_sp<GrDirectContext> grContext_ = nullptr;
 #endif
     sk_sp<SkImage> skiaImage_;
+#ifdef ACE_ENABLE_GPU
     GrBackendTexture grBackendTexture_;
+#endif
 };
 } // namespace Drawing
 } // namespace Rosen

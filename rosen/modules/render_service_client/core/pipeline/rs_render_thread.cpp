@@ -286,11 +286,12 @@ void RSRenderThread::RenderLoop()
     tid_ = gettid();
 #endif
     CreateAndInitRenderContextIfNeed();
-    std::string name = "RSRenderThread_" + std::to_string(GetRealPid());
-    runner_ = AppExecFwk::EventRunner::Create(false);
-    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
-    auto rsClient = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
-    receiver_ = rsClient->CreateVSyncReceiver(name, handler_);
+    //runner_ = AppExecFwk::EventRunner::Create(false);
+    //handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    //auto rsClient = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    //std::string name = "RSRenderThread_" + std::to_string(GetRealPid());
+    //receiver_ = rsClient->CreateVSyncReceiver(name, handler_);
+    receiver_ = nullptr;
     if (receiver_ == nullptr) {
         ROSEN_LOGE("RSRenderThread CreateVSyncReceiver Error");
         return;

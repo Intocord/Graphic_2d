@@ -59,7 +59,8 @@ std::shared_ptr<Drawing::Image> GERender::ApplyImageEffect(Drawing::Canvas& canv
     auto resImage = image;
     for (auto geShaderFilter : geShaderFilters) {
         if (geShaderFilter != nullptr) {
-            resImage = geShaderFilter->ProcessImage(canvas, resImage, src, dst);
+            // resImage = geShaderFilter->ProcessImage(canvas, resImage, src, dst);
+            LOGE("GERender::ApplyImageEffect GPU disabled");
         } else {
             LOGD("GERender::ApplyImageEffect filter is null");
         }
@@ -73,6 +74,7 @@ std::vector<std::shared_ptr<GEShaderFilter>> GERender::GenerateShaderFilter(
 {
     LOGD("GERender::shaderFilters %{public}d", (int)veContainer.GetFilters().size());
     std::vector<std::shared_ptr<GEShaderFilter>> shaderFilters;
+#ifdef RS_ENABLE_GPU
     for (auto vef : veContainer.GetFilters()) {
         auto ve = vef->GetImpl();
         std::shared_ptr<GEShaderFilter> shaderFilter;
@@ -118,6 +120,7 @@ std::vector<std::shared_ptr<GEShaderFilter>> GERender::GenerateShaderFilter(
         }
         shaderFilters.push_back(shaderFilter);
     }
+#endif
     return shaderFilters;
 }
 

@@ -108,9 +108,11 @@ void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         // The second param is null, 0 is an invalid value.
         RSUniRenderUtil::ClearNodeCacheSurface(std::move(surface), nullptr, idx, 0);
     };
+#if defined(RS_ENABLE_GPU) && defined(RS_ENABLE_PARALLEL_RENDER)
     auto threadId = paintFilterCanvas->GetIsParallelCanvas() ?
         RSSubThreadManager::Instance()->GetReThreadIndexMap()[threadIdx] : RSUniRenderThread::Instance().GetTid();
     SetSurfaceClearFunc({ threadIdx, clearFunc }, threadId);
+#endif
 
     auto& bounds = params->GetBounds();
     auto surfaceParams = params->GetCanvasDrawingSurfaceParams();
@@ -306,6 +308,7 @@ bool RSCanvasDrawingRenderNodeDrawable::InitSurface(int width, int height, RSPai
     return false;
 }
 
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
 bool RSCanvasDrawingRenderNodeDrawable::InitSurfaceForGL(int width, int height, RSPaintFilterCanvas& canvas)
 {
     if (IsNeedResetSurface()) {
@@ -404,6 +407,7 @@ void RSCanvasDrawingRenderNodeDrawable::FlushForVK(float width, float height, st
         }
     }
 }
+#endif
 
 void RSCanvasDrawingRenderNodeDrawable::Flush(float width, float height, std::shared_ptr<RSContext> context,
     NodeId nodeId, RSPaintFilterCanvas& rscanvas)
@@ -540,12 +544,13 @@ bool RSCanvasDrawingRenderNodeDrawable::GetPixelmap(const std::shared_ptr<Media:
         return false;
     }
     std::shared_ptr<Drawing::Image> image;
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::shared_ptr<Drawing::GPUContext> grContext;
     if (!GetCurrentContextAndImage(grContext, image, tid)) {
         RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetPixelmap: GetCurrentContextAndImage failed");
         return false;
     }
-
+#endif
     if (image == nullptr) {
         RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetPixelmap: image is nullptr");
         return false;
@@ -758,6 +763,8 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceForGL(int width, int height,
     return true;
 }
 
+// 有些代码的依赖函数外有ifdef而他没有，就会造成如果没进ifdef，那这个代码就会丢失依赖。目前解决方案是学黄区，此函数外直接套ifdef这样改能过build，看看会不会影响本来功能
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 bool RSCanvasDrawingRenderNodeDrawable::GetCurrentContext(std::shared_ptr<Drawing::GPUContext>& grContext)
 {
     auto realTid = gettid();
@@ -776,6 +783,7 @@ bool RSCanvasDrawingRenderNodeDrawable::GetCurrentContext(std::shared_ptr<Drawin
     }
     return true;
 }
+#endif
 
 #if defined(RS_ENABLE_GL)
 bool RSCanvasDrawingRenderNodeDrawable::GpuContextResetGL(
@@ -853,6 +861,8 @@ bool RSCanvasDrawingRenderNodeDrawable::GpuContextResetVk(
 }
 #endif
 
+#ifdef RS_ENABLE_GPU
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback(int width, int height)
 {
     Drawing::ImageInfo info =
@@ -902,6 +912,8 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback(int width, int h
     canvas_ = std::make_shared<RSPaintFilterCanvas>(surface_.get());
     return true;
 }
+#endif
+#endif
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 inline void RSCanvasDrawingRenderNodeDrawable::ClearPreSurface(std::shared_ptr<Drawing::Surface>& preSurface)

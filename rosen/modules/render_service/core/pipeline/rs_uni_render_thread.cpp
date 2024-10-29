@@ -27,7 +27,9 @@
 #include "graphic_common_c.h"
 #include "hgm_core.h"
 #include "include/core/SkGraphics.h"
+#ifdef RS_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "memory/rs_memory_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
@@ -60,18 +62,21 @@
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
-
+#include "render_context/render_context.h"
+// foundation/graphic/graphic_2d/rosen/modules/2d_graphics/src/render_context/render_context.h
 namespace OHOS {
 namespace Rosen {
 namespace {
+#ifdef RS_ENABLE_GPU
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
 constexpr const char* DEFAULT_CLEAR_GPU_CACHE = "DefaultClearGpuCache";
+constexpr uint32_t TIME_OF_DEFAULT_CLEAR_GPU_CACHE = 5000;
+#endif
 constexpr const char* PURGE_CACHE_BETWEEN_FRAMES = "PurgeCacheBetweenFrames";
 constexpr const char* SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO = "SuppressGpuCacheBelowCertainRatio";
 const std::string PERF_FOR_BLUR_IF_NEEDED_TASK_NAME = "PerfForBlurIfNeeded";
 constexpr uint32_t TIME_OF_EIGHT_FRAMES = 8000;
 constexpr uint32_t TIME_OF_THE_FRAMES = 1000;
-constexpr uint32_t TIME_OF_DEFAULT_CLEAR_GPU_CACHE = 5000;
 constexpr uint32_t WAIT_FOR_RELEASED_BUFFER_TIMEOUT = 3000;
 constexpr uint32_t RELEASE_IN_HARDWARE_THREAD_TASK_NUM = 4;
 constexpr uint64_t PERF_PERIOD_BLUR = 480000000;
@@ -149,6 +154,7 @@ void RSUniRenderThread::InitGrContext()
         }
     }
 #endif
+#if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
     auto renderContext = uniRenderEngine_->GetRenderContext();
     if (!renderContext) {
         return;
@@ -161,6 +167,7 @@ void RSUniRenderThread::InitGrContext()
         grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled());
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
+#endif
 }
 
 void RSUniRenderThread::Inittcache()
@@ -634,6 +641,7 @@ static std::string FormatNumber(size_t number)
     return strNumber;
 }
 
+#ifdef RS_ENABLE_GPU
 static void TrimMemEmptyType(Drawing::GPUContext* gpuContext)
 {
     gpuContext->Flush();
@@ -648,7 +656,9 @@ static void TrimMemEmptyType(Drawing::GPUContext* gpuContext)
 #endif
     gpuContext->FlushAndSubmit(true);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 static void TrimMemShaderType()
 {
 #ifdef NEW_RENDER_CONTEXT
@@ -658,7 +668,9 @@ static void TrimMemShaderType()
     rendercontext->CleanAllShaderCache();
 #endif
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 static void TrimMemGpuLimitType(Drawing::GPUContext* gpuContext, std::string& dumpString,
     std::string& type, const std::string& typeGpuLimit)
 {
@@ -681,7 +693,9 @@ static void TrimMemGpuLimitType(Drawing::GPUContext* gpuContext, std::string& du
     dumpString.append("setgpulimit: " + FormatNumber(cacheLimit)
         + "==>" + FormatNumber(maxResourcesBytes) + "\n");
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
 {
     auto task = [this, &dumpString, &type] {
@@ -731,6 +745,7 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
     };
     PostSyncTask(task);
 }
+#endif
 
 void RSUniRenderThread::DumpMem(DfxString& log)
 {
@@ -740,6 +755,7 @@ void RSUniRenderThread::DumpMem(DfxString& log)
         std::string name = node->GetName() + " " + std::to_string(node->GetId());
         nodeTags.push_back({node->GetId(), name});
     });
+#ifdef RS_ENABLE_GPU
     PostSyncTask([&log, &nodeTags, this]() {
         if (!uniRenderEngine_) {
             return;
@@ -751,6 +767,7 @@ void RSUniRenderThread::DumpMem(DfxString& log)
         auto gpuContext = renderContext->GetDrGPUContext();
         MemoryManager::DumpDrawingGpuMemory(log, gpuContext, nodeTags);
     });
+#endif
 }
 
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
@@ -779,6 +796,7 @@ void RSUniRenderThread::DefaultClearMemoryCache()
 
 void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean)
 {
+#ifdef RS_ENABLE_GPU
     auto task = [this, moment, deeply, isDefaultClean]() {
         if (!uniRenderEngine_) {
             return;
@@ -840,6 +858,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
     } else {
         PostTask(task, DEFAULT_CLEAR_GPU_CACHE, TIME_OF_DEFAULT_CLEAR_GPU_CACHE);
     }
+#endif
 }
 
 void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids)
@@ -852,10 +871,14 @@ void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_map<NodeId, bo
         }
     }
     if (!GetClearMemoryFinished()) {
+#ifdef RS_ENABLE_GPU
         RemoveTask(CLEAR_GPU_CACHE);
+#endif
         ClearMemoryCache(clearMoment_, clearMemDeeply_);
     }
+#ifdef RS_ENABLE_GPU
     RemoveTask(DEFAULT_CLEAR_GPU_CACHE);
+#endif
     DefaultClearMemoryCache();
 }
 
@@ -877,6 +900,7 @@ void RSUniRenderThread::PurgeCacheBetweenFrames()
     RS_TRACE_NAME_FMT("MEM PurgeCacheBetweenFrames add task");
     PostTask(
         [this]() {
+#ifdef RS_ENABLE_GPU
             if (!uniRenderEngine_) {
                 return;
             }
@@ -892,10 +916,12 @@ void RSUniRenderThread::PurgeCacheBetweenFrames()
             std::set<int> protectedPidSet = { RSMainThread::Instance()->GetDesktopPidForRotationScene() };
             MemoryManager::PurgeCacheBetweenFrames(grContext, true, this->exitedPidSet_, protectedPidSet);
             RemoveTask(PURGE_CACHE_BETWEEN_FRAMES);
+#endif
         },
         PURGE_CACHE_BETWEEN_FRAMES, 0, AppExecFwk::EventQueue::Priority::LOW);
 }
 
+#ifdef RS_ENABLE_GPU
 void RSUniRenderThread::FlushGpuMemoryInWaitQueueBetweenFrames()
 {
     if (!uniRenderEngine_) {
@@ -911,7 +937,9 @@ void RSUniRenderThread::FlushGpuMemoryInWaitQueueBetweenFrames()
     }
     MemoryManager::FlushGpuMemoryInWaitQueue(grContext);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 void RSUniRenderThread::SuppressGpuCacheBelowCertainRatioBetweenFrames()
 {
     RemoveTask(SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO);
@@ -935,6 +963,7 @@ void RSUniRenderThread::SuppressGpuCacheBelowCertainRatioBetweenFrames()
         },
         SUPPRESS_GPUCACHE_BELOW_CERTAIN_RATIO, 0, AppExecFwk::EventQueue::Priority::LOW);
 }
+#endif
 
 void RSUniRenderThread::MemoryManagementBetweenFrames()
 {

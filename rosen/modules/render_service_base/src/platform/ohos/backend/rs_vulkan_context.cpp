@@ -22,7 +22,9 @@
 #include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"
 #include "render_context/memory_handler.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/vk/GrVkExtensions.h"
+#endif
 #include "unistd.h"
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_ohos.h"

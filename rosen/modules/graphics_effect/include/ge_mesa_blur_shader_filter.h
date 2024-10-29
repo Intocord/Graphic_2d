@@ -35,9 +35,10 @@ public:
     GEMESABlurShaderFilter(const Drawing::GEMESABlurShaderFilterParams& params);
     ~GEMESABlurShaderFilter() override = default;
     int GetRadius() const;
-
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::Image> ProcessImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
         const Drawing::Rect& src, const Drawing::Rect& dst) override;
+#endif
 
 private:
     struct NewBlurParams {

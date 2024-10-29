@@ -80,6 +80,7 @@ HWTEST_F(GEMagnifierShaderFilterTest, GetDescription001, TestSize.Level1)
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage001, TestSize.Level1)
 {
     Drawing::GEMagnifierShaderFilterParams params{1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0x00000000, 0x00000000,
@@ -90,12 +91,14 @@ HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage001, TestSize.Level1)
     std::shared_ptr<Drawing::Image> image = nullptr;
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage002
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage002, TestSize.Level1)
 {
     Drawing::GEMagnifierShaderFilterParams params{1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0x00000000, 0x00000000,
@@ -105,12 +108,14 @@ HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage002, TestSize.Level1)
 
     EXPECT_EQ(filter->ProcessImage(canvas_, image_, src_, dst_), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage003
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage003, TestSize.Level1)
 {
     Drawing::GEMagnifierShaderFilterParams params{1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0x00000000, 0x00000000,
@@ -123,12 +128,14 @@ HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage003, TestSize.Level1)
     Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
     EXPECT_EQ(filter->ProcessImage(canvas_, image_, src, dst), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage004
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage004, TestSize.Level1)
 {
     Drawing::GEMagnifierShaderFilterParams params{1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0x00000000, 0x00000000,
@@ -142,6 +149,7 @@ HWTEST_F(GEMagnifierShaderFilterTest, ProcessImage004, TestSize.Level1)
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
     EXPECT_TRUE(filter->InitMagnifierEffect());
 }
+#endif
 
 /**
  * @tc.name: ConvertToRgba001

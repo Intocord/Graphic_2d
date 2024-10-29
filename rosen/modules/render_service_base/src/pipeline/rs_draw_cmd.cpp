@@ -33,17 +33,22 @@
 #include "native_window.h"
 #endif
 #ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSemaphore.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+#if (defined RS_ENABLE_VK) && (defined ACE_ENABLE_GPU)
+#include "include/gpu/GrBackendSemaphore.h"
+#endif
+
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
 constexpr int32_t CORNER_SIZE = 4;
-#ifdef ROSEN_OHOS
+#if (definedROSEN_OHOS) || (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
 constexpr uint32_t FENCE_WAIT_TIME = 3000; // ms
 #endif
 #if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
@@ -937,6 +942,7 @@ void DrawSurfaceBufferOpItem::DrawWithGles(Canvas* canvas)
 
 bool DrawSurfaceBufferOpItem::CreateEglTextureId()
 {
+#ifdef RS_ENABLE_GL
     EGLint attrs[] = { EGL_IMAGE_PRESERVED, EGL_TRUE, EGL_NONE };
 
     auto disp = eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -978,6 +984,9 @@ bool DrawSurfaceBufferOpItem::CreateEglTextureId()
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, wrapT);
 
     return true;
+#else
+    return false;
+#endif
 }
 
 void DrawSurfaceBufferOpItem::DumpItems(std::string& out) const

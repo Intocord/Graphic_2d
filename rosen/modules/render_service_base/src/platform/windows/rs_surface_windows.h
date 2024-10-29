@@ -17,9 +17,9 @@
 #define RENDER_SERVICE_BASE_SRC_PLATFORM_WINDOWS_RS_SURFACE_WINDOWS_H
 
 #include <memory>
-
+#ifdef ACE_ENABLE_GPU
 #include "image/gpu_context.h"
-
+#endif
 #include "common/rs_common_def.h"
 #include "platform/drawing/rs_surface.h"
 #include "platform/drawing/rs_surface_frame.h"

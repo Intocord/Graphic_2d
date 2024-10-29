@@ -22,8 +22,10 @@
 
 #include "event_handler.h"
 #include "common/rs_macros.h"
+#ifdef ACE_ENABLE_GPU
 #include <include/gpu/GrDirectContext.h>
 #include "src/gpu/GrSurfaceProxy.h"
+#endif
 #ifdef RS_ENABLE_GL
 #include "EGL/egl.h"
 #include "EGL/eglext.h"

@@ -16,7 +16,7 @@
 #include "image/gpu_context.h"
 
 #include "impl_factory.h"
-#ifdef RS_ENABLE_VK
+#if (defined RS_ENABLE_VK) && (defined ACE_ENABLE_GPU)
 #include "include/gpu/vk/GrVkBackendContext.h"
 #endif
 #include "utils/system_properties.h"

@@ -97,6 +97,7 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, GetDetailedDescription001, TestSi
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage001, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -108,12 +109,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage001, TestSize.Level1)
     std::shared_ptr<Drawing::Image> image = nullptr;
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage002
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage002, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -124,12 +127,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage002, TestSize.Level1)
 
     EXPECT_NE(filter->ProcessImage(canvas_, image_, src_, dst_), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage004
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage004, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -143,12 +148,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage004, TestSize.Level1)
     Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
     EXPECT_NE(filter->ProcessImage(canvas_, image_, src, dst), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage005
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage005, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 0 direction LEFT, 1.f geoWidth, geoHeight, tranX, tranY
@@ -188,12 +195,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage005, TestSize.Level1)
     ASSERT_TRUE(filter7 != nullptr);
     EXPECT_NE(filter7->ProcessImage(canvas_, image_, src_, dst_), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage006
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage006, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -205,12 +214,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage006, TestSize.Level1)
     std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage007
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage007, TestSize.Level1)
 {
     // blur params: -1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -227,12 +238,14 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage007, TestSize.Level1)
     filter->linearGradientBlurPara_ = nullptr;
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage008
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage008, TestSize.Level1)
 {
     // blur params: 1.f blurRadius, {0.1f, 0.1f} fractionStops, 1 direction, 1.f geoWidth, geoHeight, tranX, tranY
@@ -246,6 +259,7 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, ProcessImage008, TestSize.Level1)
     filter->linearGradientBlurPara_->linearGradientBlurFilter_ = nullptr;
     EXPECT_EQ(filter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: CalcDirectionBias001
@@ -540,6 +554,7 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, MakeAlphaGradientShader001, TestS
  * @tc.desc: Verify function DrawMaskLinearGradientBlur
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GELinearGradientBlurShaderFilterTest, DrawMaskLinearGradientBlur001, TestSize.Level1)
 {
     Drawing::GELinearGradientBlurShaderFilterParams params{1.f, {{0.1f, 0.1f}}, 1, 1.f, 1.f,
@@ -551,6 +566,7 @@ HWTEST_F(GELinearGradientBlurShaderFilterTest, DrawMaskLinearGradientBlur001, Te
     EXPECT_EQ(filter->DrawMaskLinearGradientBlur(nullptr, canvas_,
         filter->linearGradientBlurPara_->linearGradientBlurFilter_, nullptr, dst_), nullptr);
 }
+#endif
 
 } // namespace GraphicsEffectEngine
 } // namespace OHOS
