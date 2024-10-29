@@ -45,6 +45,7 @@
 #include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_capture_task.h"
 #include "pipeline/rs_surface_capture_task_parallel.h"
+#include "pipeline/rs_transaction_data_callback_manager.h"
 #include "pipeline/rs_ui_capture_task_parallel.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_task_dispatcher.h"
@@ -2117,6 +2118,12 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::RegisterTransactionDataCallback(
+    uint64_t timeStamp, sptr<RSITransactionDataCallback> callback)
+{
+    TransactionDataCallbackManager::Instance().RegisterTransactionDataCallback(timeStamp, callback);
 }
 } // namespace Rosen
 } // namespace OHOS

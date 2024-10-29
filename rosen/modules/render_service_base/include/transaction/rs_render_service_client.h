@@ -371,9 +371,13 @@ public:
         std::shared_ptr<SurfaceBufferCallback> callback);
 
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
+
+    bool RegisterTransactionDataCallback(uint64_t timeStamp, std::function<void()> callback);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerSurfaceBufferCallback(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) const;
+    void TriggerTransactionDataCallback(uint64_t timeStamp) const;
+    
     std::mutex mutex_;
     std::map<NodeId, sptr<RSIBufferAvailableCallback>> bufferAvailableCbRTMap_;
     std::mutex mapMutex_;
@@ -386,8 +390,13 @@ private:
     std::map<uint64_t, std::shared_ptr<SurfaceBufferCallback>> surfaceBufferCallbacks_;
     mutable std::shared_mutex surfaceBufferCallbackMutex_;
 
+    sptr<RSITransactionDataCallback> transactionDataCbDirector_;
+    std::map<uint64_t, std::function<void()>> transactionDataCallbacks_;
+    mutable std::shared_mutex transactionDataCallbackMutex_;
+
     friend class SurfaceCaptureCallbackDirector;
     friend class SurfaceBufferCallbackDirector;
+    friend class TransactionDataCallbackDirector;
 };
 } // namespace Rosen
 } // namespace OHOS
