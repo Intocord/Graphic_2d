@@ -19,279 +19,157 @@
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_pen.h>
 
+#include "performance/performance.h"
 #include "test_base.h"
 #include "test_common.h"
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0100
-class CanvasDrawPointsPerformance : public TestBase {
+
+#include "common/drawing_type.h"
+// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach pen and brush
+// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach pen
+// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach brush
+class PerformanceDrawPoints : public TestBase {
 public:
-    explicit CanvasDrawPointsPerformance(int type) : TestBase(type)
+    explicit PerformanceDrawPoints(int attachType)
     {
-        fileName_ = "CanvasDrawPointsPerformance";
+        fileName_ = "PerformanceDrawPoints" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawPointsPerformance() override {};
+    ~PerformanceDrawPoints() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    OH_Drawing_Brush* brush_ = nullptr;
+    SpecialPerformance* performance_;
 };
-class CanvasDrawPointsPerformancePen : public TestBase {
+// 超大折线段绘制性能-OH_Drawing_Path attach pen and brush
+// 超大折线段绘制性能-OH_Drawing_Path attach pen
+// 超大折线段绘制性能-OH_Drawing_Path attach brush
+class PerformanceDrawBrokenLine : public TestBase {
 public:
-    explicit CanvasDrawPointsPerformancePen(int type) : TestBase(type)
+    explicit PerformanceDrawBrokenLine(int attachType)
     {
-        fileName_ = "CanvasDrawPointsPerformancePen";
+        fileName_ = "PerformanceDrawBrokenLine" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawPointsPerformancePen() override {};
+    ~PerformanceDrawBrokenLine() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-class CanvasDrawPointsPerformanceBrush : public TestBase {
+// 超大曲线段绘制性能-OH_Drawing_Path attach pen and brush
+// 超大曲线段绘制性能-OH_Drawing_Path attach pen
+// 超大曲线段绘制性能-OH_Drawing_Path attach brush
+class PerformanceDrawCurveLine : public TestBase {
 public:
-    explicit CanvasDrawPointsPerformanceBrush(int type) : TestBase(type)
+    explicit PerformanceDrawCurveLine(int attachType)
     {
-        fileName_ = "CanvasDrawPointsPerformanceBrush";
+        fileName_ = "PerformanceDrawCurveLine" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawPointsPerformanceBrush() override {};
+    ~PerformanceDrawCurveLine() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0200
-class CanvasDrawBrokenLinePerformance : public TestBase {
+// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach pen and brush
+// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach pen
+// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach brush
+class PerformanceDrawRegion : public TestBase {
 public:
-    explicit CanvasDrawBrokenLinePerformance(int type) : TestBase(type)
+    explicit PerformanceDrawRegion(int attachType)
     {
-        fileName_ = "CanvasDrawBrokenLinePerformance";
+        fileName_ = "PerformanceDrawRegion" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawBrokenLinePerformance() override {};
+    ~PerformanceDrawRegion() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-
-class CanvasDrawBrokenLinePerformancePen : public TestBase {
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach pen and brush
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach pen
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach brush
+class PerformanceDrawBitMap : public TestBase {
 public:
-    explicit CanvasDrawBrokenLinePerformancePen(int type) : TestBase(type)
+    explicit PerformanceDrawBitMap(int attachType)
     {
-        fileName_ = "CanvasDrawBrokenLinePerformancePen";
+        fileName_ = "PerformanceDrawBitMap" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawBrokenLinePerformancePen() override {};
+    ~PerformanceDrawBitMap() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-class CanvasDrawBrokenLinePerformanceBrush : public TestBase {
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach pen and brush
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach pen
+// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach brush
+class PerformanceDrawBitMapRect : public TestBase {
 public:
-    explicit CanvasDrawBrokenLinePerformanceBrush(int type) : TestBase(type)
+    explicit PerformanceDrawBitMapRect(int attachType)
     {
-        fileName_ = "CanvasDrawBrokenLinePerformanceBrush";
+        fileName_ = "PerformanceDrawBitMapRect" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawBrokenLinePerformanceBrush() override {};
+    ~PerformanceDrawBitMapRect() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0300
-class CanvasDrawCurveLinePerformance : public TestBase {
+// 超大图片绘制性能 attach pen and brush
+// 超大图片绘制性能 attach pen
+// 超大图片绘制性能 attach brush
+class PerformanceDrawImage : public TestBase {
 public:
-    explicit CanvasDrawCurveLinePerformance(int type) : TestBase(type)
+    explicit PerformanceDrawImage(int attachType)
     {
-        fileName_ = "CanvasDrawCurveLinePerformance";
+        fileName_ = "PerformanceDrawImage" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawCurveLinePerformance() override {};
+    ~PerformanceDrawImage() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
-class CanvasDrawCurveLinePerformancePen : public TestBase {
+// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach pen and brush
+// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach pen
+// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach brush
+class PerformanceDrawPixelMap : public TestBase {
 public:
-    explicit CanvasDrawCurveLinePerformancePen(int type) : TestBase(type)
+    explicit PerformanceDrawPixelMap(int attachType)
     {
-        fileName_ = "CanvasDrawCurveLinePerformancePen";
+        fileName_ = "PerformanceDrawPixelMap" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawCurveLinePerformancePen() override {};
+    ~PerformanceDrawPixelMap() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawCurveLinePerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawCurveLinePerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawCurveLinePerformanceBrush";
-    };
-    ~CanvasDrawCurveLinePerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0400
-class CanvasDrawRegionPerformance : public TestBase {
-public:
-    explicit CanvasDrawRegionPerformance(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawRegionPerformance";
-    };
-    ~CanvasDrawRegionPerformance() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawRegionPerformancePen : public TestBase {
-public:
-    explicit CanvasDrawRegionPerformancePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawRegionPerformancePen";
-    };
-    ~CanvasDrawRegionPerformancePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawRegionPerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawRegionPerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawRegionPerformanceBrush";
-    };
-    ~CanvasDrawRegionPerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0500
-class CanvasDrawBitMapPerformance : public TestBase {
-public:
-    explicit CanvasDrawBitMapPerformance(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapPerformance";
-    };
-    ~CanvasDrawBitMapPerformance() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawBitMapPerformancePen : public TestBase {
-public:
-    explicit CanvasDrawBitMapPerformancePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapPerformancePen";
-    };
-    ~CanvasDrawBitMapPerformancePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawBitMapPerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawBitMapPerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapPerformanceBrush";
-    };
-    ~CanvasDrawBitMapPerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0600
-class CanvasDrawBitMapRectPerformance : public TestBase {
-public:
-    explicit CanvasDrawBitMapRectPerformance(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapRectPerformance";
-    };
-    ~CanvasDrawBitMapRectPerformance() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawBitMapRectPerformancePen : public TestBase {
-public:
-    explicit CanvasDrawBitMapRectPerformancePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapRectPerformancePen";
-    };
-    ~CanvasDrawBitMapRectPerformancePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawBitMapRectPerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawBitMapRectPerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawBitMapRectPerformanceBrush";
-    };
-    ~CanvasDrawBitMapRectPerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0700
-class CanvasDrawImagePerformance : public TestBase {
-public:
-    explicit CanvasDrawImagePerformance(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawImagePerformance";
-    };
-    ~CanvasDrawImagePerformance() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawImagePerformancePen : public TestBase {
-public:
-    explicit CanvasDrawImagePerformancePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawImagePerformancePen";
-    };
-    ~CanvasDrawImagePerformancePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawImagePerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawImagePerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawImagePerformanceBrush";
-    };
-    ~CanvasDrawImagePerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-// SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0800
-class CanvasDrawPiexlMapPerformance : public TestBase {
-public:
-    explicit CanvasDrawPiexlMapPerformance(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawPiexlMapPerformance";
-    };
-    ~CanvasDrawPiexlMapPerformance() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawPiexlMapPerformancePen : public TestBase {
-public:
-    explicit CanvasDrawPiexlMapPerformancePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawPiexlMapPerformancePen";
-    };
-    ~CanvasDrawPiexlMapPerformancePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-class CanvasDrawPiexlMapPerformanceBrush : public TestBase {
-public:
-    explicit CanvasDrawPiexlMapPerformanceBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawPiexlMapPerformanceBrush";
-    };
-    ~CanvasDrawPiexlMapPerformanceBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
 };
 #endif
