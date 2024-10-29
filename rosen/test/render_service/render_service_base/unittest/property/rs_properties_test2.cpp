@@ -485,14 +485,17 @@ HWTEST_F(PropertiesTest, SetLinearGradientBlurParaTest, TestSize.Level1)
     properties.SetLinearGradientBlurPara(para);
     EXPECT_NE(properties.linearGradientBlurPara_, nullptr);
     EXPECT_EQ(properties.GetLinearGradientBlurPara(), para);
+    EXPECT_TRUE(properties.IsLinearGradientBlurValid());
     properties.IfLinearGradientBlurInvalid();
 
     para->blurRadius_ = 0.f;
     properties.SetLinearGradientBlurPara(para);
+    EXPECT_FALSE(properties.IsLinearGradientBlurValid());
     EXPECT_NE(properties.linearGradientBlurPara_, nullptr);
 
     para = nullptr;
     properties.SetLinearGradientBlurPara(para);
+    EXPECT_FALSE(properties.IsLinearGradientBlurValid());
     EXPECT_EQ(properties.linearGradientBlurPara_, nullptr);
 }
 

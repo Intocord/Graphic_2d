@@ -1044,6 +1044,10 @@ private:
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
+    // for blur effct count
+    static std::unordered_map<pid_t, size_t> blurEffectCounter_;
+    void UpdateBlurEffectCounter();
+    void ClearBlurEffectCounter();
 
     void SetParent(WeakPtr parent);
     void ResetParent();

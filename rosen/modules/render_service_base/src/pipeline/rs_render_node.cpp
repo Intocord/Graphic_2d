@@ -173,6 +173,29 @@ OHOS::Rosen::Drawing::BackendTexture MakeBackendTexture(uint32_t width, uint32_t
 
 namespace OHOS {
 namespace Rosen {
+
+std::unordered_map<pid_t, size_t> RSRenderNode::blurEffectCounter_ = {};
+
+void RSRenderNode::ClearBlurEffectCounter()
+{
+    blurEffectCounter_.clear();
+}
+
+void RSRenderNode::UpdateBlurEffectCounter()
+{
+    auto pid = ExtractPid(GetId());
+    auto& properties = GetRenderProperties();
+    size_t bgBlurValid = (properties.IsBackgroundBlurRadiusValid() || properties.IsBackgroundBlurRadiusXValid() ||
+        properties.IsBackgroundBlurRadiusYValid());
+    size_t fgBlurValid = (properties.IsForegroundBlurRadiusValid() || properties.IsForegroundBlurRadiusXValid() ||
+        properties.IsForegroundBlurRadiusYValid());
+    size_t fgEffectValid = properties.IsForegroundEffectRadiusValid();
+    size_t lgBlurValid = properties.IsLinearGradientBlurValid();
+    size_t mtBlurValid = properties.IsMotionBlurValid();
+    size_t blurCount = bgBlurValid + fgBlurValid + fgEffectValid + lgBlurValid + mtBlurValid;
+    blurEffectCounter_[pid] += blurCount;
+}
+
 void RSRenderNode::OnRegister(const std::weak_ptr<RSContext>& context)
 {
     context_ = context;
@@ -2485,6 +2508,9 @@ void RSRenderNode::ApplyModifiers()
     OnApplyModifiers();
     MarkForegroundFilterCache();
     UpdateShouldPaint();
+
+    // update blur effect counter after ApplyModifier
+    UpdateBlurEffectCounter();
 
     RS_LOGI_IF(DEBUG_NODE,
         "RSRenderNode::apply modifiers RenderProperties's sandBox's hasValue is %{public}d"

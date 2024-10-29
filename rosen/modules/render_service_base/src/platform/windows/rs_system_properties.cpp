@@ -512,6 +512,11 @@ bool RSSystemProperties::IsForceClient()
     return false;
 }
 
+bool RSSystemProperties::GetBlurEffectTerminateEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetTextBlobAsPixelMap()
 {
     return false;

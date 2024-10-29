@@ -43,6 +43,7 @@
 #include "xcollie/watchdog.h"
 
 #include "animation/rs_animation_fraction.h"
+#include "app_mgr_client.h"
 #include "command/rs_animation_command.h"
 #include "command/rs_message_processor.h"
 #include "command/rs_node_command.h"
@@ -171,6 +172,7 @@ constexpr uint32_t WAIT_FOR_MEM_MGR_SERVICE = 100;
 constexpr uint32_t DELAY_TIME_FOR_ACE_BOUNDARY_UPDATE = 100; // ms
 constexpr uint32_t CAL_NODE_PREFERRED_FPS_LIMIT = 50;
 constexpr uint32_t EVENT_SET_HARDWARE_UTIL = 100004;
+constexpr size_t BLUR_EFFECT_KILL_COUNT = 200;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
 constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
 constexpr float GAMMA2_2 = 2.2f;
@@ -1965,6 +1967,43 @@ void RSMainThread::ProcessUiCaptureTasks()
     }
 }
 
+void RSMainThread::CheckBlurEffectCountStatistics(std::shared_ptr<RSBaseRenderNode> rootNode)
+{
+    static std::unique_ptr<AppExecFwk::AppMgrClient> appMgrClient =
+        std::make_unique<AppExecFwk::AppMgrClient>();
+    auto children = rootNode->GetChildren();
+    if (children->empty()) {
+        return;
+    }
+    auto displayNode = RSRenderNode::ReinterpretCast<RSDisplayRenderNode>(children->front());
+    if (displayNode == nullptr) {
+        return;
+    }
+    auto scbPid = displayNode->GetCurrentScbPid();
+    int32_t uid = 0;
+    std::string bundleName;
+    bool terminateEnabled = RSSystemProperties::GetBlurEffectTerminateEnabled();
+    for (auto& [pid, count] : rootNode->blurEffectCounter_) {
+        if (pid == scbPid) {
+            continue;
+        }
+        appMgrClient->GetBundleNameByPid(pid, bundleName, uid);
+        if (terminateEnabled && count > BLUR_EFFECT_KILL_COUNT) {
+            auto res = appMgrClient->KillApplicationByUid(bundleName, uid);
+            if (res) {
+                RS_LOGI("RSMainThread: bundleName[%{public}s] was killed for too many blur effcts. "
+                    "BlurEffectCountStatistics: pid[%{public}d] uid[%{public}d] blurCount[%{public}zu]",
+                    bundleName.c_str(), pid, uid, count);
+            } else {
+                RS_LOGE("RSMainThread: kill bundleName[%{public}s] for too many blur effcts failed. "
+                    "BlurEffectCountStatistics: pid[%{public}d] uid[%{public}d] blurCount[%{public}zu]",
+                    bundleName.c_str(), pid, uid, count);
+            }
+        }
+    }
+    rootNode->ClearBlurEffectCounter();
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
     if (isAccessibilityConfigChanged_) {
@@ -2034,6 +2073,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
         rootNode->QuickPrepare(uniVisitor);
+        CheckBlurEffectCountStatistics(rootNode);
         uniVisitor->SurfaceOcclusionCallbackToWMS();
         rsVsyncRateReduceManager_.SetUniVsync();
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);

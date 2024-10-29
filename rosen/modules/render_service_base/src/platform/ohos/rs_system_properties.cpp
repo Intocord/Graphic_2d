@@ -789,6 +789,13 @@ bool RSSystemProperties::GetTransactionTerminateEnabled()
     return terminateEnabled;
 }
 
+bool RSSystemProperties::GetBlurEffectTerminateEnabled()
+{
+    static bool terminateEnabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.blurEffectTerminateEnabled", "1")).c_str()) != 0;
+    return terminateEnabled;
+}
+
 bool RSSystemProperties::FindNodeInTargetList(std::string node)
 {
     static std::string targetStr = system::GetParameter("persist.sys.graphic.traceTargetList", "");
