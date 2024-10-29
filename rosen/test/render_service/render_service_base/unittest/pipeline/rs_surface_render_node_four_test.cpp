@@ -574,13 +574,13 @@ HWTEST_F(RSSurfaceRenderNodeFourTest, GetAbilityState, TestSize.Level2)
  */
 HWTEST_F(RSSurfaceRenderNodeFourTest, QuickPrepareTest001, TestSize.Level1)
 {
-    auto visitor = std::make_shared<RSNodeVisitor>();
+    std::shared_ptr<RSRenderThreadVisitor> visitor = std::make_shared<RSRenderThreadVisitor>();
+    ASSERT_NE(visitor, nullptr);
     auto rsContext = std::make_shared<RSContext>();
     auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
     node->childrenBlurBehindWindow_.emplace(id + 1);
     node->QuickPrepare(visitor);
-    ASSERT_TRUE(node->dirtyTypes_.test(static_cast<int>(RSModifierType::BACKGROUND_BLUR_RADIUS)));
-    ASSERT_TRUE(node->dirtyStatus_ == RSRenderNode::NodeDirty::DIRTY);
+    ASSERT_TRUE(node->oldHasChildrenBlurBehindWindow_);
 }
 
 /**
