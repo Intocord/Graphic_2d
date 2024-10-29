@@ -309,7 +309,7 @@ HWTEST_F(VSyncDistributorTest, MarkRSAnimate001, Function | MediumTest| Level3)
 {
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
-    EXPECT_FALSE(res);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->MarkRSAnimate();
 }
 
@@ -324,7 +324,7 @@ HWTEST_F(VSyncDistributorTest, UnmarkRSAnimate001, Function | MediumTest| Level3
 {
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(false, conn);
-    EXPECT_FALSE(res);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->UnmarkRSAnimate();
 }
 
@@ -353,7 +353,7 @@ HWTEST_F(VSyncDistributorTest, UpdatePendingReferenceTime001, Function | MediumT
     int64_t timeStamp = 0;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
-    EXPECT_FALSE(res);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->UpdatePendingReferenceTime(timeStamp);
 }
 
@@ -369,7 +369,7 @@ HWTEST_F(VSyncDistributorTest, SetHardwareTaskNum001, Function | MediumTest| Lev
     uint32_t num = 0;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
-    EXPECT_FALSE(res);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->SetHardwareTaskNum(num);
 }
 
