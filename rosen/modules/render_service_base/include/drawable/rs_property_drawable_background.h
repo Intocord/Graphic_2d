@@ -176,8 +176,8 @@ public:
 
 private:
     bool needSync_ = false;
-    UseEffectType stagingUseEffectType_ = 0;
-    UseEffectType useEffectType_ = 0;
+    UseEffectType stagingUseEffectType_ = UseEffectType::DEFAULT;
+    UseEffectType useEffectType_ = UseEffectType::DEFAULT;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr effectRenderNodeDrawableWeakRef_;
 };
 

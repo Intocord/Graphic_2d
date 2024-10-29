@@ -546,11 +546,10 @@ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
     if (!visitor) {
         return;
     }
-    if (!NeedUpdateDrawableBehindWindow()) {
+    if (NeedUpdateDrawableBehindWindow()) {
         AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
         SetDirty(true);
     }
-    PreProcessApplyModifiers();
     ApplyModifiers();
     visitor->QuickPrepareSurfaceRenderNode(*this);
 

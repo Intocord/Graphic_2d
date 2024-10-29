@@ -1272,7 +1272,7 @@ public:
     }
 
     bool NeedUpdateDrawableBehindWindow();
-    bool NeedDrawBehindWindow() override;
+    bool NeedDrawBehindWindow() const override;
     void AddChildBlurBehindWindow(NodeId id) override;
     void RemoveChildBlurBehindWindow(NodeId id) override;
 protected:
