@@ -72,80 +72,6 @@ config("render_service_base_src_config") {
   defines += gpu_defines
   defines += [ "MODULE_RSB" ]
 
-  if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
-    sources += [
-      #ipc_callbacks
-      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_ipc_interface_code_access_verifier.cpp",
-      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_proxy.cpp",
-      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_stub.cpp",
-    ]
-  }
-
-  if (rosen_is_ohos) {
-    sources += [
-      #luminance
-      "src/luminance/rs_luminance_control.cpp",
-    ]
-  } else {
-    sources += [
-      #luminance
-      "src/luminance/mingw/rs_luminance_control.cpp",
-    ]
-  }
-
-  if (is_cross_platform) {
-    sources -= [
-      #command
-      "src/command/rs_display_node_command.cpp",
-
-      #common
-      "src/common/rs_occlusion_region.cpp",
-      "src/common/rs_occlusion_region_helper.cpp",
-      "src/common/rs_thread_handler_generic.cpp",
-      "src/common/rs_thread_looper_generic.cpp",
-      "src/common/rs_thread_looper_impl.cpp",
-
-      #ipc_callbacks
-      "src/ipc_callbacks/buffer_available_callback_proxy.cpp",
-      "src/ipc_callbacks/buffer_available_callback_stub.cpp",
-      "src/ipc_callbacks/buffer_clear_callback_proxy.cpp",
-      "src/ipc_callbacks/buffer_clear_callback_stub.cpp",
-      "src/ipc_callbacks/hgm_config_change_callback_proxy.cpp",
-      "src/ipc_callbacks/hgm_config_change_callback_stub.cpp",
-      "src/ipc_callbacks/rs_occlusion_change_callback_proxy.cpp",
-      "src/ipc_callbacks/rs_occlusion_change_callback_stub.cpp",
-      "src/ipc_callbacks/rs_surface_occlusion_change_callback_proxy.cpp",
-      "src/ipc_callbacks/rs_surface_occlusion_change_callback_stub.cpp",
-      "src/ipc_callbacks/screen_change_callback_proxy.cpp",
-      "src/ipc_callbacks/screen_change_callback_stub.cpp",
-      "src/ipc_callbacks/surface_capture_callback_proxy.cpp",
-      "src/ipc_callbacks/surface_capture_callback_stub.cpp",
-
-      #ipc_security
-      "src/ipc_security/rs_ipc_interface_code_access_verifier_base.cpp",
-
-      #memory
-      "src/memory/rs_memory_graphic.cpp",
-      "src/memory/rs_memory_track.cpp",
-      "src/memory/rs_tag_tracker.cpp",
-
-      #pipeline
-      "src/pipeline/rs_occlusion_config.cpp",
-
-      #transaction
-      "src/transaction/rs_hgm_config_data.cpp",
-      "src/transaction/rs_occlusion_data.cpp",
-
-      #screen_manager
-      "src/screen_manager/rs_screen_capability.cpp",
-      "src/screen_manager/rs_screen_data.cpp",
-      "src/screen_manager/rs_screen_hdr_capability.cpp",
-      "src/screen_manager/rs_screen_mode_info.cpp",
-      "src/screen_manager/rs_screen_props.cpp",
-      "src/screen_manager/rs_virtual_screen_resolution.cpp",
-    ]
-  }
-
   cflags = [
     "-Wall",
     "-Wno-pointer-arith",
@@ -202,10 +128,6 @@ config("render_service_base_src_config") {
 
   if (current_os == "ohos") {
     defines += [ "IS_OHOS" ]
-    sources += [
-      "src/benchmarks/file_utils.cpp",
-      "src/benchmarks/rs_recording_thread.cpp",
-    ]
   }
 
   include_dirs = [
@@ -247,7 +169,6 @@ config("render_service_base_src_config") {
 
   if (!is_mingw && !is_mac && !is_cross_platform) {
     defines += [ "ENABLE_RUST" ]
-    sources += get_target_outputs(":particle_cxx_gen")
     include_dirs += [
       "//third_party/rust/crates/cxx/include",
       "${target_gen_dir}/rust/src",
@@ -263,7 +184,6 @@ config("render_service_base_src_config") {
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
     include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
-    sources += [ "src/render/rs_colorspace_convert.cpp" ]
   }
 
   if (rosen_is_ohos && defined(enable_ipc_security) && enable_ipc_security) {
@@ -308,7 +228,6 @@ config("render_service_base_src_config") {
   if (defined(ddgr_ext_configs)) {
     libs = ddgr_ext_configs.ddgr_libs
     defines += ddgr_ext_configs.ddgr_defines
-    sources += ddgr_ext_configs.libddgr_ext_adaptor_base_sources
     include_dirs += ddgr_ext_configs.libddgr_ext_adaptor_include_dirs
   }
 
@@ -316,15 +235,6 @@ config("render_service_base_src_config") {
   if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
       player_framework_enable) {
     defines += [ "RS_PROFILER_ENABLED" ]
-    sources += [
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_archive.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_base.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_cache.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_dump.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_pixelmap.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_settings.cpp",
-      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_utils.cpp",
-    ]
 
     if (defined(global_parts_info) &&
         defined(global_parts_info.open_source_libyuv)) {
@@ -608,6 +518,113 @@ ohos_shared_library("librender_service_base") {
     "src/info_collection/rs_layer_compose_collection.cpp",
   ]
 
+  if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
+    sources += [
+    #ipc_callbacks
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_ipc_interface_code_access_verifier.cpp",
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_proxy.cpp",
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_stub.cpp",
+    ]
+  }
+
+  if (rosen_is_ohos) {
+    sources += [
+    #luminance
+      "src/luminance/rs_luminance_control.cpp",
+    ]
+  } else {
+    sources += [
+    #luminance
+      "src/luminance/mingw/rs_luminance_control.cpp",
+    ]
+  }
+
+  if (is_cross_platform) {
+    sources -= [
+    #command
+      "src/command/rs_display_node_command.cpp",
+
+      #common
+      "src/common/rs_occlusion_region.cpp",
+      "src/common/rs_occlusion_region_helper.cpp",
+      "src/common/rs_thread_handler_generic.cpp",
+      "src/common/rs_thread_looper_generic.cpp",
+      "src/common/rs_thread_looper_impl.cpp",
+
+      #ipc_callbacks
+      "src/ipc_callbacks/buffer_available_callback_proxy.cpp",
+      "src/ipc_callbacks/buffer_available_callback_stub.cpp",
+      "src/ipc_callbacks/buffer_clear_callback_proxy.cpp",
+      "src/ipc_callbacks/buffer_clear_callback_stub.cpp",
+      "src/ipc_callbacks/hgm_config_change_callback_proxy.cpp",
+      "src/ipc_callbacks/hgm_config_change_callback_stub.cpp",
+      "src/ipc_callbacks/rs_occlusion_change_callback_proxy.cpp",
+      "src/ipc_callbacks/rs_occlusion_change_callback_stub.cpp",
+      "src/ipc_callbacks/rs_surface_occlusion_change_callback_proxy.cpp",
+      "src/ipc_callbacks/rs_surface_occlusion_change_callback_stub.cpp",
+      "src/ipc_callbacks/screen_change_callback_proxy.cpp",
+      "src/ipc_callbacks/screen_change_callback_stub.cpp",
+      "src/ipc_callbacks/surface_capture_callback_proxy.cpp",
+      "src/ipc_callbacks/surface_capture_callback_stub.cpp",
+
+      #ipc_security
+      "src/ipc_security/rs_ipc_interface_code_access_verifier_base.cpp",
+
+      #memory
+      "src/memory/rs_memory_graphic.cpp",
+      "src/memory/rs_memory_track.cpp",
+      "src/memory/rs_tag_tracker.cpp",
+
+      #pipeline
+      "src/pipeline/rs_occlusion_config.cpp",
+
+      #transaction
+      "src/transaction/rs_hgm_config_data.cpp",
+      "src/transaction/rs_occlusion_data.cpp",
+
+      #screen_manager
+      "src/screen_manager/rs_screen_capability.cpp",
+      "src/screen_manager/rs_screen_data.cpp",
+      "src/screen_manager/rs_screen_hdr_capability.cpp",
+      "src/screen_manager/rs_screen_mode_info.cpp",
+      "src/screen_manager/rs_screen_props.cpp",
+      "src/screen_manager/rs_virtual_screen_resolution.cpp",
+    ]
+  }
+
+  if (current_os == "ohos") {
+    sources += [
+      "src/benchmarks/file_utils.cpp",
+      "src/benchmarks/rs_recording_thread.cpp",
+    ]
+  }
+
+  if (!is_mingw && !is_mac && !is_cross_platform) {
+    sources += get_target_outputs(":particle_cxx_gen")
+  }
+
+  if (use_video_processing_engine) {
+    sources += [ "src/render/rs_colorspace_convert.cpp" ]
+  }
+
+  if (defined(ddgr_ext_configs)) {
+    sources += ddgr_ext_configs.libddgr_ext_adaptor_base_sources
+  }
+
+  #profiler
+  if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
+  player_framework_enable) {
+    sources += [
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_archive.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_base.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_cache.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_dump.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_pixelmap.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_settings.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_utils.cpp",
+    ]
+  }
+
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
   }
@@ -871,6 +888,113 @@ ohos_source_set("librender_service_base_static") {
     "src/info_collection/rs_hardware_compose_disabled_reason_collection.cpp",
     "src/info_collection/rs_layer_compose_collection.cpp",
   ]
+
+  if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
+    sources += [
+    #ipc_callbacks
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_ipc_interface_code_access_verifier.cpp",
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_proxy.cpp",
+      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_stub.cpp",
+    ]
+  }
+
+  if (rosen_is_ohos) {
+    sources += [
+    #luminance
+      "src/luminance/rs_luminance_control.cpp",
+    ]
+  } else {
+    sources += [
+    #luminance
+      "src/luminance/mingw/rs_luminance_control.cpp",
+    ]
+  }
+
+  if (is_cross_platform) {
+    sources -= [
+    #command
+      "src/command/rs_display_node_command.cpp",
+
+      #common
+      "src/common/rs_occlusion_region.cpp",
+      "src/common/rs_occlusion_region_helper.cpp",
+      "src/common/rs_thread_handler_generic.cpp",
+      "src/common/rs_thread_looper_generic.cpp",
+      "src/common/rs_thread_looper_impl.cpp",
+
+      #ipc_callbacks
+      "src/ipc_callbacks/buffer_available_callback_proxy.cpp",
+      "src/ipc_callbacks/buffer_available_callback_stub.cpp",
+      "src/ipc_callbacks/buffer_clear_callback_proxy.cpp",
+      "src/ipc_callbacks/buffer_clear_callback_stub.cpp",
+      "src/ipc_callbacks/hgm_config_change_callback_proxy.cpp",
+      "src/ipc_callbacks/hgm_config_change_callback_stub.cpp",
+      "src/ipc_callbacks/rs_occlusion_change_callback_proxy.cpp",
+      "src/ipc_callbacks/rs_occlusion_change_callback_stub.cpp",
+      "src/ipc_callbacks/rs_surface_occlusion_change_callback_proxy.cpp",
+      "src/ipc_callbacks/rs_surface_occlusion_change_callback_stub.cpp",
+      "src/ipc_callbacks/screen_change_callback_proxy.cpp",
+      "src/ipc_callbacks/screen_change_callback_stub.cpp",
+      "src/ipc_callbacks/surface_capture_callback_proxy.cpp",
+      "src/ipc_callbacks/surface_capture_callback_stub.cpp",
+
+      #ipc_security
+      "src/ipc_security/rs_ipc_interface_code_access_verifier_base.cpp",
+
+      #memory
+      "src/memory/rs_memory_graphic.cpp",
+      "src/memory/rs_memory_track.cpp",
+      "src/memory/rs_tag_tracker.cpp",
+
+      #pipeline
+      "src/pipeline/rs_occlusion_config.cpp",
+
+      #transaction
+      "src/transaction/rs_hgm_config_data.cpp",
+      "src/transaction/rs_occlusion_data.cpp",
+
+      #screen_manager
+      "src/screen_manager/rs_screen_capability.cpp",
+      "src/screen_manager/rs_screen_data.cpp",
+      "src/screen_manager/rs_screen_hdr_capability.cpp",
+      "src/screen_manager/rs_screen_mode_info.cpp",
+      "src/screen_manager/rs_screen_props.cpp",
+      "src/screen_manager/rs_virtual_screen_resolution.cpp",
+    ]
+  }
+
+  if (current_os == "ohos") {
+    sources += [
+      "src/benchmarks/file_utils.cpp",
+      "src/benchmarks/rs_recording_thread.cpp",
+    ]
+  }
+
+  if (!is_mingw && !is_mac && !is_cross_platform) {
+    sources += get_target_outputs(":particle_cxx_gen")
+  }
+
+  if (use_video_processing_engine) {
+    sources += [ "src/render/rs_colorspace_convert.cpp" ]
+  }
+
+  if (defined(ddgr_ext_configs)) {
+    sources += ddgr_ext_configs.libddgr_ext_adaptor_base_sources
+  }
+
+  #profiler
+  if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
+  player_framework_enable) {
+    sources += [
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_archive.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_base.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_cache.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_dump.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_pixelmap.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_settings.cpp",
+      "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_utils.cpp",
+    ]
+  }
 
   if (is_arkui_x) {
     sources += [ "src/common/rs_common_hook.cpp" ]
