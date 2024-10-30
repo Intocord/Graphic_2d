@@ -396,6 +396,23 @@ void OH_Drawing_CanvasDrawOval(OH_Drawing_Canvas*, const OH_Drawing_Rect*);
 void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas*, const OH_Drawing_Rect*, float startAngle, float sweepAngle);
 
 /**
+ * @brief Draw closed or open arcs.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param Canvas Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
+ * @param Rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param startAngle Indicates the startAngle of the arc.
+ * @param sweepAngle Indicates the sweepAngle of the arc.
+ * @param useCenter If true, include the center of the oval in the arc, and close it if it is being stroked. This will draw a wedge.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if canvas or rect is nullptr.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawArcWithCenter(OH_Drawing_Canvas*, const OH_Drawing_Rect*, float startAngle, float sweepAngle, bool useCenter);
+
+/**
  * @brief Draws a roundrect.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -405,6 +422,21 @@ void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas*, const OH_Drawing_Rect*, float 
  * @version 1.0
  */
 void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas*, const OH_Drawing_RoundRect*);
+
+/**
+ * @brief Draw two nested rounded rectangles.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param Canvas Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
+ * @param outer Rounded rectangle object, representing the outer rounded rectangle boundary.
+ * @param inner Rounded rectangle object, representing the internal rounded rectangle boundary.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of canvas, outer
+ *                 and inner is nullptr.
+ * @since 14
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawNestedRoundRect(OH_Drawing_Canvas*, const OH_Drawing_RoundRect* outer, const OH_Drawing_RoundRect* inner);
 
 /**
  * @brief Draws a single character.
