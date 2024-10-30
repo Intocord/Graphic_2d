@@ -575,7 +575,7 @@ HWTEST_F(HyperGraphicManagerTest, NotifyScreenPowerStatus, Function | SmallTest 
     auto &instance = HgmCore::Instance();
     instance.NotifyScreenPowerStatus(screenId, POWER_STATUS_ON);
     if (instance.hgmFrameRateMgr_ != nullptr) {
-        EXPECT_NE(instance.hgmFrameRateMgr_->curScreenStrategyId_, screenId);
+        EXPECT_NE(instance.hgmFrameRateMgr_->curScreenStrategyId_.load(), screenId);
     }
 }
 
