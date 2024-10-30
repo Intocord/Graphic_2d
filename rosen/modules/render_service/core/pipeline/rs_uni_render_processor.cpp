@@ -152,7 +152,7 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     if (!paramsSp) {
         return;
     }
-    auto& params = *paramsSp;
+    auto& params = *(static_cast<RSSurfaceRenderParams*>(paramsSp.get()));
     auto buffer = params.GetBuffer();
     if (buffer == nullptr) {
         return;
@@ -177,6 +177,20 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     layer->SetDisplayNit(surfaceDrawable.GetDisplayNit());
     layer->SetBrightnessRatio(surfaceDrawable.GetBrightnessRatio());
     uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceDrawable.GetConsumerOnDraw());
+    if (auto color = params.GetBackgroundColor(); color != RgbPalette::Black()) {
+        auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
+        solidColorLayer->CopyLayerInfo(layer)
+        if (layer->GetZorder() > 0) {
+            solidColorLayer->SetZorder(layer->GetZorder() - 1);
+        }
+        solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
+        solidColorLayer->SetLayerColor({color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha()});
+        solidColorLayer->SetSurface({});
+        solidColorLayer->SetBuffer({}, {});
+        solidColorLayer->SetPreBuffer({});
+        solidColorLayer->SetMetaData({});
+        layers_.emplace_back(solidColorLayer);
+    }
     layers_.emplace_back(layer);
     params.SetLayerCreated(true);
 }
@@ -199,6 +213,20 @@ void RSUniRenderProcessor::CreateUIFirstLayer(DrawableV2::RSSurfaceRenderNodeDra
     LayerInfoPtr layer = GetLayerInfo(
         params, buffer, preBuffer.buffer, surfaceHandler->GetConsumer(), surfaceHandler->GetAcquireFence());
     uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceHandler->GetConsumer());
+    if (auto color = params.GetBackgroundColor(); color != RgbPalette::Black()) {
+        auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
+        solidColorLayer->CopyLayerInfo(layer)
+        if (layer->GetZorder() > 0) {
+            solidColorLayer->SetZorder(layer->GetZorder() - 1);
+        }
+        solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
+        solidColorLayer->SetLayerColor({color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha()});
+        solidColorLayer->SetSurface({});
+        solidColorLayer->SetBuffer({}, {});
+        solidColorLayer->SetPreBuffer({});
+        solidColorLayer->SetMetaData({});
+        layers_.emplace_back(solidColorLayer);
+    }
     layers_.emplace_back(layer);
     auto& layerInfo = params.layerInfo_;
     RS_LOGD("RSUniRenderProcessor::CreateUIFirstLayer: [%{public}s-%{public}" PRIu64 "] "

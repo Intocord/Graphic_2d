@@ -123,9 +123,10 @@ int32_t HdiLayer::CreateLayer(const LayerInfoPtr &layerInfo)
     sptr<IConsumerSurface> surface = layerInfo->GetSurface();
     if (surface == nullptr) {
         HLOGE("Create layer failed because the consumer surface is nullptr.");
-        return GRAPHIC_DISPLAY_NULL_PTR;
+        bufferCacheCountMax_ = 0;
+    } else {
+        bufferCacheCountMax_ = surface->GetQueueSize();
     }
-    bufferCacheCountMax_ = surface->GetQueueSize();
     uint32_t layerId = INT_MAX;
     GraphicLayerInfo hdiLayerInfo = {
         .width = layerInfo->GetLayerSize().w,

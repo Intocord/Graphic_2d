@@ -2463,6 +2463,10 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
         hwcNodePtr->SetHardWareDisabledByReverse(false);
         surfaceHandler->SetGlobalZOrder(hwcNodePtr->IsHardwareForcedDisabled() && !hwcNodePtr->GetProtectedLayer()
             ? -1.f : globalZOrder_++);
+        if (surfaceHandler->GetGlobalZorder() >=0 && 
+            hwcNodePtr->GetRenderProperties().GetBackgroundColor() ! = RgbPalette::Black()) {
+            surfaceHandler->SetGlobalZorder(globalZOrder_++);
+        }
         auto transform = RSUniRenderUtil::GetLayerTransform(*hwcNodePtr, screenInfo_);
         hwcNodePtr->UpdateHwcNodeLayerInfo(transform);
         if (hwcNodePtr->GetProtectedLayer()) {
