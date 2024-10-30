@@ -104,7 +104,6 @@ config("render_service_base_src_config") {
     "-fvisibility-inlines-hidden",
   ]
 
-  public_configs = [ ":export_config" ]
   public_deps = [ "src/platform:platform" ]
 
   if (enable_export_macro) {
@@ -278,6 +277,7 @@ ohos_shared_library("librender_service_base") {
   all_dependent_configs = [ ":render_service_base_all_deps_config" ]
 
   public_configs = [
+    ":export_config",
     ":render_service_base_src_config",
     ":render_service_base_all_deps_config"
   ]
@@ -652,6 +652,7 @@ ohos_source_set("librender_service_base_static") {
   all_dependent_configs = [ ":render_service_base_all_deps_config" ]
 
   public_configs = [
+    ":export_config",
     ":render_service_base_src_config",
     ":render_service_base_all_deps_config"
   ]
