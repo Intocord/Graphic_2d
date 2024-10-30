@@ -1270,6 +1270,14 @@ public:
     {
         subThreadAssignable_ = subThreadAssignable;
     }
+    void SetLastFrameRotationDegree(int32_t lastFrameRotationDegree)
+    {
+        lastFrameRotationDegree_ = lastFrameRotationDegree;
+    }
+    int32_t GetLastFrameRotationDegree()
+    {
+        return lastFrameRotationDegree_;
+    }
 protected:
     void OnSync() override;
 
@@ -1484,6 +1492,7 @@ private:
     // To avoid switch between gpu and dss during sliding, we disable dss when srcHeight != bufferHeight
     bool isHardwareForcedDisabledBySrcRect_ = false;
     bool isHardwareDisabledByCache_ = false;
+    int32_t lastFrameRotationDegree_ = 0;
     float localZOrder_ = 0.0f;
     std::vector<WeakPtr> childHardwareEnabledNodes_;
     int32_t nodeCost_ = 0;
