@@ -201,6 +201,8 @@ private:
 #endif
     int64_t lastRefreshTime_ = 0;
     bool virtualDirtyRefresh_ = false;
+    Drawing::RectI curVisibleRect_;
+    Drawing::RectI lastVisibleRect_;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

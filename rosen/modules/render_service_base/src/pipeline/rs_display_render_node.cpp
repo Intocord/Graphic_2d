@@ -243,6 +243,8 @@ void RSDisplayRenderNode::UpdateRenderParams()
     displayParams->offsetY_ = GetDisplayOffsetY();
     displayParams->nodeRotation_ = GetRotation();
     displayParams->mirrorSource_ = GetMirrorSource();
+    displayParams->isVisibleRegionSecurity_ = isVisibleRegionSecurity_;
+    displayParams->isVisibleRegionSecurityChanged_ = isVisibleRegionSecurityChanged_;
     RSRenderNode::UpdateRenderParams();
 }
 

@@ -100,6 +100,11 @@ int32_t RSInterfaces::SetVirtualScreenSecurityExemptionList(
     return renderServiceClient_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
+int32_t RSInterfaces::SetMirrorScreenVisibleRect(ScreenId mainId, ScreenId mirrorId, const Rect& mainScreenRect)
+{
+    return renderServiceClient_->SetMirrorScreenVisibleRect(mainId, mirrorId, mainScreenRect);
+}
+
 int32_t RSInterfaces::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
 {
     return renderServiceClient_->SetCastScreenEnableSkipWindow(id, enable);

@@ -1834,6 +1834,100 @@ HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityExemptionList_005, Function |
 }
 
 /*
+ * @tc.name: SetMirrorScreenVisibleRect_001
+ * @tc.desc: Test SetMirrorScreenVisibleRect with abnormal params, screenId is INVALID_SCREEN_ID.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetMirrorScreenVisibleRect_001, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetMirrorScreenVisibleRect(INVALID_SCREEN_ID, INVALID_SCREEN_ID, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+    res = rsInterfaces->SetMirrorScreenVisibleRect(0, INVALID_SCREEN_ID, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+    res = rsInterfaces->SetMirrorScreenVisibleRect(INVALID_SCREEN_ID, 0, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+}
+
+/*
+ * @tc.name: SetMirrorScreenVisibleRect_002
+ * @tc.desc: Test SetMirrorScreenVisibleRect with abnormal params, screen not found by screenId.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetMirrorScreenVisibleRect_002, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "VirtualScreenStatus0", defaultWidth, defaultHeight, pSurface, 0, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+    ScreenId id = virtualScreenId + 1;
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetMirrorScreenVisibleRect(0, id, rect);
+    EXPECT_EQ(res, SCREEN_NOT_FOUND);
+}
+
+/*
+ * @tc.name: SetMirrorScreenVisibleRect_003
+ * @tc.desc: Test SetMirrorScreenVisibleRect with abnormal params, screen is not mirror.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetMirrorScreenVisibleRect_003, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "VirtualScreenStatus0", defaultWidth, defaultHeight, pSurface, 0, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+    ScreenId id = virtualScreenId + 1;
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetMirrorScreenVisibleRect(id, virtualScreenId, rect);
+    EXPECT_EQ(res, INVALID_ARGUMENTS);
+}
+
+/*
+ * @tc.name: SetMirrorScreenVisibleRect_004
+ * @tc.desc: Test SetMirrorScreenVisibleRect with normal params.
+ * @tc.type: FUNC
+ * @tc.require: issueIAUN0G
+ */
+HWTEST_F(RSInterfacesTest, SetMirrorScreenVisibleRect_004, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t defaultWidth = 720;  // width value for test
+    uint32_t defaultHeight = 1280;  // height value for test
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "VirtualScreenStatus0", defaultWidth, defaultHeight, pSurface, 0, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+    Rect rect = {0, 0, defaultWidth, defaultHeight};
+    int32_t res = rsInterfaces->SetMirrorScreenVisibleRect(0, virtualScreenId, rect);
+    EXPECT_EQ(res, SUCCESS);
+}
+
+/*
  * @tc.name: SetFreeMultiWindowStatus_001
  * @tc.desc: Test SetFreeMultiWindowStatus with false.
  * @tc.type: FUNC

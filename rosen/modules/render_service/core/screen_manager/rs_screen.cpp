@@ -1095,6 +1095,16 @@ const std::vector<uint64_t>& RSScreen::GetSecurityExemptionList() const
 {
     return securityExemptionList_;
 }
+
+void RSScreen::SetMainScreenVisibleRect(const Rect& mainScreenRect)
+{
+    mainScreenVisibleRect_ = mainScreenRect;
+}
+
+Rect RSScreen::GetMainScreenVisibleRect() const
+{
+    return mainScreenVisibleRect_;
+}
 } // namespace impl
 } // namespace Rosen
 } // namespace OHOS
