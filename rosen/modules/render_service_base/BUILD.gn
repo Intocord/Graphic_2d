@@ -253,9 +253,6 @@ config("render_service_base_src_config") {
     defines += [ "RES_BASE_SCHED_ENABLE" ]
     external_deps += [ "qos_manager:qos" ]
   }
-
-  part_name = "graphic_2d"
-  subsystem_name = "graphic"
 }
 
 config("render_service_base_all_deps_config") {
