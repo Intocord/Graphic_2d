@@ -84,6 +84,8 @@ public:
     void DrawRoundRect(const RoundRect& roundRect, const Paint& paint) override;
     void DrawNestedRoundRect(const RoundRect& outer, const RoundRect& inner, const Paint& paint) override;
     void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint) override;
+    void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter,
+        const Paint& paint) override;
     void DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint) override;
     void DrawOval(const Rect& oval, const Paint& paint) override;
     void DrawCircle(const Point& centerPt, scalar radius, const Paint& paint) override;

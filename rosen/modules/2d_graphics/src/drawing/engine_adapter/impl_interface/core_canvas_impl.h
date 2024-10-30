@@ -89,6 +89,8 @@ public:
     virtual void DrawRoundRect(const RoundRect& roundRect, const Paint& paint) = 0;
     virtual void DrawNestedRoundRect(const RoundRect& outer, const RoundRect& inner, const Paint& paint) = 0;
     virtual void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint) = 0;
+    virtual void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter,
+        const Paint& paint) = 0;
     virtual void DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint) = 0;
     virtual void DrawOval(const Rect& oval, const Paint& paint) = 0;
     virtual void DrawCircle(const Point& centerPt, scalar radius, const Paint& paint) = 0;
