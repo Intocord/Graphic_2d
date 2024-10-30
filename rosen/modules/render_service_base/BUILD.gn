@@ -60,7 +60,6 @@ if (!is_mingw && !is_mac && !is_cross_platform) {
 }
 
 config("render_service_base_src_config") {
-  branch_protector_ret = "pac_ret"
   defines = []
   defines += gpu_defines
   defines += [ "MODULE_RSB" ]
