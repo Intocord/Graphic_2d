@@ -1332,5 +1332,66 @@ HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalDistortionEffectRecttest, TestS
     node.CollectAndUpdateLocalDistortionEffectRect();
     EXPECT_FALSE(node.renderContent_->renderProperties_.GetDistortionDirty());
 }
+
+/**
+ * @tc.name: ChildrenBlurBehindWindowTest
+ * @tc.desc: ChildrenBlurBehindWindowTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(RSRenderNodeTest2, ChildrenBlurBehindWindowTest, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
+    NodeId idOne = 1;
+    NodeId idTwo = 2;
+    node->AddChildBlurBehindWindow(idOne);
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
+    node->RemoveChildBlurBehindWindow(idTwo);
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
+    node->RemoveChildBlurBehindWindow(idOne);
+    ASSERT_FALSE(node->NeedDrawBehindWindow());
+}
+
+/**
+ * @tc.name: ProcessBehindWindowOnTreeStateChangedTest
+ * @tc.desc: ProcessBehindWindowOnTreeStateChangedTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowOnTreeStateChangedTest, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
+    node->ProcessBehindWindowOnTreeStateChanged();
+    auto rootNode = std::make_shared<RSRenderNode>(1);
+    rsContext->nodeMap.renderNodeMap_.emplace(1, rootNode);
+    node->renderContent_->renderProperties_.SetUseEffect(true);
+    node->renderContent_->renderProperties_.SetUseEffectType(1);
+    node->isOnTheTree_ = true;
+    node->ProcessBehindWindowOnTreeStateChanged();
+    node->isOnTheTree_ = false;
+    node->ProcessBehindWindowOnTreeStateChanged();
+}
+
+/**
+ * @tc.name: ProcessBehindWindowAfterApplyModifiersTest
+ * @tc.desc: ProcessBehindWindowAfterApplyModifiersTest
+ * @tc.type: FUNC
+ * @tc.require: issueIAXVQJ
+ */
+HWTEST_F(RSRenderNodeTest2, ProcessBehindWindowAfterApplyModifiersTest, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSRenderNode>(0, rsContext);
+    node->ProcessBehindWindowAfterApplyModifiers();
+    auto rootNode = std::make_shared<RSRenderNode>(1);
+    rsContext->nodeMap.renderNodeMap_.emplace(1, rootNode);
+    node->renderContent_->renderProperties_.SetUseEffect(false);
+    node->ProcessBehindWindowAfterApplyModifiers();
+    node->renderContent_->renderProperties_.SetUseEffect(true);
+    node->renderContent_->renderProperties_.SetUseEffectType(1);
+    node->ProcessBehindWindowAfterApplyModifiers();
+}
 } // namespace Rosen
 } // namespace OHOS
