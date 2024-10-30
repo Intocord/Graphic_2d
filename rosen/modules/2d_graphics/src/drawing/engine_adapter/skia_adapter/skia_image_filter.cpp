@@ -27,6 +27,7 @@
 #include "effect/image_filter.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -82,6 +83,7 @@ void SkiaImageFilter::InitWithColor(const ColorFilter& colorFilter,
 void SkiaImageFilter::InitWithOffset(scalar dx, scalar dy,
     const std::shared_ptr<ImageFilter> f, const Rect& cropRect)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkImageFilter> input = nullptr;
     if (f != nullptr && f->GetImpl<SkiaImageFilter>() != nullptr) {
         input = f->GetImpl<SkiaImageFilter>()->GetImageFilter();
@@ -129,6 +131,7 @@ void SkiaImageFilter::InitWithArithmetic(const std::vector<scalar>& coefficients
 
 void SkiaImageFilter::InitWithCompose(const std::shared_ptr<ImageFilter> f1, const std::shared_ptr<ImageFilter> f2)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkImageFilter> outer = nullptr;
     sk_sp<SkImageFilter> inner = nullptr;
     if (f1 != nullptr && f1->GetImpl<SkiaImageFilter>() != nullptr) {
@@ -202,6 +205,7 @@ void SkiaImageFilter::InitWithBlend(BlendMode mode, const Rect& cropRect,
 
 void SkiaImageFilter::InitWithShader(std::shared_ptr<ShaderEffect> shader, const Rect& cropRect)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkShader> skShader = nullptr;
     if (shader != nullptr && shader->GetImpl<SkiaShaderEffect>() != nullptr) {
         skShader = shader->GetImpl<SkiaShaderEffect>()->GetShader();
