@@ -104,8 +104,6 @@ config("render_service_base_src_config") {
     "-fvisibility-inlines-hidden",
   ]
 
-  public_deps = [ "src/platform:platform" ]
-
   if (enable_export_macro) {
     defines += [ "ENABLE_EXPORT_MACRO" ]
   }
