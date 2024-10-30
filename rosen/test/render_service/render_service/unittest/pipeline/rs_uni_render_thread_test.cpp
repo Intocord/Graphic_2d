@@ -251,7 +251,7 @@ HWTEST_F(RSUniRenderThreadTest, IsIdleAndSync001, TestSize.Level1)
     bool res = instance.IsIdle();
     EXPECT_TRUE(res);
 
-    instance.renderParamsManager_.renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
     EXPECT_TRUE(instance.GetRSRenderThreadParams());
 }
 
@@ -358,11 +358,13 @@ HWTEST_F(RSUniRenderThreadTest, DefaultClearMemoryCache001, TestSize.Level1)
 HWTEST_F(RSUniRenderThreadTest, ResetClearMemoryTask001, TestSize.Level1)
 {
     RSUniRenderThread& instance = RSUniRenderThread::Instance();
-    instance.ResetClearMemoryTask();
+    std::unordered_map<NodeId, bool> ids1;
+    instance.ResetClearMemoryTask(std::move(ids1));
     EXPECT_TRUE(instance.clearMemoryFinished_);
 
     instance.clearMemoryFinished_ = true;
-    instance.ResetClearMemoryTask();
+    std::unordered_map<NodeId, bool> ids2;
+    instance.ResetClearMemoryTask(std::move(ids2));
     EXPECT_TRUE(instance.clearMemoryFinished_);
 }
 

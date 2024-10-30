@@ -231,7 +231,10 @@ ohos_source_set("skia_paragraph") {
 
   if (!is_cross_platform) {
     defines += [ "OHOS_TEXT_ENABLE" ]
-    external_deps += [ "init:libbegetutil" ]
+    external_deps += [
+      "hitrace:hitrace_meter",
+      "init:libbegetutil",
+    ]
   }
 }
 
@@ -241,7 +244,7 @@ ohos_source_set("skia_unicode") {
 
   public_configs = [ ":skia_libtxt_config" ]
   include_dirs = []
-  defines = []
+  defines = [ "OHOS_SUPPORT" ]
   sources = []
 
   public = [ "$skunicode_root/include/SkUnicode.h" ]

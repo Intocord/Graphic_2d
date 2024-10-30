@@ -290,4 +290,22 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetNeedCacheSurface, TestSize.Level1)
     EXPECT_EQ(params.GetNeedCacheSurface(), false);
     EXPECT_EQ(params.needSync_, true);
 }
+
+/**
+ * @tc.name: SetHardCursorStatus
+ * @tc.desc: SetHardCursorStatus and GetHardCursorStatus test
+ * @tc.type:FUNC
+ * @tc.require: issueIAX2SN
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, SetHardCursorStatusTest, TestSize.Level1)
+{
+    RSSurfaceRenderParams params(114);
+    params.SetHardCursorStatus(false);
+    EXPECT_EQ(params.needSync_, false);
+    EXPECT_EQ(params.GetHardCursorStatus(), false);
+
+    params.SetHardCursorStatus(true);
+    EXPECT_EQ(params.needSync_, true);
+    EXPECT_EQ(params.GetHardCursorStatus(), true);
+}
 }
