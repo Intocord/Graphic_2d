@@ -14,85 +14,57 @@
  */
 #ifndef PERFORMANCE_CANVAS_CLIP_PATH_TEST_H
 #define PERFORMANCE_CANVAS_CLIP_PATH_TEST_H
-
+#include "performance/performance.h"
 #include "test_base.h"
 
+#include "common/drawing_type.h"
+
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen，attach brush
-class CanvasClipPathLine : public TestBase {
-public:
-    explicit CanvasClipPathLine(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasClipPathLine";
-    };
-    ~CanvasClipPathLine() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen
-class CanvasClipPathLinePen : public TestBase {
-public:
-    explicit CanvasClipPathLinePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasClipPathCurvePen";
-    };
-    ~CanvasClipPathLinePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大折线段裁剪性能-OH_Drawing_CanvasClipPath--attach brush
-class CanvasClipPathLineBrush : public TestBase {
+class PerformanceCanvasClipPathLine : public TestBase {
 public:
-    explicit CanvasClipPathLineBrush(int type) : TestBase(type)
+    explicit PerformanceCanvasClipPathLine(int attachType)
     {
-        fileName_ = "CanvasClipPathLineBrush";
+        fileName_ = "PerformanceCanvasClipPathLine" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasClipPathLineBrush() override {};
+    ~PerformanceCanvasClipPathLine() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
 
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen，attach brush
-class CanvasClipPathCurve : public TestBase {
-public:
-    explicit CanvasClipPathCurve(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasClipPathCurve";
-    };
-    ~CanvasClipPathCurve() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach pen
-class CanvasClipPathCurvePen : public TestBase {
-public:
-    explicit CanvasClipPathCurvePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasClipPathCurvePen";
-    };
-    ~CanvasClipPathCurvePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大曲线段裁剪性能-OH_Drawing_CanvasClipPath--attach brush
-class CanvasClipPathCurveBrush : public TestBase {
+class PerformanceCanvasClipPathCurve : public TestBase {
 public:
-    explicit CanvasClipPathCurveBrush(int type) : TestBase(type)
+    explicit PerformanceCanvasClipPathCurve(int attachType)
     {
-        fileName_ = "CanvasClipPathCurveBrush";
+        fileName_ = "PerformanceCanvasClipPathCurve" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasClipPathCurveBrush() override {};
+    ~PerformanceCanvasClipPathCurve() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
 
 #endif // PERFORMANCE_CANVAS_CLIP_PATH_TEST_H
