@@ -1899,20 +1899,60 @@ HWTEST_F(RSUniRenderVisitorTest, CheckMergeFilterDirtyByIntersectWithDirty001, T
     NodeId filterNodeId = DEFAULT_NODE_ID;
     // 1.filterSet not empty, currentFrameDirty empty
     filterSet.insert({filterNodeId, DEFAULT_RECT});
-    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, true);
+    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, *(rsDisplayRenderNode->GetDirtyManager()));
     ASSERT_EQ(rsDisplayRenderNode->GetDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty(), true);
 
     // 2.filterSet not empty and intersect with currentFrameDirty dirty not changed after merge
     filterSet.insert({filterNodeId, DEFAULT_RECT});
     rsDisplayRenderNode->GetDirtyManager()->MergeDirtyRect(DEFAULT_RECT);
-    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, true);
+    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, *(rsDisplayRenderNode->GetDirtyManager()));
     ASSERT_EQ(rsDisplayRenderNode->GetDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty(), false);
 
     // 3.filterSet not empty and intersect with currentFrameDirty, dirty changed after merge
     filterSet.insert({filterNodeId, DEFAULT_FILTER_RECT});
-    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, true);
+    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirty(filterSet, *(rsDisplayRenderNode->GetDirtyManager()));
     bool isRectEqual = (rsDisplayRenderNode->GetDirtyManager()->GetCurrentFrameDirtyRegion() == DEFAULT_RECT);
     ASSERT_EQ(isRectEqual, false);
+}
+
+/*
+ * @tc.name: CheckMergeFilterDirtyByIntersectWithDirtyInSurface
+ * @tc.desc: Test CheckMergeFilterDirtyByIntersectWithDirtyInSurface
+ * @tc.type: FUNC
+ * @tc.require: issueIAO5GW
+*/
+HWTEST_F(RSUniRenderVisitorTest, CheckMergeFilterDirtyByIntersectWithDirtyInSurface001, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    RSDisplayNodeConfig displayConfig;
+    auto rsDisplayRenderNode = std::make_shared<RSDisplayRenderNode>(DEFAULT_NODE_ID,
+        displayConfig, rsContext->weak_from_this());
+    ASSERT_NE(rsDisplayRenderNode, nullptr);
+    ASSERT_NE(rsDisplayRenderNode->GetDirtyManager(), nullptr);
+    rsDisplayRenderNode->InitRenderParams();
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    rsUniRenderVisitor->InitDisplayInfo(*rsDisplayRenderNode);
+
+    // create surfaceNode and register it into nodeMap.
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    surfaceNode->dirtyManager_ = std::make_shared<RSDirtyRegionManager>();
+    ASSERT_NE(surfaceNode->dirtyManager_, nullptr);
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+    nodeMap.RegisterRenderNode(surfaceNode);
+    NodeId filterNodeId = DEFAULT_NODE_ID;
+
+    // 1.filterSet not empty, current frame surface/display dirty is empty
+    rsUniRenderVisitor->surfaceNoBelowDirtyFilter_[surfaceNode->GetId()].insert({filterNodeId, DEFAULT_RECT});
+    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirtyInSurface();
+    ASSERT_TRUE(surfaceNode->GetDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
+    rsUniRenderVisitor->surfaceNoBelowDirtyFilter_.clear();
+
+    // 2.filterSet not empty and intersect with display dirty, surface dirty changed after merge.
+    rsUniRenderVisitor->surfaceNoBelowDirtyFilter_[surfaceNode->GetId()].insert({filterNodeId, DEFAULT_RECT});
+    rsDisplayRenderNode->GetDirtyManager()->MergeDirtyRect(DEFAULT_RECT);
+    rsUniRenderVisitor->CheckMergeFilterDirtyByIntersectWithDirtyInSurface();
+    ASSERT_FALSE(rsDisplayRenderNode->GetDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
 }
 
 /*
@@ -3973,7 +4013,8 @@ HWTEST_F(RSUniRenderVisitorTest, CollectFilterInfoAndUpdateDirty002, TestSize.Le
 
     ASSERT_TRUE(rsUniRenderVisitor->globalFilter_.empty());
     rsUniRenderVisitor->CollectFilterInfoAndUpdateDirty(*node, *dirtyManager, rect);
-    ASSERT_FALSE(rsUniRenderVisitor->globalFilter_.empty());
+    // filters in opaque surface should not be added into global filter.
+    ASSERT_TRUE(rsUniRenderVisitor->globalFilter_.empty());
 }
 
 /*
