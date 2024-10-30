@@ -15,47 +15,31 @@
 
 #ifndef PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H
 #define PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H
-
+#include "common/drawing_type.h"
+#include "performance/performance.h"
 #include "test_base.h"
 #include "test_common.h"
 
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen，attach brush
-class OHCanvasDrawImageRect : public TestBase {
-public:
-    explicit OHCanvasDrawImageRect(int type) : TestBase(type)
-    {
-        fileName_ = "OHCanvasDrawImageRect";
-    };
-    ~OHCanvasDrawImageRect() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach pen
-class OHCanvasDrawImageRectPen : public TestBase {
-public:
-    explicit OHCanvasDrawImageRectPen(int type) : TestBase(type)
-    {
-        fileName_ = "OHCanvasDrawImageRectPen";
-    };
-    ~OHCanvasDrawImageRectPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRect--attach brush
-class OHCanvasDrawImageRectBrush : public TestBase {
+class PerformanceCanvasDrawImageRect : public TestBase {
 public:
-    explicit OHCanvasDrawImageRectBrush(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawImageRect(int attachType)
     {
-        fileName_ = "OHCanvasDrawImageRectBrush";
+        fileName_ = "PerformanceCanvasDrawImageRect" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~OHCanvasDrawImageRectBrush() override {};
+    ~PerformanceCanvasDrawImageRect() override 
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;   
 };
-
 #endif // PERFORMANCE_CANVAS_DRAW_IMAGE_RECT_H

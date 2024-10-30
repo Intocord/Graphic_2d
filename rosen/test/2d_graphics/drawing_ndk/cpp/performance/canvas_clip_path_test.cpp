@@ -35,127 +35,64 @@
 #include "performance.h"
 #include "test_common.h"
 
-#include "common/drawing_type.h"
-
-const int G_SIZE_X = 1000;
-const int G_SIZE_Y = 1000;
-const int G_FIFTY = 50;
-const int G_TEN = 10;
-const int G_TWO = 2;
-const int G_TWENTY = 20;
-const int G_FIVE = 5;
-const int G_EIGHT = 180;
-
-void PerformanceCanvasClipPathLine(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
+    DRAWING_LOGI("PerformanceCanvasClipPathLine OnTestPerformance OH_Drawing_CanvasClipPath");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasClipPathLine OnTestPerformance canvas ==nullptr");
+        return;
     }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
 
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 0, 0);
     TestRend rand = TestRend();
-    for (int j = 1; j <= G_SIZE_X; j++) {
-        for (int i = 0; i < G_SIZE_Y; i++) {
-            int x = rand.nextUScalar1() * G_TWO;
-            OH_Drawing_PathLineTo(path, i * G_TWO + x, (i % G_TWO) * G_TWO + G_TWO * (j - 1));
+    for (int j = 1; j <= 1000; j++) { // 1000 for test
+        for (int i = 0; i < 1000; i++) { // 1000 for test
+            int x = rand.nextUScalar1() * 2; // 2 for test
+            OH_Drawing_PathLineTo(path, i * 2 + x, (i % 2) * 2 + 2 * (j - 1)); // 2 for test
         }
-        OH_Drawing_PathMoveTo(path, 0, G_TWO * j);
+        OH_Drawing_PathMoveTo(path, 0, 2 * j); // 2 for test
     }
     OH_Drawing_CanvasDrawPath(canvas, path);
-    int drawCount = 20;
+    int drawCount = 10;
     for (int i = 0; i < drawCount; i++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
-
-    DESTROY_EFFECT;
+    
+    OH_Drawing_PathDestroy(path);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PathDestroy(path);
-    OH_Drawing_BrushDestroy(brush);
-    OH_Drawing_PenDestroy(pen);
 }
 
-void PerformanceCanvasClipPathCurve(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void PerformanceCanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
+    DRAWING_LOGI("PerformanceCanvasClipPathCurve OnTestPerformance OH_Drawing_CanvasClipPath");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasClipPathCurve OnTestPerformance canvas ==nullptr");
+        return;
     }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
 
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    for (int j = 0; j < G_FIFTY; j++) {
-        for (int i = 0; i < G_FIFTY; i++) {
-            OH_Drawing_PathMoveTo(path, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
-            OH_Drawing_PathArcTo(path, i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, (j + 1) * G_TEN, 0, G_EIGHT);
-            OH_Drawing_PathQuadTo(path, G_TEN + i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
+    for (int j = 0; j < 50; j++) { // 50 for test
+        for (int i = 0; i < 50; i++) { // 50 for test
+            OH_Drawing_PathMoveTo(path, (i + 1) * 20, 5 + j * 10); // 5 20 50 for test
+            OH_Drawing_PathArcTo(path, i * 20, j * 10, (i + 1) * 20, (j + 1) * 10, 0, 180); // 10 20 180 for test
+            OH_Drawing_PathQuadTo(path, 10 + i * 20, j * 10, (i + 1) * 20, 5 + j * 10); // 5 10 20 for test
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
     }
-    int drawCount = 25;
+    int drawCount = 10;
     for (int j = 0; j < drawCount; j++) {
         OH_Drawing_CanvasClipPath(canvas, path, OH_Drawing_CanvasClipOp::INTERSECT, true);
     }
 
-    DESTROY_EFFECT;
+    OH_Drawing_PathDestroy(path);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_PathDestroy(path);
-    OH_Drawing_BrushDestroy(brush);
-    OH_Drawing_PenDestroy(pen);
-}
-
-void CanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathLine(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-
-void CanvasClipPathLinePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathLine(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-
-void CanvasClipPathLineBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathLine(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
-}
-
-void CanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathCurve(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-
-void CanvasClipPathCurvePen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathCurve(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-
-void CanvasClipPathCurveBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    PerformanceCanvasClipPathCurve(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }

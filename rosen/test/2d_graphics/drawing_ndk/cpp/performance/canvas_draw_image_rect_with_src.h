@@ -18,13 +18,13 @@
 #include "test_base.h"
 #include "test_common.h"
 // 超大源绘制性能-OH_Drawing_CanvasDrawImageRectWithSrc
-class OHCanvasDrawImageRectWithSrc : public TestBase {
+class PerformanceCanvasDrawImageRectWithSrc : public TestBase {
 public:
-    explicit OHCanvasDrawImageRectWithSrc(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawImageRectWithSrc()
     {
-        fileName_ = "OHCanvasDrawImageRectWithSrc";
+        fileName_ = "PerformanceCanvasDrawImageRectWithSrc";
     };
-    ~OHCanvasDrawImageRectWithSrc() override {};
+    ~PerformanceCanvasDrawImageRectWithSrc() override{};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
