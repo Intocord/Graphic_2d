@@ -36,6 +36,8 @@ if (!is_mingw && !is_mac && !is_cross_platform) {
   ohos_rust_static_ffi("particle_cxx_rust") {
     sources = [ "rust/src/lib.rs" ]
     deps = [ "//third_party/rust/crates/cxx:lib" ]
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
   }
 
   ohos_static_library("particle_cxx_cppdeps") {
@@ -46,6 +48,8 @@ if (!is_mingw && !is_mac && !is_cross_platform) {
       debug = false
       blocklist = "./rs_base_blocklist.txt"
     }
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
     defines += [ "RUST_CXX_NO_EXCEPTIONS" ]
     sources = [
       "//third_party/rust/crates/cxx/include/cxx.h",
@@ -647,6 +651,9 @@ ohos_shared_library("librender_service_base") {
   if (rs_enable_gpu) {
     public_external_deps += [ "openssl:libcrypto_shared" ]
   }
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
 }
 
 ohos_source_set("librender_service_base_static") {
@@ -1020,4 +1027,7 @@ ohos_source_set("librender_service_base_static") {
       public_external_deps += [ "openssl:libcrypto_shared" ]
     }
   }
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
 }
