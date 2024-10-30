@@ -33,7 +33,6 @@ typedef enum {
     LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT,
     LARGE_IMAGE_LOAD_FUNCTION_CANVAS_READ_PIXELS,
     LARGE_IMAGE_LOAD_FUNCTION_MAX
-
 } LargeImageLoadFunction;
 
 // 超多顶点数组绘制-OH_Drawing_CanvasDrawVertices attach brush

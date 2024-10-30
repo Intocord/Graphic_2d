@@ -148,8 +148,9 @@ void PerformanceCCanvasReadPixels::CreatePixelMap()
     ErrorCheck();
     imageRectSrc_ = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
 
+     // 3, 100 for test
     imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
-        itemHeight * 3 + 100);                                               // 3, 100 for test
+        itemHeight * 3 + 100);
     dstPixels_ = static_cast<char*>(malloc(imageWidth_ * imageHeight_ * 4)); // 4 rgba
     if (dstPixels_ == nullptr) {
         return;
@@ -217,9 +218,9 @@ void PerformanceCCanvasReadPixelsToBitmap::CreatePixelMap()
     }
 
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
-
+    // 3, 100 for test
     imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
-        itemHeight * 3 + imageHeight_); // 3, 100 for test
+        itemHeight * 3 + imageHeight_);
 }
 
 // 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush,attach pen,attach brush

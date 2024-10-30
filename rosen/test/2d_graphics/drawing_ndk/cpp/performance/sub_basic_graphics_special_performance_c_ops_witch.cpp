@@ -109,7 +109,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
         // 3 for test
         if (i < imageWidth_ * imageHeight_ / 3) {
             ((uint32_t*)srcPixels_)[i] = 0xFF5500FF;
-            // 3, 1 for test
+            // 3, 2 for test
         } else if (i < imageWidth_ * imageHeight_ * 2 / 3) {
             ((uint32_t*)srcPixels_)[i] = 0xFF0055FF;
         } else {
@@ -125,9 +125,9 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
     ErrorCheck();
     imageRectSrc_ = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
-
+    //3, 100 for test
     imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,
-        itemHeight * 3 + 100); // 3, 100 for test
+        itemHeight * 3 + 100);
 
     auto ret = OH_PixelmapInitializationOptions_Create(&createOps_);
     if (ret != IMAGE_SUCCESS || !createOps_) {
@@ -144,7 +144,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
     OH_PixelmapInitializationOptions_SetSrcPixelFormat(createOps_, 3); // 3 is RGBA fromat
     OH_PixelmapInitializationOptions_SetAlphaType(createOps_, 2);      // 2 is ALPHA_FORMAT_PREMUL
     OH_PixelmapNative_CreatePixelmap(
-        (uint8_t*)srcPixels_, imageWidth_ * imageHeight_ * 4, createOps_, &pixelMapNative_);
+        (uint8_t*)srcPixels_, imageWidth_ * imageHeight_ * 4, createOps_, &pixelMapNative_); // 4 rgba
     pixelMap_ = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMapNative_);
 }
 

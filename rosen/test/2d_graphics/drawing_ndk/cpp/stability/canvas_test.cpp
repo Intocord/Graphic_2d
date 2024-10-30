@@ -297,7 +297,7 @@ void StabilityCanvasRandInvoke::CanvasReadPixelsTest(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Image_Info imageInfo { (int32_t)bitmapWidth_, (int32_t)bitmapHeight_, COLOR_FORMAT_RGBA_8888,
         ALPHA_FORMAT_PREMUL }; // 100 用于宽高
-    OH_Drawing_CanvasReadPixels(canvas, &imageInfo, bitmapAddr_, bitmapWidth_ * 4, 0, 0);
+    OH_Drawing_CanvasReadPixels(canvas, &imageInfo, bitmapAddr_, bitmapWidth_ * 4, 0, 0); // 4 rgba
 }
 void StabilityCanvasRandInvoke::CanvasReadPixelsToBitmapTest(OH_Drawing_Canvas* canvas)
 {
@@ -377,7 +377,7 @@ void StabilityCanvasRandInvoke::CreatePixelMap()
         DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, rand_.nextU()) };
     OH_Drawing_Image_Info imageInfo { (int32_t)bitmapWidth_, (int32_t)bitmapHeight_, COLOR_FORMAT_RGBA_8888,
         ALPHA_FORMAT_PREMUL };
-    bitmap1_ = OH_Drawing_BitmapCreateFromPixels(&imageInfo, bitmapAddr_, bitmapWidth_ * 4);
+    bitmap1_ = OH_Drawing_BitmapCreateFromPixels(&imageInfo, bitmapAddr_, bitmapWidth_ * 4); //4 rgba
     image_ = OH_Drawing_ImageCreate();
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
 }

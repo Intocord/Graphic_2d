@@ -35,7 +35,7 @@ typedef enum {
     SETTING_FUNCTION_FILTER_SET_MASK_FILTER,
     SETTING_FUNCTION_FILTER_SET_COLOR_FILTER,
     SETTING_FUNCTION_FILTER_MAX
-} settingFunctionFilter;
+} SettingFunctionFilter;
 
 // FilterCreate-FilterDestroy循环
 class StabilityFilterCreate : public TestBase {

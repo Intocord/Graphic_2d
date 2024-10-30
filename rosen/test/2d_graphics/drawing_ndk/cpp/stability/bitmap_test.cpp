@@ -151,7 +151,7 @@ void StabilityBitmapRandInvoke::BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap)
     uint32_t* pixels1 = new uint32_t[bitmapWidth_ * bitmapHeight_];
     OH_Drawing_Image_Info info;
     OH_Drawing_BitmapGetImageInfo(bitmap, &info);
-    OH_Drawing_BitmapReadPixels(bitmap, &info, pixels1, bitmapWidth_ * 4, 0, 0);
+    OH_Drawing_BitmapReadPixels(bitmap, &info, pixels1, bitmapWidth_ * 4, 0, 0); //4 rgba
     delete[] pixels1;
 }
 

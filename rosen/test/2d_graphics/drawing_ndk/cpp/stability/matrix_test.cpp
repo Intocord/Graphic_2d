@@ -81,6 +81,7 @@ void MatrixCreateTranslationStability::OnTestStability(OH_Drawing_Canvas* canvas
 
 void MatrixAllStability::MatrixSetMatrixTest(OH_Drawing_Matrix* matrix)
 {
+    // 1, 2, 3, 4, 5, 6, 7, 8, 9 for test
     OH_Drawing_MatrixSetMatrix(matrix, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 }
 // MatrixCreate-相关配置接口全调用-MatrixDestroy循环
