@@ -15,85 +15,58 @@
 
 #ifndef PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H
 #define PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H
+#include "performance/performance.h"
 #include "test_base.h"
 #include "test_common.h"
 
-//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
-class CanvasDrawShadowLine : public TestBase {
+#include "common/drawing_type.h"
+
+// 超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
+// 超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
+// 超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
+class PerformanceCanvasDrawShadowLine : public TestBase {
 public:
-    explicit CanvasDrawShadowLine(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawShadowLine(int attachType)
     {
-        fileName_ = "CanvasDrawShadowLine";
+        fileName_ = "PerformanceCanvasDrawShadowLine" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawShadowLine() override {};
+    ~PerformanceCanvasDrawShadowLine() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
 
-//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
-class CanvasDrawShadowLinePen : public TestBase {
+// 超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
+// 超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
+// 超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
+class PerformanceCanvasDrawShadowCurve : public TestBase {
 public:
-    explicit CanvasDrawShadowLinePen(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawShadowCurve(int attachType)
     {
-        fileName_ = "CanvasDrawShadowLinePen";
+        fileName_ = "PerformanceCanvasDrawShadowCurve" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawShadowLinePen() override {};
+    ~PerformanceCanvasDrawShadowCurve() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
 
-//超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
-class CanvasDrawShadowLineBrush : public TestBase {
-public:
-    explicit CanvasDrawShadowLineBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasClipPathLineBrush";
-    };
-    ~CanvasDrawShadowLineBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen，attach brush
-class CanvasDrawShadowCurve : public TestBase {
-public:
-    explicit CanvasDrawShadowCurve(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawShadowCurve";
-    };
-    ~CanvasDrawShadowCurve() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach pen
-class CanvasDrawShadowCurvePen : public TestBase {
-public:
-    explicit CanvasDrawShadowCurvePen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawShadowCurvePen";
-    };
-    ~CanvasDrawShadowCurvePen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-//超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow--attach brush
-class CanvasDrawShadowCurveBrush : public TestBase {
-public:
-    explicit CanvasDrawShadowCurveBrush(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawShadowCurveBrush";
-    };
-    ~CanvasDrawShadowCurveBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
 
 #endif // PERFORMANCE_CANVAS_DRAW_SHADOW_TEST_H

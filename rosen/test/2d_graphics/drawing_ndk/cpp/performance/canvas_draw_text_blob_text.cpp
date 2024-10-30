@@ -37,105 +37,52 @@
 #include "performance.h"
 #include "test_common.h"
 
-#include "common/drawing_type.h"
-
-const int FIVE = 5;
-const int FOURTEEN = 14;
-const int FIVE_HUNDRED = 500;
-const int TEN = 10;
-
-void CanvasDrawTextBlobMaxOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
+void PerformanceCanvasDrawTextBlobLong::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
+    DRAWING_LOGI("PerformanceCanvasDrawTextBlobLong OnTestPerformance OH_Drawing_CanvasDrawTextBlob");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasDrawTextBlobLong OnTestPerformance canvas ==nullptr");
+        return;
     }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
     std::string text = "WT";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, FIVE_HUNDRED);
+    OH_Drawing_FontSetTextSize(font, 500); // 500 for test
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
     int drawCount = 90;
     for (int i = 0; i < drawCount; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, FIVE_HUNDRED);
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, 5, 500); // 5, 500 for test
     }
-    DESTROY_EFFECT;
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
+    OH_Drawing_FontDestroy(font);
     OH_Drawing_TextBlobDestroy(blob);
-    OH_Drawing_PenDestroy(pen);
-}
-void CanvasDrawTextBlobLongOnTestPerformance(OH_Drawing_Canvas* canvas, DrawingType drawingType, int32_t testCount)
-{
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    SET_PEN_AND_BRUSH_EFFECT;
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    if (drawingType == DRAWING_TYPE_ATTACH_BOTH) {
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_PEN) {
-        OH_Drawing_CanvasDetachBrush(canvas);
-        OH_Drawing_CanvasAttachPen(canvas, pen);
-    } else if (drawingType == DRAWING_TYPE_ATTACH_BRUSH) {
-        OH_Drawing_CanvasDetachPen(canvas);
-        OH_Drawing_CanvasAttachBrush(canvas, brush);
-    }
+}
+void PerformanceCanvasDrawTextBlobMax::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("PerformanceCanvasDrawTextBlobMax OnTestPerformance OH_Drawing_CanvasDrawTextBlob");
 
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasDrawTextBlobMax OnTestPerformance canvas ==nullptr");
+        return;
+    }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
     // 2.OH_Drawing_CanvasDrawTextBlob
     std::string text = "In the heart of the bustling city stood an old bookstore, its facade weathered by time but its "
                        "spirit undimmed.";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, FOURTEEN);
+    OH_Drawing_FontSetTextSize(font, 14); // 14 for test
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
-    for (int i = 0; i < testCount; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, i * TEN);
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, 5, i * 10); // 5, 10 for test
     }
-
-    DESTROY_EFFECT;
+    OH_Drawing_FontDestroy(font);
+    OH_Drawing_TextBlobDestroy(blob);
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
-    OH_Drawing_TextBlobDestroy(blob);
-    OH_Drawing_PenDestroy(pen);
-}
-
-void CanvasDrawTextBlobLong::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobLongOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-void CanvasDrawTextBlobLongPen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobLongOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-void CanvasDrawTextBlobLongBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobLongOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
-}
-
-void CanvasDrawTextBlobMax::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobMaxOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BOTH, testCount_);
-}
-void CanvasDrawTextBlobMaxPen::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobMaxOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_PEN, testCount_);
-}
-void CanvasDrawTextBlobMaxBrush::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    CanvasDrawTextBlobMaxOnTestPerformance(canvas, DRAWING_TYPE_ATTACH_BRUSH, testCount_);
 }
