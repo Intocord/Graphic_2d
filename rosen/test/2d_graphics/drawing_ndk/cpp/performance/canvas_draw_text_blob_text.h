@@ -15,84 +15,58 @@
 
 #ifndef PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
 #define PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
+#include "performance/performance.h"
 #include "test_base.h"
 #include "test_common.h"
 
+#include "common/drawing_type.h"
+
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen，attach brush
-class CanvasDrawTextBlobLong : public TestBase {
-public:
-    explicit CanvasDrawTextBlobLong(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawTextBlobLong";
-    };
-    ~CanvasDrawTextBlobLong() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
-class CanvasDrawTextBlobLongPen : public TestBase {
-public:
-    explicit CanvasDrawTextBlobLongPen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawTextBlobLongPen";
-    };
-    ~CanvasDrawTextBlobLongPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
-class CanvasDrawTextBlobLongBrush : public TestBase {
+class PerformanceCanvasDrawTextBlobLong : public TestBase {
 public:
-    explicit CanvasDrawTextBlobLongBrush(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawTextBlobLong(int attachType)
     {
-        fileName_ = "CanvasClipPathLineBrush";
+        fileName_ = "PerformanceCanvasDrawTextBlobLong" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawTextBlobLongBrush() override {};
+    ~PerformanceCanvasDrawTextBlobLong() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
 
 // 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen，attach brush
-class CanvasDrawTextBlobMax : public TestBase {
-public:
-    explicit CanvasDrawTextBlobMax(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawTextBlobMax";
-    };
-    ~CanvasDrawTextBlobMax() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach pen
-class CanvasDrawTextBlobMaxPen : public TestBase {
-public:
-    explicit CanvasDrawTextBlobMaxPen(int type) : TestBase(type)
-    {
-        fileName_ = "CanvasDrawTextBlobMaxPen";
-    };
-    ~CanvasDrawTextBlobMaxPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
 // 超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob--attach brush
-class CanvasDrawTextBlobMaxBrush : public TestBase {
+class PerformanceCanvasDrawTextBlobMax : public TestBase {
 public:
-    explicit CanvasDrawTextBlobMaxBrush(int type) : TestBase(type)
+    explicit PerformanceCanvasDrawTextBlobMax(int attachType)
     {
-        fileName_ = "CanvasDrawTextBlobMaxBrush";
+        fileName_ = "PerformanceCanvasDrawTextBlobMax" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
     };
-    ~CanvasDrawTextBlobMaxBrush() override {};
+    ~PerformanceCanvasDrawTextBlobMax() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_ = nullptr;
 };
+
 #endif // PERFORMANCE_CANVAS_DRAW_TEXT_BLOB_TEXT_H
