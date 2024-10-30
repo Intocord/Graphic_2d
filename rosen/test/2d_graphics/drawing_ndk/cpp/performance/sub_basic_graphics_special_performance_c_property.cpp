@@ -89,8 +89,7 @@ void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas* c
     uint32_t min = 0;
     uint32_t max = 500;
     uint32_t colorMax = 255;
-    // 10 testCount for test
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < testCount_; i++) {
         for (int i = 0; i < vertexCount; i++) {
             positions[i] = { itemWidth + static_cast<float>(CreateRandomNum(min, max)),
                 itemHeight + static_cast<float>(CreateRandomNum(min, max)) };
@@ -145,7 +144,6 @@ void PerformanceCCanvasReadPixels::CreatePixelMap()
     }
 
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
-    ErrorCheck();
     imageRectSrc_ = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
 
      // 3, 100 for test

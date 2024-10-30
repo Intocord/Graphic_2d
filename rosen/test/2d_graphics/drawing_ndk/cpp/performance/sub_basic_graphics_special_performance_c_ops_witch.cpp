@@ -123,7 +123,6 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
     }
 
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
-    ErrorCheck();
     imageRectSrc_ = OH_Drawing_RectCreate(0, 0, 100, 100); // 100 for test
     //3, 100 for test
     imageRect_ = OH_Drawing_RectCreate(itemWidth * 3, itemHeight * 3, itemWidth * 3 + 100,

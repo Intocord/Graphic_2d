@@ -42,6 +42,8 @@ public:
     {
         fileName_ = "PerformanceCCanvasDrawVerticesBrush";
         attachType_ = attachType;
+        // 10 testCount, if >10, may crash
+        testCount_ = 10;
         performance_ = new SpecialPerformance();
     }
     ~PerformanceCCanvasDrawVerticesBrush() override

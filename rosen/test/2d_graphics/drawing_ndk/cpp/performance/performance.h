@@ -44,14 +44,6 @@
 #include "common/drawing_type.h"
 #include "common/log_common.h"
 
-#define ErrorCheck()                                                                                              \
-    do {                                                                                                          \
-        if (OH_Drawing_ErrorCodeGet() != OH_DRAWING_SUCCESS) {                                                    \
-            DRAWING_LOGE(                                                                                         \
-                "SubBasicGraphicsSpecialPerformance %{public}d %{public}d", __LINE__, OH_Drawing_ErrorCodeGet()); \
-        }                                                                                                         \
-    } while (0)
-
 class SpecialPerformance {
 public:
     SpecialPerformance()
@@ -171,17 +163,11 @@ private:
     void SetBrushEffect()
     {
         OH_Drawing_BrushSetAlpha(brush_, 0xF0);
-        ErrorCheck();
         OH_Drawing_BrushSetAntiAlias(brush_, true);
-        ErrorCheck();
         OH_Drawing_BrushSetColor(brush_, 0xFFFF0000);
-        ErrorCheck();
         OH_Drawing_BrushSetBlendMode(brush_, BLEND_MODE_SRC);
-        ErrorCheck();
         OH_Drawing_BrushSetFilter(brush_, filter_);
-        ErrorCheck();
         OH_Drawing_BrushSetShaderEffect(brush_, shaderEffect_);
-        ErrorCheck();
         OH_Drawing_BrushSetShadowLayer(brush_, shadowLayer_);
     };
     OH_Drawing_Pen* pen_ = nullptr;
