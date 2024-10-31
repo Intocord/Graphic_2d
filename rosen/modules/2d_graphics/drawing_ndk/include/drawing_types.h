@@ -90,6 +90,14 @@ typedef struct OH_Drawing_Brush OH_Drawing_Brush;
 typedef struct OH_Drawing_Path OH_Drawing_Path;
 
 /**
+ * @brief Defines a iterator, which is used to query a given path, to discover operations and point values.
+ *
+ * @since 14
+ * @version 1.0
+ */
+typedef struct OH_Drawing_PathIterator OH_Drawing_PathIterator;
+
+/**
  * @brief Defines a bitmap, which is a memory that contains the pixel data of a shape.
  *
  * @since 8
