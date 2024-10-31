@@ -24,9 +24,22 @@
 
 #include "performance/performance.h"
 
-// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach pen and brush
-// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach pen
-// 超多点绘制性能-OH_Drawing_CanvasDrawPoints attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0100
+@Description:超多点绘制性能-OH_Drawing_CanvasDrawPoints
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、DrawPoints绘制100个点，重复调用1000次
+    5、仅attach pen，重复操作5
+    6、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawPoints::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -48,9 +61,22 @@ void PerformanceDrawPoints::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大折线段绘制性能-OH_Drawing_Path attach pen and brush
-// 超大折线段绘制性能-OH_Drawing_Path attach pen
-// 超大折线段绘制性能-OH_Drawing_Path attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0200
+@Description:超大折线段绘制性能-OH_Drawing_Path
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造200段折线组成的path，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawBrokenLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -85,9 +111,23 @@ void PerformanceDrawBrokenLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大曲线段绘制性能-OH_Drawing_Path attach pen and brush
-// 超大曲线段绘制性能-OH_Drawing_Path attach pen
-// 超大曲线段绘制性能-OH_Drawing_Path attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0300
+@Description:超大曲线段绘制性能-OH_Drawing_Path
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造10段曲线（椭圆曲线+贝塞尔曲线）组成的path
+    5、drawpath 偏移到下一行（部分重叠），重复调用10次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawCurveLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -113,9 +153,22 @@ void PerformanceDrawCurveLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach pen and brush
-// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach pen
-// 超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0400
+@Description:超大矩形组绘制性能-OH_Drawing_CanvasDrawRegion
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造100个矩形（矩形+圆角矩形）组成的矩形组，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawRegion::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -150,9 +203,22 @@ void PerformanceDrawRegion::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach pen and brush
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach pen
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmap attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0500
+@Description:超大位图绘制性能-OH_Drawing_CanvasDrawBitmap
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造1个位图，重复调用20次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawBitMap::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -177,9 +243,22 @@ void PerformanceDrawBitMap::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach pen and brush
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach pen
-// 超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0600
+@Description:超大位图绘制性能-OH_Drawing_CanvasDrawBitmapRect
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造1个矩形位图，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawBitMapRect::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -212,9 +291,24 @@ void PerformanceDrawBitMapRect::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-// 超大图片绘制性能 attach pen and brush
-// 超大图片绘制性能 attach pen
-// 超大图片绘制性能 attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0700
+@Description:超大图片绘制性能
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、图片处理相关接口调用：
+        OH_Drawing_CanvasDrawImageRectWithSrc，重复调用1000次
+        OH_Drawing_CanvasDrawImageRect，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawImage::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -255,10 +349,24 @@ void PerformanceDrawImage::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-
-// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach pen and brush
-// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach pen
-// 超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0800
+@Description:超大源绘制性能-OH_Drawing_CanvasDrawPixelMapRect
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、图片处理相关接口调用：
+        OH_Drawing_RectCreate，重复调用1000次
+        OH_Drawing_CanvasDrawPixelMapRect，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceDrawPixelMap::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);

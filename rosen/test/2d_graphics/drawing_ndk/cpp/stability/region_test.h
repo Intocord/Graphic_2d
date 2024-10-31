@@ -36,25 +36,25 @@ typedef enum {
 } OperationFunctionRegion;
 
 // RegionCreate-RegionDestroy
-class RegionCreateStability : public TestBase {
+class StabilityRegionCreate : public TestBase {
 public:
-    RegionCreateStability()
+    StabilityRegionCreate()
     {
-        fileName_ = "RegionCreateStability";
+        fileName_ = "StabilityRegionCreate";
     }
-    ~RegionCreateStability() override {};
+    ~StabilityRegionCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RegionCreate-相关配置接口全调用-RegionDestroy循环
-class RegionAllStability : public TestBase {
+class StabilityRegionAll : public TestBase {
 public:
-    RegionAllStability()
+    StabilityRegionAll()
     {
-        fileName_ = "RegionAllStability";
+        fileName_ = "StabilityRegionAll";
     }
-    ~RegionAllStability() override {};
+    ~StabilityRegionAll() override {};
 
 private:
     TestRend rand_;
@@ -79,13 +79,13 @@ protected:
     };
 };
 // Region相关操作接口随机循环调用
-class RegionRandomFuncStability : public TestBase {
+class StabilityRegionRandomFunc : public TestBase {
 public:
-    RegionRandomFuncStability()
+    StabilityRegionRandomFunc()
     {
-        fileName_ = "RegionRandomFuncStability";
+        fileName_ = "StabilityRegionRandomFunc";
     }
-    ~RegionRandomFuncStability() override {};
+    ~StabilityRegionRandomFunc() override {};
 
 private:
     TestRend rand_;

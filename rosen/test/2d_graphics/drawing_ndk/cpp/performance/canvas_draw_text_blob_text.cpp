@@ -36,35 +36,24 @@
 
 #include "performance.h"
 #include "test_common.h"
-const int FIVE = 5;
-const int FOURTEEN = 14;
-const int FIVE_HUNDRED = 500;
-const int TEN = 10;
-
-void PerformanceCanvasDrawTextBlobLong::OnTestPerformance(OH_Drawing_Canvas* canvas)
-{
-    DRAWING_LOGI("PerformanceCanvasDrawTextBlobLong OnTestPerformance OH_Drawing_CanvasDrawTextBlob");
-
-    if (!canvas) {
-        DRAWING_LOGE("PerformanceCanvasDrawTextBlobLong OnTestPerformance canvas ==nullptr");
-        return;
-    }
-    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
-    performance_->AttachWithType(canvas, attachType_);
-    std::string text = "WT";
-    int len = text.length();
-    OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, FIVE_HUNDRED);
-    OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
-    int drawCount = 90;
-    for (int i = 0; i < drawCount; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, FIVE_HUNDRED);
-    }
-    OH_Drawing_FontDestroy(font);
-    OH_Drawing_TextBlobDestroy(blob);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_CanvasDetachBrush(canvas);
-}
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
+@Description:
+    1、超大字符串绘制性能-OH_Drawing_CanvasDrawTextBlob
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造字符串
+    5、DrawTextBlob 偏移到下一行（部分重叠），重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceCanvasDrawTextBlobMax::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasDrawTextBlobMax OnTestPerformance OH_Drawing_CanvasDrawTextBlob");
@@ -75,15 +64,57 @@ void PerformanceCanvasDrawTextBlobMax::OnTestPerformance(OH_Drawing_Canvas* canv
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
     performance_->AttachWithType(canvas, attachType_);
+    std::string text = "WT";
+    int len = text.length();
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    OH_Drawing_FontSetTextSize(font, 500); // 500 for test
+    OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
+    int drawCount = 90;
+    for (int i = 0; i < drawCount; i++) {
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, 5, 500); // 5 500 for test
+    }
+    OH_Drawing_FontDestroy(font);
+    OH_Drawing_TextBlobDestroy(blob);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_CanvasDetachBrush(canvas);
+}
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0900
+@Description:
+    1、超长字符串绘制性能-OH_Drawing_CanvasDrawTextBlob
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造字符串
+    5、DrawTextBlob 偏移到下一行（部分重叠），重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
+void PerformanceCanvasDrawTextBlobLong::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("PerformanceCanvasDrawTextBlobLong OnTestPerformance OH_Drawing_CanvasDrawTextBlob");
+
+    if (!canvas) {
+        DRAWING_LOGE("PerformanceCanvasDrawTextBlobLong OnTestPerformance canvas ==nullptr");
+        return;
+    }
+    OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
+    performance_->AttachWithType(canvas, attachType_);
     // 2.OH_Drawing_CanvasDrawTextBlob
     std::string text = "In the heart of the bustling city stood an old bookstore, its facade weathered by time but its "
                        "spirit undimmed.";
     int len = text.length();
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, FOURTEEN);
+    OH_Drawing_FontSetTextSize(font, 14); // 14 for test
     OH_Drawing_TextBlob* blob = OH_Drawing_TextBlobCreateFromText(text.c_str(), len, font, TEXT_ENCODING_UTF8);
     for (int i = 0; i < testCount_; i++) {
-        OH_Drawing_CanvasDrawTextBlob(canvas, blob, FIVE, i * TEN);
+        OH_Drawing_CanvasDrawTextBlob(canvas, blob, 5, i * 10); // 5 10 for test
     }
     OH_Drawing_FontDestroy(font);
     OH_Drawing_TextBlobDestroy(blob);

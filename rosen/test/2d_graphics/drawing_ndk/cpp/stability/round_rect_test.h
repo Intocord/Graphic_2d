@@ -34,25 +34,25 @@ typedef enum {
 } OperationFunctionRoundRect;
 
 // RoundRectCreate-RoundRectDestroy循环
-class RoundRectCreateStability : public TestBase {
+class StabilityRoundRectCreate : public TestBase {
 public:
-    RoundRectCreateStability()
+    StabilityRoundRectCreate()
     {
-        fileName_ = "RoundRectCreateStability";
+        fileName_ = "StabilityRoundRectCreate";
     }
-    ~RoundRectCreateStability() override {};
+    ~StabilityRoundRectCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RoundRectCreate-相关配置接口全调用-RoundRectDestroy循环
-class RoundRectAllStability : public TestBase {
+class StabilityRoundRectAll : public TestBase {
 public:
-    RoundRectAllStability()
+    StabilityRoundRectAll()
     {
-        fileName_ = "RoundRectAllStability";
+        fileName_ = "StabilityRoundRectAll";
     }
-    ~RoundRectAllStability() override {};
+    ~StabilityRoundRectAll() override {};
 
 private:
     OH_Drawing_RoundRect* roundRect_ = nullptr;
@@ -75,13 +75,13 @@ protected:
     };
 };
 // RoundRect相关操作接口随机循环调用
-class RoundRectRandomFuncStability : public TestBase {
+class StabilityRoundRectRandomFunc : public TestBase {
 public:
-    RoundRectRandomFuncStability()
+    StabilityRoundRectRandomFunc()
     {
-        fileName_ = "RoundRectRandomFuncStability";
+        fileName_ = "StabilityRoundRectRandomFunc";
     }
-    ~RoundRectRandomFuncStability() override {};
+    ~StabilityRoundRectRandomFunc() override {};
 
 private:
     OH_Drawing_RoundRect* roundRect_ = nullptr;

@@ -31,10 +31,17 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// OH_Drawing_BrushSetColor接口color传null
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_BRUSH_1001
+@Description:OH_Drawing_BrushSetColor接口color传null
+@Step:
+    1、demo中第二个选择框选择（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入functionBrushSetColor，点击draw按钮
+@Result:
+    1、页面无绘制
+ */
 void FunctionBrushSetColor::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionBrushSetColor OnTestReliability");
+    DRAWING_LOGI("FunctionBrushSetColor OnTestFunction");
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetColor(brush, NULL);
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 200, 200); // 200, 200 for test
@@ -43,10 +50,18 @@ void FunctionBrushSetColor::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachBrush(canvas);
     OH_Drawing_RectDestroy(rect);
 }
-// OH_Drawing_BrushSetShaderEffect参数shaderEffect传null
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_BRUSH_1301
+@Description:OH_Drawing_BrushSetShaderEffect参数shaderEffect传null
+@Step:
+    1、demo中第二个选择框选择（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入functionBrushSetShaderEffect，点击draw按钮
+@Result:
+    1、画布上出现1个(400, 400, 500, 500)绿色的矩形
+ */
 void FunctionBrushSetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionBrushSetShaderEffect OnTestReliability");
+    DRAWING_LOGI("FunctionBrushSetShaderEffect OnTestFunction");
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     OH_Drawing_BrushSetShaderEffect(brush, NULL);
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(400, 400, 500, 500); // 400, 400, 500, 500 for test

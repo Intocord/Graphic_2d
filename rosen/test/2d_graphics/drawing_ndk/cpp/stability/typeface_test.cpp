@@ -39,19 +39,41 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// TypefaceCreateDefault-TypefaceDestroy循环
-void TypefaceCreateDefaultStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0100
+@Description:TypefaceCreateDefault-TypefaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_TypefaceCreateDefault-OH_Drawing_TypefaceDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityTypefaceCreateDefault::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TypefaceCreateDefaultStability OnTestStability");
+    DRAWING_LOGI("StabilityTypefaceCreateDefault OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Typeface* typeFace = OH_Drawing_TypefaceCreateDefault();
         OH_Drawing_TypefaceDestroy(typeFace);
     }
 }
-// TypefaceCreateFromFile-TypefaceDestroy循环
-void TypefaceCreateFromFileStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0200
+@Description:TypefaceCreateFromFile-TypefaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_TypefaceCreateFromFile-OH_Drawing_TypefaceDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityTypefaceCreateFromFile::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TypefaceCreateFromFileStability OnTestStability");
+    DRAWING_LOGI("StabilityTypefaceCreateFromFile OnTestStability");
     const char path[] = "/system/fonts/HarmonyOS_Sans_SC.ttf";
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
@@ -59,20 +81,32 @@ void TypefaceCreateFromFileStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_TypefaceDestroy(typeFace);
     }
 }
-// TypefaceCreateFromStream-TypefaceDestroy循环
-void TypefaceCreateFromStreamStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TYPEFACE_0300
+@Description:TypefaceCreateFromStream-TypefaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、调用OH_Drawing_MemoryStreamCreate创建MemoryStream
+    3、OH_Drawing_TypefaceCreateFromStream-OH_Drawing_TypefaceDestroy循环调用1000次
+    4、执行结束后等待3分钟
+    5、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityTypefaceCreateFromStream::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("TypefaceCreateFromStreamStability OnTestStability");
+    DRAWING_LOGI("StabilityTypefaceCreateFromStream OnTestStability");
     const char* path = "/system/fonts/HarmonyOS_Sans_TC.ttf";
     std::ifstream ifs(path, std::ios::in | std::ios::binary);
     if (!ifs.is_open()) {
-        DRAWING_LOGE("TypefaceCreateFromStreamStability file open failed!!!! %{public}s", path);
+        DRAWING_LOGE("StabilityTypefaceCreateFromStream file open failed!!!! %{public}s", path);
         return;
     }
     ifs.seekg(0, std::ios::end);
     if (!ifs.good()) {
         ifs.close();
-        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek failed!!!!");
+        DRAWING_LOGE("StabilityTypefaceCreateFromStream file seek failed!!!!");
         return;
     }
 
@@ -80,20 +114,20 @@ void TypefaceCreateFromStreamStability::OnTestStability(OH_Drawing_Canvas* canva
 
     if (!ifs.good()) {
         ifs.close();
-        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek 2 failed!!!!");
+        DRAWING_LOGE("StabilityTypefaceCreateFromStream file seek 2 failed!!!!");
         return;
     }
     ifs.seekg(ifs.beg);
     if (!ifs.good()) {
         ifs.close();
-        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek 2 failed!!!!");
+        DRAWING_LOGE("StabilityTypefaceCreateFromStream file seek 2 failed!!!!");
         return;
     }
     std::unique_ptr<char[]> buffer = std::make_unique<char[]>(size);
     ifs.read(buffer.get(), size);
     if (!ifs.good()) {
         ifs.close();
-        DRAWING_LOGE("TypefaceCreateFromStreamStability  file read failed!!!!");
+        DRAWING_LOGE("StabilityTypefaceCreateFromStream  file read failed!!!!");
         return;
     }
 

@@ -18,7 +18,6 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
-
 #include "test_base.h"
 #include "test_common.h"
 class FunctionFilterSetMaskFilter : public TestBase {
@@ -27,10 +26,10 @@ public:
     {
         fileName_ = "FunctionFilterSetMaskFilter";
     }
-    ~FunctionFilterSetMaskFilter() override {};
+    ~FunctionFilterSetMaskFilter() override{};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 
 class FunctionFilterSetColorFilter : public TestBase {
@@ -39,9 +38,9 @@ public:
     {
         fileName_ = "FunctionFilterSetColorFilter";
     }
-    ~FunctionFilterSetColorFilter() override {};
+    ~FunctionFilterSetColorFilter() override{};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 #endif // FUNCTION_FILTER_TEST_H

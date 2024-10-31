@@ -19,13 +19,13 @@
 #include "test_base.h"
 #include "test_common.h"
 // PointCreate-PointDestroy循环
-class PointCreateStability : public TestBase {
+class StabilityPointCreate : public TestBase {
 public:
-    PointCreateStability()
+    StabilityPointCreate()
     {
-        fileName_ = "PointCreateStability";
+        fileName_ = "StabilityPointCreate";
     }
-    ~PointCreateStability() override {};
+    ~StabilityPointCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

@@ -39,7 +39,19 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// detach pen后，再调用draw接口
+/*
+@CaseID:
+@Description:detach pen后，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_CanvasDetachPen
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilityDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDetachPen OnTestReliability");
@@ -57,7 +69,19 @@ void ReliabilityDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// attach pen后调用destroy接口，再调用draw接口
+/*
+@CaseID:
+@Description:attach pen后调用destroy接口，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_PenDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilityDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDestroyPen OnTestReliability");
@@ -73,7 +97,19 @@ void ReliabilityDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
 }
 
-// pen setShaderEffect后销毁ShaderEffect，再调用draw接口
+/*
+@CaseID:
+@Description:pen setShaderEffect后销毁ShaderEffect，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetShaderEffect，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_ShaderEffectDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilitySetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilitySetShaderEffect OnTestReliability");
@@ -89,7 +125,20 @@ void ReliabilitySetShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     // 6.释放内存
     OH_Drawing_PenDestroy(pen);
 }
-// brush setShadowLayer后销毁ShadowLayer，再调用draw接口
+
+/*
+@CaseID:
+@Description:brush setShadowLayer后销毁ShadowLayer，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_ShadowLayer，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_PenSetShadowLayerDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilitySetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilitySetShadowLayer OnTestReliability");
@@ -109,7 +158,19 @@ void ReliabilitySetShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// pen SetPathEffect后销毁PathEffect，再调用draw接口
+/*
+@CaseID:
+@Description:pen SetPathEffect后销毁PathEffect，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetShadowLayer，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_PenSetPathEffectDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilitySetPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilitySetPathEffect OnTestReliability");
@@ -131,7 +192,19 @@ void ReliabilitySetPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// pen setFilter后销毁Filter，再调用draw接口
+/*
+@CaseID:
+@Description:pen setFilter后销毁Filter，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetFilter，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_PenSetFilterDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilitySetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilitySetFilter OnTestReliability");
@@ -148,7 +221,19 @@ void ReliabilitySetFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// pen setFilter后销毁ImageFilter，再调用draw接口
+/*
+@CaseID:
+@Description:pen setFilter后销毁ImageFilter，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetFilter，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_ImageFilterDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilityImageFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityImageFilterDestroy OnTestReliability");
@@ -172,7 +257,19 @@ void ReliabilityImageFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// pen setFilter后销毁MaskFilter，再调用draw接口
+/*
+@CaseID:
+@Description:pen setFilter后销毁MaskFilter，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetFilter，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_MaskFilterDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilityMaskFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityMaskFilterDestroy OnTestReliability");
@@ -193,7 +290,19 @@ void ReliabilityMaskFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// pen setFilter后销毁ColorFilter，再调用draw接口
+/*
+@CaseID:
+@Description:pen setFilter后销毁ColorFilter，再调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind
+    3、OH_Drawing_PenCreate、OH_Drawing_PenSetFilter，OH_Drawing_CanvasAttachPen
+    4、OH_Drawing_ColorFilterDestroy
+    5、draw相关接口全调用
+    6、释放内存
+@Result:
+    图片与基线一致
+ */
 void ReliabilityColorFilterDestroy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityColorFilterDestroy OnTestReliability");
@@ -222,7 +331,18 @@ static void threadFunction(OH_Drawing_Canvas* canvas)
     }
 }
 
-// draw过程中，detach pen
+/*
+@CaseID:
+@Description:draw过程中，detach pen
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ImageFilterCreateBlur，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDetachPen OnTestReliability");
@@ -237,7 +357,18 @@ void ReliabilityThreadDetachPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen调用destroy接口
+/*
+@CaseID:
+@Description:draw过程中，pen调用destroy接口
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ImageFilterCreateBlur，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPen OnTestReliability");
@@ -251,7 +382,18 @@ void ReliabilityThreadDestroyPen::OnTestFunction(OH_Drawing_Canvas* canvas)
     t.join();
 }
 
-// draw过程中，pen 销毁ShaderEffect
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁ShaderEffect
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ShaderEffectCreateColorShader，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyShaderEffect OnTestReliability");
@@ -268,7 +410,18 @@ void ReliabilityThreadDestroyShaderEffect::OnTestFunction(OH_Drawing_Canvas* can
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁ShadowLayer
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁ShadowLayer
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ShadowLayerCreate，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyShadowLayer OnTestReliability");
@@ -287,7 +440,18 @@ void ReliabilityThreadDestroyShadowLayer::OnTestFunction(OH_Drawing_Canvas* canv
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁PathEffect
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁PathEffect
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_CreateDashPathEffect，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyPathEffect OnTestReliability");
@@ -309,7 +473,18 @@ void ReliabilityThreadDestroyPathEffect::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁Filter
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁Filter
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ImageFilterCreateBlur，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyFilter OnTestReliability");
@@ -326,7 +501,18 @@ void ReliabilityThreadDestroyFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁ImageFilter
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁ImageFilter
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ImageFilterCreateBlur，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyImageFilter OnTestReliability");
@@ -350,7 +536,18 @@ void ReliabilityThreadDestroyImageFilter::OnTestFunction(OH_Drawing_Canvas* canv
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁MaskFilter
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁MaskFilter
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_MaskFilterCreateBlur，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyMaskFilter OnTestReliability");
@@ -371,7 +568,18 @@ void ReliabilityThreadDestroyMaskFilter::OnTestFunction(OH_Drawing_Canvas* canva
     OH_Drawing_PenDestroy(pen);
 }
 
-// draw过程中，pen 销毁ColorFilter
+/*
+@CaseID:
+@Description:draw过程中，pen 销毁ColorFilter
+@Step:
+    1、启线程1创建Filter
+    2、启线程2 OH_Drawing_ColorFilterCreateBlendMode，传入线程1 Filter
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Filter
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityThreadDestroyColorFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityThreadDestroyColorFilter OnTestReliability");

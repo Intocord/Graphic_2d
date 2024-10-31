@@ -21,10 +21,21 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// RectCreate-RectDestroy循环
-void RectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0100
+@Description:RectCreate-RectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_RectCreate-OH_Drawing_RectDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRectCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RectCreateStability OnTestStability");
+    DRAWING_LOGI("StabilityRectCreate OnTestStability");
     TestRend rand = TestRend();
     float sMin = 0;     // 0 for test
     float sMax = 100;   // 100 for test
@@ -39,10 +50,21 @@ void RectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_RectDestroy(rect);
     }
 }
-// RectCopy-RectDestroy循环
-void RectCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0200
+@Description:RectCopy-RectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_RectCopy-OH_Drawing_RectDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRectCopy::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RectCopyStability OnTestStability");
+    DRAWING_LOGI("StabilityRectCopy OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 200, 200);        // 0, 0, 200,200 for test
         OH_Drawing_Rect* rectDst = OH_Drawing_RectCreate(200, 200, 500, 500); // 200, 200, 500, 500 for test
@@ -51,8 +73,19 @@ void RectCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_RectDestroy(rectDst);
     }
 }
-// RectCreate-相关配置接口全调用-RectDestroy循环
-void RectAllStability::RectCreateTest(OH_Drawing_Rect* rect)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0300
+@Description:RectCreate-相关配置接口全调用-RectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、RectCreate-相关配置接口全调用-RectDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRectAll::RectCreateTest(OH_Drawing_Rect* rect)
 {
     float sMin = 0;
     float sMax = 100;   // 100 for test
@@ -64,37 +97,37 @@ void RectAllStability::RectCreateTest(OH_Drawing_Rect* rect)
     float bottom = rand_.nextRangeF(endMin, endMax);
     rect = OH_Drawing_RectCreate(left, top, right, bottom);
 }
-void RectAllStability::RectSetLeftTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectSetLeftTest(OH_Drawing_Rect* rect)
 {
     float leftPos = 560; // 560 for test
     OH_Drawing_RectSetLeft(rect, leftPos);
 }
-void RectAllStability::RectSetTopTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectSetTopTest(OH_Drawing_Rect* rect)
 {
     float topPos = 560; // 560 for test
     OH_Drawing_RectSetTop(rect, topPos);
 }
-void RectAllStability::RectSetRightTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectSetRightTest(OH_Drawing_Rect* rect)
 {
     float rightPos = 580; // 580 for test
     OH_Drawing_RectSetRight(rect, rightPos);
 }
-void RectAllStability::RectSetBottomTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectSetBottomTest(OH_Drawing_Rect* rect)
 {
     float bottomPos = 600; // 600 for test
     OH_Drawing_RectSetBottom(rect, bottomPos);
 }
-void RectAllStability::RectCopyTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectCopyTest(OH_Drawing_Rect* rect)
 {
     OH_Drawing_RectCopy(rect, rect);
 }
-void RectAllStability::RectDestroyTest(OH_Drawing_Rect* rect)
+void StabilityRectAll::RectDestroyTest(OH_Drawing_Rect* rect)
 {
     OH_Drawing_RectDestroy(rect);
 }
-void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRectAll::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RectAllStability OnTestStability");
+    DRAWING_LOGI("StabilityRectAll OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         index_ = i;
         uint32_t funcIndexMax = SETTING_FUNCTION_RECT_SET_DESTROY;
@@ -103,8 +136,19 @@ void RectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         }
     }
 }
-// Rect相关操作接口随机循环调用
-void RectRandomStability::RectIntersectTest(OH_Drawing_Rect* rect)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_RECT_0400
+@Description:Rect相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Rect相关操作接口随机循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRectRandom::RectIntersectTest(OH_Drawing_Rect* rect)
 {
     bool rectIsIntersect = OH_Drawing_RectIntersect(rect, other_);
 }
@@ -112,33 +156,33 @@ void RectRandomStability::RectJoinTest(OH_Drawing_Rect* rect)
 {
     bool rectIsJoin = OH_Drawing_RectJoin(rect, other_);
 }
-void RectRandomStability::RectGetLeftTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetLeftTest(OH_Drawing_Rect* rect)
 {
     float getLeft = OH_Drawing_RectGetLeft(rect);
 }
-void RectRandomStability::RectGetTopTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetTopTest(OH_Drawing_Rect* rect)
 {
     float getTop = OH_Drawing_RectGetTop(rect);
 }
-void RectRandomStability::RectGetRightTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetRightTest(OH_Drawing_Rect* rect)
 {
     float getRight = OH_Drawing_RectGetRight(rect);
 }
-void RectRandomStability::RectGetBottomTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetBottomTest(OH_Drawing_Rect* rect)
 {
     float getBottom = OH_Drawing_RectGetBottom(rect);
 }
-void RectRandomStability::RectGetHeightTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetHeightTest(OH_Drawing_Rect* rect)
 {
     float getHeight = OH_Drawing_RectGetHeight(rect);
 }
-void RectRandomStability::RectGetWidthTest(OH_Drawing_Rect* rect)
+void StabilityRectRandom::RectGetWidthTest(OH_Drawing_Rect* rect)
 {
     float getWidth = OH_Drawing_RectGetWidth(rect);
 }
-void RectRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRectRandom::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RectRandomStability OnTestStability");
+    DRAWING_LOGI("StabilityRectRandom OnTestStability");
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         uint32_t funcIndexMax = OPERATION_FUNCTION_RECT_GET_WIDTH;

@@ -45,6 +45,7 @@ private:
         float x;
         float y;
     };
+
 public:
     FunctionPathRCubicToTest()
     {
@@ -134,7 +135,6 @@ protected:
 // OH_Drawing_PathArcTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathArcTo接口绘制图形，全部画布外
 class FunctionPathArcToTest : public TestBase {
-
 public:
     FunctionPathArcToTest()
     {

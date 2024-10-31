@@ -27,22 +27,14 @@
  */
 class FunctionCanvasDrawLine : public TestBase {
 public:
-    FunctionCanvasDrawLine(float x1, float y1, float x2, float y2)
+    FunctionCanvasDrawLine()
     {
         fileName_ = "FunctionCanvasDrawLine";
-        startX_ = x1;
-        startY_ = y1;
-        endX_ = x2;
-        endY_ = y2;
     }
     ~FunctionCanvasDrawLine() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float startX_ = 0.0f;
-    float startY_ = 0.0f;
-    float endX_ = 0.0f;
-    float endY_ = 0.0f;
 };
 
 /*
@@ -51,22 +43,14 @@ protected:
  */
 class FunctionCanvasDrawRegion : public TestBase {
 public:
-    FunctionCanvasDrawRegion(float left, float top, float right, float bottom)
+    FunctionCanvasDrawRegion()
     {
         fileName_ = "FunctionCanvasDrawRegion";
-        left_ = left;
-        top_ = top;
-        right_ = right;
-        bottom_ = bottom;
     }
     ~FunctionCanvasDrawRegion() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float left_ = 0.0f;
-    float top_ = 0.0f;
-    float right_ = 0.0f;
-    float bottom_ = 0.0f;
 };
 
 // OH_Drawing_CanvasDrawPoint点绘制在画布外
@@ -88,22 +72,14 @@ protected:
  */
 class FunctionCanvasDrawPoints : public TestBase {
 public:
-    FunctionCanvasDrawPoints(float pts1X, float pts1Y, float pts2X, float pts2Y)
+    FunctionCanvasDrawPoints()
     {
         fileName_ = "FunctionCanvasDrawPoints";
-        pts1X_ = pts1X;
-        pts1Y_ = pts1Y;
-        pts2X_ = pts2X;
-        pts2Y_ = pts2Y;
     }
     ~FunctionCanvasDrawPoints() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float pts1X_ = 0.0f;
-    float pts1Y_ = 0.0f;
-    float pts2X_ = 0.0f;
-    float pts2Y_ = 0.0f;
 };
 
 /*
@@ -112,22 +88,14 @@ protected:
  */
 class FunctionCanvasDrawOval : public TestBase {
 public:
-    FunctionCanvasDrawOval(float left, float top, float right, float bottom)
+    FunctionCanvasDrawOval()
     {
         fileName_ = "FunctionCanvasDrawOval";
-        left_ = left;
-        top_ = top;
-        right_ = right;
-        bottom_ = bottom;
     }
     ~FunctionCanvasDrawOval() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float left_ = 0.0f;
-    float top_ = 0.0f;
-    float right_ = 0.0f;
-    float bottom_ = 0.0f;
 };
 
 // OH_Drawing_CanvasClipRoundRect接口clipop传入INTERSECT
@@ -163,18 +131,14 @@ protected:
  */
 class FunctionCanvasSkew : public TestBase {
 public:
-    FunctionCanvasSkew(float sx, float sy)
+    FunctionCanvasSkew()
     {
         fileName_ = "FunctionCanvasSkew";
-        sx_ = sx;
-        sy_ = sy;
     }
     ~FunctionCanvasSkew() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float sx_ = 0.0f;
-    float sy_ = 0.0f;
 };
 
 /*
@@ -185,31 +149,14 @@ protected:
  */
 class FunctionCanvasDrawImageRectWithSrc : public TestBase {
 public:
-    FunctionCanvasDrawImageRectWithSrc(float srcLeft, float srcTop, float srcRight, float srcBottom, float dstLeft,
-        float dstTop, float dstRight, float dstBottom)
+    FunctionCanvasDrawImageRectWithSrc()
     {
         fileName_ = "FunctionCanvasDrawImageRectWithSrc";
-        srcLeft_ = srcLeft;
-        srcTop_ = srcTop;
-        srcRight_ = srcRight;
-        srcBottom_ = srcBottom;
-        dstLeft_ = dstLeft;
-        dstTop_ = dstTop;
-        dstRight_ = dstRight;
-        dstBottom_ = dstBottom;
     }
     ~FunctionCanvasDrawImageRectWithSrc() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    float srcLeft_ = 0.0f;
-    float srcTop_ = 0.0f;
-    float srcRight_ = 0.0f;
-    float srcBottom_ = 0.0f;
-    float dstLeft_ = 0.0f;
-    float dstTop_ = 0.0f;
-    float dstRight_ = 0.0f;
-    float dstBottom_ = 0.0f;
 };
 
 /*

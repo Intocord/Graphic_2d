@@ -39,19 +39,41 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// PenCreate-PenDestroy循环
-void PenCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0100
+@Description:PenCreate-PenDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_PenCreate-OH_Drawing_PenDestroy循环执行1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityPenCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("PenCreateStability OnTestStability");
+    DRAWING_LOGI("StabilityPenCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
         OH_Drawing_PenDestroy(pen);
     }
 }
-// PenCopy-PenDestroy循环
-void PenCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0200
+@Description:PenCopy-PenDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_PenCopy-OH_Drawing_PenDestroy循环执行1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityPenCopy::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("PathCopyStability OnTestStability");
+    DRAWING_LOGI("StabilityPenCopy OnTestStability");
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Pen* pen1 = OH_Drawing_PenCopy(pen);
@@ -59,52 +81,63 @@ void PenCopyStability::OnTestStability(OH_Drawing_Canvas* canvas)
     }
     OH_Drawing_PenDestroy(pen);
 }
-// PenCreate-相关配置接口全调用-PenDestroy循环-PenAllFunc
-void PenAllFunc::PenCreateTest(OH_Drawing_Pen* pen)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0300
+@Description:PenCreate-相关配置接口全调用-PenDestroy循环-PenAllFunc
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、PenCreate-相关配置接口全调用-PenDestroy循环-PenAllFunc
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityPenAllFunc::PenCreateTest(OH_Drawing_Pen* pen)
 {
     pen = OH_Drawing_PenCreate();
 }
-void PenAllFunc::PenCopyTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenCopyTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_Pen* pen1 = OH_Drawing_PenCopy(pen);
     OH_Drawing_PenDestroy(pen1);
 }
-void PenAllFunc::PenSetAntiAliasTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetAntiAliasTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetAntiAlias(pen, (index_ % 2 == 0)); // 2 for test,rand true or false
 }
-void PenAllFunc::PenSetColorTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetColorTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetColor(pen, rand_.nextULessThan(0xffffffff));
 }
-void PenAllFunc::PenSetAlphaTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetAlphaTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetAlpha(pen, rand_.nextULessThan(0xff));
 }
-void PenAllFunc::PenSetWidthTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetWidthTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetWidth(pen, rand_.nextRangeF(0, bitmapWidth_));
 }
-void PenAllFunc::PenSetMiterLimitTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetMiterLimitTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetMiterLimit(pen, rand_.nextULessThan(10)); // 10 for test
 }
-void PenAllFunc::PenSetCapTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetCapTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetCap(pen, DrawGetEnum(LINE_FLAT_CAP, LINE_ROUND_CAP, index_));
 }
-void PenAllFunc::PenSetJoinTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetJoinTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetJoin(pen, DrawGetEnum(LINE_MITER_JOIN, LINE_BEVEL_JOIN, index_));
 }
-void PenAllFunc::PenSetColorShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 1.OH_Drawing_ShaderEffectCreateColorShader
     OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(rand_.nextULessThan(0xffffffff));
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect);
     OH_Drawing_ShaderEffectDestroy(shaderEffect);
 }
-void PenAllFunc::PenSetLinearGradientShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetLinearGradientShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 2.ShaderEffectCreateColorShader
     OH_Drawing_Point* startPt =
@@ -118,7 +151,7 @@ void PenAllFunc::PenSetLinearGradientShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect1);
     OH_Drawing_ShaderEffectDestroy(shaderEffect1);
 }
-void PenAllFunc::PenSetLinearGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetLinearGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 3.ShaderEffectCreateColorShader
     OH_Drawing_Point2D startPt2 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
@@ -130,7 +163,7 @@ void PenAllFunc::PenSetLinearGradientWithLocalMatrixShaderEffectTest(OH_Drawing_
     OH_Drawing_ShaderEffectDestroy(shaderEffect2);
     OH_Drawing_MatrixDestroy(matrix);
 }
-void PenAllFunc::PenSetRadialGradientShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetRadialGradientShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 4.ShaderEffectCreateRadialGradient
     OH_Drawing_Point* centerPt =
@@ -142,7 +175,7 @@ void PenAllFunc::PenSetRadialGradientShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_PointDestroy(centerPt);
     OH_Drawing_ShaderEffectDestroy(shaderEffect3);
 }
-void PenAllFunc::PenSetRadialGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetRadialGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 5.ShaderEffectCreateRadialGradientWithLocalMatrix
     OH_Drawing_Point2D centerPt1 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
@@ -153,7 +186,7 @@ void PenAllFunc::PenSetRadialGradientWithLocalMatrixShaderEffectTest(OH_Drawing_
     OH_Drawing_MatrixDestroy(matrix1);
     OH_Drawing_ShaderEffectDestroy(shaderEffect4);
 }
-void PenAllFunc::PenSetSweepGradientShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetSweepGradientShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 6.ShaderEffectCreateSweepGradient
     OH_Drawing_Point* centerPt2 =
@@ -164,7 +197,7 @@ void PenAllFunc::PenSetSweepGradientShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_PointDestroy(centerPt2);
     OH_Drawing_ShaderEffectDestroy(shaderEffect5);
 }
-void PenAllFunc::PenSetImageShaderShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetImageShaderShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 7.ShaderEffectCreateImageShader
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
@@ -181,7 +214,7 @@ void PenAllFunc::PenSetImageShaderShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_SamplingOptionsDestroy(option);
     OH_Drawing_ShaderEffectDestroy(shaderEffect6);
 }
-void PenAllFunc::PenSetTwoPointConicalGradientShaderEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetTwoPointConicalGradientShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 8.ShaderEffectCreateTwoPointConicalGradient
     OH_Drawing_Point2D startPt1 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
@@ -196,14 +229,14 @@ void PenAllFunc::PenSetTwoPointConicalGradientShaderEffectTest(OH_Drawing_Pen* p
     OH_Drawing_MatrixDestroy(matrix3);
     OH_Drawing_ShaderEffectDestroy(shaderEffect7);
 }
-void PenAllFunc::PenSetShadowLayerTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetShadowLayerTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_ShadowLayer* shadowLayer = OH_Drawing_ShadowLayerCreate(rand_.nextRangeF(1, 10),
         rand_.nextRangeF(-5, 10), rand_.nextRangeF(-5, 10), rand_.nextULessThan(0xffffffff)); // 1, 10, -5, 10 for test
     OH_Drawing_PenSetShadowLayer(pen, shadowLayer);
     OH_Drawing_ShadowLayerDestroy(shadowLayer);
 }
-void PenAllFunc::PenSetPathEffectTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetPathEffectTest(OH_Drawing_Pen* pen)
 {
     float intervals = rand_.nextRangeF(1, 30); // 1, 30 for test
     OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateDashPathEffect(
@@ -211,25 +244,25 @@ void PenAllFunc::PenSetPathEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_PenSetPathEffect(pen, pathEffect);
     OH_Drawing_PathEffectDestroy(pathEffect);
 }
-void PenAllFunc::PenSetFilterTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetFilterTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
     OH_Drawing_PenSetFilter(pen, filter);
     OH_Drawing_FilterDestroy(filter);
 }
-void PenAllFunc::PenSetBlendModeTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenSetBlendModeTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetBlendMode(pen, DrawGetEnum(BLEND_MODE_CLEAR, BLEND_MODE_LUMINOSITY, index_));
 }
-void PenAllFunc::PenResetTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenResetTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenReset(pen);
 }
-void PenAllFunc::PenDestroyTest(OH_Drawing_Pen* pen)
+void StabilityPenAllFunc::PenDestroyTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenDestroy(pen);
 }
-void PenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityPenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PenAllStability OnTestStability");
     for (int i = 0; i < testCount_; i++) {
@@ -240,40 +273,51 @@ void PenAllFunc::OnTestStability(OH_Drawing_Canvas* canvas)
         }
     }
 }
-// Pen相关操作接口随机循环调用-PenRandomFunc
-void PenRandomFunc::PenIsAntiAliasTest(OH_Drawing_Pen* pen)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_PEN_0400
+@Description:Pen相关操作接口随机循环调用-PenRandomFunc
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Pen相关操作接口随机循环调用-PenRandomFunc
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityPenRandomFunc::PenIsAntiAliasTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenIsAntiAlias(pen);
 }
-void PenRandomFunc::PenGetColorTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetColorTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetColor(pen);
 }
-void PenRandomFunc::PenGetAlphaTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetAlphaTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetAlpha(pen);
 }
-void PenRandomFunc::PenGetWidthTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetWidthTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetWidth(pen);
 }
-void PenRandomFunc::PenGetMiterLimitTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetMiterLimitTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetMiterLimit(pen);
 }
-void PenRandomFunc::PenGetCapTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetCapTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetCap(pen);
 }
-void PenRandomFunc::PenGetJoinTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetJoinTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetJoin(pen);
 }
-void PenRandomFunc::PenGetFilterTest(OH_Drawing_Pen* pen)
+void StabilityPenRandomFunc::PenGetFilterTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenGetFilter(pen, filter_);
 }
-void PenRandomFunc::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityPenRandomFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PenRandomFunc OnTestStability");
     TestRend rand;

@@ -36,7 +36,18 @@
 
 #include "common/log_common.h"
 
-// FilterCreate-FilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0100
+@Description:FilterCreate-FilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_FilterCreate-OH_Drawing_FilterDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
 void StabilityFilterCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -46,6 +57,44 @@ void StabilityFilterCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0200
+@Description:Filter相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Filter相关操作接口随机循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityFilterRandInvoke::FilterGetColorFilterTest(OH_Drawing_Filter* filter)
+{
+    OH_Drawing_FilterGetColorFilter(filter, colorFilter_);
+}
+
+void StabilityFilterRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    TestRend rand;
+    for (int i = 0; i < testCount_; i++) {
+        handlers_[rand.nextRangeU(0, OPERATION_FUNCTION_FILTER_MAX - 1)](filter);
+    }
+    OH_Drawing_FilterDestroy(filter);
+}
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_FILTEER_0300
+@Description:FilterCreate-相关配置接口全调用-FilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、FilterCreate-相关配置接口全调用-FilterDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
 void StabilityFilterInvoke::FilterSetImageFilterTest(OH_Drawing_Filter* filter)
 {
     OH_Drawing_FilterSetImageFilter(filter, imageFilter_);
@@ -58,8 +107,6 @@ void StabilityFilterInvoke::FilterSetColorFilterTest(OH_Drawing_Filter* filter)
 {
     OH_Drawing_FilterSetColorFilter(filter, colorFilter_);
 }
-
-// FilterCreate-相关配置接口全调用-FilterDestroy循环
 void StabilityFilterInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -69,23 +116,18 @@ void StabilityFilterInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     }
     OH_Drawing_FilterDestroy(filter);
 }
-void StabilityFilterRandInvoke::FilterGetColorFilterTest(OH_Drawing_Filter* filter)
-{
-    OH_Drawing_FilterGetColorFilter(filter, colorFilter_);
-}
-
-// Filter相关操作接口随机循环调用
-void StabilityFilterRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
-{
-    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
-    TestRend rand;
-    for (int i = 0; i < testCount_; i++) {
-        handlers_[rand.nextRangeU(0, OPERATION_FUNCTION_FILTER_MAX - 1)](filter);
-    }
-    OH_Drawing_FilterDestroy(filter);
-}
-
-// ImageFilterCreateBlur-ImageFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_FILTER_0100
+@Description:ImageFilterCreateBlur-ImageFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ImageFilterCreateBlur-ImageFilterDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
 void StabilityImageFilterCreateBlur::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -99,8 +141,18 @@ void StabilityImageFilterCreateBlur::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_ImageFilterDestroy(imageFilter);
     }
 }
-
-// ImageFilterCreateFromColorFilter-ImageFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_FILTER_0200
+@Description:ImageFilterCreateFromColorFilter-ImageFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ImageFilterCreateFromColorFilter-ImageFilterDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
 void StabilityImageFilterCreateFromColorFilter::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;

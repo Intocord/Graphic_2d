@@ -23,39 +23,39 @@
 #include "test_common.h"
 
 // TypefaceCreateDefault-TypefaceDestroy循环
-class TypefaceCreateDefaultStability : public TestBase {
+class StabilityTypefaceCreateDefault : public TestBase {
 public:
-    TypefaceCreateDefaultStability()
+    StabilityTypefaceCreateDefault()
     {
-        fileName_ = "TypefaceCreateDefaultStability";
+        fileName_ = "StabilityTypefaceCreateDefault";
     }
-    ~TypefaceCreateDefaultStability() override {};
+    ~StabilityTypefaceCreateDefault() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // TypefaceCreateFromFile-TypefaceDestroy循环
-class TypefaceCreateFromFileStability : public TestBase {
+class StabilityTypefaceCreateFromFile : public TestBase {
 public:
-    TypefaceCreateFromFileStability()
+    StabilityTypefaceCreateFromFile()
     {
-        fileName_ = "TypefaceCreateFromFileStability";
+        fileName_ = "StabilityTypefaceCreateFromFile";
     }
-    ~TypefaceCreateFromFileStability() override {};
+    ~StabilityTypefaceCreateFromFile() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // TypefaceCreateFromStream-TypefaceDestroy循环
-class TypefaceCreateFromStreamStability : public TestBase {
+class StabilityTypefaceCreateFromStream : public TestBase {
 public:
-    TypefaceCreateFromStreamStability()
+    StabilityTypefaceCreateFromStream()
     {
-        fileName_ = "TypefaceCreateFromStreamStability";
+        fileName_ = "StabilityTypefaceCreateFromStream";
     }
-    ~TypefaceCreateFromStreamStability() override {};
+    ~StabilityTypefaceCreateFromStream() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

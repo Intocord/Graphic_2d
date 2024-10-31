@@ -32,8 +32,19 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// RegionCreate-RegionDestroy
-void RegionCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0100
+@Description:RegionCreate-RegionDestroy
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_Region-OH_Drawing_RegionDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRegionCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RegionCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
@@ -41,26 +52,37 @@ void RegionCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_RegionDestroy(region);
     }
 }
-// RegionCreate-相关配置接口全调用-RegionDestroy循环
-void RegionAllStability::RegionCreateTest(OH_Drawing_Region* region)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0200
+@Description:RegionCreate-相关配置接口全调用-RegionDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、RegionCreate-相关配置接口全调用-RegionDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRegionAll::RegionCreateTest(OH_Drawing_Region* region)
 {
     region = OH_Drawing_RegionCreate();
 }
-void RegionAllStability::RegionSetRectTest(OH_Drawing_Region* region)
+void StabilityRegionAll::RegionSetRectTest(OH_Drawing_Region* region)
 {
     OH_Drawing_RegionSetRect(region, rect_);
 }
-void RegionAllStability::RegionSetPathTest(OH_Drawing_Region* region)
+void StabilityRegionAll::RegionSetPathTest(OH_Drawing_Region* region)
 {
     OH_Drawing_RegionSetPath(region, path_, other_);
 }
-void RegionAllStability::RegionDestroyTest(OH_Drawing_Region* region)
+void StabilityRegionAll::RegionDestroyTest(OH_Drawing_Region* region)
 {
     OH_Drawing_RegionDestroy(region);
 }
-void RegionAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRegionAll::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RegionAllStability OnTestStability");
+    DRAWING_LOGI("StabilityRegionAll OnTestStability");
     other_ = OH_Drawing_RegionCreate();
     rect_ = OH_Drawing_RectCreate(0, 0, rand_.nextULessThan(bitmapWidth_), rand_.nextULessThan(bitmapHeight_));
     path_ = OH_Drawing_PathCreate();
@@ -76,18 +98,29 @@ void RegionAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathDestroy(path_);
     OH_Drawing_RegionDestroy(other_);
 }
-// Region相关操作接口随机循环调用
-void RegionRandomFuncStability::RegionContainsTest(OH_Drawing_Region* region)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_REGION_0300
+@Description:Region相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Region相关操作接口随机循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRegionRandomFunc::RegionContainsTest(OH_Drawing_Region* region)
 {
     OH_Drawing_RegionContains(region, rand_.nextULessThan(bitmapWidth_), rand_.nextULessThan(bitmapHeight_));
 }
-void RegionRandomFuncStability::RegionOpTest(OH_Drawing_Region* region)
+void StabilityRegionRandomFunc::RegionOpTest(OH_Drawing_Region* region)
 {
     OH_Drawing_RegionOp(region, other_, DrawGetEnum(REGION_OP_MODE_DIFFERENCE, REGION_OP_MODE_REPLACE, index_));
 }
-void RegionRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRegionRandomFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RegionRandomFuncStability OnTestStability");
+    DRAWING_LOGI("StabilityRegionRandomFunc OnTestStability");
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
         uint32_t funcIndexMax = OPERATION_FUNCTION_REGION_OP;

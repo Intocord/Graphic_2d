@@ -70,42 +70,42 @@ typedef enum {
 } OperationFunctionPath;
 
 // PathCreate-PathDestroy循环
-class PathCreateStability : public TestBase {
+class StabilityPathCreate : public TestBase {
 public:
-    PathCreateStability()
+    StabilityPathCreate()
     {
-        fileName_ = "PathCreateStability";
+        fileName_ = "StabilityPathCreate";
     }
-    ~PathCreateStability() override {};
+    ~StabilityPathCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PathCopy-PathDestroy循环
-class PathCopyStability : public TestBase {
+class StabilityPathCopy : public TestBase {
 public:
-    PathCopyStability()
+    StabilityPathCopy()
     {
-        fileName_ = "PathCopyStability";
+        fileName_ = "StabilityPathCopy";
     }
-    ~PathCopyStability() override {};
+    ~StabilityPathCopy() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PathCreate-相关配置接口全调用-PathDestroy循环
-class PathAllStability : public TestBase {
+class StabilityPathAll : public TestBase {
 private:
     OH_Drawing_Path* path_ = nullptr;
     const char* str_ = "M150 0 L75 200 L225 200 Z";
     int index_ = 0;
 
 public:
-    PathAllStability()
+    StabilityPathAll()
     {
-        fileName_ = "PathAllStability";
+        fileName_ = "StabilityPathAll";
     }
-    ~PathAllStability() override {};
+    ~StabilityPathAll() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
@@ -128,7 +128,7 @@ protected:
 };
 
 // Path相关操作接口随机循环调用
-class PathRandomStability : public TestBase {
+class StabilityPathRandom : public TestBase {
 private:
     float sMin_ = 0;
     float sMax_ = 100;
@@ -166,11 +166,11 @@ private:
     int index_ = 0;
 
 public:
-    PathRandomStability()
+    StabilityPathRandom()
     {
-        fileName_ = "PathRandomStability";
+        fileName_ = "StabilityPathRandom";
     }
-    ~PathRandomStability() override {};
+    ~StabilityPathRandom() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

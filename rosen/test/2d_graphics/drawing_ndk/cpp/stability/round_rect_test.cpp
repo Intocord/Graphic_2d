@@ -33,11 +33,21 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-
-// RoundRectCreate-RoundRectDestroy循环
-void RoundRectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0100
+@Description:RoundRectCreate-RoundRectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_RoundRectCreate-OH_Drawing_RoundRectDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRoundRectCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("RoundRectCreate OnTestStability");
+    DRAWING_LOGI("StabilityRoundRectCreate OnTestStability");
     TestRend rand;
     OH_Drawing_Rect* rect =
         OH_Drawing_RectCreate(0, 0, rand.nextULessThan(bitmapWidth_), rand.nextULessThan(bitmapHeight_));
@@ -48,24 +58,35 @@ void RoundRectCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
     }
     OH_Drawing_RectDestroy(rect);
 }
-// RoundRectCreate-相关配置接口全调用-RoundRectDestroy循环
-void RoundRectAllStability::RoundRectCreateTest(OH_Drawing_RoundRect* roundRect)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0200
+@Description:RoundRectCreate-相关配置接口全调用-RoundRectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、RoundRectCreate-相关配置接口全调用-RoundRectDestroy循环
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRoundRectAll::RoundRectCreateTest(OH_Drawing_RoundRect* roundRect)
 {
     OH_Drawing_Rect* rect =
         OH_Drawing_RectCreate(0, 0, rand_.nextULessThan(bitmapWidth_), rand_.nextULessThan(bitmapHeight_));
     roundRect = OH_Drawing_RoundRectCreate(rect, rand_.nextULessThan(bitmapWidth_), rand_.nextULessThan(bitmapHeight_));
 }
-void RoundRectAllStability::RoundRectSetCornerTest(OH_Drawing_RoundRect* roundRect)
+void StabilityRoundRectAll::RoundRectSetCornerTest(OH_Drawing_RoundRect* roundRect)
 {
     OH_Drawing_Point2D positions = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
     OH_Drawing_RoundRectSetCorner(
         roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, index_), positions);
 }
-void RoundRectAllStability::RoundRectDestroyTest(OH_Drawing_RoundRect* roundRect)
+void StabilityRoundRectAll::RoundRectDestroyTest(OH_Drawing_RoundRect* roundRect)
 {
     OH_Drawing_RoundRectDestroy(roundRect);
 }
-void RoundRectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRoundRectAll::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RoundRectAll OnTestStability");
     for (int i = 0; i < testCount_; i++) {
@@ -76,12 +97,23 @@ void RoundRectAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
         }
     }
 }
-// RoundRect相关操作接口随机循环调用
-void RoundRectRandomFuncStability::RoundRectGetCornerTest(OH_Drawing_RoundRect* roundRect)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_ROUND_RECT_0300
+@Description:RoundRect相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、RoundRect相关操作接口随机循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityRoundRectRandomFunc::RoundRectGetCornerTest(OH_Drawing_RoundRect* roundRect)
 {
     OH_Drawing_RoundRectGetCorner(roundRect, DrawGetEnum(CORNER_POS_TOP_LEFT, CORNER_POS_BOTTOM_LEFT, index_));
 }
-void RoundRectRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityRoundRectRandomFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RoundRectRandomFunc OnTestStability");
     OH_Drawing_Rect* rect =

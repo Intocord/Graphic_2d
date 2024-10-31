@@ -34,16 +34,24 @@
 
 #include "performance.h"
 #include "test_common.h"
-
-const int G_SIZE_X = 1000;
-const int G_SIZE_Y = 1000;
-const int G_FIFTY = 50;
-const int G_TEN = 10;
-const int G_TWO = 2;
-const int G_TWENTY = 20;
-const int G_FIVE = 5;
-const int G_EIGHT = 180;
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
+@Description:
+    1、超大折线段裁剪性能-OH_Drawing_CanvasClipPath
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段折线组成的path
+    5、ClipPath，重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasClipPathLine OnTestPerformance OH_Drawing_CanvasClipPath");
@@ -58,12 +66,12 @@ void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 0, 0);
     TestRend rand = TestRend();
-    for (int j = 1; j <= G_SIZE_X; j++) {
-        for (int i = 0; i < G_SIZE_Y; i++) {
-            int x = rand.nextUScalar1() * G_TWO;
-            OH_Drawing_PathLineTo(path, i * G_TWO + x, (i % G_TWO) * G_TWO + G_TWO * (j - 1));
+    for (int j = 1; j <= 1000; j++) {                                          // 1000 for test
+        for (int i = 0; i < 1000; i++) {                                       // 1000 for test
+            int x = rand.nextUScalar1() * 2;                                   // 2 for test
+            OH_Drawing_PathLineTo(path, i * 2 + x, (i % 2) * 2 + 2 * (j - 1)); // 2 for test
         }
-        OH_Drawing_PathMoveTo(path, 0, G_TWO * j);
+        OH_Drawing_PathMoveTo(path, 0, 2 * j); // 2 for test
     }
     OH_Drawing_CanvasDrawPath(canvas, path);
     int drawCount = 10;
@@ -75,7 +83,24 @@ void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
+@Description:
+    1、超大曲线段裁剪性能-OH_Drawing_CanvasClipPath
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段曲线（椭圆曲线+贝塞尔曲线）组成的path
+    5、ClipPath，重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasClipPathCurve OnTestPerformance OH_Drawing_CanvasClipPath");
@@ -88,11 +113,11 @@ void PerformanceCanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas
     performance_->AttachWithType(canvas, attachType_);
 
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    for (int j = 0; j < G_FIFTY; j++) {
-        for (int i = 0; i < G_FIFTY; i++) {
-            OH_Drawing_PathMoveTo(path, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
-            OH_Drawing_PathArcTo(path, i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, (j + 1) * G_TEN, 0, G_EIGHT);
-            OH_Drawing_PathQuadTo(path, G_TEN + i * G_TWENTY, j * G_TEN, (i + 1) * G_TWENTY, G_FIVE + j * G_TEN);
+    for (int j = 0; j < 50; j++) {                                                          // 50 for test
+        for (int i = 0; i < 50; i++) {                                                      // 50 for test
+            OH_Drawing_PathMoveTo(path, (i + 1) * 20, 5 + j * 10);                          // 5 20 50 for test
+            OH_Drawing_PathArcTo(path, i * 20, j * 10, (i + 1) * 20, (j + 1) * 10, 0, 180); // 10 20 180 for test
+            OH_Drawing_PathQuadTo(path, 10 + i * 20, j * 10, (i + 1) * 20, 5 + j * 10);     // 5 10 20 for test
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
     }

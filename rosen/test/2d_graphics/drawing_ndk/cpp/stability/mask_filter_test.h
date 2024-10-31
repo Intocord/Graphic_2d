@@ -19,13 +19,13 @@
 #include "test_base.h"
 #include "test_common.h"
 // MaskFilterCreateBlur-MaskFilterDestroy循环
-class MaskFilterCreateBlurStability : public TestBase {
+class StabilityMaskFilterCreateBlur : public TestBase {
 public:
-    MaskFilterCreateBlurStability()
+    StabilityMaskFilterCreateBlur()
     {
-        fileName_ = "MaskFilterCreateBlurStability";
+        fileName_ = "StabilityMaskFilterCreateBlur";
     }
-    ~MaskFilterCreateBlurStability() override {};
+    ~StabilityMaskFilterCreateBlur() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
