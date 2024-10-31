@@ -22,9 +22,17 @@
 #include "common/log_common.h"
 
 const int PEN_WIDTH = 5;
-
-// OH_Drawing_PenSetShaderEffect参数shaderEffect传空
-void PenSetShaderEffectTestArgs::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PEN_2001
+@Description:
+    OH_Drawing_PenSetShaderEffect参数shaderEffect传空
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRConicToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，一个青色矩形
+ */
+void FunctionPenSetShaderEffectNullTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
@@ -37,7 +45,7 @@ void PenSetShaderEffectTestArgs::OnTestFunction(OH_Drawing_Canvas* canvas)
     float bottom = 200;
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
     OH_Drawing_CanvasDrawRect(canvas, rect);
-    DRAWING_LOGI("PenSetShaderEffectTestArgs OnTestFunction");
+    DRAWING_LOGI("FunctionPenSetShaderEffectNullTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_RectDestroy(rect);

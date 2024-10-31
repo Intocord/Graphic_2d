@@ -26,8 +26,22 @@
 #include "common/log_common.h"
 
 const int PEN_WIDTH = 5;
-
-void PathAddRectWithInitialCornerTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3301
+@Description:
+    OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为左上角1
+    OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为左上角2
+    OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为左上角3
+    OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CW
+    OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathAddRectWithInitialCornerTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，4个100*100的黑色正方形，1个一半在画布外的黑色正方形
+ */
+void FunctionPathAddRectWithInitialCornerTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -63,7 +77,7 @@ void PathAddRectWithInitialCornerTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_Rect* rect6 = OH_Drawing_RectCreate(-200, -200, -100, -100); // -200, -200, -100, -100 for test
     OH_Drawing_PathAddRectWithInitialCorner(path, rect6, PATH_DIRECTION_CCW, 1);
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathAddRectWithInitialCornerTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathAddRectWithInitialCornerTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
@@ -74,7 +88,18 @@ void PathAddRectWithInitialCornerTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_RectDestroy(rect5);
     OH_Drawing_RectDestroy(rect6);
 }
-void PathRCubicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3401
+@Description:
+    OH_Drawing_PathRCubicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRCubicTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRCubicToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条红色曲线
+ */
+void FunctionPathRCubicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -88,12 +113,25 @@ void PathRCubicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathReset(path);
     OH_Drawing_PathRCubicTo(path, -200, -200, -130, -130, -10, -10); // -200, -200, -130, -130, -10, -10 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRCubicToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathRCubicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathRConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3501
+@Description:
+    OH_Drawing_PathRConicTo接口正常入参验证第六个参数是小于等于0的数
+    OH_Drawing_PathRConicTo接口正常入参验证第六个参数是1
+    OH_Drawing_PathRConicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRConicTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRConicToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，3条青色曲线
+ */
+void FunctionPathRConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -115,12 +153,23 @@ void PathRConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathReset(path);
     OH_Drawing_PathRConicTo(path, -200, -200, -150, -100, 1); // -200, -200, -150, -100, 1 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRConicToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathRConicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathRQuadToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3601
+@Description:
+    OH_Drawing_PathRQuadTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRQuadTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRQuadToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条青色曲线
+ */
+void FunctionPathRQuadToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -134,12 +183,23 @@ void PathRQuadToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathReset(path);
     OH_Drawing_PathRQuadTo(path, -300, -300, -150, -100); // -300, -300, -150, -100 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRQuadToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathRQuadToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathRLineToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3701
+@Description:
+    OH_Drawing_PathRLineTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRLineTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRLineToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条青色直线
+ */
+void FunctionPathRLineToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -155,12 +215,23 @@ void PathRLineToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathRMoveTo(path, -200, -200); // -200, -200 for test
     OH_Drawing_PathRLineTo(path, -100, -100); // -100, -100 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRLineToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathRLineToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathRMoveToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3801
+@Description:
+    OH_Drawing_PathRMoveTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRMoveTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRMoveToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条青色直线
+ */
+void FunctionPathRMoveToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -176,12 +247,25 @@ void PathRMoveToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathRMoveTo(path, -100, -100); // -100, -100 for test
     OH_Drawing_PathRLineTo(path, -200, -200); // -200, -200 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRMoveToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathRMoveToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3901
+@Description:
+    OH_Drawing_PathConicTo接口正常入参验证第六个参数是小于等于0的数
+    OH_Drawing_PathConicTo接口正常入参验证第六个参数是1
+    OH_Drawing_PathConicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathConicTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathConicToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，3条青色曲线
+ */
+void FunctionPathConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -203,12 +287,24 @@ void PathConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathReset(path);
     OH_Drawing_PathConicTo(path, -100, -100, -180, -160, 1); // -100, -100, -180, -160, 1 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathConicToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathConicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-void PathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4001
+@Description:
+    OH_Drawing_PathArcTo接口正常入参验证第七个参数为负数
+    OH_Drawing_PathArcTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathArcTo接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathRConicToTest，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，2条青色曲线
+ */
+void FunctionPathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
@@ -226,7 +322,7 @@ void PathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathReset(path);
     OH_Drawing_PathArcTo(path, -100, -100, -300, -400, 0, -180); // -100, -100, -300, -400, 0, -180 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathArcToTest OnTestFunction");
+    DRAWING_LOGI("FunctionPathArcToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);

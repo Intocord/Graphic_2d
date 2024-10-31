@@ -25,13 +25,13 @@
 // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为2
 // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为3
 // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CW
-class PathAddRectWithInitialCornerTest : public TestBase {
+class FunctionPathAddRectWithInitialCornerTest : public TestBase {
 public:
-    PathAddRectWithInitialCornerTest()
+    FunctionPathAddRectWithInitialCornerTest()
     {
-        fileName_ = "PathAddRectWithInitialCornerTest";
+        fileName_ = "FunctionPathAddRectWithInitialCornerTest";
     }
-    ~PathAddRectWithInitialCornerTest() override {};
+    ~FunctionPathAddRectWithInitialCornerTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -39,18 +39,18 @@ protected:
 
 // OH_Drawing_PathRCubicTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathRCubicTo接口绘制图形，全部画布外
-class PathRCubicToTest : public TestBase {
+class FunctionPathRCubicToTest : public TestBase {
 private:
     struct Point {
         float x;
         float y;
     };
 public:
-    PathRCubicToTest()
+    FunctionPathRCubicToTest()
     {
-        fileName_ = "PathRCubicToHalfCanvasPosition";
+        fileName_ = "FunctionPathRCubicToTest";
     }
-    ~PathRCubicToTest() override {};
+    ~FunctionPathRCubicToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -60,13 +60,13 @@ protected:
 // OH_Drawing_PathRConicTo接口正常入参验证第六个参数是1
 // OH_Drawing_PathRConicTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathRConicTo接口绘制图形，全部画布外
-class PathRConicToTest : public TestBase {
+class FunctionPathRConicToTest : public TestBase {
 public:
-    PathRConicToTest()
+    FunctionPathRConicToTest()
     {
-        fileName_ = "PathRConicToTest";
+        fileName_ = "FunctionPathRConicToTest";
     }
-    ~PathRConicToTest() override {};
+    ~FunctionPathRConicToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -74,13 +74,13 @@ protected:
 
 // OH_Drawing_PathRQuadTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathRQuadTo接口绘制图形，全部画布外
-class PathRQuadToTest : public TestBase {
+class FunctionPathRQuadToTest : public TestBase {
 public:
-    PathRQuadToTest()
+    FunctionPathRQuadToTest()
     {
-        fileName_ = "PathRQuadToTest";
+        fileName_ = "FunctionPathRQuadToTest";
     }
-    ~PathRQuadToTest() override {};
+    ~FunctionPathRQuadToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -88,13 +88,13 @@ protected:
 
 // OH_Drawing_PathRLineTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathRLineTo接口绘制图形，全部画布外
-class PathRLineToTest : public TestBase {
+class FunctionPathRLineToTest : public TestBase {
 public:
-    PathRLineToTest()
+    FunctionPathRLineToTest()
     {
-        fileName_ = "PathRLineToTest";
+        fileName_ = "FunctionPathRLineToTest";
     }
-    ~PathRLineToTest() override {};
+    ~FunctionPathRLineToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -102,13 +102,13 @@ protected:
 
 // OH_Drawing_PathRMoveTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathRMoveTo接口绘制图形，全部画布外
-class PathRMoveToTest : public TestBase {
+class FunctionPathRMoveToTest : public TestBase {
 public:
-    PathRMoveToTest()
+    FunctionPathRMoveToTest()
     {
-        fileName_ = "PathRMoveToTest";
+        fileName_ = "FunctionPathRMoveToTest";
     }
-    ~PathRMoveToTest() override {};
+    ~FunctionPathRMoveToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -118,13 +118,13 @@ protected:
 // OH_Drawing_PathConicTo接口正常入参验证第六个参数是1
 // OH_Drawing_PathConicTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathConicTo接口绘制图形，全部画布外
-class PathConicToTest : public TestBase {
+class FunctionPathConicToTest : public TestBase {
 public:
-    PathConicToTest()
+    FunctionPathConicToTest()
     {
-        fileName_ = "PathConicToTest";
+        fileName_ = "FunctionPathConicToTest";
     }
-    ~PathConicToTest() override {};
+    ~FunctionPathConicToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
@@ -133,14 +133,14 @@ protected:
 // OH_Drawing_PathArcTo接口正常入参验证第七个参数为负数
 // OH_Drawing_PathArcTo接口绘制图形，一半画布内，一半画布外
 // OH_Drawing_PathArcTo接口绘制图形，全部画布外
-class PathArcToTest : public TestBase {
+class FunctionPathArcToTest : public TestBase {
 
 public:
-    PathArcToTest()
+    FunctionPathArcToTest()
     {
-        fileName_ = "PathArcToTest";
+        fileName_ = "FunctionPathArcToTest";
     }
-    ~PathArcToTest() override {};
+    ~FunctionPathArcToTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;

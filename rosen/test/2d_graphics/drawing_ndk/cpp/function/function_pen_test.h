@@ -20,13 +20,13 @@
 #include "test_common.h"
 
 // OH_Drawing_PenSetShaderEffect参数shaderEffect传空
-class PenSetShaderEffectTestArgs : public TestBase {
+class FunctionPenSetShaderEffectNullTest : public TestBase {
 public:
-    PenSetShaderEffectTestArgs()
+    FunctionPenSetShaderEffectNullTest()
     {
-        fileName_ = "PenSetShaderEffectTestArgs";
+        fileName_ = "FunctionPenSetShaderEffectNullTest";
     }
-    ~PenSetShaderEffectTestArgs() override {};
+    ~FunctionPenSetShaderEffectNullTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;

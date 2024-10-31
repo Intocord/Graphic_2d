@@ -48,11 +48,10 @@ public:
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
-// 1.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写true
-// 2.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false
-// 3.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，一半画布内，一半画布外
-// 4.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，全部画布外
-
+// OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写true
+// OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false
+// OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，一半画布内，一半画布外
+// OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，全部画布外
 class FunctionPathTransformWithPerspectiveClip : public TestBase {
 public:
     FunctionPathTransformWithPerspectiveClip()

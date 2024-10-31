@@ -36,7 +36,17 @@
 #include "common/log_common.h"
 
 const int PEN_WIDTH = 35;
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2601
+@Description:
+    OH_Drawing_PathReset接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathReset接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathReset，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条红色斜线
+ */
 void FunctionPathReset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathReset OnTestFunction");
@@ -62,7 +72,18 @@ void FunctionPathReset::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathDestroy(path);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2701
+@Description:
+    OH_Drawing_PathAddOval接口正常入参验证(枚举值逆时针方向)
+    OH_Drawing_PathAddOval接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddOval接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathAddOval，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1个红色椭圆，1个一半在画布外的红色椭圆
+ */
 void FunctionPathAddOval::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathAddOval OnTestFunction");
@@ -91,7 +112,19 @@ void FunctionPathAddOval::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathDestroy(path);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2801
+@Description:
+    OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写true
+    OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false
+    OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathTransformWithPerspectiveClip，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，2条红色竖线，1条红色斜线
+ */
 void FunctionPathTransformWithPerspectiveClip::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathTransformWithPerspectiveClip OnTestFunction");
@@ -132,7 +165,17 @@ void FunctionPathTransformWithPerspectiveClip::OnTestFunction(OH_Drawing_Canvas*
     OH_Drawing_PathDestroy(path3);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2901
+@Description:
+    OH_Drawing_PathAddPathWithOffsetAndMode接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddPathWithOffsetAndMode接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入FunctionPathAddPathWithOffsetAndMode，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，2组相交的红色直线
+ */
 void FunctionPathAddPathWithOffsetAndMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathAddPathWithOffsetAndMode OnTestFunction");
@@ -172,7 +215,18 @@ void FunctionPathAddPathWithOffsetAndMode::OnTestFunction(OH_Drawing_Canvas* can
     OH_Drawing_PathDestroy(srcPath);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3001
+@Description:
+    OH_Drawing_PathAddPathWithMode接口正常入参验证PATH_ADD_MODE_APPEND
+    OH_Drawing_PathAddPathWithMode接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddPathWithMode接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathAddPathWithMode，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，2条红色的直线
+ */
 void FunctionPathAddPathWithMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathAddPathWithMode OnTestFunction");
@@ -213,7 +267,18 @@ void FunctionPathAddPathWithMode::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PathDestroy(srcPath);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3101
+@Description:
+    OH_Drawing_PathAddPathWithMatrixAndMode接口正常入参验证第三个参数为空，PATH_ADD_MODE_APPEND
+    OH_Drawing_PathAddPathWithMatrixAndMode接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddPathWithMatrixAndMode接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathAddPathWithMatrixAndMode，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，1条由直线和弧线连接的曲线，1条一半在画布外的由直线和弧线连接的曲线
+ */
 void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathAddPathWithMatrixAndMode OnTestFunction");
@@ -257,7 +322,20 @@ void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas* can
     OH_Drawing_PathDestroy(targetPath);
     OH_Drawing_PenDestroy(pen);
 }
-
+/*
+@CaseID:
+    SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_3201
+@Description:
+    OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证第三个参数为负数，PATH_DIRECTION_CW
+    OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证第三个参数为小数，PATH_DIRECTION_CW
+    OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证，PATH_DIRECTION_CCW
+    OH_Drawing_PathAddOvalWithInitialPoint接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathAddOvalWithInitialPoint接口绘制图形，全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入functionPathAddOvalWithInitialPoint，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，3个红色椭圆，1个一半在画布外的红色椭圆
+ */
 void FunctionPathAddOvalWithInitialPoint::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionPathAddOvalWithInitialPoint OnTestFunction");
