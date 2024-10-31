@@ -275,32 +275,20 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     {"functionBrushSetShaderEffect",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionBrushSetShaderEffect>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3601
-    {"functionCanvasDrawLine1",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine>(-100, -100, 0, 0); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3602
-    {"functionCanvasDrawLine2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine>(-200, -200, 200, 200); }},
+    {"functionCanvasDrawLine",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawLine>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3801
     {"functionCanvasDrawRegion",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(-200, -200, 0, 0); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3802
-    {"functionCanvasDrawRegion2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(-200, -200, 200, 200); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawRegion>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_3901
     {"functionCanvasDrawPoint",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoint>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4001
     {"functionCanvasDrawPoints",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(-50, -50, -100, -100); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4002
-    {"functionCanvasDrawPoints2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(-50, -50, 100, 100); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawPoints>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4101
-     {"functionCanvasDrawOval",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(-100, -100, -300, -300); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4102
-    {"functionCanvasDrawOval2",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(-200, 200, 200, 400); }},
+    {"functionCanvasDrawOval",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawOval>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4201
     {"functionCanvasClipRoundRect",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasClipRoundRect>(); }},
@@ -311,27 +299,10 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     {"functionCanvasClipRoundRect2",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasClipRoundRect2>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4301
-    {"functionCanvasSkew", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(-0.5, 0); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4302
-    {"functionCanvasSkew2", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(0, 0.5); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4303
-    {"functionCanvasSkew3", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(0, -0.5); }},
+    {"functionCanvasSkew", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasSkew>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4501
     {"functionCanvasDrawImageRectWithSrc",
-     []() -> std::shared_ptr<TestBase> { 
-        return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(0, 0, -200, -200,0, 0, 256, 256); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4502
-    {"functionCanvasDrawImageRectWithSrc2",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(-200, -200, 200, 200, 250, 250, 350, 350); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4503
-    {"functionCanvasDrawImageRectWithSrc3",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(0, 0, 200, 200,-100,-100, -200, -200); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4504
-    {"functionCanvasDrawImageRectWithSrc4",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(250, 250, 350, 350,-200, -200, 200, 200); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawImageRectWithSrc>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_CANVAS_4701
     {"functionCanvasDrawVertices",
      []() -> std::shared_ptr<TestBase> {
@@ -429,40 +400,7 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
      []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFilterSetColorFilter>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2901
     {"functionFontMeasureText",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_UTF8, nullptr, 50); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2902
-    {"functionFontMeasureText2",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_UTF8,
-            OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
-    {"functionFontMeasureText3",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_UTF16,
-            OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
-    {"functionFontMeasureText4",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_UTF32,
-            OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
-    {"functionFontMeasureText5",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_GLYPH_ID,
-            OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2903
-    {"functionFontMeasureText6",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("hello world", TEXT_ENCODING_UTF8,
-            OH_Drawing_RectCreate(0, 0, 50, 50), 80); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2904
-    {"functionFontMeasureText7",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("$^*)^%)*^@%&^*",
-            TEXT_ENCODING_UTF8, OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
-    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2905
-    {"functionFontMeasureText8",
-     []() -> std::shared_ptr<TestBase> {
-        return std::make_shared<FunctionFontMeasureText>("中文", TEXT_ENCODING_UTF8,
-            OH_Drawing_RectCreate(0, 0, 400, 400), 50); }},
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionFontMeasureText>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2601
     {"functionPathReset", []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathReset>(); }},
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_2701

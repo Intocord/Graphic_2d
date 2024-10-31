@@ -35,26 +35,53 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-const int FONT_SIZE = 50;
+static void DrawTextBlob(OH_Drawing_Canvas* canvas, const char* text, OH_Drawing_TextEncoding textEncoding,
+    OH_Drawing_Rect* bounds, float textWidth, float x, float y)
+{
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    OH_Drawing_FontSetTextSize(font, 50); // 50 for test
+    OH_Drawing_FontMeasureText(font, text, strlen(text), textEncoding, bounds, &textWidth);
+    DRAWING_LOGI("textwidth,boundsh,boundsw,%{public}f,%{public}f,%{public}f", textWidth,
+        OH_Drawing_RectGetHeight(bounds), OH_Drawing_RectGetWidth(bounds));
+    OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text, strlen(text), font, TEXT_ENCODING_UTF8);
+    OH_Drawing_CanvasDrawTextBlob(canvas, textblob, x, y);
+    OH_Drawing_FontDestroy(font);
+    OH_Drawing_TextBlobDestroy(textblob);
+}
 
 /*
- * OH_Drawing_FontMeasureText接口正常入参验证,第五个参数传空
- * OH_Drawing_FontMeasureText接口正常入参验证,第四个参数枚举值各种情况
- * OH_Drawing_FontMeasureText接口正常入参验证,第五个参数边界框设置小于文本大小
- * OH_Drawing_FontMeasureText接口正常入参验证，text传入特殊字符
- * OH_Drawing_FontMeasureText接口正常入参验证，text传入中文
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FONT_2901
+@Description:
+    1、OH_Drawing_FontMeasureText接口正常入参验证,第五个参数传空
+    2、OH_Drawing_FontMeasureText接口正常入参验证,第四个参数枚举值各种情况
+    3、OH_Drawing_FontMeasureText接口正常入参验证,第五个参数边界框设置小于文本大小
+    4、OH_Drawing_FontMeasureText接口正常入参验证，text传入特殊字符
+    5、OH_Drawing_FontMeasureText接口正常入参验证，text传入中文
+@Step:
+    1、demo中第二个选择框选择（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入functionFontMeasureText，点击draw按钮
+@Result:
+    1、具体效果可参考备注中的文件
  */
 void FunctionFontMeasureText::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionFontMeasureText OnTestReliability");
-    OH_Drawing_Font* font = OH_Drawing_FontCreate();
-    OH_Drawing_FontSetTextSize(font, FONT_SIZE);
-    OH_Drawing_FontMeasureText(font, text_, strlen(text_), textEncoding_, bounds_, &textWidth_);
-    DRAWING_LOGI("textwidth,boundsh,boundsw,%{public}f,%{public}f,%{public}f", textWidth_,
-        OH_Drawing_RectGetHeight(bounds_), OH_Drawing_RectGetWidth(bounds_));
-    OH_Drawing_TextBlob* textblob = OH_Drawing_TextBlobCreateFromText(text_, strlen(text_), font, TEXT_ENCODING_UTF8);
-    OH_Drawing_CanvasDrawTextBlob(canvas, textblob, 100, 100); // 100, 100 for test
-    OH_Drawing_RectDestroy(bounds_);
-    OH_Drawing_TextBlobDestroy(textblob);
-    OH_Drawing_FontDestroy(font);
+    DRAWING_LOGI("FunctionFontMeasureText OnTestFunction");
+    const char* text = "hello world";
+    // OH_Drawing_FontMeasureText接口正常入参验证,第五个参数传空
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF8, nullptr, 50, 100, 100);
+    // OH_Drawing_FontMeasureText接口正常入参验证,第四个参数枚举值各种情况
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 400, 400);
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF8, rect, 50, 100, 150);
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF16, rect, 50, 100, 200);
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF32, rect, 50, 100, 250);
+    DrawTextBlob(canvas, text, TEXT_ENCODING_GLYPH_ID, rect, 50, 100, 300);
+    // OH_Drawing_FontMeasureText接口正常入参验证,第五个参数边界框设置小于文本大小
+    rect = OH_Drawing_RectCreate(0, 0, 50, 50);
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF8, rect, 80, 100, 350);
+    // OH_Drawing_FontMeasureText接口正常入参验证，text传入特殊字符
+    text = "$^*)^%)*^@%&^*";
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF8, rect, 50, 100, 400);
+    // OH_Drawing_FontMeasureText接口正常入参验证，text传入中文
+    text = "中文";
+    DrawTextBlob(canvas, text, TEXT_ENCODING_UTF8, rect, 50, 100, 450);
+    OH_Drawing_RectDestroy(rect);
 }

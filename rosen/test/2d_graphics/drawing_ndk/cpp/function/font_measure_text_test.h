@@ -34,10 +34,6 @@ public:
         const char* text, OH_Drawing_TextEncoding textEncoding, OH_Drawing_Rect* bounds, float textWidth)
     {
         fileName_ = "FunctionFontMeasureText";
-        text_ = text;
-        textEncoding_ = textEncoding;
-        bounds_ = bounds;
-        textWidth_ = textWidth;
     }
     ~FunctionFontMeasureText() override {};
 
