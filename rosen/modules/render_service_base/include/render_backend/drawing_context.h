@@ -16,10 +16,12 @@
 #ifndef DRAWING_CONTEXT_H
 #define DRAWING_CONTEXT_H
 
+#ifdef ACE_ENABLE_GPU
 #if defined(NEW_SKIA)
 #include <include/gpu/GrDirectContext.h>
 #else
 #include <include/gpu/GrContext.h>
+#endif
 #endif
 
 #include "rs_render_surface_frame.h"

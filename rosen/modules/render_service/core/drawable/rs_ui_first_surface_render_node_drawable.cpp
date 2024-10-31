@@ -41,8 +41,7 @@
 #include "rs_frame_report.h"
 #include "utils/rect.h"
 #include "utils/region.h"
-#ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSurface.h"
+#ifdef RS_ENABLE_VK 
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
@@ -56,6 +55,10 @@ static const OHOS::Rosen::Drawing::Matrix IDENTITY_MATRIX = []() {
     return matrix;
 }();
 }
+
+#if (defined RS_ENABLE_VK) && (defined RS_ENABLE_GPU)
+#include "include/gpu/GrBackendSurface.h"
+#endif
 
 namespace OHOS::Rosen::DrawableV2 {
 CacheProcessStatus RSSurfaceRenderNodeDrawable::GetCacheSurfaceProcessedStatus() const
@@ -133,11 +136,13 @@ Vector2f RSSurfaceRenderNodeDrawable::GetGravityTranslate(float imgWidth, float 
 std::shared_ptr<Drawing::Image> RSSurfaceRenderNodeDrawable::GetCompletedImage(
     RSPaintFilterCanvas& canvas, uint32_t threadIndex, bool isUIFirst)
 {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     auto gpuContext = canvas.GetGPUContext();
     if (!gpuContext) {
         RS_LOGE("RSSurfaceRenderNodeDrawable::GetCompletedImage GetGPUContext nullptr");
         return nullptr;
     }
+#endif
     if (isUIFirst) {
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
         std::scoped_lock<std::recursive_mutex> lock(completeResourceMutex_);

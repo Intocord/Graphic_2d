@@ -14,8 +14,10 @@
  */
 
 #include "skia_gpu_context.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/gl/GrGLInterface.h"
 #include "src/gpu/GrDirectContextPriv.h"
+#endif
 #include "include/core/SkTypes.h"
 
 #include "skia_data.h"

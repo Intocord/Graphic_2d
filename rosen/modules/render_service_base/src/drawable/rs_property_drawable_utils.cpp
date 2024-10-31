@@ -168,6 +168,7 @@ bool RSPropertyDrawableUtils::PickColorSyn(Drawing::Canvas* canvas, Drawing::Pat
 std::shared_ptr<Drawing::Image> RSPropertyDrawableUtils::GpuScaleImage(Drawing::Canvas* canvas,
     const std::shared_ptr<Drawing::Image> image)
 {
+#ifdef ACE_ENABLE_GPU
     std::string shaderString(R"(
         uniform shader imageInput;
 
@@ -202,6 +203,9 @@ std::shared_ptr<Drawing::Image> RSPropertyDrawableUtils::GpuScaleImage(Drawing::
         canvas->GetGPUContext().get(), nullptr, pcInfo, false);
 
     return tmpColorImg;
+#else
+    return nullptr;
+#endif
 }
 
 void RSPropertyDrawableUtils::GetDarkColor(RSColor& color)
@@ -257,7 +261,7 @@ void RSPropertyDrawableUtils::GetDarkColor(RSColor& color)
 void RSPropertyDrawableUtils::CeilMatrixTrans(Drawing::Canvas* canvas)
 {
     // The translation of the matrix is rounded to improve the hit ratio of skia blurfilter cache,
-    // the function <compute_key_and_clip_bounds> in <skia/src/gpu/GrBlurUtil.cpp> for more details.
+    // the function <compute_key_and_clip_bounds> in <skia//GrBlurUtil.cpp> for more details.
     auto matrix = canvas->GetTotalMatrix();
     matrix.Set(Drawing::Matrix::TRANS_X, std::ceil(matrix.Get(Drawing::Matrix::TRANS_X)));
     matrix.Set(Drawing::Matrix::TRANS_Y, std::ceil(matrix.Get(Drawing::Matrix::TRANS_Y)));
@@ -334,6 +338,8 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
         cacheManager->CompactFilterCache(shouldClearFilteredCache); // flag for clear witch cache after drawing
         return;
     }
+#else
+    (void)cacheManager;
 #endif
 
     std::shared_ptr<RSShaderFilter> rsShaderFilter =
@@ -355,7 +361,9 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     if (RSSystemProperties::GetImageGpuResourceCacheEnable(imageSnapshot->GetWidth(), imageSnapshot->GetHeight())) {
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter cache image resource(w:%{public}d, h:%{public}d).",
             imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+#ifdef ACE_ENABLE_GPU
         imageSnapshot->HintCacheGpuResource();
+#endif
     }
 
     filter->PreProcess(imageSnapshot);
@@ -465,7 +473,10 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         behindWindow ? canvas->SetBehindWindowData(data) : canvas->SetEffectData(data);
         return;
     }
+#else
+    (void)cacheManager;
 #endif
+
     auto imageRect = clipIBounds;
     auto imageSnapshot = surface->GetImageSnapshot(imageRect);
     if (imageSnapshot == nullptr) {

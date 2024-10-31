@@ -256,6 +256,9 @@ public:
      */
     static std::shared_ptr<Image> MakeRasterData(const ImageInfo& info, std::shared_ptr<Data> pixels,
                                                  size_t rowBytes);
+
+    bool MakeFromEncoded(const std::shared_ptr<Data>& data);
+
 #ifdef RS_ENABLE_GPU
     /**
      * @brief             Create YUV Image from pixelmap.
@@ -273,8 +276,6 @@ public:
      * @return            True if Image is created succeeded.
      */
     bool BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap);
-
-    bool MakeFromEncoded(const std::shared_ptr<Data>& data);
 
     /**
      * @brief             Create a GPU-backed Image from compressed data.

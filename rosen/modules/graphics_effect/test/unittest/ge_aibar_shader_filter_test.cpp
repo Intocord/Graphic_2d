@@ -63,6 +63,7 @@ void GEAIBarShaderFilterTest::TearDown() {}
  * @tc.desc: Verify the ProcessImage: image is nullptr
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEAIBarShaderFilterTest, ProcessImage002, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage002 start";
@@ -75,12 +76,14 @@ HWTEST_F(GEAIBarShaderFilterTest, ProcessImage002, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage002 end";
 }
+#endif
 
 /**
  * @tc.name: ProcessImage003
  * @tc.desc: Verify the ProcessImage: filter param is invalid
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEAIBarShaderFilterTest, ProcessImage003, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage003 start";
@@ -93,12 +96,14 @@ HWTEST_F(GEAIBarShaderFilterTest, ProcessImage003, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage003 end";
 }
+#endif
 
 /**
  * @tc.name: ProcessImage004
  * @tc.desc: Verify the ProcessImage: filter param is invalid
  * @tc.type: FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEAIBarShaderFilterTest, ProcessImage004, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage004 start";
@@ -111,6 +116,7 @@ HWTEST_F(GEAIBarShaderFilterTest, ProcessImage004, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "GEAIBarShaderFilterTest ProcessImage004 end";
 }
+#endif
 
 /**
  * @tc.name: GetDescription001

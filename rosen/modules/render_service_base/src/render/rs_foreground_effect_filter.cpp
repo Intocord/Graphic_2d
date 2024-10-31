@@ -154,6 +154,11 @@ std::shared_ptr<Drawing::Image> RSForegroundEffectFilter::MakeImage(std::shared_
 void RSForegroundEffectFilter::ApplyForegroundEffect(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& image, const ForegroundEffectParam& param) const
 {
+#ifndef ACE_ENABLE_GPU
+    ROSEN_LOGE("RSForegroundEffectFilter::ApplyForegroundEffect not supported without gpu");
+    return;
+#else
+
     auto blurBuilder = MakeForegroundEffect();
     if (!blurBuilder || !image || image->GetWidth() == 0 || image->GetHeight() == 0) {
         ROSEN_LOGE("RSForegroundEffectFilter::shader error");
@@ -226,6 +231,7 @@ void RSForegroundEffectFilter::ApplyForegroundEffect(Drawing::Canvas& canvas,
 
     brush.SetShaderEffect(blurShader);
     canvas.DrawBackground(brush);
+#endif
 }
 
 void RSForegroundEffectFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,

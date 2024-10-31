@@ -27,8 +27,10 @@ public:
     GEShaderFilter(const GEShaderFilter&) = delete;
     virtual ~GEShaderFilter() = default;
 
+#ifdef RS_ENABLE_GPU
     virtual std::shared_ptr<Drawing::Image> ProcessImage(Drawing::Canvas& canvas,
         const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst) = 0;
+#endif
 
     uint32_t Hash() const
     {

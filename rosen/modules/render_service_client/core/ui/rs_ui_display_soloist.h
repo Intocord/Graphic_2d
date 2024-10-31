@@ -24,6 +24,7 @@
 #include "rs_frame_rate_linker.h"
 #include "transaction/rs_interfaces.h"
 #include "vsync_receiver.h"
+#include "event_handler.h"
 
 namespace OHOS {
 namespace Rosen {

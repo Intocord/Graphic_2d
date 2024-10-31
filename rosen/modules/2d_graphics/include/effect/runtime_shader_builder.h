@@ -30,8 +30,10 @@ public:
     virtual ~RuntimeShaderBuilder() = default;
 
     std::shared_ptr<ShaderEffect> MakeShader(const Matrix* localMatrix, bool isOpaque);
+#ifdef ACE_ENABLE_GPU
     std::shared_ptr<Image> MakeImage(GPUContext* gpuContext,
         const Matrix* localMatrix, ImageInfo resultInfo, bool mipmapped);
+#endif
 
     void SetChild(const std::string& name, std::shared_ptr<ShaderEffect> shader);
     void SetUniform(const std::string& name, float val);

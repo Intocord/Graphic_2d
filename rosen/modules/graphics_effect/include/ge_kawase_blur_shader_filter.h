@@ -36,8 +36,13 @@ public:
     ~GEKawaseBlurShaderFilter() override = default;
     int GetRadius() const;
 
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::Image> ProcessImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
         const Drawing::Rect& src, const Drawing::Rect& dst) override;
+#else
+    std::shared_ptr<Drawing::Image> ProcessImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
+        const Drawing::Rect& src, const Drawing::Rect& dst);
+#endif
 
 private:
     static Drawing::Matrix GetShaderTransform(

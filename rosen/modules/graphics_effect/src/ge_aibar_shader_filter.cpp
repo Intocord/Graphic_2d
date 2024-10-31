@@ -34,6 +34,7 @@ const std::string GEAIBarShaderFilter::GetDescription() const
     return "GEAIBarShaderFilter";
 }
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEAIBarShaderFilter::ProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
@@ -56,6 +57,7 @@ std::shared_ptr<Drawing::Image> GEAIBarShaderFilter::ProcessImage(Drawing::Canva
 
     return invertedImage;
 }
+#endif
 
 std::shared_ptr<Drawing::RuntimeShaderBuilder> GEAIBarShaderFilter::MakeBinarizationShader(
     float imageWidth, float imageHeight, std::shared_ptr<Drawing::ShaderEffect> imageShader)

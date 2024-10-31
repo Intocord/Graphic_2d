@@ -23,7 +23,9 @@
 #include "EGL/eglext.h"
 #include "GLES3/gl32.h"
 
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/gl/GrGLInterface.h"
+#endif
 
 #include "common/rs_rect.h"
 #include "render_context_base.h"

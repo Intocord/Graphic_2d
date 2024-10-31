@@ -20,8 +20,10 @@
 #include <array>
 
 #include "include/core/SkExecutor.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrContextOptions.h"
 #include "include/gpu/GrDirectContext.h"
+#endif
 
 #include "image/gpu_context.h"
 #include "impl_interface/gpu_context_impl.h"

@@ -130,7 +130,9 @@ public:
     void MarkForceClearCacheWithLastFrame();
     void MarkRotationChanged();
     void MarkNodeIsOccluded(bool isOccluded);
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void MarkNeedClearFilterCache();
+#endif
     void MarkBlurIntersectWithDRM(bool IsIntersectWithDRM, bool isDark);
 
     bool IsFilterCacheValid() const;
@@ -147,7 +149,9 @@ public:
     bool IsFilterCacheValidForOcclusion();
 
 private:
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void ClearFilterCache();
+#endif
     void UpdateFlags(FilterCacheType type, bool cacheValid);
 
 protected:
@@ -200,7 +204,9 @@ protected:
     bool isFilterCacheValid_ = false; // catch status in current frame
     bool pendingPurge_ = false;
 
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::unique_ptr<RSFilterCacheManager> cacheManager_;
+#endif
     NodeId stagingNodeId_ = INVALID_NODEID;
     NodeId renderNodeId_ = INVALID_NODEID;
 };

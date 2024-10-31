@@ -17,8 +17,9 @@
 
 #include <glfw_render_context.h>
 #include <include/core/SkColorSpace.h>
+#ifdef ACE_ENABLE_GPU
 #include <include/gpu/gl/GrGLInterface.h>
-
+#endif
 #include "platform/common/rs_log.h"
 #include "rs_surface_frame_darwin.h"
 

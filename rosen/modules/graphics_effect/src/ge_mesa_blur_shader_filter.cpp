@@ -77,6 +77,7 @@ static const std::vector<std::vector<float>> offsetTableFivePasses = {
 
 } // namespace
 
+#ifdef RS_ENABLE_GPU
 static bool GetKawaseOriginalEnabled()
 {
 #ifdef GE_OHOS
@@ -87,6 +88,7 @@ static bool GetKawaseOriginalEnabled()
     return false;
 #endif
 }
+#endif
 
 GEMESABlurShaderFilter::GEMESABlurShaderFilter(const Drawing::GEMESABlurShaderFilterParams& params)
     : radius_(params.radius), greyCoef1_(params.greyCoef1), greyCoef2_(params.greyCoef2),
@@ -113,7 +115,7 @@ GEMESABlurShaderFilter::GEMESABlurShaderFilter(const Drawing::GEMESABlurShaderFi
         LOGD("GEMESABlurShaderFilter::GreyAdjustment fuzed with blur:greycoef1 = %{public}f, greycoef2 = %{public}f",
             greyCoef1_, greyCoef2_);
         if (!InitGreyAdjustmentEffect()) {
-            return;
+            return;                                                            
         }
     }
 }
@@ -243,6 +245,7 @@ int GEMESABlurShaderFilter::GetRadius() const
     return radius_;
 }
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::ShaderEffect> GEMESABlurShaderFilter::ApplyGreyAdjustmentFilter(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const std::shared_ptr<Drawing::ShaderEffect>& prevShader,
     const Drawing::ImageInfo& scaledInfo, const Drawing::SamplingOptions& linear) const
@@ -255,6 +258,7 @@ std::shared_ptr<Drawing::ShaderEffect> GEMESABlurShaderFilter::ApplyGreyAdjustme
         canvas.GetGPUContext().get(), nullptr, scaledInfo, false));
     return GetShaderEffect(tmpBlur, linear, Drawing::Matrix());
 }
+#endif
 
 std::shared_ptr<Drawing::ShaderEffect> GEMESABlurShaderFilter::GetShaderEffect(
     const std::shared_ptr<Drawing::Image>& image, const Drawing::SamplingOptions& linear,
@@ -267,6 +271,7 @@ std::shared_ptr<Drawing::ShaderEffect> GEMESABlurShaderFilter::GetShaderEffect(
         Drawing::TileMode::CLAMP, linear, matrix);
 }
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling2X(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Rect& src, const Drawing::ImageInfo& scaledInfo,
     const Drawing::SamplingOptions& linear, const NewBlurParams& blur) const
@@ -285,7 +290,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling2X(Drawing::
     blurBuilder.SetUniform("in_blurOffset", blur.offsets[0], blur.offsets[1]);
     return blurBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling4X(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Rect& src, const Drawing::ImageInfo& scaledInfo,
     const Drawing::SamplingOptions& linear, const NewBlurParams& blur) const
@@ -306,7 +313,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling4X(Drawing::
     }
     return blurBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling8X(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Rect& src,
     const Drawing::ImageInfo& scaledInfo, const Drawing::ImageInfo& middleInfo,
@@ -347,7 +356,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling8X(Drawing::
     }
     return blurBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSamplingMoreX(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Rect& src,
     const Drawing::ImageInfo& scaledInfo, const Drawing::ImageInfo& middleInfo, const Drawing::ImageInfo& middleInfo2,
@@ -384,7 +395,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSamplingMoreX(Drawin
     blurBuilder.SetUniform("in_blurOffset", blur.offsets[0], blur.offsets[1]);
     return blurBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& input, const Drawing::Rect& src,
     const Drawing::ImageInfo& scaledInfo, int& width, int& height,
@@ -405,7 +418,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSampling(Drawing::Ca
         return DownSamplingMoreX(canvas, input, src, scaledInfo, middleInfo, middleInfo2, linear, blur);
     }
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::ProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
@@ -457,6 +472,7 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::ProcessImage(Drawing::Ca
     auto output = ScaleAndAddRandomColor(canvas, input, tmpBlur, src, dst, width, height);
     return output;
 }
+#endif
 
 bool GEMESABlurShaderFilter::IsInputValid(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst)
@@ -649,6 +665,7 @@ bool GEMESABlurShaderFilter::InitGreyAdjustmentEffect()
     return true;
 }
 
+#ifdef RS_ENABLE_GPU
 void GEMESABlurShaderFilter::CheckInputImage(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     std::shared_ptr<Drawing::Image>& checkedImage, const Drawing::Rect& src) const
 {
@@ -668,7 +685,9 @@ void GEMESABlurShaderFilter::CheckInputImage(Drawing::Canvas& canvas, const std:
         }
     }
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::OutputImageWithoutBlur(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
@@ -707,7 +726,9 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::OutputImageWithoutBlur(D
         return output;
     }
 }
+#endif
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::ScaleAndAddRandomColor(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image>& image, const std::shared_ptr<Drawing::Image>& blurImage,
     const Drawing::Rect& src, const Drawing::Rect& dst, int& width, int& height) const
@@ -748,6 +769,7 @@ std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::ScaleAndAddRandomColor(D
     auto output = mixBuilder.MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
     return output;
 }
+#endif
 
 void GEMESABlurShaderFilter::ComputeRadiusAndScale(int radius)
 {

@@ -18,7 +18,9 @@
 
 #include <surface.h>
 
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
+#endif
 
 #include "platform/ohos/rs_surface_frame_ohos.h"
 

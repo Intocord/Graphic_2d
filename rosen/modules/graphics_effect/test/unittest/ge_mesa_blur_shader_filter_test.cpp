@@ -80,6 +80,7 @@ HWTEST_F(GEMESABlurShaderFilterTest, GetRadius001, TestSize.Level1)
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage001, TestSize.Level1)
 {
     // 0, 1, 0.f valid MESA blur params
@@ -90,12 +91,14 @@ HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage001, TestSize.Level1)
     std::shared_ptr<Drawing::Image> image = nullptr;
     EXPECT_EQ(geMESABlurShaderFilter->ProcessImage(canvas_, image, src_, dst_), image);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage002
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage002, TestSize.Level1)
 {
     // 0, 0.f, 1.f: valid MESA blur params
@@ -112,12 +115,14 @@ HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage002, TestSize.Level1)
 
     EXPECT_EQ(geMESABlurShaderFilter2->ProcessImage(canvas_, image_, src_, dst_), image_);
 }
+#endif
 
 /**
  * @tc.name: ProcessImage003
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage003, TestSize.Level1)
 {
     // 1,7,12,18,21,55,81,120,240,360: valid blur radius
@@ -131,12 +136,14 @@ HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage003, TestSize.Level1)
         EXPECT_EQ(geMESABlurShaderFilter->ProcessImage(canvas_, image_, src_, dst_), image_);
     }
 }
+#endif
 
 /**
  * @tc.name: ProcessImage004
  * @tc.desc: Verify function ProcessImage
  * @tc.type:FUNC
  */
+#ifdef RS_ENABLE_GPU
 HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage004, TestSize.Level1)
 {
     // 1,7,12,18,21,55,81,120,240,360: valid blur radius
@@ -150,6 +157,7 @@ HWTEST_F(GEMESABlurShaderFilterTest, ProcessImage004, TestSize.Level1)
         EXPECT_EQ(geMESABlurShaderFilter->ProcessImage(canvas_, image_, src_, dst_), image_);
     }
 }
+#endif
 
 /**
  * @tc.name: ScaleAndAddRandomColor001

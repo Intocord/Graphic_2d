@@ -27,12 +27,15 @@
 
 #define VK_NO_PROTOTYPES 1
 
-#include "vulkan/vulkan.h"
+#ifdef ACE_ENABLE_GPU
 #include "include/gpu/vk/GrVkBackendContext.h"
 #include "include/gpu/GrDirectContext.h"
+#include "image/gpu_context.h"
+
+#endif
+
 #include "rs_vulkan_mem_statistic.h"
 
-#include "image/gpu_context.h"
 
 namespace OHOS {
 namespace Rosen {
