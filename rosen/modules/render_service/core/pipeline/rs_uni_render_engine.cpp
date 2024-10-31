@@ -72,7 +72,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
         }
         auto layerSurface = layer->GetSurface();
         if (layerSurface == nullptr || RSRcdManager::GetInstance().CheckLayerIsRCD(layerSurface->GetName())) {
-            continue; // current flow skip rcd layer wich not have resource to canvas draw
+            continue; // current flow should skip rcd layer which not have rcd resource for canvas drawing
         }
         Drawing::AutoCanvasRestore acr(canvas, true);
         DrawLayerPreProcess(canvas, layer);

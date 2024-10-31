@@ -338,12 +338,6 @@ bool HardwareComposerConfig::ReadXmlNode(const xmlNodePtr& hardwareComposerNodep
 
 LCDModel::~LCDModel()
 {
-    for (auto& rog : rogs) {
-        if (rog != nullptr) {
-            delete rog;
-            rog = nullptr;
-        }
-    }
 }
 
 bool LCDModel::ReadXmlNode(const xmlNodePtr& lcdNodePtr)
@@ -375,12 +369,9 @@ bool LCDModel::ReadXmlNode(const xmlNodePtr& lcdNodePtr)
     while (startPtr != nullptr) {
         auto name = startPtr->name;
         if (xmlStrEqual(name, BAD_CAST(NODE_ROG)) == 1) {
-            ROGSetting *rog = new ROGSetting();
+            std::shared_ptr<ROGSetting> rog = std::make_shared<ROGSetting>();
             if (rog->ReadXmlNode(startPtr)) {
                 rogs.push_back(rog);
-            } else {
-                delete rog;
-                rog = nullptr;
             }
         }
         startPtr = startPtr->next;
@@ -403,7 +394,7 @@ HardwareComposerConfig LCDModel::GetHardwareComposerConfig() const
     return hardwareConfig;
 }
 
-ROGSetting* LCDModel::GetRog(const int w, const int h) const
+std::shared_ptr<ROGSetting> LCDModel::GetRog(const int w, const int h) const
 {
     for (auto rog : rogs) {
         if (rog == nullptr) {
@@ -424,7 +415,7 @@ void RCDConfig::PrintLayer(const std::string& name, const rs_rcd::RoundCornerLay
         layer.binFileName.c_str(), layer.bufferSize, layer.cldWidth, layer.cldHeight);
 }
 
-void RCDConfig::PrintParseRog(rs_rcd::ROGSetting* rog)
+void RCDConfig::PrintParseRog(std::shared_ptr<ROGSetting>& rog)
 {
     if (rog == nullptr) {
         RS_LOGE("no model input \n");
@@ -472,12 +463,9 @@ bool RCDConfig::Load(const std::string& configFile)
     while (startPtr != nullptr) {
         auto name = startPtr->name;
         if (xmlStrEqual(name, BAD_CAST(NODE_LCDMODEL)) == 1) {
-            LCDModel* lcdModel = new LCDModel();
+            std::shared_ptr<LCDModel> lcdModel = std::make_shared<LCDModel>();
             if (lcdModel->ReadXmlNode(startPtr)) {
                 lcdModels.push_back(lcdModel);
-            } else {
-                delete lcdModel;
-                lcdModel = nullptr;
             }
         }
         startPtr = startPtr->next;
@@ -489,7 +477,7 @@ bool RCDConfig::Load(const std::string& configFile)
     return true;
 }
 
-LCDModel* RCDConfig::GetLcdModel(const std::string& name) const
+std::shared_ptr<LCDModel> RCDConfig::GetLcdModel(const std::string& name) const
 {
     if (name.empty()) {
         RS_LOGE("[%{public}s] name is null! \n", __func__);
@@ -519,12 +507,7 @@ void RCDConfig::CloseXML()
 
 void RCDConfig::Clear()
 {
-    for (auto& modelPtr : lcdModels) {
-        if (modelPtr != nullptr) {
-            delete modelPtr;
-            modelPtr = nullptr;
-        }
-    }
+    lcdModels.clear();
 }
 
 RCDConfig::~RCDConfig()

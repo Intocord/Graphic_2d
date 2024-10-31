@@ -182,7 +182,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RSDrawRoundCornerTest, TestSize.Level1)
 HWTEST_F(RSRoundCornerDisplayTest, RSLoadImgTest, TestSize.Level1)
 {
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait;
     const char* path = "port_down.png";
 
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
@@ -210,7 +210,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RSLoadImgTest, TestSize.Level1)
 HWTEST_F(RSRoundCornerDisplayTest, RSLoadImgTest001, TestSize.Level1)
 {
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait = std::make_shared<Drawing::Bitmap>();
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
     rcdInstance.Init();
 
@@ -335,7 +335,7 @@ HWTEST_F(RSRoundCornerDisplayTest, DrawRoundCorner, TestSize.Level1)
     EXPECT_EQ(true, res);
 }
 
-rs_rcd::ROGSetting* GetRogFromLcdModel(rs_rcd::LCDModel* lcdModel, int& width, int& height)
+std::shared_ptr<rs_rcd::ROGSetting> GetRogFromLcdModel(std::shared_ptr<rs_rcd::LCDModel> lcdModel, int& width, int& height)
 {
     if (lcdModel == nullptr) {
         return nullptr;
@@ -346,7 +346,7 @@ rs_rcd::ROGSetting* GetRogFromLcdModel(rs_rcd::LCDModel* lcdModel, int& width, i
     int heightMate60 = 2720;
     width = widthMate40;
     height = heightMate40;
-    rs_rcd::ROGSetting* rog = lcdModel->GetRog(width, height);
+    std::shared_ptr<rs_rcd::ROGSetting> rog = lcdModel->GetRog(width, height);
     if (rog == nullptr) {
         rog = lcdModel->GetRog(widthMate60, heightMate60);
         width = widthMate60;
@@ -365,7 +365,7 @@ HWTEST_F(RSRoundCornerDisplayTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1
 {
     // prepare test
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait;
     const char* path = "port_down.png";
 
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
@@ -379,14 +379,14 @@ HWTEST_F(RSRoundCornerDisplayTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1
 
     auto& rcdCfg = RSSingleton<rs_rcd::RCDConfig>::GetInstance();
     rcdCfg.Load(std::string(rs_rcd::PATH_CONFIG_FILE));
-    rs_rcd::LCDModel* lcdModel = rcdCfg.GetLcdModel(std::string(rs_rcd::ATTR_DEFAULT));
+    std::shared_ptr<rs_rcd::LCDModel> lcdModel = rcdCfg.GetLcdModel(std::string(rs_rcd::ATTR_DEFAULT));
     if (lcdModel == nullptr) {
         std::cout << "RSRoundCornerDisplayTest: current os less lcdModel source" << std::endl;
         return;
     }
     int width = 0;
     int height = 0;
-    rs_rcd::ROGSetting* rog = GetRogFromLcdModel(lcdModel, width, height);
+    auto rog = GetRogFromLcdModel(lcdModel, width, height);
     if (rog == nullptr) {
         std::cout << "RSRoundCornerDisplayTest: current os less rog source" << std::endl;
         return;
@@ -405,7 +405,7 @@ HWTEST_F(RSRoundCornerDisplayTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1
     hardInfo.bottomLayer = std::make_shared<rs_rcd::RoundCornerLayer>(portrait->layerDown);
     hardInfo.bottomLayer->layerWidth = width;
     hardInfo.bottomLayer->layerHeight = height;
-    hardInfo.bottomLayer->curBitmap = &bitmapBottomPortrait;
+    hardInfo.bottomLayer->curBitmap = bitmapBottomPortrait;
 
     auto bottomSurfaceNode = RSRcdSurfaceRenderNode::Create(0, RCDSurfaceType::BOTTOM);
     HardwareLayerInfo info{};
@@ -575,13 +575,14 @@ HWTEST_F(RSRoundCornerDisplayTest, RCDConfig, TestSize.Level1)
     rcdCfg.Load(std::string(rs_rcd::PATH_CONFIG_FILE));
     auto invalidLcd = rcdCfg.GetLcdModel(std::string("invalideName"));
     EXPECT_EQ(invalidLcd, nullptr);
-    rs_rcd::RCDConfig::PrintParseRog(nullptr);
-    rs_rcd::ROGSetting rog;
+    std::shared_ptr<rs_rcd::ROGSetting> rog = nullptr;
+    rs_rcd::RCDConfig::PrintParseRog(rog);
+    rog = std::make_shared<rs_rcd::ROGSetting>();
     rs_rcd::RogPortrait rp;
     rs_rcd::RogLandscape rl;
-    rog.portraitMap["a"] = rp;
-    rog.landscapeMap["b"] = rl;
-    rs_rcd::RCDConfig::PrintParseRog(&rog);
+    rog->portraitMap["a"] = rp;
+    rog->landscapeMap["b"] = rl;
+    rs_rcd::RCDConfig::PrintParseRog(rog);
 }
 
 /*
@@ -895,10 +896,10 @@ HWTEST_F(RSRoundCornerDisplayTest, RcdChooseHardwareResourceTest, TestSize.Level
 {
     GTEST_LOG_(INFO) << "RSSymbolAnimationTest RcdChooseHardwareResourceTest start";
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
-    rs_rcd::ROGSetting rog;
-    rog.height = 2772;
-    rog.width = 1344;
-    rcdInstance.rog_ = &rog;
+    std::shared_ptr<rs_rcd::ROGSetting> rog = std::make_shared<rs_rcd::ROGSetting>();
+    rog->height = 2772;
+    rog->width = 1344;
+    rcdInstance.rog_ = rog;
 
     rcdInstance.showResourceType_ = TOP_PORTRAIT;
     rcdInstance.RcdChooseHardwareResource();
@@ -1232,7 +1233,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RSRcdRenderManager, TestSize.Level1)
     std::shared_ptr<Drawing::Bitmap> bitMap = std::make_shared<Drawing::Bitmap>();
     bitMap->Build(896, 1848,
         Drawing::BitmapFormat{Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_OPAQUE});
-    rs_rcd::RoundCornerLayer layerTmp{"top.png", 0, 0, "top.bin", 8112, 2028, 1, 896, 1848, bitMap.get()};
+    rs_rcd::RoundCornerLayer layerTmp{"top.png", 0, 0, "top.bin", 8112, 2028, 1, 896, 1848, bitMap};
     std::shared_ptr<rs_rcd::RoundCornerLayer> topPtr = std::make_shared<rs_rcd::RoundCornerLayer>(layerTmp);
     auto rsHardwareProcessor =
         RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
