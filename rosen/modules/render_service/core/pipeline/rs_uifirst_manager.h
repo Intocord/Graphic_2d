@@ -205,7 +205,7 @@ private:
     void ConvertPendingNodeToDrawable();
     void CheckCurrentFrameHasCardNodeReCreate(const RSSurfaceRenderNode& node);
     void ResetCurrentFrameDeletedCardNodes();
-    bool IsPreFirstLevelNodeDoing(std::shared_ptr<RSRenderNode> node);
+    bool IsPreFirstLevelNodeDoingAndTryClear(std::shared_ptr<RSRenderNode> node);
     SkipSyncState CollectSkipSyncNodeWithDrawableState(const std::shared_ptr<RSRenderNode> &node);
     CacheProcessStatus& GetUifirstCachedState(NodeId id);
     bool IsVMSurfaceName(std::string surfaceName);
@@ -325,10 +325,10 @@ public:
     {
         notifyCv_.notify_all();
     }
-    static bool CheckMatchAndWaitNotify(const RSSurfaceRenderParams& params, bool checkMatch = true);
+    static bool CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch = true);
 private:
-    static bool IsCurFirstLevelMatch(const RSSurfaceRenderParams& params);
-    static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSSurfaceRenderParams& params);
+    static bool IsCurFirstLevelMatch(const RSRenderParams& params);
+    static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params);
 
     static inline std::mutex notifyMutex_;
     static inline std::condition_variable notifyCv_;

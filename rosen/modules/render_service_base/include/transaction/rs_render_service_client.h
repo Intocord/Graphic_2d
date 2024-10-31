@@ -287,6 +287,8 @@ public:
 
     int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval);
 
+    int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate);
+
     int32_t RegisterOcclusionChangeCallback(const OcclusionChangeCallback& callback);
 
     int32_t RegisterSurfaceOcclusionChangeCallback(
@@ -329,6 +331,8 @@ public:
     void ReportGameStateData(GameStateData info);
 
     void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType);
+
+    uint32_t SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent);
 
     void SetCacheEnabledForRotation(bool isEnabled);
 

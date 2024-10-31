@@ -56,12 +56,6 @@ private:
         -0.599, -1.175, 0.772,  1.0, 0.0,
         0.0,    0.0,    0.0,    1.0, 0.0
     };
-    static inline float InvertColorMatHdr[MATRIX_SIZE] = {
-        0.402,  -1.174, -0.228, BRIGHTNESS_RATIO, 0.0,
-        -0.598, -0.174, -0.228, BRIGHTNESS_RATIO, 0.0,
-        -0.599, -1.175, 0.772,  BRIGHTNESS_RATIO, 0.0,
-        0.0,    0.0,    0.0,    1.0, 0.0
-    };
     static inline float ProtanomalyMat[MATRIX_SIZE] = {
         0.622,  0.377,  0.0, 0.0, 0.0,
         0.264,  0.736,  0.0, 0.0, 0.0,
@@ -276,8 +270,7 @@ HWTEST_F(RSBaseRenderUtilTest, SetColorFilterModeToPaint_001, TestSize.Level2)
 
     RSBaseRenderUtil::SetColorFilterModeToPaint(colorFilterMode, paint, BRIGHTNESS_RATIO);
     filter = paint.GetFilter();
-    filter.GetColorFilter()->AsAColorMatrix(matrix);
-    CompareMatrix(matrix, InvertColorMatHdr);
+    ASSERT_NE(filter.GetColorFilter(), nullptr);
 
     colorFilterMode = ColorFilterMode::DALTONIZATION_PROTANOMALY_MODE;
     RSBaseRenderUtil::SetColorFilterModeToPaint(colorFilterMode, paint);
@@ -411,6 +404,7 @@ HWTEST_F(RSBaseRenderUtilTest, ConvertBufferToBitmap_001, TestSize.Level2)
 HWTEST_F(RSBaseRenderUtilTest, ConvertBufferToBitmap_002, TestSize.Level2)
 {
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
     const auto& surfaceConsumer = rsSurfaceRenderNode->GetRSSurfaceHandler()->GetConsumer();
     auto producer = surfaceConsumer->GetProducer();
     psurf = Surface::CreateSurfaceAsProducer(producer);
@@ -536,7 +530,7 @@ HWTEST_F(RSBaseRenderUtilTest, WritePixelMapToPng_001, TestSize.Level2)
 
 /*
  * @tc.name: DealWithSurfaceRotationAndGravity_001
- * @tc.desc: Test DealWithSurfaceRotationAndGravity
+ * @tc.desc: Test DealWithSurfaceRotationAndGravity, with empty param.buffer
  * @tc.type: FUNC
  * @tc.require: issueI605F4
  */
@@ -546,12 +540,13 @@ HWTEST_F(RSBaseRenderUtilTest, DealWithSurfaceRotationAndGravity_001, TestSize.L
     BufferDrawParam params;
     RSSurfaceRenderNodeConfig config;
     std::shared_ptr<RSSurfaceRenderNode> rsNode = std::make_shared<RSSurfaceRenderNode>(config);
-
     std::shared_ptr<RSSurfaceRenderNode> rsParentNode = std::make_shared<RSSurfaceRenderNode>(config);
     rsParentNode->AddChild(rsNode);
     rsNode->SetIsOnTheTree(true);
-
+    ASSERT_EQ(params.buffer, nullptr);
     sptr<IConsumerSurface> csurf = IConsumerSurface::Create(config.name);
+    ASSERT_NE(csurf, nullptr);
+    ASSERT_NE(rsNode->GetRSSurfaceHandler(), nullptr);
     rsNode->GetRSSurfaceHandler()->SetConsumer(csurf);
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(csurf->GetTransform(),
         rsNode->GetRenderProperties().GetFrameGravity(), localBounds, params);

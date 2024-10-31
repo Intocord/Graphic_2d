@@ -18,7 +18,6 @@
 
 #include <algorithm>
 #include <string>
-
 #include "command/rs_base_node_command.h"
 #include "command/rs_node_command.h"
 #include "command/rs_surface_node_command.h"
@@ -42,6 +41,11 @@
 
 namespace OHOS {
 namespace Rosen {
+#ifdef ROSEN_OHOS
+namespace {
+constexpr uint32_t WATERMARK_NAME_LENGTH_LIMIT = 128;
+}
+#endif
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow)
 {
     if (!isWindow) {
@@ -60,7 +64,9 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
 
     SharedPtr node(new RSSurfaceNode(surfaceNodeConfig, isWindow));
     RSNodeMap::MutableInstance().RegisterNode(node);
-    if (type == RSSurfaceNodeType::APP_WINDOW_NODE) {
+    RS_LOGD("RSSurfaceNode::Create HDRClient name: %{public}s, type: %{public}hhu, id: %{public}" PRIu64,
+        node->name_.c_str(), type, node->GetId());
+    if (type == RSSurfaceNodeType::APP_WINDOW_NODE || type == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE) {
         auto callback = &RSSurfaceNode::SetHDRPresent;
         RSHDRManager::Instance().RegisterSetHDRPresent(callback, node->GetId());
     }
@@ -706,6 +712,28 @@ bool RSSurfaceNode::GetBootAnimation() const
     return isBootAnimation_;
 }
 
+void RSSurfaceNode::SetGlobalPositionEnabled(bool isEnabled)
+{
+    if (isGlobalPositionEnabled_ == isEnabled) {
+        return;
+    }
+
+    isGlobalPositionEnabled_ = isEnabled;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetGlobalPositionEnabled>(GetId(), isEnabled);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGI("RSSurfaceNode::SetGlobalPositionEnabled, surfaceNodeId:[%" PRIu64 "] isEnabled:%s",
+        GetId(), isEnabled ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetGlobalPositionEnabled() const
+{
+    return isGlobalPositionEnabled_;
+}
+
 #ifdef USE_SURFACE_TEXTURE
 void RSSurfaceNode::CreateSurfaceExt(const RSSurfaceExtConfig& config)
 {
@@ -833,6 +861,14 @@ bool RSSurfaceNode::GetSkipDraw() const
 
 void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
 {
+#ifdef ROSEN_OHOS
+    if (!RSSystemProperties::IsPcType()) {
+        return;
+    }
+    if (name.empty() || name.length() > WATERMARK_NAME_LENGTH_LIMIT) {
+        ROSEN_LOGE("SetWatermarkEnabled name[%{public}s] is error.", name.c_str());
+        return;
+    }
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSSurfaceNodeSetWatermarkEnabled>(GetId(), name, isEnabled);
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -841,6 +877,43 @@ void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
             GetName().c_str(), GetId(), name.c_str());
         transactionProxy->AddCommand(command, true);
     }
+#endif
+}
+
+void RSSurfaceNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
+{
+    if (abilityState_ == abilityState) {
+        ROSEN_LOGD("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], "
+            "ability state same with before: %{public}s",
+            GetId(), abilityState == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
+    }
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetAbilityState>(GetId(), abilityState);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("RSSurfaceNode::SetAbilityState, transactionProxy is null!");
+        return;
+    }
+    abilityState_ = abilityState;
+    transactionProxy->AddCommand(command, true);
+    ROSEN_LOGD("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], ability state: %{public}s",
+        GetId(), abilityState_ == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
+}
+
+RSSurfaceNodeAbilityState RSSurfaceNode::GetAbilityState() const
+{
+    return abilityState_;
+}
+
+RSInterfaceErrorCode RSSurfaceNode::SetHidePrivacyContent(bool needHidePrivacyContent)
+{
+    auto renderServiceClient =
+        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    if (renderServiceClient != nullptr) {
+        return static_cast<RSInterfaceErrorCode>(
+            renderServiceClient->SetHidePrivacyContent(GetId(), needHidePrivacyContent));
+    }
+    return RSInterfaceErrorCode::UNKNOWN_ERROR;
 }
 } // namespace Rosen
 } // namespace OHOS

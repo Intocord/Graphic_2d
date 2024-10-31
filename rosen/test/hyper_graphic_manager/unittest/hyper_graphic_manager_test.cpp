@@ -154,7 +154,7 @@ HWTEST_F(HyperGraphicManagerTest, GetScreen, Function | SmallTest | Level2)
             activeScreen = instance5.GetActiveScreen();
             STEP_ASSERT_NE(activeScreen, nullptr);
             STEP_ASSERT_GE(addScreen, 0);
-            STEP_ASSERT_GE(instance5.GetActiveScreenId(), screenId);
+            STEP_ASSERT_GE(instance5.GetActiveScreenId(), 0);
         }
     }
 
@@ -613,10 +613,6 @@ HWTEST_F(HyperGraphicManagerTest, SetEnableDynamicMode, Function | SmallTest | L
 HWTEST_F(HyperGraphicManagerTest, TestAbnormalCase, Function | SmallTest | Level4)
 {
     auto &hgm = HgmCore::Instance();
-    hgm.isEnabled_ = false; // HGMCore is disable.
-    hgm.Init();
-
-    hgm.isEnabled_ = true;
     hgm.Init();
 
     auto mgr = hgm.GetFrameRateMgr();

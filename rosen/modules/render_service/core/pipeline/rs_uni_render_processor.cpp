@@ -21,6 +21,7 @@
 #include "hdi_layer_info.h"
 #include "luminance/rs_luminance_control.h"
 #include "rs_trace.h"
+#include "rs_uni_render_util.h"
 #include "string_utils.h"
 #include "surface_type.h"
 
@@ -206,7 +207,8 @@ bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
     if (params.GetIsProtectedLayer() == false) {
         return false;
     }
-    if (params.GetAnimateState() == true) {
+    if (params.GetAnimateState() == true ||
+        RSUniRenderUtil::GetRotationDegreeFromMatrix(params.GetTotalMatrix()) % RS_ROTATION_90 != 0) {
         return true;
     }
     bool forceClientForDRM = false;
@@ -218,8 +220,8 @@ bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
         RS_LOGE("%{public}s ancestorDisplayDrawable/ancestorDisplayDrawableParams/uniParam is nullptr", __func__);
         return false;
     } else {
-        auto params = static_cast<RSDisplayRenderParams*>(ancestorDisplayDrawable->GetRenderParams().get());
-        forceClientForDRM = params->IsRotationChanged() || uniParam->GetCacheEnabledForRotation();
+        auto displayParams = static_cast<RSDisplayRenderParams*>(ancestorDisplayDrawable->GetRenderParams().get());
+        forceClientForDRM = displayParams->IsRotationChanged() || uniParam->GetCacheEnabledForRotation();
     }
     return forceClientForDRM;
 }
@@ -283,7 +285,6 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     layer->SetMatrix(matrix);
     layer->SetScalingMode(params.GetPreScalingMode());
     layer->SetLayerSourceTuning(params.GetLayerSourceTuning());
-    layer->SetClearCacheSet(params.GetBufferClearCacheSet());
     layer->SetLayerArsr(layerInfo.arsrTag);
     return layer;
 }
@@ -301,7 +302,7 @@ void RSUniRenderProcessor::ProcessLayerSetCropRect(LayerInfoPtr& layerInfoPtr, R
             // map_x = (buffer_width - buffer_right_x)
             if (adaptedSrcRect.x > 0) {
                 adaptedSrcRect.x = 0;
-            } else if (layerInfo.dstRect.x + layerInfo.dstRect.w >= screenInfo_.width) {
+            } else if (layerInfo.dstRect.x + layerInfo.dstRect.w >= static_cast<int32_t>(screenInfo_.width)) {
                 // 2. Intersect the right border of the screen.
                 // map_x = (buffer_width - buffer_right_x)
                 // Only left side adjustment can be triggerred on the narrow screen.
@@ -315,7 +316,7 @@ void RSUniRenderProcessor::ProcessLayerSetCropRect(LayerInfoPtr& layerInfoPtr, R
             // The processing in the vertical direction is similar to that in the horizontal direction.
             if (adaptedSrcRect.y > 0) {
                 adaptedSrcRect.y = 0;
-            } else if (layerInfo.dstRect.y + layerInfo.dstRect.h >= screenInfo_.height) {
+            } else if (layerInfo.dstRect.y + layerInfo.dstRect.h >= static_cast<int32_t>(screenInfo_.height)) {
                 adaptedSrcRect.y =
                     buffer ? (static_cast<int32_t>(buffer->GetSurfaceBufferHeight()) - adaptedSrcRect.h) : 0;
             }

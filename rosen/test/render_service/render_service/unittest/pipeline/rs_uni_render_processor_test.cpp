@@ -72,6 +72,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessSurface001, TestSize.Level1)
         return;
     }
     auto processor = RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE);
+    ASSERT_NE(processor, nullptr);
     RSDisplayNodeConfig config;
     RSDisplayRenderNode node(1, config);
     auto uniRenderEngine = std::make_shared<RSUniRenderEngine>();
@@ -110,6 +111,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessSurfaceTest, TestSize.Level1)
         return;
     }
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
+    ASSERT_NE(renderProcessor, nullptr);
     RSDisplayNodeConfig config;
     RSDisplayRenderNode node(1, config);
     auto uniRenderEngine = std::make_shared<RSUniRenderEngine>();
@@ -525,6 +527,9 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM003, TestSize.Level1)
     params.isProtectedLayer_ = true;
     params.animateState_ = false;
     ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
+    // set totalMatrix to 30 degrees
+    params.totalMatrix_.PostRotate(30.0f);
+    ASSERT_TRUE(renderProcessor->GetForceClientForDRM(params));
 }
 
 /**

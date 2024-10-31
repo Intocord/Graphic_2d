@@ -372,6 +372,7 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
     auto backgroundIndex = drawCmdIndex_.backgroundEndIndex_;
     auto bounds = params.GetBounds();
     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+    curDrawingCacheRoot_->allCachedNodeMatrixMap_[GetId()] = curCanvas->GetTotalMatrix();
     for (auto index = 0; index < backgroundIndex; ++index) {
         if (index == drawCmdIndex_.shadowIndex_) {
             if (!params.GetShadowRect().IsEmpty()) {
@@ -384,9 +385,7 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
                 SkCanvasPriv::ResetClip(skiaCanvas->ExportSkCanvas());
                 curCanvas->ClipRect(shadowRect);
                 curCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
-                if (curDrawingCacheRoot_ != nullptr) {
-                    curDrawingCacheRoot_->filterRects_.emplace_back(curCanvas->GetDeviceClipBounds());
-                }
+                UpdateFilterInfoForNodeGroup(curCanvas);
             } else {
                 drawCmdList_[index](&canvas, &bounds);
             }
@@ -398,11 +397,24 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
             Drawing::AutoCanvasRestore arc(*curCanvas, true);
             curCanvas->ClipRect(bounds, Drawing::ClipOp::INTERSECT, false);
             curCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
-            if (curDrawingCacheRoot_ != nullptr) {
-                curDrawingCacheRoot_->filterRects_.emplace_back(curCanvas->GetDeviceClipBounds());
-            }
+            UpdateFilterInfoForNodeGroup(curCanvas);
         } else {
             drawCmdList_[index](&canvas, &bounds);
+        }
+    }
+}
+
+void RSRenderNodeDrawableAdapter::UpdateFilterInfoForNodeGroup(RSPaintFilterCanvas* curCanvas)
+{
+    if (curDrawingCacheRoot_ != nullptr) {
+        auto iter = std::find_if(curDrawingCacheRoot_->filterInfoVec_.begin(),
+            curDrawingCacheRoot_->filterInfoVec_.end(),
+            [nodeId = GetId()](const auto& item) -> bool { return item.nodeId_ == nodeId; });
+        if (iter != curDrawingCacheRoot_->filterInfoVec_.end()) {
+            iter->rectVec_.emplace_back(curCanvas->GetDeviceClipBounds());
+        } else {
+            curDrawingCacheRoot_->filterInfoVec_.emplace_back(
+                FilterNodeInfo(GetId(), curCanvas->GetTotalMatrix(), { curCanvas->GetDeviceClipBounds() }));
         }
     }
 }
@@ -416,9 +428,6 @@ void RSRenderNodeDrawableAdapter::CheckShadowRectAndDrawBackground(
     } else {
         DrawRangeImpl(
             canvas, params.GetBounds(), drawCmdIndex_.foregroundFilterBeginIndex_, drawCmdIndex_.backgroundEndIndex_);
-    }
-    if (curDrawingCacheRoot_) {
-        curDrawingCacheRoot_->ReduceFilterRectSize(ClipHoleForCacheSize(params));
     }
 }
 
@@ -463,12 +472,6 @@ bool RSRenderNodeDrawableAdapter::HasFilterOrEffect() const
 {
     return drawCmdIndex_.shadowIndex_ != -1 || drawCmdIndex_.backgroundFilterIndex_ != -1 ||
            drawCmdIndex_.useEffectIndex_ != -1;
-}
-
-int RSRenderNodeDrawableAdapter::ClipHoleForCacheSize(const RSRenderParams& params) const
-{
-    return int(drawCmdIndex_.shadowIndex_ != -1 && !params.GetShadowRect().IsEmpty()) +
-           int(drawCmdIndex_.backgroundFilterIndex_ != -1) + int(drawCmdIndex_.useEffectIndex_ != -1);
 }
 
 int8_t RSRenderNodeDrawableAdapter::GetSkipIndex() const

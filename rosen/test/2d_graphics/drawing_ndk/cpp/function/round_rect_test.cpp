@@ -53,10 +53,17 @@ static void DrawRoundRect(
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RoundRectDestroy(roundRect);
 }
+
 /*
- * OH_Drawing_RoundRectOffset接口绘制图形一半在画布内，一半在画布外
- * OH_Drawing_RoundRectOffset接口绘制图形全部在画布外
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_ROUND_RECT_0201
+@Description:OH_Drawing_RoundRectOffset接口绘制图形一半在画布内，一半在画布外
+             OH_Drawing_RoundRectOffset接口绘制图形全部在画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode），Testcase中输入roundrectoffset，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，具体效果参考备注中预期图片（图片名称和testcase名称保持一致）
  */
+
 void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRoundRectOffset OnTestFunction");
@@ -65,13 +72,19 @@ void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawRoundRectOffset(canvas, -50, 100, 150, 200, 20, 30);  // -50, 100, 150, 200, 20, 30 for test
     DrawRoundRectOffset(canvas, 100, -100, 300, -10, 20, 30); // 100, -100, 300, -10, 20, 30 for test
 }
+
 /*
- * OH_Drawing_RoundRectCreate接口异常入参验证传入正方形，参数2,3设置超过正方形边长一半
- * OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,20
- * OH_Drawing_RoundRectCreate接口异常入参验证传入长方形，参数2,3设置超过最短边长一半
- * OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,80
- * OH_Drawing_RoundRectCreate接口绘制图形一半在画布内，一半在画布外
- * OH_Drawing_RoundRectCreate接口绘制图形全部在画布外
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_ROUND_RECT_0301
+@Description:OH_Drawing_RoundRectCreate接口异常入参验证传入正方形，参数2,3设置超过正方形边长一半
+             OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,20
+             OH_Drawing_RoundRectCreate接口异常入参验证传入长方形，参数2,3设置超过最短边长一半
+             OH_Drawing_RoundRectCreate接口正常入参验证传入长方形，参数2,3设置20,80
+             OH_Drawing_RoundRectCreate接口绘制图形一半在画布内，一半在画布外
+             OH_Drawing_RoundRectCreate接口绘制图形全部在画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode），Testcase中输入roundrectoffset，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，具体效果参考备注中预期图片（图片名称和testcase名称保持一致）
  */
 void FunctionRoundRectCreate::OnTestFunction(OH_Drawing_Canvas* canvas)
 {

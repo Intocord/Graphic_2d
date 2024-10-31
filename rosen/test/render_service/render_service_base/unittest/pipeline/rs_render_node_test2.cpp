@@ -36,7 +36,8 @@ namespace OHOS {
 namespace Rosen {
 const std::string OUT_STR3 =
     ", Parent [null], Name [SurfaceNode], hasConsumer: 0, Alpha: 1.000000, Visible: 1, VisibleRegion [Empty], "
-    "OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0";
+    "OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0, "
+    "ContainerConfig: [outR: 32 inR: 28 x: 0 y: 0 w: 0 h: 0]";
 const std::string OUT_STR4 = ", Visible: 1, Size: [-inf, -inf], EnableRender: 1";
 const std::string OUT_STR5 = ", skipLayer: 0";
 
@@ -188,6 +189,10 @@ HWTEST_F(RSRenderNodeTest2, Animate, TestSize.Level1)
     node.Animate(timestamp, period, isDisplaySyncEnabled);
     node.displaySync_ = std::make_shared<RSRenderDisplaySync>(1);
     node.Animate(timestamp, period, isDisplaySyncEnabled);
+    auto context_shared = std::make_shared<RSContext>();
+    std::weak_ptr<RSContext> context2 = context_shared;
+    RSRenderNode node2(id, context2);
+    node2.Animate(timestamp, period, isDisplaySyncEnabled);
     ASSERT_TRUE(true);
 }
 
@@ -1304,5 +1309,26 @@ HWTEST_F(RSRenderNodeTest2, SetDrawRegionTest, TestSize.Level1)
     ASSERT_TRUE(true);
 }
 
+/**
+ * @tc.name: CollectAndUpdateLocalDistortionEffectRecttest
+ * @tc.desc: CollectAndUpdateLocalDistortionEffectRect
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalDistortionEffectRecttest, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    float width = 100.0f; // 100: set width of bounds
+    float height = 100.0f; // 100: set height of bounds
+    Vector4f bounds(0.0, 0.0, width, height);
+    node.renderContent_->renderProperties_.SetBounds(bounds);
+    node.CollectAndUpdateLocalDistortionEffectRect();
+    EXPECT_FALSE(node.localDistortionEffectRect_.width_ > static_cast<int>(width));
+
+    node.renderContent_->renderProperties_.SetDistortionK(0.5f); // 0.5 is k of value in distortion
+    EXPECT_TRUE(node.renderContent_->renderProperties_.GetDistortionDirty());
+    node.CollectAndUpdateLocalDistortionEffectRect();
+    EXPECT_FALSE(node.renderContent_->renderProperties_.GetDistortionDirty());
+}
 } // namespace Rosen
 } // namespace OHOS

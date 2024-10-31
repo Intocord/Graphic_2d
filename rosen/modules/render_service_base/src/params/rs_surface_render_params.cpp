@@ -143,6 +143,16 @@ const RSLayerInfo& RSSurfaceRenderParams::GetLayerInfo() const
     return layerInfo_;
 }
 
+void RSSurfaceRenderParams::SetHidePrivacyContent(bool needHidePrivacyContent)
+{
+    needHidePrivacyContent_ = needHidePrivacyContent;
+}
+
+bool RSSurfaceRenderParams::GetHidePrivacyContent() const
+{
+    return needHidePrivacyContent_;
+}
+
 void RSSurfaceRenderParams::SetHardwareEnabled(bool enabled)
 {
     if (isHardwareEnabled_ == enabled) {
@@ -338,6 +348,16 @@ bool RSSurfaceRenderParams::IsSubSurfaceNode() const
     return isSubSurfaceNode_;
 }
 
+void RSSurfaceRenderParams::SetGlobalPositionEnabled(bool isEnabled)
+{
+    isGlobalPositionEnabled_ = isEnabled;
+}
+
+bool RSSurfaceRenderParams::GetGlobalPositionEnabled() const
+{
+    return isGlobalPositionEnabled_;
+}
+
 void RSSurfaceRenderParams::SetIsNodeToBeCaptured(bool isNodeToBeCaptured)
 {
     isNodeToBeCaptured_ = isNodeToBeCaptured;
@@ -458,10 +478,12 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->overDrawBufferNodeCornerRadius_ = overDrawBufferNodeCornerRadius_;
     targetSurfaceParams->isGpuOverDrawBufferOptimizeNode_ = isGpuOverDrawBufferOptimizeNode_;
     targetSurfaceParams->isSubSurfaceNode_ = isSubSurfaceNode_;
+    targetSurfaceParams->isGlobalPositionEnabled_ = isGlobalPositionEnabled_;
     targetSurfaceParams->isNodeToBeCaptured_ = isNodeToBeCaptured_;
     targetSurfaceParams->dstRect_ = dstRect_;
     targetSurfaceParams->isSkipDraw_ = isSkipDraw_;
     targetSurfaceParams->isLayerTop_ = isLayerTop_;
+    targetSurfaceParams->needHidePrivacyContent_ = needHidePrivacyContent_;
     targetSurfaceParams->isLeashWindowVisibleRegionEmpty_ = isLeashWindowVisibleRegionEmpty_;
     targetSurfaceParams->opaqueRegion_ = opaqueRegion_;
     targetSurfaceParams->preScalingMode_ = preScalingMode_;
@@ -477,6 +499,7 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->displayNit_ = displayNit_;
     targetSurfaceParams->brightnessRatio_ = brightnessRatio_;
     targetSurfaceParams->watermarkHandles_ = watermarkHandles_;
+    targetSurfaceParams->needCacheSurface_ = needCacheSurface_;
     RSRenderParams::OnSync(target);
 }
 
@@ -516,6 +539,20 @@ void RSSurfaceRenderParams::SetOpaqueRegion(const Occlusion::Region& opaqueRegio
 const Occlusion::Region& RSSurfaceRenderParams::GetOpaqueRegion() const
 {
     return opaqueRegion_;
+}
+
+void RSSurfaceRenderParams::SetNeedCacheSurface(bool needCacheSurface)
+{
+    if (needCacheSurface_ == needCacheSurface) {
+        return;
+    }
+    needCacheSurface_ = needCacheSurface;
+    needSync_ = true;
+}
+
+bool RSSurfaceRenderParams::GetNeedCacheSurface() const
+{
+    return needCacheSurface_;
 }
 
 } // namespace OHOS::Rosen

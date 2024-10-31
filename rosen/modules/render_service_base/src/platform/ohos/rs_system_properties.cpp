@@ -104,6 +104,11 @@ bool RSSystemProperties::GetProfilerEnabled()
     return ConvertToInt(CachedParameterGetChanged(handle, &changed), 0) != 0;
 }
 
+void RSSystemProperties::SetProfilerDisabled()
+{
+    system::SetParameter("persist.graphic.profiler.enabled", "0");
+}
+
 bool RSSystemProperties::GetVkQueuePriorityEnable()
 {
     static bool vkQueuePriorityEnabled =
@@ -1124,6 +1129,14 @@ bool RSSystemProperties::GetGpuOverDrawBufferOptimizeEnabled()
 bool RSSystemProperties::GetSkipDisplayIfScreenOffEnabled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.screenoffskipdisplayenabled", "1");
+    int changed = 0;
+    const char *num = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(num, 1) != 0;
+}
+
+bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.batchRemovingOnRemoteDied.enabled", "1");
     int changed = 0;
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(num, 1) != 0;

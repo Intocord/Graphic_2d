@@ -45,7 +45,18 @@ static void threadFunction(OH_Drawing_Canvas* canvas)
     }
 }
 
-// 销毁Bitmap后调用draw接口
+/*
+@CaseID:
+@Description:销毁Bitmap后调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind绑定到bitmap画布
+    3、OH_Drawing_BitmapDestroy
+    4、OH_Drawing_CanvasDraw相关接口调用
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    图片与基线一致
+ */
 void ReliabilityDeleteBitmap::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDeleteBitmap OnTestReliability");
@@ -57,7 +68,18 @@ void ReliabilityDeleteBitmap::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawingFunc(canvas);
 }
 
-// 销毁pixels后调用draw接口
+/*
+@CaseID:
+@Description:销毁pixels后调用draw接口
+@Step:
+    1、OH_Drawing_CanvasCreate
+    2、OH_Drawing_CanvasBind绑定到bitmap画布
+    3、销毁pixels
+    4、OH_Drawing_CanvasDraw相关接口调用
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    图片与基线一致
+ */
 void ReliabilityDeletePixel::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDeletePixel OnTestReliability");
@@ -80,7 +102,18 @@ void ReliabilityDeletePixel::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_BitmapDestroy(bitmap);
 }
 
-// draw过程中，销毁Bitmap
+/*
+@CaseID:
+@Description:draw过程中，销毁Bitmap
+@Step:
+    1、启线程1创建Bitmap
+    2、启线程2 OH_Drawing_BitmapCreateFromPixels，传入线程1 Bitmap
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建Bitmap
+    5、canvas置空
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityDeleteBitmapJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDeleteBitmapJoinThread OnTestReliability");
@@ -97,7 +130,18 @@ void ReliabilityDeleteBitmapJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas
     subThread.join();
 }
 
-// draw过程中，销毁pixels
+/*
+@CaseID:
+@Description:draw过程中，销毁pixels
+@Step:
+    1、启线程1创建pixels
+    2、启线程2 OH_Drawing_BitmapCreateFromPixels，传入线程1 pixels
+    3、循环调用draw接口
+    4、在第3步操作过程中，线程1重复销毁-创建pixels
+    5、OH_Drawing_CanvasDestroy
+@Result:
+    程序运行正常，无crash
+ */
 void ReliabilityDeletePixelJoinThread::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ReliabilityDeletePixelJoinThread OnTestReliability");

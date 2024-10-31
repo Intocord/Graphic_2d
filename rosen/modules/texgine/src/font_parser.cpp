@@ -128,10 +128,14 @@ int FontParser::ProcessNameTable(const struct NameTable* nameTable, FontParser::
     auto storageOffset = nameTable->storageOffset.Get();
     auto stringStorage = data_ + storageOffset;
     for (int i = 0; i < count; ++i) {
-        if (nameTable->nameRecord[i].stringOffset.Get() == 0 || nameTable->nameRecord[i].length.Get() == 0) {
+        if (nameTable->nameRecord[i].stringOffset.Get() == 0 && nameTable->nameRecord[i].length.Get() == 0) {
             continue;
         }
         FontParser::NameId nameId = static_cast<FontParser::NameId>(nameTable->nameRecord[i].nameId.Get());
+        // Parsing fields with NameId greater than 7 is not currently supported.
+        if (nameId > FontParser::NameId::TRADEMARK) {
+            continue;
+        }
         unsigned int languageId = static_cast<unsigned int>(nameTable->nameRecord[i].languageId.Get());
         FontParser::PlatformId platformId =
             static_cast<FontParser::PlatformId>(nameTable->nameRecord[i].platformId.Get());
@@ -196,7 +200,7 @@ int FontParser::ParseCmapTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto parseCmap = std::make_shared<CmapTableParser>(data_, length_);
     auto cmapTable = parseCmap->Parse(data_, length_);
     ProcessCmapTable(cmapTable, fontDescriptor);
-
+    hb_blob_destroy(hblob);
     return SUCCESSED;
 }
 
@@ -229,9 +233,10 @@ int FontParser::ParseNameTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     int ret = ProcessNameTable(nameTable, fontDescriptor);
     if (ret != SUCCESSED) {
         LOGSO_FUNC_LINE(ERROR) << "process name table failed";
+        hb_blob_destroy(hblob);
         return FAILED;
     }
-
+    hb_blob_destroy(hblob);
     return SUCCESSED;
 }
 
@@ -262,7 +267,7 @@ int FontParser::ParsePostTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto parsePost = std::make_shared<PostTableParser>(data_, length_);
     auto postTable = parsePost->Parse(data_, length_);
     ProcessPostTable(postTable, fontDescriptor);
-
+    hb_blob_destroy(hblob);
     return SUCCESSED;
 }
 
@@ -411,6 +416,30 @@ std::vector<std::shared_ptr<FontParser::FontDescriptor>> FontParser::GetSystemFo
         descriptors.emplace_back(std::make_shared<FontDescriptor>(desc));
     }
     return descriptors;
+}
+
+bool FontParser::ParserFontDescriptorFromPath(const std::string& path,
+    std::vector<std::shared_ptr<FontDescriptor>>& descriptors, const std::string locale)
+{
+    std::shared_ptr<Drawing::Typeface> typeface;
+    int index = 0;
+    FontDescriptor desc;
+    desc.requestedLid = GetLanguageId(locale);
+    desc.path = path;
+    while ((typeface = Drawing::Typeface::MakeFromFile(path.c_str(), index)) != nullptr) {
+        index++;
+        auto fontStyle = typeface->GetFontStyle();
+        desc.weight = fontStyle.GetWeight();
+        desc.width = fontStyle.GetWidth();
+        if (ParseTable(typeface, desc) != SUCCESSED) {
+            continue;
+        }
+        descriptors.emplace_back(std::make_shared<FontDescriptor>(desc));
+    }
+    if (descriptors.size() > 0) {
+        return true;
+    }
+    return false;
 }
 
 std::unique_ptr<FontParser::FontDescriptor> FontParser::ParseFontDescriptor(const std::string& fontName,

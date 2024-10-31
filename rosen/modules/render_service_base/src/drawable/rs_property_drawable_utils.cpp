@@ -103,8 +103,8 @@ std::shared_ptr<Drawing::Image> RSPropertyDrawableUtils::GetShadowRegionImage(Dr
         ROSEN_LOGE("RSPropertyDrawableUtils::GetShadowRegionImage drSurface is null");
         return nullptr;
     }
-    static int deviceWidth = drSurface->Width();
-    static int deviceHeight = drSurface->Height();
+    const int deviceWidth = drSurface->Width();
+    const int deviceHeight = drSurface->Height();
     Drawing::Rect regionRect = {0, 0, clipIBounds.GetWidth(), clipIBounds.GetHeight()};
     Drawing::Rect regionRectDev;
     matrix.MapRect(regionRectDev, regionRect);
@@ -425,7 +425,8 @@ int RSPropertyDrawableUtils::GetAndResetBlurCnt()
 
 void RSPropertyDrawableUtils::DrawBackgroundEffect(
     RSPaintFilterCanvas* canvas, const std::shared_ptr<RSFilter>& rsFilter,
-    const std::unique_ptr<RSFilterCacheManager>& cacheManager, bool shouldClearFilteredCache)
+    const std::unique_ptr<RSFilterCacheManager>& cacheManager, bool shouldClearFilteredCache,
+    Drawing::RectI& bounds)
 {
     if (rsFilter == nullptr) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawBackgroundEffect null filter");
@@ -441,7 +442,7 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         return;
     }
     g_blurCnt++;
-    auto clipIBounds = canvas->GetDeviceClipBounds();
+    auto clipIBounds = bounds;
     auto filter = std::static_pointer_cast<RSDrawingFilter>(rsFilter);
     RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::DrawBackgroundEffect " + rsFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "EffectComponent, %s, bounds: %s",

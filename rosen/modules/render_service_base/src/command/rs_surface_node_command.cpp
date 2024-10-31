@@ -240,6 +240,13 @@ void SurfaceNodeCommandHelper::SetBootAnimation(RSContext& context, NodeId nodeI
     }
 }
 
+void SurfaceNodeCommandHelper::SetGlobalPositionEnabled(RSContext& context, NodeId nodeId, bool isEnabled)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetGlobalPositionEnabled(isEnabled);
+    }
+}
+
 #ifdef USE_SURFACE_TEXTURE
 void SurfaceNodeCommandHelper::CreateSurfaceExt(RSContext& context, NodeId id,
     const std::shared_ptr<RSSurfaceTexture>& surfaceExt)
@@ -308,5 +315,15 @@ void SurfaceNodeCommandHelper::SetWatermarkEnabled(RSContext& context, NodeId no
     }
 }
 
+void SurfaceNodeCommandHelper::SetAbilityState(RSContext& context, NodeId nodeId,
+    RSSurfaceNodeAbilityState abilityState)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (!node) {
+        ROSEN_LOGE("SurfaceNodeCommandHelper::SetAbilityState node is null!");
+        return;
+    }
+    node->SetAbilityState(abilityState);
+}
 } // namespace Rosen
 } // namespace OHOS

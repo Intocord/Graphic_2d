@@ -205,7 +205,6 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             endTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
             FrameReport::GetInstance().SetLastSwapBufferTime(endTimeNs - startTimeNs);
-            FrameReport::GetInstance().ReportCommitTime(endTimeNs);
         }
 
         unExecuteTaskNum_--;
@@ -224,17 +223,13 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     if (!hgmCore.GetLtpoEnabled()) {
         PostTask(task);
     } else {
-        // if in game adaptive vsync mode and do direct composition,send layer immediately
-        auto frameRateMgr = hgmCore.GetFrameRateMgr();
-        if (frameRateMgr != nullptr) {
-            bool isAdaptive = frameRateMgr->IsAdaptive();
-            RS_LOGD("RSHardwareThread::CommitAndReleaseLayers send layer isAdaptive: %{public}u", isAdaptive);
-            if (isAdaptive) {
-                RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers PostTask in Adaptive Mode");
-                PostTask(task);
-                return;
-            }
+        if (IsInAdaptiveMode(output)) {
+            RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers PostTask in Adaptive Mode");
+            PostTask(task);
+            isLastAdaptive_ = true;
+            return;
         }
+        isLastAdaptive_ = false;
         auto period  = CreateVSyncSampler()->GetHardwarePeriod();
         int64_t pipelineOffset = hgmCore.GetPipelineOffset();
         uint64_t expectCommitTime = static_cast<uint64_t>(param.frameTimestamp +
@@ -254,20 +249,38 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             PostDelayTask(task, delayTime_);
         }
     }
+}
 
-    for (const auto& layer : layers) {
-        if (layer == nullptr || layer->GetClearCacheSet().empty()) {
-            continue;
-        }
-
-        // Remove image caches when their SurfaceNode has gobackground/cleancache.
-        RSTaskMessage::RSTask clearTask = [this, cacheset = layer->GetClearCacheSet()]() {
-            if (uniRenderEngine_ != nullptr) {
-                uniRenderEngine_->ClearCacheSet(cacheset);
-            }
-        };
-        PostTask(clearTask);
+bool RSHardwareThread::IsInAdaptiveMode(const OutputPtr &output)
+{
+    if (hdiBackend_ == nullptr) {
+        RS_LOGE("RSHardwareThread::IsInAdaptiveMode hdiBackend_ is nullptr");
+        return false;
     }
+
+    bool isSamplerEnabled = hdiBackend_->GetVsyncSamplerEnabled(output);
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+
+    // if in game adaptive vsync mode and do direct composition,send layer immediately
+    auto frameRateMgr = hgmCore.GetFrameRateMgr();
+    if (frameRateMgr != nullptr) {
+        bool isAdaptive = frameRateMgr->IsAdaptive();
+        RS_LOGD("RSHardwareThread::CommitAndReleaseLayers send layer isAdaptive: %{public}u", isAdaptive);
+        if (isAdaptive) {
+            if (isSamplerEnabled) {
+                // when phone enter game adaptive sync mode must disable vsync sampler
+                hdiBackend_->SetVsyncSamplerEnabled(output, false);
+            }
+            return true;
+        }
+    }
+    if (isLastAdaptive_ && !isSamplerEnabled) {
+        // exit adaptive sync mode must restore vsync sampler, and startSample immediately
+        hdiBackend_->SetVsyncSamplerEnabled(output, true);
+        hdiBackend_->StartSample(output);
+    }
+
+    return false;
 }
 
 RefreshRateParam RSHardwareThread::GetRefreshRateParam()
@@ -326,8 +339,9 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
     if (refreshRate != hgmCore.GetScreenCurrentRefreshRate(id) || lastScreenId != id) {
         RS_LOGD("RSHardwareThread::CommitAndReleaseLayers screenId %{public}d refreshRate %{public}d",
             static_cast<int>(id), refreshRate);
+        int32_t sceneId = (lastScreenId != id) ? SWITCH_SCREEN_SCENE : 0;
         lastScreenId = id;
-        int32_t status = hgmCore.SetScreenRefreshRate(id, 0, refreshRate);
+        int32_t status = hgmCore.SetScreenRefreshRate(id, sceneId, refreshRate);
         if (status < EXEC_SUCCESS) {
             RS_LOGD("RSHardwareThread: failed to set refreshRate %{public}d, screenId %{public}" PRIu64 "", refreshRate,
                 id);

@@ -184,6 +184,9 @@ void RSProfiler::Init(RSRenderService* renderService)
 
     RSSystemProperties::WatchSystemProperty(SYS_KEY_ENABLED, OnFlagChangedCallback, nullptr);
     RSSystemProperties::WatchSystemProperty(SYS_KEY_BETARECORDING, OnFlagChangedCallback, nullptr);
+    bool isEnabled = RSSystemProperties::GetProfilerEnabled();
+    bool isBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
+    HRPD("Profiler flags changed enabled=%{public}d beta_record=%{public}d", isEnabled ? 1 : 0, isBetaRecord ? 1 : 0);
 
     if (!IsEnabled()) {
         return;
@@ -367,13 +370,16 @@ void RSProfiler::OnWorkModeChanged()
 {
     if (IsEnabled()) {
         if (IsBetaRecordEnabled()) {
+            HRPD("RSProfiler: Stop network. Start beta-recording.");
             Network::Stop();
             StartBetaRecord();
         } else {
             StopBetaRecord();
             StartNetworkThread();
+            HRPD("RSProfiler: Stop beta-recording (if running). Start network.");
         }
     } else {
+        HRPD("RSProfiler: Stop recording. Stop network.");
         StopBetaRecord();
         RecordStop(ArgList());
         Network::Stop();
@@ -390,6 +396,8 @@ void RSProfiler::ProcessSignalFlag()
     if (!signalFlagChanged_) {
         bool newEnabled = RSSystemProperties::GetProfilerEnabled();
         bool newBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
+        HRPD("Profiler flags changed enabled=%{public}d beta_record=%{public}d", newEnabled ? 1 : 0,
+            newBetaRecord ? 1 : 0);
         if (enabled_ && !newEnabled) {
             const ArgList dummy;
             if (GetMode() == Mode::READ) {
@@ -621,6 +629,11 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
         return;
     }
 
+    const bool useMockPid = pid > 0 && GetMode() == Mode::READ;
+    if (useMockPid) {
+        pid = Utils::GetMockPid(pid);
+    }
+
     auto& animation = out["Animation Node"];
     animation.PushArray();
     for (auto& [nodeId, _] : g_context->animatingNodeList_) {
@@ -634,17 +647,19 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     auto rootNode = g_context->GetGlobalRootRenderNode();
     if (pid) {
-        pid = Utils::GetMockPid(pid);
         rootNode = nullptr;
         auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
         nodeMap.TraversalNodes([&rootNode, pid](const std::shared_ptr<RSBaseRenderNode>& node) {
             if (node == nullptr) {
                 return;
             }
+            if (!node->GetSortedChildren()) {
+                return;
+            }
             auto parentPtr = node->GetParent().lock();
             if (parentPtr != nullptr && !rootNode &&
                 Utils::ExtractPid(node->GetId()) != Utils::ExtractPid(parentPtr->GetId()) &&
-                Utils::ExtractPid(node->GetId()) == pid) {
+                Utils::ExtractPid(node->GetId()) == pid && node->GetSortedChildren()->size() > 0) {
                 rootNode = node;
                 Respond("Root node found: " + std::to_string(rootNode->GetId()));
             }
@@ -653,8 +668,9 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     auto& root = out["Root node"];
     if (rootNode) {
-        DumpNode(*rootNode, root, pid);
+        DumpNode(*rootNode, root, useMockPid, pid > 0);
     } else {
+        Respond("rootNode not found");
         root.PushObject();
         root.PopObject();
     }
@@ -934,9 +950,15 @@ void RSProfiler::SaveRdc(const ArgList& args)
 
 void RSProfiler::SaveSkp(const ArgList& args)
 {
-    RSSystemProperties::SetInstantRecording(true);
+    const auto nodeId = args.Node();
+    RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
+    if (nodeId == 0) {
+        RSSystemProperties::SetInstantRecording(true);
+        Respond("Recording full frame .skp");
+    } else {
+        Respond("Recording .skp for DrawingCanvasNode: id=" + std::to_string(nodeId));
+    }
     AwakeRenderServiceThread();
-    Respond("Recording current frame cmds into : /data/default.skp");
 }
 
 void RSProfiler::ProcessSendingRdc()
@@ -1082,6 +1104,25 @@ void RSProfiler::DumpNodeProperties(const ArgList& args)
     if (const auto node = GetRenderNode(args.Node())) {
         Respond("RenderProperties=" + DumpRenderProperties(*node));
     }
+}
+
+void RSProfiler::DumpDrawingCanvasNodes(const ArgList& args)
+{
+    if (!g_context) {
+        return;
+    }
+    const auto& map = const_cast<RSContext&>(*g_context).GetMutableNodeMap();
+    for (const auto& item : map.renderNodeMap_) {
+        if (item.second->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+            Respond("CANVAS_DRAWING_NODE: " + std::to_string(item.second->GetId()));
+        }
+    }
+}
+
+void RSProfiler::DrawingCanvasRedrawEnable(const ArgList& args)
+{
+    const auto enable = args.Uint64(); // 0 - disabled, >0 - enabled
+    RSProfiler::SetDrawingCanvasNodeRedraw(enable > 0);
 }
 
 void RSProfiler::DumpTree(const ArgList& args)

@@ -161,6 +161,10 @@ public:
     virtual void SetIsOnTheTree(bool flag, NodeId instanceRootNodeId = INVALID_NODEID,
         NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
         NodeId uifirstRootNodeId = INVALID_NODEID);
+    void SetIsOntheTreeOnlyFlag(bool flag)
+    {
+        SetIsOnTheTree(flag, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
+    }
     inline bool IsOnTheTree() const
     {
         return isOnTheTree_;
@@ -264,11 +268,9 @@ public:
         return preFirstLevelNodeIdSet_;
     }
 
-    void AddPreFirstLevelNodeIdSet(const std::set<NodeId>& preSet)
+    inline void AddPreFirstLevelNodeIdSet(const std::set<NodeId>& preSet)
     {
-        for (const auto& it : preSet) {
-            preFirstLevelNodeIdSet_.insert(it);
-        }
+        preFirstLevelNodeIdSet_.insert(preSet.begin(), preSet.end());
     }
 
     // only use for ARKTS_CARD
@@ -571,7 +573,7 @@ public:
         return isOpincNodeSupportFlag_;
     }
     bool IsMarkedRenderGroup();
-    bool OpincForcePrepareSubTree();
+    bool OpincForcePrepareSubTree(bool autoCacheEnable);
 
     // sync to drawable
     void OpincUpdateRootFlag(bool& unchangeMarkEnable);
@@ -751,6 +753,13 @@ public:
         return renderDrawable_;
     }
     void MarkBlurIntersectWithDRM(bool intersectWithDRM, bool isDark);
+    bool GetIsFullChildrenListValid() const
+    {
+        return isFullChildrenListValid_;
+    }
+
+    virtual RSSurfaceNodeAbilityState GetAbilityState() const { return RSSurfaceNodeAbilityState::FOREGROUND; }
+
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -836,6 +845,7 @@ private:
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;
+    bool isChildrenSorted_ = true;
     bool childrenHasSharedTransition_ = false;
     uint8_t nodeGroupType_ = NodeGroupType::NONE;
     bool shouldPaint_ = true;
@@ -881,6 +891,7 @@ private:
     RectI localOutlineRect_;
     RectI localPixelStretchRect_;
     RectI localForegroundEffectRect_;
+    RectI localDistortionEffectRect_;
     // map parentMatrix
     RectI absDrawRect_;
     RectI oldAbsDrawRect_;
@@ -1018,6 +1029,7 @@ private:
     void CollectAndUpdateLocalOutlineRect();
     void CollectAndUpdateLocalPixelStretchRect();
     void CollectAndUpdateLocalForegroundEffectRect();
+    void CollectAndUpdateLocalDistortionEffectRect();
     // update drawrect based on self's info
     void UpdateBufferDirtyRegion();
     bool UpdateSelfDrawRect();

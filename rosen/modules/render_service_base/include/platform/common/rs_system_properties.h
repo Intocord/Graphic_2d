@@ -126,6 +126,7 @@ public:
     static bool GetVkQueuePriorityEnable();
 
     static bool GetProfilerEnabled();
+    static void SetProfilerDisabled();
     static bool GetInstantRecording();
     static void SetInstantRecording(bool flag);
     static uint32_t GetBetaRecordingMode();
@@ -256,7 +257,7 @@ public:
     static DdgrOpincDfxType GetDdgrOpincDfxType();
     static bool IsOpincRealDrawCacheEnable();
     static bool GetSkipDisplayIfScreenOffEnabled();
-
+    static bool GetBatchRemovingOnRemoteDiedEnabled();
 #ifdef RS_ENABLE_STACK_CULLING
     static bool GetViewOcclusionCullingEnabled();
 #endif

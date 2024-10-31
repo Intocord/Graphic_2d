@@ -101,7 +101,15 @@ static bool DrawRectIntersect(OH_Drawing_Canvas* canvas, struct TestRect testRec
     OH_Drawing_RectDestroy(rect2);
     return ret;
 }
-// OH_Drawing_RectCopy一半画布内，一半画布外)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_0201
+@Description:OH_Drawing_RectCopy一半画布内，一半画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入rectcopy，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，一个蓝色矩形，具体效果参考备注中预期图片（图片名称和testcase名称保持一致）
+ */
 void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRectCopy OnTestFunction");
@@ -128,27 +136,33 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);
 }
+
 /*
- * OH_Drawing_RectGetWidth接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetWidth接口绘制图形全部画布外
- * OH_Drawing_RectGetHeight接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetHeight接口绘制图形全部画布外
- * OH_Drawing_RectGetBottom接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetBottom接口绘制图形全部画布外
- * OH_Drawing_RectGetRight接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetRight接口绘制图形全部画布外
- * OH_Drawing_RectGetTop接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetTop接口绘制图形全部画布外
- * OH_Drawing_RectGetLeft接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectGetLeft接口绘制图形全部画布外
- * OH_Drawing_RectSetBottom接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectSetBottom接口绘制图形全部画布外
- * OH_Drawing_RectSetRight接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectSetRight接口绘制图形全部画布外
- * OH_Drawing_RectSetTop接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectSetTop接口绘制图形全部画布外
- * OH_Drawing_RectSetLeft接口绘制图形，一半画布内，一半画布外
- * OH_Drawing_RectSetLeft接口绘制图形全部画布外
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_0301
+@Description:OH_Drawing_RectGetWidth接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetWidth接口绘制图形全部画布外
+             OH_Drawing_RectGetHeight接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetHeight接口绘制图形全部画布外
+             OH_Drawing_RectGetBottom接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetBottom接口绘制图形全部画布外
+             OH_Drawing_RectGetRight接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetRight接口绘制图形全部画布外
+             OH_Drawing_RectGetTop接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetTop接口绘制图形全部画布外
+             OH_Drawing_RectGetLeft接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectGetLeft接口绘制图形全部画布外
+             OH_Drawing_RectSetBottom接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectSetBottom接口绘制图形全部画布外
+             OH_Drawing_RectSetRight接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectSetRight接口绘制图形全部画布外
+             OH_Drawing_RectSetTop接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectSetTop接口绘制图形全部画布外
+             OH_Drawing_RectSetLeft接口绘制图形，一半画布内，一半画布外
+             OH_Drawing_RectSetLeft接口绘制图形全部画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入rectsetleft，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，，具体效果参考备注中预期图片（图片名称和testcase名称保持一致，查看对应log正确）
  */
 void FunctionRectSetAndGet::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -157,11 +171,17 @@ void FunctionRectSetAndGet::OnTestFunction(OH_Drawing_Canvas* canvas)
     DrawRect(canvas, -50, -30, 100, 100);  //-50,-30,100,100 test, rect part in canvas
     DrawRect(canvas, -30, 200, -100, 300); //-30,200,-100,300 test, rect out of canvas
 }
+
 /*
- * OH_Drawing_RectIntersect接口正常入参验证（大矩形包含小矩形，参数1，2互换验证)
- * OH_Drawing_RectIntersect接口正常入参验证（左右相交判断，上下相交判断）
- * OH_Drawing_RectIntersect接口正常入参验证（rect的left >right 的情况判断，top >bottom的情况判断）
- * OH_Drawing_RectIntersect接口正常入参验证（rect1.left = rect2.right情况判断,rect1.top = rect2.bottom情况判断）
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_RECT_1301
+@Description:OH_Drawing_RectIntersect接口正常入参验证（大矩形包含小矩形，参数1，2互换验证)
+             OH_Drawing_RectIntersect接口正常入参验证（左右相交判断，上下相交判断）
+             OH_Drawing_RectIntersect接口正常入参验证（rect的left >right 的情况判断，top >bottom的情况判断）
+             OH_Drawing_RectIntersect接口正常入参验证（rect1.left = rect2.right情况判断,rect1.top = rect2.bottom情况判断）
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入rectintersect，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，4个正方形，日志打印wybrect2 and rect3 RectIntersect is true 具体效果参考备注中预期图片（图片名称和testcase名称保持一致）
  */
 void FunctionRectIntersect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
@@ -213,7 +233,15 @@ void FunctionRectIntersect::OnTestFunction(OH_Drawing_Canvas* canvas)
     DRAWING_LOGI("FunctionRectIntersect:top >bottom ?%{public}s", res ? "true" : "false");
     DRAWING_DRAW_TEXT_BLOB(canvas, left, bottom + space + space, "top >bottom ?:%s", res ? "true" : "false");
 }
-// OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_REGION_0401
+@Description:OH_Drawing_RegionSetRect接口rect设置一半画布内一半画布外
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入regionsetrecterr1，点击draw按钮
+@Result:
+    1、demo打开正常不会闪退，无crash产生，
+ */
 void FunctionRegionSetRect::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRegionSetRect OnTestFunction");

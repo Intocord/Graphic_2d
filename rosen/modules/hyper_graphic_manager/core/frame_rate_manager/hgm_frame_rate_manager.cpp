@@ -66,7 +66,7 @@ namespace {
         "VOTER_IDLE"
     };
 
-    constexpr int ADAPTIVE_SYNC_PROPERTY = 2;
+    constexpr int ADAPTIVE_SYNC_PROPERTY = 3;
     constexpr int DISPLAY_SUCCESS = 1;
 }
 
@@ -211,7 +211,6 @@ void HgmFrameRateManager::InitTouchManager()
                 .pkgName = touchManager_.GetPkgName(),
                 .touchState = newState,
             };
-            HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::IDLE_STATE);
             multiAppStrategy_.HandleTouchInfo(touchInfo);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
@@ -224,6 +223,26 @@ void HgmFrameRateManager::InitTouchManager()
             HgmTaskHandleThread::Instance().RemoveEvent(UP_TIME_OUT_TASK_ID);
             startCheck_.store(false);
         });
+        InitPowerTouchManager();
+    });
+}
+
+void HgmFrameRateManager::InitPowerTouchManager()
+{
+    powerTouchManager_.RegisterEventCallback(TouchEvent::DOWN_EVENT, [this] (TouchEvent event) {
+        powerTouchManager_.ChangeState(TouchState::DOWN_STATE);
+    });
+    powerTouchManager_.RegisterEnterStateCallback(TouchState::DOWN_STATE,
+        [](TouchState lastState, TouchState newState) {
+        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::DOWN_STATE);
+    });
+    powerTouchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
+        [](TouchState lastState, TouchState newState) {
+        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::UP_STATE);
+    });
+    powerTouchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
+        [](TouchState lastState, TouchState newState) {
+        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::IDLE_STATE);
     });
 }
 
@@ -730,6 +749,8 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
     }
     if (multiAppStrategy_.HandlePkgsEvent(packageList) == EXEC_SUCCESS) {
         sceneStack_.clear();
+        gameScenes_.clear();
+        ancoScenes_.clear();
     }
     UpdateAppSupportedState();
 }
@@ -766,7 +787,7 @@ void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32
     if (touchStatus == TOUCH_DOWN || touchStatus == TOUCH_PULL_DOWN) {
         HGM_LOGD("[touch manager] down");
         PolicyConfigData::StrategyConfig strategyRes;
-        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::DOWN_STATE);
+        powerTouchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
         if (multiAppStrategy_.GetFocusAppStrategyConfig(strategyRes) == EXEC_SUCCESS &&
             strategyRes.dynamicMode != DynamicModeType::TOUCH_DISENABLED) {
             touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
@@ -783,7 +804,7 @@ void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32
         if (touchCnt == LAST_TOUCH_CNT) {
             HGM_LOGD("[touch manager] up");
             touchManager_.HandleTouchEvent(TouchEvent::UP_EVENT, "");
-            HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::UP_STATE);
+            powerTouchManager_.HandleTouchEvent(TouchEvent::UP_EVENT, "");
         }
     } else {
         HGM_LOGD("[touch manager] other touch status not support");
@@ -833,36 +854,33 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     } else if (status == ScreenPowerStatus::POWER_STATUS_SUSPEND) {
         ReportHiSysEvent({.voterName = "SCREEN_POWER", .extInfo = "OFF"});
     }
-    static ScreenId lastScreenId = 12345; // init value diff with any real screen id
-    if (status != ScreenPowerStatus::POWER_STATUS_ON || lastScreenId == id) {
+    if (status != ScreenPowerStatus::POWER_STATUS_ON || curScreenId_ == id) {
         return;
     }
-    lastScreenId = id;
 
     auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
     auto screenList = hgmCore.GetScreenIds();
-    auto screenPos = find(screenList.begin(), screenList.end(), id);
-    auto lastCurScreenId = curScreenId_;
-    curScreenId_ = (screenPos == screenList.end()) ? 0 : id;
-    if (lastCurScreenId == curScreenId_) {
+    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
         return;
     }
-    HGM_LOGI("HandleScreenPowerStatus curScreen:%{public}d", static_cast<int>(curScreenId_));
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
-    isLtpo_ = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(curScreenId_));
-    std::string curScreenName = "screen" + std::to_string(curScreenId_) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
-
-    auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
-            curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
-        }
-        if (curScreenStrategyId_.empty()) {
-            curScreenStrategyId_ = "LTPO-DEFAULT";
-        }
-        multiAppStrategy_.UpdateXmlConfigCache();
-        UpdateEnergyConsumptionConfig();
+    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
+    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
+        return;
     }
+    curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    if (curScreenStrategyId_.empty()) {
+        curScreenStrategyId_ = "LTPO-DEFAULT";
+    }
+    isLtpo_ = isLtpo;
+    curScreenId_ = id;
+    hgmCore.SetActiveScreenId(curScreenId_);
+    HGM_LOGD("curScreen change:%{public}d", static_cast<int>(curScreenId_));
+
+    multiAppStrategy_.UpdateXmlConfigCache();
+    UpdateEnergyConsumptionConfig();
 
     multiAppStrategy_.CalcVote();
     hgmCore.SetLtpoConfig();
@@ -902,6 +920,7 @@ void HgmFrameRateManager::HandleRsFrame()
         rsIdleTimer_->Start();
     }
     touchManager_.HandleRsFrame();
+    powerTouchManager_.HandleRsFrame();
 }
 
 void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
