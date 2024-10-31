@@ -17,6 +17,7 @@
 #include "gtest/gtest.h"
 
 #include "drawing_error_code.h"
+#include "drawing_path_iterator.h"
 #include "drawing_path.h"
 #include "drawing_matrix.h"
 #include "drawing_rect.h"
@@ -858,6 +859,26 @@ HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathGetMatrix038, TestSize
     EXPECT_TRUE(OH_Drawing_PathGetMatrix(path, false, distance, matrix, GET_POSITION_MATRIX));
     OH_Drawing_PathDestroy(path);
     OH_Drawing_MatrixDestroy(matrix);
+}
+
+/*
+ * @tc.name: NativeDrawingPathTest_PathGetPathIterator039
+ * @tc.desc: test for get pathiterator.
+ * @tc.type: FUNC
+ * @tc.require: IB0SY6
+ */
+HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathGetPathIterator039, TestSize.Level1)
+{
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 100, 100);
+    OH_Drawing_PathIterator *iter = OH_Drawing_PathIteratorCreate();
+    EXPECT_TRUE(OH_Drawing_PathGetPathIterator(path, iter) == OH_DRAWING_SUCCESS);
+    EXPECT_EQ(iter == nullptr, false);
+    OH_Drawing_PathIteratorVerb verb;
+    OH_Drawing_PathIteratorPeek(iter, &verb);
+    EXPECT_EQ(verb, PATHITERATOR_VERB_MOVE);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathIteratorDestroy(iter);
 }
 } // namespace Drawing
 } // namespace Rosen

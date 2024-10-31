@@ -18,6 +18,7 @@
 #include "drawing_canvas_utils.h"
 
 #include "draw/path.h"
+#include "draw/path_iterator.h"
 
 using namespace OHOS;
 using namespace Rosen;
@@ -62,6 +63,12 @@ static const Point* CastToPoint(const OH_Drawing_Point2D* cPoint)
 {
     return reinterpret_cast<const Point*>(cPoint);
 }
+
+static PathIterator* CastToPathIterator(OH_Drawing_PathIterator* cIter)
+{
+    return reinterpret_cast<PathIterator*>(cIter);
+}
+
 
 OH_Drawing_Path* OH_Drawing_PathCreate()
 {
@@ -597,4 +604,15 @@ void OH_Drawing_PathGetBounds(OH_Drawing_Path* cPath, OH_Drawing_Rect* cRect)
         return;
     }
     *rect = path->GetBounds();
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PathGetPathIterator(OH_Drawing_Path* cPath, OH_Drawing_PathIterator* cIter)
+{
+    Path* path = CastToPath(cPath);
+    PathIterator* iter = CastToPathIterator(cIter);
+    if (path == nullptr || iter == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *iter = PathIterator(*path);
+    return OH_DRAWING_SUCCESS;
 }

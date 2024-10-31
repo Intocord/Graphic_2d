@@ -26,6 +26,7 @@
 #include "mask_filter_napi/js_mask_filter.h"
 #include "matrix_napi/js_matrix.h"
 #include "path_effect_napi/js_path_effect.h"
+#include "path_iterator_napi/js_path_iterator.h"
 #include "path_napi/js_path.h"
 #include "pen_napi/js_pen.h"
 #include "region_napi/js_region.h"
@@ -58,6 +59,7 @@ napi_value DrawingInit(napi_env env, napi_value exportObj)
     JsShaderEffect::Init(env, exportObj);
     JsShadowLayer::Init(env, exportObj);
     JsMatrix::Init(env, exportObj);
+    JsPathIterator::Init(env, exportObj);
     return exportObj;
 }
 } // namespace Drawing
