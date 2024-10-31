@@ -26,75 +26,73 @@
 #include "common/log_common.h"
 
 const int PEN_WIDTH = 5;
-// OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为1
-// OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为2
-// OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为3
-// OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CW
-void PathAddRectWithInitialCornerArgs::OnTestFunction(OH_Drawing_Canvas* canvas)
-{
-    OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
-    OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
-    OH_Drawing_CanvasAttachPen(canvas, pen);
-    float left = 0;
-    float top = 0;
-    float right = 100;
-    float bottom = 100;
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
-    OH_Drawing_PathAddRectWithInitialCorner(path, rect, pathDirection_, start_);
-    OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathAddRectWithInitialCornerArgs OnTestFunction %{public}d %{public}d", pathDirection_, start_);
-    OH_Drawing_CanvasDetachPen(canvas);
-    OH_Drawing_PenDestroy(pen);
-    OH_Drawing_PathDestroy(path);
-    OH_Drawing_RectDestroy(rect);
-}
 
-// OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，全部画布外
-void PathAddRectWithInitialCornerCanvasPosition::OnTestFunction(OH_Drawing_Canvas* canvas)
+void PathAddRectWithInitialCornerTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    uint32_t start = 0;
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left_, top_, right_, bottom_);
+    // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为1
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(0, 0, 100, 100); // 100, 100 for test
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect1, PATH_DIRECTION_CCW, 1);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为2
+    OH_Drawing_PathReset(path);
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(150, 0, 250, 100); // 150, 0, 250, 100 for test
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect2, PATH_DIRECTION_CCW, 2);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CCW，第四个参数设置为3
+    OH_Drawing_PathReset(path);
+    OH_Drawing_Rect* rect3 = OH_Drawing_RectCreate(0, 150, 100, 250); // 0, 150, 100, 250 for test
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect3, PATH_DIRECTION_CCW, 3);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathAddRectWithInitialCorner接口正常入參验证第三个参数为PATH_DIRECTION_CW
+    OH_Drawing_PathReset(path);
+    OH_Drawing_Rect* rect4 = OH_Drawing_RectCreate(150, 150, 250, 250); // 150, 150, 250, 250 for test
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect4, PATH_DIRECTION_CW, 1);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_Rect* rect5 = OH_Drawing_RectCreate(-50, 300, 50, 400); // -50, 300, 50, 400 for test
     OH_Drawing_PathDirection pathDirection = PATH_DIRECTION_CCW;
-    OH_Drawing_PathAddRectWithInitialCorner(path, rect, pathDirection, start);
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect5, pathDirection, 1);
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI(
-        "PathAddRectWithInitialCornerCanvasPosition OnTestFunction %{public}d %{public}d %{public}d %{public}d", left_,
-        top_, right_, bottom_);
+    // OH_Drawing_PathAddRectWithInitialCorner接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_Rect* rect6 = OH_Drawing_RectCreate(-200, -200, -100, -100); // -200, -200, -100, -100 for test
+    OH_Drawing_PathAddRectWithInitialCorner(path, rect6, PATH_DIRECTION_CCW, 1);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathAddRectWithInitialCornerTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
-    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RectDestroy(rect2);
+    OH_Drawing_RectDestroy(rect3);
+    OH_Drawing_RectDestroy(rect4);
+    OH_Drawing_RectDestroy(rect5);
+    OH_Drawing_RectDestroy(rect6);
 }
-
-// OH_Drawing_PathRCubicTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathRCubicTo接口绘制图形，全部画布外
-void PathRCubicToHalfCanvasPosition::OnTestFunction(OH_Drawing_Canvas* canvas)
+void PathRCubicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, DRAW_COLORRED);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathRCubicTo(path, ctrlX1_, ctrlY1_, ctrlX2_, ctrlY2_, endX_, endY_);
+    // OH_Drawing_PathRCubicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRCubicTo(path, -200, -200, -150, -150, 200, 200); // -200, -200, -130, -130, -10, -10 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRCubicToHalfCanvasPosition OnTestFunction %{public}d %{public}d %{public}d %{public}d %{public}d "
-                 "%{public}d",
-        ctrlX1_, ctrlY1_, ctrlX2_, ctrlY2_, endX_, endY_);
+    // OH_Drawing_PathRCubicTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRCubicTo(path, -200, -200, -130, -130, -10, -10); // -200, -200, -130, -130, -10, -10 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathRCubicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathRConicTo接口正常入参验证第六个参数是小于等于0的数
-// OH_Drawing_PathRConicTo接口正常入参验证第六个参数是1
-// OH_Drawing_PathRConicTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathRConicTo接口绘制图形，全部画布外
 void PathRConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
@@ -102,74 +100,87 @@ void PathRConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathRConicTo(path, ctrlX_, ctrlY_, endX_, endY_, weight_);
+    // OH_Drawing_PathRConicTo接口正常入参验证第六个参数是小于等于0的数
+    OH_Drawing_PathRConicTo(path, 100, 100, 200, 150, 0); // -100, -100, 80, 100, 1 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRConicToTest OnTestFunction %{public}d %{public}d %{public}d %{public}d %{public}d", ctrlX_,
-        ctrlY_, endX_, endY_, weight_);
+    // OH_Drawing_PathRConicTo接口正常入参验证第六个参数是1
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRConicTo(path, 100, 200, 200, 250, 1); // -100, -100, 80, 100, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathRConicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRConicTo(path, -100, -100, 80, 100, 1); // -100, -100, 80, 100, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathRConicTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRConicTo(path, -200, -200, -150, -100, 1); // -200, -200, -150, -100, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathRConicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathRQuadTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathRQuadTo接口绘制图形，全部画布外
-void PathRQuadToCanvasPosition::OnTestFunction(OH_Drawing_Canvas* canvas)
+void PathRQuadToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathRQuadTo(path, ctrlX_, ctrlY_, endX_, endY_);
+    // OH_Drawing_PathRQuadTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRQuadTo(path, -200, -200, 150, 100); // -200, -200, 150, 100 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRQuadToCanvasPosition OnTestFunction %{public}d %{public}d", ctrlX_, ctrlY_, endX_, endY_);
+    // OH_Drawing_PathRQuadTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRQuadTo(path, -300, -300, -150, -100); // -300, -300, -150, -100 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathRQuadToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathRLineTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathRLineTo接口绘制图形，全部画布外
-void PathRLineToCanvasPosition::OnTestFunction(OH_Drawing_Canvas* canvas)
+void PathRLineToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathRMoveTo(path, moveX_, moveY_);
-    OH_Drawing_PathRLineTo(path, lineX_, lineY_);
+    // OH_Drawing_PathRLineTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRMoveTo(path, -100, -100); // -100, -100 for test
+    OH_Drawing_PathRLineTo(path, 200, 200);   // 200, 200 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRLineToCanvasPosition OnTestFunction %{public}d %{public}d %{public}d %{public}d", moveX_, moveY_,
-        lineX_, lineY_);
+    // OH_Drawing_PathRLineTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRMoveTo(path, -200, -200); // -200, -200 for test
+    OH_Drawing_PathRLineTo(path, -100, -100); // -100, -100 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathRLineToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathRMoveTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathRMoveTo接口绘制图形，全部画布外
-void PathRMoveToCanvasPosition::OnTestFunction(OH_Drawing_Canvas* canvas)
+void PathRMoveToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathRMoveTo(path, moveX_, moveY_);
-    OH_Drawing_PathRLineTo(path, lineX_, lineY_);
+    // OH_Drawing_PathRMoveTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathRMoveTo(path, -200, -200); // -200, -200 for test
+    OH_Drawing_PathRLineTo(path, 300, 300);   // 300, 300 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathRMoveToCanvasPosition OnTestFunction %{public}d %{public}d %{public}d %{public}d", moveX_, moveY_,
-        lineX_, lineY_);
+    // OH_Drawing_PathRMoveTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathRMoveTo(path, -100, -100); // -100, -100 for test
+    OH_Drawing_PathRLineTo(path, -200, -200); // -200, -200 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathRMoveToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathConicTo接口正常入参验证第六个参数是小于等于0的数
-// OH_Drawing_PathConicTo接口正常入参验证第六个参数是1
-// OH_Drawing_PathConicTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathConicTo接口绘制图形，全部画布外
 void PathConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
@@ -177,18 +188,26 @@ void PathConicToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathConicTo(path, ctrlX_, ctrlY_, endX_, endY_, weight_);
+    // OH_Drawing_PathConicTo接口正常入参验证第六个参数是小于等于0的数
+    OH_Drawing_PathConicTo(path, 100, 300, 400, 400, 0); // 100, 300, 400, 400, 0 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathConicToTest OnTestFunction %{public}d %{public}d %{public}d %{public}d %{public}d", ctrlX_,
-        ctrlY_, endX_, endY_, weight_);
+    // OH_Drawing_PathConicTo接口正常入参验证第六个参数是1
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathConicTo(path, 100, 400, 400, 500, 1); // 100, 400, 400, 500, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathConicTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathConicTo(path, -100, -100, 180, 100, 1); // -100, -100, 180, 100, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathConicTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathConicTo(path, -100, -100, -180, -160, 1); // -100, -100, -180, -160, 1 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathConicToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
 }
-
-// OH_Drawing_PathArcTo接口正常入参验证第七个参数为负数
-// OH_Drawing_PathArcTo接口绘制图形，一半画布内，一半画布外
-// OH_Drawing_PathArcTo接口绘制图形，全部画布外
 void PathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
@@ -196,10 +215,18 @@ void PathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_PathArcTo(path, x1_, y1_, x2_, y2_, startDeg_, sweepDeg_);
+    // OH_Drawing_PathArcTo接口正常入参验证第七个参数为负数
+    OH_Drawing_PathArcTo(path, 100, 100, 300, 400, 0, -180); // 100, 100, 300, 400, 0, -180 for test
     OH_Drawing_CanvasDrawPath(canvas, path);
-    DRAWING_LOGI("PathArcToTest OnTestFunction %{public}d %{public}d %{public}d %{public}d %{public}d %{public}d", x1_,
-        y1_, x2_, y2_, startDeg_, sweepDeg_);
+    // OH_Drawing_PathArcTo接口绘制图形，一半画布内，一半画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathArcTo(path, -100, -100, 300, 500, 0, -180); // -100, -100, 300, 500, 0, -180 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    // OH_Drawing_PathArcTo接口绘制图形，全部画布外
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathArcTo(path, -100, -100, -300, -400, 0, -180); // -100, -100, -300, -400, 0, -180 for test
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    DRAWING_LOGI("PathArcToTest OnTestFunction");
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);

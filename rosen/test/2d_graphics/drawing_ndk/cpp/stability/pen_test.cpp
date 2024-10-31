@@ -97,60 +97,75 @@ void PenAllFunc::PenSetJoinTest(OH_Drawing_Pen* pen)
 {
     OH_Drawing_PenSetJoin(pen, DrawGetEnum(LINE_MITER_JOIN, LINE_BEVEL_JOIN, index_));
 }
-void PenAllFunc::PenSetShaderEffectTest(OH_Drawing_Pen* pen)
+void PenAllFunc::PenSetColorShaderEffectTest(OH_Drawing_Pen* pen)
 {
     // 1.OH_Drawing_ShaderEffectCreateColorShader
     OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateColorShader(rand_.nextULessThan(0xffffffff));
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect);
     OH_Drawing_ShaderEffectDestroy(shaderEffect);
+}
+void PenAllFunc::PenSetLinearGradientShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 2.ShaderEffectCreateColorShader
     OH_Drawing_Point* startPt =
         OH_Drawing_PointCreate(rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_));
     OH_Drawing_Point* endPt =
         OH_Drawing_PointCreate(rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_));
-    const uint32_t Color[] = { rand_.nextULessThan(0xffffffff), rand_.nextULessThan(0xffffffff) };
-    const float pos[] = { 0.0f, 1.0f };
     OH_Drawing_ShaderEffect* shaderEffect1 =
-        OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_));
+        OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_));
     OH_Drawing_PointDestroy(startPt);
     OH_Drawing_PointDestroy(endPt);
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect1);
     OH_Drawing_ShaderEffectDestroy(shaderEffect1);
+}
+void PenAllFunc::PenSetLinearGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 3.ShaderEffectCreateColorShader
     OH_Drawing_Point2D startPt2 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
     OH_Drawing_Point2D endPt2 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
     OH_Drawing_ShaderEffect* shaderEffect2 = OH_Drawing_ShaderEffectCreateLinearGradientWithLocalMatrix(
-        &startPt2, &endPt2, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix);
+        &startPt2, &endPt2, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix);
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect2);
     OH_Drawing_ShaderEffectDestroy(shaderEffect2);
     OH_Drawing_MatrixDestroy(matrix);
+}
+void PenAllFunc::PenSetRadialGradientShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 4.ShaderEffectCreateRadialGradient
     OH_Drawing_Point* centerPt =
         OH_Drawing_PointCreate(rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_));
-    float radius = rand_.nextRangeF(0, bitmapWidth_);
     // 5 OH_Drawing_TileMode enum max
     OH_Drawing_ShaderEffect* shaderEffect3 = OH_Drawing_ShaderEffectCreateRadialGradient(
-        centerPt, radius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_)); // 2 for test
+        centerPt, radius_, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_)); // 2 for test
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect3);
     OH_Drawing_PointDestroy(centerPt);
     OH_Drawing_ShaderEffectDestroy(shaderEffect3);
+}
+void PenAllFunc::PenSetRadialGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 5.ShaderEffectCreateRadialGradientWithLocalMatrix
     OH_Drawing_Point2D centerPt1 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
     OH_Drawing_Matrix* matrix1 = OH_Drawing_MatrixCreate();
     OH_Drawing_ShaderEffect* shaderEffect4 = OH_Drawing_ShaderEffectCreateRadialGradientWithLocalMatrix(
-        &centerPt1, radius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix1); // 2 for test
+        &centerPt1, radius_, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix1); // 2 for test
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect4);
     OH_Drawing_MatrixDestroy(matrix1);
     OH_Drawing_ShaderEffectDestroy(shaderEffect4);
+}
+void PenAllFunc::PenSetSweepGradientShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 6.ShaderEffectCreateSweepGradient
     OH_Drawing_Point* centerPt2 =
         OH_Drawing_PointCreate(rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_));
     OH_Drawing_ShaderEffect* shaderEffect5 = OH_Drawing_ShaderEffectCreateSweepGradient(
-        centerPt2, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_)); // 2 for test
+        centerPt2, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_)); // 2 for test
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect5);
     OH_Drawing_PointDestroy(centerPt2);
     OH_Drawing_ShaderEffectDestroy(shaderEffect5);
+}
+void PenAllFunc::PenSetImageShaderShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 7.ShaderEffectCreateImageShader
     OH_Drawing_Image* image = OH_Drawing_ImageCreate();
     OH_Drawing_Matrix* matrix2 =
@@ -165,6 +180,9 @@ void PenAllFunc::PenSetShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_MatrixDestroy(matrix2);
     OH_Drawing_SamplingOptionsDestroy(option);
     OH_Drawing_ShaderEffectDestroy(shaderEffect6);
+}
+void PenAllFunc::PenSetTwoPointConicalGradientShaderEffectTest(OH_Drawing_Pen* pen)
+{
     // 8.ShaderEffectCreateTwoPointConicalGradient
     OH_Drawing_Point2D startPt1 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
     OH_Drawing_Point2D endPt1 = { rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_) };
@@ -173,7 +191,7 @@ void PenAllFunc::PenSetShaderEffectTest(OH_Drawing_Pen* pen)
     OH_Drawing_Matrix* matrix3 =
         OH_Drawing_MatrixCreateTranslation(rand_.nextRangeF(0, bitmapWidth_), rand_.nextRangeF(0, bitmapHeight_));
     OH_Drawing_ShaderEffect* shaderEffect7 = OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(&startPt1,
-        startRadius, &endPt1, endRadius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix3); // 2 for test
+        startRadius, &endPt1, endRadius, Color_, pos_, 2, DrawGetEnum(CLAMP, DECAL, index_), matrix3); // 2 for test
     OH_Drawing_PenSetShaderEffect(pen, shaderEffect7);
     OH_Drawing_MatrixDestroy(matrix3);
     OH_Drawing_ShaderEffectDestroy(shaderEffect7);
