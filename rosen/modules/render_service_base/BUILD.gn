@@ -159,10 +159,10 @@ config("render_service_base_src_config") {
   if (!is_mingw && !is_mac && !is_cross_platform) {
     defines += [ "ENABLE_RUST" ]
     include_dirs += [
-      "//third_party/rust/crates/cxx/include",
       "${target_gen_dir}/rust/src",
     ]
     deps += [
+      "//third_party/rust/crates/libc:lib",
       ":particle_cxx_cppdeps",
       ":particle_cxx_gen",
       ":particle_cxx_rust",
