@@ -1,0 +1,9 @@
+diff a/BUILD.gn b/BUILD.gn	(rejected hunks)
+@@ -45,6 +45,7 @@ group("graphic_common_test") {
+     "rosen/test/texgine:test",
+     "utils/color_manager:test",
+     "utils/rs_frame_report_ext:test",
++    "utils/scoped_bytrace:test",
+     "utils/socketpair:test",
+   ]
+   if (graphic_2d_feature_enable_vulkan) {
