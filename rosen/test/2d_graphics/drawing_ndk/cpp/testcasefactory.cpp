@@ -79,8 +79,8 @@
 #include "performance/canvas_draw_text_blob_text.h"
 #include "performance/canvas_draw_shadow_test.h"
 #include "performance/canvas_draw_performance.h"
-#include "performance/sub_basic_graphics_special_performance_c_property.h"
-#include "performance/sub_basic_graphics_special_performance_c_ops_witch.h"
+#include "performance/canvas_draw_performance_c_property.h"
+#include "performance/canvas_draw_performance_c_ops_witch.h"
 #include "reliability/bitmap_test.h"
 #include "reliability/reliability_brush_test.h"
 #include "reliability/pen_exception_test.h"
@@ -897,28 +897,28 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); }},
     //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
     { "opsWitchTest",
-        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitch>(
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PerformanceDrawOpsWitch>(
             (DRAWING_TYPE_ATTACH_BOTH)); }},
     //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
     { "opsWitchTestPen",
         []() -> std::shared_ptr<TestBase> { 
-            return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitch>(DRAWING_TYPE_ATTACH_PEN); }},
+            return std::make_shared<PerformanceDrawOpsWitch>(DRAWING_TYPE_ATTACH_PEN); }},
     //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
     { "opsWitchTestBrush",
-        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCOpsWitch>(
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PerformanceDrawOpsWitch>(
             DRAWING_TYPE_ATTACH_BRUSH); }},
     //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
     { "opsWitchLineAndPath",
-        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPath>(
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PerformanceDrawLineAndPath>(
             DRAWING_TYPE_ATTACH_BOTH); }},
     //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
     { "opsWitchLineAndPathPen",
-        []() -> std::shared_ptr<TestBase> { return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPath>(
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PerformanceDrawLineAndPath>(
             DRAWING_TYPE_ATTACH_PEN); }},
     //todo: test count is 100,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
     { "opsWitchLineAndPathBrush",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<SubBasicGraphicsSpecialPerformanceCLineAndPath>(
+            return std::make_shared<PerformanceDrawLineAndPath>(
                 DRAWING_TYPE_ATTACH_BRUSH); }},
     //todo: test count is 10,SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1700
     { "opsWitchDrawVerticesBrush",
@@ -1233,61 +1233,61 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Stab
     {"typefaceCreateFromStreamStability",
      []() -> std::shared_ptr<TestBase> { return std::make_shared<TypefaceCreateFromStreamStability>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0100
-    {"textBlobBuilderCreateStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobBuilderCreateStability>(); }},
+    {"stabilityTextBlobBuilderCreate",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobBuilderCreate>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0200
-    {"textBlobCreateFromTextStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobCreateFromTextStability>(); }},
+    {"stabilityTextBlobCreateFromText",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobCreateFromText>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0400
-    {"textBlobCreateFromStringStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobCreateFromStringStability>(); }},
+    {"stabilityTextBlobCreateFromString",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobCreateFromString>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0300
-    {"textBlobCreateFromPosTextStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobCreateFromPosTextStability>(); }},
+    {"stabilityTextBlobCreateFromPosText",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobCreateFromPosText>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0500
-    {"textBlobBuilderAllocRunPosStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobBuilderAllocRunPosStability>(); }},
+    {"stabilityTextBlobBuilderAllocRunPos",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobBuilderAllocRunPos>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0600
-    {"textBlobRandomFuncStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<TextBlobRandomFuncStability>(); }},
+    {"stabilityTextBlobRandomFunc",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityTextBlobRandomFunc>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0100
-    {"surfaceCreateFromGpuContextStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<SurfaceCreateFromGpuContextStability>(); }},
+    {"stabilitySurfaceCreateFromGpuContext",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilitySurfaceCreateFromGpuContext>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0200
-    {"surfaceFuncAllStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<SurfaceFuncAllStability>(); }},
+    {"stabilitySurfaceFuncAll",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilitySurfaceFuncAll>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADOW_LAYER_0100
-    {"shadowLayerCreateStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShadowLayerCreateStability>(); }},
+    {"stabilityShadowLayerCreate",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShadowLayerCreate>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0100
-    {"shaderEffectCreateColorShaderStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShaderEffectCreateColorShaderStability>(); }},
+    {"stabilityShaderEffectCreateColorShader",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShaderEffectCreateColorShader>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0200
-    {"shaderEffectCreateLinearGradientStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShaderEffectCreateLinearGradientStability>(); }},
+    {"stabilityShaderEffectCreateLinearGradient",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShaderEffectCreateLinearGradient>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0300
-    {"shaderEffectCreateLinearGradientWithLocalMatrixStability",
+    {"stabilityShaderEffectCreateLinearGradientWithLocalMatrix",
      []() -> std::shared_ptr<TestBase> {
-         return std::make_shared<ShaderEffectCreateLinearGradientWithLocalMatrixStability>();
+         return std::make_shared<StabilityShaderEffectCreateLinearGradientWithLocalMatrix>();
      }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0400
-    {"shaderEffectCreateRadialGradientStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShaderEffectCreateRadialGradientStability>(); }},
+    {"stabilityShaderEffectCreateRadialGradient",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShaderEffectCreateRadialGradient>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0500
-    {"shaderEffectCreateRadialGradientWithLocalMatrixStability",
+    {"stabilityShaderEffectCreateRadialGradientWithLocalMatrix",
      []() -> std::shared_ptr<TestBase> {
-         return std::make_shared<ShaderEffectCreateRadialGradientWithLocalMatrixStability>();
+         return std::make_shared<StabilityShaderEffectCreateRadialGradientWithLocalMatrix>();
      }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0600
-    {"shaderEffectCreateSweepGradientStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShaderEffectCreateSweepGradientStability>(); }},
+    {"stabilityShaderEffectCreateSweepGradient",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShaderEffectCreateSweepGradient>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0700
-    {"shaderEffectCreateImageShaderStability",
-     []() -> std::shared_ptr<TestBase> { return std::make_shared<ShaderEffectCreateImageShaderStability>(); }},
+    {"stabilityShaderEffectCreateImageShader",
+     []() -> std::shared_ptr<TestBase> { return std::make_shared<StabilityShaderEffectCreateImageShader>(); }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0800
-    {"shaderEffectCreateTwoPointConicalGradientStability",
+    {"stabilityShaderEffectCreateTwoPointConicalGradient",
      []() -> std::shared_ptr<TestBase> {
-         return std::make_shared<ShaderEffectCreateTwoPointConicalGradientStability>();
+         return std::make_shared<StabilityShaderEffectCreateTwoPointConicalGradient>();
      }},
     // SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SAMPLING_OPTIONS_0100
     {"samplingOptionsCreateStability",

@@ -37,8 +37,20 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// TextBlobBuilderCreate-TextBlobBuilderMake-TextBlobDestroy-TextBlobBuilderDestroy循环
-void TextBlobBuilderCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0100
+@Description:TextBlobBuilderCreate-TextBlobBuilderMake-TextBlobDestroy-TextBlobBuilderDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、TextBlob、TextBlobBuilder创建和销毁操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobBuilderCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_TextBlobBuilder* textBlobBuilder = OH_Drawing_TextBlobBuilderCreate();
@@ -47,8 +59,22 @@ void TextBlobBuilderCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_TextBlobBuilderDestroy(textBlobBuilder);
     }
 }
-// TextBlobCreateFromText-TextBlobDestroy循环
-void TextBlobCreateFromTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0200
+@Description:TextBlobCreateFromText-TextBlobDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建Font
+    3、TextBlob创建和销毁操作接口循环调用
+    4、销毁Font
+    5、执行结束后等待3分钟
+    6、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobCreateFromText::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     const char* text = "hello%&(*$#&**(*(";
     size_t len = strlen(text);
@@ -60,8 +86,22 @@ void TextBlobCreateFromTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
     }
     OH_Drawing_FontDestroy(font);
 }
-// TextBlobCreateFromString-TextBlobDestroy循环
-void TextBlobCreateFromStringStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0400
+@Description:TextBlobCreateFromString-TextBlobDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建Font
+    3、TextBlob创建和销毁操作接口循环调用
+    4、销毁Font
+    5、执行结束后等待3分钟
+    6、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobCreateFromString::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     const char* text = "hello%&(*$#&**(*(";
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
@@ -72,8 +112,22 @@ void TextBlobCreateFromStringStability::OnTestStability(OH_Drawing_Canvas* canva
     }
     OH_Drawing_FontDestroy(font);
 }
-// TextBlobCreateFromPosText-TextBlobDestroy循环
-void TextBlobCreateFromPosTextStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0300
+@Description:TextBlobCreateFromPosText-TextBlobDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建Font
+    3、TextBlob创建和销毁操作接口循环调用
+    4、销毁Font
+    5、执行结束后等待3分钟
+    6、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobCreateFromPosText::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     const char* text = "hello%&(*$#&**(*(";
@@ -87,8 +141,22 @@ void TextBlobCreateFromPosTextStability::OnTestStability(OH_Drawing_Canvas* canv
     }
     OH_Drawing_FontDestroy(font);
 }
-// TextBlobBuilderAllocRunPos-TextBlobBuilderDestroy循环
-void TextBlobBuilderAllocRunPosStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0500
+@Description:TextBlobBuilderAllocRunPos-TextBlobBuilderDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建Font和Rect
+    3、TextBlob相关操作接口循环调用
+    4、销毁Font和Rect
+    5、执行结束后等待3分钟
+    6、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobBuilderAllocRunPos::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     OH_Drawing_Font* font = OH_Drawing_FontCreate();
@@ -102,10 +170,22 @@ void TextBlobBuilderAllocRunPosStability::OnTestStability(OH_Drawing_Canvas* can
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_FontDestroy(font);
 }
-// TextBlobCreate-相关配置接口全调用-TextBlobDestroy循环
-// OH_Drawing_TextBlobGetBounds,
-// OH_Drawing_TextBlobUniqueID,
-void TextBlobRandomFuncStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_TEXT_BLOB_0600
+@Description:TextBlobCreate-相关配置接口全调用-TextBlobDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建Rect和TextBlob
+    3、TextBlobGetBounds和OH_Drawing_TextBlobUniqueID相关操作接口循环调用
+    4、销毁RectTextBlob
+    5、执行结束后等待3分钟
+    6、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
+void StabilityTextBlobRandomFunc::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
     OH_Drawing_Font* font = OH_Drawing_FontCreate();

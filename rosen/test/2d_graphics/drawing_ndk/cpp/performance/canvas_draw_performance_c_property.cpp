@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "sub_basic_graphics_special_performance_c_property.h"
+#include "canvas_draw_performance_c_property.h"
 
 #include <cstdint>
 #include <native_drawing/drawing_brush.h>
@@ -72,7 +72,7 @@ void PerformanceCCanvasDrawVerticesBrush::OnTestPerformance(OH_Drawing_Canvas* c
 {
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasDrawVertices");
     if (!canvas) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
+        DRAWING_LOGE("PerformanceDrawOpsWitch OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -154,9 +154,23 @@ void PerformanceCCanvasReadPixels::CreatePixelMap()
         return;
     }
 }
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach brush
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1800
+@Description:超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、OH_Drawing_CanvasReadPixels，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCCanvasReadPixels OnTestPerformance");
@@ -175,7 +189,7 @@ void PerformanceCCanvasReadPixels::OnTestPerformance(OH_Drawing_Canvas* canvas)
         res = OH_Drawing_CanvasReadPixels(canvas, &imageInfo_, dstPixels_, imageWidth_ * 4, bitmapX, bitmapY); // 4 rgba
     }
     if (!res) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OH_Drawing_CanvasReadPixels failed");
+        DRAWING_LOGE("PerformanceDrawOpsWitch OH_Drawing_CanvasReadPixels failed");
     }
     OH_Drawing_Bitmap* bitmap1 = OH_Drawing_BitmapCreateFromPixels(&imageInfo_, dstPixels_, imageWidth_ * 4);
     // 500,500 bitmap position (x,y)
@@ -221,12 +235,27 @@ void PerformanceCCanvasReadPixelsToBitmap::CreatePixelMap()
         itemHeight * 3 + imageHeight_);
 }
 
-// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush,attach pen,attach brush
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1900
+@Description:超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush,attach pen,attach brush
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、OH_Drawing_CanvasReadPixelsToBitmap，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCProperty OnTestPerformance OH_Drawing_CanvasReadPixelsToBitmap");
     if (!canvas) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
+        DRAWING_LOGE("PerformanceDrawOpsWitch OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -239,7 +268,7 @@ void PerformanceCCanvasReadPixelsToBitmap::OnTestPerformance(OH_Drawing_Canvas* 
             canvas, bitmap1_, OH_Drawing_RectGetLeft(imageRect_), OH_Drawing_RectGetTop(imageRect_));
     }
     if (!res) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OH_Drawing_CanvasReadPixelsToBitmap faild");
+        DRAWING_LOGE("PerformanceDrawOpsWitch OH_Drawing_CanvasReadPixelsToBitmap faild");
     }
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
@@ -325,9 +354,24 @@ void PerformanceCCanvasLargeImageLoad::ReadPixelsTest(OH_Drawing_Canvas* canvas)
     OH_Drawing_RectDestroy(imageRectDst);
 }
 
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc
-// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect
-// 超大字体包加载性能OH_Drawing_CanvasReadPixels
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_2000
+@Description:超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc、OH_Drawing_CanvasDrawImageRect、OH_Drawing_CanvasReadPixels
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、图片处理相关接口调用：OH_Drawing_CanvasDrawImageRectWithSrc，重复调用1000次
+    OH_Drawing_CanvasDrawImageRect，重复调用1000次
+    OH_Drawing_CanvasReadPixels，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCCanvasLargeImageLoad::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCCanvasLargeImageLoadDrawImageRect OnTestPerformance");

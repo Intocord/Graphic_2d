@@ -31,8 +31,20 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// ShaderEffectCreateColorShader-ShaderEffectDestroy循环
-void ShaderEffectCreateColorShaderStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0100
+@Description:ShaderEffectCreateColorShader-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2. 创建和销毁ShaderEffect操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateColorShader::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
@@ -43,8 +55,19 @@ void ShaderEffectCreateColorShaderStability::OnTestStability(OH_Drawing_Canvas* 
     }
 }
 
-// ShaderEffectCreateLinearGradient-ShaderEffectDestroy循环
-void ShaderEffectCreateLinearGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0200
+@Description:ShaderEffectCreateLinearGradient-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateLinearGradient::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
@@ -63,8 +86,19 @@ void ShaderEffectCreateLinearGradientStability::OnTestStability(OH_Drawing_Canva
     OH_Drawing_PointDestroy(endPt);
 }
 
-// ShaderEffectCreateLinearGradientWithLocalMatrix-ShaderEffectDestroy循环
-void ShaderEffectCreateLinearGradientWithLocalMatrixStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0300
+@Description:ShaderEffectCreateLinearGradientWithLocalMatrix-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateLinearGradientWithLocalMatrix::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
@@ -81,8 +115,19 @@ void ShaderEffectCreateLinearGradientWithLocalMatrixStability::OnTestStability(O
     }
 }
 
-// ShaderEffectCreateRadialGradient-ShaderEffectDestroy循环
-void ShaderEffectCreateRadialGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0400
+@Description:ShaderEffectCreateRadialGradient-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateRadialGradient::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateRadialGradient OnTestStability");
     TestRend rand;
@@ -99,8 +144,19 @@ void ShaderEffectCreateRadialGradientStability::OnTestStability(OH_Drawing_Canva
     OH_Drawing_PointDestroy(centerPt);
 }
 
-// ShaderEffectCreateRadialGradientWithLocalMatrix-ShaderEffectDestroy循环
-void ShaderEffectCreateRadialGradientWithLocalMatrixStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0500
+@Description:ShaderEffectCreateRadialGradientWithLocalMatrix-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateRadialGradientWithLocalMatrix::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateRadialGradientWithLocalMatrix OnTestStability");
     TestRend rand;
@@ -117,8 +173,19 @@ void ShaderEffectCreateRadialGradientWithLocalMatrixStability::OnTestStability(O
     }
 }
 
-// ShaderEffectCreateSweepGradient-ShaderEffectDestroy循环
-void ShaderEffectCreateSweepGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0600
+@Description:ShaderEffectCreateSweepGradient-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateSweepGradient::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateSweepGradient OnTestStability");
     TestRend rand;
@@ -135,8 +202,19 @@ void ShaderEffectCreateSweepGradientStability::OnTestStability(OH_Drawing_Canvas
     OH_Drawing_PointDestroy(centerPt);
 }
 
-// ShaderEffectCreateImageShader-ShaderEffectDestroy循环
-void ShaderEffectCreateImageShaderStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0700
+@Description:ShaderEffectCreateImageShader-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateImageShader::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateImageShader OnTestStability");
     TestRend rand;
@@ -157,8 +235,19 @@ void ShaderEffectCreateImageShaderStability::OnTestStability(OH_Drawing_Canvas* 
     OH_Drawing_SamplingOptionsDestroy(option);
 }
 
-// ShaderEffectCreateTwoPointConicalGradient-ShaderEffectDestroy循环
-void ShaderEffectCreateTwoPointConicalGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADER_EFFECT_0800
+@Description:ShaderEffectCreateTwoPointConicalGradient-ShaderEffectDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Point和ShaderEffect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShaderEffectCreateTwoPointConicalGradient::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateTwoPointConicalGradient OnTestStability");
     TestRend rand;

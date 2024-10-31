@@ -23,104 +23,104 @@
 #include "test_common.h"
 
 // ShaderEffectCreateColorShader-ShaderEffectDestroy循环
-class ShaderEffectCreateColorShaderStability : public TestBase {
+class StabilityShaderEffectCreateColorShader : public TestBase {
 public:
-    ShaderEffectCreateColorShaderStability()
+    StabilityShaderEffectCreateColorShader()
     {
-        fileName_ = "ShaderEffectCreateColorShaderStability";
+        fileName_ = "StabilityShaderEffectCreateColorShader";
     }
-    ~ShaderEffectCreateColorShaderStability() override {};
+    ~StabilityShaderEffectCreateColorShader() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateLinearGradient-ShaderEffectDestroy循环
-class ShaderEffectCreateLinearGradientStability : public TestBase {
+class StabilityShaderEffectCreateLinearGradient : public TestBase {
 public:
-    ShaderEffectCreateLinearGradientStability()
+    StabilityShaderEffectCreateLinearGradient()
     {
-        fileName_ = "ShaderEffectCreateLinearGradientStability";
+        fileName_ = "StabilityShaderEffectCreateLinearGradient";
     }
-    ~ShaderEffectCreateLinearGradientStability() override {};
+    ~StabilityShaderEffectCreateLinearGradient() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateLinearGradientWithLocalMatrix-ShaderEffectDestroy循环
-class ShaderEffectCreateLinearGradientWithLocalMatrixStability : public TestBase {
+class StabilityShaderEffectCreateLinearGradientWithLocalMatrix : public TestBase {
 public:
-    ShaderEffectCreateLinearGradientWithLocalMatrixStability()
+    StabilityShaderEffectCreateLinearGradientWithLocalMatrix()
     {
-        fileName_ = "ShaderEffectCreateLinearGradientWithLocalMatrixStability";
+        fileName_ = "StabilityShaderEffectCreateLinearGradientWithLocalMatrix";
     }
-    ~ShaderEffectCreateLinearGradientWithLocalMatrixStability() override {};
+    ~StabilityShaderEffectCreateLinearGradientWithLocalMatrix() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateRadialGradient-ShaderEffectDestroy循环
-class ShaderEffectCreateRadialGradientStability : public TestBase {
+class StabilityShaderEffectCreateRadialGradient : public TestBase {
 public:
-    ShaderEffectCreateRadialGradientStability()
+    StabilityShaderEffectCreateRadialGradient()
     {
-        fileName_ = "ShaderEffectCreateRadialGradientStability";
+        fileName_ = "StabilityShaderEffectCreateRadialGradient";
     }
-    ~ShaderEffectCreateRadialGradientStability() override {};
+    ~StabilityShaderEffectCreateRadialGradient() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateRadialGradientWithLocalMatrix-ShaderEffectDestroy循环
-class ShaderEffectCreateRadialGradientWithLocalMatrixStability : public TestBase {
+class StabilityShaderEffectCreateRadialGradientWithLocalMatrix : public TestBase {
 public:
-    ShaderEffectCreateRadialGradientWithLocalMatrixStability()
+    StabilityShaderEffectCreateRadialGradientWithLocalMatrix()
     {
-        fileName_ = "ShaderEffectCreateRadialGradientWithLocalMatrixStability";
+        fileName_ = "StabilityShaderEffectCreateRadialGradientWithLocalMatrix";
     }
-    ~ShaderEffectCreateRadialGradientWithLocalMatrixStability() override {};
+    ~StabilityShaderEffectCreateRadialGradientWithLocalMatrix() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateSweepGradient-ShaderEffectDestroy循环
-class ShaderEffectCreateSweepGradientStability : public TestBase {
+class StabilityShaderEffectCreateSweepGradient : public TestBase {
 public:
-    ShaderEffectCreateSweepGradientStability()
+    StabilityShaderEffectCreateSweepGradient()
     {
-        fileName_ = "ShaderEffectCreateSweepGradientStability";
+        fileName_ = "StabilityShaderEffectCreateSweepGradient";
     }
-    ~ShaderEffectCreateSweepGradientStability() override {};
+    ~StabilityShaderEffectCreateSweepGradient() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateImageShader-ShaderEffectDestroy循环
-class ShaderEffectCreateImageShaderStability : public TestBase {
+class StabilityShaderEffectCreateImageShader : public TestBase {
 public:
-    ShaderEffectCreateImageShaderStability()
+    StabilityShaderEffectCreateImageShader()
     {
-        fileName_ = "ShaderEffectCreateImageShaderStability";
+        fileName_ = "StabilityShaderEffectCreateImageShader";
     }
-    ~ShaderEffectCreateImageShaderStability() override {};
+    ~StabilityShaderEffectCreateImageShader() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // ShaderEffectCreateTwoPointConicalGradient-ShaderEffectDestroy循环
-class ShaderEffectCreateTwoPointConicalGradientStability : public TestBase {
+class StabilityShaderEffectCreateTwoPointConicalGradient : public TestBase {
 public:
-    ShaderEffectCreateTwoPointConicalGradientStability()
+    StabilityShaderEffectCreateTwoPointConicalGradient()
     {
-        fileName_ = "ShaderEffectCreateTwoPointConicalGradientStability";
+        fileName_ = "StabilityShaderEffectCreateTwoPointConicalGradient";
     }
-    ~ShaderEffectCreateTwoPointConicalGradientStability() override {};
+    ~StabilityShaderEffectCreateTwoPointConicalGradient() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

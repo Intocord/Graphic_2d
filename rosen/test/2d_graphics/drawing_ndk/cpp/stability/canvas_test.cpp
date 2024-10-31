@@ -44,7 +44,19 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-// CanvasCreate-CanvasDestroy循环
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0100
+@Description:CanvasCreate-CanvasDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、循环创建canvas，销毁canvas
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityCanvasCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -58,7 +70,18 @@ void StabilityCanvasInvoke::CanvasBindTest(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasBind(canvas, bitmap1_);
 }
 
-// CanvasCreate-相关配置接口全调用-CanvasDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0200
+@Description:CanvasCreate-相关配置接口全调用-CanvasDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、循环创建canvas，销毁canvas
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityCanvasInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -70,7 +93,18 @@ void StabilityCanvasInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-// Save-SaveLayer-Restore-RestoreToCount循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0300
+@Description:Save-SaveLayer-Restore-RestoreToCount循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Canvas和Rect相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
 void StabilityCanvasSave::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -92,7 +126,18 @@ void StabilityCanvasSave::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-// AttachPen/Brush-draw-DetachPen/Brush循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0400
+@Description:AttachPen/Brush-draw-DetachPen/Brush循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Canvas、Rect、Pen、Brush相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
 void StabilityCanvasAttach::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -382,7 +427,18 @@ void StabilityCanvasRandInvoke::CreatePixelMap()
     OH_Drawing_ImageBuildFromBitmap(image_, bitmap1_);
 }
 
-// Canvas相关操作接口随机循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_CANVAS_0500
+@Description:Canvas相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Canvas相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crash
+    2、内存平稳，没有持续增长，执行后内存回落的到执行前；
+ */
 void StabilityCanvasRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {

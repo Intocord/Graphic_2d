@@ -34,8 +34,19 @@
 
 #include "common/log_common.h"
 
-// ShadowLayerCreate-ShadowLayerDestroy循环
-void ShadowLayerCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SHADOW_LAYER_0100
+@Description:ShadowLayerCreate-ShadowLayerDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ShadowLayer相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilityShadowLayerCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShadowLayerCreate OnTestStability");
     TestRend rand;

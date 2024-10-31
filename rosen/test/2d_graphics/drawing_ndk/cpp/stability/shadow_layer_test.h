@@ -23,13 +23,13 @@
 #include "test_common.h"
 
 // ShadowLayerCreate-ShadowLayerDestroy循环
-class ShadowLayerCreateStability : public TestBase {
+class StabilityShadowLayerCreate : public TestBase {
 public:
-    ShadowLayerCreateStability()
+    StabilityShadowLayerCreate()
     {
-        fileName_ = "ShadowLayerCreateStability";
+        fileName_ = "StabilityShadowLayerCreate";
     }
-    ~ShadowLayerCreateStability() override {};
+    ~StabilityShadowLayerCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

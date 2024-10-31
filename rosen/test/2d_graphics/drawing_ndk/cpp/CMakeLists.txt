@@ -76,8 +76,8 @@ add_library(entry SHARED
     performance/canvas_draw_text_blob_text.cpp
     performance/canvas_draw_shadow_test.cpp
     performance/canvas_draw_performance.cpp
-    performance/sub_basic_graphics_special_performance_c_property.cpp
-    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
+    performance/canvas_draw_performance_c_property.cpp
+    performance/canvas_draw_performance_c_ops_witch.cpp
     reliability/bitmap_test.cpp
     reliability/pen_exception_test.cpp
     reliability/reliability_brush_test.cpp
@@ -172,8 +172,8 @@ add_library(myxnode SHARED
     performance/canvas_draw_text_blob_text.cpp
     performance/canvas_draw_shadow_test.cpp
     performance/canvas_draw_performance.cpp
-    performance/sub_basic_graphics_special_performance_c_property.cpp
-    performance/sub_basic_graphics_special_performance_c_ops_witch.cpp
+    performance/canvas_draw_performance_c_property.cpp
+    performance/canvas_draw_performance_c_ops_witch.cpp
     reliability/bitmap_test.cpp
     reliability/pen_exception_test.cpp
     reliability/reliability_brush_test.cpp
