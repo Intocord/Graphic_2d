@@ -46,18 +46,18 @@ typedef enum {
     CANVAS_DRAW_FUNCTION_MAX
 } CanvasDrawFunction;
 
-class SubBasicGraphicsSpecialPerformanceCLineAndPath : public TestBase {
+class PerformanceSubBasicGraphicsSpecialCLineAndPath : public TestBase {
 public:
-    explicit SubBasicGraphicsSpecialPerformanceCLineAndPath(int attachType)
+    explicit PerformanceSubBasicGraphicsSpecialCLineAndPath(int attachType)
     {
         fileName_ =
-            "SubBasicGraphicsSpecialPerformanceCLineAndPath" + SpecialPerformance::GetAttachTypeName(attachType);
+            "PerformanceSubBasicGraphicsSpecialCLineAndPath" + SpecialPerformance::GetAttachTypeName(attachType);
         attachType_ = attachType;
         performance_ = new SpecialPerformance();
         // 100, testCount, >100 may crash
         testCount_ = 100;
     }
-    ~SubBasicGraphicsSpecialPerformanceCLineAndPath() override
+    ~PerformanceSubBasicGraphicsSpecialCLineAndPath() override
     {
         delete performance_;
     };
@@ -70,14 +70,14 @@ private:
     SpecialPerformance* performance_;
 };
 
-class SubBasicGraphicsSpecialPerformanceCOpsWitch : public TestBase {
+class PerformanceSubBasicGraphicsSpecialCOpsWitch : public TestBase {
 public:
-    explicit SubBasicGraphicsSpecialPerformanceCOpsWitch(int attachType)
+    explicit PerformanceSubBasicGraphicsSpecialCOpsWitch(int attachType)
     {
         // 10 testCount,if textCount >10 ,may crash
         testCount_ = 10;
-        fileName_ = "SubBasicGraphicsSpecialPerformanceCOpsWitch";
-        fileName_ = "SubBasicGraphicsSpecialPerformanceCOpsWitch" + SpecialPerformance::GetAttachTypeName(attachType);
+        fileName_ = "PerformanceSubBasicGraphicsSpecialCOpsWitch";
+        fileName_ = "PerformanceSubBasicGraphicsSpecialCOpsWitch" + SpecialPerformance::GetAttachTypeName(attachType);
         attachType_ = attachType;
         performance_ = new SpecialPerformance();
         path_ = OH_Drawing_PathCreate();
@@ -99,7 +99,7 @@ public:
 
         CreatePixelMap();
     }
-    ~SubBasicGraphicsSpecialPerformanceCOpsWitch() override
+    ~PerformanceSubBasicGraphicsSpecialCOpsWitch() override
     {
         delete performance_;
         OH_Drawing_PathDestroy(path_);

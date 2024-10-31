@@ -20,13 +20,13 @@
 #include "test_common.h"
 
 // MemoryStreamCreate-MemoryStreamDestroy循环调用
-class MemoryStreamCreateStability : public TestBase {
+class StabilityMemoryStreamCreate : public TestBase {
 public:
-    MemoryStreamCreateStability()
+    StabilityMemoryStreamCreate()
     {
-        fileName_ = "MemoryStreamCreateStability";
+        fileName_ = "StabilityMemoryStreamCreate";
     }
-    ~MemoryStreamCreateStability() override {};
+    ~StabilityMemoryStreamCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

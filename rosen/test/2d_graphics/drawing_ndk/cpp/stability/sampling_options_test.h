@@ -22,13 +22,13 @@
 #include "test_base.h"
 #include "test_common.h"
 // SamplingOptionsCreate-SamplingOptionsDestroy循环
-class SamplingOptionsCreateStability : public TestBase {
+class StabilitySamplingOptionsCreate : public TestBase {
 public:
-    SamplingOptionsCreateStability()
+    StabilitySamplingOptionsCreate()
     {
-        fileName_ = "SamplingOptionsCreateStability";
+        fileName_ = "StabilitySamplingOptionsCreate";
     }
-    ~SamplingOptionsCreateStability() override {};
+    ~StabilitySamplingOptionsCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

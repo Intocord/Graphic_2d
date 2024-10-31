@@ -56,61 +56,61 @@ typedef enum {
 } SettingFunctionMatrix;
 
 // MatrixCreate-MatrixDestroy循环
-class MatrixCreateStability : public TestBase {
+class StabilityMatrixCreate : public TestBase {
 public:
-    MatrixCreateStability()
+    StabilityMatrixCreate()
     {
-        fileName_ = "MatrixCreateStability";
+        fileName_ = "StabilityMatrixCreate";
     }
-    ~MatrixCreateStability() override {};
+    ~StabilityMatrixCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateRotation-MatrixDestroy循环
-class MatrixCreateRotationStability : public TestBase {
+class StabilityMatrixCreateRotation : public TestBase {
 public:
-    MatrixCreateRotationStability()
+    StabilityMatrixCreateRotation()
     {
-        fileName_ = "MatrixCreateRotationStability";
+        fileName_ = "StabilityMatrixCreateRotation";
     }
-    ~MatrixCreateRotationStability() override {};
+    ~StabilityMatrixCreateRotation() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateScale-MatrixDestroy循环
-class MatrixCreateScaleStability : public TestBase {
+class StabilityMatrixCreateScale : public TestBase {
 public:
-    MatrixCreateScaleStability()
+    StabilityMatrixCreateScale()
     {
-        fileName_ = "MatrixCreateScaleStability";
+        fileName_ = "StabilityMatrixCreateScale";
     }
-    ~MatrixCreateScaleStability() override {};
+    ~StabilityMatrixCreateScale() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreateTranslation-MatrixDestroy循环
-class MatrixCreateTranslationStability : public TestBase {
+class StabilityMatrixCreateTranslation : public TestBase {
 public:
-    MatrixCreateTranslationStability()
+    StabilityMatrixCreateTranslation()
     {
-        fileName_ = "MatrixCreateTranslationStability";
+        fileName_ = "StabilityMatrixCreateTranslation";
     }
-    ~MatrixCreateTranslationStability() override {};
+    ~StabilityMatrixCreateTranslation() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // MatrixCreate-相关配置接口全调用-MatrixDestroy循环
-class MatrixAllStability : public TestBase {
+class StabilityMatrixAll : public TestBase {
 public:
-    MatrixAllStability()
+    StabilityMatrixAll()
     {
-        fileName_ = "MatrixAllStability";
+        fileName_ = "StabilityMatrixAll";
     }
-    ~MatrixAllStability() override {};
+    ~StabilityMatrixAll() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
@@ -122,11 +122,11 @@ protected:
     };
 };
 // Matrix相关操作接口随机循环调用
-class MatrixRandomStability : public TestBase {
+class StabilityMatrixRandom : public TestBase {
 public:
-    MatrixRandomStability()
+    StabilityMatrixRandom()
     {
-        fileName_ = "MatrixRandomStability";
+        fileName_ = "StabilityMatrixRandom";
         // 0,0,200,200 for test
         rectSrc_ = OH_Drawing_RectCreate(0, 0, 200, 200);
         // 200,200,500,500 for test
@@ -136,7 +136,7 @@ public:
         // 2, 1 for test
         matrixB_ = OH_Drawing_MatrixCreateScale(2, 1, 0, 0);
     }
-    ~MatrixRandomStability() override
+    ~StabilityMatrixRandom() override
     {
         OH_Drawing_RectDestroy(rectSrc_);
         OH_Drawing_RectDestroy(rectDst_);

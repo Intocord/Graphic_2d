@@ -44,15 +44,31 @@
 #include "common/drawing_type.h"
 #include "common/log_common.h"
 
-
-// 曲线-直线绘制切换 attach pen and brush
-void SubBasicGraphicsSpecialPerformanceCLineAndPath::OnTestPerformance(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0100
+@Description:曲线-直线绘制切换
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、OH_Drawing_CanvasDrawLine绘制直线、OH_Drawing_CanvasDrawPath绘制二阶曲线，
+       OH_Drawing_CanvasDrawPath绘制直线，OH_Drawing_CanvasDrawPath绘制三阶曲线
+    5、drawpath 偏移但与前一次操作区域相交，重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
+void PerformanceSubBasicGraphicsSpecialCLineAndPath::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance");
+    DRAWING_LOGI("PerformanceSubBasicGraphicsSpecialCLineAndPath OnTestPerformance");
     // drawing path
 
     if (!canvas) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
+        DRAWING_LOGE("PerformanceSubBasicGraphicsSpecialCLineAndPath OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);
@@ -91,7 +107,28 @@ void SubBasicGraphicsSpecialPerformanceCLineAndPath::OnTestPerformance(OH_Drawin
     OH_Drawing_CanvasDetachBrush(canvas);
 }
 
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPSWITCH_0200
+@Description:绘制操作切换
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、顺序调用draw相关查操作：OH_Drawing_CanvasDrawLine、OH_Drawing_CanvasDrawPath、
+        OH_Drawing_CanvasDrawPixelMapRect、OH_Drawing_CanvasDrawRegion、OH_Drawing_CanvasDrawPoints、
+        OH_Drawing_CanvasDrawBitmap、OH_Drawing_CanvasDrawBitmapRect、OH_Drawing_CanvasDrawRect、
+        OH_Drawing_CanvasDrawCircle、OH_Drawing_CanvasDrawOval、OH_Drawing_CanvasDrawArc、OH_Drawing_CanvasDrawRoundRect、
+        OH_Drawing_CanvasDrawTextBlob、OH_Drawing_CanvasDrawShadow、OH_Drawing_CanvasDrawImageRectWithSrc、
+        OH_Drawing_CanvasDrawImageRect，重复调用1000次，获取调用时间
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::CreatePixelMap()
 {
     samplingOptions_ = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NEAREST);
     image_ = OH_Drawing_ImageCreate();
@@ -131,7 +168,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
     auto ret = OH_PixelmapInitializationOptions_Create(&createOps_);
     if (ret != IMAGE_SUCCESS || !createOps_) {
         DRAWING_LOGE(
-            "SubBasicGraphicsSpecialPerformanceCOpsWitch:: OH_PixelmapInitializationOptions_Create failed %{public}d",
+            "PerformanceSubBasicGraphicsSpecialCOpsWitch:: OH_PixelmapInitializationOptions_Create failed %{public}d",
             ret);
         return;
     }
@@ -147,12 +184,12 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::CreatePixelMap()
     pixelMap_ = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMapNative_);
 }
 
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawLineTest(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawLineTest(OH_Drawing_Canvas* canvas)
 {
     // 30,70 for test
     OH_Drawing_CanvasDrawLine(canvas, itemWidth + xOffset_, itemHeight, itemWidth + 30, itemHeight + 70);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPathTest(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawPathTest(OH_Drawing_Canvas* canvas)
 {
     // draw path
     OH_Drawing_PathReset(path_);
@@ -173,7 +210,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPathTest(OH_Drawing_Canvas
     OH_Drawing_PathAddRect(path_, left, top, right, bottom, PATH_DIRECTION_CCW);
     OH_Drawing_CanvasDrawPath(canvas, path_);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPixelMapRect(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawPixelMapRect(OH_Drawing_Canvas* canvas)
 {
     // 3, 4 for test
     OH_Drawing_Rect* dst = OH_Drawing_RectCreate(
@@ -181,7 +218,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPixelMapRect(OH_Drawing_Ca
     OH_Drawing_CanvasDrawPixelMapRect(canvas, pixelMap_, nullptr, dst, samplingOptions_);
     OH_Drawing_RectDestroy(dst);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawRegion(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawRegion(OH_Drawing_Canvas* canvas)
 {
     // 4,4,70,70 for test
     OH_Drawing_Rect* regionRect =
@@ -190,7 +227,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawRegion(OH_Drawing_Canvas* 
     OH_Drawing_CanvasDrawRegion(canvas, region_);
     OH_Drawing_RectDestroy(regionRect);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPoints(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawPoints(OH_Drawing_Canvas* canvas)
 {
     // draw point
     const int32_t pointCount = 100; // 100 for test
@@ -201,12 +238,12 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawPoints(OH_Drawing_Canvas* 
     OH_Drawing_CanvasDrawPoints(canvas, POINT_MODE_POINTS, pointCount, point2D);
 }
 
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawBitmap(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawBitmap(OH_Drawing_Canvas* canvas)
 {
     // 6 for test position x
     OH_Drawing_CanvasDrawBitmap(canvas, bitmap1_, itemWidth * 6 + xOffset_, itemHeight);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawBitmapRect(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawBitmapRect(OH_Drawing_Canvas* canvas)
 {
     // 2,100 for test
     OH_Drawing_Rect* bitMapDst =
@@ -214,7 +251,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawBitmapRect(OH_Drawing_Canv
     OH_Drawing_CanvasDrawBitmapRect(canvas, bitmap1_, imageRectSrc_, bitMapDst, samplingOptions_);
     OH_Drawing_RectDestroy(bitMapDst);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawRect(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawRect(OH_Drawing_Canvas* canvas)
 {
     // draw rect, 2,20,30,50 for test
     OH_Drawing_Rect* canvasRect = OH_Drawing_RectCreate(
@@ -222,12 +259,12 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawRect(OH_Drawing_Canvas* ca
     OH_Drawing_CanvasDrawRect(canvas, canvasRect);
     OH_Drawing_RectDestroy(canvasRect);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawCircle(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawCircle(OH_Drawing_Canvas* canvas)
 {
     // 10 for test
     OH_Drawing_CanvasDrawCircle(canvas, point_, 10 + xOffset_);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawOval(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawOval(OH_Drawing_Canvas* canvas)
 {
     // 4,2,10,50,80 for test
     OH_Drawing_Rect* ovalRect = OH_Drawing_RectCreate(
@@ -235,24 +272,24 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawOval(OH_Drawing_Canvas* ca
     OH_Drawing_CanvasDrawOval(canvas, ovalRect);
     OH_Drawing_RectDestroy(ovalRect);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawArc(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawArc(OH_Drawing_Canvas* canvas)
 {
     // 1.8 for test
     OH_Drawing_CanvasDrawArc(canvas, arcRect_, 0, 1.8 + xOffset_);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawRoundRect(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawRoundRect(OH_Drawing_Canvas* canvas)
 {
     // 5, 10 for test
     OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(roundRectRect_, 5 + xOffset_, 10);
     OH_Drawing_CanvasDrawRoundRect(canvas, roundRect);
     OH_Drawing_RoundRectDestroy(roundRect);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawTextBlob(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawTextBlob(OH_Drawing_Canvas* canvas)
 {
     // 3, 50 for test,mean right
     OH_Drawing_CanvasDrawTextBlob(canvas, textBlob_, itemWidth + xOffset_, itemHeight * 3 + 50);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawShadow(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawShadow(OH_Drawing_Canvas* canvas)
 {
     // 5, 1.f, 6, 7, 5 for test
     OH_Drawing_Point3D planeParams = { 5 + xOffset_ * 1.f, 6, 7 };
@@ -262,7 +299,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawShadow(OH_Drawing_Canvas* 
     OH_Drawing_CanvasDrawShadow(
         canvas, shadowPath_, planeParams, devLightPos, lightRadius, 0xFF0000FF, 0xFFFF00FF, SHADOW_FLAGS_NONE);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawImageRectWithSrc(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawImageRectWithSrc(OH_Drawing_Canvas* canvas)
 {
     // 2,3,100 for test
     OH_Drawing_Rect* imageRectDst = OH_Drawing_RectCreate(
@@ -271,7 +308,7 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawImageRectWithSrc(OH_Drawin
         canvas, image_, imageRectSrc_, imageRectDst, samplingOptions_, STRICT_SRC_RECT_CONSTRAINT);
     OH_Drawing_RectDestroy(imageRectDst);
 }
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawImageRect(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::DrawImageRect(OH_Drawing_Canvas* canvas)
 {
     // 3,100 for test
     OH_Drawing_Rect* imageRect = OH_Drawing_RectCreate(
@@ -280,12 +317,11 @@ void SubBasicGraphicsSpecialPerformanceCOpsWitch::DrawImageRect(OH_Drawing_Canva
     OH_Drawing_RectDestroy(imageRect);
 }
 
-// 绘制操作切换
-void SubBasicGraphicsSpecialPerformanceCOpsWitch::OnTestPerformance(OH_Drawing_Canvas* canvas)
+void PerformanceSubBasicGraphicsSpecialCOpsWitch::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance");
+    DRAWING_LOGI("PerformanceSubBasicGraphicsSpecialCOpsWitch OnTestPerformance");
     if (!canvas) {
-        DRAWING_LOGE("SubBasicGraphicsSpecialPerformanceCOpsWitch OnTestPerformance canvas ==nullptr");
+        DRAWING_LOGE("PerformanceSubBasicGraphicsSpecialCOpsWitch OnTestPerformance canvas ==nullptr");
         return;
     }
     OH_Drawing_CanvasClear(canvas, 0xFFFFFFFF);

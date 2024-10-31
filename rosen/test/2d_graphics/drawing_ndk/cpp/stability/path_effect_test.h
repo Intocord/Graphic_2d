@@ -19,13 +19,13 @@
 #include "test_base.h"
 #include "test_common.h"
 // CreateDashPathEffect-PathEffectDestroy循环调用
-class CreateDashPathEffectStability : public TestBase {
+class StabilityCreateDashPathEffect : public TestBase {
 public:
-    CreateDashPathEffectStability()
+    StabilityCreateDashPathEffect()
     {
-        fileName_ = "CreateDashPathEffectStability";
+        fileName_ = "StabilityCreateDashPathEffect";
     }
-    ~CreateDashPathEffectStability() override {};
+    ~StabilityCreateDashPathEffect() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

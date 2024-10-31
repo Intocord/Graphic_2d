@@ -53,37 +53,37 @@ typedef enum {
 } OperationFunctionPen;
 
 // PenCreate-PenDestroy循环
-class PenCreateStability : public TestBase {
+class StabilityPenCreate : public TestBase {
 public:
-    PenCreateStability()
+    StabilityPenCreate()
     {
-        fileName_ = "PenCreateStability";
+        fileName_ = "StabilityPenCreate";
     }
-    ~PenCreateStability() override {};
+    ~StabilityPenCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PenCopy-PenDestroy循环
-class PenCopyStability : public TestBase {
+class StabilityPenCopy : public TestBase {
 public:
-    PenCopyStability()
+    StabilityPenCopy()
     {
-        fileName_ = "PenCopyStability";
+        fileName_ = "StabilityPenCopy";
     }
-    ~PenCopyStability() override {};
+    ~StabilityPenCopy() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // PenCreate-相关配置接口全调用-PenDestroy循环-PenAllFunc
-class PenAllFunc : public TestBase {
+class StabilityPenAllFunc : public TestBase {
 public:
-    PenAllFunc()
+    StabilityPenAllFunc()
     {
-        fileName_ = "PenAllFunc";
+        fileName_ = "StabilityPenAllFunc";
     }
-    ~PenAllFunc() override {};
+    ~StabilityPenAllFunc() override {};
 
 private:
     TestRend rand_;
@@ -146,13 +146,13 @@ protected:
     };
 };
 // Pen相关操作接口随机循环调用-PenRandomFunc
-class PenRandomFunc : public TestBase {
+class StabilityPenRandomFunc : public TestBase {
 public:
-    PenRandomFunc()
+    StabilityPenRandomFunc()
     {
-        fileName_ = "PenRandomFunc";
+        fileName_ = "StabilityPenRandomFunc";
     }
-    ~PenRandomFunc() override {};
+    ~StabilityPenRandomFunc() override {};
 
 private:
     OH_Drawing_Pen* pen_ = nullptr;

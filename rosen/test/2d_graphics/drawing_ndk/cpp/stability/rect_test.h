@@ -43,37 +43,37 @@ typedef enum {
 } OperationFunctionRect;
 
 // RectCreate-RectDestroy循环
-class RectCreateStability : public TestBase {
+class StabilityRectCreate : public TestBase {
 public:
-    RectCreateStability()
+    StabilityRectCreate()
     {
-        fileName_ = "RectCreateStability";
+        fileName_ = "StabilityRectCreate";
     }
-    ~RectCreateStability() override {};
+    ~StabilityRectCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RectCopy-RectDestroy循环
-class RectCopyStability : public TestBase {
+class StabilityRectCopy : public TestBase {
 public:
-    RectCopyStability()
+    StabilityRectCopy()
     {
-        fileName_ = "RectCopyStability";
+        fileName_ = "StabilityRectCopy";
     }
-    ~RectCopyStability() override {};
+    ~StabilityRectCopy() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // RectCreate-相关配置接口全调用-RectDestroy循环
-class RectAllStability : public TestBase {
+class StabilityRectAll : public TestBase {
 public:
-    RectAllStability()
+    StabilityRectAll()
     {
-        fileName_ = "RectAllStability";
+        fileName_ = "StabilityRectAll";
     }
-    ~RectAllStability() override {};
+    ~StabilityRectAll() override {};
 
 private:
     TestRend rand_;
@@ -102,13 +102,13 @@ protected:
     };
 };
 // Rec相关操作接口随机循环调用
-class RectRandomStability : public TestBase {
+class StabilityRectRandom : public TestBase {
 public:
-    RectRandomStability()
+    StabilityRectRandom()
     {
-        fileName_ = "RectRandomStability";
+        fileName_ = "StabilityRectRandom";
     }
-    ~RectRandomStability() override {};
+    ~StabilityRectRandom() override {};
 
 private:
     OH_Drawing_Rect* rect_ = nullptr;

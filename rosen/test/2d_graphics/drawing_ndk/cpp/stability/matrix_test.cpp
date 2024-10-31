@@ -24,19 +24,41 @@
 
 #include "common/log_common.h"
 
-// MatrixCreate-MatrixDestroy循环
-void MatrixCreateStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0100
+@Description:MatrixCreate-MatrixDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_MatrixCreate-OH_Drawing_MatrixDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MatrixCreateStability OnTestStability");
+    DRAWING_LOGI("StabilityMatrixCreate OnTestStability");
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
         OH_Drawing_MatrixDestroy(matrix);
     }
 }
-// MatrixCreateRotation-MatrixDestroy循环
-void MatrixCreateRotationStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0200
+@Description:MatrixCreateRotation-MatrixDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、MatrixCreateRotation-MatrixDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixCreateRotation::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MatrixCreateRotationStability OnTestStability");
+    DRAWING_LOGI("StabilityMatrixCreateRotation OnTestStability");
     TestRend rand;
     float min = 0;
     float max = 30;
@@ -48,10 +70,21 @@ void MatrixCreateRotationStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_MatrixDestroy(rotationMatrix);
     }
 }
-// MatrixCreateScale-MatrixDestroy循环
-void MatrixCreateScaleStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0300
+@Description:MatrixCreateScale-MatrixDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_MatrixCreateScale-OH_Drawing_MatrixDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixCreateScale::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MatrixCreateScaleStability OnTestStability");
+    DRAWING_LOGI("StabilityMatrixCreateScale OnTestStability");
     TestRend rand;
     float min = 1;
     float max = 10;
@@ -64,10 +97,21 @@ void MatrixCreateScaleStability::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_MatrixDestroy(scaleMatrix);
     }
 }
-// MatrixCreateTranslation-MatrixDestroy循环
-void MatrixCreateTranslationStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0400
+@Description:MatrixCreateTranslation-MatrixDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_MatrixCreateTranslation-OH_Drawing_MatrixDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixCreateTranslation::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MatrixCreateTranslationStability OnTestStability");
+    DRAWING_LOGI("StabilityMatrixCreateTranslation OnTestStability");
     TestRend rand;
     float min = 0;
     float max = 200;
@@ -79,13 +123,24 @@ void MatrixCreateTranslationStability::OnTestStability(OH_Drawing_Canvas* canvas
     }
 }
 
-void MatrixAllStability::MatrixSetMatrixTest(OH_Drawing_Matrix* matrix)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0500
+@Description:MatrixCreate-相关配置接口全调用-MatrixDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、MatrixCreate-相关配置接口全调用-MatrixDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixAll::MatrixSetMatrixTest(OH_Drawing_Matrix* matrix)
 {
     // 1, 2, 3, 4, 5, 6, 7, 8, 9 for test
     OH_Drawing_MatrixSetMatrix(matrix, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 }
-// MatrixCreate-相关配置接口全调用-MatrixDestroy循环
-void MatrixAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityMatrixAll::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
 
@@ -97,12 +152,24 @@ void MatrixAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     OH_Drawing_MatrixDestroy(matrix);
 }
 
-void MatrixRandomStability::MatrixSetRectToRectTest(OH_Drawing_Matrix* matrix)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MATRIX_0600
+@Description:Matrix相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Matrix相关操作接口随机循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMatrixRandom::MatrixSetRectToRectTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixSetRectToRect(
         matrix, rectSrc_, rectDst_, DrawGetEnum(SCALE_TO_FIT_FILL, SCALE_TO_FIT_END, rand_.nextU()));
 }
-void MatrixRandomStability::MatrixSetPolyToPolyTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixSetPolyToPolyTest(OH_Drawing_Matrix* matrix)
 {
     // 4 ployto ploy points count
     int count = 4;
@@ -112,69 +179,69 @@ void MatrixRandomStability::MatrixSetPolyToPolyTest(OH_Drawing_Matrix* matrix)
     OH_Drawing_Point2D dst[] = { { 20, 20 }, { 20, 200 }, { 200, 20 }, { 200, 200 } };
     OH_Drawing_MatrixSetPolyToPoly(matrix, src, dst, count);
 }
-void MatrixRandomStability::MatrixPreRotateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPreRotateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPreRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixPreScaleTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPreScaleTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPreScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
 
-void MatrixRandomStability::MatrixPreTranslateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPreTranslateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPreTranslate(matrix, rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixPostRotateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPostRotateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPostRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixPostScaleTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPostScaleTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPostScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
 
-void MatrixRandomStability::MatrixPostTranslateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixPostTranslateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixPostTranslate(matrix, rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixResetTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixResetTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixReset(matrix);
 }
-void MatrixRandomStability::MatrixConcatTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixConcatTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixConcat(matrix, matrixA_, matrixB_);
 }
-void MatrixRandomStability::MatrixGetAllTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixGetAllTest(OH_Drawing_Matrix* matrix)
 {
     float value[9];
     OH_Drawing_MatrixGetAll(matrix, value);
 }
-void MatrixRandomStability::MatrixGetValueTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixGetValueTest(OH_Drawing_Matrix* matrix)
 {
     // 9 matrix = 3 * 3
     for (int i = 0; i < 9; i++) {
         OH_Drawing_MatrixGetValue(matrix, i);
     }
 }
-void MatrixRandomStability::MatrixRotateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixRotateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixRotate(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixTranslateTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixTranslateTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixTranslate(matrix, rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixScaleTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixScaleTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixScale(matrix, rand_.nextF(), rand_.nextF(), rand_.nextF(), rand_.nextF());
 }
-void MatrixRandomStability::MatrixInvertTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixInvertTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixInvert(matrix, matrixA_);
 }
-void MatrixRandomStability::MatrixMapPointsTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixMapPointsTest(OH_Drawing_Matrix* matrix)
 {
     int count = 4;
     // 0,100 for test
@@ -184,23 +251,22 @@ void MatrixRandomStability::MatrixMapPointsTest(OH_Drawing_Matrix* matrix)
     OH_Drawing_MatrixMapPoints(matrix, src, dst, count);
 }
 
-void MatrixRandomStability::MatrixMapRectTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixMapRectTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixMapRect(matrix, rectSrc_, rectDst_);
 }
-void MatrixRandomStability::MatrixIsEqualTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixIsEqualTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixIsEqual(matrix, matrixB_);
 }
-void MatrixRandomStability::MatrixIsIdentityTest(OH_Drawing_Matrix* matrix)
+void StabilityMatrixRandom::MatrixIsIdentityTest(OH_Drawing_Matrix* matrix)
 {
     OH_Drawing_MatrixIsIdentity(matrix);
 }
 
-// Matrix相关操作接口随机循环调用
-void MatrixRandomStability::OnTestStability(OH_Drawing_Canvas* canvas)
+void StabilityMatrixRandom::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MatrixRandomStability OnTestStability");
+    DRAWING_LOGI("StabilityMatrixRandom OnTestStability");
     OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreateScale(1, 1, 0, 0);
     for (int i = 0; i < testCount_; i++) {
         handlers_[rand_.nextRangeU(0, OPERATION_FUNCTION_MATRIX_MAX - 1)](matrix);

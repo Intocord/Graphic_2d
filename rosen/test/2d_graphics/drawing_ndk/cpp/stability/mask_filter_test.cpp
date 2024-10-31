@@ -24,10 +24,21 @@
 
 #include "common/log_common.h"
 
-// MaskFilterCreateBlur-MaskFilterDestroy循环
-void MaskFilterCreateBlurStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_MASK_FILTER_0100
+@Description:MaskFilterCreateBlur-MaskFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、OH_Drawing_MaskFilterCreateBlur-OH_Drawing_MaskFilterDestroy循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crash
+    2、内存存平稳，没有持续增长，执行后内存回落的到执行前
+ */
+void StabilityMaskFilterCreateBlur::OnTestStability(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("MaskFilterCreateBlurStability OnTestStability");
+    DRAWING_LOGI("StabilityMaskFilterCreateBlur OnTestStability");
     TestRend rand = TestRend();
     for (int i = 0; i < testCount_; i++) {
         float min = 1;
