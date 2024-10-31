@@ -34,64 +34,64 @@ typedef enum {
 } SetttingFunctionTextBlob;
 
 // TextBlobBuilderCreate-TextBlobBuilderMake-TextBlobDestroy-TextBlobBuilderDestroy循环
-class TextBlobBuilderCreateStability : public TestBase {
+class StabilityTextBlobBuilderCreate : public TestBase {
 public:
-    TextBlobBuilderCreateStability()
+    StabilityTextBlobBuilderCreate()
     {
-        fileName_ = "TextBlobBuilderCreateStability";
+        fileName_ = "StabilityTextBlobBuilderCreate";
     }
-    ~TextBlobBuilderCreateStability() override {};
+    ~StabilityTextBlobBuilderCreate() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // TextBlobCreateFromText-TextBlobDestroy循环
-class TextBlobCreateFromTextStability : public TestBase {
+class StabilityTextBlobCreateFromText : public TestBase {
 public:
-    TextBlobCreateFromTextStability()
+    StabilityTextBlobCreateFromText()
     {
-        fileName_ = "TextBlobCreateFromTextStability";
+        fileName_ = "StabilityTextBlobCreateFromText";
     }
-    ~TextBlobCreateFromTextStability() override {};
+    ~StabilityTextBlobCreateFromText() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // TextBlobCreateFromString-TextBlobDestroy循环
-class TextBlobCreateFromStringStability : public TestBase {
+class StabilityTextBlobCreateFromString : public TestBase {
 public:
-    TextBlobCreateFromStringStability()
+    StabilityTextBlobCreateFromString()
     {
-        fileName_ = "TextBlobCreateFromStringStability";
+        fileName_ = "StabilityTextBlobCreateFromString";
     }
-    ~TextBlobCreateFromStringStability() override {};
+    ~StabilityTextBlobCreateFromString() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // TextBlobCreateFromPosText-TextBlobDestroy循环
-class TextBlobCreateFromPosTextStability : public TestBase {
+class StabilityTextBlobCreateFromPosText : public TestBase {
 public:
-    TextBlobCreateFromPosTextStability()
+    StabilityTextBlobCreateFromPosText()
     {
-        fileName_ = "TextBlobCreateFromPosTextStability";
+        fileName_ = "StabilityTextBlobCreateFromPosText";
     }
-    ~TextBlobCreateFromPosTextStability() override {};
+    ~StabilityTextBlobCreateFromPosText() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 // TextBlobBuilderAllocRunPos-TextBlobBuilderDestroy循环
-class TextBlobBuilderAllocRunPosStability : public TestBase {
+class StabilityTextBlobBuilderAllocRunPos : public TestBase {
 public:
-    TextBlobBuilderAllocRunPosStability()
+    StabilityTextBlobBuilderAllocRunPos()
     {
-        fileName_ = "TextBlobBuilderAllocRunPosStability";
+        fileName_ = "StabilityTextBlobBuilderAllocRunPos";
     }
-    ~TextBlobBuilderAllocRunPosStability() override {};
+    ~StabilityTextBlobBuilderAllocRunPos() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
@@ -100,13 +100,13 @@ protected:
 // TextBlobCreate-相关配置接口全调用-TextBlobDestroy循环
 // OH_Drawing_TextBlobGetBounds,
 // OH_Drawing_TextBlobUniqueID,
-class TextBlobRandomFuncStability : public TestBase {
+class StabilityTextBlobRandomFunc : public TestBase {
 public:
-    TextBlobRandomFuncStability()
+    StabilityTextBlobRandomFunc()
     {
-        fileName_ = "TextBlobRandomFuncStability";
+        fileName_ = "StabilityTextBlobRandomFunc";
     }
-    ~TextBlobRandomFuncStability() override {};
+    ~StabilityTextBlobRandomFunc() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

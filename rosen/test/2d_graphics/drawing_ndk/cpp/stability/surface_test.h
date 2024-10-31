@@ -31,26 +31,26 @@ typedef enum {
 } OperationFunctionSurface;
 
 // SurfaceCreateFromGpuContext-SurfaceDestroy循环
-class SurfaceCreateFromGpuContextStability : public TestBase {
+class StabilitySurfaceCreateFromGpuContext : public TestBase {
 public:
-    SurfaceCreateFromGpuContextStability()
+    StabilitySurfaceCreateFromGpuContext()
     {
-        fileName_ = "SurfaceCreateFromGpuContextStability";
+        fileName_ = "StabilitySurfaceCreateFromGpuContext";
     }
-    ~SurfaceCreateFromGpuContextStability() override {};
+    ~StabilitySurfaceCreateFromGpuContext() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
 // SurfaceCreateFromGpuContext-相关配置接口全调用-SurfaceDestroy循环,无配置接口，改为操作接口全调用
-class SurfaceFuncAllStability : public TestBase {
+class StabilitySurfaceFuncAll : public TestBase {
 public:
-    SurfaceFuncAllStability()
+    StabilitySurfaceFuncAll()
     {
-        fileName_ = "SurfaceFuncAllStability";
+        fileName_ = "StabilitySurfaceFuncAll";
     }
-    ~SurfaceFuncAllStability() override {};
+    ~StabilitySurfaceFuncAll() override {};
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;

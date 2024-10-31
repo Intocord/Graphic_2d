@@ -35,8 +35,19 @@
 
 #include "common/log_common.h"
 
-// SurfaceCreateFromGpuContext-SurfaceDestroy循环
-void SurfaceCreateFromGpuContextStability::OnTestStability(OH_Drawing_Canvas* canvas)
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0100
+@Description:SurfaceCreateFromGpuContext-SurfaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、GpuContext和Surface相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilitySurfaceCreateFromGpuContext::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SurfaceCreateFromGpuContext OnTestStability");
     TestRend rand;
@@ -57,12 +68,24 @@ void SurfaceCreateFromGpuContextStability::OnTestStability(OH_Drawing_Canvas* ca
     OH_Drawing_GpuContextDestroy(gpuContext);
 }
 
-void SurfaceFuncAllStability::SurfaceGetCanvasTest(OH_Drawing_Surface* surface)
+void StabilitySurfaceFuncAll::SurfaceGetCanvasTest(OH_Drawing_Surface* surface)
 {
     OH_Drawing_SurfaceGetCanvas(surface);
 }
-// SurfaceCreateFromGpuContext-相关配置接口全调用-SurfaceDestroy循环,无配置接口，改为操作接口全调用
-void SurfaceFuncAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0200
+@Description:SurfaceCreateFromGpuContext-相关配置接口全调用-SurfaceDestroy循环,无配置接口，改为操作接口全调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、GpuContext和Surface相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
+void StabilitySurfaceFuncAll::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("SurfaceFuncAll OnTestStability");
     for (int i = 0; i < testCount_; i++) {
@@ -83,7 +106,18 @@ void SurfaceFuncAllStability::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-// GpuContextCreateFromGL-GpuContextDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_GPU_CONTEXT_0100
+@Description:GpuContextCreateFromGL-GpuContextDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、GpuContext相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变换
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityGpuContextCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {

@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPS_WITCH_H
-#define PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPS_WITCH_H
+#ifndef PERFORMANCE_CANVAS_DRAW_PERFORMANCE_C_OPS_WITCH_H
+#define PERFORMANCE_CANVAS_DRAW_PERFORMANCE_C_OPS_WITCH_H
 
 #include <map>
 #include <native_drawing/drawing_canvas.h>
@@ -46,18 +46,18 @@ typedef enum {
     CANVAS_DRAW_FUNCTION_MAX
 } CanvasDrawFunction;
 
-class PerformanceSubBasicGraphicsSpecialCLineAndPath : public TestBase {
+class PerformanceDrawLineAndPath : public TestBase {
 public:
-    explicit PerformanceSubBasicGraphicsSpecialCLineAndPath(int attachType)
+    explicit PerformanceDrawLineAndPath(int attachType)
     {
         fileName_ =
-            "PerformanceSubBasicGraphicsSpecialCLineAndPath" + SpecialPerformance::GetAttachTypeName(attachType);
+            "PerformanceDrawLineAndPath" + SpecialPerformance::GetAttachTypeName(attachType);
         attachType_ = attachType;
         performance_ = new SpecialPerformance();
         // 100, testCount, >100 may crash
         testCount_ = 100;
     }
-    ~PerformanceSubBasicGraphicsSpecialCLineAndPath() override
+    ~PerformanceDrawLineAndPath() override
     {
         delete performance_;
     };
@@ -70,14 +70,14 @@ private:
     SpecialPerformance* performance_;
 };
 
-class PerformanceSubBasicGraphicsSpecialCOpsWitch : public TestBase {
+class PerformanceDrawOpsWitch : public TestBase {
 public:
-    explicit PerformanceSubBasicGraphicsSpecialCOpsWitch(int attachType)
+    explicit PerformanceDrawOpsWitch(int attachType)
     {
         // 10 testCount,if textCount >10 ,may crash
         testCount_ = 10;
-        fileName_ = "PerformanceSubBasicGraphicsSpecialCOpsWitch";
-        fileName_ = "PerformanceSubBasicGraphicsSpecialCOpsWitch" + SpecialPerformance::GetAttachTypeName(attachType);
+        fileName_ = "PerformanceDrawOpsWitch";
+        fileName_ = "PerformanceDrawOpsWitch" + SpecialPerformance::GetAttachTypeName(attachType);
         attachType_ = attachType;
         performance_ = new SpecialPerformance();
         path_ = OH_Drawing_PathCreate();
@@ -99,7 +99,7 @@ public:
 
         CreatePixelMap();
     }
-    ~PerformanceSubBasicGraphicsSpecialCOpsWitch() override
+    ~PerformanceDrawOpsWitch() override
     {
         delete performance_;
         OH_Drawing_PathDestroy(path_);
@@ -191,4 +191,4 @@ private:
     };
 };
 
-#endif // PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_OPS_WITCH_H
+#endif // PERFORMANCE_CANVAS_DRAW_PERFORMANCE_C_OPS_WITCH_H
