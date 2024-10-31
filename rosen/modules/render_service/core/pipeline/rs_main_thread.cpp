@@ -131,6 +131,9 @@
 #include <iservice_registry.h>
 #endif
 
+// cpu boost
+#include "c/ffrt_cpu_boost.h"
+
 using namespace FRAME_TRACE;
 static const std::string RS_INTERVAL_NAME = "renderservice";
 
@@ -441,17 +444,23 @@ void RSMainThread::Init()
         PerfMultiWindow();
         SetRSEventDetectorLoopStartTag();
         ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSMainThread::DoComposition: " + std::to_string(curTime_));
+        ffrt_cpu_boost_start(CPUBOOST_START_POINT);
         ConsumeAndUpdateAllNodes();
         WaitUntilUnmarshallingTaskFinished();
         ProcessCommand();
+        ffrt_cpu_boost_end(CPUBOOST_START_POINT);
         Animate(timestamp_);
         DvsyncCheckRequestNextVsync();
+        ffrt_cpu_boost_start(CPUBOOST_START_POINT + 1);
         CollectInfoForHardwareComposer();
         RSUifirstManager::Instance().PrepareCurrentFrameEvent();
         ProcessHgmFrameRate(timestamp_);
+        ffrt_cpu_boost_end(CPUBOOST_START_POINT + 1);
         RS_PROFILER_ON_RENDER_BEGIN();
+        ffrt_cpu_boost_start(CPUBOOST_START_POINT + 2);
         // may mark rsnotrendering
         Render(); // now render is traverse tree to prepare
+        ffrt_cpu_boost_end(CPUBOOST_START_POINT + 2);
         TraverseCanvasDrawingNodesNotOnTree();
         RS_PROFILER_ON_RENDER_END();
         OnUniRenderDraw();
