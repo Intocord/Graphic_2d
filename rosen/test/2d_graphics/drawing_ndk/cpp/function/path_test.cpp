@@ -12,10 +12,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "path_test.h"
+
 #include <cstddef>
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
+#include <native_drawing/drawing_color_filter.h>
 #include <native_drawing/drawing_filter.h>
+#include <native_drawing/drawing_font.h>
 #include <native_drawing/drawing_image.h>
 #include <native_drawing/drawing_mask_filter.h>
 #include <native_drawing/drawing_matrix.h>
@@ -23,26 +27,25 @@
 #include <native_drawing/drawing_path_effect.h>
 #include <native_drawing/drawing_pen.h>
 #include <native_drawing/drawing_point.h>
-#include <native_drawing/drawing_round_rect.h>
-#include <native_drawing/drawing_font.h>
 #include <native_drawing/drawing_region.h>
+#include <native_drawing/drawing_round_rect.h>
 #include <native_drawing/drawing_sampling_options.h>
-#include <native_drawing/drawing_color_filter.h>
 
 #include "test_common.h"
+
 #include "common/log_common.h"
-#include "path_test.h"
 
 const int PEN_WIDTH = 35;
 
-void FunctionPathReset::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathReset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathReset OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathReset OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     // OH_Drawing_PathReset接口绘制图形，一半画布内，一半画布外
     OH_Drawing_PathMoveTo(path, 300, 300); // 300, 300 for test
     OH_Drawing_PathLineTo(path, 400, 400); // 400, 400 for test
@@ -60,24 +63,25 @@ void FunctionPathReset::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-void FunctionPathAddOval::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathAddOval::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathAddOval OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathAddOval OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     // OH_Drawing_PathAddOval接口正常入参验证(枚举值逆时针方向)
-    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 200, 300); // 200, 300 for test
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 200, 300); // 200, 300 for test
     OH_Drawing_PathAddOval(path, rect, OH_Drawing_PathDirection::PATH_DIRECTION_CCW);
     OH_Drawing_CanvasDrawPath(canvas, path);
     // OH_Drawing_PathAddOval接口绘制图形，一半画布内，一半画布外
-    OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(-100, 310, 200, 600); // -100, 310, 200, 600 for test
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(-100, 310, 200, 600); // -100, 310, 200, 600 for test
     OH_Drawing_PathAddOval(path, rect1, OH_Drawing_PathDirection::PATH_DIRECTION_CW);
     OH_Drawing_CanvasDrawPath(canvas, path);
     // OH_Drawing_PathAddOval接口绘制图形，全部画布外
-    OH_Drawing_Rect *rect2 = OH_Drawing_RectCreate(-200, 0, 0, 300); // -200, 0, 0, 300 for test
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(-200, 0, 0, 300); // -200, 0, 0, 300 for test
     OH_Drawing_PathAddOval(path, rect2, OH_Drawing_PathDirection::PATH_DIRECTION_CW);
     OH_Drawing_CanvasDrawPath(canvas, path);
 
@@ -88,54 +92,57 @@ void FunctionPathAddOval::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-void FunctionPathTransformWithPerspectiveClip::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathTransformWithPerspectiveClip::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathTransformWithPerspectiveClip OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathTransformWithPerspectiveClip OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 100, 100);                                     // 100, 100 for test
     OH_Drawing_PathLineTo(path, 300, 300);                                     // 300, 300 for test
-    OH_Drawing_Matrix *matrix = OH_Drawing_MatrixCreateRotation(45, 200, 200); // 45, 200, 200 for test
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreateRotation(45, 200, 200); // 45, 200, 200 for test
     // 1.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写true
     OH_Drawing_PathTransformWithPerspectiveClip(path, matrix, nullptr, true);
     OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_PathDestroy(path);
     // 2.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false
-    OH_Drawing_Path *path1 = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path1 = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path1, 150, 100); // 150, 100 for test
     OH_Drawing_PathLineTo(path1, 350, 300); // 350, 300 for test
     OH_Drawing_PathTransformWithPerspectiveClip(path1, matrix, nullptr, false);
     OH_Drawing_CanvasDrawPath(canvas, path1);
     OH_Drawing_PathDestroy(path1);
     // 3.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，一半画布内，一半画布外
-    OH_Drawing_Path *path2 = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path2 = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path2, 400, 400);  // 400, 400 for test
     OH_Drawing_PathLineTo(path2, -200, 400); // -200, 400 for test
     OH_Drawing_PathTransformWithPerspectiveClip(path2, matrix, nullptr, false);
     OH_Drawing_CanvasDrawPath(canvas, path2);
     OH_Drawing_PathDestroy(path2);
     // 4.OH_Drawing_PathTransformWithPerspectiveClip接口正常入参验证srcpath不为空，第四个参数写false接口绘制图形，全部画布外
-    OH_Drawing_Path *path3 = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path3 = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path3, 0, 0);
     OH_Drawing_PathLineTo(path3, -200, -200); // -200, -200 for test
     OH_Drawing_PathTransformWithPerspectiveClip(path3, matrix, nullptr, false);
     OH_Drawing_CanvasDrawPath(canvas, path3);
+
     OH_Drawing_PathDestroy(path3);
     OH_Drawing_PenDestroy(pen);
 }
 
-void FunctionPathAddPathWithOffsetAndMode::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathAddPathWithOffsetAndMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathAddPathWithOffsetAndMode OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathAddPathWithOffsetAndMode OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    OH_Drawing_Path *srcPath = OH_Drawing_PathCreate();
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
+
+    OH_Drawing_Path* srcPath = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(srcPath, 0, 0);
     OH_Drawing_PathLineTo(srcPath, 200, 200); // 200, 200 for test
     OH_Drawing_PathMoveTo(path, 0, 0);
@@ -165,16 +172,17 @@ void FunctionPathAddPathWithOffsetAndMode::OnTestFunction(OH_Drawing_Canvas *can
     OH_Drawing_PathDestroy(srcPath);
     OH_Drawing_PenDestroy(pen);
 }
-void FunctionPathAddPathWithMode::OnTestFunction(OH_Drawing_Canvas *canvas)
+
+void FunctionPathAddPathWithMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathAddPathWithMode OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathAddPathWithMode OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
 
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
-    OH_Drawing_Path *srcPath = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_Path* srcPath = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(path, 0, 0);
     OH_Drawing_PathLineTo(path, 200, 200);    // 200, 200 for test
     OH_Drawing_PathMoveTo(srcPath, 0, 100);   // 100 for test
@@ -206,18 +214,18 @@ void FunctionPathAddPathWithMode::OnTestFunction(OH_Drawing_Canvas *canvas)
     OH_Drawing_PenDestroy(pen);
 }
 
-void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathAddPathWithMatrixAndMode OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathAddPathWithMatrixAndMode OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
 
-    OH_Drawing_Matrix *m = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* m = OH_Drawing_MatrixCreate();
     OH_Drawing_MatrixSetMatrix(m, 1, 0, 0, 0, 1, 0, 0, 0, 1); // 1, 1, 1 for test
-    OH_Drawing_Path *sourcePath = OH_Drawing_PathCreate();
-    OH_Drawing_Path *targetPath = OH_Drawing_PathCreate();
+    OH_Drawing_Path* sourcePath = OH_Drawing_PathCreate();
+    OH_Drawing_Path* targetPath = OH_Drawing_PathCreate();
     OH_Drawing_PathMoveTo(sourcePath, 300, 30); // 300, 30 for test
     OH_Drawing_PathMoveTo(targetPath, 0, 0);
     OH_Drawing_PathArcTo(sourcePath, 200, 200, 500, 400, 0, 180); // 200, 200, 500, 400, 0, 180 for test
@@ -225,7 +233,6 @@ void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas *can
     // OH_Drawing_PathAddPathWithMatrixAndMode接口正常入参验证第三个参数为空，PATH_ADD_MODE_APPEND
     OH_Drawing_PathAddPathWithMatrixAndMode(targetPath, sourcePath, m, PATH_ADD_MODE_EXTEND);
     OH_Drawing_CanvasDrawPath(canvas, targetPath);
-
     // OH_Drawing_PathAddPathWithMatrixAndMode接口绘制图形，一半画布内，一半画布外
     OH_Drawing_PathReset(sourcePath);
     OH_Drawing_PathReset(targetPath);
@@ -251,16 +258,16 @@ void FunctionPathAddPathWithMatrixAndMode::OnTestFunction(OH_Drawing_Canvas *can
     OH_Drawing_PenDestroy(pen);
 }
 
-void FunctionPathAddOvalWithInitialPoint::OnTestFunction(OH_Drawing_Canvas *canvas)
+void FunctionPathAddOvalWithInitialPoint::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionPathAddOvalWithInitialPoint OnTestReliability");
-    OH_Drawing_Pen *pen = OH_Drawing_PenCreate();
+    DRAWING_LOGI("FunctionPathAddOvalWithInitialPoint OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
     OH_Drawing_PenSetColor(pen, 0xFFFF0000);
     OH_Drawing_PenSetWidth(pen, PEN_WIDTH);
     OH_Drawing_CanvasAttachPen(canvas, pen);
 
-    OH_Drawing_Path *path = OH_Drawing_PathCreate();
-    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 300, 200); // 300, 200 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 300, 200); // 300, 200 for test
     uint32_t start = -10;                                          // -10 for test
     // OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证第三个参数为负数，PATH_DIRECTION_CW
     OH_Drawing_PathAddOvalWithInitialPoint(path, rect, start, PATH_DIRECTION_CW);
@@ -268,23 +275,23 @@ void FunctionPathAddOvalWithInitialPoint::OnTestFunction(OH_Drawing_Canvas *canv
     // OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证第三个参数为小数，PATH_DIRECTION_CW
     float startF = 10.6; // 10.6 for test
     OH_Drawing_PathReset(path);
-    OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(0, 210, 300, 410); // 210, 300, 410 for test
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(0, 210, 300, 410); // 210, 300, 410 for test
     OH_Drawing_PathAddOvalWithInitialPoint(path, rect1, startF, PATH_DIRECTION_CW);
     OH_Drawing_CanvasDrawPath(canvas, path);
     // OH_Drawing_PathAddOvalWithInitialPoint接口正常入参验证，PATH_DIRECTION_CCW
     start = 0;
     OH_Drawing_PathReset(path);
-    OH_Drawing_Rect *rect2 = OH_Drawing_RectCreate(350, 0, 650, 200); // 350, 0, 650, 200 for test
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(350, 0, 650, 200); // 350, 0, 650, 200 for test
     OH_Drawing_PathAddOvalWithInitialPoint(path, rect2, start, PATH_DIRECTION_CCW);
     OH_Drawing_CanvasDrawPath(canvas, path);
     // OH_Drawing_PathAddOvalWithInitialPoint接口绘制图形，一半画布内，一半画布外
     OH_Drawing_PathReset(path);
-    OH_Drawing_Rect *rect3 = OH_Drawing_RectCreate(-100, 450, 200, 550); // -100, 450, 200, 550 for test
+    OH_Drawing_Rect* rect3 = OH_Drawing_RectCreate(-100, 450, 200, 550); // -100, 450, 200, 550 for test
     OH_Drawing_PathAddOvalWithInitialPoint(path, rect3, start, PATH_DIRECTION_CCW);
     OH_Drawing_CanvasDrawPath(canvas, path);
     // OH_Drawing_PathAddOvalWithInitialPoint接口绘制图形，全部画布外
     OH_Drawing_PathReset(path);
-    OH_Drawing_Rect *rect4 = OH_Drawing_RectCreate(-200, 0, -100, 200); // -200, 0, -100, 200 for test
+    OH_Drawing_Rect* rect4 = OH_Drawing_RectCreate(-200, 0, -100, 200); // -200, 0, -100, 200 for test
     OH_Drawing_PathAddOvalWithInitialPoint(path, rect4, start, PATH_DIRECTION_CCW);
     OH_Drawing_CanvasDrawPath(canvas, path);
 

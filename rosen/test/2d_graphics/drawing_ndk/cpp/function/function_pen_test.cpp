@@ -31,10 +31,10 @@ void PenSetShaderEffectTestArgs::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_PenSetColor(pen, 0xff00ffff);
     OH_Drawing_PenSetShaderEffect(pen, nullptr);
     OH_Drawing_CanvasAttachPen(canvas, pen);
-    float left = 100; // 100 for test
-    float top = 100; // 100 for test
-    float right = 200; // 200 for test
-    float bottom = 200; // 200 for test
+    float left = 100;
+    float top = 100;
+    float right = 200;
+    float bottom = 200;
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
     OH_Drawing_CanvasDrawRect(canvas, rect);
     DRAWING_LOGI("PenSetShaderEffectTestArgs OnTestFunction");

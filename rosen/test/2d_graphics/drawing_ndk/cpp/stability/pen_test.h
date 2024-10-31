@@ -89,6 +89,9 @@ private:
     TestRend rand_;
     OH_Drawing_Pen* pen_ = nullptr;
     int index_ = 0;
+    const float pos_[2] = { 0.0f, 1.0f };
+    uint32_t Color_[2] = { rand_.nextULessThan(0xffffffff), rand_.nextULessThan(0xffffffff) };
+    float radius_ = rand_.nextRangeF(0, bitmapWidth_);
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
@@ -101,7 +104,14 @@ protected:
     void PenSetMiterLimitTest(OH_Drawing_Pen* pen);
     void PenSetCapTest(OH_Drawing_Pen* pen);
     void PenSetJoinTest(OH_Drawing_Pen* pen);
-    void PenSetShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetColorShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetLinearGradientShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetLinearGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetRadialGradientShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetRadialGradientWithLocalMatrixShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetSweepGradientShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetImageShaderShaderEffectTest(OH_Drawing_Pen* pen);
+    void PenSetTwoPointConicalGradientShaderEffectTest(OH_Drawing_Pen* pen);
     void PenSetShadowLayerTest(OH_Drawing_Pen* pen);
     void PenSetPathEffectTest(OH_Drawing_Pen* pen);
     void PenSetFilterTest(OH_Drawing_Pen* pen);
@@ -119,7 +129,14 @@ protected:
         { SETTING_FUNCTION_PEN_SET_MITER_LIMIT, [this](OH_Drawing_Pen* pen) { return PenSetMiterLimitTest(pen); } },
         { SETTING_FUNCTION_PEN_SET_CAP, [this](OH_Drawing_Pen* pen) { return PenSetCapTest(pen); } },
         { SETTING_FUNCTION_PEN_SET_JOIN, [this](OH_Drawing_Pen* pen) { return PenSetJoinTest(pen); } },
-        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetColorShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetLinearGradientShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetLinearGradientWithLocalMatrixShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetRadialGradientShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetRadialGradientWithLocalMatrixShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetSweepGradientShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetImageShaderShaderEffectTest(pen); } },
+        { SETTING_FUNCTION_PEN_SET_SHADER_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetTwoPointConicalGradientShaderEffectTest(pen); } },
         { SETTING_FUNCTION_PEN_SET_SHADOW_LAYER, [this](OH_Drawing_Pen* pen) { return PenSetShadowLayerTest(pen); } },
         { SETTING_FUNCTION_PEN_SET_PATH_EFFECT, [this](OH_Drawing_Pen* pen) { return PenSetPathEffectTest(pen); } },
         { SETTING_FUNCTION_PEN_SET_FILTER, [this](OH_Drawing_Pen* pen) { return PenSetFilterTest(pen); } },
