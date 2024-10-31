@@ -37,37 +37,38 @@ void ShaderEffectCreateColorShaderStability::OnTestStability(OH_Drawing_Canvas* 
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateColorShader=%{public}d ", i);
         OH_Drawing_ShaderEffect* shaderEffect =
             OH_Drawing_ShaderEffectCreateColorShader(rand.nextULessThan(0xffffffff));
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
 }
+
 // ShaderEffectCreateLinearGradient-ShaderEffectDestroy循环
 void ShaderEffectCreateLinearGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
+    OH_Drawing_Point* startPt =
+        OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
+    OH_Drawing_Point* endPt =
+        OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateColorShader=%{public}d ", i);
-        OH_Drawing_Point* startPt =
-            OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
-        OH_Drawing_Point* endPt =
-            OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
             OH_Drawing_ShaderEffectCreateLinearGradient(startPt, endPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
+    OH_Drawing_PointDestroy(startPt);
+    OH_Drawing_PointDestroy(endPt);
 }
+
 // ShaderEffectCreateLinearGradientWithLocalMatrix-ShaderEffectDestroy循环
 void ShaderEffectCreateLinearGradientWithLocalMatrixStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateColorShader OnTestStability");
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateColorShader=%{public}d ", i);
         OH_Drawing_Point2D startPt = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
         OH_Drawing_Point2D endPt = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
@@ -79,31 +80,31 @@ void ShaderEffectCreateLinearGradientWithLocalMatrixStability::OnTestStability(O
         OH_Drawing_MatrixDestroy(matrix);
     }
 }
+
 // ShaderEffectCreateRadialGradient-ShaderEffectDestroy循环
 void ShaderEffectCreateRadialGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateRadialGradient OnTestStability");
     TestRend rand;
+    OH_Drawing_Point* centerPt =
+        OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateRadialGradient=%{public}d ", i);
-        OH_Drawing_Point* centerPt =
-            OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
         float radius = rand.nextRangeF(0, bitmapWidth_);
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
             OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, radius, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
-        OH_Drawing_PointDestroy(centerPt);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
+    OH_Drawing_PointDestroy(centerPt);
 }
+
 // ShaderEffectCreateRadialGradientWithLocalMatrix-ShaderEffectDestroy循环
 void ShaderEffectCreateRadialGradientWithLocalMatrixStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateRadialGradientWithLocalMatrix OnTestStability");
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateRadialGradientWithLocalMatrix=%{public}d ", i);
         OH_Drawing_Point2D centerPt = { rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_) };
         float radius = rand.nextRangeF(0, bitmapWidth_);
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
@@ -115,44 +116,47 @@ void ShaderEffectCreateRadialGradientWithLocalMatrixStability::OnTestStability(O
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
 }
+
 // ShaderEffectCreateSweepGradient-ShaderEffectDestroy循环
 void ShaderEffectCreateSweepGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateSweepGradient OnTestStability");
     TestRend rand;
+    OH_Drawing_Point* centerPt =
+        OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
+
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateSweepGradient=%{public}d ", i);
-        OH_Drawing_Point* centerPt =
-            OH_Drawing_PointCreate(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
         const uint32_t Color[] = { rand.nextULessThan(0xffffffff), rand.nextULessThan(0xffffffff) };
         const float pos[] = { 0.0f, 1.0f };
         OH_Drawing_ShaderEffect* shaderEffect =
             OH_Drawing_ShaderEffectCreateSweepGradient(centerPt, Color, pos, 2, DrawGetEnum(CLAMP, DECAL, i));
-        OH_Drawing_PointDestroy(centerPt);
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
+    OH_Drawing_PointDestroy(centerPt);
 }
+
 // ShaderEffectCreateImageShader-ShaderEffectDestroy循环
 void ShaderEffectCreateImageShaderStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("ShaderEffectCreateImageShader OnTestStability");
     TestRend rand;
+    OH_Drawing_Image* image = OH_Drawing_ImageCreate();
+    OH_Drawing_Matrix* matrix =
+        OH_Drawing_MatrixCreateTranslation(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
+    OH_Drawing_SamplingOptions* option =
+        OH_Drawing_SamplingOptionsCreate(DrawGetEnum(FILTER_MODE_NEAREST, FILTER_MODE_LINEAR, rand.nextU()),
+            DrawGetEnum(MIPMAP_MODE_NONE, MIPMAP_MODE_LINEAR, rand.nextU()));
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("ShaderEffectCreateImageShader=%{public}d ", i);
-        OH_Drawing_Image* image = OH_Drawing_ImageCreate();
-        OH_Drawing_Matrix* matrix =
-            OH_Drawing_MatrixCreateTranslation(rand.nextRangeF(0, bitmapWidth_), rand.nextRangeF(0, bitmapHeight_));
-        OH_Drawing_SamplingOptions* option =
-            OH_Drawing_SamplingOptionsCreate(DrawGetEnum(FILTER_MODE_NEAREST, FILTER_MODE_LINEAR, i),
-                DrawGetEnum(MIPMAP_MODE_NONE, MIPMAP_MODE_LINEAR, i));
         OH_Drawing_ShaderEffect* shaderEffect = OH_Drawing_ShaderEffectCreateImageShader(
             image, DrawGetEnum(CLAMP, DECAL, i), DrawGetEnum(CLAMP, DECAL, i), option, matrix);
-        OH_Drawing_ImageDestroy(image);
-        OH_Drawing_MatrixDestroy(matrix);
-        OH_Drawing_SamplingOptionsDestroy(option);
+
         OH_Drawing_ShaderEffectDestroy(shaderEffect);
     }
+    OH_Drawing_ImageDestroy(image);
+    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_SamplingOptionsDestroy(option);
 }
+
 // ShaderEffectCreateTwoPointConicalGradient-ShaderEffectDestroy循环
 void ShaderEffectCreateTwoPointConicalGradientStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {

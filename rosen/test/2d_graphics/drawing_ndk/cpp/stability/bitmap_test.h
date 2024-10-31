@@ -25,22 +25,22 @@
 
 typedef enum {
     // Operation function
-    OperationFunctionBitmapGetWidth = 0,
-    OperationFunctionBitmapGetHeight,
-    OperationFunctionBitmapGetColorFormat,
-    OperationFunctionBitmapGetAlphaFormat,
-    OperationFunctionBitmapGetPixels,
-    OperationFunctionBitmapGetImageInfo,
-    OperationFunctionBitmapReadPixels,
-    OperationFunctionBitmapMax,
+    OPERATION_FUNCTION_BITMAP_GET_WIDTH = 0,
+    OPERATION_FUNCTION_BITMAP_GET_HEIGHT,
+    OPERATION_FUNCTION_BITMAP_GET_COLOR_FORMAT,
+    OPERATION_FUNCTION_BITMAP_GET_ALPHA_FORMAT,
+    OPERATION_FUNCTION_BITMAP_GET_PIXELS,
+    OPERATION_FUNCTION_BITMAP_GET_IMAGE_INFO,
+    OPERATION_FUNCTION_BITMAP_READ_PIXELS,
+    OPERATION_FUNCTION_BITMAP_MAX,
 } OperationFunctionBitmap;
 
 typedef enum {
     // Operation function
-    OperationFunctionImageGetWidth = 0,
-    OperationFunctionImageGetHeight,
-    OperationFunctionImageGetImageInfo,
-    OperationFunctionImageMax,
+    OPERATION_FUNCTION_IMAGE_GET_WIDTH = 0,
+    OPERATION_FUNCTION_IMAGE_GET_HEIGHT,
+    OPERATION_FUNCTION_IMAGE_GET_IMAGE_INFO,
+    OPERATION_FUNCTION_IMAGE_MAX,
 } OperationFunctionImage;
 
 // BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
@@ -114,16 +114,19 @@ private:
     void BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap);
     using HandlerFunc = std::function<void(OH_Drawing_Bitmap*)>;
     std::map<uint32_t, HandlerFunc> handlers_ = {
-        { OperationFunctionBitmapGetWidth, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetWidthTest(bitmap); } },
-        { OperationFunctionBitmapGetHeight, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetHeightTest(bitmap); } },
-        { OperationFunctionBitmapGetColorFormat,
+        { OPERATION_FUNCTION_BITMAP_GET_WIDTH,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetWidthTest(bitmap); } },
+        { OPERATION_FUNCTION_BITMAP_GET_HEIGHT,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetHeightTest(bitmap); } },
+        { OPERATION_FUNCTION_BITMAP_GET_COLOR_FORMAT,
             [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetColorFormatTest(bitmap); } },
-        { OperationFunctionBitmapGetAlphaFormat,
+        { OPERATION_FUNCTION_BITMAP_GET_ALPHA_FORMAT,
             [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetAlphaFormatTest(bitmap); } },
-        { OperationFunctionBitmapGetPixels, [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetPixelsTest(bitmap); } },
-        { OperationFunctionBitmapGetImageInfo,
+        { OPERATION_FUNCTION_BITMAP_GET_PIXELS,
+            [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetPixelsTest(bitmap); } },
+        { OPERATION_FUNCTION_BITMAP_GET_IMAGE_INFO,
             [this](OH_Drawing_Bitmap* bitmap) { return BitmapGetImageInfoTest(bitmap); } },
-        { OperationFunctionBitmapReadPixels,
+        { OPERATION_FUNCTION_BITMAP_READ_PIXELS,
             [this](OH_Drawing_Bitmap* bitmap) { return BitmapReadPixelsTest(bitmap); } }
     };
 };
@@ -179,9 +182,9 @@ private:
     void ImageGetImageInfoTest(OH_Drawing_Image* image);
     using HandlerFunc = std::function<void(OH_Drawing_Image*)>;
     std::map<uint32_t, HandlerFunc> handlers_ = {
-        { OperationFunctionImageGetWidth, [this](OH_Drawing_Image* image) { return ImageGetWidthTest(image); } },
-        { OperationFunctionImageGetHeight, [this](OH_Drawing_Image* image) { return ImageGetHeightTest(image); } },
-        { OperationFunctionImageGetImageInfo,
+        { OPERATION_FUNCTION_IMAGE_GET_WIDTH, [this](OH_Drawing_Image* image) { return ImageGetWidthTest(image); } },
+        { OPERATION_FUNCTION_IMAGE_GET_HEIGHT, [this](OH_Drawing_Image* image) { return ImageGetHeightTest(image); } },
+        { OPERATION_FUNCTION_IMAGE_GET_IMAGE_INFO,
             [this](OH_Drawing_Image* image) { return ImageGetImageInfoTest(image); } },
     };
 };

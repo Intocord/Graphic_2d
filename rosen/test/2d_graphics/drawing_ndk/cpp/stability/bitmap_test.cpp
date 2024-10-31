@@ -32,6 +32,7 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
+
 // BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
 void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
@@ -46,6 +47,7 @@ void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
             continue;
         }
         OH_Drawing_BitmapBuild(bm, width, height, &format);
+        OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         OH_Drawing_BitmapDestroy(bm);
     }
     delete[] pixels1;
@@ -71,6 +73,7 @@ void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
             // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             continue;
         }
+        OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         OH_Drawing_BitmapDestroy(bm);
     }
 
@@ -83,13 +86,33 @@ void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
     DRAWING_LOGI("StabilityBitmapInit OnTestStability");
     int32_t width = bitmapWidth_;
     int32_t height = bitmapHeight_;
-    OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
+    uint32_t* pixels = new uint32_t[width * height];
+    for (int i = 0; i < width * height; i++) {
+        pixels[i] = 0xFFFF0000;
+    }
+    OH_Drawing_Bitmap* bm = nullptr;
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
-        OH_Drawing_BitmapBuild(bm, width, height, &format);
+        OH_Drawing_Image_Info imageInfo { width, height, colorFormat,
+            DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
+        // 2 for test,rand true or false
+        if (i % 2 == 0) {
+            bm = OH_Drawing_BitmapCreate();
+            OH_Drawing_BitmapBuild(bm, width, height, &format);
+        } else {
+            ////4 rgba, 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
+        }
+        if (!bm) {
+            // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
+            continue;
+        }
+        OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
+        OH_Drawing_BitmapDestroy(bm);
+        bm = nullptr;
     }
-    OH_Drawing_BitmapDestroy(bm);
+    delete[] pixels;
 }
 
 void StabilityBitmapRandInvoke::BitmapGetWidthTest(OH_Drawing_Bitmap* bitmap)
@@ -128,7 +151,7 @@ void StabilityBitmapRandInvoke::BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap)
     uint32_t* pixels1 = new uint32_t[bitmapWidth_ * bitmapHeight_];
     OH_Drawing_Image_Info info;
     OH_Drawing_BitmapGetImageInfo(bitmap, &info);
-    OH_Drawing_BitmapReadPixels(bitmap, &info, pixels1, bitmapWidth_ * 4, 0, 0);
+    OH_Drawing_BitmapReadPixels(bitmap, &info, pixels1, bitmapWidth_ * 4, 0, 0); //4 rgba
     delete[] pixels1;
 }
 
@@ -157,12 +180,13 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
             // 4 rgba,会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             bm = OH_Drawing_BitmapCreateFromPixels(&imageInfo, pixels, width * 4);
         }
-        uint32_t index = rand.nextRangeU(0, OperationFunctionBitmapMax - 1);
+        uint32_t index = rand.nextRangeU(0, OPERATION_FUNCTION_BITMAP_MAX - 1);
         handlers_[index](bm);
         if (!bm) {
             // 会存在报错，format，colorFormat会存在不匹配的情况，正常现象
             continue;
         }
+        OH_Drawing_CanvasDrawBitmap(canvas, bm, 0, 0);
         OH_Drawing_BitmapDestroy(bm);
         bm = nullptr;
     }
@@ -175,10 +199,9 @@ void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     uint32_t width = bitmapWidth_;
     uint32_t height = bitmapHeight_;
     void* pixels1 = new uint32_t[width * height];
-    OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
     for (int i = 0; i < testCount_; i++) {
         DRAWING_LOGI("StabilityImageCreate %{public}d", i);
-
+        OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         if (!bm) {
@@ -189,8 +212,8 @@ void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Image* image = OH_Drawing_ImageCreate();
         OH_Drawing_ImageBuildFromBitmap(image, bm);
         OH_Drawing_ImageDestroy(image);
+        OH_Drawing_BitmapDestroy(bm);
     }
-    OH_Drawing_BitmapDestroy(bm);
     delete[] pixels1;
 }
 
@@ -200,8 +223,8 @@ void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     DRAWING_LOGI("StabilityImageInvoke OnTestStability");
     uint32_t width = bitmapWidth_;
     uint32_t height = bitmapHeight_;
-    OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
     for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_Bitmap* bm = OH_Drawing_BitmapCreate();
         OH_Drawing_ColorFormat colorFormat = DrawGetEnum(COLOR_FORMAT_ALPHA_8, COLOR_FORMAT_BGRA_8888, i);
         OH_Drawing_BitmapFormat format = { colorFormat, DrawGetEnum(ALPHA_FORMAT_OPAQUE, ALPHA_FORMAT_UNPREMUL, i) };
         if (!bm) {
@@ -212,8 +235,8 @@ void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         OH_Drawing_Image* image = OH_Drawing_ImageCreate();
         OH_Drawing_ImageBuildFromBitmap(image, bm);
         OH_Drawing_ImageDestroy(image);
+        OH_Drawing_BitmapDestroy(bm);
     }
-    OH_Drawing_BitmapDestroy(bm);
 }
 
 void StabilityImageRandInvoke::ImageGetWidthTest(OH_Drawing_Image* image)
@@ -263,7 +286,7 @@ void StabilityImageRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
         }
         OH_Drawing_Image* image = OH_Drawing_ImageCreate();
         OH_Drawing_ImageBuildFromBitmap(image, bm);
-        uint32_t index = rand.nextRangeU(0, OperationFunctionImageMax - 1);
+        uint32_t index = rand.nextRangeU(0, OPERATION_FUNCTION_IMAGE_MAX - 1);
         handlers_[index](image);
         OH_Drawing_ImageDestroy(image);
         OH_Drawing_BitmapDestroy(bm);

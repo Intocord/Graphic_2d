@@ -13,9 +13,10 @@
  * limitations under the License.
  */
 
-#ifndef STABILITY_GPU_CONTEXT_TEST_H
-#define STABILITY_GPU_CONTEXT_TEST_H
+#ifndef STABILITY_SURFACE_TEST_H
+#define STABILITY_SURFACE_TEST_H
 
+#include <map>
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
@@ -23,6 +24,13 @@
 #include "test_base.h"
 #include "test_common.h"
 
+typedef enum {
+    // operation function
+    OPERATION_FUNCTION_SURFACE_GET_CANVAS = 0,
+    OPERATION_FUNCTION_SURFACE_MAX
+} OperationFunctionSurface;
+
+// SurfaceCreateFromGpuContext-SurfaceDestroy循环
 class SurfaceCreateFromGpuContextStability : public TestBase {
 public:
     SurfaceCreateFromGpuContextStability()
@@ -35,6 +43,7 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
+// SurfaceCreateFromGpuContext-相关配置接口全调用-SurfaceDestroy循环,无配置接口，改为操作接口全调用
 class SurfaceFuncAllStability : public TestBase {
 public:
     SurfaceFuncAllStability()
@@ -45,8 +54,18 @@ public:
 
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
+
+private:
+    TestRend rand_;
+    void SurfaceGetCanvasTest(OH_Drawing_Surface* surface);
+    using HandlerFunc = std::function<void(OH_Drawing_Surface*)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        { OPERATION_FUNCTION_SURFACE_GET_CANVAS,
+            [this](OH_Drawing_Surface* surface) { return SurfaceGetCanvasTest(surface); } },
+    };
 };
 
+// GpuContextCreateFromGL-GpuContextDestroy循环
 class StabilityGpuContextCreate : public TestBase {
 public:
     StabilityGpuContextCreate()
@@ -61,4 +80,4 @@ protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
 
-#endif // STABILITY_GPU_CONTEXT_TEST_H
+#endif // STABILITY_SURFACE_TEST_H

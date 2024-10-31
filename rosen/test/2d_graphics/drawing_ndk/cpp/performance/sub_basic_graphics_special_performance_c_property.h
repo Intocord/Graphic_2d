@@ -15,203 +15,203 @@
 
 #ifndef PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_H
 #define PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_H
+
+#include <map>
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
 
+#include "performance/performance.h"
 #include "test_base.h"
 #include "test_common.h"
 
+#include "common/drawing_type.h"
+
+
+typedef enum {
+    LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC = 0,
+    LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT,
+    LARGE_IMAGE_LOAD_FUNCTION_CANVAS_READ_PIXELS,
+    LARGE_IMAGE_LOAD_FUNCTION_MAX
+} LargeImageLoadFunction;
+
+// 超多顶点数组绘制-OH_Drawing_CanvasDrawVertices attach brush
 class PerformanceCCanvasDrawVerticesBrush : public TestBase {
 public:
-    explicit PerformanceCCanvasDrawVerticesBrush(int type) : TestBase(type)
+    explicit PerformanceCCanvasDrawVerticesBrush(int attachType)
     {
         fileName_ = "PerformanceCCanvasDrawVerticesBrush";
+        attachType_ = attachType;
+        // 10 testCount, if >10, may crash
+        testCount_ = 10;
+        performance_ = new SpecialPerformance();
     }
-    ~PerformanceCCanvasDrawVerticesBrush() override {};
+    ~PerformanceCCanvasDrawVerticesBrush() override
+    {
+        delete performance_;
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BRUSH;
+    SpecialPerformance* performance_;
+    // 100 width for test
+    const int32_t itemWidth = 100;
+    // 100 height for test
+    const int32_t itemHeight = 100;
 };
 
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen and brush
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach pen
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixels attach brush
 class PerformanceCCanvasReadPixels : public TestBase {
 public:
-    explicit PerformanceCCanvasReadPixels(int type) : TestBase(type)
+    explicit PerformanceCCanvasReadPixels(int attachType)
     {
-        fileName_ = "PerformanceCCanvasReadPixels";
+        fileName_ = "PerformanceCCanvasReadPixels" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
+        CreatePixelMap();
     }
-    ~PerformanceCCanvasReadPixels() override {};
+    ~PerformanceCCanvasReadPixels() override
+    {
+        delete performance_;
+        free(dstPixels_);
+        OH_Drawing_RectDestroy(imageRect_);
+        OH_Drawing_RectDestroy(imageRectSrc_);
+        free(srcPixels_);
+        OH_Drawing_BitmapDestroy(bitmap1_);
+        OH_Drawing_ImageDestroy(image_);
+        OH_Drawing_SamplingOptionsDestroy(samplingOptions_);
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
+
+    OH_Drawing_SamplingOptions* samplingOptions_ = nullptr;
+    OH_Drawing_Image* image_ = nullptr;
+    int32_t imageWidth_ = 1024 * 4;  // 1024, 4 for test
+    int32_t imageHeight_ = 1080 * 2; // 1080, 2 for test
+    // 100 width for test
+    const int32_t itemWidth = 100;
+    // 100 height for test
+    const int32_t itemHeight = 100;
+    char* srcPixels_ = nullptr;
+    OH_Drawing_Bitmap* bitmap1_ = nullptr;
+    OH_Drawing_Rect* imageRectSrc_ = nullptr;
+    OH_Drawing_Rect* imageRect_ = nullptr;
+    char* dstPixels_ = nullptr;
+    void CreatePixelMap();
 };
 
-class PerformanceCCanvasReadPixelsPen : public TestBase {
-public:
-    explicit PerformanceCCanvasReadPixelsPen(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasReadPixelsPen";
-    }
-    ~PerformanceCCanvasReadPixelsPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasReadPixelsBrush : public TestBase {
-public:
-    explicit PerformanceCCanvasReadPixelsBrush(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasReadPixelsBrush";
-    }
-    ~PerformanceCCanvasReadPixelsBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
+// 超大图片绘制性能-OH_Drawing_CanvasReadPixelsToBitmap attach pen and brush,attach pen,attach brush
 class PerformanceCCanvasReadPixelsToBitmap : public TestBase {
 public:
-    explicit PerformanceCCanvasReadPixelsToBitmap(int type) : TestBase(type)
+    explicit PerformanceCCanvasReadPixelsToBitmap(int attachType)
     {
-        fileName_ = "PerformanceCCanvasReadPixelsToBitmap";
+        fileName_ = "PerformanceCCanvasReadPixelsToBitmap" + SpecialPerformance::GetAttachTypeName(attachType);
+        attachType_ = attachType;
+        performance_ = new SpecialPerformance();
+        CreatePixelMap();
     }
-    ~PerformanceCCanvasReadPixelsToBitmap() override {};
+    ~PerformanceCCanvasReadPixelsToBitmap() override
+    {
+        delete performance_;
+        OH_Drawing_RectDestroy(imageRect_);
+        free(srcPixels_);
+        OH_Drawing_BitmapDestroy(bitmap1_);
+        OH_Drawing_ImageDestroy(image_);
+        OH_Drawing_SamplingOptionsDestroy(samplingOptions_);
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    SpecialPerformance* performance_;
+
+    OH_Drawing_SamplingOptions* samplingOptions_ = nullptr;
+    OH_Drawing_Image* image_ = nullptr;
+    int32_t imageWidth_ = 1024 * 4;  // 1024, 4 for test
+    int32_t imageHeight_ = 1080 * 2; // 1080, 2 for test
+    // 100 width for test
+    const int32_t itemWidth = 100;
+    // 100 height for test
+    const int32_t itemHeight = 100;
+    char* srcPixels_ = nullptr;
+    OH_Drawing_Bitmap* bitmap1_ = nullptr;
+    OH_Drawing_Rect* imageRect_ = nullptr;
+    void CreatePixelMap();
 };
 
-class PerformanceCCanvasReadPixelsToBitmapPen : public TestBase {
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRectWithSrc
+// 超大字体包加载性能OH_Drawing_CanvasDrawImageRect
+// 超大字体包加载性能OH_Drawing_CanvasReadPixels
+class PerformanceCCanvasLargeImageLoad : public TestBase {
 public:
-    explicit PerformanceCCanvasReadPixelsToBitmapPen(int type) : TestBase(type)
+    explicit PerformanceCCanvasLargeImageLoad(int attachType, LargeImageLoadFunction function)
     {
-        fileName_ = "PerformanceCCanvasReadPixelsToBitmapPen";
+        function_ = function;
+        attachType_ = attachType_;
+        fileName_ = "PerformanceCCanvasLargeImage" + functionNameMap_[function] +
+                    SpecialPerformance::GetAttachTypeName(attachType);
+        performance_ = new SpecialPerformance();
+        CreatePixelMap();
     }
-    ~PerformanceCCanvasReadPixelsToBitmapPen() override {};
+    ~PerformanceCCanvasLargeImageLoad() override
+    {
+        delete performance_;
+        free(dstPixels_);
+        OH_Drawing_RectDestroy(imageRect_);
+        OH_Drawing_RectDestroy(imageRectSrc_);
+        free(srcPixels_);
+        OH_Drawing_BitmapDestroy(bitmap1_);
+        OH_Drawing_ImageDestroy(image_);
+        OH_Drawing_SamplingOptionsDestroy(samplingOptions_);
+    };
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
 
-class PerformanceCCanvasReadPixelsToBitmapBrush : public TestBase {
-public:
-    explicit PerformanceCCanvasReadPixelsToBitmapBrush(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasReadPixelsToBitmapBrush";
-    }
-    ~PerformanceCCanvasReadPixelsToBitmapBrush() override {};
+private:
+    int attachType_ = DRAWING_TYPE_ATTACH_BOTH;
+    LargeImageLoadFunction function_;
+    SpecialPerformance* performance_;
 
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRectWithSrc() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRectWithSrcBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRect : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRect(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRect";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRect() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRectPen : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRectPen(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRectPen";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRectPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadDrawImageRectBrush : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadDrawImageRectBrush(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadDrawImageRectBrush";
-    }
-    ~PerformanceCCanvasLargeImageLoadDrawImageRectBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadReadPixels : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadReadPixels(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadReadPixels";
-    }
-    ~PerformanceCCanvasLargeImageLoadReadPixels() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadReadPixelsPen : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadReadPixelsPen(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadReadPixelsPen";
-    }
-    ~PerformanceCCanvasLargeImageLoadReadPixelsPen() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
-};
-
-class PerformanceCCanvasLargeImageLoadReadPixelsBrush : public TestBase {
-public:
-    explicit PerformanceCCanvasLargeImageLoadReadPixelsBrush(int type) : TestBase(type)
-    {
-        fileName_ = "PerformanceCCanvasLargeImageLoadReadPixelsBrush";
-    }
-    ~PerformanceCCanvasLargeImageLoadReadPixelsBrush() override {};
-
-protected:
-    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+    OH_Drawing_SamplingOptions* samplingOptions_ = nullptr;
+    OH_Drawing_Image* image_ = nullptr;
+    int32_t imageWidth_ = 1024 * 4;  // 1024, 4 for test
+    int32_t imageHeight_ = 1080 * 2; // 1080, 2 for test
+    // 100 width for test
+    const int32_t itemWidth = 100;
+    // 100 height for test
+    const int32_t itemHeight = 100;
+    char* srcPixels_ = nullptr;
+    OH_Drawing_Bitmap* bitmap1_ = nullptr;
+    OH_Drawing_Rect* imageRectSrc_ = nullptr;
+    OH_Drawing_Rect* imageRect_ = nullptr;
+    char* dstPixels_ = nullptr;
+    void CreatePixelMap();
+    void DrawImageRectWithSrcTest(OH_Drawing_Canvas* canvas);
+    void DrawImageRectTest(OH_Drawing_Canvas* canvas);
+    void ReadPixelsTest(OH_Drawing_Canvas* canvas);
+    static std::map<uint32_t, std::string> functionNameMap_;
+    using HandlerFunc = std::function<void(OH_Drawing_Canvas*)>;
+    std::map<uint32_t, HandlerFunc> handlers_ = {
+        { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT_WITH_SRC,
+            [this](OH_Drawing_Canvas* canvas) { return DrawImageRectWithSrcTest(canvas); } },
+        { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_DRAW_IMAGE_RECT,
+            [this](OH_Drawing_Canvas* canvas) { return DrawImageRectTest(canvas); } },
+        { LARGE_IMAGE_LOAD_FUNCTION_CANVAS_READ_PIXELS,
+            [this](OH_Drawing_Canvas* canvas) { return ReadPixelsTest(canvas); } }
+    };
 };
 
 #endif // PERFORMANCE_SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_H

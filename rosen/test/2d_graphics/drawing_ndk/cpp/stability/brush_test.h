@@ -21,27 +21,28 @@
 #include "test_base.h"
 #include "test_common.h"
 
+
 typedef enum {
     // Operation function
-    OperationFunctionBrushIsAntiAlias = 0,
-    OperationFunctionBrushGetColor,
-    OperationFunctionBrushGetAlpha,
-    OperationFunctionBrushGetFilter,
-    OperationFunctionBrushReset,
-    OperationFunctionBrushMax,
+    OPERATION_FUNCTION_BRUSH_IS_ANTI_ALIAS = 0,
+    OPERATION_FUNCTION_BRUSH_GET_COLOR,
+    OPERATION_FUNCTION_BRUSH_GET_ALPHA,
+    OPERATION_FUNCTION_BRUSH_GET_FILTER,
+    OPERATION_FUNCTION_BRUSH_RESET,
+    OPERATION_FUNCTION_BRUSH_MAX,
 } OperationFunctionBrush;
 
 typedef enum {
     // setting function
-    SettingFunctionBrushSetAntiAlias = 0,
-    SettingFunctionBrushSetColor,
-    SettingFunctionBrushSetAlpha,
-    SettingFunctionBrushSetFilter,
-    SettingFunctionBrushSetShaderEffect,
-    SettingFunctionBrushSetShadowLayer,
-    SettingFunctionBrushSetSetBlendMode,
-    SettingFunctionBrushMax
-} SettingFunctionBrush;
+    SETTING_FUNCTION_BRUSH_SET_ANTI_ALIAS = 0,
+    SETTING_FUNCTION_BRUSH_SET_COLOR,
+    SETTING_FUNCTION_BRUSH_SET_ALPHA,
+    SETTING_FUNCTION_BRUSH_SET_FILTER,
+    SETTING_FUNCTION_BRUSH_SET_SHADER_EFFECT,
+    SETTING_FUNCTION_BRUSH_SET_SHADOW_LAYER,
+    SETTING_FUNCTION_BRUSH_SET_SET_BLEND_MODE,
+    SETTING_FUNCTION_BRUSH_MAX
+} SettinFunctionBrush;
 
 // BrushCreate-相关配置接口全调用-BrushDestroy循环调用
 class StabilityBrushCreate : public TestBase {
@@ -73,15 +74,16 @@ private:
     void BrushSetSetBlendModeTest(OH_Drawing_Brush* brush);
     using HandlerFunc = std::function<void(OH_Drawing_Brush*)>;
     std::map<uint32_t, HandlerFunc> handlers_ = {
-        { SettingFunctionBrushSetAntiAlias, [this](OH_Drawing_Brush* brush) { return BrushSetAntiAliasTest(brush); } },
-        { SettingFunctionBrushSetColor, [this](OH_Drawing_Brush* brush) { return BrushSetColorTest(brush); } },
-        { SettingFunctionBrushSetAlpha, [this](OH_Drawing_Brush* brush) { return BrushSetAlphaTest(brush); } },
-        { SettingFunctionBrushSetFilter, [this](OH_Drawing_Brush* brush) { return BrushSetFilterTest(brush); } },
-        { SettingFunctionBrushSetShaderEffect,
+        { SETTING_FUNCTION_BRUSH_SET_ANTI_ALIAS,
+            [this](OH_Drawing_Brush* brush) { return BrushSetAntiAliasTest(brush); } },
+        { SETTING_FUNCTION_BRUSH_SET_COLOR, [this](OH_Drawing_Brush* brush) { return BrushSetColorTest(brush); } },
+        { SETTING_FUNCTION_BRUSH_SET_ALPHA, [this](OH_Drawing_Brush* brush) { return BrushSetAlphaTest(brush); } },
+        { SETTING_FUNCTION_BRUSH_SET_FILTER, [this](OH_Drawing_Brush* brush) { return BrushSetFilterTest(brush); } },
+        { SETTING_FUNCTION_BRUSH_SET_SHADER_EFFECT,
             [this](OH_Drawing_Brush* brush) { return BrushSetShaderEffectTest(brush); } },
-        { SettingFunctionBrushSetShadowLayer,
+        { SETTING_FUNCTION_BRUSH_SET_SHADOW_LAYER,
             [this](OH_Drawing_Brush* brush) { return BrushSetShadowLayerTest(brush); } },
-        { SettingFunctionBrushSetSetBlendMode,
+        { SETTING_FUNCTION_BRUSH_SET_SET_BLEND_MODE,
             [this](OH_Drawing_Brush* brush) { return BrushSetSetBlendModeTest(brush); } },
     };
 };
@@ -128,11 +130,12 @@ private:
     void BrushResetTest(OH_Drawing_Brush* brush);
     using HandlerFunc = std::function<void(OH_Drawing_Brush*)>;
     std::map<uint32_t, HandlerFunc> handlers_ = {
-        { OperationFunctionBrushIsAntiAlias, [this](OH_Drawing_Brush* brush) { return BrushIsAntiAliasTest(brush); } },
-        { OperationFunctionBrushGetColor, [this](OH_Drawing_Brush* brush) { return BrushGetColorTest(brush); } },
-        { OperationFunctionBrushGetAlpha, [this](OH_Drawing_Brush* brush) { return BrushGetAlphaTest(brush); } },
-        { OperationFunctionBrushGetFilter, [this](OH_Drawing_Brush* brush) { return BrushGetFilterTest(brush); } },
-        { OperationFunctionBrushReset, [this](OH_Drawing_Brush* brush) { return BrushResetTest(brush); } }
+        { OPERATION_FUNCTION_BRUSH_IS_ANTI_ALIAS,
+            [this](OH_Drawing_Brush* brush) { return BrushIsAntiAliasTest(brush); } },
+        { OPERATION_FUNCTION_BRUSH_GET_COLOR, [this](OH_Drawing_Brush* brush) { return BrushGetColorTest(brush); } },
+        { OPERATION_FUNCTION_BRUSH_GET_ALPHA, [this](OH_Drawing_Brush* brush) { return BrushGetAlphaTest(brush); } },
+        { OPERATION_FUNCTION_BRUSH_GET_FILTER, [this](OH_Drawing_Brush* brush) { return BrushGetFilterTest(brush); } },
+        { OPERATION_FUNCTION_BRUSH_RESET, [this](OH_Drawing_Brush* brush) { return BrushResetTest(brush); } }
     };
 };
 

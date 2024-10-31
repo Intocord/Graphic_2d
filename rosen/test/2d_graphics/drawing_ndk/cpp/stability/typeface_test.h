@@ -21,6 +21,8 @@
 
 #include "test_base.h"
 #include "test_common.h"
+
+// TypefaceCreateDefault-TypefaceDestroy循环
 class TypefaceCreateDefaultStability : public TestBase {
 public:
     TypefaceCreateDefaultStability()
@@ -32,6 +34,8 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
+
+// TypefaceCreateFromFile-TypefaceDestroy循环
 class TypefaceCreateFromFileStability : public TestBase {
 public:
     TypefaceCreateFromFileStability()
@@ -43,6 +47,8 @@ public:
 protected:
     void OnTestStability(OH_Drawing_Canvas* canvas) override;
 };
+
+// TypefaceCreateFromStream-TypefaceDestroy循环
 class TypefaceCreateFromStreamStability : public TestBase {
 public:
     TypefaceCreateFromStreamStability()

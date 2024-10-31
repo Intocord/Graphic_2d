@@ -71,7 +71,7 @@ void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
         OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
-        for (int j = 0; j < SettingFunctionBrushMax; j++) {
+        for (int j = 0; j < SETTING_FUNCTION_BRUSH_MAX; j++) {
             handlers_[j](brush);
         }
         OH_Drawing_BrushDestroy(brush);
@@ -122,7 +122,7 @@ void StabilityBrushRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
     for (int i = 0; i < testCount_; i++) {
-        uint32_t index = rand_.nextRangeU(0, OperationFunctionBrushMax - 1);
+        uint32_t index = rand_.nextRangeU(0, OPERATION_FUNCTION_BRUSH_MAX - 1);
         handlers_[index](brush);
     }
     OH_Drawing_BrushDestroy(brush);

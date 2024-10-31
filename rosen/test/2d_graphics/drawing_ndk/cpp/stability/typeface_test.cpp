@@ -14,6 +14,8 @@
  */
 #include "typeface_test.h"
 
+#include <fstream>
+#include <iostream>
 #include <native_drawing/drawing_brush.h>
 #include <native_drawing/drawing_color.h>
 #include <native_drawing/drawing_filter.h>
@@ -42,7 +44,6 @@ void TypefaceCreateDefaultStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("TypefaceCreateDefaultStability OnTestStability");
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("typeFace=%{public}d ", i);
         OH_Drawing_Typeface* typeFace = OH_Drawing_TypefaceCreateDefault();
         OH_Drawing_TypefaceDestroy(typeFace);
     }
@@ -51,11 +52,10 @@ void TypefaceCreateDefaultStability::OnTestStability(OH_Drawing_Canvas* canvas)
 void TypefaceCreateFromFileStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("TypefaceCreateFromFileStability OnTestStability");
-    const char path[] = "hello%&(*$#&**(*(";
+    const char path[] = "/system/fonts/HarmonyOS_Sans_SC.ttf";
     TestRend rand;
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("typefaceCreateDefault=%{public}d ", i);
-        OH_Drawing_Typeface* typeFace = OH_Drawing_TypefaceCreateFromFile(path, rand.nextULessThan(17));
+        OH_Drawing_Typeface* typeFace = OH_Drawing_TypefaceCreateFromFile(path, rand.nextULessThan(sizeof(path)));
         OH_Drawing_TypefaceDestroy(typeFace);
     }
 }
@@ -63,12 +63,45 @@ void TypefaceCreateFromFileStability::OnTestStability(OH_Drawing_Canvas* canvas)
 void TypefaceCreateFromStreamStability::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("TypefaceCreateFromStreamStability OnTestStability");
-    const char data[] = "hello%&(*$#&**(*(";
-    size_t length = sizeof(data);
-    OH_Drawing_MemoryStream* memoryStream = nullptr;
+    const char* path = "/system/fonts/HarmonyOS_Sans_TC.ttf";
+    std::ifstream ifs(path, std::ios::in | std::ios::binary);
+    if (!ifs.is_open()) {
+        DRAWING_LOGE("TypefaceCreateFromStreamStability file open failed!!!! %{public}s", path);
+        return;
+    }
+    ifs.seekg(0, std::ios::end);
+    if (!ifs.good()) {
+        ifs.close();
+        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek failed!!!!");
+        return;
+    }
+
+    uint64_t size = ifs.tellg();
+
+    if (!ifs.good()) {
+        ifs.close();
+        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek 2 failed!!!!");
+        return;
+    }
+    ifs.seekg(ifs.beg);
+    if (!ifs.good()) {
+        ifs.close();
+        DRAWING_LOGE("TypefaceCreateFromStreamStability file seek 2 failed!!!!");
+        return;
+    }
+    std::unique_ptr<char[]> buffer = std::make_unique<char[]>(size);
+    ifs.read(buffer.get(), size);
+    if (!ifs.good()) {
+        ifs.close();
+        DRAWING_LOGE("TypefaceCreateFromStreamStability  file read failed!!!!");
+        return;
+    }
+
+    ifs.close();
+    const uint8_t* data = reinterpret_cast<uint8_t*>(buffer.get());
+
     for (int i = 0; i < testCount_; i++) {
-        DRAWING_LOGI("TypefaceCreateFromStreamStability=%{public}d ", i);
-        memoryStream = OH_Drawing_MemoryStreamCreate(data, length, true);
+        OH_Drawing_MemoryStream* memoryStream = OH_Drawing_MemoryStreamCreate(data, size, true);
         OH_Drawing_Typeface* typeface = OH_Drawing_TypefaceCreateFromStream(memoryStream, 0);
         OH_Drawing_TypefaceDestroy(typeface);
     }
