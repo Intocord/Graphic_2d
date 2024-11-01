@@ -46,6 +46,10 @@ add_library(entry SHARED
     dm/newsurface.cpp
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
+    function/canvas_test.cpp
+    function/point_test.cpp
+    function/rect_test.cpp
+    function/typeface_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
@@ -101,6 +105,10 @@ add_library(myxnode SHARED
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
     interface/canvas_test.cpp
+    function/canvas_test.cpp
+    function/point_test.cpp
+    function/rect_test.cpp
+    function/typeface_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
     interface/bitmap_test.cpp
