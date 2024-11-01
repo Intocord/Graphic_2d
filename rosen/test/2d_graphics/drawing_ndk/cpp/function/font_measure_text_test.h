@@ -17,7 +17,6 @@
 #include <native_drawing/drawing_canvas.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
-
 #include "test_base.h"
 #include "test_common.h"
 
@@ -30,22 +29,13 @@
  */
 class FunctionFontMeasureText : public TestBase {
 public:
-    FunctionFontMeasureText(
-        const char* text, OH_Drawing_TextEncoding textEncoding, OH_Drawing_Rect* bounds, float textWidth)
-    {
+    FunctionFontMeasureText()
+    { 
         fileName_ = "FunctionFontMeasureText";
-        text_ = text;
-        textEncoding_ = textEncoding;
-        bounds_ = bounds;
-        textWidth_ = textWidth;
     }
-    ~FunctionFontMeasureText() override {};
+    ~FunctionFontMeasureText() override{};
 
 protected:
-    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
-    const char* text_ = nullptr;
-    OH_Drawing_Rect* bounds_ = nullptr;
-    OH_Drawing_TextEncoding textEncoding_ = TEXT_ENCODING_UTF8;
-    float textWidth_ = 0.0f;
+    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
 };
 #endif // FUNCTION_FONT_MEASURE_TEXT_TEST_H
