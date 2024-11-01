@@ -21,7 +21,11 @@ import { CanvasDrawRect, CanvasDrawLine, CanvasDrawPath, CanvasDrawPoint, Canvas
   CreateBlurImageFilter, CreateColorImageFilter, CanvasDrawImageRect, CanvasDrawImageRectWithSrc, CanvasClipRegion,CanvasClear,
   CanvasDrawShadow,CanvasCreateLattice} from '../testcase/interface/canvastest';
 import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor } from '../testcase/interface/pathtest';
-import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
+import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect,
+  FunctionMatrixSetSinCos, FunctionMatrixSetSkew, FunctionMatrixRectStaysRect, FunctionMatrixIsAffine, FunctionMatrixPreSkew, FunctionMatrixSetConcat, FunctionMatrixPostConcat, FunctionMatrixMapRadius,
+  FunctionMatrixPostSkew } from '../testcase/interface/matrixtest';
+import { FunctionRegionIsComplex, FunctionRegionIsRect, FunctionRegionIsEmpty, FunctionRegionSetRegion, FunctionRegionGetBounds, FunctionRegionIsEqual,
+  FunctionRegionOpWithRect, FunctionRegionQuickContains, FunctionRegionQuickRejectWithRegion, FunctionRegionTranslate } from '../testcase/interface/regiontest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
 import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanvasDrawLine, PerformanceCanvasDrawTextBlob, PerformanceCanvasDrawPath,
   PerformanceCanvasDrawImage, PerformanceCanvasDrawImageRect, PerformanceCanvasDrawImageRectWithSrc, PerformanceCanvasDrawColor, PerformanceCanvasDrawOval, PerformanceCanvasDrawArc,
@@ -135,6 +139,15 @@ export class CaseFactory {
       ['matrix_pretranslate', () => { return new MatrixPreTranslate(); }],
       ['matrix_prerotate', () => { return new MatrixPreRotate(); }],
       ['matrix_postscale', () => { return new MatrixPostScale(); }],
+      ['function_matrix_setSinCos', () => { return new FunctionMatrixSetSinCos(); }],
+      ['function_matrix_setSkew', () => { return new FunctionMatrixSetSkew(); }],
+      ['function_matrix_rectStaysRect', () => { return new FunctionMatrixRectStaysRect(); }],
+      ['function_matrix_isAffine', () => { return new FunctionMatrixIsAffine(); }],
+      ['function_matrix_preSkew', () => { return new FunctionMatrixPreSkew(); }],
+      ['function_matrix_setConcat', () => { return new FunctionMatrixSetConcat(); }],
+      ['function_matrix_postConcat', () => { return new FunctionMatrixPostConcat(); }],
+      ['function_matrix_mapRadius', () => { return new FunctionMatrixMapRadius(); }],
+      ['function_matrix_postSkew', () => { return new FunctionMatrixPostSkew(); }],
       ['textblob_unique_id', () => { return new MakeUniqueId(); }],
       ['textblob_createfrom_string', () => { return new MakeFromString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['pengetfillpath', () => { return new PenGetFillPath(); }],
@@ -142,6 +155,17 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+      // region
+      ['function_region_isComplex', () => { return new FunctionRegionIsComplex(); }],
+      ['function_region_isRect', () => { return new FunctionRegionIsRect(); }],
+      ['function_region_setRgion', () => { return new FunctionRegionSetRegion(); }],
+      ['function_region_isEmpty', () => { return new FunctionRegionIsEmpty(); }],
+      ['function_region_isEqual', () => { return new FunctionRegionIsEqual(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_region_getBounds', () => { return new FunctionRegionGetBounds(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_region_opWithRect', () => { return new FunctionRegionOpWithRect(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_region_quickContains', () => { return new FunctionRegionQuickContains(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_region_quickRejectWithRegion', () => { return new FunctionRegionQuickRejectWithRegion(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_region_translate', () => { return new FunctionRegionTranslate(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
