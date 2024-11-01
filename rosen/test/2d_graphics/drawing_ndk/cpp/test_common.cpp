@@ -220,7 +220,7 @@ void DrawingFunc(OH_Drawing_Canvas* canvas)
     // 1.圆弧
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 256, 256); // 0, 0, 256, 256 创建矩形
     OH_Drawing_CanvasTranslate(canvas, 0, -100);                   // -100 for test
-    OH_Drawing_CanvasDrawArc(canvas, rect, 0, 180); // 180 for test
+    OH_Drawing_CanvasDrawArc(canvas, rect, 0, 180);                // 180 for test
     OH_Drawing_RectDestroy(rect);
     // 2.圆形
     OH_Drawing_Point* point = OH_Drawing_PointCreate(450.f, 220.f); // 450.f, 220.f for test
@@ -228,7 +228,7 @@ void DrawingFunc(OH_Drawing_Canvas* canvas)
     OH_Drawing_PointDestroy(point);
     // 3.画线
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
-    OH_Drawing_PathMoveTo(path, 2 , 350); // 2, 350 for test
+    OH_Drawing_PathMoveTo(path, 2, 350);   // 2, 350 for test
     OH_Drawing_PathLineTo(path, 100, 450); // 100, 450 for test
     OH_Drawing_PathLineTo(path, 200, 350); // 200, 350 for test
     OH_Drawing_PathLineTo(path, 300, 450); // 300, 450 for test
