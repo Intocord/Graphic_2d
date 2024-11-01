@@ -34,10 +34,17 @@
 #include "test_common.h"
 
 #include "common/log_common.h"
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FILTER_0301
+@Description:OH_Drawing_FilterSetMaskFilter参数maskFilter入参为空
+@Step:
+    1、demo中第二个选择框选择（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入functionFilterSetMaskFilter，点击draw按钮
+@Result:
+    1、页面绘制一个绿色的矩形
+ */
 void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionFilterSetMaskFilter OnTestReliability");
+    DRAWING_LOGI("FunctionFilterSetMaskFilter OnTestFunction");
     float sigma = 10.f; // 10.f for test
     OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateBlur(NORMAL, sigma, true);
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
@@ -53,10 +60,17 @@ void FunctionFilterSetMaskFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_FilterDestroy(filter);
     OH_Drawing_BrushDestroy(brush);
 }
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_FILTER_0401
+@Description:OH_Drawing_FilterSetColorFilter参数colorFilter入参为空
+@Step:
+    1、demo中第二个选择框选择（cpu-xcomponent、gpu-xcomponent、gpu-xnode）Testcase中输入functionFilterSetColorFilter，点击draw按钮
+@Result:
+    1、页面绘制一个绿色的矩形
+ */
 void FunctionFilterSetColorFilter::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
-    DRAWING_LOGI("FunctionFilterSetColorFilter OnTestReliability");
+    DRAWING_LOGI("FunctionFilterSetColorFilter OnTestFunction");
     OH_Drawing_ColorFilter* colorFilter =
         OH_Drawing_ColorFilterCreateBlendMode(DRAW_COLORBLUE, OH_Drawing_BlendMode::BLEND_MODE_CLEAR);
     OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
