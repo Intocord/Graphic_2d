@@ -2028,3 +2028,70 @@ export class CanvasSetColor extends TestBase {
   }
 
 }
+
+export class FunctionCanvasDrawVertices extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen()
+    pen.setStrokeWidth(10);
+    pen.setColor({ alpha: 255, red: 255, green: 0, blue: 0 });
+    canvas.attachPen(pen);
+    canvas.drawVertices(drawing.VertexMode.TRIANGLE_FAN, 3, [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 300, y: 100 }],
+      [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }], [0xFFFF0000, 0xFFFF0000, 0xFFFF0000], 3, [0, 1, 2],
+      drawing.BlendMode.SATURATION);
+    canvas.detachPen();
+  }
+}
+
+export class FunctionCanvasIsOpaque extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    canvas.isOpaque();
+  }
+}
+
+export class FunctionCanvasQuickRejectByPath extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    const path = new drawing.Path();
+    canvas.quickRejectPath(path);
+  }
+}
+
+export class FunctionCanvasQuickRejectByRect extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let rect: common2D.Rect = { left: 10, top: 20, right: 30, bottom: 60 };
+    canvas.quickRejectRect(rect);
+  }
+}
+
+export class FunctionCanvasDrawArcWithCenter extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setAntiAlias(true);
+    let pen_color: common2D.Color = { alpha: 255, red: 0, green: 0, blue: 255};
+    pen.setColor(pen_color);
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    let rect: common2D.Rect = {left: 20, top: 20, right: 120, bottom: 120};
+    canvas.drawArcWithCenter(rect, 0, 180, false);
+  }
+}
