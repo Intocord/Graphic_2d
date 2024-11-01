@@ -20,7 +20,8 @@ import { CanvasDrawRect, CanvasDrawLine, CanvasDrawPath, CanvasDrawPoint, Canvas
   BrushGetColorFilter, BrushSetImageFilter, PenGetColorFilter, PenSetImageFilter,
   CreateBlurImageFilter, CreateColorImageFilter, CanvasDrawImageRect, CanvasDrawImageRectWithSrc, CanvasClipRegion,CanvasClear,
   CanvasDrawShadow,CanvasCreateLattice} from '../testcase/interface/canvastest';
-import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor } from '../testcase/interface/pathtest';
+import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor,
+  FunctionPathGetPathIterator } from '../testcase/interface/pathtest';
 import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
 import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanvasDrawLine, PerformanceCanvasDrawTextBlob, PerformanceCanvasDrawPath,
@@ -34,8 +35,15 @@ import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanva
   PerformanceCanvasPoint} from '../testcase/interface/performancetest';
 import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } from '../testcase/interface/roundrecttest';
 import { PenGetFillPath } from '../testcase/interface/pentest'
+import { FunctionShaderEffectCreateBlendShader, FunctionShaderEffectCreateImageShader } from '../testcase/interface/shadereffecttest';
+import { FunctionPathEffectCreateComposePathEffect, FunctionPathEffectCreateSumPathEffect } from '../testcase/interface/patheffecttest';
+import { FunctionPathIteratorConstructor, FunctionPathIteratorNext,
+  FunctionPathIteratorPeek } from '../testcase/interface/pathiteratortest';
+import { FunctionImageFilterCreateComposeImageFilter, FunctionImageFilterCreateOffsetImageFilter,
+  FunctionImageFilterCreateShaderImageFilter, FunctionImageFilterCreateFromBitmap, FunctionImageFilterCreateFromBlend } from '../testcase/interface/imagefiltertest';
+import { FunctionMaskFilterCreateClipTableMaskFilter, FunctionMaskFilterCreateGammaTableMaskFilter, FunctionMaskFilterCreateTableMaskFilter } from '../testcase/interface/maskfiltertests';
 import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
-import { ColorFilterCreateMatrix } from '../testcase/interface/colorfiltertests';
+import { ColorFilterCreateMatrix, FunctionColorFilterCreateLightingColorFilter, FunctionColorFilterCreateLightingColorFilter1 } from '../testcase/interface/colorfiltertests';
 import { PerformanceBrushSetColor,PerformanceBrushGetColor,PerformanceBrushSetAntiAlias,PerformanceBrushSetAlpha,PerformanceBrushGetAlpha,
   PerformanceBrushSetColorFilter, PerformanceBrushSetMaskFilter, PerformanceBrushSetImageFilter, PerformanceBrushSetShadowLayer,
   PerformanceBrushSetBlendMode, PerformanceBrushReset, PerformanceBrushGetColorFilter, PerformanceBrushSetShaderEffect,
@@ -142,6 +150,32 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+      // shader_effect
+      ['function_shader_effect_createBlendShader', () => { return new FunctionShaderEffectCreateBlendShader(); }],
+      ['function_shader_effect_createImageShader', () => { return new FunctionShaderEffectCreateImageShader(); }],
+      // path
+      ['function_path_getPathIterator', () => { return new FunctionPathGetPathIterator(); }],
+      // path_effect
+      ['function_path_effect_createComposePathEffect', () => { return new FunctionPathEffectCreateComposePathEffect(); }],
+      ['function_path_effect_createSumPathEffect', () => { return new FunctionPathEffectCreateSumPathEffect(); }],
+      // pathiterator
+      ['function_path_iterator_constructor', () => { return new FunctionPathIteratorConstructor(); }],
+      ['function_path_iterator_next', () => { return new FunctionPathIteratorNext(); }],
+      ['function_path_iterator_peek', () => { return new FunctionPathIteratorPeek(); }],
+      // imagefilter
+      ['function_imageFilter_createComposeImageFilter', () => { return new FunctionImageFilterCreateComposeImageFilter(); }],
+      ['function_imageFilter_createOffsetImageFilter', () => { return new FunctionImageFilterCreateOffsetImageFilter(); }],
+      ['function_imageFilter_createShaderImageFilter', () => { return new FunctionImageFilterCreateShaderImageFilter(); }],
+      ['function_imageFilter_createFromBitmap', () => { return new FunctionImageFilterCreateFromBitmap(); }],
+      ['function_imageFilter_createFromBlend', () => { return new FunctionImageFilterCreateFromBlend(); }],
+      // colorfilter
+      ['function_clolrFilter_createLightingColorFilter', () => { return new FunctionColorFilterCreateLightingColorFilter(); }],
+      ['function_clolrFilter_createLightingColorFilter1', () => { return new FunctionColorFilterCreateLightingColorFilter1(); }],
+
+      // maskfilter
+      ['function_maskFilter_createTableMaskFilter', () => { return new FunctionMaskFilterCreateTableMaskFilter(); }],
+      ['function_maskFilter_createClipTableMaskFilter', () => { return new FunctionMaskFilterCreateClipTableMaskFilter(); }],
+      ['function_maskFilter_createGammaTableMaskFilter', () => { return new FunctionMaskFilterCreateGammaTableMaskFilter(); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
