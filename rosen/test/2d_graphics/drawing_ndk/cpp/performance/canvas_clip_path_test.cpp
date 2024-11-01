@@ -34,7 +34,24 @@
 
 #include "performance.h"
 #include "test_common.h"
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1100
+@Description:
+    1、超大折线段裁剪性能-OH_Drawing_CanvasClipPath
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段折线组成的path
+    5、ClipPath，重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasClipPathLine OnTestPerformance OH_Drawing_CanvasClipPath");
@@ -66,7 +83,24 @@ void PerformanceCanvasClipPathLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_CanvasDetachBrush(canvas);
 }
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1200
+@Description:
+    1、超大曲线段裁剪性能-OH_Drawing_CanvasClipPath
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段曲线（椭圆曲线+贝塞尔曲线）组成的path
+    5、ClipPath，重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasClipPathCurve OnTestPerformance OH_Drawing_CanvasClipPath");
@@ -81,7 +115,7 @@ void PerformanceCanvasClipPathCurve::OnTestPerformance(OH_Drawing_Canvas* canvas
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     for (int j = 0; j < 50; j++) {                                                          // 50 for test
         for (int i = 0; i < 50; i++) {                                                      // 50 for test
-            OH_Drawing_PathMoveTo(path, (i + 1) * 20, 5 + j * 10);                          // 5 20 50 for test
+            OH_Drawing_PathMoveTo(path, (i + 1) * 20, 5 + j * 10);                          // 5 10 20 50 for test
             OH_Drawing_PathArcTo(path, i * 20, j * 10, (i + 1) * 20, (j + 1) * 10, 0, 180); // 10 20 180 for test
             OH_Drawing_PathQuadTo(path, 10 + i * 20, j * 10, (i + 1) * 20, 5 + j * 10);     // 5 10 20 for test
         }

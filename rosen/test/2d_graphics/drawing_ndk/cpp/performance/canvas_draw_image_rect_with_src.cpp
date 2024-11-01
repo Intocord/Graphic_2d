@@ -71,7 +71,23 @@ OH_Drawing_Image* precondItions()
     OH_Drawing_PointDestroy(center);
     return image;
 }
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1500
+@Description:
+    1、超大源绘制性能-OH_Drawing_CanvasDrawImageRectWithSrc
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、OH_Drawing_CanvasDrawImageRectWithSrc，重复调用1000次
+    5、仅attach pen，重复操作4
+    6、仅attach brush，重复操作4
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线；
+ */
 void PerformanceCanvasDrawImageRectWithSrc::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_CanvasClear(canvas, 0xFFCCCCCC);
