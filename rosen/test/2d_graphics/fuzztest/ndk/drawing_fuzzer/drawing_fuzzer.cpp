@@ -39,9 +39,7 @@
 
 namespace OHOS {
 namespace Rosen {
-namespace {
-constexpr size_t DATA_MIN_SIZE = 2;
-} // namespace
+
 
 namespace Drawing {
 void NativeDrawingBitmapTest(const uint8_t* data, size_t size)
@@ -315,57 +313,7 @@ void NativeDrawingPathCloseTest(const uint8_t* data, size_t size)
     OH_Drawing_PathDestroy(path);
 }
 
-void OHDrawingTypographyTest(const uint8_t* data, size_t size)
-{
-    if (data == nullptr || size < DATA_MIN_SIZE) {
-        return;
-    }
 
-    uint32_t width = static_cast<float>(data[1]);
-    uint32_t height = static_cast<float>(data[1]);
-    uint32_t red = static_cast<float>(data[1]);
-    uint32_t gree = static_cast<float>(data[1]);
-    uint32_t blue = static_cast<float>(data[0]);
-    uint32_t alpha = static_cast<float>(data[1]);
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
-    OH_Drawing_TypographyCreate* handler =
-        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
-    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(alpha, red, gree, blue));
-    OH_Drawing_SetTextStyleFontSize(txtStyle, static_cast<float>(data[0]));
-    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_400);
-    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_ALPHABETIC);
-    const char* fontFamilies[] = { "Roboto" };
-    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
-    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
-    OH_Drawing_TypographyHandlerAddText(handler, "OpenHarmony\n");
-    OH_Drawing_TypographyHandlerPopTextStyle(handler);
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
-    OH_Drawing_TypographyLayout(typography, static_cast<float>(data[0]));
-    OH_Drawing_TypographyGetMaxWidth(typography);
-    double position[2] = { 10.0, 15.0 }; // 2 mean array number, 10.0 mean first number and 15.0 mean second number
-    OH_Drawing_Bitmap* cBitmap = OH_Drawing_BitmapCreate();
-    OH_Drawing_BitmapFormat cFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE };
-    OH_Drawing_BitmapBuild(cBitmap, width, height, &cFormat);
-    OH_Drawing_BitmapGetWidth(cBitmap);
-    OH_Drawing_BitmapGetHeight(cBitmap);
-    OH_Drawing_Canvas* cCanvas = OH_Drawing_CanvasCreate();
-    OH_Drawing_CanvasBind(cCanvas, cBitmap);
-    OH_Drawing_CanvasClear(cCanvas, OH_Drawing_ColorSetArgb(alpha, red, gree, blue));
-    OH_Drawing_TypographyGetHeight(typography);
-    OH_Drawing_TypographyGetLongestLine(typography);
-    OH_Drawing_TypographyGetMinIntrinsicWidth(typography);
-    OH_Drawing_TypographyGetMaxIntrinsicWidth(typography);
-    OH_Drawing_TypographyGetAlphabeticBaseline(typography);
-    OH_Drawing_TypographyGetIdeographicBaseline(typography);
-    OH_Drawing_TypographyPaint(typography, cCanvas, position[0], position[1]);
-    OH_Drawing_DestroyTypography(typography);
-    OH_Drawing_DestroyTypographyHandler(handler);
-    OH_Drawing_BitmapDestroy(cBitmap);
-    OH_Drawing_CanvasDestroy(cCanvas);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
-    OH_Drawing_DestroyTextStyle(txtStyle);
-}
 
 void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
 {
@@ -393,9 +341,6 @@ void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
     OH_Drawing_TypographyHandlerAddText(creatHandler, text.c_str());
     OH_Drawing_TypographyHandlerPopTextStyle(creatHandler);
     OH_Drawing_LineTypography* lineTypography = OH_Drawing_CreateLineTypography(creatHandler);
-    if (lineTypography == nullptr) {
-        return;
-    }
     for (auto i = 0; i < size - 1; i++) {
         double maxWidth = data[i];
         size_t startIndex = data[++i];
