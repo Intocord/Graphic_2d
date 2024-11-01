@@ -29,8 +29,10 @@
 #include "rs_profiler_cache.h"
 #include "rs_profiler_log.h"
 #include "rs_profiler_utils.h"
+#include "rs_profiler_log.h"
 
 #include "transaction/rs_marshalling_helper.h"
+#include "platform/common/rs_system_properties.h"
 
 namespace OHOS::Media {
 
@@ -150,8 +152,13 @@ public:
         if ((size <= 0) || (size > Rosen::Image::maxSize)) {
             return false;
         }
+        if (!image) {
+            return false;
+        }
 
-        base = new uint8_t[size];
+        allocType = AllocatorType::HEAP_ALLOC;
+
+        base = new (std::nothrow) uint8_t[size];
         if (!base) {
             return false;
         }
@@ -285,6 +292,10 @@ void ImageSource::CacheImage(
     }
 
     if (bufferHandle && ((bufferHandle->width == 0) || (bufferHandle->height == 0))) {
+        return;
+    }
+
+    if (Rosen::RSProfiler::GetMode() != Rosen::Mode::WRITE && Rosen::RSProfiler::GetMode() != Rosen::Mode::WRITE_EMUL) {
         return;
     }
 
@@ -572,11 +583,26 @@ using PixelMapHelper = Media::ImageSource;
 
 Media::PixelMap* RSProfiler::UnmarshalPixelMap(Parcel& parcel)
 {
-    if (!IsEnabled()) {
+    bool isClientEnabled = false;
+    if (!parcel.ReadBool(isClientEnabled)) {
+        HRPE("Unable to read is_client_enabled for image");
+        return nullptr;
+    }
+    if (!isClientEnabled) {
         return Media::PixelMap::Unmarshalling(parcel);
     }
 
     return PixelMapHelper::Unmarshal(parcel);
+}
+
+bool RSProfiler::SkipPixelMap(Parcel& parcel)
+{
+    if (RSProfiler::IsEnabled() && RSProfiler::GetMode() == Mode::WRITE) {
+        std::shared_ptr<Media::PixelMap> pixelMap;
+        RSMarshallingHelper::Unmarshalling(parcel, pixelMap);
+        return true;
+    }
+    return false;
 }
 
 bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::PixelMap>& map)
@@ -585,7 +611,13 @@ bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::Pi
         return false;
     }
 
-    if (!IsEnabled()) {
+    bool isClientEnabled = RSSystemProperties::GetProfilerEnabled();
+    if (!parcel.WriteBool(isClientEnabled)) {
+        HRPE("Unable to write is_client_enabled for image");
+        return false;
+    }
+
+    if (!isClientEnabled) {
         return map->Marshalling(parcel);
     }
 

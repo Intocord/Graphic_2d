@@ -24,6 +24,7 @@
 #include "skia_adapter/skia_surface.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
+#include "render/rs_mesa_blur_shader_filter.h"
 
 namespace OHOS::Rosen {
 class RSPropertyDrawableUtilsTest : public testing::Test {
@@ -175,6 +176,12 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawAndBeginForegroundFilterTest006, testi
     rsPropertyDrawableUtils->BeginForegroundFilter(paintFilterCanvasTest2, bounds);
     EXPECT_NE(paintFilterCanvasTest2.surface_->Width(), 0);
     EXPECT_NE(paintFilterCanvasTest2.surface_->Height(), 0);
+
+    // third: DrawFilterWithDRM test
+    Drawing::Canvas canvasTest3;
+    RSPaintFilterCanvas paintFilterCanvasTest3(&canvasTest3);
+    rsPropertyDrawableUtils->DrawFilterWithDRM(&paintFilterCanvasTest3, true);
+    rsPropertyDrawableUtils->DrawFilterWithDRM(&paintFilterCanvasTest3, false);
 }
 
 /**
@@ -217,23 +224,22 @@ HWTEST_F(RSPropertyDrawableUtilsTest, RSPropertyDrawableUtilsTest008, testing::e
     RSPaintFilterCanvas paintFilterCanvas(&canvasTest1);
     std::shared_ptr<RSFilter> rsFilter = nullptr;
     std::unique_ptr<RSFilterCacheManager> cacheManager = std::make_unique<RSFilterCacheManager>();
-    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false);
+    Drawing::RectI bounds(0, 0, 400, 400);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
     rsFilter = std::make_shared<RSFilter>();
     rsFilter->type_ = RSFilter::NONE;
     paintFilterCanvas.surface_ = nullptr;
-    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
     Drawing::Surface surface;
     paintFilterCanvas.surface_ = &surface;
     Drawing::Canvas canvasTest2;
     paintFilterCanvas.canvas_ = &canvasTest2;
-    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
     paintFilterCanvas.SetDisableFilterCache(true);
-    auto surfaceTwo = Drawing::Surface::MakeRasterN32Premul(10, 10);
-    paintFilterCanvas.surface_ = surfaceTwo.get();
-    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
     int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt;
     ASSERT_NE(lastBlurCnt, 0);
-    rsPropertyDrawableUtils->DrawBackgroundEffect(nullptr, rsFilter, cacheManager, false);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(nullptr, rsFilter, cacheManager, false, bounds);
     ASSERT_EQ(lastBlurCnt, lastBlurCnt);
 }
 
@@ -367,13 +373,16 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawPixelStretchTest013, testing::ext::Tes
     RSPaintFilterCanvas paintFilterCanvasTest(&canvasTest);
     RectF boundsRect = RectF(0.0f, 0.0f, 1.0f, 1.0f);
     std::optional<Vector4f> pixelStretch = std::nullopt;
-    rsPropertyDrawableUtilsTest->DrawPixelStretch(&paintFilterCanvasTest, pixelStretch, boundsRect, true);
+    rsPropertyDrawableUtilsTest->DrawPixelStretch(
+        &paintFilterCanvasTest, pixelStretch, boundsRect, true, Drawing::TileMode::CLAMP);
     pixelStretch = 1.0f;
     paintFilterCanvasTest.surface_ = nullptr;
-    rsPropertyDrawableUtilsTest->DrawPixelStretch(&paintFilterCanvasTest, pixelStretch, boundsRect, true);
+    rsPropertyDrawableUtilsTest->DrawPixelStretch(
+        &paintFilterCanvasTest, pixelStretch, boundsRect, true, Drawing::TileMode::CLAMP);
     Drawing::Surface surface;
     paintFilterCanvasTest.surface_ = &surface;
-    rsPropertyDrawableUtilsTest->DrawPixelStretch(&paintFilterCanvasTest, pixelStretch, boundsRect, true);
+    rsPropertyDrawableUtilsTest->DrawPixelStretch(
+        &paintFilterCanvasTest, pixelStretch, boundsRect, true, Drawing::TileMode::CLAMP);
 }
 
 /**
@@ -398,19 +407,19 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawShadowTestAndDrawUseEffectTest014, tes
     RSPaintFilterCanvas paintFilterCanvasTest(&canvasTest2);
     std::shared_ptr<RSPaintFilterCanvas::CachedEffectData> effectData = nullptr;
     paintFilterCanvasTest.SetEffectData(effectData);
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest);
+    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::DEFAULT);
     effectData = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
     EXPECT_NE(effectData, nullptr);
     effectData->cachedImage_ = nullptr;
     paintFilterCanvasTest.SetEffectData(effectData);
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest);
+    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::DEFAULT);
 
     std::shared_ptr<Drawing::Image> cachedImage = std::make_shared<Drawing::Image>();
     EXPECT_NE(cachedImage, nullptr);
     effectData->cachedImage_ = cachedImage;
     paintFilterCanvasTest.SetEffectData(effectData);
     paintFilterCanvasTest.SetVisibleRect(Drawing::Rect(0.0f, 0.0f, 1.0f, 1.0f));
-    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest);
+    rsPropertyDrawableUtilsTest2->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::DEFAULT);
 }
 
 /**
@@ -622,15 +631,20 @@ HWTEST_F(RSPropertyDrawableUtilsTest, RSFilterSetPixelStretchTest021, testing::e
     std::shared_ptr<RSDrawingFilter> filter2 = std::make_shared<RSDrawingFilter>(rsFilterTest2);
     EXPECT_FALSE(rsPropertyDrawableUtils->RSFilterSetPixelStretch(properties, filter2));
 
+    // 10: blur radius
+    int radius = 10;
+    std::shared_ptr<RSMESABlurShaderFilter> mesaFilter = std::make_shared<RSMESABlurShaderFilter>(radius);
+    std::shared_ptr<RSDrawingFilter> filter3 = std::make_shared<RSDrawingFilter>(mesaFilter);
+
     // -1.0f: stretch offset param
     Vector4f pixelStretchTest(-1.0f, -1.0f, -1.0f, -1.0f);
     properties.pixelStretch_ = pixelStretchTest;
-    EXPECT_TRUE(rsPropertyDrawableUtils->RSFilterSetPixelStretch(properties, filter2));
+    EXPECT_TRUE(rsPropertyDrawableUtils->RSFilterSetPixelStretch(properties, filter3));
 
     // 1.0f: stretch offset param
     Vector4f pixelStretchTest2(1.0f, 1.0f, 1.0f, 1.0f);
     properties.pixelStretch_ = pixelStretchTest2;
-    EXPECT_FALSE(rsPropertyDrawableUtils->RSFilterSetPixelStretch(properties, filter2));
+    EXPECT_FALSE(rsPropertyDrawableUtils->RSFilterSetPixelStretch(properties, filter3));
 }
 
 /**
@@ -651,9 +665,110 @@ HWTEST_F(RSPropertyDrawableUtilsTest, RSFilterRemovePixelStretchTest022, testing
     std::shared_ptr<RSDrawingFilter> filter = std::make_shared<RSDrawingFilter>(rsFilterTest);
     rsPropertyDrawableUtils->RSFilterRemovePixelStretch(filter);
 
-    std::shared_ptr<RSShaderFilter> rsFilterTest2 = std::make_shared<RSShaderFilter>();
-    rsFilterTest2->type_ = RSShaderFilter::MESA;
-    std::shared_ptr<RSDrawingFilter> filter2 = std::make_shared<RSDrawingFilter>(rsFilterTest2);
+    // 10: blur radius
+    int radius = 10;
+    std::shared_ptr<RSMESABlurShaderFilter> mesaFilter = std::make_shared<RSMESABlurShaderFilter>(radius);
+    std::shared_ptr<RSDrawingFilter> filter2 = std::make_shared<RSDrawingFilter>(mesaFilter);
     rsPropertyDrawableUtils->RSFilterRemovePixelStretch(filter2);
+}
+
+/**
+ * @tc.name: DrawBackgroundEffectTest002
+ * @tc.desc: DrawBackgroundEffectTest behindWindow branch
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSPropertyDrawableUtilsTest, DrawBackgroundEffectTest002, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtils = std::make_shared<RSPropertyDrawableUtils>();
+    EXPECT_NE(rsPropertyDrawableUtils, nullptr);
+    // GetAndResetBlurCnt test
+    rsPropertyDrawableUtils->g_blurCnt = 0;
+    EXPECT_EQ(rsPropertyDrawableUtils->GetAndResetBlurCnt(), 0);
+    // DrawBackgroundEffect test
+    Drawing::Canvas canvasTest1;
+    RSPaintFilterCanvas paintFilterCanvas(&canvasTest1);
+    std::shared_ptr<RSFilter> rsFilter = nullptr;
+    std::unique_ptr<RSFilterCacheManager> cacheManager = std::make_unique<RSFilterCacheManager>();
+    Drawing::RectI bounds(0, 0, 400, 400);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
+    rsFilter = std::make_shared<RSFilter>();
+    rsFilter->type_ = RSFilter::NONE;
+    paintFilterCanvas.surface_ = nullptr;
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
+    Drawing::Surface surface;
+    paintFilterCanvas.surface_ = &surface;
+    Drawing::Canvas canvasTest2;
+    paintFilterCanvas.canvas_ = &canvasTest2;
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
+    paintFilterCanvas.SetDisableFilterCache(true);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
+    int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt;
+    ASSERT_NE(lastBlurCnt, 0);
+    rsPropertyDrawableUtils->DrawBackgroundEffect(nullptr, rsFilter, cacheManager, false, bounds);
+    ASSERT_EQ(lastBlurCnt, lastBlurCnt);
+}
+
+/**
+ * @tc.name: DrawUseEffectTest002
+ * @tc.desc: DrawUseEffectTest behindWindow branch
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSPropertyDrawableUtilsTest, DrawUseEffectTest002, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest = std::make_shared<RSPropertyDrawableUtils>();
+    EXPECT_NE(rsPropertyDrawableUtilsTest, nullptr);
+    Drawing::Canvas canvasTest;
+    RSPaintFilterCanvas paintFilterCanvasTest(&canvasTest);
+    std::shared_ptr<RSPaintFilterCanvas::CachedEffectData> effectData = nullptr;
+    paintFilterCanvasTest.SetBehindWindowData(effectData);
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::BEHIND_WINDOW);
+    effectData = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    EXPECT_NE(effectData, nullptr);
+    effectData->cachedImage_ = nullptr;
+    paintFilterCanvasTest.SetBehindWindowData(effectData);
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::BEHIND_WINDOW);
+
+    std::shared_ptr<Drawing::Image> cachedImage = std::make_shared<Drawing::Image>();
+    EXPECT_NE(cachedImage, nullptr);
+    effectData->cachedImage_ = cachedImage;
+    paintFilterCanvasTest.SetBehindWindowData(effectData);
+    paintFilterCanvasTest.SetVisibleRect(Drawing::Rect(0.0f, 0.0f, 1.0f, 1.0f));
+    rsPropertyDrawableUtilsTest->DrawUseEffect(&paintFilterCanvasTest, UseEffectType::BEHIND_WINDOW);
+}
+
+/**
+ * @tc.name: GenerateBehindWindowFilterTest001
+ * @tc.desc: GenerateBehindWindowFilterTest
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSPropertyDrawableUtilsTest, GenerateBehindWindowFilterTest001, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest1 = std::make_shared<RSPropertyDrawableUtils>();
+    ASSERT_NE(rsPropertyDrawableUtilsTest1, nullptr);
+    float radius = 80.0f;
+    float saturation = 1.9f;
+    float brightness = 1.0f;
+    RSColor maskColor(0xFFFFFFE5);
+    auto filter = rsPropertyDrawableUtilsTest1->GenerateBehindWindowFilter(radius, saturation, brightness, maskColor);
+    ASSERT_NE(filter, nullptr);
+}
+
+/**
+ * @tc.name: GenerateMaterialColorFilterTest001
+ * @tc.desc: GenerateMaterialColorFilterTest
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSPropertyDrawableUtilsTest, GenerateMaterialColorFilterTest001, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest1 = std::make_shared<RSPropertyDrawableUtils>();
+    ASSERT_NE(rsPropertyDrawableUtilsTest1, nullptr);
+    float saturation = 1.9f;
+    float brightness = 1.0f;
+    auto filter = rsPropertyDrawableUtilsTest1->GenerateMaterialColorFilter(saturation, brightness);
+    ASSERT_NE(filter, nullptr);
 }
 } // namespace OHOS::Rosen

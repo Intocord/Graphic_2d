@@ -24,6 +24,9 @@
 #include <tuple>
 #include "rs_trace.h"
 #include "render_context_log.h"
+#ifdef PRELOAD_SHADER_CACHE
+#include "shader_cache_utils.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -81,6 +84,9 @@ void ShaderCache::SetFilePath(const std::string& filename)
     }
     std::lock_guard<std::mutex> lock(mutex_);
     filePath_ = filename + "/shader_cache";
+#ifdef PRELOAD_SHADER_CACHE
+    ShaderCacheUtils::SetPreloadCacheDir(filePath_);
+#endif
 }
 
 std::shared_ptr<Drawing::Data> ShaderCache::Load(const Drawing::Data& key)
@@ -192,10 +198,13 @@ void ShaderCache::Store(const Drawing::Data& key, const Drawing::Data& data)
         LOGD("store: cachedata has been destructed");
         return;
     }
+    RS_TRACE_BEGIN("Rewrite valueSize = " + std::to_string(valueSize) + ", keySize = " + std::to_string(keySize));
     cacheData_->Rewrite(key.GetData(), keySize, value, valueSize);
+    RS_TRACE_END();
 
     if (!savePending_ && saveDelaySeconds_ > 0) {
         savePending_ = true;
+        RS_TRACE_NAME("Post Writing Task");
         std::thread deferredSaveThread([this]() {
             sleep(saveDelaySeconds_);
             std::lock_guard<std::mutex> lock(mutex_);

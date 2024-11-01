@@ -137,6 +137,7 @@ void RSUIDirector::GoForeground(bool isTextureExport)
         auto surfaceNode = surfaceNode_.lock();
         if (surfaceNode) {
             surfaceNode->MarkUIHidden(false);
+            surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
         }
     }
 }
@@ -155,6 +156,7 @@ void RSUIDirector::GoBackground(bool isTextureExport)
         auto surfaceNode = surfaceNode_.lock();
         if (surfaceNode) {
             surfaceNode->MarkUIHidden(true);
+            surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::BACKGROUND);
         }
         if (isTextureExport || isUniRenderEnabled_) {
             return;
@@ -219,14 +221,14 @@ void RSUIDirector::SetRTRenderForced(bool isRenderForced)
     RSRenderThread::Instance().SetRTRenderForced(isRenderForced);
 }
 
-void RSUIDirector::SetContainerWindow(bool hasContainerWindow, float density)
+void RSUIDirector::SetContainerWindow(bool hasContainerWindow, RRect rrect)
 {
     auto node = surfaceNode_.lock();
     if (!node) {
         ROSEN_LOGI("RSUIDirector::SetContainerWindow, surfaceNode_ is nullptr");
         return;
     }
-    node->SetContainerWindow(hasContainerWindow, density);
+    node->SetContainerWindow(hasContainerWindow, rrect);
 }
 
 void RSUIDirector::SetRoot(NodeId root)
@@ -278,16 +280,24 @@ void RSUIDirector::SetCacheDir(const std::string& cacheFilePath)
 
 bool RSUIDirector::FlushAnimation(uint64_t timeStamp, int64_t vsyncPeriod)
 {
-    bool hasRunningAnimation = false;
     auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager != nullptr) {
         modifierManager->SetDisplaySyncEnable(true);
         modifierManager->SetFrameRateGetFunc([](const RSPropertyUnit unit, float velocity) -> int32_t {
             return RSFrameRatePolicy::GetInstance()->GetExpectedFrameRate(unit, velocity);
         });
-        hasRunningAnimation = modifierManager->Animate(timeStamp, vsyncPeriod);
+        return modifierManager->Animate(timeStamp, vsyncPeriod);
     }
-    return hasRunningAnimation;
+    return false;
+}
+
+bool RSUIDirector::HasFirstFrameAnimation()
+{
+    auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
+    if (modifierManager != nullptr) {
+        return modifierManager->HasFirstFrameAnimation();
+    }
+    return false;
 }
 
 void RSUIDirector::FlushAnimationStartTime(uint64_t timeStamp)
@@ -352,12 +362,11 @@ void RSUIDirector::RecvMessages()
         return;
     }
     static const uint32_t pid = static_cast<uint32_t>(GetRealPid());
-    static std::mutex recvMessagesMutex;
-    std::unique_lock<std::mutex> lock(recvMessagesMutex);
-    if (RSMessageProcessor::Instance().HasTransaction(pid)) {
-        auto transactionDataPtr = RSMessageProcessor::Instance().GetTransaction(pid);
-        RecvMessages(transactionDataPtr);
+    if (!RSMessageProcessor::Instance().HasTransaction(pid)) {
+        return;
     }
+    auto transactionDataPtr = RSMessageProcessor::Instance().GetTransaction(pid);
+    RecvMessages(transactionDataPtr);
 }
 
 void RSUIDirector::RecvMessages(std::shared_ptr<RSTransactionData> cmds)
@@ -436,8 +445,9 @@ void RSUIDirector::AnimationCallbackProcessor(NodeId nodeId, AnimationId animId,
     }
 }
 
-void RSUIDirector::DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskId, const std::string& result)
+void RSUIDirector::DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskId)
 {
+    RS_TRACE_NAME_FMT("DumpClientNodeTree dump task[%u] node[%" PRIu64 "]", taskId, nodeId);
     ROSEN_LOGI("DumpNodeTreeProcessor task[%{public}u] node[%" PRIu64 "]", taskId, nodeId);
 
     std::string out;
@@ -448,7 +458,8 @@ void RSUIDirector::DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t task
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
-        std::unique_ptr<RSCommand> command = std::make_unique<RSDumpClientNodeTree>(nodeId, getpid(), taskId, out);
+        std::unique_ptr<RSCommand> command = std::make_unique<RSCommitDumpClientNodeTree>(
+            nodeId, getpid(), taskId, out);
         transactionProxy->AddCommand(command, true);
         RSTransaction::FlushImplicitTransaction();
     }

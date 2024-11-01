@@ -58,6 +58,8 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
     scaleMode_ = screenManager->GetScaleMode(virtualScreenId_);
     virtualScreenWidth_ = static_cast<float>(virtualScreenInfo.width);
     virtualScreenHeight_ = static_cast<float>(virtualScreenInfo.height);
+    originalVirtualScreenWidth_ = virtualScreenWidth_;
+    originalVirtualScreenHeight_ = virtualScreenHeight_;
     auto mirroredDisplayDrawable =
         std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(params->GetMirrorSourceDrawable().lock());
     if (mirroredDisplayDrawable) {
@@ -224,19 +226,26 @@ GSError RSUniRenderVirtualProcessor::SetRoiRegionToCodec(std::vector<RectI>& dam
     }
 
     RoiRegions roiRegions;
+    const RectI screenRect{0, 0, originalVirtualScreenWidth_, originalVirtualScreenHeight_};
     if (damageRegion.size() <= ROI_REGIONS_MAX_CNT) {
-        for (auto& rect : damageRegion) {
-            RoiRegionInfo region = RoiRegionInfo{rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight()};
-            roiRegions.regions[roiRegions.regionCnt++] = region;
+        for (auto rect : damageRegion) {
+            rect = rect.IntersectRect(screenRect);
+            if (!rect.IsEmpty()) {
+                RoiRegionInfo region = RoiRegionInfo{rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight()};
+                roiRegions.regions[roiRegions.regionCnt++] = region;
+            }
         }
     } else {
         RectI mergedRect;
         for (auto& rect : damageRegion) {
             mergedRect = mergedRect.JoinRect(rect);
         }
-        RoiRegionInfo region = RoiRegionInfo{mergedRect.GetLeft(), mergedRect.GetTop(),
-            mergedRect.GetWidth(), mergedRect.GetHeight()};
-        roiRegions.regions[roiRegions.regionCnt++] = region;
+        mergedRect = mergedRect.IntersectRect(screenRect);
+        if (!mergedRect.IsEmpty()) {
+            RoiRegionInfo region = RoiRegionInfo{mergedRect.GetLeft(), mergedRect.GetTop(),
+                mergedRect.GetWidth(), mergedRect.GetHeight()};
+            roiRegions.regions[roiRegions.regionCnt++] = region;
+        }
     }
 
     std::vector<uint8_t> roiRegionsVec;
@@ -286,7 +295,6 @@ void RSUniRenderVirtualProcessor::ScaleMirrorIfNeed(const ScreenRotation angle, 
         return;
     }
 
-    canvas.Clear(SK_ColorBLACK);
     if (scaleMode_ == ScreenScaleMode::FILL_MODE) {
         Fill(canvas, mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_);
     } else if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
@@ -301,7 +309,7 @@ void RSUniRenderVirtualProcessor::PostProcess()
         return;
     }
     auto surfaceOhos = renderFrame_->GetSurface();
-    renderEngine_->SetUiTimeStamp(renderFrame_, surfaceOhos);
+    RSBaseRenderEngine::SetUiTimeStamp(renderFrame_, surfaceOhos);
     renderFrame_->Flush();
     RS_LOGD("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
@@ -383,18 +391,23 @@ void RSUniRenderVirtualProcessor::UniScale(RSPaintFilterCanvas& canvas,
         }
         canvas.Translate(startX, startY);
         canvas.Scale(mirrorScaleX_, mirrorScaleY_);
-        CanvasClipRegion(canvas, mainWidth, mainHeight);
     }
 }
 
-void RSUniRenderVirtualProcessor::CanvasClipRegion(RSPaintFilterCanvas& canvas, float mainWidth, float mainHeight)
+void RSUniRenderVirtualProcessor::CanvasClipRegionForUniscaleMode()
 {
-    Drawing::Rect rect(0, 0, mainWidth, mainHeight);
-    canvas.GetTotalMatrix().MapRect(rect, rect);
-    Drawing::RectI rectI = {rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()};
-    Drawing::Region clipRegion;
-    clipRegion.SetRect(rectI);
-    canvas.ClipRegion(clipRegion);
+    if (canvas_ == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::CanvasClipRegion: Canvas is null!");
+        return;
+    }
+    if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
+        Drawing::Rect rect(0, 0, mirroredScreenWidth_, mirroredScreenHeight_);
+        canvas_->GetTotalMatrix().MapRect(rect, rect);
+        Drawing::RectI rectI = {rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()};
+        Drawing::Region clipRegion;
+        clipRegion.SetRect(rectI);
+        canvas_->ClipRegion(clipRegion);
+    }
 }
 
 void RSUniRenderVirtualProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)

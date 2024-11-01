@@ -22,6 +22,8 @@
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_render_node.h"
 
+#include "rs_profiler.h"
+
 namespace OHOS::Rosen {
 namespace DrawableV2 {
 constexpr int TRACE_LEVEL_TWO = 2;
@@ -210,6 +212,15 @@ void RSCustomModifierDrawable::OnSync()
     needSync_ = false;
 }
 
+void RSCustomModifierDrawable::OnPurge()
+{
+    for (auto &drawCmdList : drawCmdListVec_) {
+        if (drawCmdList) {
+            drawCmdList->Purge();
+        }
+    }
+}
+
 Drawing::RecordingCanvas::DrawFunc RSCustomModifierDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSCustomModifierDrawable>(shared_from_this());
@@ -230,7 +241,7 @@ Drawing::RecordingCanvas::DrawFunc RSCustomModifierDrawable::CreateDrawFunc() co
             }
             drawCmdList->Playback(*canvas, rect);
             if (ptr->needClearOp_ && ptr->type_ == RSModifierType::CONTENT_STYLE) {
-                drawCmdList->ClearOp();
+                RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList);
             }
         }
     };
@@ -487,5 +498,47 @@ Drawing::RecordingCanvas::DrawFunc RSEnvFGColorStrategyDrawable::CreateDrawFunc(
         }
     };
 }
+
+RSDrawable::Ptr RSCustomClipToFrameDrawable::OnGenerate(const RSRenderNode& node)
+{
+    if (auto ret = std::make_shared<RSCustomClipToFrameDrawable>(); ret->OnUpdate(node)) {
+        return std::move(ret);
+    }
+    return nullptr;
+}
+
+bool RSCustomClipToFrameDrawable::OnUpdate(const RSRenderNode& node)
+{
+    auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(node.GetDrawCmdModifiers());
+    auto itr = drawCmdModifiers.find(RSModifierType::CUSTOM_CLIP_TO_FRAME);
+    if (itr == drawCmdModifiers.end() || itr->second.empty()) {
+        return false;
+    }
+    const auto& modifier = itr->second.back();
+    auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(modifier->GetProperty());
+    const auto& clipRectV4f = renderProperty->Get();
+    stagingCustomClipRect_ = Drawing::Rect(clipRectV4f.x_, clipRectV4f.y_, clipRectV4f.z_, clipRectV4f.w_);
+    needSync_ = true;
+    return true;
+}
+
+void RSCustomClipToFrameDrawable::OnSync()
+{
+    if (!needSync_) {
+        return;
+    }
+    customClipRect_ = stagingCustomClipRect_;
+    needSync_ = false;
+}
+
+Drawing::RecordingCanvas::DrawFunc RSCustomClipToFrameDrawable::CreateDrawFunc() const
+{
+    auto ptr = std::static_pointer_cast<const RSCustomClipToFrameDrawable>(shared_from_this());
+    return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+        auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+        paintFilterCanvas->ClipRect(ptr->customClipRect_);
+    };
+}
+
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

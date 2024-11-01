@@ -415,48 +415,6 @@ bool HdiOutput::CheckAndUpdateClientBufferCahce(sptr<SurfaceBuffer> buffer, uint
     return false;
 }
 
-void HdiOutput::SetBufferColorSpace(sptr<SurfaceBuffer>& buffer, const std::vector<LayerPtr>& layers)
-{
-    if (buffer == nullptr) {
-        HLOGE("HdiOutput::SetBufferColorSpace null buffer");
-        return;
-    }
-
-    CM_ColorSpaceType targetColorSpace = CM_DISPLAY_SRGB;
-    for (auto& layer : layers) {
-        if (layer == nullptr) {
-            HLOGW("HdiOutput::SetBufferColorSpace The layer is nullptr");
-            continue;
-        }
-        auto layerInfo = layer->GetLayerInfo();
-        if (layerInfo == nullptr) {
-            HLOGW("HdiOutput::SetBufferColorSpace The info of layer is nullptr");
-            continue;
-        }
-
-        auto layerBuffer = layerInfo->GetBuffer();
-        if (layerBuffer == nullptr) {
-            HLOGW("HdiOutput::SetBufferColorSpace The buffer of layer is nullptr");
-            continue;
-        }
-
-        CM_ColorSpaceInfo colorSpaceInfo;
-        if (MetadataHelper::GetColorSpaceInfo(layerBuffer, colorSpaceInfo) != GSERROR_OK) {
-            HLOGD("HdiOutput::SetBufferColorSpace Get color space failed");
-            continue;
-        }
-
-        if (colorSpaceInfo.primaries != COLORPRIMARIES_SRGB) {
-            targetColorSpace = CM_DISPLAY_P3_SRGB;
-            break;
-        }
-    }
-
-    if (MetadataHelper::SetColorSpaceType(buffer, targetColorSpace) != GSERROR_OK) {
-        HLOGE("HdiOutput::SetBufferColorSpace set metadata to buffer failed");
-    }
-}
-
 // DISPLAY ENGINE
 bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
 {
@@ -474,6 +432,8 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
         GRAPHIC_PIXEL_FMT_UYVY_422_PKG,
         GRAPHIC_PIXEL_FMT_YVYU_422_PKG,
         GRAPHIC_PIXEL_FMT_VYUY_422_PKG,
+        GRAPHIC_PIXEL_FMT_YCBCR_P010,
+        GRAPHIC_PIXEL_FMT_YCRCB_P010,
     };
 
     static const std::unordered_set<std::string> videoLayers {
@@ -535,8 +495,6 @@ int32_t HdiOutput::FlushScreen(std::vector<LayerPtr> &compClientLayers)
         bufferCached = CheckAndUpdateClientBufferCahce(currFrameBuffer_, index);
     }
 
-    SetBufferColorSpace(currFrameBuffer_, compClientLayers);
-
     CHECK_DEVICE_NULL(device_);
     int32_t ret = device_->SetScreenClientDamage(screenId_, outputDamages_);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
@@ -587,7 +545,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
     bool startSample = false;
     if (timestamp != SyncFence::FENCE_PENDING_TIMESTAMP) {
-        startSample = sampler_->AddPresentFenceTime(timestamp);
+        startSample = enableVsyncSample_.load() && sampler_->AddPresentFenceTime(timestamp);
         RecordCompositionTime(timestamp);
         bool presentTimeUpdated = false;
         LayerPtr uniRenderLayer = nullptr;
@@ -617,6 +575,18 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
         historicalPresentfences_.push_back(fbFence);
     }
     return ret;
+}
+
+void HdiOutput::SetVsyncSamplerEnabled(bool enabled)
+{
+    RS_TRACE_NAME_FMT("HdiOutput::SetVsyncSamplerEnabled, enableVsyncSample_:%d", enabled);
+    HLOGI("Change enableVsyncSample_, value is %{public}d", enabled);
+    enableVsyncSample_.store(enabled);
+}
+
+bool HdiOutput::GetVsyncSamplerEnabled()
+{
+    return enableVsyncSample_.load();
 }
 
 int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
@@ -656,7 +626,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             // reset prevBuffer if we release it successfully,
             // to avoid releasing the same buffer next frame in some situations.
             buffer = nullptr;
-            releaseFence = SyncFence::INVALID_FENCE;
+            releaseFence = SyncFence::InvalidFence();
         }
     };
     const auto layersReleaseFence = GetLayersReleaseFenceLocked();
@@ -670,7 +640,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
             auto consumer = layer->GetLayerInfo()->GetSurface();
-            releaseBuffer(preBuffer, SyncFence::INVALID_FENCE, consumer);
+            releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer);
         }
         HLOGD("HdiOutput::ReleaseLayers: no layer needs to release");
     }
@@ -748,6 +718,10 @@ std::map<LayerInfoPtr, sptr<SyncFence>> HdiOutput::GetLayersReleaseFenceLocked()
 int32_t HdiOutput::StartVSyncSampler(bool forceReSample)
 {
     ScopedBytrace func("HdiOutput::StartVSyncSampler, forceReSample:" + std::to_string(forceReSample));
+    if (!enableVsyncSample_.load()) {
+        ScopedBytrace func("disabled vsyncSample");
+        return GRAPHIC_DISPLAY_FAILURE;
+    }
     if (sampler_ == nullptr) {
         sampler_ = CreateVSyncSampler();
     }

@@ -67,6 +67,9 @@ public:
     bool WaitUntilDisplayNodeBufferReleased(DrawableV2::RSDisplayRenderNodeDrawable& displayNodeDrawable);
 
     uint64_t GetCurrentTimestamp() const;
+    int64_t GetActualTimestamp() const;
+    uint64_t GetVsyncId() const;
+    bool GetForceRefreshFlag() const;
     uint32_t GetPendingScreenRefreshRate() const;
     uint64_t GetPendingConstraintRelativeTime() const;
 
@@ -75,8 +78,11 @@ public:
     void DefaultClearMemoryCache();
     void PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean);
     void MemoryManagementBetweenFrames();
-    void AsyncFreeVMAMemoryBetweenFrames();
-    void ResetClearMemoryTask();
+    void FlushGpuMemoryInWaitQueueBetweenFrames();
+    void SuppressGpuCacheBelowCertainRatioBetweenFrames();
+    void ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids, bool isDoDirectComposition = false);
+    void SetDefaultClearMemoryFinished(bool isFinished);
+    bool IsDefaultClearMemroyFinished();
     bool GetClearMemoryFinished() const;
     bool GetClearMemDeeply() const;
     void SetClearMoment(ClearMemoryMoment moment);
@@ -109,7 +115,7 @@ public:
     }
     const std::unique_ptr<RSRenderThreadParams>& GetRSRenderThreadParams() const
     {
-        return renderParamsManager_.GetRSRenderThreadParams();
+        return RSRenderThreadParamsManager::Instance().GetRSRenderThreadParams();
     }
 
     void RenderServiceTreeDump(std::string& dumpString);
@@ -196,12 +202,6 @@ private:
     std::shared_ptr<DrawableV2::RSRenderNodeDrawable> rootNodeDrawable_;
     std::vector<NodeId> curDrawStatusVec_;
 
-    RSRenderThreadParamsManager renderParamsManager_;
-
-#ifdef RES_SCHED_ENABLE
-    void SubScribeSystemAbility();
-    sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
-#endif
     // used for blocking renderThread before displayNode has no freed buffer to request
     mutable std::mutex displayNodeBufferReleasedMutex_;
     bool displayNodeBufferReleased_ = false;
@@ -211,6 +211,7 @@ private:
     // Those variable is used to manage memory.
     bool clearMemoryFinished_ = true;
     bool clearMemDeeply_ = false;
+    std::unordered_set<NodeId> nodesNeedToBeClearMemory_;
     DeviceType deviceType_ = DeviceType::PHONE;
     std::mutex mutex_;
     mutable std::mutex clearMemoryMutex_;
@@ -227,6 +228,7 @@ private:
     ScreenId displayNodeScreenId_ = 0;
     std::set<pid_t> exitedPidSet_;
     ClearMemoryMoment clearMoment_;
+    bool isDefaultCleanTaskFinished_ = true;
 
     std::vector<Callback> imageReleaseTasks_;
     std::mutex imageReleaseMutex_;
@@ -237,12 +239,16 @@ private:
     std::unordered_set<NodeId> blackList_ = {};
     std::unordered_set<NodeId> whiteList_ = {};
 
-    sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
 
     // vma cache
     bool vmaOptimizeFlag_ = false; // enable/disable vma cache, global flag
     uint32_t vmaCacheCount_ = 0;
     std::mutex vmaCacheCountMutex_;
+#ifdef RES_SCHED_ENABLE
+    void SubScribeSystemAbility();
+    sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS
