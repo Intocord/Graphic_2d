@@ -211,7 +211,7 @@ int OH_Drawing_FontCountText(OH_Drawing_Font*, const void* text, size_t byteLeng
     OH_Drawing_TextEncoding encoding);
 
 /**
- * @brief Converts text into glyph indices.
+ * @brief Convert text into glyph indices.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param OH_Drawing_Font Indicates the pointer to an <b>OH_Drawing_Font</b> object.
