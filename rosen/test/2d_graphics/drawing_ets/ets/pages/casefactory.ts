@@ -19,7 +19,10 @@ import { CanvasDrawRect, CanvasDrawLine, CanvasDrawPath, CanvasDrawPoint, Canvas
   FontIsSubpixel, FontIsLinearMetrics, FontIsEmbolden, FontGetSkewX, FontGetScaleX, FontGetHinting, FontGetEdging,
   BrushGetColorFilter, BrushSetImageFilter, PenGetColorFilter, PenSetImageFilter,
   CreateBlurImageFilter, CreateColorImageFilter, CanvasDrawImageRect, CanvasDrawImageRectWithSrc, CanvasClipRegion,CanvasClear,
-  CanvasDrawShadow,CanvasCreateLattice} from '../testcase/interface/canvastest';
+  CanvasDrawShadow,CanvasCreateLattice, FunctionCanvasDrawVertices, FunctionCanvasIsOpaque, FunctionCanvasQuickRejectByPath, FunctionCanvasQuickRejectByRect, FunctionCanvasDrawArcWithCenter } from '../testcase/interface/canvastest';
+import { FunctionRectUtilsGetHeight, FunctionRectUtilsGetWidth, FunctionRectUtilsIntersect, FunctionRectUtilsIsEmpty, FunctionRectUtilsJoin, FunctionRectUtilsOffset, 
+  FunctionRectUtilsSort, FunctionRectUtilsRound, FunctionRectUtilsRoundOut, FunctionRectUtilstCreateRect, FunctionRectUtilsIsEquals} from '../testcase/interface/rectutilstest';
+import { FunctionTypefaceIsEqual } from '../testcase/interface/typefacetest';
 import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor } from '../testcase/interface/pathtest';
 import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
@@ -104,6 +107,12 @@ export class CaseFactory {
       ['canvasresetmatrix', () => { return new CanvasResetMatrix(); }],
       ['canvasisclipempty', () => { return new CanvasIsClipEmpty(); }],
       ['canvasclipregion', () => { return new CanvasClipRegion(); }],
+      ['function_canvas_drawVertices', () => { return new FunctionCanvasDrawVertices(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['function_canvas_isOpaque', () => { return new FunctionCanvasIsOpaque(); }],
+      ['function_canvas_quickRejectByPath', () => { return new FunctionCanvasQuickRejectByPath(); }],
+      ['function_canvas_quickRejectByRect', () => { return new FunctionCanvasQuickRejectByRect(); }],
+      ['function_canvas_drawArcWithCenter', () => { return new FunctionCanvasDrawArcWithCenter(); }],
+      ['function_typeface_isEqual', () => { return new FunctionTypefaceIsEqual(); }],
       ['textblob_createfrom_string', () => { return new MakeFromString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['brushgetcolorfilter', () => { return new BrushGetColorFilter(); }],
       ['brushsetimagefilter', () => { return new BrushSetImageFilter(); }],
@@ -142,6 +151,18 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+      //rect_utils
+      ['function_rect_utils_join', () => { return new FunctionRectUtilsJoin(); }],
+      ['function_rect_utils_round', () => { return new FunctionRectUtilsRound(); }],
+      ['function_rect_utils_roundOut', () => { return new FunctionRectUtilsRoundOut(); }],
+      ['function_rect_utils_isEmpty', () => { return new FunctionRectUtilsIsEmpty(); }],
+      ['function_rect_utils_offSet', () => { return new FunctionRectUtilsOffset(); }],
+      ['function_rect_utils_sort', () => { return new FunctionRectUtilsSort(); }],
+      ['function_rect_utils_intersect', () => { return new FunctionRectUtilsIntersect(); }],
+      ['function_rect_utils_getHeight', () => { return new FunctionRectUtilsGetHeight(); }],
+      ['function_rect_utils_getWidth', () => { return new FunctionRectUtilsGetWidth(); }],
+      ['function_rect_utils_creatRect', () => { return new FunctionRectUtilstCreateRect(); }],
+      ['function_rect_utils_isEquals', () => { return new FunctionRectUtilsIsEquals(); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
