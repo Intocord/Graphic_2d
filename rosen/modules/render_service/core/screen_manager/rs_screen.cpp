@@ -19,6 +19,7 @@
 #include <cinttypes>
 
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 #include "string_utils.h"
 #include "hisysevent.h"
@@ -131,6 +132,9 @@ void RSScreen::PhysicalScreenInit() noexcept
     }
 
     hdiScreen_->Init();
+    if (!RSSystemProperties::IsPcType() && !RSSystemProperties::IsTabletType()) {
+        hdiScreen_->SetScreenVsyncEnabled(true);
+    }
     if (hdiScreen_->GetScreenSupportedModes(supportedModes_) < 0) {
         RS_LOGE("RSScreen %{public}s: RSScreen(id %{public}" PRIu64 ") failed to GetScreenSupportedModes.",
             __func__, id_);
@@ -366,8 +370,9 @@ void RSScreen::SetPowerStatus(uint32_t powerStatus)
         return;
     }
 
-    if (powerStatus == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON ||
-        powerStatus == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON_ADVANCED) {
+    if ((powerStatus == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON ||
+        powerStatus == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON_ADVANCED) &&
+        !RSSystemProperties::IsPcType() && !RSSystemProperties::IsTabletType()) {
         RS_LOGD("RSScreen %{public}s Enable hardware vsync", __func__);
         if (hdiScreen_->SetScreenVsyncEnabled(true) != GRAPHIC_DISPLAY_SUCCESS) {
             RS_LOGE("RSScreen %{public}s SetScreenVsyncEnabled failed", __func__);
@@ -405,30 +410,6 @@ std::optional<GraphicDisplayModeInfo> RSScreen::GetActiveMode() const
     return *iter;
 }
 
-uint32_t RSScreen::GetActiveRefreshRate() const
-{
-    if (IsVirtual()) {
-        RS_LOGW("RSScreen %{public}s: virtual screen not support GetScreenModeId.", __func__);
-        return 0;
-    }
-
-    if (hdiScreen_ == nullptr) {
-        RS_LOGE("RSScreen %{public}s: RSScreen(id %{public}" PRIu64 ") hdiScreen is null.",
-            __func__, id_);
-        return 0;
-    }
-
-    uint32_t modeId = hdiScreen_->GetScreenModeId();
-
-    auto iter = std::find_if(supportedModes_.cbegin(), supportedModes_.cend(),
-        [modeId](const auto &mode) { return static_cast<uint32_t>(mode.id) == modeId; });
-    if (iter == supportedModes_.cend()) {
-        return 0;
-    }
-
-    return iter->freshRate;
-}
-
 const std::vector<GraphicDisplayModeInfo>& RSScreen::GetSupportedModes() const
 {
     return supportedModes_;
@@ -449,11 +430,8 @@ uint32_t RSScreen::GetPowerStatus() const
         RS_LOGE("RSScreen %{public}s failed, hdiScreen_ is nullptr",  __func__);
         return INVALID_POWER_STATUS;
     }
+
     GraphicDispPowerStatus status;
-    if (!hdiScreen_) {
-        RS_LOGW("RSScreen %{public}s: hdiScreen_ is nullptr.", __func__);
-        return INVALID_POWER_STATUS;
-    }
     if (hdiScreen_->GetScreenPowerStatus(status) < 0) {
         return INVALID_POWER_STATUS;
     }
@@ -707,6 +685,7 @@ void RSScreen::SetScreenBacklight(uint32_t level)
 
     RS_LOGD("RSScreen_%{public}" PRIu64 " SetScreenBacklight, level is %{public}u", id_, level);
     if (hdiScreen_->SetScreenBacklight(level) < 0) {
+        RS_LOGE("RSScreen_%{public}" PRIu64 " SetScreenBacklight error.", id_);
         return;
     }
     screenBacklightLevel_ = static_cast<int32_t>(level);
@@ -1115,6 +1094,14 @@ void RSScreen::SetSecurityExemptionList(const std::vector<uint64_t>& securityExe
 const std::vector<uint64_t>& RSScreen::GetSecurityExemptionList() const
 {
     return securityExemptionList_;
+}
+
+bool RSScreen::GetDisplayPropertyForHardCursor(uint32_t screenId, uint64_t& propertyValue)
+{
+    if (hdiScreen_) {
+        return hdiScreen_->GetDisplayPropertyForHardCursor(screenId, propertyValue);
+    }
+    return false;
 }
 } // namespace impl
 } // namespace Rosen

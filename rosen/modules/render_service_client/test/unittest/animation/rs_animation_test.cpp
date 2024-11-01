@@ -601,27 +601,11 @@ HWTEST_F(RSAnimationTest, AnimationStatus004, TestSize.Level1)
     propAnimation->uiAnimation_ = std::make_shared<RSRenderAnimation>();
     propAnimation->property_ = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
     propAnimation->UpdateStagingValueOnInteractiveFinish(RSInteractiveAnimationPosition::CURRENT);
+    std::string dumpInfo = "";
+    propAnimation->DumpAnimationInfo(dumpInfo);
     EXPECT_TRUE(propAnimation != nullptr);
     
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationStatus004 end";
-}
-
-/**
- * @tc.name: AnimationStatus003
- * @tc.desc: Verify the SetInstanceId of RSAnimationTimingProtocol
- * @tc.type: FUNC
- */
-HWTEST_F(RSAnimationTest, RSAnimationTimingProtocolSetInstanceId001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO) << "RSAnimationTest RSAnimationTimingProtocolSetInstanceId001 start";
-    RSAnimationTimingProtocol protocol;
-    auto result = protocol.GetInstanceId();
-    EXPECT_EQ(result, INSTANCE_ID_UNDEFINED);
-
-    protocol.SetInstanceId(1);
-    result = protocol.GetInstanceId();
-    EXPECT_EQ(result, 1);
-    GTEST_LOG_(INFO) << "RSAnimationTest RSAnimationTimingProtocolSetInstanceId001 end";
 }
 
 /**

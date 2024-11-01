@@ -16,13 +16,16 @@
 #ifndef RS_UIFIRST_MANAGER_H
 #define RS_UIFIRST_MANAGER_H
 
+#include <condition_variable>
 #include <map>
-#include <vector>
 #include <set>
-#include "drawable/rs_surface_render_node_drawable.h"
-#include "pipeline/rs_surface_render_node.h"
-#include "pipeline/rs_main_thread.h"
+#include <vector>
+
 #include "rs_processor.h"
+
+#include "drawable/rs_surface_render_node_drawable.h"
+#include "pipeline/rs_main_thread.h"
+#include "pipeline/rs_surface_render_node.h"
 #include "transaction/rs_render_service_client.h"
 
 namespace OHOS::Rosen {
@@ -30,6 +33,12 @@ class RSUifirstManager {
 public:
     // planning: move to display node
     static RSUifirstManager& Instance();
+
+    typedef enum {
+        STATE_NEED_SKIP,
+        STATE_NOT_SKIP,
+        STATE_NEED_CHECK,
+    } SkipSyncState;
 
     struct EventInfo {
         int64_t startTime = 0;
@@ -139,10 +148,16 @@ public:
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
 
-    static const NodeId& GetUifirstRootNodeId();
-    static void SetUifirstRootNodeId(NodeId uifirstRootNodeId);
-    static const NodeId& GetFirstLevelNodeId();
-    static void SetFirstLevelNodeId(NodeId curFirstLevelNodeId);
+    void SetFreeMultiWindowStatus(bool enable)
+    {
+        isFreeMultiWindowEnabled_ = enable;
+    }
+    UiFirstModeType GetUiFirstMode();
+    // only use in mainThread & RT onsync
+    inline void UifirstCurStateClear()
+    {
+        uifirstCacheState_.clear();
+    }
 
 private:
     RSUifirstManager();
@@ -188,11 +203,17 @@ private:
     void ConvertPendingNodeToDrawable();
     void CheckCurrentFrameHasCardNodeReCreate(const RSSurfaceRenderNode& node);
     void ResetCurrentFrameDeletedCardNodes();
+    bool IsPreFirstLevelNodeDoingAndTryClear(std::shared_ptr<RSRenderNode> node);
+    SkipSyncState CollectSkipSyncNodeWithDrawableState(const std::shared_ptr<RSRenderNode> &node);
+    CacheProcessStatus& GetUifirstCachedState(NodeId id);
+    bool IsVMSurfaceName(std::string surfaceName);
 
     // only use in mainThread & RT onsync
     std::vector<NodeId> pendingForceUpdateNode_;
     std::vector<std::shared_ptr<RSRenderNode>> markForceUpdateByUifirst_;
     bool rotationChanged_ = false;
+
+    std::map<NodeId, CacheProcessStatus> uifirstCacheState_;
 
     // only use in RT
     std::unordered_map<NodeId, std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> subthreadProcessingNode_;
@@ -246,6 +267,13 @@ private:
         { "SCREENSHOT_DISMISS_ANIMATION" },
     };
 
+    const std::vector<std::string> vmAppNameSet_ = {
+        { "ohvm" },
+        { "win_emulator" },
+        { "hongyunvd" },
+        { "ecoengine" },
+    };
+
     // use in MainThread & RT & subThread
     std::mutex useDmaBufferMutex_;
     bool useDmaBuffer_ = false;
@@ -254,36 +282,58 @@ private:
     std::vector<NodeId> capturedNodes_;
     std::vector<NodeId> currentFrameDeletedCardNodes_;
     std::atomic<bool> isCurrentFrameHasCardNodeReCreate_ = false;
-    static inline thread_local NodeId curUifirstRootNodeId_ = INVALID_NODEID;
-    static inline thread_local NodeId curFirstLevelNodeId_ = INVALID_NODEID;
+
+    bool isFreeMultiWindowEnabled_ = false;
 };
-class RSB_EXPORT RSRenderThreadFirstLevelHelper {
+class RSB_EXPORT RSUiFirstProcessStateCheckerHelper {
 public:
-    RSRenderThreadFirstLevelHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId, NodeId curNodeId)
+    RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId, NodeId curNodeId)
     {
         isCurUifirstRootNodeId_ = curNodeId == curUifirstRootNodeId;
         isCurFirsLevelNodeId_ = curNodeId == curFirsLevelNodeId;
         if (isCurUifirstRootNodeId_) {
-            RSUifirstManager::Instance().SetUifirstRootNodeId(curUifirstRootNodeId);
+            curUifirstRootNodeId_ = curUifirstRootNodeId;
         }
         if (isCurFirsLevelNodeId_) {
-            RSUifirstManager::Instance().SetFirstLevelNodeId(curFirsLevelNodeId);
+            curFirstLevelNodeId_ = curFirsLevelNodeId;
         }
     }
-    ~RSRenderThreadFirstLevelHelper()
+
+    // If a subnode is delivered directly
+    // record the firstLevelNodeId in the delivered subnode as the real one.
+    RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId)
+    {
+        isCurUifirstRootNodeId_ = true;
+        isCurFirsLevelNodeId_ = true;
+        curUifirstRootNodeId_ = curUifirstRootNodeId;
+        curFirstLevelNodeId_ = curFirsLevelNodeId;
+    }
+
+    ~RSUiFirstProcessStateCheckerHelper()
     {
         if (isCurUifirstRootNodeId_) {
-            RSUifirstManager::Instance().SetUifirstRootNodeId(INVALID_NODEID);
+            curUifirstRootNodeId_ = INVALID_NODEID;
         }
         if (isCurFirsLevelNodeId_) {
-            RSUifirstManager::Instance().SetFirstLevelNodeId(INVALID_NODEID);
+            curFirstLevelNodeId_ = INVALID_NODEID;
         }
     }
-    inline bool IsUifirstCheckNode() const
+    // return false when timeout
+    static void NotifyAll()
     {
-        return !isCurUifirstRootNodeId_ && !isCurFirsLevelNodeId_;
+        notifyCv_.notify_all();
     }
+    static bool CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch = true);
 private:
+    static bool IsCurFirstLevelMatch(const RSRenderParams& params);
+    static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params);
+
+    static inline std::mutex notifyMutex_;
+    static inline std::condition_variable notifyCv_;
+
+    static inline thread_local NodeId curUifirstRootNodeId_ = INVALID_NODEID;
+    static inline thread_local NodeId curFirstLevelNodeId_ = INVALID_NODEID;
+
     bool isCurUifirstRootNodeId_ = false;
     bool isCurFirsLevelNodeId_ = false;
 };

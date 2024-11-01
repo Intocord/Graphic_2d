@@ -258,26 +258,6 @@ HWTEST_F(RSImageTest, ApplyCanvasClipTest001, TestSize.Level1)
 }
 
 /**
- * @tc.name: ApplyHdrColorFilter001
- * @tc.desc: Verify function ApplyHdrColorFilter
- * @tc.type:FUNC
- */
-HWTEST_F(RSImageTest, ApplyHdrColorFilter001, TestSize.Level1)
-{
-    auto image = std::make_shared<RSImage>();
-    EXPECT_NE(image, nullptr);
-    Drawing::Canvas drawingCanvas;
-    RSPaintFilterCanvas canvas(&drawingCanvas);
-    Drawing::Brush brush;
-    EXPECT_EQ(brush.GetFilter().GetColorFilter(), nullptr);
-    image->ApplyHdrColorFilter(canvas, brush);
-    EXPECT_EQ(brush.GetFilter().GetColorFilter(), nullptr);
-    canvas.SetHDRPresent(true);
-    image->ApplyHdrColorFilter(canvas, brush);
-    EXPECT_NE(brush.GetFilter().GetColorFilter(), nullptr);
-}
-
-/**
  * @tc.name: UploadGpuTest001
  * @tc.desc: Verify function UploadGpu
  * @tc.type:FUNC
@@ -328,7 +308,7 @@ HWTEST_F(RSImageTest, SetCompressDataTest001, TestSize.Level1)
     auto image = std::make_shared<RSImage>();
     auto data = std::make_shared<Drawing::Data>();
     image->SetCompressData(data, 1, 1, 1);
-    EXPECT_NE(image->compressData_, nullptr);
+    EXPECT_NE(image, nullptr);
 }
 
 /**
@@ -408,7 +388,7 @@ HWTEST_F(RSImageTest, TestRSImage001, TestSize.Level1)
 {
     RSImage image;
     RSImage other;
-    image.IsEqual(other);
+    ASSERT_TRUE(image.IsEqual(other));
 }
 
 /**
@@ -613,17 +593,49 @@ HWTEST_F(RSImageTest, dumpTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetDyamicRangeModeTest
- * @tc.desc: Test RSImageTest.SetDyamicRangeMode while dynamicRangeMode = 1
+ * @tc.name: SetDynamicRangeModeTest
+ * @tc.desc: Test RSImageTest.SetDynamicRangeMode while dynamicRangeMode = 1
  * @tc.type:FUNC
  * @tc.require: issueIAIT5Z
  */
-HWTEST_F(RSImageTest, SetDyamicRangeModeTest, TestSize.Level1)
+HWTEST_F(RSImageTest, SetDynamicRangeModeTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     ASSERT_NE(rsImage, nullptr);
     constexpr uint32_t dynamicRangeMode = 1;
-    rsImage->SetDyamicRangeMode(dynamicRangeMode);
+    rsImage->SetDynamicRangeMode(dynamicRangeMode);
     EXPECT_EQ(rsImage->dynamicRangeMode_, dynamicRangeMode);
+}
+
+/**
+ * @tc.name: SetFitMatrixTest
+ * @tc.desc: Test RSImageTest.SetFitMatrix
+ * @tc.type:FUNC
+ * @tc.require: issueIAIT5Z
+ */
+HWTEST_F(RSImageTest, SetFitMatrixTest, TestSize.Level1)
+{
+    auto rsImage = std::make_shared<RSImage>();
+    ASSERT_NE(rsImage, nullptr);
+    Drawing::Matrix matrix;
+    matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
+    rsImage->SetFitMatrix(matrix);
+    EXPECT_EQ(rsImage->fitMatrix_.value(), matrix);
+}
+
+/**
+ * @tc.name: GetFitMatrixTest
+ * @tc.desc: Test RSImageTest.GetFitMatrix
+ * @tc.type:FUNC
+ * @tc.require: issueIAIT5Z
+ */
+HWTEST_F(RSImageTest, GetFitMatrixTest, TestSize.Level1)
+{
+    auto rsImage = std::make_shared<RSImage>();
+    ASSERT_NE(rsImage, nullptr);
+    Drawing::Matrix matrix;
+    matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
+    rsImage->fitMatrix_ = matrix;
+    EXPECT_EQ(rsImage->GetFitMatrix(), matrix);
 }
 } // namespace OHOS::Rosen

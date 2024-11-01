@@ -191,12 +191,12 @@ HWTEST_F(PropertiesTest, OnApplyModifiersTest, TestSize.Level1)
     EXPECT_TRUE(properties.filter_ != nullptr);
 
     properties.geoDirty_ = true;
-    properties.frameGeo_->SetX(INFINITY);
+    properties.frameGeo_.SetX(INFINITY);
     properties.boundsGeo_->SetX(-INFINITY);
     properties.OnApplyModifiers();
     EXPECT_TRUE(properties.clipToFrame_);
 
-    properties.frameGeo_->SetY(INFINITY);
+    properties.frameGeo_.SetY(INFINITY);
     properties.boundsGeo_->SetY(-INFINITY);
     properties.OnApplyModifiers();
     EXPECT_TRUE(!properties.clipToFrame_);
@@ -263,6 +263,11 @@ HWTEST_F(PropertiesTest, UpdateFilterTest, TestSize.Level1)
     properties.shadow_->imageMask_ = true;
     properties.UpdateFilter();
     EXPECT_TRUE(properties.foregroundFilter_);
+
+    properties.distortionK_ = 0.7;
+    properties.shadow_->imageMask_ = true;
+    properties.UpdateFilter();
+    EXPECT_TRUE(properties.foregroundFilter_);
 }
 
 /**
@@ -300,29 +305,6 @@ HWTEST_F(PropertiesTest, SetForegroundColorTest, TestSize.Level1)
 
     properties.SetForegroundColor(color);
     EXPECT_EQ(properties.contentDirty_, true);
-}
-
-/**
- * @tc.name: GetBorderColorIsTransparentTest
- * @tc.desc: test results of GetBorderColorIsTransparent
- * @tc.type: FUNC
- * @tc.require: issueI9W24N
- */
-HWTEST_F(PropertiesTest, GetBorderColorIsTransparentTest, TestSize.Level1)
-{
-    RSProperties properties;
-    properties.border_ = std::make_shared<RSBorder>();
-    bool res = properties.GetBorderColorIsTransparent();
-    EXPECT_NE(res, false);
-
-    Color color(255, 255, 255, 255);
-    properties.border_->colors_.push_back(color);
-    res = properties.GetBorderColorIsTransparent();
-    EXPECT_NE(res, true);
-
-    properties.border_ = nullptr;
-    res = properties.GetBorderColorIsTransparent();
-    EXPECT_NE(res, true);
 }
 
 /**
@@ -753,25 +735,25 @@ HWTEST_F(PropertiesTest, SetNGetSpherizeTest, TestSize.Level1)
 HWTEST_F(PropertiesTest, CalculateFrameOffsetTest, TestSize.Level1)
 {
     RSProperties properties;
-    properties.frameGeo_->SetX(1.f);
-    properties.frameGeo_->SetY(1.f);
+    properties.frameGeo_.SetX(1.f);
+    properties.frameGeo_.SetY(1.f);
     properties.boundsGeo_->SetX(1.f);
     properties.boundsGeo_->SetY(1.f);
     properties.CalculateFrameOffset();
     EXPECT_NE(properties.isDrawn_, true);
 
-    properties.frameGeo_->SetX(-INFINITY);
+    properties.frameGeo_.SetX(-INFINITY);
     properties.boundsGeo_->SetX(-INFINITY);
     properties.CalculateFrameOffset();
     EXPECT_EQ(properties.isDrawn_, true);
 
-    properties.frameGeo_->SetY(-INFINITY);
+    properties.frameGeo_.SetY(-INFINITY);
     properties.boundsGeo_->SetY(-INFINITY);
     properties.CalculateFrameOffset();
     EXPECT_EQ(properties.isDrawn_, true);
 
-    properties.frameGeo_->SetX(0);
-    properties.frameGeo_->SetY(0);
+    properties.frameGeo_.SetX(0);
+    properties.frameGeo_.SetY(0);
     properties.CalculateFrameOffset();
     EXPECT_EQ(properties.isDrawn_, true);
 }
@@ -912,6 +894,104 @@ HWTEST_F(PropertiesTest, CreateFlyOutShaderFilterTest, TestSize.Level1)
     }
     EXPECT_FALSE(properties.GetForegroundFilter() == nullptr);
 }
+/**
+ * @tc.name: SetDistortionKTest
+ * @tc.desc: test results of SetDistortionK
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(PropertiesTest, SetDistortionKTest, TestSize.Level1)
+{
+    RSProperties properties;
+    // if distortionK_ has no value
+    properties.SetDistortionK(std::nullopt);
+    auto distortionK = properties.GetDistortionK();
+    EXPECT_TRUE(distortionK == std::nullopt);
 
+    // if distortionK_ has value
+    properties.SetDistortionK(0.7f);
+    distortionK = properties.GetDistortionK();
+    EXPECT_FLOAT_EQ(*distortionK, 0.7f);
+}
+
+/**
+ * @tc.name: IsDistortionKValidTest
+ * @tc.desc: test results of IsDistortionKValid
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(PropertiesTest, IsDistortionKValidTest, TestSize.Level1)
+{
+    RSProperties properties;
+    // if distortionK_ has no value
+    ASSERT_FALSE(properties.IsDistortionKValid());
+
+    // if distortionK_ > 1
+    properties.SetDistortionK(1.7f);
+    ASSERT_FALSE(properties.IsDistortionKValid());
+
+    // if distortionK_ < -1
+    properties.SetDistortionK(-1.7f);
+    ASSERT_FALSE(properties.IsDistortionKValid());
+
+    properties.SetDistortionK(0.7f);
+    ASSERT_TRUE(properties.IsDistortionKValid());
+}
+
+
+/**
+ * @tc.name: GetDistortionDirtyTest
+ * @tc.desc: test results of GetDistortionDirty
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(PropertiesTest, GetDistortionDirtyTest, TestSize.Level1)
+{
+    RSProperties properties;
+    // if distortionK_ has no value
+    ASSERT_FALSE(properties.GetDistortionDirty());
+
+    // if distortionK_ > 1
+    properties.SetDistortionK(1.7f);
+    ASSERT_FALSE(properties.GetDistortionDirty());
+
+    // if distortionK_ < 0
+    properties.SetDistortionK(-0.1f);
+    ASSERT_FALSE(properties.GetDistortionDirty());
+
+    // if distortionK_ > 0 and < 1
+    properties.SetDistortionK(0.7f);
+    ASSERT_TRUE(properties.GetDistortionDirty());
+}
+
+/**
+ * @tc.name: SetGetUseEffectTypeTest
+ * @tc.desc: SetGetUseEffectTypeTest
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(PropertiesTest, SetGetUseEffectTypeTest, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.SetUseEffectType(1);
+    ASSERT_EQ(properties.GetUseEffectType(), 1);
+    ASSERT_EQ(properties.isDrawn_, true);
+    ASSERT_EQ(properties.contentDirty_, true);
+}
+
+/**
+ * @tc.name: NeedDrawBehindWindowTest
+ * @tc.desc: Test NeedDrawBehindWindow Get, Set and UpdateFilter
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(PropertiesTest, SetGetNeedDrawBehindWindowTest, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.SetNeedDrawBehindWindow(true);
+    ASSERT_EQ(properties.GetNeedDrawBehindWindow(), true);
+    properties.UpdateFilter();
+    ASSERT_TRUE(properties.needFilter_);
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -17,7 +17,7 @@
 
 #include "modules/svg/include/SkSVGDOM.h"
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 #include "skia_gpu_context.h"
 #endif
 #include "skia_convert_utils.h"
@@ -46,6 +46,19 @@ static constexpr int32_t MAX_PARA_LEN = 15;
 SkiaCanvas::SkiaCanvas() : skiaCanvas_(std::make_shared<SkCanvas>())
 {
     skCanvas_ = skiaCanvas_.get();
+}
+
+SkiaCanvas::SkiaCanvas(DrawingType type)
+{
+    switch (type) {
+        case DrawingType::OVER_DRAW:
+        case DrawingType::NO_DRAW:
+            skiaCanvas_ = nullptr;
+            skCanvas_ = nullptr;
+            break;
+        default:
+            SkiaCanvas();
+    }
 }
 
 SkiaCanvas::SkiaCanvas(const std::shared_ptr<SkCanvas>& skCanvas) : skiaCanvas_(skCanvas)
@@ -119,7 +132,7 @@ RectI SkiaCanvas::GetRoundInDeviceClipBounds() const
     return RectI(iRect.fLeft, iRect.fTop, iRect.fRight, iRect.fBottom);
 }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<GPUContext> SkiaCanvas::GetGPUContext() const
 {
     if (skCanvas_ == nullptr || skCanvas_->recordingContext() == nullptr ||

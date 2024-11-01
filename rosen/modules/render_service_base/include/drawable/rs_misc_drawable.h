@@ -66,6 +66,7 @@ public:
     static RSDrawable::Ptr OnGenerate(const RSRenderNode& content, RSModifierType type);
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
+    void OnPurge() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
 private:
@@ -181,6 +182,23 @@ protected:
     Vector4f stagingBoundsRect_;
 };
 
+class RSCustomClipToFrameDrawable : public RSDrawable {
+public:
+    explicit RSCustomClipToFrameDrawable() = default;
+    ~RSCustomClipToFrameDrawable() override = default;
+
+    static RSDrawable::Ptr OnGenerate(const RSRenderNode& node);
+    bool OnUpdate(const RSRenderNode& node) override;
+    void OnSync() override;
+
+    Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
+
+protected:
+    bool needSync_ = false;
+    Drawing::Rect stagingCustomClipRect_;
+    Drawing::Rect customClipRect_;
+};
+
 // ============================================================================
 // Blender & BlendMode
 class RSBeginBlenderDrawable : public RSDrawable {
@@ -196,13 +214,11 @@ public:
 private:
     bool needSync_ = false;
     std::shared_ptr<Drawing::Blender> blender_ = nullptr;
-    RSDynamicBrightnessPara fgBrightnessParams_ = {};
     int blendApplyType_ = 0;
     bool isDangerous_ = false;
     std::string propertyDescription_;
 
     std::shared_ptr<Drawing::Blender> stagingBlender_ = nullptr;
-    RSDynamicBrightnessPara stagingFgBrightnessParams_ = {};
     int stagingBlendApplyType_ = 0;
     bool stagingIsDangerous_ = false;
     std::string stagingPropertyDescription_;

@@ -93,7 +93,7 @@ void RSGraphicTest::TearDown()
     }
 
     RSGraphicTestDirector::Instance().FlushMessage();
-    RSGraphicTestDirector::Instance().WaitForVSync();
+    WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
 
     const ::testing::TestInfo* const testInfo =
         ::testing::UnitTest::GetInstance()->current_test_info();
@@ -131,7 +131,7 @@ void RSGraphicTest::TearDown()
 
     GetRootNode()->ResetTestSurface();
     RSGraphicTestDirector::Instance().FlushMessage();
-    RSGraphicTestDirector::Instance().WaitForVSync();
+    WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
 
     ++imageWriteId_;
 }
@@ -154,6 +154,11 @@ Vector2f RSGraphicTest::GetScreenSize() const
 void RSGraphicTest::SetSurfaceBounds(const Vector4f& bounds)
 {
     RSGraphicTestDirector::Instance().SetSurfaceBounds(bounds);
+}
+
+void RSGraphicTest::SetScreenSurfaceBounds(const Vector4f& bounds)
+{
+    RSGraphicTestDirector::Instance().SetScreenSurfaceBounds(bounds);
 }
 
 void RSGraphicTest::SetSurfaceColor(const RSColor& color)

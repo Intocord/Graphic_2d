@@ -37,11 +37,17 @@ ohos_source_set("render_frame_trace") {
   } else {
     external_deps += [ "jsoncpp:jsoncpp" ]
   }
+  if (!defined(defines)) {
+    defines = []
+  }
   if (!build_ohos_sdk) {
     external_deps += [
       "ipc:ipc_single",
       "qos_manager:concurrent_task_client",
     ]
+    if (!is_mingw) {
+      external_deps += [ "samgr:samgr_proxy" ]
+    }
     if (!is_arkui_x) {
       defines = [ "QOS_MANAGER" ]
     }

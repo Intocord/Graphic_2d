@@ -33,7 +33,6 @@
 
 namespace OHOS {
 namespace Rosen {
-constexpr size_t MAX_SIZE = 4;
 DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderServiceConnection");
 
 namespace {
@@ -68,10 +67,6 @@ bool DoOnRemoteRequest(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -100,10 +95,6 @@ bool DoOnRemoteRequest(const uint8_t* data, size_t size)
 bool DoSetScreenGamutMap(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -137,10 +128,6 @@ bool DoGetScreenGamutMap(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -168,10 +155,6 @@ bool DoGetScreenGamutMap(const uint8_t* data, size_t size)
 bool DoGetScreenHDRCapability(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -205,10 +188,6 @@ bool DoGetScreenType(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -239,16 +218,12 @@ bool DoGetBitmap(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
     g_pos = 0;
 
-    auto newPid = getpid();
+    pid_t newPid = getpid();
     sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
     sptr<RSRenderServiceConnectionStub> connectionStub_ =
         new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
@@ -257,12 +232,10 @@ bool DoGetBitmap(const uint8_t* data, size_t size)
     MessageParcel dataParcel;
     MessageParcel replyParcel;
     MessageOption option;
-    
-    FuzzedDataProvider fdp(data, size);
-    std::vector<uint8_t> subData =
-        fdp.ConsumeBytes<uint8_t>(fdp.ConsumeIntegralInRange<size_t>(0, fdp.remaining_bytes()));
+
+    NodeId id = static_cast<NodeId>(newPid) << 32;
     dataParcel.WriteInterfaceToken(GetDescriptor());
-    dataParcel.WriteBuffer(subData.data(), subData.size());
+    dataParcel.WriteUint64(id);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
 }
@@ -270,10 +243,6 @@ bool DoGetBitmap(const uint8_t* data, size_t size)
 bool DoSetAppWindowNum(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -307,10 +276,6 @@ bool DoShowWatermark(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -338,10 +303,6 @@ bool DoShowWatermark(const uint8_t* data, size_t size)
 bool DoSetScreenPowerStatus(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -376,10 +337,6 @@ bool DoSetScreenActiveMode(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -408,10 +365,6 @@ bool DoSetScreenActiveMode(const uint8_t* data, size_t size)
 bool DoGetScreenActiveMode(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -446,10 +399,6 @@ bool DoSetRefreshRateMode(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -478,10 +427,6 @@ bool DoSetRefreshRateMode(const uint8_t* data, size_t size)
 bool DoGetScreenSupportedRefreshRates(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -516,10 +461,6 @@ bool DoGetScreenSupportedModes(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -548,10 +489,6 @@ bool DoGetScreenSupportedModes(const uint8_t* data, size_t size)
 bool DoGetScreenCapability(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -586,10 +523,6 @@ bool DoGetMemoryGraphic(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -618,10 +551,6 @@ bool DoGetMemoryGraphic(const uint8_t* data, size_t size)
 bool DoCreateVirtualScreen(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -656,10 +585,6 @@ bool DoRemoveVirtualScreen(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -688,10 +613,6 @@ bool DoRemoveVirtualScreen(const uint8_t* data, size_t size)
 bool DoGetScreenData(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -726,10 +647,6 @@ bool DoGetScreenBacklight(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -758,10 +675,6 @@ bool DoGetScreenBacklight(const uint8_t* data, size_t size)
 bool DoSetScreenBacklight(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -796,10 +709,6 @@ bool DoGetScreenColorGamut(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -828,10 +737,6 @@ bool DoGetScreenColorGamut(const uint8_t* data, size_t size)
 bool DoSetScreenColorGamut(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -866,10 +771,6 @@ bool DoSetAncoForceDoDirect(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -898,10 +799,6 @@ bool DoSetAncoForceDoDirect(const uint8_t* data, size_t size)
 bool DoGetActiveDirtyRegionInfo(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -936,10 +833,6 @@ bool DoGetGlobalDirtyRegionInfo(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -968,10 +861,6 @@ bool DoGetGlobalDirtyRegionInfo(const uint8_t* data, size_t size)
 bool DoGetLayerComposeInfo(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
-        return false;
-    }
-
-    if (size < MAX_SIZE) {
         return false;
     }
 
@@ -1006,10 +895,6 @@ bool DoGetHwcDisabledReasonInfo(const uint8_t* data, size_t size)
         return false;
     }
 
-    if (size < MAX_SIZE) {
-        return false;
-    }
-
     // initialize
     g_data = data;
     g_size = size;
@@ -1032,6 +917,68 @@ bool DoGetHwcDisabledReasonInfo(const uint8_t* data, size_t size)
         fdp.ConsumeBytes<uint8_t>(fdp.ConsumeIntegralInRange<size_t>(0, fdp.remaining_bytes()));
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteBuffer(subData.data(), subData.size());
+    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    return true;
+}
+
+bool DoCreateNodeAndSurface(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    pid_t newPid = getpid();
+    sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
+    sptr<RSRenderServiceConnectionStub> connectionStub_ =
+        new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_SURFACE);
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    MessageOption option;
+
+    NodeId id = static_cast<NodeId>(newPid) << 32;
+    dataParcel.WriteUint64(id);
+    dataParcel.WriteString("SurfaceName");
+    dataParcel.WriteUint8(0);
+    dataParcel.WriteBool(true);
+    dataParcel.WriteBool(true);
+    dataParcel.WriteUint8(0);
+    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    return true;
+}
+
+bool DoExecuteSynchronousTask(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    pid_t newPid = getpid();
+    sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
+    sptr<RSRenderServiceConnectionStub> connectionStub_ =
+        new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::EXECUTE_SYNCHRONOUS_TASK);
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    MessageOption option;
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    dataParcel.WriteInterfaceToken(GetDescriptor());
+    std::shared_ptr<RSRenderPropertyBase> property = std::make_shared<RSRenderPropertyBase>();
+    auto task = std::make_shared<RSNodeGetShowingPropertyAndCancelAnimation>(4e8, property);
+    task->Marshalling(dataParcel);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
 }
@@ -1065,6 +1012,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoSetScreenBacklight(data, size);
     OHOS::Rosen::DoGetScreenColorGamut(data, size);
     OHOS::Rosen::DoSetScreenColorGamut(data, size);
+    OHOS::Rosen::DoCreateNodeAndSurface(data, size);
+    OHOS::Rosen::DoExecuteSynchronousTask(data, size);
 
     return 0;
 }

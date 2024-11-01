@@ -179,7 +179,7 @@ HWTEST_F(RSMaterialFilterTest, PreProcessTest001, TestSize.Level1)
     RSUniRenderJudgement::uniRenderEnabledType_ = UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL;
     auto rsMaterialFilter = std::make_shared<RSMaterialFilter>(materialParam, BLUR_COLOR_MODE::FASTAVERAGE);
     rsMaterialFilter->PreProcess(imageSnapshot);
-    EXPECT_EQ(rsMaterialFilter->colorMode_, BLUR_COLOR_MODE::FASTAVERAGE);
+    EXPECT_EQ(rsMaterialFilter->colorMode_, BLUR_COLOR_MODE::AVERAGE);
     rsMaterialFilter->colorMode_ = BLUR_COLOR_MODE::AVERAGE;
     rsMaterialFilter->PreProcess(imageSnapshot);
     EXPECT_EQ(rsMaterialFilter->colorMode_, BLUR_COLOR_MODE::AVERAGE);
@@ -412,6 +412,7 @@ HWTEST_F(RSMaterialFilterTest, GetDetailedDescription001, TestSize.Level1)
     MATERIAL_BLUR_STYLE style = MATERIAL_BLUR_STYLE::STYLE_CARD_DARK;
     RSMaterialFilter rsMaterialFilter = RSMaterialFilter(style, dipScale, mode, ratio);
 
-    rsMaterialFilter.GetDetailedDescription();
+    ASSERT_EQ(rsMaterialFilter.colorMode_, mode);
+    ASSERT_EQ(rsMaterialFilter.type_, RSDrawingFilterOriginal::FilterType::MATERIAL);
 }
 } // namespace OHOS::Rosen

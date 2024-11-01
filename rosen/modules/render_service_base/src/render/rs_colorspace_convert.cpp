@@ -14,6 +14,8 @@
  */
 #include "render/rs_colorspace_convert.h"
 
+#include <dlfcn.h>
+
 #include "effect/image_filter.h"
 #include "luminance/rs_luminance_control.h"
 #include "metadata_helper.h"
@@ -22,15 +24,68 @@
 namespace OHOS {
 namespace Rosen {
 
+namespace {
+constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
+}; // namespace
+
 RSColorSpaceConvert::RSColorSpaceConvert()
 {
-    colorSpaceConverterDisplay_ = VPEConvert::Create();
+    handle_ = dlopen("libvideoprocessingengine.z.so", RTLD_LAZY);
+    if (handle_ == nullptr) {
+        RS_LOGW("[%{public}s]:load library failed, reason: %{public}s", __func__, dlerror());
+        return;
+    }
+    colorSpaceConvertDisplayCreate_ = reinterpret_cast<VPEColorSpaceConvertDisplayCreate>(
+        dlsym(handle_, "ColorSpaceConvertDisplayCreate"));
+    if (colorSpaceConvertDisplayCreate_ == nullptr) {
+        RS_LOGW("[%{public}s]:load func failed, reason: %{public}s", __func__, dlerror());
+        if (dlclose(handle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        handle_ = nullptr;
+        return;
+    }
+    colorSpaceConvertDisplayDestroy_ = reinterpret_cast<VPEColorSpaceConvertDisplayDestroy>(
+        dlsym(handle_, "ColorSpaceConvertDisplayDestroy"));
+    if (colorSpaceConvertDisplayDestroy_ == nullptr) {
+        RS_LOGW("[%{public}s]:load func failed, reason: %{public}s", __func__, dlerror());
+        if (dlclose(handle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        handle_ = nullptr;
+        return;
+    }
+    colorSpaceConvertDisplayHandle_ = colorSpaceConvertDisplayCreate_();
+    if (colorSpaceConvertDisplayHandle_ == nullptr) {
+        RS_LOGE("ColorSpaceConvertDisplayCreate failed, return nullptr");
+        if (dlclose(handle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        handle_ = nullptr;
+        return;
+    }
+    colorSpaceConverterDisplay_ = static_cast<ColorSpaceConvertDisplayHandleImpl *>(
+        colorSpaceConvertDisplayHandle_)->obj;
 }
 
 RSColorSpaceConvert::~RSColorSpaceConvert()
-{}
+{
+    if (colorSpaceConvertDisplayHandle_) {
+        colorSpaceConvertDisplayDestroy_(colorSpaceConvertDisplayHandle_);
+        colorSpaceConvertDisplayHandle_ = nullptr;
+    }
+    if (handle_) {
+        if (dlclose(handle_) != 0) {
+            ROSEN_LOGE("Could not close the handle. This indicates a leak. %{public}s", dlerror());
+        }
+        handle_ = nullptr;
+    }
+    colorSpaceConvertDisplayCreate_ = nullptr;
+    colorSpaceConvertDisplayDestroy_ = nullptr;
+    colorSpaceConverterDisplay_ = nullptr;
+}
 
-RSColorSpaceConvert RSColorSpaceConvert::Instance()
+RSColorSpaceConvert& RSColorSpaceConvert::Instance()
 {
     static RSColorSpaceConvert instance;
     return instance;
@@ -40,7 +95,7 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     const sptr<SurfaceBuffer>& surfaceBuffer, Drawing::Paint& paint, GraphicColorGamut targetColorSpace,
     ScreenId screenId, uint32_t dynamicRangeMode)
 {
-    RS_LOGD("RSColorSpaceConvertor targetColorSpace:%{public}d. screenId:%{public}" PRIu64 ". \
+    RS_LOGD("RSColorSpaceConvertor HDRDraw targetColorSpace:%{public}d. screenId:%{public}" PRIu64 ". \
         dynamicRangeMode%{public}u", targetColorSpace, screenId, dynamicRangeMode);
     VPEParameter parameter;
 
@@ -53,8 +108,16 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
         dynamicRangeMode)) {
         return false;
     }
+    if (dynamicRangeMode == DynamicRangeMode::STANDARD) {
+        parameter.disableHeadRoom = true;
+    }
 
     std::shared_ptr<Drawing::ShaderEffect> outputShader;
+    
+    if (colorSpaceConverterDisplay_ == nullptr) {
+        RS_LOGE("colorSpaceConverterDisplay_ is nullptr.");
+        return false;
+    }
     auto convRet = colorSpaceConverterDisplay_->Process(inputShader, outputShader, parameter);
     if (convRet != Media::VideoProcessingEngine::VPE_ALGO_ERR_OK) {
         RS_LOGE("bhdr failed with %{public}u.", convRet);
@@ -93,15 +156,29 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
     if (ret != GSERROR_OK) {
         RS_LOGD("bhdr GetHDRStaticMetadata failed with %{public}u.", ret);
     }
+
+    float scaler = DEFAULT_SCALER;
+    auto& rsLuminance = RSLuminanceControl::Get();
+    if (parameter.staticMetadata.size() != sizeof(HdrStaticMetadata)) {
+        RS_LOGD("bhdr parameter.staticMetadata size is invalid");
+    } else {
+        const auto& data = *reinterpret_cast<HdrStaticMetadata*>(parameter.staticMetadata.data());
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
+    }
+
     ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
     if (ret != GSERROR_OK) {
         RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
     // Set brightness to screen brightness when HDR Vivid, otherwise 500 nits
-    parameter.tmoNits = RSLuminanceControl::Get().GetHdrTmoNits(screenId, dynamicRangeMode);
-    parameter.currentDisplayNits = RSLuminanceControl::Get().GetHdrDisplayNits(screenId);
-    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f.", parameter.tmoNits, parameter.currentDisplayNits);
+    float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
+    float displayNits = rsLuminance.GetDisplayNits(screenId);
+    parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
+    parameter.currentDisplayNits = displayNits;
+    parameter.sdrNits = sdrNits;
+    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f. SdrNits:%{public}f.", parameter.tmoNits,
+        parameter.currentDisplayNits, parameter.sdrNits);
     return true;
 }
 

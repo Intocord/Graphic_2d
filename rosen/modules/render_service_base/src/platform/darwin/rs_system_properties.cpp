@@ -77,6 +77,11 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetRenderNodePurgeEnabled()
+{
+    return false;
+}
+
 DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
 {
     return {};
@@ -120,6 +125,11 @@ bool RSSystemProperties::GetExpandScreenDirtyEnabled()
 bool RSSystemProperties::GetOcclusionEnabled()
 {
     return {};
+}
+
+bool RSSystemProperties::GetAceDebugBoundaryEnabled()
+{
+    return false;
 }
 
 std::string RSSystemProperties::GetRSEventProperty(const std::string &paraName)
@@ -209,6 +219,11 @@ void RSSystemProperties::SetHgmRefreshRateModesEnabled(std::string param)
 HgmRefreshRateModes RSSystemProperties::GetHgmRefreshRateModesEnabled()
 {
     return {};
+}
+
+bool RSSystemProperties::GetHardCursorEnabled()
+{
+    return false;
 }
 
 bool RSSystemProperties::GetSkipForAlphaZeroEnabled()
@@ -432,6 +447,12 @@ bool RSSystemProperties::GetSubSurfaceEnabled()
 {
     return false;
 }
+
+bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames)
+{
+    return false;
+}
+
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
 {
     return false;
@@ -472,6 +493,11 @@ bool RSSystemProperties::GetDrawMirrorCacheImageEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetPixelmapDfxEnabled()
+{
+    return false;
+}
+
 SubTreePrepareCheckType RSSystemProperties::GetSubTreePrepareCheckType()
 {
     return SubTreePrepareCheckType::ENABLED;
@@ -483,6 +509,11 @@ bool RSSystemProperties::GetRenderParallelEnabled()
 }
 
 bool RSSystemProperties::IsForceClient()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 {
     return false;
 }
@@ -512,5 +543,19 @@ bool RSSystemProperties::GetSkipDisplayIfScreenOffEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
+{
+    return false;
+}
+
+std::string RSSystemProperties::GetVersionType()
+{
+    return "";
+}
+
+bool RSSystemProperties::GetHwcDirtyRegionEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

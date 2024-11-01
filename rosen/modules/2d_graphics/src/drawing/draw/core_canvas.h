@@ -134,6 +134,7 @@ private:
 class DRAWING_API CoreCanvas {
 public:
     CoreCanvas();
+    explicit CoreCanvas(DrawingType type);
     explicit CoreCanvas(void* rawCanvas);
     virtual ~CoreCanvas() {}
     void Bind(const Bitmap& bitmap);
@@ -169,7 +170,7 @@ public:
      */
     virtual RectI GetRoundInDeviceClipBounds() const;
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     /**
      * @brief Gets GPU context of the GPU surface associated with Canvas.
      * @return Returns GPU context of the GPU surface associated with Canvas.
@@ -595,8 +596,8 @@ public:
      * a translation matrix; then replaces RSMatrix with the resulting matrix premultiplied with RSMatrix.
      * This has the effect of rotating the drawing about a given point before transforming the result with RSMatrix.
      * @param deg amount to rotate, in degrees
-     * @param sx      x-axis value of the point to rotate about
-     * @param sy      y-axis value of the point to rotate about
+     * @param sx  x-axis value of the point to rotate about
+     * @param sy  y-axis value of the point to rotate about
      */
     virtual void Rotate(scalar deg, scalar sx, scalar sy);
 
@@ -740,7 +741,7 @@ protected:
 
 private:
     std::shared_ptr<CoreCanvasImpl> impl_;
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<GPUContext> gpuContext_;
 #endif
 };

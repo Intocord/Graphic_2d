@@ -14,8 +14,10 @@
  */
 #include "fontcollection_napi/js_fontcollection.h"
 #include "js_paragraph_builder.h"
+#include "line_typeset_napi/js_line_typeset.h"
 #include "napi_common.h"
 #include "paragraph_napi/js_paragraph.h"
+#include "utils/string_util.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Rosen {
@@ -29,7 +31,7 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
     napi_value argv[ARGC_TWO] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argCount, argv, &jsThis, nullptr);
     if (status != napi_ok || argCount != ARGC_TWO) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor Argc is invalid: %{public}zu", argCount);
+        TEXT_LOGE("Failed to get parameter, argc %{public}zu, ret %{public}d", argCount, status);
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     TypographyStyle typographyStyle;
@@ -46,14 +48,14 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
 
     std::shared_ptr<FontCollection> fontCollection = jsFontCollection->GetFontCollection();
     std::unique_ptr<TypographyCreate> typographyCreate = TypographyCreate::Create(typographyStyle, fontCollection);
-
     if (!typographyCreate) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor TypographyCreate Create error");
+        TEXT_LOGE("Failed to create typography creator");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "TypographyCreate Create error.");
     }
+
     JsParagraphBuilder* jsParagraphBuilder = new(std::nothrow) JsParagraphBuilder();
     if (!jsParagraphBuilder) {
-        TEXT_LOGE("JsParagraphBuilder::Constructor jsParagraphBuilder Create error");
+        TEXT_LOGE("Failed to create paragraph builder");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "JsParagraphBuilder Create error.");
     }
     jsParagraphBuilder->SetTypographyCreate(std::move(typographyCreate));
@@ -61,8 +63,8 @@ napi_value JsParagraphBuilder::Constructor(napi_env env, napi_callback_info info
     status = napi_wrap(env, jsThis, jsParagraphBuilder,
         JsParagraphBuilder::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
+        TEXT_LOGE("Failed to wrap paragraphy builder, ret %{public}d", status);
         delete jsParagraphBuilder;
-        TEXT_LOGE("JsParagraphBuilder::Constructor Failed to wrap native instance");
         return nullptr;
     }
 
@@ -82,6 +84,7 @@ napi_value JsParagraphBuilder::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_FUNCTION("popStyle", JsParagraphBuilder::PopStyle),
         DECLARE_NAPI_FUNCTION("addPlaceholder", JsParagraphBuilder::AddPlaceholder),
         DECLARE_NAPI_FUNCTION("build", JsParagraphBuilder::Build),
+        DECLARE_NAPI_FUNCTION("buildLineTypeset", JsParagraphBuilder::BuildLineTypeset),
         DECLARE_NAPI_FUNCTION("addSymbol", JsParagraphBuilder::AppendSymbol),
     };
 
@@ -89,19 +92,19 @@ napi_value JsParagraphBuilder::Init(napi_env env, napi_value exportObj)
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
         sizeof(properties) / sizeof(properties[0]), properties, &constructor);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to define FontCollection class");
+        TEXT_LOGE("Failed to define class, ret %{public}d", status);
         return nullptr;
     }
 
     status = napi_create_reference(env, constructor, 1, &constructor_);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to create reference of constructor");
+        TEXT_LOGE("Failed to create reference");
         return nullptr;
     }
 
     status = napi_set_named_property(env, exportObj, CLASS_NAME.c_str(), constructor);
     if (status != napi_ok) {
-        TEXT_LOGE("JsParagraphBuilder::Init Failed to set constructor");
+        TEXT_LOGE("Failed to set named property, ret %{public}d", status);
         return nullptr;
     }
     return exportObj;
@@ -166,6 +169,10 @@ napi_value JsParagraphBuilder::OnAddText(napi_env env, napi_callback_info info)
     }
     std::string text = "";
     if (ConvertFromJsValue(env, argv[0], text)) {
+        if (!IsUtf8(text.c_str(), text.size())) {
+            TEXT_LOGE("Invalid utf-8 text");
+            return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        }
         typographyCreate_->AppendText(Str8ToStr16(text));
     }
     return NapiGetUndefined(env);
@@ -195,24 +202,25 @@ napi_value JsParagraphBuilder::AddPlaceholder(napi_env env, napi_callback_info i
 napi_value JsParagraphBuilder::OnAddPlaceholder(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("OnAddPlaceholder typographyCreate_ is null");
+        TEXT_LOGE("Typography creator is null");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (status != napi_ok || argc < ARGC_ONE) {
-        TEXT_LOGE("JsParagraphBuilder::AddPlaceholder Argc is invalid: %{public}zu", argc);
+        TEXT_LOGE("Failed to get parameter, argc %{public}zu, ret %{public}d", argc, status);
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     napi_valuetype valueType = napi_undefined;
     if (argv[0] == nullptr || napi_typeof(env, argv[0], &valueType) != napi_ok || valueType != napi_object) {
-        TEXT_LOGE("JsParagraphBuilder::AddPlaceholder Argv[0] is invalid");
+        TEXT_LOGE("Invalid argv[0]");
         return NapiGetUndefined(env);
     }
     PlaceholderSpan placeholderSpan;
     bool res = GetPlaceholderSpanFromJS(env, argv[0], placeholderSpan);
     if (!res) {
+        TEXT_LOGE("Failed to get placeholder from js");
         return NapiGetUndefined(env);
     }
     typographyCreate_->AppendPlaceholder(placeholderSpan);
@@ -236,6 +244,25 @@ napi_value JsParagraphBuilder::OnBuild(napi_env env, napi_callback_info info)
     return JsParagraph::CreateJsTypography(env, std::move(typography));
 }
 
+napi_value JsParagraphBuilder::BuildLineTypeset(napi_env env, napi_callback_info info)
+{
+    JsParagraphBuilder* me = CheckParamsAndGetThis<JsParagraphBuilder>(env, info);
+    return (me != nullptr) ? me->OnBuildLineTypeset(env, info) : nullptr;
+}
+
+napi_value JsParagraphBuilder::OnBuildLineTypeset(napi_env env, napi_callback_info info)
+{
+    if (typographyCreate_ == nullptr) {
+        TEXT_LOGE("Typography creator is null");
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    std::unique_ptr<OHOS::Rosen::LineTypography> lineTypography = typographyCreate_->CreateLineTypography();
+    if (lineTypography == nullptr) {
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Failed to create line typography.");
+    }
+    return JsLineTypeset::CreateJsLineTypeset(env, std::move(lineTypography));
+}
+
 napi_value JsParagraphBuilder::AppendSymbol(napi_env env, napi_callback_info info)
 {
     JsParagraphBuilder* me = CheckParamsAndGetThis<JsParagraphBuilder>(env, info);
@@ -245,17 +272,20 @@ napi_value JsParagraphBuilder::AppendSymbol(napi_env env, napi_callback_info inf
 napi_value JsParagraphBuilder::OnAppendSymbol(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
+        TEXT_LOGE("Typography creator is null");
         return nullptr;
     }
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
-    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok ||
-        argc < ARGC_ONE) {
+    napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    if ((status != napi_ok) || (argc < ARGC_ONE)) {
+        TEXT_LOGE("Failed to get parameter, argc %{public}zu, ret %{public}d", argc, status);
         return nullptr;
     }
 
     uint32_t symbolId = 0;
     if (!ConvertFromJsNumber(env, argv[0], symbolId)) {
+        TEXT_LOGE("Failed to convert symbol id");
         return nullptr;
     }
     typographyCreate_->AppendSymbol(symbolId);

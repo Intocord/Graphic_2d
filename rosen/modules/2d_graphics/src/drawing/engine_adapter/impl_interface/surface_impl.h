@@ -36,7 +36,7 @@ class Canvas;
 class Image;
 class Surface;
 struct FlushInfo;
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 struct FrameBuffer;
 class ImageInfo;
 class GPUContext;
@@ -49,7 +49,7 @@ public:
     ~SurfaceImpl() override {};
 
     virtual bool Bind(const Bitmap& bitmap) = 0;
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     virtual bool Bind(const Image& image) = 0;
     virtual bool Bind(const FrameBuffer& frameBuffer) = 0;
 #endif
@@ -57,6 +57,7 @@ public:
     virtual std::shared_ptr<Image> GetImageSnapshot() const = 0;
     virtual std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds) const = 0;
     virtual std::shared_ptr<Surface> MakeSurface(int width, int height) const = 0;
+    virtual std::shared_ptr<Surface> MakeSurface(const ImageInfo& imageInfo) const = 0;
     virtual BackendTexture GetBackendTexture(BackendAccess access) const = 0;
     virtual void FlushAndSubmit(bool syncCpu) = 0;
     virtual void Flush(FlushInfo *drawingflushInfo = nullptr) = 0;

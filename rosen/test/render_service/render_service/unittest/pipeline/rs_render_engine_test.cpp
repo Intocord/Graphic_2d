@@ -21,6 +21,7 @@
 #include "pipeline/rs_uni_render_judgement.h"
 #include "recording/recording_canvas.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "rs_test_util.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -48,6 +49,7 @@ std::shared_ptr<Drawing::RecordingCanvas> drawingRecordingCanvas_ = nullptr;
 
 void RSRenderEngineTest::SetUpTestCase()
 {
+    RSTestUtil::InitRenderNodeGC();
     drawingCanvas_ = std::make_shared<Drawing::Canvas>(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
     bool isUnirender = RSUniRenderJudgement::IsUniRender();
     RSSurfaceCaptureConfig captureConfig;
@@ -92,7 +94,7 @@ HWTEST_F(RSRenderEngineTest, DrawSurfaceNodeWithParams001, TestSize.Level1)
         auto drawingRecordingCanvas =
             std::make_unique<Drawing::RecordingCanvas>(DEFAULT_DRAWING_CANVAS_WIDTH, DEFAULT_DRAWING_CANVAS_HEIGHT);
         drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
-        canvas = std::make_shared<RSPaintFilterCanvas>(std::move(drawingRecordingCanvas).get());
+        canvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.release());
     } else {
         canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
     }
@@ -122,7 +124,7 @@ HWTEST_F(RSRenderEngineTest, DrawSurfaceNodeWithParams002, TestSize.Level1)
         auto drawingRecordingCanvas =
             std::make_unique<Drawing::RecordingCanvas>(DEFAULT_DRAWING_CANVAS_WIDTH, DEFAULT_DRAWING_CANVAS_HEIGHT);
         drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
-        canvas = std::make_shared<RSPaintFilterCanvas>(std::move(drawingRecordingCanvas).get());
+        canvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.release());
     } else {
         canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
     }
@@ -152,7 +154,7 @@ HWTEST_F(RSRenderEngineTest, DrawLayers001, TestSize.Level1)
         auto drawingRecordingCanvas =
             std::make_unique<Drawing::RecordingCanvas>(DEFAULT_DRAWING_CANVAS_WIDTH, DEFAULT_DRAWING_CANVAS_HEIGHT);
         drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
-        canvas = std::make_shared<RSPaintFilterCanvas>(std::move(drawingRecordingCanvas).get());
+        canvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.release());
     } else {
         canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
     }

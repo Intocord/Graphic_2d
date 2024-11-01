@@ -23,6 +23,7 @@
 
 namespace {
 constexpr float HDR_DEFAULT_TMO_NIT = 1000.0f;
+constexpr float HDR_DEFAULT_SCALER = 1000.0f / 203.0f;
 constexpr int32_t DEFAULT_LEVEL = 255;
 constexpr std::string_view EXT_LIB_PATH = "system/lib64/libluminance_ext.z.so";
 }
@@ -55,8 +56,11 @@ void RSLuminanceControl::CloseLibrary()
     setNowHdrLuminance_ = nullptr;
     isNeedUpdateLuminance_ = nullptr;
     getHdrTmoNits_ = nullptr;
+    getSdrDisplayNits_ = nullptr;
     getHdrDisplayNits_ = nullptr;
+    getDisplayNits_ = nullptr;
     getNonlinearRatio_ = nullptr;
+    calScaler_ = nullptr;
 }
 
 void RSLuminanceControl::Init()
@@ -157,14 +161,29 @@ bool RSLuminanceControl::LoadTmoControl()
         RS_LOGE("LumCtr link GetHdrTmoNits error!");
         return false;
     }
+    getSdrDisplayNits_ = reinterpret_cast<GetSdrDisplayNitsFunc>(dlsym(extLibHandle_, "GetSdrDisplayNits"));
+    if (getSdrDisplayNits_ == nullptr) {
+        RS_LOGE("LumCtr link GetSdrDisplayNits error!");
+        return false;
+    }
     getHdrDisplayNits_ = reinterpret_cast<GetHdrDisplayNitsFunc>(dlsym(extLibHandle_, "GetHdrDisplayNits"));
     if (getHdrDisplayNits_ == nullptr) {
         RS_LOGE("LumCtr link GetHdrDisplayNits error!");
         return false;
     }
+    getDisplayNits_ = reinterpret_cast<GetDisplayNitsFunc>(dlsym(extLibHandle_, "GetDisplayNits"));
+    if (getDisplayNits_ == nullptr) {
+        RS_LOGE("LumCtr link GetDisplayNits error!");
+        return false;
+    }
     getNonlinearRatio_ = reinterpret_cast<GetNonlinearRatioFunc>(dlsym(extLibHandle_, "GetNonlinearRatio"));
     if (getNonlinearRatio_ == nullptr) {
         RS_LOGE("LumCtr link GetHdrBrightnessRatio error!");
+        return false;
+    }
+    calScaler_ = reinterpret_cast<CalScalerFunc>(dlsym(extLibHandle_, "CalScaler"));
+    if (calScaler_ == nullptr) {
+        RS_LOGE("LumCtr link CalScaler error!");
         return false;
     }
     return true;
@@ -221,14 +240,29 @@ float RSLuminanceControl::GetHdrTmoNits(ScreenId screenId, int32_t mode)
     return (initStatus_ && getHdrTmoNits_ != nullptr) ? getHdrTmoNits_(screenId, mode) : HDR_DEFAULT_TMO_NIT;
 }
 
+float RSLuminanceControl::GetSdrDisplayNits(ScreenId screenId)
+{
+    return (initStatus_ && getSdrDisplayNits_ != nullptr) ? getSdrDisplayNits_(screenId) : HDR_DEFAULT_TMO_NIT;
+}
+
 float RSLuminanceControl::GetHdrDisplayNits(ScreenId screenId)
 {
     return (initStatus_ && getHdrDisplayNits_ != nullptr) ? getHdrDisplayNits_(screenId) : HDR_DEFAULT_TMO_NIT;
 }
 
+float RSLuminanceControl::GetDisplayNits(ScreenId screenId)
+{
+    return (initStatus_ && getDisplayNits_ != nullptr) ? getDisplayNits_(screenId) : HDR_DEFAULT_TMO_NIT;
+}
+
 double RSLuminanceControl::GetHdrBrightnessRatio(ScreenId screenId, int32_t mode)
 {
     return (initStatus_ && getNonlinearRatio_ != nullptr) ? getNonlinearRatio_(screenId, mode) : 1.0;
+}
+
+float RSLuminanceControl::CalScaler(const float& maxContentLightLevel)
+{
+    return (initStatus_ && calScaler_ != nullptr) ? calScaler_(maxContentLightLevel) : HDR_DEFAULT_SCALER;
 }
 } // namespace Rosen
 } // namespace OHOS

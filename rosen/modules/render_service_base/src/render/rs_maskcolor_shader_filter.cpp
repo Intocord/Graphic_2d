@@ -16,6 +16,9 @@
 
 namespace OHOS {
 namespace Rosen {
+
+constexpr float MAX_ALPHA = 255.0f;
+
 RSMaskColorShaderFilter::RSMaskColorShaderFilter(int colorMode, RSColor maskColor)
     : colorMode_(colorMode), maskColor_(maskColor)
 {
@@ -75,14 +78,13 @@ void RSMaskColorShaderFilter::PostProcess(Drawing::Canvas& canvas)
     Drawing::Brush brush;
     brush.SetColor(maskColor_.AsArgbInt());
 
-    if (canvas.GetDrawingType() == Drawing::DrawingType::PAINT_FILTER) {
-        auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
-        if (paintFilterCanvas && paintFilterCanvas->GetHDRPresent()) {
-            paintFilterCanvas->PaintFilter(brush);
-        }
-    }
-
     canvas.DrawBackground(brush);
+}
+
+float RSMaskColorShaderFilter::GetPostProcessAlpha() const
+{
+    float rawAlpha = static_cast<float>(maskColor_.GetAlpha());
+    return (rawAlpha / MAX_ALPHA);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -16,8 +16,10 @@
 #include "gtest/gtest.h"
 
 #include "common/rs_obj_abs_geometry.h"
+#include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_thread_visitor.h"
+#include "pipeline/rs_surface_render_node.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -161,6 +163,54 @@ HWTEST_F(RSDisplayRenderNodeTest, SkipFrameTest007, TestSize.Level1)
     node->SkipFrame(refreshRate, skipFrameInterval);
     usleep(150000); // 150000us == 150ms
     ASSERT_FALSE(node->SkipFrame(refreshRate, skipFrameInterval));
+}
+
+/**
+ * @tc.name: SkipFrameTest008
+ * @tc.desc: test SkipFrame for time over skipFrameInterval 55
+ * @tc.type:FUNC
+ * @tc.require: issuesIAVK8D
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SkipFrameTest008, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t skipFrameInterval = 55; // skipFrameInterval 55
+    node->SkipFrame(refreshRate, skipFrameInterval);
+    usleep(16666); // 16666us == 16.666ms
+    ASSERT_FALSE(node->SkipFrame(refreshRate, skipFrameInterval));
+}
+
+/**
+ * @tc.name: SkipFrameTest009
+ * @tc.desc: test SkipFrame for time over skipFrameInterval 45
+ * @tc.type:FUNC
+ * @tc.require: issuesIAVK8D
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SkipFrameTest009, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t skipFrameInterval = 45; // skipFrameInterval 45
+    node->SkipFrame(refreshRate, skipFrameInterval);
+    usleep(16666); // 16666us == 16.666ms
+    ASSERT_TRUE(node->SkipFrame(refreshRate, skipFrameInterval));
+}
+
+/**
+ * @tc.name: SkipFrameTest010
+ * @tc.desc: test SkipFrame for time over skipFrameInterval 25
+ * @tc.type:FUNC
+ * @tc.require: issuesIAVK8D
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SkipFrameTest010, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t skipFrameInterval = 25; // skipFrameInterval 25
+    node->SkipFrame(refreshRate, skipFrameInterval);
+    usleep(16666); // 16666us == 16.666ms
+    ASSERT_TRUE(node->SkipFrame(refreshRate, skipFrameInterval));
 }
 
 /**
@@ -442,6 +492,93 @@ HWTEST_F(RSDisplayRenderNodeTest, GetDisappearedSurfaceRegionBelowCurrent002, Te
 
     auto region = displayNode->GetDisappearedSurfaceRegionBelowCurrent(topSurface.first);
     EXPECT_TRUE(region.GetBound() == bottomSurface.second);
+}
+
+/**
+ * @tc.name: RecordMainAndLeashSurfaces001
+ * @tc.desc: test RecordMainAndLeashSurfaces
+ * @tc.type:FUNC
+ * @tc.require: issueIANDBE
+ */
+HWTEST_F(RSDisplayRenderNodeTest, RecordMainAndLeashSurfaces001, TestSize.Level2)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id + 1, context);
+    ASSERT_NE(surfaceNode, nullptr);
+
+    displayNode->RecordMainAndLeashSurfaces(surfaceNode);
+    ASSERT_EQ(displayNode->curMainAndLeashSurfaceNodes_.size(), 1);
+}
+
+/**
+ * @tc.name: HandleCurMainAndLeashSurfaceNodes001
+ * @tc.desc: test HandleCurMainAndLeashSurfaceNodes while curMainAndLeashSurfaceNodes_ is empty
+ * @tc.type:FUNC
+ * @tc.require: issueIANDBE
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HandleCurMainAndLeashSurfaceNodes001, TestSize.Level2)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    
+    displayNode->HandleCurMainAndLeashSurfaceNodes();
+    ASSERT_EQ(displayNode->GetSurfaceCountForMultiLayersPerf(), 0);
+}
+
+/**
+ * @tc.name: HandleCurMainAndLeashSurfaceNodes002
+ * @tc.desc: test HandleCurMainAndLeashSurfaceNodes while the node isn't surface node
+ * @tc.type:FUNC
+ * @tc.require: issueIANDBE
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HandleCurMainAndLeashSurfaceNodes002, TestSize.Level2)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(id + 1);
+    ASSERT_NE(canvasNode, nullptr);
+    
+    displayNode->RecordMainAndLeashSurfaces(canvasNode);
+    displayNode->HandleCurMainAndLeashSurfaceNodes();
+    ASSERT_EQ(displayNode->GetSurfaceCountForMultiLayersPerf(), 0);
+}
+
+/**
+ * @tc.name: HandleCurMainAndLeashSurfaceNodes003
+ * @tc.desc: test HandleCurMainAndLeashSurfaceNodes while the node is leash window
+ * @tc.type:FUNC
+ * @tc.require: issueIANDBE
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HandleCurMainAndLeashSurfaceNodes003, TestSize.Level2)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id + 1, context);
+    ASSERT_NE(surfaceNode, nullptr);
+    surfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    
+    displayNode->RecordMainAndLeashSurfaces(surfaceNode);
+    displayNode->HandleCurMainAndLeashSurfaceNodes();
+    ASSERT_EQ(displayNode->GetSurfaceCountForMultiLayersPerf(), 0);
+}
+
+/**
+ * @tc.name: HandleCurMainAndLeashSurfaceNodes004
+ * @tc.desc: test HandleCurMainAndLeashSurfaceNodes while the node isn't leash window
+ * @tc.type:FUNC
+ * @tc.require: issueIANDBE
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HandleCurMainAndLeashSurfaceNodes004, TestSize.Level2)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id + 1, context);
+    ASSERT_NE(surfaceNode, nullptr);
+    
+    displayNode->RecordMainAndLeashSurfaces(surfaceNode);
+    displayNode->HandleCurMainAndLeashSurfaceNodes();
+    ASSERT_EQ(displayNode->GetSurfaceCountForMultiLayersPerf(), 1);
 }
 
 /**

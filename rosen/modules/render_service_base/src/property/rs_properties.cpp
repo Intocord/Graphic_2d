@@ -20,7 +20,6 @@
 
 #include "animation/rs_render_particle_animation.h"
 #include "common/rs_common_def.h"
-#include "common/rs_obj_abs_geometry.h"
 #include "render/rs_mesa_blur_shader_filter.h"
 #include "common/rs_vector4.h"
 #include "pipeline/rs_uni_render_judgement.h"
@@ -33,7 +32,6 @@
 #include "render/rs_filter.h"
 #include "render/rs_foreground_effect_filter.h"
 #include "render/rs_grey_shader_filter.h"
-#include "render/rs_hps_blur_shader_filter.h"
 #include "render/rs_kawase_blur_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
@@ -43,6 +41,7 @@
 #include "src/core/SkOpts.h"
 #include "render/rs_water_ripple_shader_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
+#include "render/rs_distortion_shader_filter.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -64,8 +63,6 @@ const auto EMPTY_RECT = RectF();
 constexpr float SPHERIZE_VALID_EPSILON = 0.001f; // used to judge if spherize valid
 constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
 constexpr uint8_t BORDER_TYPE_NONE = (uint32_t)BorderStyle::NONE;
-constexpr int BORDER_NUM = 4;
-constexpr int16_t BORDER_TRANSPARENT = 255;
 
 using ResetPropertyFunc = void (*)(RSProperties* prop);
 // Every modifier before RSModifierType::CUSTOM is property modifier, and it should have a ResetPropertyFunc
@@ -140,9 +137,11 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetSpherize(0.f); },                  // SPHERIZE
     [](RSProperties* prop) { prop->SetLightUpEffect(1.f); },             // LIGHT_UP_EFFECT
     [](RSProperties* prop) { prop->SetPixelStretch({}); },               // PIXEL_STRETCH
-    [](RSProperties* prop) { prop->SetPixelStretchPercent({}); },        // PIXEL_STRETCH_PERCENT
+    [](RSProperties* prop) { prop->SetPixelStretch({});
+                             prop->SetPixelStretchPercent({}); },        // PIXEL_STRETCH_PERCENT
     [](RSProperties* prop) { prop->SetPixelStretchTileMode(0); },        // PIXEL_STRETCH_TILE_MODE
     [](RSProperties* prop) { prop->SetUseEffect(false); },               // USE_EFFECT
+    [](RSProperties* prop) { prop->SetUseEffectType(0); },               // USE_EFFECT_TYPE
     [](RSProperties* prop) { prop->SetColorBlendMode(0); },              // COLOR_BLENDMODE
     [](RSProperties* prop) { prop->SetColorBlendApplyType(0); },         // COLOR_BLENDAPPLY_TYPE
     [](RSProperties* prop) { prop->ResetSandBox(); },                    // SANDBOX
@@ -180,6 +179,7 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetMotionBlurPara({}); },             // MOTION_BLUR_PARA
     [](RSProperties* prop) { prop->SetFlyOutDegree(0.0f); },              // FLY_OUT_DEGREE
     [](RSProperties* prop) { prop->SetFlyOutParams({}); },               // FLY_OUT_PARAMS
+    [](RSProperties* prop) { prop->SetDistortionK(0.0f); },              // DISTORTION_K
     [](RSProperties* prop) { prop->SetDynamicDimDegree({}); },           // DYNAMIC_LIGHT_UP_DEGREE
     [](RSProperties* prop) { prop->SetMagnifierParams({}); },            // MAGNIFIER_PARA
     [](RSProperties* prop) { prop->SetBackgroundBlurRadius(0.f); },      // BACKGROUND_BLUR_RADIUS
@@ -222,7 +222,6 @@ const bool RSProperties::FOREGROUND_FILTER_ENABLED = RSSystemProperties::GetFore
 RSProperties::RSProperties()
 {
     boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
-    frameGeo_ = std::make_shared<RSObjGeometry>();
 }
 
 RSProperties::~RSProperties() = default;
@@ -337,17 +336,17 @@ Vector2f RSProperties::GetBoundsPosition() const
 
 void RSProperties::SetFrame(Vector4f frame)
 {
-    if (frame.z_ != frameGeo_->GetWidth() || frame.w_ != frameGeo_->GetHeight()) {
+    if (frame.z_ != frameGeo_.GetWidth() || frame.w_ != frameGeo_.GetHeight()) {
         contentDirty_ = true;
     }
-    frameGeo_->SetRect(frame.x_, frame.y_, frame.z_, frame.w_);
+    frameGeo_.SetRect(frame.x_, frame.y_, frame.z_, frame.w_);
     geoDirty_ = true;
     SetDirty();
 }
 
 void RSProperties::SetFrameSize(Vector2f size)
 {
-    frameGeo_->SetSize(size.x_, size.y_);
+    frameGeo_.SetSize(size.x_, size.y_);
     geoDirty_ = true;
     contentDirty_ = true;
     SetDirty();
@@ -355,7 +354,7 @@ void RSProperties::SetFrameSize(Vector2f size)
 
 void RSProperties::SetFrameWidth(float width)
 {
-    frameGeo_->SetWidth(width);
+    frameGeo_.SetWidth(width);
     geoDirty_ = true;
     contentDirty_ = true;
     SetDirty();
@@ -363,7 +362,7 @@ void RSProperties::SetFrameWidth(float width)
 
 void RSProperties::SetFrameHeight(float height)
 {
-    frameGeo_->SetHeight(height);
+    frameGeo_.SetHeight(height);
     geoDirty_ = true;
     contentDirty_ = true;
     SetDirty();
@@ -371,53 +370,53 @@ void RSProperties::SetFrameHeight(float height)
 
 void RSProperties::SetFramePosition(Vector2f position)
 {
-    frameGeo_->SetPosition(position.x_, position.y_);
+    frameGeo_.SetPosition(position.x_, position.y_);
     geoDirty_ = true;
     SetDirty();
 }
 
 void RSProperties::SetFramePositionX(float positionX)
 {
-    frameGeo_->SetX(positionX);
+    frameGeo_.SetX(positionX);
     geoDirty_ = true;
     SetDirty();
 }
 
 void RSProperties::SetFramePositionY(float positionY)
 {
-    frameGeo_->SetY(positionY);
+    frameGeo_.SetY(positionY);
     geoDirty_ = true;
     SetDirty();
 }
 
 Vector4f RSProperties::GetFrame() const
 {
-    return { frameGeo_->GetX(), frameGeo_->GetY(), frameGeo_->GetWidth(), frameGeo_->GetHeight() };
+    return { frameGeo_.GetX(), frameGeo_.GetY(), frameGeo_.GetWidth(), frameGeo_.GetHeight() };
 }
 
 Vector2f RSProperties::GetFrameSize() const
 {
-    return { frameGeo_->GetWidth(), frameGeo_->GetHeight() };
+    return { frameGeo_.GetWidth(), frameGeo_.GetHeight() };
 }
 
 float RSProperties::GetFrameWidth() const
 {
-    return frameGeo_->GetWidth();
+    return frameGeo_.GetWidth();
 }
 
 float RSProperties::GetFrameHeight() const
 {
-    return frameGeo_->GetHeight();
+    return frameGeo_.GetHeight();
 }
 
 float RSProperties::GetFramePositionX() const
 {
-    return frameGeo_->GetX();
+    return frameGeo_.GetX();
 }
 
 float RSProperties::GetFramePositionY() const
 {
-    return frameGeo_->GetY();
+    return frameGeo_.GetY();
 }
 
 Vector2f RSProperties::GetFramePosition() const
@@ -440,7 +439,7 @@ const std::shared_ptr<RSObjAbsGeometry>& RSProperties::GetBoundsGeometry() const
     return boundsGeo_;
 }
 
-const std::shared_ptr<RSObjGeometry>& RSProperties::GetFrameGeometry() const
+const RSObjGeometry& RSProperties::GetFrameGeometry() const
 {
     return frameGeo_;
 }
@@ -552,7 +551,7 @@ std::optional<Drawing::Matrix> RSProperties::GetSandBoxMatrix() const
 void RSProperties::SetPositionZ(float positionZ)
 {
     boundsGeo_->SetZ(positionZ);
-    frameGeo_->SetZ(positionZ);
+    frameGeo_.SetZ(positionZ);
     geoDirty_ = true;
     SetDirty();
 }
@@ -1122,19 +1121,6 @@ const std::shared_ptr<RSBorder>& RSProperties::GetBorder() const
     return border_;
 }
 
-bool RSProperties::GetBorderColorIsTransparent() const
-{
-    if (border_) {
-        for (int i = 0; i < BORDER_NUM; i++) {
-            auto alpha = border_->GetColorFour()[i].GetAlpha();
-            if (alpha < BORDER_TRANSPARENT) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 void RSProperties::SetOutlineColor(Vector4<Color> color)
 {
     if (!outline_) {
@@ -1342,7 +1328,7 @@ void RSProperties::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFie
             return;
         }
         auto particleAnimation = std::static_pointer_cast<RSRenderParticleAnimation>(animation);
-        if (particleAnimation) {
+        if (particleAnimation != nullptr) {
             particleAnimation->UpdateNoiseField(particleNoiseFields_);
         }
     }
@@ -1445,6 +1431,38 @@ std::optional<RSFlyOutPara> RSProperties::GetFlyOutParams() const
 bool RSProperties::IsFlyOutValid() const
 {
     return ROSEN_GE(flyOutDegree_, 0.0f) && ROSEN_LE(flyOutDegree_, 1.0f) && flyOutParams_.has_value();
+}
+
+void RSProperties::SetDistortionK(const std::optional<float>& distortionK)
+{
+    distortionK_ = distortionK;
+    if (distortionK_.has_value()) {
+        isDrawn_ = true;
+        distortionEffectDirty_ = ROSEN_GNE(*distortionK_, 0.0f) && ROSEN_LE(*distortionK_, 1.0f);
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+const std::optional<float>& RSProperties::GetDistortionK() const
+{
+    return distortionK_;
+}
+
+bool RSProperties::IsDistortionKValid() const
+{
+    return distortionK_.has_value() && ROSEN_GE(*distortionK_, -1.0f) && ROSEN_LE(*distortionK_, 1.0f);
+}
+
+void RSProperties::SetDistortionDirty(bool distortionEffectDirty)
+{
+    distortionEffectDirty_ = distortionEffectDirty;
+}
+
+bool RSProperties::GetDistortionDirty() const
+{
+    return distortionEffectDirty_;
 }
 
 void RSProperties::SetFgBrightnessRates(const Vector4f& rates)
@@ -1972,6 +1990,7 @@ void RSProperties::SetShadowColorStrategy(int shadowColorStrategy)
     contentDirty_ = true;
 }
 
+
 const Color& RSProperties::GetShadowColor() const
 {
     static const auto DEFAULT_SPOT_COLOR_VALUE = Color::FromArgbInt(DEFAULT_SPOT_COLOR);
@@ -2144,11 +2163,11 @@ RectF RSProperties::GetBoundsRect() const
     auto rect = RectF();
     if (boundsGeo_->IsEmpty()) {
         if (!std::isinf(GetFrameWidth()) && !std::isinf(GetFrameHeight())) {
-            return {0, 0, GetFrameWidth(), GetFrameHeight()};
+            rect = {0, 0, GetFrameWidth(), GetFrameHeight()};
         }
     } else {
         if (!std::isinf(GetBoundsWidth()) && !std::isinf(GetBoundsHeight())) {
-            return {0, 0, GetBoundsWidth(), GetBoundsHeight()};
+            rect = {0, 0, GetBoundsWidth(), GetBoundsHeight()};
         }
     }
     return rect;
@@ -2309,7 +2328,7 @@ void RSProperties::CheckEmptyBounds()
 {
     // [planning] remove this func and fallback to framerect after surfacenode using frame
     if (!hasBounds_) {
-        boundsGeo_->SetRect(frameGeo_->GetX(), frameGeo_->GetY(), frameGeo_->GetWidth(), frameGeo_->GetHeight());
+        boundsGeo_->SetRect(frameGeo_.GetX(), frameGeo_.GetY(), frameGeo_.GetWidth(), frameGeo_.GetHeight());
     }
 }
 
@@ -2742,7 +2761,7 @@ std::shared_ptr<Drawing::ColorFilter> RSProperties::GetMaterialColorFilter(float
     float cmArray[Drawing::ColorMatrix::MATRIX_SIZE];
     cm.GetArray(cmArray);
     std::shared_ptr<Drawing::ColorFilter> filterCompose =
-        Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat);
+        Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat, Drawing::Clamp::NO_CLAMP);
     return filterCompose;
 }
 
@@ -2775,13 +2794,7 @@ void RSProperties::GenerateBackgroundBlurFilter()
         originalFilter = std::make_shared<RSDrawingFilter>(greyShaderFilter);
     }
 
-    if (RSSystemProperties::GetHpsBlurEnabled() && false) {
-        std::shared_ptr<RSHpsBlurShaderFilter> hpsBlurFilter =
-            std::make_shared<RSHpsBlurShaderFilter>(backgroundBlurRadiusX_, 1.f, 1.f);
-        originalFilter =
-            originalFilter ? originalFilter->Compose(std::static_pointer_cast<RSShaderFilter>(hpsBlurFilter))
-                           : std::make_shared<RSDrawingFilter>(hpsBlurFilter);
-    } else if (RSSystemProperties::GetKawaseEnabled()) {
+    if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
             std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadiusX_);
         if (originalFilter == nullptr) {
@@ -2826,12 +2839,7 @@ void RSProperties::GenerateBackgroundMaterialBlurFilter()
         originalFilter = std::make_shared<RSDrawingFilter>(greyShaderFilter);
     }
 
-    static constexpr float epsilon = 0.999f;
-    if (ROSEN_LE(backgroundBlurRadius_, epsilon) && (colorFilter != nullptr)) {
-        auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
-        originalFilter = originalFilter ? originalFilter->Compose(colorImageFilter, hash)
-                                        : std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
-    } else if (RSSystemProperties::GetKawaseEnabled()) {
+    if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
             std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadius_);
         auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
@@ -2882,14 +2890,7 @@ void RSProperties::GenerateForegroundBlurFilter()
             std::make_shared<RSGreyShaderFilter>(greyCoef_->x_, greyCoef_->y_);
         originalFilter = std::make_shared<RSDrawingFilter>(greyShaderFilter);
     }
-
-    if (RSSystemProperties::GetHpsBlurEnabled() && false) {
-        std::shared_ptr<RSHpsBlurShaderFilter> hpsBlurFilter =
-            std::make_shared<RSHpsBlurShaderFilter>(foregroundBlurRadiusX_, 1.f, 1.f);
-        originalFilter =
-            originalFilter ? originalFilter->Compose(std::static_pointer_cast<RSShaderFilter>(hpsBlurFilter))
-                           : std::make_shared<RSDrawingFilter>(hpsBlurFilter);
-    } else if (RSSystemProperties::GetKawaseEnabled()) {
+    if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
             std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadiusX_);
         if (originalFilter == nullptr) {
@@ -2934,12 +2935,7 @@ void RSProperties::GenerateForegroundMaterialBlurFilter()
         originalFilter = std::make_shared<RSDrawingFilter>(greyShaderFilter);
     }
 
-    static constexpr float epsilon = 0.999f;
-    if (ROSEN_LE(foregroundBlurRadius_, epsilon) && (colorFilter != nullptr)) {
-        auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
-        originalFilter = originalFilter ? originalFilter->Compose(colorImageFilter, hash)
-                                        : std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
-    } else if (RSSystemProperties::GetKawaseEnabled()) {
+    if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
             std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadius_);
         auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
@@ -3019,11 +3015,6 @@ void RSProperties::GenerateAIBarFilter()
     std::shared_ptr<RSAIBarShaderFilter> aiBarShaderFilter = std::make_shared<RSAIBarShaderFilter>();
     std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(aiBarShaderFilter);
 
-    if (originalFilter == nullptr) {
-        ROSEN_LOGE("RSProperties::GenerateAIBarFilter originalFilter is null");
-        return;
-    }
-
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
             std::make_shared<RSKawaseBlurShaderFilter>(aiBarRadius);
@@ -3039,7 +3030,7 @@ void RSProperties::GenerateAIBarFilter()
 void RSProperties::GenerateLinearGradientBlurFilter()
 {
     auto linearBlurFilter = std::make_shared<RSLinearGradientBlurShaderFilter>(linearGradientBlurPara_,
-        frameGeo_->GetWidth(), frameGeo_->GetHeight());
+        frameGeo_.GetWidth(), frameGeo_.GetHeight());
     std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(linearBlurFilter);
 
     filter_ = originalFilter;
@@ -3127,6 +3118,30 @@ void RSProperties::SetUseEffect(bool useEffect)
 bool RSProperties::GetUseEffect() const
 {
     return useEffect_;
+}
+
+void RSProperties::SetUseEffectType(int useEffectType)
+{
+    useEffectType_ = std::clamp<int>(useEffectType, 0, static_cast<int>(UseEffectType::MAX));
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+int RSProperties::GetUseEffectType() const
+{
+    return useEffectType_;
+}
+
+void RSProperties::SetNeedDrawBehindWindow(bool needDrawBehindWindow)
+{
+    needDrawBehindWindow_ = needDrawBehindWindow;
+}
+
+bool RSProperties::GetNeedDrawBehindWindow() const
+{
+    return needDrawBehindWindow_;
 }
 
 void RSProperties::SetUseShadowBatching(bool useShadowBatching)
@@ -3502,7 +3517,7 @@ void RSProperties::GenerateColorFilter()
         matrix[1] = matrix[INDEX_6] = matrix[INDEX_11] = 0.7152f * grayScale; // 0.7152 : gray scale coefficient
         matrix[INDEX_2] = matrix[INDEX_7] = matrix[INDEX_12] = 0.0722f * grayScale; // 0.0722 : gray scale coefficient
         matrix[INDEX_18] = 1.0 * grayScale;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3515,7 +3530,7 @@ void RSProperties::GenerateColorFilter()
         brightness = brightness - 1;
         matrix[0] = matrix[INDEX_6] = matrix[INDEX_12] = matrix[INDEX_18] = 1.0f;
         matrix[INDEX_4] = matrix[INDEX_9] = matrix[INDEX_14] = brightness;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3529,7 +3544,7 @@ void RSProperties::GenerateColorFilter()
         matrix[0] = matrix[INDEX_6] = matrix[INDEX_12] = contrast;
         matrix[INDEX_4] = matrix[INDEX_9] = matrix[INDEX_14] = contrastValue128 * (1 - contrast) / contrastValue255;
         matrix[INDEX_18] = 1.0f;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3545,7 +3560,7 @@ void RSProperties::GenerateColorFilter()
         matrix[INDEX_6] = 0.6094f * (1 - saturate) + saturate; // 0.6094 : saturate coefficient
         matrix[INDEX_12] = 0.0820f * (1 - saturate) + saturate; // 0.0820 : saturate coefficient
         matrix[INDEX_18] = 1.0f;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3566,7 +3581,7 @@ void RSProperties::GenerateColorFilter()
         matrix[INDEX_11] = 0.534f * sepia;
         matrix[INDEX_12] = 0.131f * sepia;
         matrix[INDEX_18] = 1.0f * sepia;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3584,7 +3599,7 @@ void RSProperties::GenerateColorFilter()
         matrix[INDEX_18] = 1.0f;
         // invert = 0.5 -> RGB = (0.5, 0.5, 0.5) -> image completely gray
         matrix[INDEX_4] = matrix[INDEX_9] = matrix[INDEX_14] = invert;
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -3619,7 +3634,7 @@ void RSProperties::GenerateColorFilter()
             default:
                 break;
         }
-        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix);
+        filter = Drawing::ColorFilter::CreateFloatColorFilter(matrix, Drawing::Clamp::NO_CLAMP);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
         }
@@ -4267,8 +4282,8 @@ void RSProperties::UpdateFilter()
     needFilter_ = backgroundFilter_ != nullptr || filter_ != nullptr || useEffect_ || IsLightUpEffectValid() ||
                   IsDynamicLightUpValid() || greyCoef_.has_value() || linearGradientBlurPara_ != nullptr ||
                   IsDynamicDimValid() || GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
-                  foregroundFilter_ != nullptr || IsFgBrightnessValid() ||
-                  IsBgBrightnessValid() || foregroundFilterCache_ != nullptr || IsWaterRippleValid();
+                  foregroundFilter_ != nullptr || IsFgBrightnessValid() || IsBgBrightnessValid() ||
+                  foregroundFilterCache_ != nullptr || IsWaterRippleValid() || needDrawBehindWindow_;
 }
 
 void RSProperties::UpdateForegroundFilter()
@@ -4304,6 +4319,8 @@ void RSProperties::UpdateForegroundFilter()
         } else {
             foregroundFilter_ = colorfulShadowFilter;
         }
+    } else if (IsDistortionKValid()) {
+        foregroundFilter_ = std::make_shared<RSDistortionFilter>(*distortionK_);
     } else {
         foregroundFilter_.reset();
         foregroundFilterCache_.reset();
@@ -4353,8 +4370,8 @@ bool RSProperties::NeedBlurFuzed()
 
 void RSProperties::CalculateFrameOffset()
 {
-    frameOffsetX_ = frameGeo_->GetX() - boundsGeo_->GetX();
-    frameOffsetY_ = frameGeo_->GetY() - boundsGeo_->GetY();
+    frameOffsetX_ = frameGeo_.GetX() - boundsGeo_->GetX();
+    frameOffsetY_ = frameGeo_.GetY() - boundsGeo_->GetY();
     if (isinf(frameOffsetX_)) {
         frameOffsetX_ = 0.;
     }

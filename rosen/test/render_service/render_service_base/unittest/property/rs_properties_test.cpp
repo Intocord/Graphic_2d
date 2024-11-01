@@ -918,24 +918,6 @@ HWTEST_F(RSPropertiesTest, SetBorderStyle001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetBorderColorIsTransparent001
- * @tc.desc: test results of GetBorderColorIsTransparent
- * @tc.type: FUNC
- * @tc.require: issueI9QKVM
- */
-HWTEST_F(RSPropertiesTest, GetBorderColorIsTransparent001, TestSize.Level1)
-{
-    RSProperties properties;
-    properties.border_ = std::make_shared<RSBorder>();
-    bool res = properties.GetBorderColorIsTransparent();
-    EXPECT_NE(res, false);
-
-    properties.border_ = nullptr;
-    res = properties.GetBorderColorIsTransparent();
-    EXPECT_NE(res, true);
-}
-
-/**
  * @tc.name: SetOutlineWidth001
  * @tc.desc: test results of SetOutlineWidth
  * @tc.type: FUNC
@@ -1779,11 +1761,11 @@ HWTEST_F(RSPropertiesTest, GetLocalBoundsAndFramesRect001, TestSize.Level1)
     properties.GetLocalBoundsAndFramesRect();
     EXPECT_TRUE(!properties.clipToBounds_);
 
-    properties.frameGeo_->width_ = 1.f;
+    properties.frameGeo_.width_ = 1.f;
     properties.GetLocalBoundsAndFramesRect();
     EXPECT_TRUE(!properties.clipToBounds_);
 
-    properties.frameGeo_->height_ = 1.f;
+    properties.frameGeo_.height_ = 1.f;
     properties.GetLocalBoundsAndFramesRect();
     EXPECT_TRUE(!properties.clipToBounds_);
 
@@ -2077,13 +2059,12 @@ HWTEST_F(RSPropertiesTest, GetDirtyRect001, TestSize.Level1)
 {
     RSProperties properties;
     properties.GetDirtyRect();
-    EXPECT_NE(properties.frameGeo_, nullptr);
 
-    properties.frameGeo_->SetWidth(1.f);
+    properties.frameGeo_.SetWidth(1.f);
     properties.GetDirtyRect();
     EXPECT_EQ(properties.clipToBounds_, false);
 
-    properties.frameGeo_->SetHeight(1.f);
+    properties.frameGeo_.SetHeight(1.f);
     properties.GetDirtyRect();
     EXPECT_EQ(properties.clipToBounds_, false);
 
@@ -2094,7 +2075,6 @@ HWTEST_F(RSPropertiesTest, GetDirtyRect001, TestSize.Level1)
     std::shared_ptr<RectF> rect = std::make_shared<RectF>(1.f, 1.f, 1.f, 1.f);
     properties.SetDrawRegion(rect);
     properties.GetDirtyRect();
-    EXPECT_NE(properties.frameGeo_, nullptr);
 }
 
 /**
@@ -2110,11 +2090,11 @@ HWTEST_F(RSPropertiesTest, GetDirtyRect002, TestSize.Level1)
     properties.GetDirtyRect(drawRegion);
     EXPECT_NE(properties.boundsGeo_, nullptr);
 
-    properties.frameGeo_->SetWidth(1.f);
+    properties.frameGeo_.SetWidth(1.f);
     properties.GetDirtyRect(drawRegion);
     EXPECT_EQ(properties.clipToBounds_, false);
 
-    properties.frameGeo_->SetHeight(1.f);
+    properties.frameGeo_.SetHeight(1.f);
     properties.GetDirtyRect(drawRegion);
     EXPECT_EQ(properties.clipToBounds_, false);
 
@@ -2273,11 +2253,11 @@ HWTEST_F(RSPropertiesTest, SetForegroundBlurSaturation001, TestSize.Level1)
     RSProperties properties;
     float foregroundBlurSaturation = -1.f;
     properties.SetForegroundBlurSaturation(foregroundBlurSaturation);
-    EXPECT_EQ(foregroundBlurSaturation, -1.f);
+    EXPECT_EQ(properties.GetForegroundBlurSaturation(), -1.f);
 
     foregroundBlurSaturation = 2.f;
     properties.SetForegroundBlurSaturation(foregroundBlurSaturation);
-    EXPECT_NE(foregroundBlurSaturation, 0.f);
+    EXPECT_NE(properties.GetForegroundBlurSaturation(), 0.f);
 }
 
 /**
@@ -2291,11 +2271,11 @@ HWTEST_F(RSPropertiesTest, SetForegroundBlurBrightness001, TestSize.Level1)
     RSProperties properties;
     float foregroundBlurBrightness = -1.f;
     properties.SetForegroundBlurBrightness(foregroundBlurBrightness);
-    EXPECT_EQ(foregroundBlurBrightness, -1.f);
+    EXPECT_EQ(properties.GetForegroundBlurBrightness(), -1.f);
 
     foregroundBlurBrightness = 2.f;
     properties.SetForegroundBlurBrightness(foregroundBlurBrightness);
-    EXPECT_NE(foregroundBlurBrightness, 0.f);
+    EXPECT_NE(properties.GetForegroundBlurBrightness(), 0.f);
 }
 
 /**
@@ -2327,11 +2307,11 @@ HWTEST_F(RSPropertiesTest, SetForegroundBlurRadiusX001, TestSize.Level1)
     RSProperties properties;
     float foregroundBlurRadiusX = -1.f;
     properties.SetForegroundBlurRadiusX(foregroundBlurRadiusX);
-    EXPECT_EQ(foregroundBlurRadiusX, -1.f);
+    EXPECT_EQ(properties.GetForegroundBlurRadiusX(), -1.f);
 
     foregroundBlurRadiusX = 2.f;
     properties.SetForegroundBlurRadiusX(foregroundBlurRadiusX);
-    EXPECT_NE(foregroundBlurRadiusX, 0.f);
+    EXPECT_NE(properties.GetForegroundBlurRadiusX(), 0.f);
 }
 
 /**
@@ -2345,11 +2325,11 @@ HWTEST_F(RSPropertiesTest, SetForegroundBlurRadiusY001, TestSize.Level1)
     RSProperties properties;
     float foregroundBlurRadiusY = -1.f;
     properties.SetForegroundBlurRadiusY(foregroundBlurRadiusY);
-    EXPECT_EQ(foregroundBlurRadiusY, -1.f);
+    EXPECT_EQ(properties.GetForegroundBlurRadiusY(), -1.f);
 
     foregroundBlurRadiusY = 2.f;
     properties.SetForegroundBlurRadiusY(foregroundBlurRadiusY);
-    EXPECT_NE(foregroundBlurRadiusY, 0.f);
+    EXPECT_NE(properties.GetForegroundBlurRadiusY(), 0.f);
 }
 
 /**
@@ -3065,15 +3045,15 @@ HWTEST_F(RSPropertiesTest, CalculatePixelStretch001, TestSize.Level1)
 HWTEST_F(RSPropertiesTest, CalculateFrameOffset001, TestSize.Level1)
 {
     RSProperties properties;
-    properties.frameGeo_->SetX(1.f);
-    properties.frameGeo_->SetY(1.f);
+    properties.frameGeo_.SetX(1.f);
+    properties.frameGeo_.SetY(1.f);
     properties.boundsGeo_->SetX(1.f);
     properties.boundsGeo_->SetY(1.f);
     properties.CalculateFrameOffset();
     EXPECT_NE(properties.isDrawn_, true);
 
-    properties.frameGeo_->SetX(-INFINITY);
-    properties.frameGeo_->SetY(-INFINITY);
+    properties.frameGeo_.SetX(-INFINITY);
+    properties.frameGeo_.SetY(-INFINITY);
     properties.boundsGeo_->SetX(-INFINITY);
     properties.boundsGeo_->SetY(-INFINITY);
     properties.CalculateFrameOffset();

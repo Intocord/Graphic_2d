@@ -23,6 +23,7 @@
 #include "render/rs_shader_filter.h"
 #include "render/rs_aibar_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "drawable/rs_property_drawable_utils.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -164,11 +165,10 @@ HWTEST_F(RSPropertyDrawableTest, OnGenerateAndOnUpdateTest005, TestSize.Level1)
     node.renderContent_->renderProperties_.clipToFrame_ = false;
     EXPECT_EQ(clipToFrameDrawable->OnGenerate(node), nullptr);
 
-    std::shared_ptr<RSObjGeometry> geometry = std::make_shared<RSObjGeometry>();
-    EXPECT_NE(geometry, nullptr);
+    RSObjGeometry geometry;
 
-    geometry->width_ = 1.0f;
-    geometry->height_ = 1.0f;
+    geometry.width_ = 1.0f;
+    geometry.height_ = 1.0f;
     node.renderContent_->renderProperties_.frameGeo_ = geometry;
     node.renderContent_->renderProperties_.clipToFrame_ = true;
     EXPECT_NE(clipToFrameDrawable->OnGenerate(node), nullptr);
@@ -381,6 +381,10 @@ HWTEST_F(RSPropertyDrawableTest, RSFilterDrawableTest011, TestSize.Level1)
     ASSERT_NE(filterDrawable, nullptr);
 
     auto &cacheManager = filterDrawable->cacheManager_;
+
+    cacheManager = nullptr;
+    EXPECT_FALSE(filterDrawable->IsFilterCacheValidForOcclusion());
+
     cacheManager = std::make_unique<RSFilterCacheManager>();
     ASSERT_NE(cacheManager, nullptr);
 
@@ -392,29 +396,65 @@ HWTEST_F(RSPropertyDrawableTest, RSFilterDrawableTest011, TestSize.Level1)
     // cacheType: FilterCacheType::SNAPSHOT
     cacheManager->cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
     ASSERT_NE(cacheManager->cachedSnapshot_, nullptr);
+    cacheManager->cachedFilteredSnapshot_ = nullptr;
+    EXPECT_TRUE(filterDrawable->IsFilterCacheValidForOcclusion());
 
     filterDrawable->renderClearType_ = FilterCacheType::SNAPSHOT;
+    cacheManager->InvalidateFilterCache(filterDrawable->renderClearType_);
     EXPECT_FALSE(filterDrawable->IsFilterCacheValidForOcclusion());
+
+    // cacheType: FilterCacheType::BOTH
+    cacheManager->cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    ASSERT_NE(cacheManager->cachedSnapshot_, nullptr);
+    cacheManager->cachedFilteredSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    ASSERT_NE(cacheManager->cachedFilteredSnapshot_, nullptr);
+    EXPECT_TRUE(filterDrawable->IsFilterCacheValidForOcclusion());
 
     filterDrawable->renderClearType_ = FilterCacheType::BOTH;
+    cacheManager->InvalidateFilterCache(filterDrawable->renderClearType_);
     EXPECT_FALSE(filterDrawable->IsFilterCacheValidForOcclusion());
-
-    filterDrawable->renderClearType_ = FilterCacheType::FILTERED_SNAPSHOT;
-    EXPECT_TRUE(filterDrawable->IsFilterCacheValidForOcclusion());
 
     // cacheType: FilterCacheType::FILTERED_SNAPSHOT
     cacheManager->cachedSnapshot_ = nullptr;
     cacheManager->cachedFilteredSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
     ASSERT_NE(cacheManager->cachedFilteredSnapshot_, nullptr);
+    EXPECT_TRUE(filterDrawable->IsFilterCacheValidForOcclusion());
 
     filterDrawable->renderClearType_ = FilterCacheType::FILTERED_SNAPSHOT;
+    cacheManager->InvalidateFilterCache(filterDrawable->renderClearType_);
     EXPECT_FALSE(filterDrawable->IsFilterCacheValidForOcclusion());
-
-    filterDrawable->renderClearType_ = FilterCacheType::BOTH;
-    EXPECT_FALSE(filterDrawable->IsFilterCacheValidForOcclusion());
-
-    filterDrawable->renderClearType_ = FilterCacheType::SNAPSHOT;
-    EXPECT_TRUE(filterDrawable->IsFilterCacheValidForOcclusion());
 }
 
+/*
+ * @tc.name: MarkBlurIntersectWithDRM001
+ * @tc.desc: class RSFilterDrawable MarkBlurIntersectWithDRM test
+ * @tc.type: FUNC
+ * @tc.require: issuesIAQZ4I
+ */
+HWTEST_F(RSPropertyDrawableTest, MarkBlurIntersectWithDRM001, TestSize.Level1)
+{
+    std::shared_ptr<DrawableV2::RSFilterDrawable> filterDrawable = std::make_shared<DrawableV2::RSFilterDrawable>();
+    EXPECT_NE(filterDrawable, nullptr);
+    filterDrawable->MarkBlurIntersectWithDRM(true, true);
+}
+
+/**
+ * @tc.name: RSFilterDrawableTest012
+ * @tc.desc: Test RSFilterDrawable needDrawBehindWindow branch
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSPropertyDrawableTest, RSFilterDrawableTest012, TestSize.Level1)
+{
+    auto drawable = std::make_shared<DrawableV2::RSFilterDrawable>();
+    ASSERT_NE(drawable, nullptr);
+    Drawing::Canvas canvas;
+    Drawing::Rect rect(0.0f, 0.0f, 1.0f, 1.0f);
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(&canvas, &rect);
+    drawable->filter_ = RSPropertyDrawableUtils::GenerateBehindWindowFilter(80.0f, 1.9f, 1.0f, RSColor(0xFFFFFFE5));
+    EXPECT_NE(drawable->filter_, nullptr);
+    drawFunc(&canvas, &rect);
+    ASSERT_TRUE(true);
+}
 } // namespace OHOS::Rosen

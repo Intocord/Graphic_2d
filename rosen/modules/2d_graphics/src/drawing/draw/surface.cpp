@@ -30,7 +30,7 @@ bool Surface::Bind(const Bitmap& bitmap)
     return impl_->Bind(bitmap);
 }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 bool Surface::Bind(const Image& image)
 {
     return impl_->Bind(image);
@@ -109,6 +109,11 @@ std::shared_ptr<Image> Surface::GetImageSnapshot(const RectI& bounds) const
 std::shared_ptr<Surface> Surface::MakeSurface(int width, int height) const
 {
     return impl_->MakeSurface(width, height);
+}
+
+std::shared_ptr<Surface> Surface::MakeSurface(const ImageInfo& imageinfo) const
+{
+    return impl_->MakeSurface(imageinfo);
 }
 
 ImageInfo Surface::GetImageInfo()

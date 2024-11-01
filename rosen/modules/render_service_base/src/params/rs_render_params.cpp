@@ -21,7 +21,6 @@
 #include "property/rs_properties.h"
 #include "property/rs_properties_painter.h"
 #include "screen_manager/rs_screen_info.h"
-#include "drawable/rs_render_node_drawable_adapter.h"
 namespace OHOS::Rosen {
 namespace {
 thread_local Drawing::Matrix parentSurfaceMatrix_;
@@ -231,6 +230,16 @@ void RSRenderParams::SetDrawingCacheChanged(bool isChanged, bool lastFrameSynced
 bool RSRenderParams::GetDrawingCacheChanged() const
 {
     return isDrawingCacheChanged_;
+}
+
+void RSRenderParams::SetNeedUpdateCache(bool needUpdateCache)
+{
+    isNeedUpdateCache_ = needUpdateCache;
+}
+
+bool RSRenderParams::GetNeedUpdateCache() const
+{
+    return isNeedUpdateCache_;
 }
 
 void RSRenderParams::SetDrawingCacheType(RSDrawingCacheType cacheType)
@@ -487,9 +496,7 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     target->startingWindowFlag_ = startingWindowFlag_;
     target->freezeFlag_ = freezeFlag_;
     target->firstLevelNodeId_ = firstLevelNodeId_;
-    target->firstLevelNodeDrawable_ = firstLevelNodeDrawable_;
     target->uifirstRootNodeId_ = uifirstRootNodeId_;
-    target->uifirstRootNodeDrawable_ = uifirstRootNodeDrawable_;
     needSync_ = false;
 }
 
@@ -521,36 +528,34 @@ const Drawing::Matrix& RSRenderParams::GetParentSurfaceMatrix()
     return parentSurfaceMatrix_;
 }
 
-void RSRenderParams::SetFirstLevelNode(NodeId firstLevelNodeId)
+bool RSRenderParams::SetFirstLevelNode(NodeId firstLevelNodeId)
 {
+    if (firstLevelNodeId_ == firstLevelNodeId) {
+        return false;
+    }
     firstLevelNodeId_ = firstLevelNodeId;
-    firstLevelNodeDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(firstLevelNodeId);
+    needSync_ = true;
+    return true;
 }
 
-const NodeId& RSRenderParams::GetFirstLevelNodeId() const
+NodeId RSRenderParams::GetFirstLevelNodeId() const
 {
     return firstLevelNodeId_;
 }
 
-DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetFirstLevelNodeDrawable() const
+bool RSRenderParams::SetUiFirstRootNode(NodeId uifirstRootNodeId)
 {
-    return firstLevelNodeDrawable_;
-}
-
-void RSRenderParams::SetUiFirstRootNode(NodeId uifirstRootNodeId)
-{
+    if (uifirstRootNodeId_ == uifirstRootNodeId) {
+        return false;
+    }
     uifirstRootNodeId_ = uifirstRootNodeId;
-    uifirstRootNodeDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(uifirstRootNodeId);
+    needSync_ = true;
+    return true;
 }
 
-const NodeId& RSRenderParams::GetUifirstRootNodeId() const
+NodeId RSRenderParams::GetUifirstRootNodeId() const
 {
     return uifirstRootNodeId_;
-}
-
-DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetUiFirstRootNodeDrawable() const
-{
-    return uifirstRootNodeDrawable_;
 }
 
 // overrided surface params

@@ -15,12 +15,14 @@
 
 #include <memory>
 
+#include "EGL/egl.h"
 #include "impl_interface/region_impl.h"
 #include "rs_trace.h"
 
 #include "common/rs_color.h"
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "common/rs_optional_trace.h"
 #include "draw/brush.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "memory/rs_tag_tracker.h"
@@ -45,6 +47,16 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+namespace {
+static const OHOS::Rosen::Drawing::Matrix IDENTITY_MATRIX = []() {
+    OHOS::Rosen::Drawing::Matrix matrix;
+    matrix.SetMatrix(1.0f, 0.0f, 0.0f,
+                     0.0f, 1.0f, 0.0f,
+                     0.0f, 0.0f, 1.0f);
+    return matrix;
+}();
+}
+
 namespace OHOS::Rosen::DrawableV2 {
 CacheProcessStatus RSSurfaceRenderNodeDrawable::GetCacheSurfaceProcessedStatus() const
 {
@@ -54,6 +66,9 @@ CacheProcessStatus RSSurfaceRenderNodeDrawable::GetCacheSurfaceProcessedStatus()
 void RSSurfaceRenderNodeDrawable::SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus)
 {
     uiFirstParams.cacheProcessStatus_.store(cacheProcessStatus);
+    if (cacheProcessStatus == CacheProcessStatus::DONE || cacheProcessStatus == CacheProcessStatus::SKIPPED) {
+        RSUiFirstProcessStateCheckerHelper::NotifyAll();
+    }
 }
 
 std::shared_ptr<Drawing::Surface> RSSurfaceRenderNodeDrawable::GetCacheSurface(uint32_t threadIndex,
@@ -130,6 +145,7 @@ std::shared_ptr<Drawing::Image> RSSurfaceRenderNodeDrawable::GetCompletedImage(
             RS_LOGE("RSSurfaceRenderNodeDrawable::GetCompletedImage invalid grBackendTexture_");
             return nullptr;
         }
+        auto colorType = Drawing::COLORTYPE_RGBA_8888;
 #ifdef RS_ENABLE_VK
         if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::VULKAN ||
             OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::DDGR) {
@@ -139,10 +155,14 @@ std::shared_ptr<Drawing::Image> RSSurfaceRenderNodeDrawable::GetCompletedImage(
                 return nullptr;
             }
         }
+        auto vkTexture = cacheCompletedBackendTexture_.GetTextureInfo().GetVKTextureInfo();
+        if (vkTexture != nullptr && vkTexture->format == VK_FORMAT_R16G16B16A16_SFLOAT) {
+            colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
+        }
 #endif
         auto image = std::make_shared<Drawing::Image>();
         Drawing::TextureOrigin origin = Drawing::TextureOrigin::BOTTOM_LEFT;
-        Drawing::BitmapFormat info = Drawing::BitmapFormat{ Drawing::COLORTYPE_RGBA_8888,
+        Drawing::BitmapFormat info = Drawing::BitmapFormat{ colorType,
             Drawing::ALPHATYPE_PREMUL };
 #ifdef RS_ENABLE_GL
         if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::VULKAN &&
@@ -199,6 +219,45 @@ std::shared_ptr<Drawing::Image> RSSurfaceRenderNodeDrawable::GetCompletedImage(
 #endif
 }
 
+#ifdef RS_ENABLE_GL
+void RSSurfaceRenderNodeDrawable::FlushSemaphore(RSPaintFilterCanvas& canvas)
+{
+    auto* surface = canvas.GetSurface();
+    if (surface == nullptr ||RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+    RS_TRACE_NAME("FlushSemaphore");
+    // init or get context's semaphore
+    auto& semaphore = semaphoresForRT_[eglGetCurrentContext()];
+    // clear previous semaphore
+    auto sync = semaphore.glSync();
+    if (sync != nullptr) {
+        eglDestroySync(eglGetCurrentDisplay(), sync);
+    }
+    semaphore = {};
+    // flush
+    Drawing::FlushInfo flushInfo;
+    flushInfo.numSemaphores = 1;
+    flushInfo.backendSemaphore = &semaphore;
+    surface->Flush(&flushInfo);
+}
+
+void RSSurfaceRenderNodeDrawable::WaitSemaphore()
+{
+    if (cacheSurface_ == nullptr || semaphoresForRSSub_.empty() ||
+        RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+    RS_TRACE_NAME("WaitSemaphore");
+    std::vector<GrGLsync> syncs;
+    for (const auto& [key, value]: semaphoresForRSSub_) {
+        syncs.push_back(value.glSync());
+    }
+    cacheSurface_->Wait(syncs);
+    semaphoresForRSSub_.clear();
+}
+#endif
+
 bool RSSurfaceRenderNodeDrawable::DrawCacheSurface(RSPaintFilterCanvas& canvas, const Vector2f& boundSize,
     uint32_t threadIndex, bool isUIFirst)
 {
@@ -225,20 +284,20 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheSurface(RSPaintFilterCanvas& canvas, 
         }
     }
     Drawing::Brush brush;
-    if (GetHDRPresent()) {
-        brush.SetForceBrightnessDisable(true);
-    }
     canvas.AttachBrush(brush);
     auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     auto gravityTranslate = GetGravityTranslate(cacheImage->GetWidth(), cacheImage->GetHeight());
     canvas.DrawImage(*cacheImage, gravityTranslate.x_, gravityTranslate.y_, samplingOptions);
     canvas.DetachBrush();
     canvas.Restore();
+#ifdef RS_ENABLE_GL
+    FlushSemaphore(canvas);
+#endif
     return true;
 }
 
 void RSSurfaceRenderNodeDrawable::InitCacheSurface(Drawing::GPUContext* gpuContext, ClearCacheSurfaceFunc func,
-    uint32_t threadIndex)
+    uint32_t threadIndex, bool isNeedFP16)
 {
     if (func) {
         cacheSurfaceThreadIndex_ = threadIndex;
@@ -288,7 +347,13 @@ void RSSurfaceRenderNodeDrawable::InitCacheSurface(Drawing::GPUContext* gpuConte
 #ifdef RS_ENABLE_VK
     if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::VULKAN ||
         OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::DDGR) {
-        cacheBackendTexture_ = RSUniRenderUtil::MakeBackendTexture(width, height);
+        VkFormat format = VK_FORMAT_R8G8B8A8_UNORM;
+        auto colorType = Drawing::ColorType::COLORTYPE_RGBA_8888;
+        if (isNeedFP16) {
+            format = VK_FORMAT_R16G16B16A16_SFLOAT;
+            colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
+        }
+        cacheBackendTexture_ = RSUniRenderUtil::MakeBackendTexture(width, height, format);
         auto vkTextureInfo = cacheBackendTexture_.GetTextureInfo().GetVKTextureInfo();
         if (!cacheBackendTexture_.IsValid() || !vkTextureInfo) {
             if (func) {
@@ -304,7 +369,7 @@ void RSSurfaceRenderNodeDrawable::InitCacheSurface(Drawing::GPUContext* gpuConte
             vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
         cacheSurface_ = Drawing::Surface::MakeFromBackendTexture(
             gpuContext, cacheBackendTexture_.GetTextureInfo(), Drawing::TextureOrigin::BOTTOM_LEFT,
-            1, Drawing::ColorType::COLORTYPE_RGBA_8888, nullptr,
+            1, colorType, nullptr,
             NativeBufferUtils::DeleteVkImage, cacheCleanupHelper_);
     }
 #endif
@@ -361,6 +426,9 @@ void RSSurfaceRenderNodeDrawable::UpdateCompletedCacheSurface()
     std::swap(cacheSurfaceThreadIndex_, completedSurfaceThreadIndex_);
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::swap(cacheBackendTexture_, cacheCompletedBackendTexture_);
+#ifdef RS_ENABLE_GL
+    std::swap(semaphoresForRT_, semaphoresForRSSub_);
+#endif
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
@@ -410,8 +478,9 @@ bool RSSurfaceRenderNodeDrawable::IsCurFrameStatic(DeviceType deviceType)
         RS_LOGE("RSSurfaceRenderNodeDrawable::OnDraw params is nullptr");
         return false;
     }
-    RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::GetSurfaceCacheContentStatic: [%d] name [%s] Id:%" PRIu64 "",
-        surfaceParams->GetSurfaceCacheContentStatic(), surfaceParams->GetName().c_str(), surfaceParams->GetId());
+    RS_OPTIONAL_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::GetSurfaceCacheContentStatic:"
+        "[%d] name [%s] Id:%" PRIu64 "", surfaceParams->GetSurfaceCacheContentStatic(),
+        surfaceParams->GetName().c_str(), surfaceParams->GetId());
     return surfaceParams->GetSurfaceCacheContentStatic();
 }
 
@@ -440,7 +509,7 @@ void RSSurfaceRenderNodeDrawable::SubDraw(Drawing::Canvas& canvas)
     Drawing::Rect bounds = uifirstParams ? uifirstParams->GetBounds() : Drawing::Rect(0, 0, 0, 0);
 
     auto parentSurfaceMatrix = RSRenderParams::GetParentSurfaceMatrix();
-    RSRenderParams::SetParentSurfaceMatrix(rscanvas->GetTotalMatrix());
+    RSRenderParams::SetParentSurfaceMatrix(IDENTITY_MATRIX);
 
     RSRenderNodeDrawable::DrawUifirstContentChildren(*rscanvas, bounds);
     RSRenderParams::SetParentSurfaceMatrix(parentSurfaceMatrix);
@@ -505,24 +574,8 @@ bool RSSurfaceRenderNodeDrawable::DrawUIFirstCacheWithStarting(RSPaintFilterCanv
     return ret;
 }
 
-bool RSSurfaceRenderNodeDrawable::CheckCurFirstLevelCorrect() const
+void RSSurfaceRenderNodeDrawable::SetSubThreadSkip(bool isSubThreadSkip)
 {
-    if (!renderParams_) {
-        return false;
-    }
-
-    auto& curUifirstRootNodeId = RSUifirstManager::Instance().GetUifirstRootNodeId();
-    auto& curFirstLevelNodeId = RSUifirstManager::Instance().GetFirstLevelNodeId();
-    auto& uifirstRootNodeId = renderParams_->GetUifirstRootNodeId();
-    auto& firstLevelNodeId = renderParams_->GetFirstLevelNodeId();
-    if (curUifirstRootNodeId == INVALID_NODEID && curFirstLevelNodeId == INVALID_NODEID) {
-        // should draw when uifirst not inited
-        return true;
-    }
-
-    auto uiFirstCheckRet = uifirstRootNodeId == curUifirstRootNodeId && curUifirstRootNodeId != INVALID_NODEID;
-    auto firstLevelCheckRet = firstLevelNodeId == curFirstLevelNodeId && curFirstLevelNodeId != INVALID_NODEID;
-
-    return uiFirstCheckRet || firstLevelCheckRet;
+    isSubThreadSkip_ = isSubThreadSkip;
 }
 } // namespace OHOS::Rosen

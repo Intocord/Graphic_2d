@@ -60,7 +60,7 @@ uint32_t RSPaintFilterCanvasBase::GetSaveCount() const
     return canvas_->GetSaveCount();
 }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Drawing::GPUContext> RSPaintFilterCanvasBase::GetGPUContext()
 {
     return canvas_ != nullptr ? canvas_->GetGPUContext() : nullptr;
@@ -1000,10 +1000,6 @@ CoreCanvas& RSPaintFilterCanvas::AttachPen(const Pen& pen)
     }
 
     Pen p(pen);
-    if (hasHdrPresent_ && !isCapture_) {
-        RS_LOGD("hdr PaintFilter %{public}d AttachPen", targetColorGamut_);
-        PaintFilter(p);
-    }
     if (p.GetColor() == 0x00000001) { // foreground color and foreground color strategy identification
         p.SetColor(envStack_.top().envForegroundColor_.AsArgbInt());
     }
@@ -1039,10 +1035,6 @@ CoreCanvas& RSPaintFilterCanvas::AttachBrush(const Brush& brush)
     }
 
     Brush b(brush);
-    if (hasHdrPresent_ && !isCapture_ && !brush.IsForceBrightnessDisable() && !b.IsHdr()) {
-        RS_LOGD("hdr PaintFilter %{public}d AttachBrush", targetColorGamut_);
-        PaintFilter(b);
-    }
     if (b.GetColor() == 0x00000001) { // foreground color and foreground color strategy identification
         b.SetColor(envStack_.top().envForegroundColor_.AsArgbInt());
     }
@@ -1071,25 +1063,6 @@ CoreCanvas& RSPaintFilterCanvas::AttachBrush(const Brush& brush)
     return *this;
 }
 
-template <typename T>
-void RSPaintFilterCanvas::PaintFilter(T& paint)
-{
-    Filter filter = paint.GetFilter();
-
-    ColorMatrix luminanceMatrix;
-    luminanceMatrix.SetScale(brightnessRatio_, brightnessRatio_, brightnessRatio_, 1.0f);
-    auto luminanceColorFilter = std::make_shared<ColorFilter>(ColorFilter::FilterType::MATRIX, luminanceMatrix);
-
-    auto colorFilter = filter.GetColorFilter();
-    if (colorFilter) {
-        RS_LOGD("hdr PaintFilter has colorFilter");
-        luminanceColorFilter->Compose(*colorFilter.get());
-    }
-    filter.SetColorFilter(luminanceColorFilter);
-
-    paint.SetFilter(filter);
-}
-
 CoreCanvas& RSPaintFilterCanvas::AttachPaint(const Drawing::Paint& paint)
 {
     if (canvas_ == nullptr) {
@@ -1097,10 +1070,6 @@ CoreCanvas& RSPaintFilterCanvas::AttachPaint(const Drawing::Paint& paint)
     }
 
     Paint p(paint);
-    if (hasHdrPresent_ && !isCapture_ && !paint.IsHDRImage()) {
-        RS_LOGD("hdr AttachPaint %{public}d AttachPaint", targetColorGamut_);
-        PaintFilter(p);
-    }
     if (p.GetColor() == 0x00000001) { // foreground color and foreground color strategy identification
         p.SetColor(envStack_.top().envForegroundColor_.AsArgbInt());
     }
@@ -1317,7 +1286,6 @@ bool RSPaintFilterCanvas::IsDirtyRegionStackEmpty()
 
 void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
 {
-    hasHdrPresent_ = other.hasHdrPresent_;
     brightnessRatio_ = other.brightnessRatio_;
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
@@ -1423,6 +1391,17 @@ const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& RSPaintFilterCanva
     return envStack_.top().effectData_;
 }
 
+void RSPaintFilterCanvas::SetBehindWindowData(
+    const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& behindWindowData)
+{
+    envStack_.top().behindWindowData_ = behindWindowData;
+}
+
+const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& RSPaintFilterCanvas::GetBehindWindowData() const
+{
+    return envStack_.top().behindWindowData_;
+}
+
 void RSPaintFilterCanvas::ReplaceMainScreenData(std::shared_ptr<Drawing::Surface>& offscreenSurface,
     std::shared_ptr<RSPaintFilterCanvas>& offscreenCanvas)
 {
@@ -1475,14 +1454,7 @@ RSPaintFilterCanvas::CanvasStatus RSPaintFilterCanvas::GetCanvasStatus() const
 
 RSPaintFilterCanvas::CachedEffectData::CachedEffectData(std::shared_ptr<Drawing::Image>&& image,
     const Drawing::RectI& rect)
-    : cachedImage_(image), cachedRect_(rect), cachedMatrix_(Drawing::Matrix()),
-    cachedBrightnessRatio_(1.f)
-{}
-
-RSPaintFilterCanvas::CachedEffectData::CachedEffectData(std::shared_ptr<Drawing::Image>&& image,
-    const Drawing::RectI& rect, float brightnessRatio)
-    : cachedImage_(image), cachedRect_(rect), cachedMatrix_(Drawing::Matrix()),
-    cachedBrightnessRatio_(brightnessRatio)
+    : cachedImage_(image), cachedRect_(rect), cachedMatrix_(Drawing::Matrix())
 {}
 
 void RSPaintFilterCanvas::SetIsParallelCanvas(bool isParallel)
@@ -1534,15 +1506,6 @@ void RSPaintFilterCanvas::SaveLayer(const Drawing::SaveLayerOps& saveLayerOps)
     envStack_.top().hasOffscreenLayer_ = true;
     RSPaintFilterCanvasBase::SaveLayer(saveLayerOps);
 }
-bool RSPaintFilterCanvas::GetHDRPresent() const
-{
-    return hasHdrPresent_;
-}
-
-void RSPaintFilterCanvas::SetHDRPresent(bool hasHdrPresent)
-{
-    hasHdrPresent_ = hasHdrPresent;
-}
 
 bool RSPaintFilterCanvas::IsCapture() const
 {
@@ -1561,6 +1524,16 @@ ScreenId RSPaintFilterCanvas::GetScreenId() const
 void RSPaintFilterCanvas::SetScreenId(ScreenId screenId)
 {
     screenId_ = screenId;
+}
+
+bool RSPaintFilterCanvas::GetHdrOn() const
+{
+    return isHdrOn_;
+}
+
+void RSPaintFilterCanvas::SetHdrOn(bool isHdrOn)
+{
+    isHdrOn_ = isHdrOn;
 }
 
 GraphicColorGamut RSPaintFilterCanvas::GetTargetColorGamut() const

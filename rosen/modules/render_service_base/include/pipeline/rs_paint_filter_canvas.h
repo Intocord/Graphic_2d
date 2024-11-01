@@ -47,7 +47,7 @@ public:
 
     uint32_t GetSaveCount() const override;
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::GPUContext> GetGPUContext() override;
 #endif
 
@@ -234,16 +234,16 @@ public:
     struct CachedEffectData {
         CachedEffectData() = default;
         CachedEffectData(std::shared_ptr<Drawing::Image>&& image, const Drawing::RectI& rect);
-        CachedEffectData(std::shared_ptr<Drawing::Image>&& image, const Drawing::RectI& rect,
-            float brightnessRatio);
         ~CachedEffectData() = default;
         std::shared_ptr<Drawing::Image> cachedImage_ = nullptr;
         Drawing::RectI cachedRect_ = {};
         Drawing::Matrix cachedMatrix_ = Drawing::Matrix();
-        float cachedBrightnessRatio_ = 1.f;
     };
     void SetEffectData(const std::shared_ptr<CachedEffectData>& effectData);
     const std::shared_ptr<CachedEffectData>& GetEffectData() const;
+    // behind window cache relate
+    void SetBehindWindowData(const std::shared_ptr<CachedEffectData>& behindWindowData);
+    const std::shared_ptr<CachedEffectData>& GetBehindWindowData() const;
 
     // for foregroundFilter to store offscreen canvas & surface
     struct OffscreenData {
@@ -288,8 +288,6 @@ public:
     {
         return Drawing::DrawingType::PAINT_FILTER;
     }
-    bool GetHDRPresent() const;
-    void SetHDRPresent(bool hasHdrPresent);
     bool IsCapture() const;
     void SetCapture(bool isCapture);
     ScreenId GetScreenId() const;
@@ -298,14 +296,15 @@ public:
     void SetTargetColorGamut(GraphicColorGamut colorGamut);
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
-    template <typename T>
-    void PaintFilter(T& paint);
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
+    bool GetHdrOn() const;
+    void SetHdrOn(bool isHdrOn);
 
 protected:
     using Env = struct {
         Color envForegroundColor_;
         std::shared_ptr<CachedEffectData> effectData_;
+        std::shared_ptr<CachedEffectData> behindWindowData_;
         std::shared_ptr<Drawing::Blender> blender_;
         bool hasOffscreenLayer_;
     };
@@ -367,8 +366,8 @@ private:
     bool disableFilterCache_ = false;
     bool recordingState_ = false;
     bool recordDrawable_ = false;
-    bool hasHdrPresent_ = false;
     bool isCapture_ = false;
+    bool isHdrOn_ = false;
 };
 
 // Helper class similar to SkAutoCanvasRestore, but also restores alpha and/or env

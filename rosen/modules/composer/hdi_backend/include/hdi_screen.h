@@ -19,6 +19,7 @@
 #include <functional>
 #include <vector>
 #include <refbase.h>
+#include <mutex>
 
 #include "hdi_layer.h"
 #include "hdi_device.h"
@@ -38,7 +39,7 @@ public:
 
     int32_t GetScreenCapability(GraphicDisplayCapability &info) const;
     int32_t GetScreenSupportedModes(std::vector<GraphicDisplayModeInfo> &modes) const;
-    int32_t GetScreenMode(uint32_t &modeId) const;
+    int32_t GetScreenMode(uint32_t &modeId);
     int32_t SetScreenMode(uint32_t modeId);
     int32_t SetScreenOverlayResolution(uint32_t width, uint32_t height) const;
     int32_t GetScreenPowerStatus(GraphicDispPowerStatus &status) const;
@@ -56,17 +57,18 @@ public:
     int32_t GetHDRCapabilityInfos(GraphicHDRCapability &info) const;
     int32_t GetSupportedMetaDataKey(std::vector<GraphicHDRMetadataKey> &keys) const;
     int32_t SetScreenConstraint(uint64_t frameId, uint64_t timestamp, uint32_t type);
+    bool GetDisplayPropertyForHardCursor(uint32_t screenId, uint64_t& propertyValue);
 
     static void OnVsync(uint32_t sequence, uint64_t ns, void *data);
 
     /* only used for mock and fuzz tests */
     bool SetHdiDevice(HdiDevice* device);
-    uint32_t GetScreenModeId() const;
 
 private:
     uint32_t screenId_;
     HdiDevice *device_ = nullptr;
-    uint32_t modeId_ = 0;
+    uint32_t modeId_ = UINT32_MAX; // UINT32_MAX is invalid modeId
+    std::mutex mutex_;
 
     void Destroy();
 };
