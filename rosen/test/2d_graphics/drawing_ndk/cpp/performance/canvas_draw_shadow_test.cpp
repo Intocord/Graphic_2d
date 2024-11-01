@@ -36,7 +36,24 @@
 
 #include "performance.h"
 #include "test_common.h"
-
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1300
+@Description:
+    1、超大折线段光影绘制性能-OH_Drawing_CanvasDrawShadow
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段折线组成的path，其他入参随机值
+    5、DrawShadow 偏移到下一行（部分重叠），重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceCanvasDrawShadowLine::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasDrawShadowLine OnTestPerformance OH_Drawing_CanvasDrawShadow");
@@ -76,6 +93,24 @@ void PerformanceCanvasDrawShadowLine::OnTestPerformance(OH_Drawing_Canvas* canva
     OH_Drawing_CanvasDetachBrush(canvas);
 }
 
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_1400
+@Description:
+    1、超大曲线段光影绘制性能-OH_Drawing_CanvasDrawShadow
+@Step:
+    1、attach pen，attach brush
+    2、brush 设置所有效果
+    3、pen 设置所有效果
+    4、构造5000段曲线组成的path，其他入参随机值
+    5、DrawShadow 偏移到下一行（部分重叠），重复调用1000次
+    6、仅attach pen，重复操作5
+    7、仅attach brush，重复操作5
+@Result:
+    1、无内存泄露
+    2、程序运行正常
+    3、指令数符合基线
+    4、获取的运行时间小于基线
+ */
 void PerformanceCanvasDrawShadowCurve::OnTestPerformance(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("PerformanceCanvasDrawShadowCurve OnTestPerformance OH_Drawing_CanvasDrawShadow");
@@ -103,9 +138,9 @@ void PerformanceCanvasDrawShadowCurve::OnTestPerformance(OH_Drawing_Canvas* canv
     for (int j = 0; j < testCount_; j++) {
         OH_Drawing_Path* path = OH_Drawing_PathCreate();
         for (int i = 0; i < 100; i++) {                                                 // 100 for test
-            OH_Drawing_PathMoveTo(path, (i + 1) * 4, 1 + j * 2);                        // 2, 4 for test
-            OH_Drawing_PathArcTo(path, i * 4, j * 2, (i + 1) * 4, (j + 1) * 2, 0, 180); // 2, 4, 180 for test
-            OH_Drawing_PathQuadTo(path, 2 + i * 4, j * 2, (i + 1) * 4, 1 + j * 2);      // 2, 4 for test
+            OH_Drawing_PathMoveTo(path, (i + 1) * 4, 1 + j * 2);                        // 2 4 for test
+            OH_Drawing_PathArcTo(path, i * 4, j * 2, (i + 1) * 4, (j + 1) * 2, 0, 180); // 2 4 180 for test
+            OH_Drawing_PathQuadTo(path, 2 + i * 4, j * 2, (i + 1) * 4, 1 + j * 2);      // 2 4 for test
         }
         OH_Drawing_CanvasDrawPath(canvas, path);
         OH_Drawing_CanvasDrawShadow(canvas, path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);

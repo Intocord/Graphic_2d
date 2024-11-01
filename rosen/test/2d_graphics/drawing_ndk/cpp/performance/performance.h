@@ -43,13 +43,6 @@
 
 #include "common/drawing_type.h"
 #include "common/log_common.h"
-#define ErrorCheck()                                                                                              \
-    do {                                                                                                          \
-        if (OH_Drawing_ErrorCodeGet() != OH_DRAWING_SUCCESS) {                                                    \
-            DRAWING_LOGE(                                                                                         \
-                "SubBasicGraphicsSpecialPerformance %{public}d %{public}d", __LINE__, OH_Drawing_ErrorCodeGet()); \
-        }                                                                                                         \
-    } while (0)
 
 class SpecialPerformance {
 public:
@@ -57,17 +50,23 @@ public:
     {
         pen_ = OH_Drawing_PenCreate();
         brush_ = OH_Drawing_BrushCreate();
-        maskFilter_ = OH_Drawing_MaskFilterCreateBlur(NORMAL, 10.0, true); // 10.0 for test
+        // 10.0 for test
+        maskFilter_ = OH_Drawing_MaskFilterCreateBlur(NORMAL, 10.0, true);
         filter_ = OH_Drawing_FilterCreate();
         colorFilter_ = OH_Drawing_ColorFilterCreateBlendMode(0xFFFF00FF, BLEND_MODE_DST_IN);
         float intervals[] = { 1.0, 1.0 };
-        pathEffect_ = OH_Drawing_CreateDashPathEffect(intervals, 2, 0); // 2, 0 for test
-        styleCenter_ = OH_Drawing_PointCreate(100, 100);                // 100 for test
+        // 2 for test
+        pathEffect_ = OH_Drawing_CreateDashPathEffect(intervals, 2, 0);
+        // 100 for test
+        styleCenter_ = OH_Drawing_PointCreate(100, 100);
         uint32_t styleColors[] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF };
+        // 0.5, 1.0 for test
         float pos[] = { 0, 0.5, 1.0 };
+        // 100, 3 for test
         shaderEffect_ = OH_Drawing_ShaderEffectCreateRadialGradient(
-            styleCenter_, 100, styleColors, pos, 3, OH_Drawing_TileMode::CLAMP); // 100 for test
-        shadowLayer_ = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);      // 4.0, 3, 3 for test
+            styleCenter_, 100, styleColors, pos, 3, OH_Drawing_TileMode::CLAMP); // 100, 3 for test
+        // 4.0, 3, 3 for test
+        shadowLayer_ = OH_Drawing_ShadowLayerCreate(4.0, 3, 3, 0xFFFFFFFF);
         SetPenAndBrushEffect();
     };
     ~SpecialPerformance()
@@ -101,10 +100,8 @@ public:
                 return "Brush";
                 break;
             }
-            default:
-                return "None";
-                break;
         }
+        return "None";
     }
 
     OH_Drawing_Brush* GetBrush()
@@ -129,8 +126,6 @@ public:
                 OH_Drawing_CanvasAttachBrush(canvas, brush_);
                 break;
             }
-            default:
-                break;
         }
     }
     void SetPenAndBrushEffect()
@@ -143,7 +138,8 @@ private:
     void SetPenEffect()
     {
         OH_Drawing_PenSetAlpha(pen_, 0xF0);
-        OH_Drawing_PenSetWidth(pen_, 5); // 5 for test
+        // 5 for test
+        OH_Drawing_PenSetWidth(pen_, 5);
         OH_Drawing_PenSetAntiAlias(pen_, true);
         OH_Drawing_PenSetBlendMode(pen_, BLEND_MODE_SRC);
         OH_Drawing_PenLineCapStyle lineCapStyle = LINE_FLAT_CAP;
@@ -155,28 +151,23 @@ private:
 
         OH_Drawing_PenLineJoinStyle lineJoinStyle = LINE_ROUND_JOIN;
         OH_Drawing_PenSetJoin(pen_, lineJoinStyle);
-
-        OH_Drawing_PenSetMiterLimit(pen_, 10.0); // 10.0 for test
+        // 10.0 for test
+        OH_Drawing_PenSetMiterLimit(pen_, 10.0);
 
         OH_Drawing_PenSetPathEffect(pen_, pathEffect_);
         OH_Drawing_PenSetShaderEffect(pen_, shaderEffect_);
-        OH_Drawing_PenSetWidth(pen_, 3); // 3 for test
+        // 3 for test
+        OH_Drawing_PenSetWidth(pen_, 3);
         OH_Drawing_PenSetShadowLayer(pen_, shadowLayer_);
     };
     void SetBrushEffect()
     {
         OH_Drawing_BrushSetAlpha(brush_, 0xF0);
-        ErrorCheck();
         OH_Drawing_BrushSetAntiAlias(brush_, true);
-        ErrorCheck();
         OH_Drawing_BrushSetColor(brush_, 0xFFFF0000);
-        ErrorCheck();
         OH_Drawing_BrushSetBlendMode(brush_, BLEND_MODE_SRC);
-        ErrorCheck();
         OH_Drawing_BrushSetFilter(brush_, filter_);
-        ErrorCheck();
         OH_Drawing_BrushSetShaderEffect(brush_, shaderEffect_);
-        ErrorCheck();
         OH_Drawing_BrushSetShadowLayer(brush_, shadowLayer_);
     };
     OH_Drawing_Pen* pen_ = nullptr;
