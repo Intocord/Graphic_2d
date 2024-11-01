@@ -194,10 +194,8 @@ int32_t HgmScreen::GetModeIdViaResolutionAndRate(int32_t width, int32_t height, 
 
 void HgmScreen::SetSelfOwnedScreenFlag(ScreenId id)
 {
-    auto& hgmCore = HgmCore::Instance();
-    auto configData = hgmCore.GetPolicyConfigData();
-    auto screenList = hgmCore.GetScreenIds();
-    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
+    if (configData == nullptr) {
         return;
     }
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
@@ -206,7 +204,7 @@ void HgmScreen::SetSelfOwnedScreenFlag(ScreenId id)
     if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
         return;
     }
-    isSelfOwnedScreenFlag = true;
+    isSelfOwnedScreenFlag_ = true;
     return;
 }
 } // namespace OHOS::Rosen

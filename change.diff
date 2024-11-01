@@ -1,0 +1,114 @@
+diff --git a/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.cpp b/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.cpp
+index 8677347e5b..e0684d4db6 100644
+--- a/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.cpp
++++ b/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.cpp
+@@ -865,32 +865,22 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
+     } else if (status == ScreenPowerStatus::POWER_STATUS_SUSPEND) {
+         ReportHiSysEvent({.voterName = "SCREEN_POWER", .extInfo = "OFF"});
+     }
+-
+-    //Record the internal screen status to determin dual-screen display
+-    static int fullScreenStatus = -1;
+-    if (id == SCREEN_ID_FULL) {
+-        fullScreenStatus = status;
+-    }
+     if (status != ScreenPowerStatus::POWER_STATUS_ON || curScreenId_ == id) {
+         return;
+     }
+ 
+     auto& hgmCore = HgmCore::Instance();
+-    auto configData = hgmCore.GetPolicyConfigData();
+-    auto screenList = hgmCore.GetScreenIds();
+-    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
++    auto screen = hgmCore.GetScreen(id);
++    if (!screen) {
++        HGM_LOGW("HgmCore failed to find screen " PUBU64 "", id);
+         return;
+     }
+-    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
+-    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
+-    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+-    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
+-        return;
+-    }
+-    if (fullScreenStatus == ScreenPowerStatus::POWER_STATUS_ON && id != SCREEN_ID_FULL) {
+-        // determine dual-screen display
++    if (!screen->GetSelfOwnedScreenFlag()) {
+         return;
+     }
++    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
++    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
++    auto configData = hgmCore.GetPolicyConfigData();
+     curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+     if (curScreenStrategyId_.empty()) {
+         curScreenStrategyId_ = "LTPO-DEFAULT";
+diff --git a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.cpp b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.cpp
+index d972e7acf7..21bc8069e8 100644
+--- a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.cpp
++++ b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.cpp
+@@ -371,6 +371,7 @@ int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenS
+     }
+ 
+     sptr<HgmScreen> newScreen = new HgmScreen(id, defaultMode, screenSize);
++    newScreen->setSetSelfOwnedScreenFlag(id);
+ 
+     std::lock_guard<std::mutex> lock(listMutex_);
+     screenList_.push_back(newScreen);
+diff --git a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.cpp b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.cpp
+index bd74b3f7c9..24a7a636f8 100644
+--- a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.cpp
++++ b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.cpp
+@@ -191,4 +191,22 @@ int32_t HgmScreen::GetModeIdViaResolutionAndRate(int32_t width, int32_t height,
+         width, height, rate);
+     return HGM_ERROR;
+ }
++
++void HgmScreen::SetSelfOwnedScreenFlag(ScreenId id)
++{
++    auto& hgmCore = HgmCore::Instance();
++    auto configData = hgmCore.GetPolicyConfigData();
++    auto screenList = hgmCore.GetScreenIds();
++    if (configData == nullptr || std::find(screenList.begin(), screenList.end(), id) == screenList.end()) {
++        return;
++    }
++    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
++    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
++    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
++    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
++        return;
++    }
++    isSelfOwnedScreenFlag_ = true;
++    return;
++}
+ } // namespace OHOS::Rosen
+\ No newline at end of file
+diff --git a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.h b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.h
+index 33a517f560..74323f52c4 100644
+--- a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.h
++++ b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_screen.h
+@@ -106,11 +106,17 @@ public:
+         return yDpi_;
+     }
+ 
++    bool GetSelfOwnedScreenFlag() const
++    {
++        return isSelfOwnedScreenFlag_;
++    }
++
+     uint32_t GetActiveRefreshRate() const;
+     int32_t SetActiveRefreshRate(int32_t sceneId, uint32_t rate);
+     int32_t SetRateAndResolution(int32_t sceneId, uint32_t rate, int32_t width, int32_t height);
+     int32_t SetRefreshRateRange(uint32_t minRate, uint32_t maxRate);
+     int32_t AddScreenModeInfo(int32_t width, int32_t height, uint32_t rate, int32_t modeId);
++    void SetSelfOwnedScreenFlag(ScreenId id);
+ 
+ private:
+     class ScreenProfile {
+@@ -166,6 +172,7 @@ private:
+     float xDpi_ = 0;
+     float yDpi_ = 0;
+     int32_t customFrameRateMode_ = -1;
++    bool isSelfOwnedScreenFlag_ = false;
+     std::unordered_set<uint32_t> supportedRefreshRates_;
+     std::unordered_set<int32_t> supportedModeIds_;
+     std::vector<std::shared_ptr<ScreenProfile>> screenModeInfos_;

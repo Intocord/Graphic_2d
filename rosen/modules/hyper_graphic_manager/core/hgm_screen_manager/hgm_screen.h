@@ -108,7 +108,7 @@ public:
 
     bool GetSelfOwnedScreenFlag() const
     {
-        return isSelfOwnedScreenFlag;
+        return isSelfOwnedScreenFlag_;
     }
 
     uint32_t GetActiveRefreshRate() const;
@@ -172,7 +172,7 @@ private:
     float xDpi_ = 0;
     float yDpi_ = 0;
     int32_t customFrameRateMode_ = -1;
-    bool isSelfOwnedScreenFlag = false;
+    bool isSelfOwnedScreenFlag_ = false;
     std::unordered_set<uint32_t> supportedRefreshRates_;
     std::unordered_set<int32_t> supportedModeIds_;
     std::vector<std::shared_ptr<ScreenProfile>> screenModeInfos_;
