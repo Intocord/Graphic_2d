@@ -194,7 +194,7 @@ uint32_t MyXNode::TestPerformance(OH_Drawing_Canvas* canvas, std::string caseNam
         DRAWING_LOGE("failed to get testcase");
         return 0;
     }
-    
+
     testCase->SetTestCount(testCount);
     testCase->TestPerformanceGpu(canvas);
     return testCase->GetTime();
