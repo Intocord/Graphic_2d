@@ -611,7 +611,7 @@ HWTEST_F(RSUIDirectorTest, SetRequestVsyncCallbackTest003, TestSize.Level1)
     std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
     std::function<void()> callback = nullptr;
     director->SetRequestVsyncCallback(callback);
-    EXPECT_TRUE(nullptr == director->requestVsyncCallback_);
+    EXPECT_TRUE(nullptr == director->g_InstanceDirectorCallbacks.begin()->second);
 }
 
 /**

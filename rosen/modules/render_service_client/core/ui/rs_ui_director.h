@@ -106,7 +106,7 @@ private:
     int surfaceWidth_ = 0;
     int surfaceHeight_ = 0;
     std::string cacheDir_;
-    static std::function<void()> requestVsyncCallback_;
+    static std::unordered_map<RSUIDirector*, std::function<void()>> g_InstanceDirectorCallbacks;
     bool isHgmConfigChangeCallbackReg_ = false;
 
     friend class RSApplicationAgentImpl;
