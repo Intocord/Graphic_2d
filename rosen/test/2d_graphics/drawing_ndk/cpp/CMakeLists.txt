@@ -48,9 +48,11 @@ add_library(entry SHARED
     dm/anisotropic.cpp
     function/rect_test.cpp
     function/round_rect_test.cpp
+    function/region_test.cpp
     function/brush_null_test.cpp
     function/canvas_test.cpp
     function/filter_test.cpp
+    function/matrix_test.cpp
     function/path_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
@@ -144,9 +146,11 @@ add_library(myxnode SHARED
     dm/anisotropic.cpp
     function/rect_test.cpp
     function/round_rect_test.cpp
+    function/region_test.cpp
     function/brush_null_test.cpp
     function/canvas_test.cpp
     function/filter_test.cpp
+    function/matrix_test.cpp
     function/path_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
