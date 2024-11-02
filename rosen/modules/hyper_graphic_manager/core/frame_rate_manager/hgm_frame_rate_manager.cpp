@@ -880,7 +880,7 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     if (!screen->GetSelfOwnedScreenFlag()) {
         return;
     }
-    if (hgmCore.GetMultiSelfOwnedScreenEnable) {
+    if (hgmCore.GetMultiSelfOwnedScreenEnable()) {
         return;
     }
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();

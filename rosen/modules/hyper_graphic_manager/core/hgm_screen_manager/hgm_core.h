@@ -277,7 +277,7 @@ public:
 
     bool GetMultiSelfOwnedScreenEnable() const
     {
-        return MultiSelfOwnedScreenEnable_;
+        return multiSelfOwnedScreenEnable_;
     }
 private:
     HgmCore();
