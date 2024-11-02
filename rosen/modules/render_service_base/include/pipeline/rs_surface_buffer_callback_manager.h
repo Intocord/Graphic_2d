@@ -39,6 +39,7 @@ public:
 
     std::function<void(pid_t, uint64_t, uint32_t)> GetSurfaceBufferOpItemCallback() const;
     void SetRunPolicy(std::function<void(std::function<void()>)> runPolicy);
+    void SetSurfaceBufferReleaseCallback(std::function<void()> callback);
 
     static RSSurfaceBufferCallbackManager& Instance();
 private:
@@ -65,6 +66,7 @@ private:
     std::function<void(std::function<void()>)> runPolicy_ = [](auto task) {
         std::invoke(task);
     };
+    std::function<void()> releaseBufferCallback_;
 
     friend class RSDrawFrame;
     friend class RSRenderThread;

@@ -46,6 +46,11 @@ void RSSurfaceBufferCallbackManager::SetRunPolicy(std::function<void(std::functi
     runPolicy_ = runPolicy;
 }
 
+void RSSurfaceBufferCallbackManager::SetSurfaceBufferReleaseCallback(std::function<void()> callback)
+{
+    releaseBufferCallback_ = callback;
+}
+
 void RSSurfaceBufferCallbackManager::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
     sptr<RSISurfaceBufferCallback> callback)
 {
@@ -121,14 +126,19 @@ void RSSurfaceBufferCallbackManager::EnqueueSurfaceBufferId(pid_t pid, uint64_t 
 void RSSurfaceBufferCallbackManager::OnSurfaceBufferOpItemDestruct(
     pid_t pid, uint64_t uid, uint32_t surfaceBufferId)
 {
-    std::lock_guard<std::mutex> lock { surfaceBufferOpItemMutex_ };
-    if (surfaceBufferCallbacks_.find({pid, uid}) == std::end(surfaceBufferCallbacks_)) {
-        RS_LOGE("RSSurfaceBufferCallbackManager::OnSurfaceBufferOpItemDestruct Pair:"
-            "[Pid: %{public}s, Uid: %{public}s] Callback not exists.",
-            std::to_string(pid).c_str(), std::to_string(uid).c_str());
-        return;
+    {
+        std::lock_guard<std::mutex> lock { surfaceBufferOpItemMutex_ };
+        if (surfaceBufferCallbacks_.find({pid, uid}) == std::end(surfaceBufferCallbacks_)) {
+            RS_LOGE("RSSurfaceBufferCallbackManager::OnSurfaceBufferOpItemDestruct Pair:"
+                "[Pid: %{public}s, Uid: %{public}s] Callback not exists.",
+                std::to_string(pid).c_str(), std::to_string(uid).c_str());
+            return;
+        }
+        EnqueueSurfaceBufferId(pid, uid, surfaceBufferId);
     }
-    EnqueueSurfaceBufferId(pid, uid, surfaceBufferId);
+    if (releaseBufferCallback_) {
+        std::invoke(releaseBufferCallback_);
+    }
 }
 
 void RSSurfaceBufferCallbackManager::RunSurfaceBufferCallback()

@@ -155,6 +155,9 @@ RSRenderThread::RSRenderThread()
     Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
         RSSurfaceBufferCallbackManager::Instance().GetSurfaceBufferOpItemCallback());
 #endif
+    RSSurfaceBufferCallbackManager::Instance().SetSurfaceBufferReleaseCallback([]() {
+        RSRenderThread::Instance().RequestNextVSync();
+    });
 }
 
 RSRenderThread::~RSRenderThread()
