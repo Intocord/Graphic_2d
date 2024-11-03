@@ -111,9 +111,9 @@ public:
         return isSelfOwnedScreenFlag_.load();
     }
 
-    void SetSelfOwnedScreenFlag()
+    void SetSelfOwnedScreenFlag(bool isSelfOwnedScreen)
     {
-        isSelfOwnedScreenFlag_.store(true);
+        isSelfOwnedScreenFlag_.store(isSelfOwnedScreen);
     }
 
     uint32_t GetActiveRefreshRate() const;

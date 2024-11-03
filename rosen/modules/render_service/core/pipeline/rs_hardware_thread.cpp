@@ -434,10 +434,7 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(const OutputPtr& output, uint32_
     }
     ScreenId id = output->GetScreenId();
     auto screen = hgmCore.GetScreen(id);
-    if (!screen) {
-        return;
-    }
-    if (!screen->GetSelfOwnedScreenFlag()) {
+    if (!screen || !screen->GetSelfOwnedScreenFlag()) {
         return;
     }
     auto screenRefreshRateImme = hgmCore.GetScreenRefreshRateImme();

@@ -873,11 +873,7 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
 
     auto& hgmCore = HgmCore::Instance();
     auto screen = hgmCore.GetScreen(id);
-    if (!screen) {
-        HGM_LOGW("HgmCore failed to find screen " PUBU64 "", id);
-        return;
-    }
-    if (!screen->GetSelfOwnedScreenFlag()) {
+    if (!screen || !screen->GetSelfOwnedScreenFlag()) {
         return;
     }
     if (hgmCore.GetMultiSelfOwnedScreenEnable()) {
@@ -886,6 +882,9 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
     auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
     auto configData = hgmCore.GetPolicyConfigData();
+    if (configData == nullptr) {
+        return;
+    }
     std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
     curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
     if (curScreenStrategyId_.empty()) {

@@ -272,12 +272,12 @@ public:
 
     void SetMultiSelfOwnedScreenEnable(bool multiSelfOwnedScreenEnable)
     {
-        multiSelfOwnedScreenEnable_ = multiSelfOwnedScreenEnable;
+        multiSelfOwnedScreenEnable_.store(multiSelfOwnedScreenEnable);
     }
 
     bool GetMultiSelfOwnedScreenEnable() const
     {
-        return multiSelfOwnedScreenEnable_;
+        return multiSelfOwnedScreenEnable_.load();
     }
 private:
     HgmCore();
@@ -333,7 +333,7 @@ private:
     RefreshRateUpdateCallback refreshRateUpdateCallback_ = nullptr;
     std::atomic<bool> doDirectComposition_{ false };
     bool enableDynamicMode_ = true;
-    bool multiSelfOwnedScreenEnable_ = false;
+    std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
 };
 } // namespace OHOS::Rosen
 #endif // HGM_CORE_H
