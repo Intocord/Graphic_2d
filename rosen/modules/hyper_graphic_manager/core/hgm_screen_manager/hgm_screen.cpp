@@ -191,20 +191,4 @@ int32_t HgmScreen::GetModeIdViaResolutionAndRate(int32_t width, int32_t height, 
         width, height, rate);
     return HGM_ERROR;
 }
-
-void HgmScreen::SetSelfOwnedScreenFlag(ScreenId id)
-{
-    auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if (configData == nullptr) {
-        return;
-    }
-    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
-    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
-    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
-    if (configData->screenStrategyConfigs_.find(curScreenName) == configData->screenStrategyConfigs_.end()) {
-        return;
-    }
-    isSelfOwnedScreenFlag_ = true;
-    return;
-}
 } // namespace OHOS::Rosen
