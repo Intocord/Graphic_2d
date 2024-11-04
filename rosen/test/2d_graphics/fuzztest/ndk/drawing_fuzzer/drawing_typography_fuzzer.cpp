@@ -332,5 +332,4 @@ void OHDrawingTypographyTest(const uint8_t* data, size_t size)
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextStyle(txtStyle);
 }
-
 } // namespace OHOS::Rosen::Drawing

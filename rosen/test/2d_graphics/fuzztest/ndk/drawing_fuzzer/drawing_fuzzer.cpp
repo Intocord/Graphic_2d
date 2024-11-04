@@ -444,13 +444,12 @@ void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
     std::string text = "Hello \t 中国 测 World \n !@#$%^&*~(){}[] 123 4567890 - = ,. < >、/Drawing testlp ";
     text += "试 Drawing \n\n   \u231A \u513B \u00A9\uFE0F aaa clp11⌚😀😁🤣👨‍🔬👩‍👩‍👧‍👦👭مرحبا中国 测 World测试文本";
     OH_Drawing_TypographyHandlerAddText(createHandler, text.c_str());
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(createHandler);
     OH_Drawing_TypographyGetTextLines(nullptr);
     OH_Drawing_LineTypography* lineTypography = OH_Drawing_CreateLineTypography(createHandler);
     if (lineTypography == nullptr) {
         return;
     }
-    for (auto i = 0; i < size - 1; i++) {
+    for (size_t i = 0; i < size - 1; i++) {
         double maxWidth = data[i];
         size_t startIndex = data[++i];
         auto count = OH_Drawing_LineTypographyGetLineBreak(lineTypography, startIndex, maxWidth);
