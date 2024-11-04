@@ -33,7 +33,19 @@
 
 #include "common/log_common.h"
 
-// BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_SURFACE_0100
+@Description:BitmapCreate-BitmapBuild-相关配置接口全调用-BitmapDestroy循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BitmapCreate-OH_Drawing_BitmapBuild-OH_Drawing_BitmapDestroy 循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     uint32_t width = bitmapWidth_;
@@ -53,7 +65,19 @@ void StabilityBitmapCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     delete[] pixels1;
 }
 
-// BitmapCreateFromPixels-相关配置接口全调用-BitmapDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0200
+@Description:BitmapCreateFromPixels-相关配置接口全调用-BitmapDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BitmapCreateFromPixels初始化不同参数bitmap-OH_Drawing_BitmapDestroy 循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("StabilityBitmapCreateFromPixels OnTestStability");
@@ -80,7 +104,19 @@ void StabilityBitmapCreateFromPixels::OnTestStability(OH_Drawing_Canvas* canvas)
     delete[] pixels;
 }
 
-// BitmapBuild多次循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0300
+@Description:BitmapBuild多次循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BitmapCreateFromPixels，OH_Drawing_BitmapBuild循环调用初始化不同bitmap1000次，OH_Drawing_BitmapDestroy
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBitmapInit::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("StabilityBitmapInit OnTestStability");
@@ -155,7 +191,21 @@ void StabilityBitmapRandInvoke::BitmapReadPixelsTest(OH_Drawing_Bitmap* bitmap)
     delete[] pixels1;
 }
 
-// Bitmap相关操作随机循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BITMAP_0400
+@Description:Bitmap相关操作随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BitmapCreate，OH_Drawing_BitmapBuild
+    bitmap相关设置获取接口调用，循环调用1000次
+    OH_Drawing_BitmapDestroy
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGE("StabilityBitmapRandInvoke OnTestStability");
@@ -193,7 +243,18 @@ void StabilityBitmapRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
     delete[] pixels;
 }
 
-// ImageCreate-ImageBuildFromBitmap-ImageDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0100
+@Description:ImageCreate-ImageBuildFromBitmap-ImageDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Image和Bitmap相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     uint32_t width = bitmapWidth_;
@@ -217,7 +278,18 @@ void StabilityImageCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     delete[] pixels1;
 }
 
-// ImageCreate-相关配置接口全调用-ImageDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0200
+@Description:ImageCreate-相关配置接口全调用-ImageDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Image和Bitmap相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityImageInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("StabilityImageInvoke OnTestStability");
@@ -255,7 +327,18 @@ void StabilityImageRandInvoke::ImageGetImageInfoTest(OH_Drawing_Image* image)
     OH_Drawing_ImageGetImageInfo(image, &info);
 }
 
-// Image相关操作接口随机循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_MEMORY_NDK_DRAWING_IMAGE_0300
+@Description:Image相关操作接口随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Image和Bitmap相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityImageRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("StabilityBitmapRandInvoke OnTestStability");

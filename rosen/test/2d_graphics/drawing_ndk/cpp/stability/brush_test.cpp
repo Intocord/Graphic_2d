@@ -65,7 +65,19 @@ void StabilityBrushCreate::BrushSetSetBlendModeTest(OH_Drawing_Brush* brush)
     OH_Drawing_FilterDestroy(filter);
 }
 
-// BrushCreate-相关配置接口全调用-BrushDestroy循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0100
+@Description:BrushCreate-相关配置接口全调用-BrushDestroy循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BrushCreate-OH_Drawing_BrushDestroy 循环调用1000次
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -78,7 +90,19 @@ void StabilityBrushCreate::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 };
 
-// BrushCopy-BrushDestroy循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0200
+@Description:BrushCopy-BrushDestroy循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、执行自动化用例：
+    OH_Drawing_BrushCreate，OH_Drawing_BrushCopy-OH_Drawing_BrushDestroy 循环调用1000次，OH_Drawing_BrushDestroy
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBrushCopy::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -117,7 +141,18 @@ void StabilityBrushRandInvoke::BrushResetTest(OH_Drawing_Brush* brush)
     OH_Drawing_BrushReset(brush);
 }
 
-// Brush相关操作随机循环调用
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_BRUSH_0300
+@Description:Brush相关操作随机循环调用
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、Brush相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityBrushRandInvoke::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();

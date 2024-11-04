@@ -34,7 +34,18 @@
 
 #include "common/log_common.h"
 
-// ColorFilterCreateBlendMode-ColorFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0100
+@Description:ColorFilterCreateBlendMode-ColorFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorFilter相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorFilterCreateBlendMode::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -45,7 +56,18 @@ void StabilityColorFilterCreateBlendMode::OnTestStability(OH_Drawing_Canvas* can
     }
 }
 
-// ColorFilterCreateCompose-ColorFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0200
+@Description:ColorFilterCreateCompose-ColorFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorFilter相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorFilterCreateCompose::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     TestRend rand;
@@ -61,7 +83,18 @@ void StabilityColorFilterCreateCompose::OnTestStability(OH_Drawing_Canvas* canva
     }
 }
 
-// ColorFilterCreateMatrix-ColorFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0300
+@Description:ColorFilterCreateMatrix-ColorFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorFilter相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorFilterCreateMatrix::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     float colorMatrix[20] = { 1, 0, 0, 0, 0, // 1, 0, 0, 0, 0, 颜色矩阵参数
@@ -73,7 +106,19 @@ void StabilityColorFilterCreateMatrix::OnTestStability(OH_Drawing_Canvas* canvas
         OH_Drawing_ColorFilterDestroy(colorFilter);
     }
 }
-// ColorFilterCreateLinearToSrgbGamma-ColorFilterDestroy循环
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0400
+@Description:ColorFilterCreateLinearToSrgbGamma-ColorFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorFilter相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorFilterCreateLinearToSrgbGamma::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -82,7 +127,18 @@ void StabilityColorFilterCreateLinearToSrgbGamma::OnTestStability(OH_Drawing_Can
     }
 }
 
-// ColorFilterCreateSrgbGammaToLinear-ColorFilterDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORFILTER_0500
+@Description:ColorFilterCreateSrgbGammaToLinear-ColorFilterDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorFilter相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorFilterCreateSrgbGammaToLinear::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -100,7 +156,18 @@ void StabilityColorFilterCreateLuma::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-// ColorSpaceCreateSrgb-ColorSpaceDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORSPACE_0100
+@Description:ColorSpaceCreateSrgb-ColorSpaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorSpace相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorSpaceCreateSrgb::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
@@ -109,7 +176,18 @@ void StabilityColorSpaceCreateSrgb::OnTestStability(OH_Drawing_Canvas* canvas)
     }
 }
 
-// ColorSpaceCreateSrgbLinear-ColorSpaceDestroy循环
+/*
+@CaseID:SUB_BASIC_GRAPHICS_SPECIAL_STABLE_NDK_DRAWING_COLORSPACE_0200
+@Description:ColorSpaceCreateSrgbLinear-ColorSpaceDestroy循环
+@Step:
+    1、运行脚本，循环执行hidumper命令查询内存
+    2、ColorSpace相关操作接口循环调用
+    3、执行结束后等待3分钟
+    4、结束脚本运行，抓取的内存值转成折线图，观察内存变化
+@Result:
+    1、程序运行正常，无crahs
+    2、内存平稳，没有持续增长，执行后内存回落到执行前；
+ */
 void StabilityColorSpaceCreateSrgbLinear::OnTestStability(OH_Drawing_Canvas* canvas)
 {
     for (int i = 0; i < testCount_; i++) {
