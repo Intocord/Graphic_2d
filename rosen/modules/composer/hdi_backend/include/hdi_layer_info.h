@@ -553,10 +553,11 @@ public:
             ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     }
 
-    void DumpCurrentFrameLayers() const
+    void DumpCurrentFrameLayer(std::string &result) const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         if (cSurface_ != nullptr) {
-            cSurface_->DumpCurrentFrameLayers();
+            cSurface_->DumpCurrentFrameLayer(result);
         }
     }
 

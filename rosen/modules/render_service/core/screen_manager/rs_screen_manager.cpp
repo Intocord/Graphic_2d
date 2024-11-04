@@ -1658,15 +1658,16 @@ void RSScreenManager::SurfaceDump(std::string& dumpString)
     }
 }
 
-void RSScreenManager::DumpCurrentFrameLayers()
+void RSScreenManager::DumpCurrentFrameLayers(std::string& dumpString)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     int32_t index = 0;
     for (const auto &[id, screen] : screens_) {
         if (screen == nullptr) {
+            RS_LOGE("RSScreenManager %{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
             continue;
         }
-        screen->DumpCurrentFrameLayers(index);
+        screen->DumpCurrentFrameLayers(index, dumpString);
         index++;
     }
 }

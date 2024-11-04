@@ -716,7 +716,7 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
 #endif
     if (argSets.count(arg23)) {
         mainThread_->ScheduleTask(
-            [this, &dumpString]() { return screenManager_->DumpCurrentFrameLayers(); }).wait();
+            [this, &dumpString]() { return screenManager_->DumpCurrentFrameLayers(dumpString); }).wait();
     }
 }
 } // namespace Rosen

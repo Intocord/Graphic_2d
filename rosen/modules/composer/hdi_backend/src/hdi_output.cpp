@@ -778,11 +778,14 @@ void HdiOutput::Dump(std::string &result) const
     CreateVSyncSampler()->Dump(result);
 }
 
-void HdiOutput::DumpCurrentFrameLayers() const
+void HdiOutput::DumpCurrentFrameLayers(std::string &result) const
 {
     std::vector<LayerDumpInfo> dumpLayerInfos;
     std::unique_lock<std::mutex> lock(mutex_);
     ReorderLayerInfoLocked(dumpLayerInfos);
+
+    result += "\n";
+    result += "-- CurrentFrameLayers\n";
 
     for (const LayerDumpInfo &layerInfo : dumpLayerInfos) {
         const LayerPtr &layer = layerInfo.layer;
@@ -791,7 +794,7 @@ void HdiOutput::DumpCurrentFrameLayers() const
             continue;
         }
         auto info = layer->GetLayerInfo();
-        info->DumpCurrentFrameLayers();
+        info->DumpCurrentFrameLayer(result);
     }
 }
 
