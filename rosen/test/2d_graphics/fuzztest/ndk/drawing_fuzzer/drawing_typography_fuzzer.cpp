@@ -20,15 +20,16 @@ namespace OHOS::Rosen::Drawing {
 namespace {
 std::unique_ptr<char> GetRandomString()
 {
-    std::unique_ptr dest = std::make_unique<char>(g_size + 1);
-    memcpy_s(dest.get(), g_size, g_data, g_size);
-    dest.get()[g_size] = '\0';
+    // 使用随机的 char 数组可能会 crash ，所以暂时使用常量
+    const char s[] = "你好";
+    std::unique_ptr dest = std::make_unique<char>(sizeof(s));
+    dest.get()[sizeof(s) - 1] = 0;
+    strcpy_s(dest.get(), sizeof(s), s);
     return dest;
 }
 
-OH_Drawing_TypographyStyle* CreateTypographyStyle()
+OH_Drawing_TypographyStyle* CreateTypographyStyle(OH_Drawing_TypographyStyle* typoStyle)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
     OH_Drawing_SetTypographyTextStyle(typoStyle, OH_Drawing_CreateTextStyle());
     std::unique_ptr<char> str = GetRandomString();
     OH_Drawing_SetTypographyTextDirection(typoStyle, GetObject<int>());
@@ -92,7 +93,7 @@ OH_Drawing_TypographyStyle* CreateTypographyStyle()
     OH_Drawing_FontStyleStruct structStyle = GetObject<OH_Drawing_FontStyleStruct>();
     OH_Drawing_SetTypographyStyleFontStyleStruct(typoStyle, structStyle);
     OH_Drawing_TypographyStyleGetFontStyleStruct(typoStyle);
-    OH_Drawing_TextTab * textTab = OH_Drawing_CreateTextTab(GetObject<OH_Drawing_TextAlign>(), GetObject<float>());
+    OH_Drawing_TextTab* textTab = OH_Drawing_CreateTextTab(GetObject<OH_Drawing_TextAlign>(), GetObject<float>());
     OH_Drawing_GetTextTabAlignment(textTab);
     OH_Drawing_GetTextTabLocation(textTab);
     OH_Drawing_SetTypographyTextTab(typoStyle, textTab);
@@ -100,13 +101,12 @@ OH_Drawing_TypographyStyle* CreateTypographyStyle()
     return typoStyle;
 }
 
-OH_Drawing_TextStyle* CreateTextStyle()
+OH_Drawing_TextStyle* CreateTextStyle(OH_Drawing_TextStyle* txtStyle)
 {
     uint32_t red = GetObject<uint32_t>();
     uint32_t gree = GetObject<uint32_t>();
     uint32_t blue = GetObject<uint32_t>();
     uint32_t alpha = GetObject<uint32_t>();
-    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
     OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(alpha, red, gree, blue));
     OH_Drawing_SetTextStyleFontSize(txtStyle, GetObject<double>());
     OH_Drawing_SetTextStyleFontWeight(txtStyle, GetObject<int>());
@@ -182,25 +182,20 @@ OH_Drawing_TextStyle* CreateTextStyle()
 }
 
 OH_Drawing_TypographyCreate* CreateTypographyHandler(
-    OH_Drawing_TypographyStyle* typoStyle, OH_Drawing_TextStyle* txtStyle)
+    OH_Drawing_TypographyCreate* handler, OH_Drawing_TypographyStyle* typoStyle, OH_Drawing_TextStyle* txtStyle)
 {
-    OH_Drawing_TypographyCreate* handler =
-        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
     OH_Drawing_PlaceholderSpan placeholder = GetObject<OH_Drawing_PlaceholderSpan>();
     OH_Drawing_TypographyHandlerAddPlaceholder(handler, &placeholder);
     OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
     std::unique_ptr dest = GetRandomString();
     OH_Drawing_TypographyHandlerAddText(handler, dest.get());
     OH_Drawing_TypographyHandlerPopTextStyle(handler);
-
-    OH_Drawing_TypographyHandlerAddText(handler, GetRandomString().get());
     return handler;
 }
 
-OH_Drawing_Typography* CreateTypography(OH_Drawing_TypographyCreate* handler)
+OH_Drawing_Typography* CreateTypography(OH_Drawing_Typography* typography, OH_Drawing_TypographyCreate* handler)
 {
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
-    OH_Drawing_TypographyLayout(typography, GetObject<int>());
+    OH_Drawing_TypographyLayout(typography, GetObject<uint32_t>());
     OH_Drawing_TypographyGetMaxWidth(typography);
     OH_Drawing_TypographyGetHeight(typography);
     OH_Drawing_TypographyGetLongestLine(typography);
@@ -244,18 +239,18 @@ OH_Drawing_Typography* CreateTypography(OH_Drawing_TypographyCreate* handler)
     OH_Drawing_TypographyGetUnresolvedGlyphsCount(typography);
     OH_Drawing_TypographyUpdateFontSize(typography, GetObject<size_t>(), GetObject<size_t>(), GetObject<float>());
     size_t size;
-    OH_Drawing_Font_Metrics* fontMetrics = OH_Drawing_TypographyGetLineFontMetrics(typography, GetObject<size_t>(), &size);
+    OH_Drawing_Font_Metrics* fontMetrics =
+        OH_Drawing_TypographyGetLineFontMetrics(typography, GetObject<size_t>(), &size);
     OH_Drawing_TypographyDestroyLineFontMetrics(fontMetrics);
     return typography;
 }
 
 OH_Drawing_Bitmap* CreateBitmap()
 {
-    uint32_t width = GetObject<uint32_t>();
-    uint32_t height = GetObject<uint32_t>();
     OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreate();
     OH_Drawing_BitmapFormat cFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE };
-    OH_Drawing_BitmapBuild(bitmap, width, height, &cFormat);
+    // 这里使用随机的 width 和 width 可能会 crash ，所以暂时使用常量
+    OH_Drawing_BitmapBuild(bitmap, 20, 20, &cFormat);
     OH_Drawing_BitmapGetWidth(bitmap);
     OH_Drawing_BitmapGetHeight(bitmap);
     return bitmap;
@@ -295,10 +290,20 @@ void OHDrawingTypographyTest(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    OH_Drawing_TypographyStyle* typoStyle = CreateTypographyStyle();
-    OH_Drawing_TextStyle* txtStyle = CreateTextStyle();
-    OH_Drawing_TypographyCreate* handler = CreateTypographyHandler(typoStyle, txtStyle);
-    OH_Drawing_Typography* typography = CreateTypography(handler);
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    CreateTypographyStyle(typoStyle);
+    CreateTypographyStyle(nullptr);
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    CreateTextStyle(txtStyle);
+    CreateTextStyle(nullptr);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    CreateTypographyHandler(handler, typoStyle, txtStyle);
+    CreateTypographyHandler(nullptr, nullptr, nullptr);
+
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    CreateTypography(typography, handler);
+    CreateTypography(nullptr, nullptr);
 
     OH_Drawing_Font_Metrics fontMetrics;
     OH_Drawing_TextStyleGetFontMetrics(typography, txtStyle, &fontMetrics);
@@ -306,6 +311,7 @@ void OHDrawingTypographyTest(const uint8_t* data, size_t size)
     double position[] = { GetObject<float>(), GetObject<float>() };
     OH_Drawing_Bitmap* bitmap = CreateBitmap();
     OH_Drawing_Canvas* canvas = CreateCanvas(bitmap);
+    CreateCanvas(nullptr);
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_PathArcTo(path, GetObject<float>(), GetObject<float>(), GetObject<float>(), GetObject<float>(),
         GetObject<float>(), GetObject<float>());

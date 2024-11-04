@@ -36,10 +36,15 @@
 #include "drawing_text_typography.h"
 #include "drawing_types.h"
 #include "draw/brush.h"
+#include "drawing_rect.h"
+#include "drawing_types.h"
+#include "drawing_point.h"
 
 namespace OHOS {
 namespace Rosen {
-
+namespace {
+constexpr size_t DATA_MIN_SIZE = 2;
+} // namespace
 
 namespace Drawing {
 void NativeDrawingBitmapTest(const uint8_t* data, size_t size)
@@ -313,8 +318,108 @@ void NativeDrawingPathCloseTest(const uint8_t* data, size_t size)
     OH_Drawing_PathDestroy(path);
 }
 
-
-
+void OHDrawTextLineTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    uint32_t width = static_cast<float>(data[1]);
+    uint32_t red = static_cast<float>(data[1]);
+    uint32_t gree = static_cast<float>(data[1]);
+    uint32_t blue = static_cast<float>(data[0]);
+    uint32_t alpha = static_cast<float>(data[1]);
+    uint32_t fontSize = static_cast<float>(data[0]);
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, width);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_400);
+    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(alpha, red, gree, blue));
+    OH_Drawing_SetTextStyleFontSize(txtStyle, fontSize);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_ALPHABETIC);
+    const char* fontFamilies[] = { "Roboto" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    std::string text = "Hello \t 中国 测 World \n !@#$%^&*~(){}[] 123 4567890 - = ,. < >、/Drawing testlp ";
+    text += "试 Drawing \n\n   \u231A \u513B \u00A9\uFE0F aaa clp11⌚😀😁🤣👨‍🔬👩‍👩‍👧‍👦👭مرحبا中国 测 World测试文本";
+    OH_Drawing_TypographyHandlerAddText(handler, text.c_str());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyGetTextLines(nullptr);
+    OH_Drawing_Array* linesArray = OH_Drawing_TypographyGetTextLines(typography);
+    if (linesArray == nullptr) {
+        OH_Drawing_DestroyTypography(typography);
+        OH_Drawing_DestroyTypographyHandler(handler);
+        OH_Drawing_DestroyTypographyStyle(typoStyle);
+        OH_Drawing_DestroyTextStyle(txtStyle);
+        return;
+    }
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    if (canvas == nullptr) {
+        OH_Drawing_DestroyRuns(linesArray);
+        OH_Drawing_DestroyTypography(typography);
+        OH_Drawing_DestroyTypographyHandler(handler);
+        OH_Drawing_DestroyTypographyStyle(typoStyle);
+        OH_Drawing_DestroyTextStyle(txtStyle);
+        return;
+    }
+    size_t linesSize = OH_Drawing_GetDrawingArraySize(linesArray);
+    for (size_t i = 0; i < linesSize; ++i) {
+        OH_Drawing_GetTextLineByIndex(nullptr, i);
+        OH_Drawing_TextLine* line = OH_Drawing_GetTextLineByIndex(linesArray, i);
+        if (line == nullptr) {
+            continue;
+        }
+        OH_Drawing_TextLineGetGlyphCount(nullptr);
+        double glyphCount = OH_Drawing_TextLineGetGlyphCount(line);
+        if (glyphCount < 0) {
+            continue;
+        }
+        size_t start = 0, end = 0;
+        OH_Drawing_TextLineGetTextRange(nullptr, &start, &end);
+        OH_Drawing_TextLineGetTextRange(line, &start, &end);
+        OH_Drawing_TextLineGetGlyphRuns(nullptr);
+        OH_Drawing_Array* runs = OH_Drawing_TextLineGetGlyphRuns(line);
+        OH_Drawing_GetRunByIndex(runs, data[0]);
+        OH_Drawing_GetRunByIndex(nullptr, data[0]);
+        OH_Drawing_GetDrawingArraySize(nullptr);
+        OH_Drawing_GetDrawingArraySize(runs);
+        OH_Drawing_DestroyRuns(runs);
+        double x = static_cast<double>(data[i % size]) * 10;
+        double y = static_cast<double>(data[(i + 1) % size]) * 10;
+        OH_Drawing_TextLinePaint(nullptr, nullptr, x, y);
+        OH_Drawing_TextLinePaint(line, canvas, x, y);
+        double ascent = 0.0, descent = 0.0, leading = 0.0;
+        OH_Drawing_TextLineGetTypographicBounds(nullptr, &ascent, &descent, &leading);
+        OH_Drawing_TextLineGetTypographicBounds(line, &ascent, &descent, &leading);
+        OH_Drawing_TextLineGetImageBounds(nullptr);
+        OH_Drawing_TextLineGetImageBounds(line);
+        OH_Drawing_TextLineGetTrailingSpaceWidth(nullptr);
+        OH_Drawing_TextLineGetTrailingSpaceWidth(line);
+        const char* ellipsis = "...";
+        OH_Drawing_TextLineCreateTruncatedLine(nullptr, 100.0, 0, ellipsis);
+        OH_Drawing_TextLine* truncatedLine = OH_Drawing_TextLineCreateTruncatedLine(line, 100.0, 0, ellipsis);
+        if (truncatedLine) {
+            OH_Drawing_DestroyTextLine(truncatedLine);
+        }
+        double pointX = static_cast<double>(data[(i + 0) % size]) * 10;
+        double pointY = static_cast<double>(data[(i + 1) % size]) * 10;
+        OH_Drawing_Point* point = OH_Drawing_PointCreate(pointX, pointY);
+        int32_t index = OH_Drawing_TextLineGetStringIndexForPosition(line, point);
+        int32_t index1 = OH_Drawing_TextLineGetStringIndexForPosition(nullptr, point);
+        OH_Drawing_TextLineGetOffsetForStringIndex(line, index);
+        OH_Drawing_TextLineGetOffsetForStringIndex(nullptr, index1);
+        OH_Drawing_TextLineEnumerateCaretOffsets(line, nullptr);
+        OH_Drawing_TextLineGetAlignmentOffset(line, 0.5, 100.0);
+        OH_Drawing_TextLineGetAlignmentOffset(nullptr, 0.5, 100.0);
+    }
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
 void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
@@ -327,7 +432,7 @@ void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
     uint32_t alpha = static_cast<float>(data[0]);
     OH_Drawing_TypographyStyle* typographStyle = OH_Drawing_CreateTypographyStyle();
     OH_Drawing_TextStyle* textStyle = OH_Drawing_CreateTextStyle();
-    OH_Drawing_TypographyCreate* creatHandler =
+    OH_Drawing_TypographyCreate* createHandler =
     OH_Drawing_CreateTypographyHandler(typographStyle, OH_Drawing_CreateFontCollection());
     OH_Drawing_SetTextStyleColor(textStyle, OH_Drawing_ColorSetArgb(alpha, red, gree, blue));
     OH_Drawing_SetTextStyleFontSize(textStyle, static_cast<float>(data[0]));
@@ -335,12 +440,16 @@ void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
     OH_Drawing_SetTextStyleBaseLine(textStyle, TEXT_BASELINE_ALPHABETIC);
     const char* fontFamilies[] = { "Roboto" };
     OH_Drawing_SetTextStyleFontFamilies(textStyle, 1, fontFamilies);
-    OH_Drawing_TypographyHandlerPushTextStyle(creatHandler, textStyle);
+    OH_Drawing_TypographyHandlerPushTextStyle(createHandler, textStyle);
     std::string text = "Hello \t 中国 测 World \n !@#$%^&*~(){}[] 123 4567890 - = ,. < >、/Drawing testlp ";
     text += "试 Drawing \n\n   \u231A \u513B \u00A9\uFE0F aaa clp11⌚😀😁🤣👨‍🔬👩‍👩‍👧‍👦👭مرحبا中国 测 World测试文本";
-    OH_Drawing_TypographyHandlerAddText(creatHandler, text.c_str());
-    OH_Drawing_TypographyHandlerPopTextStyle(creatHandler);
-    OH_Drawing_LineTypography* lineTypography = OH_Drawing_CreateLineTypography(creatHandler);
+    OH_Drawing_TypographyHandlerAddText(createHandler, text.c_str());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(createHandler);
+    OH_Drawing_TypographyGetTextLines(nullptr);
+    OH_Drawing_LineTypography* lineTypography = OH_Drawing_CreateLineTypography(createHandler);
+    if (lineTypography == nullptr) {
+        return;
+    }
     for (auto i = 0; i < size - 1; i++) {
         double maxWidth = data[i];
         size_t startIndex = data[++i];
@@ -350,7 +459,7 @@ void OHDrawingLineTypographyTest(const uint8_t* data, size_t size)
     }
 
     OH_Drawing_DestroyLineTypography(lineTypography);
-    OH_Drawing_DestroyTypographyHandler(creatHandler);
+    OH_Drawing_DestroyTypographyHandler(createHandler);
     OH_Drawing_DestroyTypographyStyle(typographStyle);
     OH_Drawing_DestroyTextStyle(textStyle);
 }
@@ -447,6 +556,21 @@ void OHDrawingTextTabTest(const uint8_t* data, size_t size)
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextTab(tab);
 }
+void OHDrawingCreateSharedFontCollectionTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    OH_Drawing_DisableFontCollectionFallback(nullptr);
+    OH_Drawing_DestroyFontCollection(nullptr);
+    OH_Drawing_DisableFontCollectionSystemFont(nullptr);
+    OH_Drawing_FontCollection* fontCollection = OH_Drawing_CreateSharedFontCollection();
+    OH_Drawing_DisableFontCollectionFallback(fontCollection);
+    OH_Drawing_DisableFontCollectionSystemFont(fontCollection);
+    OH_Drawing_ClearFontCaches(fontCollection);
+    OH_Drawing_DestroyFontCollection(fontCollection);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -473,11 +597,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeDrawingPathCubicToTest(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPathCloseTest(data, size);
     OHOS::Rosen::Drawing::OHDrawingTypographyTest(data, size);
+    OHOS::Rosen::Drawing::OHDrawTextLineTest(data, size);
     OHOS::Rosen::Drawing::OHDrawingLineTypographyTest(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPenTest(data, size);
     OHOS::Rosen::Drawing::NativeDrawingShadowLayerTest(data, size);
     OHOS::Rosen::Drawing::NativeDrawingTextStyleDecorationTest(data, size);
     OHOS::Rosen::Drawing::OHDrawingTextTabTest(data, size);
-
+    OHOS::Rosen::Drawing::OHDrawingCreateSharedFontCollectionTest(data, size);
     return 0;
 }
