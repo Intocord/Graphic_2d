@@ -17,7 +17,9 @@
 
 #include "src/drawing/engine_adapter/skia_adapter/rs_skia_memory_tracer.h"
 #include "foundation/graphic/graphic_2d/rosen/modules/render_service_base/include/memory/rs_dfx_string.h"
+#ifdef RS_ENABLE_GPU
 #include "third_party/skia/include/gpu/GrDirectContext.h"
+#endif
 
 using namespace testing;
 using namespace testing::ext;
