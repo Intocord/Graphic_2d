@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2024 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #include <cstddef>
 #include <memory>
 
@@ -28,9 +43,8 @@ std::unique_ptr<char> GetRandomString()
     return dest;
 }
 
-OH_Drawing_TypographyStyle* CreateTypographyStyle(OH_Drawing_TypographyStyle* typoStyle)
+void SetTypographyStyle(OH_Drawing_TypographyStyle* typoStyle)
 {
-    OH_Drawing_SetTypographyTextStyle(typoStyle, OH_Drawing_CreateTextStyle());
     std::unique_ptr<char> str = GetRandomString();
     OH_Drawing_SetTypographyTextDirection(typoStyle, GetObject<int>());
     OH_Drawing_SetTypographyTextAlign(typoStyle, GetObject<int>());
@@ -57,6 +71,12 @@ OH_Drawing_TypographyStyle* CreateTypographyStyle(OH_Drawing_TypographyStyle* ty
     OH_Drawing_SetTypographyTextLineStyleOnly(typoStyle, GetObject<bool>());
     OH_Drawing_SetTypographyTextLocale(typoStyle, str.get());
     OH_Drawing_SetTypographyTextSplitRatio(typoStyle, GetObject<float>());
+}
+
+OH_Drawing_TypographyStyle* CreateTypographyStyle(OH_Drawing_TypographyStyle* typoStyle)
+{
+    OH_Drawing_SetTypographyTextStyle(typoStyle, OH_Drawing_CreateTextStyle());
+    SetTypographyStyle(typoStyle);
     OH_Drawing_TypographyGetTextStyle(typoStyle);
     OH_Drawing_TypographyGetEffectiveAlignment(typoStyle);
     OH_Drawing_TypographyIsLineUnlimited(typoStyle);
@@ -101,7 +121,7 @@ OH_Drawing_TypographyStyle* CreateTypographyStyle(OH_Drawing_TypographyStyle* ty
     return typoStyle;
 }
 
-OH_Drawing_TextStyle* CreateTextStyle(OH_Drawing_TextStyle* txtStyle)
+void SetTextStyle(OH_Drawing_TextStyle* txtStyle)
 {
     uint32_t red = GetObject<uint32_t>();
     uint32_t gree = GetObject<uint32_t>();
@@ -126,15 +146,20 @@ OH_Drawing_TextStyle* CreateTextStyle(OH_Drawing_TextStyle* txtStyle)
     OH_Drawing_SetTextStyleHalfLeading(txtStyle, GetObject<int>());
     OH_Drawing_SetTextStyleEllipsisModal(txtStyle, GetObject<int>());
     OH_Drawing_SetTextStyleEllipsis(txtStyle, dest.get());
+    OH_Drawing_TextStyleAddFontVariation(txtStyle, dest.get(), GetObject<float>());
     OH_Drawing_SetTextStyleForegroundBrush(txtStyle, OH_Drawing_BrushCreate());
     OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, OH_Drawing_BrushCreate());
-    OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, OH_Drawing_BrushCreate());
-    OH_Drawing_TextStyleGetForegroundBrush(txtStyle, OH_Drawing_BrushCreate());
     OH_Drawing_SetTextStyleBackgroundPen(txtStyle, OH_Drawing_PenCreate());
     OH_Drawing_SetTextStyleForegroundPen(txtStyle, OH_Drawing_PenCreate());
+}
+
+OH_Drawing_TextStyle* CreateTextStyle(OH_Drawing_TextStyle* txtStyle)
+{
+    SetTextStyle(txtStyle);
+    OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, OH_Drawing_BrushCreate());
+    OH_Drawing_TextStyleGetForegroundBrush(txtStyle, OH_Drawing_BrushCreate());
     OH_Drawing_TextStyleGetBackgroundPen(txtStyle, OH_Drawing_PenCreate());
     OH_Drawing_TextStyleGetForegroundPen(txtStyle, OH_Drawing_PenCreate());
-
     OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
     OH_Drawing_Point* offset = OH_Drawing_PointCreate(GetObject<float>(), GetObject<float>());
     OH_Drawing_SetTextShadow(shadow, GetObject<uint32_t>(), offset, GetObject<double>());
@@ -177,7 +202,6 @@ OH_Drawing_TextStyle* CreateTextStyle(OH_Drawing_TextStyle* txtStyle)
     OH_Drawing_FontStyleStruct structStyle = GetObject<OH_Drawing_FontStyleStruct>();
     OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, structStyle);
     OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
-    OH_Drawing_TextStyleAddFontVariation(txtStyle, dest.get(), GetObject<float>());
     return txtStyle;
 }
 
@@ -249,7 +273,7 @@ OH_Drawing_Bitmap* CreateBitmap()
 {
     OH_Drawing_Bitmap* bitmap = OH_Drawing_BitmapCreate();
     OH_Drawing_BitmapFormat cFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE };
-    // 这里使用随机的 width 和 width 可能会 crash ，所以暂时使用常量
+    // 这里使用随机的 width 和 width 可能会 crash ，所以暂时使用常量 20
     OH_Drawing_BitmapBuild(bitmap, 20, 20, &cFormat);
     OH_Drawing_BitmapGetWidth(bitmap);
     OH_Drawing_BitmapGetHeight(bitmap);
