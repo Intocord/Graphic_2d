@@ -371,6 +371,15 @@ int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenS
     }
 
     sptr<HgmScreen> newScreen = new HgmScreen(id, defaultMode, screenSize);
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
+    if (configData != nullptr) {
+        auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
+        auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
+        std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+        if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
+            newScreen->SetSelfOwnedScreenFlag();
+        }
+    }
 
     std::lock_guard<std::mutex> lock(listMutex_);
     screenList_.push_back(newScreen);
