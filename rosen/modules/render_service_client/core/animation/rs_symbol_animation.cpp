@@ -542,11 +542,7 @@ void RSSymbolAnimation::GroupDrawing(const std::shared_ptr<RSCanvasNode>& canvas
     // drawing a symbol or a path group
     auto recordingCanvas = canvasNode->BeginRecording(symbolNode.nodeBoundary[NODE_WIDTH],
                                                       symbolNode.nodeBoundary[NODE_HEIGHT]);
-    if (isMultiLayer) {
-        DrawPathOnCanvas(recordingCanvas, symbolNode, offsets);
-    } else {
-        DrawSymbolOnCanvas(recordingCanvas, symbolNode, offsets);
-    }
+    DrawPathOnCanvas(recordingCanvas, symbolNode, offsets);
     canvasNode->FinishRecording();
 }
 
