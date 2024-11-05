@@ -204,7 +204,8 @@ void RSUniRenderProcessor::CreateUIFirstLayer(DrawableV2::RSSurfaceRenderNodeDra
 
 bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
 {
-    if (params.GetIsProtectedLayer() == false) {
+    auto specialLayerManager = params.GetMultableSpecialLayerMgr();
+    if (specialLayerManager.IsSpecialLayer(SpecialLayerType::PROTECTED) == false) {
         return false;
     }
     if (params.GetAnimateState() == true ||

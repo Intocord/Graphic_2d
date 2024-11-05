@@ -1422,7 +1422,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         if ((RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
             RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && RSSystemProperties::GetDrmEnabled() &&
             deviceType_ != DeviceType::PC && (surfaceHandler->GetBufferUsage() & BUFFER_USAGE_PROTECTED)) {
-            if (!surfaceNode->GetProtectedLayer()) {
+            if (!surfaceNode->GetMultableSpecialLayerMgr().IsSpecialLayer(SpecialLayerType::PROTECTED)) {
                 surfaceNode->SetProtectedLayer(true);
             }
             const auto& instanceNode = surfaceNode->GetInstanceRootNode();
