@@ -118,12 +118,12 @@ public:
         return timestamp_;
     }
 
-    void SetActualTimestamp(uint64_t timestamp)
+    void SetActualTimestamp(int64_t timestamp)
     {
         actualTimestamp_ = timestamp;
     }
 
-    uint64_t GetActualTimestamp() const
+    int64_t GetActualTimestamp() const
     {
         return actualTimestamp_;
     }
@@ -158,7 +158,7 @@ public:
         return hardwareEnabledTypeDrawables_;
     }
 
-    const std::vector<HardCursorInfo>& GetHardCursorDrawables() const
+    const HardCursorInfo& GetHardCursorDrawables() const
     {
         return hardCursorDrawables_;
     }
@@ -387,7 +387,7 @@ public:
 private:
     // Used by hardware thred
     uint64_t timestamp_ = 0;
-    uint64_t actualTimestamp_ = 0;
+    int64_t actualTimestamp_ = 0;
     uint64_t vsyncId_ = 0;
     bool isForceRefresh_ = false;
     uint32_t pendingScreenRefreshRate_ = 0;
@@ -414,7 +414,7 @@ private:
     DirtyRegionDebugType dirtyRegionDebugType_ = DirtyRegionDebugType::DISABLED;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledTypeDrawables_;
-    std::vector<HardCursorInfo> hardCursorDrawables_;
+    HardCursorInfo hardCursorDrawables_;
     bool isForceCommitLayer_ = false;
     bool hasMirrorDisplay_ = false;
     // accumulatedDirtyRegion to decide whether to skip tranasparent nodes.
@@ -450,6 +450,12 @@ class RSRenderThreadParamsManager {
 public:
     RSRenderThreadParamsManager() = default;
     ~RSRenderThreadParamsManager() = default;
+
+    static RSRenderThreadParamsManager& Instance()
+    {
+        static RSRenderThreadParamsManager instance;
+        return instance;
+    }
 
     inline void SetRSRenderThreadParams(std::unique_ptr<RSRenderThreadParams>&& renderThreadParams)
     {

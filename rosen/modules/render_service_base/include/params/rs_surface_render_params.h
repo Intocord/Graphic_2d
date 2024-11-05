@@ -332,8 +332,8 @@ public:
     const RSLayerInfo& GetLayerInfo() const override;
     void SetHardwareEnabled(bool enabled);
     bool GetHardwareEnabled() const override;
-    void SetHardCursorEnabled(bool enabled);
-    bool IsHardCursorEnabled() const override;
+    void SetHardCursorStatus(bool status);
+    bool GetHardCursorStatus() const override;
     void SetLastFrameHardwareEnabled(bool enabled);
     bool GetLastFrameHardwareEnabled() const override;
     void SetFixRotationByUser(bool flag);
@@ -373,17 +373,17 @@ public:
     const std::unordered_map<std::string, bool>& GetWatermarksEnabled() const;
     bool IsWatermarkEmpty() const;
 
-    void SetPreScalingMode(ScalingMode scalingMode) override
+    void SetScalingMode(ScalingMode scalingMode) override
     {
-        if (preScalingMode_ == scalingMode) {
+        if (scalingMode_ == scalingMode) {
             return;
         }
-        preScalingMode_ = scalingMode;
+        scalingMode_ = scalingMode;
         needSync_ = true;
     }
-    ScalingMode GetPreScalingMode() const override
+    ScalingMode GetScalingMode() const override
     {
-        return preScalingMode_;
+        return scalingMode_;
     }
 
 #ifndef ROSEN_CROSS_PLATFORM
@@ -394,6 +394,14 @@ public:
     void SetAcquireFence(const sptr<SyncFence>& acquireFence) override;
     sptr<SyncFence> GetAcquireFence() const override;
     const Rect& GetBufferDamage() const override;
+    inline void SetBufferSynced(bool bufferSynced)
+    {
+        bufferSynced_ = bufferSynced;
+    }
+    bool IsBufferSynced() const
+    {
+        return bufferSynced_;
+    }
 #endif
 
     virtual void OnSync(const std::unique_ptr<RSRenderParams>& target) override;
@@ -570,9 +578,10 @@ private:
     sptr<SurfaceBuffer> preBuffer_ = nullptr;
     sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     Rect damageRect_ = {0, 0, 0, 0};
+    bool bufferSynced_ = true;
 #endif
     bool isHardwareEnabled_ = false;
-    bool isHardCursorEnabled_ = false;
+    bool isHardCursor_ = false;
     bool isLastFrameHardwareEnabled_ = false;
     bool isFixRotationByUser_ = false;
     bool isInFixedRotation_ = false;
@@ -598,7 +607,7 @@ private:
     bool isGpuOverDrawBufferOptimizeNode_ = false;
     bool isSkipDraw_ = false;
     bool isLayerTop_ = false;
-    ScalingMode preScalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
+    ScalingMode scalingMode_ = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     bool needHidePrivacyContent_ = false;
     bool needOffscreen_ = false;
     bool layerCreated_ = false;
