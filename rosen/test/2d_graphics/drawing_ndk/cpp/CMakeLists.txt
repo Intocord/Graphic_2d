@@ -94,8 +94,15 @@ add_library(entry SHARED
     stability/canvas_test.cpp
     stability/color_test.cpp
     stability/filter_test.cpp
-    stability/surface_test.cpp
-    
+    stability/surface_test.cpp 
+    performance/canvas_clip_path_test.cpp
+    performance/canvas_draw_image_rect_with_src.cpp
+    performance/canvas_draw_image_rect.cpp
+    performance/canvas_draw_text_blob_text.cpp
+    performance/canvas_draw_shadow_test.cpp
+    performance/canvas_draw_performance.cpp
+    performance/canvas_draw_performance_c_property.cpp
+    performance/canvas_draw_performance_c_ops_witch.cpp
 )
 
 add_library(myxnode SHARED
@@ -184,6 +191,14 @@ add_library(myxnode SHARED
     stability/color_test.cpp
     stability/filter_test.cpp
     stability/surface_test.cpp
+    performance/canvas_clip_path_test.cpp
+    performance/canvas_draw_image_rect_with_src.cpp
+    performance/canvas_draw_image_rect.cpp
+    performance/canvas_draw_text_blob_text.cpp
+    performance/canvas_draw_shadow_test.cpp
+    performance/canvas_draw_performance.cpp
+    performance/canvas_draw_performance_c_property.cpp
+    performance/canvas_draw_performance_c_ops_witch.cpp
 )
 
 find_library(
