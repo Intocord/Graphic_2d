@@ -598,5 +598,75 @@ HWTEST_F(ColorPickerUnittest, AdjustHSVToDefinedIterval, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "ColorPickerUnittest AdjustHSVToDefinedIterval end";
 }
+
+/**
+ * @tc.name: CreateScaledPixelMap
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, CreateScaledPixelMapTest001, TestSize.Level1)
+{
+    std::shared_ptr<Media::PixelMap> pixelMapPtr = nullptr;
+    EXPECT_EQ(ColorPicker::CreateScaledPixelMap(pixelMapPtr), nullptr);
+}
+
+/**
+ * @tc.name: CreateColorPickerFromPixelmapTest006
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, CreateColorPickerFromPixelmapTest006, TestSize.Level1)
+{
+    std::shared_ptr<Media::PixelMap> pixelMapPtr = nullptr;
+    uint32_t errorCode = SUCCESS;
+    double region[4] = { 0, 0.5, 0.5, 0.5 };
+    std::shared_ptr<ColorPicker> pColorPicker = ColorPicker::CreateColorPicker(pixelMapPtr, region, errorCode);
+    EXPECT_EQ(pColorPicker, nullptr);
+}
+
+/**
+ * @tc.name: AdjustHSVToDefinedIterval001.
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, AdjustHSVToDefinedIterval001, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. Create a pixelmap
+     */
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 150;
+    opts.editable = true;
+    std::unique_ptr<Media::PixelMap> pixmap = Media::PixelMap::Create(opts);
+
+    /**
+     * @tc.steps: step2. Call create From pixelMap
+     */
+    uint32_t errorCode = SUCCESS;
+    std::shared_ptr<ColorPicker> pColorPicker = ColorPicker::CreateColorPicker(std::move(pixmap), errorCode);
+
+    HSV colorHsv = { 365, 20, -20 };
+    pColorPicker->AdjustHSVToDefinedIterval(colorHsv);
+    EXPECT_EQ(colorHsv.h, 360);
+    EXPECT_EQ(colorHsv.v, 0);
+
+    colorHsv = { -10, 220, 20 };
+    pColorPicker->AdjustHSVToDefinedIterval(colorHsv);
+    EXPECT_EQ(colorHsv.h, 0);
+    EXPECT_EQ(colorHsv.s, 100);
+
+    colorHsv = { 210, -220, 220 };
+    pColorPicker->AdjustHSVToDefinedIterval(colorHsv);
+    EXPECT_EQ(colorHsv.v, 100);
+    EXPECT_EQ(colorHsv.s, 0);
+}
+
 } // namespace Rosen
 } // namespace OHOS
