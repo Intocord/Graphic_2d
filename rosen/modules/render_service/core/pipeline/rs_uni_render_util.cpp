@@ -44,12 +44,13 @@
 #include "render/rs_path.h"
 
 #ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSurface.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
-
+#if (defined RS_ENABLE_VK) && (defined ACE_ENABLE_GPU)
+#include "include/gpu/GrBackendSurface.h"
+#endif
 namespace OHOS {
 namespace Rosen {
 namespace {

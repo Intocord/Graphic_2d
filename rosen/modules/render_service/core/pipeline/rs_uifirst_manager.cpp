@@ -262,7 +262,10 @@ void RSUifirstManager::ProcessDoneNodeInner()
     for (auto& id : tmp) {
         RS_OPTIONAL_TRACE_NAME_FMT("Done %" PRIu64"", id);
         auto drawable = GetSurfaceDrawableByID(id);
-        if (drawable && drawable->GetCacheSurfaceNeedUpdated() &&
+        if (drawable &&
+#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+            drawable->GetCacheSurfaceNeedUpdated() &&
+#endif
             drawable->CheckCacheSurface()) {
             drawable->UpdateCompletedCacheSurface();
             RenderGroupUpdate(drawable);
@@ -460,8 +463,10 @@ void RSUifirstManager::PostSubTask(NodeId id)
         subthreadProcessingNode_.emplace(id, drawable);
         // post task
         RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64"", id);
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
         RSSubThreadManager::Instance()->ScheduleRenderNodeDrawable(
             std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable));
+#endif
     }
 }
 
@@ -470,7 +475,9 @@ void RSUifirstManager::TryReleaseTextureForIdleThread()
     if (noUifirstNodeFrameCount_.load() <= CLEAR_RES_THRESHOLD) {
         return;
     }
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
     RSSubThreadManager::Instance()->TryReleaseTextureForIdleThread();
+#endif
 }
 
 void RSUifirstManager::PostReleaseCacheSurfaceSubTasks()
@@ -495,8 +502,10 @@ void RSUifirstManager::PostReleaseCacheSurfaceSubTask(NodeId id)
     if (drawable) {
         // post task
         RS_OPTIONAL_TRACE_NAME_FMT("Post_SubTask_s %" PRIu64"", id);
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
         RSSubThreadManager::Instance()->ScheduleReleaseCacheSurfaceOnly(
             std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable));
+#endif
     }
 }
 
@@ -708,7 +717,9 @@ void RSUifirstManager::ClearSubthreadRes()
         pendingSyncForSkipBefore_.size() == 0) {
         noUifirstNodeFrameCount_.fetch_add(1);
         if (noUifirstNodeFrameCount_.load() == CLEAR_RES_THRESHOLD) {
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
             RSSubThreadManager::Instance()->ResetSubThreadGrContext();
+#endif
             PostReleaseCacheSurfaceSubTasks();
         }
     } else {
@@ -720,7 +731,9 @@ void RSUifirstManager::ClearSubthreadRes()
 void RSUifirstManager::ForceClearSubthreadRes()
 {
     noUifirstNodeFrameCount_.store(0);
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_RENDER)
     RSSubThreadManager::Instance()->ReleaseTexture();
+#endif
 }
 
 bool RSUifirstManager::IsPreFirstLevelNodeDoingAndTryClear(std::shared_ptr<RSRenderNode> node)

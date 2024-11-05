@@ -131,12 +131,14 @@ private:
         Drawing::ImageInfo info =
             Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
         if (!isAceDebugBoundaryEnabled_) {
+#ifdef ACE_ENABLE_GPU
             auto gpuContext = curCanvas_->GetGPUContext();
             if (gpuContext == nullptr) {
                 RS_LOGE("RSOverDrawDfx::StartOverDraw failed: need gpu canvas");
                 return;
             }
             overdrawSurface_ = Drawing::Surface::MakeRenderTarget(gpuContext.get(), false, info);
+#endif
         } else {
             overdrawSurface_ = Drawing::Surface::MakeRaster(info);
         }
