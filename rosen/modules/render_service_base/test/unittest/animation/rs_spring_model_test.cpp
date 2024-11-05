@@ -386,5 +386,71 @@ HWTEST_F(RSSpringModelTest, RSSpringModelRRectTest001, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "RSSpringModelTest RSSpringModelRRectTest001 end";
 }
+
+/**
+ * @tc.name: RSSpringModelRRectTest002
+ * @tc.desc: Verify the RSSpringModelRRectTest
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSSpringModelTest, RSSpringModelRRectTest002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSSpringModelTest RSSpringModelRRectTest002 start";
+
+    RectF rect1;
+    rect1.SetAll(0.f, 0.f, 0.f, 0.f);
+    RectF rect2;
+    rect2.SetAll(1.f, 1.f, 1.f, 1.f);
+    RRect initialOffset(rect1, 0.f, 0.f);
+    RRect initialVelocity(rect2, 1.f, 1.f);
+
+    auto model1 = std::make_shared<RSSpringModel<RRect>>(0.0f, 0.0f, initialOffset, initialVelocity, 0.0f);
+    model1->dampingRatio_ = -1.0f;
+    auto result = model1->CalculateDisplacement(1.0f);
+    EXPECT_TRUE(result == initialOffset);
+    auto duration = model1->EstimateDuration();
+    EXPECT_TRUE(duration == 0.0f);
+
+    auto model2 = std::make_shared<RSSpringModel<RRect>>(0.0f, 0.0f, initialOffset, initialVelocity, 0.0f);
+    model2->CalculateSpringParameters();
+    duration = model2->EstimateDuration();
+    EXPECT_FALSE(duration == 0.0f);
+
+    GTEST_LOG_(INFO) << "RSSpringModelTest RSSpringModelRRectTest002 end";
+}
+
+/**
+ * @tc.name: RSSpringModelRRectTest003
+ * @tc.desc: Verify the RSSpringModelRRectTest
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSSpringModelTest, RSSpringModelRRectTest003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSSpringModelTest RSSpringModelRRectTest003 start";
+
+    RectF rect1;
+    rect1.SetAll(0.f, 0.f, 0.f, 0.f);
+    RectF rect2;
+    rect2.SetAll(1.f, 1.f, 1.f, 1.f);
+    RRect initialOffset(rect1, 0.f, 0.f);
+    RRect initialVelocity(rect2, 1.f, 1.f);
+
+    auto model1 = std::make_shared<RSSpringModel<RRect>>(0.0f, 0.0f, initialOffset, initialVelocity, 0.0f);
+    model1->response_ = -1.0f;
+    auto duration = model1->EstimateDurationForUnderDampedModel();
+    EXPECT_TRUE(duration == 0.0f);
+    duration = model1->EstimateDurationForCriticalDampedModel();
+    EXPECT_TRUE(duration == 0.0f);
+    duration = model1->EstimateDurationForOverDampedModel();
+    EXPECT_TRUE(duration == 0.0f);
+
+    auto model2 = std::make_shared<RSSpringModel<RRect>>(0.0f, 0.0f, initialOffset, initialVelocity, 0.0f);
+    model2->dampingRatio_ = 1.0f;
+    auto duration2 = model2->EstimateDurationForUnderDampedModel();
+    EXPECT_TRUE(duration2 == 0.0f);
+    duration2 = model2->EstimateDurationForOverDampedModel();
+    EXPECT_TRUE(duration2 == 0.0f);
+
+    GTEST_LOG_(INFO) << "RSSpringModelTest RSSpringModelRRectTest003 end";
+}
 } // namespace Rosen
 } // namespace OHOS
