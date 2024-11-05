@@ -371,6 +371,7 @@ int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenS
     }
 
     sptr<HgmScreen> newScreen = new HgmScreen(id, defaultMode, screenSize);
+    newScreen->setSetSelfOwnedScreenFlag(id);
 
     std::lock_guard<std::mutex> lock(listMutex_);
     screenList_.push_back(newScreen);
