@@ -651,18 +651,23 @@ void RSMainThread::Init()
     });
     RSOverdrawController::GetInstance().SetDelegate(delegate);
 
-    frameRateMgr_ = OHOS::Rosen::HgmCore::Instance().GetFrameRateMgr();
-    frameRateMgr_->SetForceUpdateCallback([this](bool idleTimerExpired, bool forceUpdate) {
-        RSMainThread::Instance()->PostTask([this, idleTimerExpired, forceUpdate]() {
-            RS_TRACE_NAME_FMT("RSMainThread::TimerExpiredCallback Run idleTimerExpiredFlag: %s  forceUpdateFlag: %s",
-                idleTimerExpired? "True":"False", forceUpdate? "True": "False");
-            RSMainThread::Instance()->SetForceUpdateUniRenderFlag(forceUpdate);
-            RSMainThread::Instance()->SetIdleTimerExpiredFlag(idleTimerExpired);
-            RS_TRACE_NAME_FMT("DVSyncIsOn: %d", this->rsVSyncDistributor_->IsDVsyncOn());
-            RSMainThread::Instance()->RequestNextVSync("ltpoForceUpdate");
+    HgmTaskHandleThread::Instance().PostSyncTask([this] () {
+        auto frameRateMgr = OHOS::Rosen::HgmCore::Instance().GetFrameRateMgr();
+        if (frameRateMgr == nullptr) {
+            return;
+        }
+        frameRateMgr->SetForceUpdateCallback([this](bool idleTimerExpired, bool forceUpdate) {
+            RSMainThread::Instance()->PostTask([this, idleTimerExpired, forceUpdate]() {
+                RS_TRACE_NAME_FMT("RSMainThread::TimerExpiredCallback Run idleTimerExpiredFlag: %s forceUpdateFlag: %s",
+                    idleTimerExpired? "True":"False", forceUpdate? "True": "False");
+                RSMainThread::Instance()->SetForceUpdateUniRenderFlag(forceUpdate);
+                RSMainThread::Instance()->SetIdleTimerExpiredFlag(idleTimerExpired);
+                RS_TRACE_NAME_FMT("DVSyncIsOn: %d", this->rsVSyncDistributor_->IsDVsyncOn());
+                RSMainThread::Instance()->RequestNextVSync("ltpoForceUpdate");
+            });
         });
+        frameRateMgr->Init(rsVSyncController_, appVSyncController_, vsyncGenerator_);
     });
-    frameRateMgr_->Init(rsVSyncController_, appVSyncController_, vsyncGenerator_);
     SubscribeAppState();
     PrintCurrentStatus();
     RSLuminanceControl::Get().Init();
@@ -1328,9 +1333,14 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
             return;
         }
         auto surfaceHandler = surfaceNode->GetMutableRSSurfaceHandler();
-        if (frameRateMgr_ != nullptr && surfaceHandler->GetAvailableBufferCount() > 0) {
-            auto surfaceNodeName = surfaceNode->GetName().empty() ? DEFAULT_SURFACE_NODE_NAME : surfaceNode->GetName();
-            frameRateMgr_->UpdateSurfaceTime(surfaceNodeName, timestamp_, ExtractPid(surfaceNode->GetId()));
+        if (surfaceHandler.GetAvailableBufferCount() > 0) {
+            auto name = surfaceNode->GetName().empty() ? DEFAULT_SURFACE_NODE_NAME : surfaceNode->GetName();
+            HgmTaskHandleThread::Instance().PostTask([name, timestamp = timestamp_, id = surfaceNode->GetId()]() {
+                auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+                if (frameRateMgr != nullptr) {
+                    frameRateMgr->UpdateSurfaceTime(name, timestamp, ExtractPid(id), UIFWKType::FROM_SURFACE);
+                }
+            });
         }
         surfaceHandler->ResetCurrentFrameBufferConsumed();
         if (RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler, timestamp_)) {
@@ -1815,33 +1825,82 @@ bool RSMainThread::IsRequestedNextVSync()
     return false;
 }
 
+void RSMainThread::SetUiFrameworkTypeTable()
+{
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (!initUiFwkTable_ && frameRateMgr != nullptr && context_ != nullptr) {
+        initUiFwkTable_ = true;
+        context_->SetUiFrameworkTypeTable(frameRateMgr->GetIdleDetector().GetUiFrameworkTypeTable());
+    }
+}
+
+std::unordered_map<std::string, pid_t> RSMainThread::GetUiFrameworkDirtyNodes()
+{
+    if (context_ == nullptr) {
+        return {};
+    }
+    auto& uiFwkDirtyNodes = context_->GetUiFrameworkDirtyNodes();
+    if (uiFwkDirtyNodes.empty()) {
+        return {};
+    }
+    std::unordered_map<std::string, pid_t> uiFrameworkDirtyNodeName;
+    for (auto iter = uiFwkDirtyNodes.begin(); iter != uiFwkDirtyNodes.end();) {
+        auto renderNode = iter->lock();
+        if (renderNode == nullptr) {
+            iter = uiFwkDirtyNodes.erase(iter);
+        } else {
+            if (renderNode->IsDirty()) {
+                uiFrameworkDirtyNodeName[renderNode->GetNodeName()] = ExtractPid(renderNode->GetId());
+            }
+            ++iter;
+        }
+    }
+    return uiFrameworkDirtyNodeName;
+}
+
 void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
 {
-    RS_TRACE_FUNC();
-    if (rsFrameRateLinker_ != nullptr) {
-        rsCurrRange_.type_ = RS_ANIMATION_FRAME_RATE_TYPE;
-        HgmEnergyConsumptionPolicy::Instance().GetAnimationIdleFps(rsCurrRange_);
-        rsFrameRateLinker_->SetExpectedRange(rsCurrRange_);
-        RS_TRACE_NAME_FMT("rsCurrRange = (%d, %d, %d)", rsCurrRange_.min_, rsCurrRange_.max_, rsCurrRange_.preferred_);
+    DvsyncInfo info;
+    if (rsVSyncDistributor_ != nullptr) {
+        info.isRsDvsyncOn = rsVSyncDistributor_->IsDVsyncOn();
+        info.isUiDvsyncOn =  rsVSyncDistributor_->IsUiDvsyncOn();
     }
-    if (!frameRateMgr_ || !rsVSyncDistributor_) {
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr == nullptr || rsVSyncDistributor_ == nullptr) {
         return;
     }
-    DvsyncInfo info;
-    info.isRsDvsyncOn = rsVSyncDistributor_->IsDVsyncOn();
-    info.isUiDvsyncOn =  rsVSyncDistributor_->IsUiDvsyncOn();
-    auto rsRate = rsVSyncDistributor_->GetRefreshRate();
+    SetUiFrameworkTypeTable();
     // Check and processing refresh rate task.
-    frameRateMgr_->ProcessPendingRefreshRate(timestamp, rsRate, info);
+    auto rsRate = rsVSyncDistributor_->GetRefreshRate();
+    frameRateMgr->ProcessPendingRefreshRate(timestamp, vsyncId_, rsRate, info);
 
-    // hgm warning: use IsLtpo instead after GetDisplaySupportedModes ready
-    if (frameRateMgr_->GetCurScreenStrategyId().find("LTPO") == std::string::npos) {
-        frameRateMgr_->UniProcessDataForLtps(idleTimerExpiredFlag_);
-    } else {
-        auto appFrameLinkers = GetContext().GetFrameRateLinkerMap().Get();
-        frameRateMgr_->UniProcessDataForLtpo(timestamp, rsFrameRateLinker_, appFrameLinkers,
-            idleTimerExpiredFlag_, info);
-    }
+    HgmTaskHandleThread::Instance().PostTask([timestamp, info, rsCurrRange = rsCurrRange_,
+                                            rsFrameRateLinker = rsFrameRateLinker_,
+                                            appFrameRateLinkers = GetContext().GetFrameRateLinkerMap().Get(),
+                                            idleTimerExpiredFlag = idleTimerExpiredFlag_,
+                                            uiFrameworkDirtyNodeName = GetUiFrameworkDirtyNodes()] () mutable {
+        RS_TRACE_NAME("ProcessHgmFrameRate");
+        if (rsFrameRateLinker != nullptr) {
+            rsCurrRange.type_ = RS_ANIMATION_FRAME_RATE_TYPE;
+            HgmEnergyConsumptionPolicy::Instance().GetAnimationIdleFps(rsCurrRange);
+            rsFrameRateLinker->SetExpectedRange(rsCurrRange);
+            RS_TRACE_NAME_FMT("rsCurrRange = (%d, %d, %d)", rsCurrRange.min_, rsCurrRange.max_, rsCurrRange.preferred_);
+        }
+        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+        if (frameRateMgr == nullptr) {
+            return;
+        }
+        if (!uiFrameworkDirtyNodeName.empty()) {
+            for (auto [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
+                frameRateMgr->UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
+            }
+        }
+        // hgm warning: use IsLtpo instead after GetDisplaySupportedModes ready
+        if (frameRateMgr->GetCurScreenStrategyId().find("LTPO") != std::string::npos) {
+            frameRateMgr->UniProcessDataForLtpo(timestamp, rsFrameRateLinker, appFrameRateLinkers,
+                idleTimerExpiredFlag, info);
+        }
+    });
 }
 
 bool RSMainThread::GetParallelCompositionEnabled()
@@ -2804,11 +2863,19 @@ void RSMainThread::Animate(uint64_t timestamp)
         }
         totalAnimationSize += node->animationManager_.GetAnimationsSize();
         auto frameRateGetFunc = [this](const RSPropertyUnit unit, float velocity) -> int32_t {
-            return frameRateMgr_->GetExpectedFrameRate(unit, velocity);
+            auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+            if (frameRateMgr != nullptr) {
+                return frameRateMgr->GetExpectedFrameRate(unit, velocity);
+            }
+            return 0;
         };
         node->animationManager_.SetRateDeciderEnable(isRateDeciderEnabled, frameRateGetFunc);
         auto [hasRunningAnimation, nodeNeedRequestNextVsync, nodeCalculateAnimationValue] =
             node->Animate(timestamp, period, isDisplaySyncEnabled);
+        if (frameRateMgr_ != nullptr) {
+            frameRateMgr_->UpdateSurfaceTime(node->GetNodeName(), timestamp_,
+                ExtractPid(node->GetId()), UIFWKType::UNKNOWN);
+        }
         if (!hasRunningAnimation) {
             node->InActivateDisplaySync();
             RS_LOGD("RSMainThread::Animate removing finished animating node %{public}" PRIu64, node->GetId());
@@ -2848,7 +2915,9 @@ void RSMainThread::Animate(uint64_t timestamp)
     RS_LOGD("RSMainThread::Animate end, animating nodes remains, has window animation: %{public}d", curWinAnim);
 
     if (needRequestNextVsync) {
-        HgmEnergyConsumptionPolicy::Instance().StatisticAnimationTime(timestamp / NS_PER_MS);
+        HgmTaskHandleThread::Instance().PostTask([timestamp]() {
+            HgmEnergyConsumptionPolicy::Instance().StatisticAnimationTime(timestamp / NS_PER_MS);
+        });
         if (!rsVSyncDistributor_->IsDVsyncOn()) {
             RequestNextVSync("animate", timestamp_);
         } else {

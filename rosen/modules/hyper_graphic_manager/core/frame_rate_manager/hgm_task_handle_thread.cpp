@@ -52,7 +52,7 @@ void HgmTaskHandleThread::PostTask(const std::function<void()>& task, int64_t de
 bool HgmTaskHandleThread::PostSyncTask(const std::function<void()>& task)
 {
     if (handler_) {
-        return handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+        return handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::VIP);
     }
     return false;
 }
