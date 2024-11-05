@@ -30,7 +30,7 @@
 class FunctionFontMeasureText : public TestBase {
 public:
     FunctionFontMeasureText()
-    { 
+    {
         fileName_ = "FunctionFontMeasureText";
     }
     ~FunctionFontMeasureText() override{};
