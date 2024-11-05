@@ -59,6 +59,7 @@ add_library(entry SHARED
     interface/brush_test.cpp
     interface/font_test.cpp
     interface/memory_stream_test.cpp
+    interface/region_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
 )
@@ -113,6 +114,7 @@ add_library(myxnode SHARED
     interface/brush_test.cpp
     interface/font_test.cpp
     interface/memory_stream_test.cpp
+    interface/region_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
 )
