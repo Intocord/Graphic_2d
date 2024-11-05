@@ -27,8 +27,11 @@
 #include "skia_adapter/rs_skia_memory_tracer.h"
 #include "skia_adapter/skia_graphics.h"
 #include "memory/rs_memory_graphic.h"
+#ifdef RS_ENABLE_GPU
 #include "include/gpu/GrDirectContext.h"
 #include "src/gpu/GrDirectContextPriv.h"
+#include "image/gpu_context.h"
+#endif
 
 #include "common/rs_background_thread.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -42,7 +45,6 @@
 
 #include "app_mgr_client.h"
 #include "hisysevent.h"
-#include "image/gpu_context.h"
 
 #ifdef RS_ENABLE_VK
 #include "pipeline/rs_vk_image_manager.h"

@@ -291,9 +291,9 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
 
     nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DONE);
     nodeDrawable->SetCacheSurfaceNeedUpdated(true);
-
+#if (defined(RS_ENABLE_GPU) && defined(RS_ENABLE_PARALLEL_RENDER))
     RSSubThreadManager::Instance()->NodeTaskNotify(nodeId);
-
+#endif
     RSMainThread::Instance()->RequestNextVSync("subthread");
 
     // mark nodedrawable can release

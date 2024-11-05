@@ -59,9 +59,14 @@ bool RSSurfaceRenderNodeDrawable::CreateSurface()
         RS_LOGE("RSSurfaceRenderNodeDrawable::CreateSurface cannot get cachesize");
         return false;
     }
+#ifdef RS_ENABLE_GPU
     if (consumerListener_ == nullptr) {
         consumerListener_ = new RSUIFirstRenderListener(surfaceHandlerUiFirst_);
     }
+#else
+    RS_LOGE("RSSurfaceRenderNodeDrawable::CreateSurface consumerListener_ is nullptr");
+    return false;
+#endif
     consumer = IConsumerSurface::Create(name_);
     if (consumer == nullptr) {
         RS_LOGE("RSSurfaceRenderNodeDrawable::CreateSurface get consumer surface fail");
@@ -149,10 +154,12 @@ bool RSSurfaceRenderNodeDrawable::DrawUIFirstCacheWithDma(
     if (surfaceParams.GetHardwareEnabled()) {
         return true;
     }
+#ifdef RS_ENABLE_GPU
     if (!surfaceHandlerUiFirst_->GetBuffer() && surfaceHandlerUiFirst_->GetAvailableBufferCount() <= 0) {
         RS_TRACE_NAME_FMT("HandleSubThreadNode wait %" PRIu64 "", surfaceParams.GetId());
         RSSubThreadManager::Instance()->WaitNodeTask(surfaceParams.GetId());
     }
+#endif
     // ConsumeAndUpdateBuffer may set buffer, must be before !GetBuffer()
     if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandlerUiFirst_) ||
         !surfaceHandlerUiFirst_->GetBuffer()) {
