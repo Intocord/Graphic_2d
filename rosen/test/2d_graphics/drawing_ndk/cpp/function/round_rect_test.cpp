@@ -33,10 +33,17 @@
 
 #include "common/log_common.h"
 
+typedef struct {
+    float left;
+    float top;
+    float right;
+    float bottom;
+} TestRect;
+
 static void DrawRoundRectOffset(
-    OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom, float dx, float dy)
+    OH_Drawing_Canvas* canvas, TestRect testRect, float dx, float dy)
 {
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(testRect.left, testRect.top, testRect.right, testRect.bottom);
     // 5, 5 for test
     OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(rect, 5, 5);
     OH_Drawing_RoundRectOffset(roundRect, dx, dy);
@@ -44,10 +51,11 @@ static void DrawRoundRectOffset(
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RoundRectDestroy(roundRect);
 }
+
 static void DrawRoundRect(
-    OH_Drawing_Canvas* canvas, float left, float top, float right, float bottom, float xRad, float yRad)
+    OH_Drawing_Canvas* canvas, TestRect testRect, float xRad, float yRad)
 {
-    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(testRect.left, testRect.top, testRect.right, testRect.bottom);
     OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(rect, xRad, yRad);
     OH_Drawing_CanvasDrawRoundRect(canvas, roundRect);
     OH_Drawing_RectDestroy(rect);
@@ -67,10 +75,10 @@ static void DrawRoundRect(
 void FunctionRoundRectOffset::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("FunctionRoundRectOffset OnTestFunction");
-    DrawRoundRectOffset(canvas, -50, 30, 150, 80, 0, 0);      // reference, -50, 30, 150, 80, 0, 0 for test;
-    DrawRoundRectOffset(canvas, 300, 100, 400, 200, 0, 0);    // reference,  300, 100, 400, 200, 0, 0 for test
-    DrawRoundRectOffset(canvas, -50, 100, 150, 200, 20, 30);  // -50, 100, 150, 200, 20, 30 for test
-    DrawRoundRectOffset(canvas, 100, -100, 300, -10, 20, 30); // 100, -100, 300, -10, 20, 30 for test
+    DrawRoundRectOffset(canvas, {-50, 30, 150, 80}, 0, 0);      // reference, -50, 30, 150, 80, 0, 0 for test;
+    DrawRoundRectOffset(canvas, {300, 100, 400, 200}, 0, 0);    // reference,  300, 100, 400, 200, 0, 0 for test
+    DrawRoundRectOffset(canvas, {-50, 100, 150, 200}, 20, 30);  // -50, 100, 150, 200, 20, 30 for test
+    DrawRoundRectOffset(canvas, {100, -100, 300, -10}, 20, 30); // 100, -100, 300, -10, 20, 30 for test
 }
 
 /*
@@ -90,15 +98,15 @@ void FunctionRoundRectCreate::OnTestFunction(OH_Drawing_Canvas* canvas)
 {
     DRAWING_LOGI("RoundRectCreate OnTestFunction");
     // 100, 470, 200, 570, 60, 60; for test first
-    DrawRoundRect(canvas, 100, 470, 200, 570, 60, 60);
+    DrawRoundRect(canvas, {100, 470, 200, 570}, 60, 60);
     // 100, 360, 300, 460, 20, 20; for test second
-    DrawRoundRect(canvas, 100, 360, 300, 460, 20, 20);
+    DrawRoundRect(canvas, {100, 360, 300, 460}, 20, 20);
     // 100, 250, 300, 350, 80, 80; for test third
-    DrawRoundRect(canvas, 100, 250, 300, 350, 80, 80);
+    DrawRoundRect(canvas, {100, 250, 300, 350}, 80, 80);
     // 100, 100, 300, 200, 20, 80; for test forth
-    DrawRoundRect(canvas, 100, 100, 300, 200, 20, 80);
+    DrawRoundRect(canvas, {100, 100, 300, 200}, 20, 80);
     // -100, -100, 100, 100, 5, 5; for test fifth
-    DrawRoundRect(canvas, -100, -100, 100, 100, 5, 5);
+    DrawRoundRect(canvas, {-100, -100, 100, 100}, 5, 5);
     // -100, -100, -20, -20, 5, 5; for test sixth
-    DrawRoundRect(canvas, -100, -100, -20, -20, 5, 5);
+    DrawRoundRect(canvas, {-100, -100, -20, -20}, 5, 5);
 }
