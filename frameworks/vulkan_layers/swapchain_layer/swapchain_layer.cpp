@@ -602,9 +602,13 @@ VKAPI_ATTR VkResult SetWindowColorDataSpace(NativeWindow* window, GraphicColorDa
     if (window == nullptr) {
         return VK_ERROR_SURFACE_LOST_KHR;
     }
-    SWLOGE("NativeWindow Not Support Set Color dataspace, now. Set GraphicColorDataSpace is [%{public}d]",
-        static_cast<int>(colorDataSpace));
-
+    auto colorSpace = static_cast<OH_NativeBuffer_ColorSpace>(colorDataSpace);
+    int err = OH_NativeWindow_SetColorSpace(window, colorSpace);
+    if (err != OHOS::GSERROR_OK) {
+        SWLOGE("NativeWindow Set ColotDataSpace [%{public}d] Failed : %{public}d",
+                static_cast<int>(colorSpace), err);
+        return VK_ERROR_SURFACE_LOST_KHR;
+    }
     return VK_SUCCESS;
 }
 
