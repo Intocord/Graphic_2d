@@ -55,6 +55,7 @@ protected:
 };
 
 uint32_t color_to_565(uint32_t color);
+uint32_t CreateRandomNum(uint32_t min, uint32_t max);
 
 struct DrawRect {
     float left;
