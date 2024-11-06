@@ -70,6 +70,8 @@ constexpr float EPSILON_SCALE = 0.00001f;
 static const std::string CAPTURE_WINDOW_NAME = "CapsuleWindow";
 constexpr const char* RELIABLE_GESTURE_BACK_SURFACE_NAME = "SCBGestureBack";
 constexpr int MIN_OVERLAP = 2;
+const std::string AIBAR_TASK_NAME = "test post and remove task";
+constexpr int64_t AIBAR_TASK_DELAY_TIME = 50;
 static uint32_t cacheReuseTimes = 0;
 static std::mutex cacheRenderNodeMapMutex;
 
@@ -2686,6 +2688,8 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     const std::vector<std::pair<NodeId, RectI>>& cleanFilter, RSSurfaceRenderNode& hwcNodePtr)
 {
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    bool intersectedWithAIBar = false;
+    std::vector<std::shared_ptr<RSRenderNode>> aibarNodes;
     for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
         if (!hwcNodePtr.GetDstRect().IntersectRect(filter->second).IsEmpty()) {
             auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
@@ -2695,7 +2699,10 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
             }
 
             if (rendernode->IsAIBarFilterCacheValid()) {
-                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
+                intersectedWithAIBar = true;
+                aibarNodes.emplace_back(rendernode);
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " skip intersection for using cache",
+                    hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
                 continue;
             }
             RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
@@ -2705,6 +2712,21 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
                 HwcDisabledReasons::DISABLED_BY_TRANSPARENT_CLEAN_FLITER, hwcNodePtr.GetName());
             break;
         }
+    }
+    hwcNodePtr.SetIntersectWithAIBar(intersectedWithAIBar);
+    // To ensure the aibar effect is correct if there is no next vsync, we remove aibar task first and
+    // post a delay task to clear cache of aibar and refresh effect.
+    RSMainThread::Instance()->RemoveTask(AIBAR_TASK_NAME);
+    if (intersectedWithAIBar) {
+        RSMainThread::Instance()->PostTask(
+            [aibarNodes, &hwcNodePtr]() {
+                RS_OPTIONAL_TRACE_NAME_FMT("extra vsync for aibar");
+                for (auto& node : aibarNodes) {
+                    node->SetAIBarFilterForceClearCache();
+                }
+                RSMainThread::Instance()->RequestNextVSync("AIBar");
+                RSMainThread::Instance()->SetDirtyFlag(true);
+            }, AIBAR_TASK_NAME, AIBAR_TASK_DELAY_TIME, AppExecFwk::EventQueue::Priority::HIGH);
     }
 }
 

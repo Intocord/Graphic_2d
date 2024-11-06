@@ -492,5 +492,15 @@ bool RSFilterDrawable::IsAIBarCacheValid()
         return true;
     }
 }
+
+void RSFilterDrawable::SetAIBarForceClearCacheForLastFrame()
+{
+    if (filterType_ != RSFilter::AIBAR) {
+        return;
+    }
+
+    MarkForceClearCacheWithLastFrame();
+}
+
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
