@@ -57,9 +57,9 @@ static void DrawRect(OH_Drawing_Canvas* canvas, float left, float top, float rig
     OH_Drawing_CanvasDrawRect(canvas, rect);
     int32_t space = 30; // 30 for test
     DRAWING_DRAW_TEXT_BLOB(canvas, 0, std::max(top, bottom) + space, "FunctionRectSetAndGet set left=%.1f,"
-    "get left=%.1f;set top=%.1f,get top=%.1f;", left,OH_Drawing_RectGetLeft(rect), top, OH_Drawing_RectGetTop(rect));
+    "get left=%.1f;set top=%.1f,get top=%.1f;", left, OH_Drawing_RectGetLeft(rect), top, OH_Drawing_RectGetTop(rect));
     DRAWING_DRAW_TEXT_BLOB(canvas,  0, std::max(top, bottom) + space + space, "set right=%.1f,get right=%.1f,"
-        "set bottom=%.1f, get bottom=%.1f;width=%.1f,height=%.1f",right, OH_Drawing_RectGetRight(rect),
+        "set bottom=%.1f, get bottom=%.1f;width=%.1f,height=%.1f", right, OH_Drawing_RectGetRight(rect),
         bottom, OH_Drawing_RectGetBottom(rect), OH_Drawing_RectGetWidth(rect),
         OH_Drawing_RectGetHeight(rect));
     OH_Drawing_RectDestroy(rect);
@@ -101,7 +101,7 @@ void FunctionRectCopy::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDrawRect(canvas, rect1);
     // 20 space
     DRAWING_DRAW_TEXT_BLOB(canvas, 0, OH_Drawing_RectGetBottom(rect) + 20, "FunctionRectCopy left=%.1f,top=%.1f,"
-        "right=%.1f,bottom=%.1f", OH_Drawing_RectGetLeft(rect),OH_Drawing_RectGetTop(rect),
+        "right=%.1f,bottom=%.1f", OH_Drawing_RectGetLeft(rect), OH_Drawing_RectGetTop(rect),
         OH_Drawing_RectGetRight(rect), OH_Drawing_RectGetBottom(rect));
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RectDestroy(rect1);
