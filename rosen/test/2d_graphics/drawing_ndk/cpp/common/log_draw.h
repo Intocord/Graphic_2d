@@ -30,7 +30,7 @@ const size_t fontSize = 16;
 #define DRAWING_DRAW_TEXT_BLOB(canvas, x, y, ...)                                                                      \
     do {                                                                                                               \
         char *buf = new char[bufferSize];                                                                              \
-        int ret = sprintf(buf, __VA_ARGS__);                                                                           \
+        int ret = snprintf(buf, bufferSize, __VA_ARGS__);                                                              \
         if (ret == 0) {                                                                                                \
             delete[] buf;                                                                                              \
             return;                                                                                                    \
