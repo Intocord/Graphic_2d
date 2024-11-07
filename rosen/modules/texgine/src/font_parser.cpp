@@ -84,6 +84,7 @@ void FontParser::GetStringFromNameId(FontParser::NameId nameId, unsigned int lan
             break;
         }
         case FontParser::NameId::FULL_NAME: {
+            fontDescriptor.allFullNames.push_back(nameString);
             if (!fontDescriptor.requestedFullname.empty() &&
                 fontDescriptor.fullName == fontDescriptor.requestedFullname) {
                 break;
@@ -418,7 +419,7 @@ std::vector<std::shared_ptr<FontParser::FontDescriptor>> FontParser::GetSystemFo
     return descriptors;
 }
 
-bool FontParser::ParserFontDescriptorFromPath(const std::string& path, const std::string& fullName,
+bool FontParser::ParserFontDescriptorFromPath(const std::string& path,
     std::vector<std::shared_ptr<FontDescriptor>>& descriptors, const std::string locale)
 {
     std::shared_ptr<Drawing::Typeface> typeface = nullptr;
@@ -428,7 +429,6 @@ bool FontParser::ParserFontDescriptorFromPath(const std::string& path, const std
         FontDescriptor desc;
         desc.requestedLid = static_cast<unsigned int>(GetLanguageId(locale));
         desc.path = path;
-        desc.requestedFullname = fullName;
         auto fontStyle = typeface->GetFontStyle();
         desc.weight = fontStyle.GetWeight();
         desc.width = fontStyle.GetWidth();
