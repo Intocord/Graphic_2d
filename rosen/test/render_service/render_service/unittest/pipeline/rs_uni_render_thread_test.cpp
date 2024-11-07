@@ -533,7 +533,7 @@ HWTEST_F(RSUniRenderThreadTest, IsColorFilterModeOn, TestSize.Level1)
     instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
     ASSERT_NE(instance.uniRenderEngine_, nullptr);
     instance.uniRenderEngine_->SetColorFilterMode(ColorFilterMode::COLOR_FILTER_END);
-    ASSERT_TRUE(instance.IsColorFilterModeOn());
+    ASSERT_FALSE(instance.IsColorFilterModeOn());
     instance.uniRenderEngine_->SetColorFilterMode(ColorFilterMode::INVERT_COLOR_ENABLE_MODE);
     ASSERT_TRUE(instance.IsColorFilterModeOn());
 }
