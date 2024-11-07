@@ -277,7 +277,7 @@ uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uin
     if (IsLoadSaveFirstScreenInProgress()) {
         // saving screen right now
     }
-    if (IsPlaying()) {
+    if (IsPlaying() && !g_playbackShouldBeTerminated) {
         SetTransactionTimeCorrection(g_playbackStartTime, g_playbackFile.GetWriteTime());
         SetSubstitutingPid(g_playbackFile.GetHeaderPids(), g_playbackPid, g_playbackParentNodeId);
         SetMode(Mode::READ);
@@ -817,6 +817,13 @@ void RSProfiler::HiddenSpaceTurnOff()
         for (const auto& child : g_childOfDisplayNodes) {
             displayNode->AddChild(child);
         }
+        auto& listPostponed = RSProfiler::GetChildOfDisplayNodesPostponed();
+        for (const auto& childWeak : listPostponed) {
+            if (auto child = childWeak.lock()) {
+                displayNode->AddChild(child);
+            }
+        }
+        listPostponed.clear();
         FilterMockNode(*g_context);
         RSTypefaceCache::Instance().ReplayClear();
         g_childOfDisplayNodes.clear();
@@ -1622,6 +1629,10 @@ void RSProfiler::TestSwitch(const ArgList& args)
 
 void RSProfiler::RecordStart(const ArgList& args)
 {
+    if (g_playbackFile.IsOpen() || !g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: Record start - replay is in progress");
+        return;
+    }
     g_recordParcelNumber = 0;
     g_recordStartTime = 0.0;
 
@@ -1674,6 +1685,7 @@ void RSProfiler::RecordStart(const ArgList& args)
 void RSProfiler::RecordStop(const ArgList& args)
 {
     if (!IsRecording()) {
+        Respond("FAILED: Record stop - recording was not started");
         return;
     }
 
@@ -1731,6 +1743,10 @@ void RSProfiler::RecordStop(const ArgList& args)
 
 void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
 {
+    if (g_playbackFile.IsOpen() || !g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: rsrecord_replay_prepare was already called");
+        return;
+    }
     g_playbackPid = args.Pid();
     g_playbackStartTime = 0.0;
     g_playbackPauseTime = args.Fp64(1);
@@ -1741,6 +1757,7 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
         path = RSFile::GetDefaultPath();
     }
 
+    RSTypefaceCache::Instance().ReplayClear();
     ImageCache::Reset();
 
     auto &animeMap = RSProfiler::AnimeGetStartTimes();
@@ -1793,6 +1810,11 @@ void RSProfiler::RecordSendBinary(const ArgList& args)
 
 void RSProfiler::PlaybackStart(const ArgList& args)
 {
+    if (!g_playbackFile.IsOpen() || !g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: rsrecord_replay was already called");
+        return;
+    }
+
     HiddenSpaceTurnOn();
 
     for (size_t pid : g_playbackFile.GetHeaderPids()) {
@@ -1834,10 +1856,19 @@ void RSProfiler::PlaybackStart(const ArgList& args)
 
 void RSProfiler::PlaybackStop(const ArgList& args)
 {
-    if (g_childOfDisplayNodes.empty()) {
+    if (!g_playbackFile.IsOpen() && g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: Playback stop - no rsrecord_replay_* was called previously");
         return;
     }
-    HiddenSpaceTurnOff();
+    SetMode(Mode::NONE);
+    if (g_childOfDisplayNodes.empty()) {
+        // rsrecord_replay_prepare was called but rsrecord_replay_start was not
+        g_playbackFile.Close();
+        g_childOfDisplayNodes.clear();
+    } else {
+        g_playbackShouldBeTerminated = true;
+        HiddenSpaceTurnOff();
+    }
     FilterMockNode(*g_context);
     constexpr int maxCountForSecurity = 1000;
     for (int i = 0; !RSRenderNodeGC::Instance().IsBucketQueueEmpty() && i < maxCountForSecurity; i++) {
@@ -1845,7 +1876,6 @@ void RSProfiler::PlaybackStop(const ArgList& args)
     }
     RSTypefaceCache::Instance().ReplayClear();
     ImageCache::Reset();
-    g_playbackShouldBeTerminated = true;
     g_replayLastPauseTimeReported = 0;
 
     Respond("Playback stop");

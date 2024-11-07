@@ -83,7 +83,6 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::GetUniPartialRenderEnabled();
     RSSystemProperties::GetOcclusionEnabled();
     RSSystemProperties::GetRSEventProperty(paraName);
-    RSSystemProperties::GetDirectClientCompEnableStatus();
     RSSystemProperties::GetHighContrastStatus();
     RSSystemProperties::GetCorrectionMode();
     RSSystemProperties::GetDumpSurfaceType();
@@ -175,6 +174,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::GetRSNodeLimit();
     RSSystemProperties::IsTabletType();
     RSSystemProperties::GetTransactionTerminateEnabled();
+    RSSystemProperties::GetBlurEffectTerminateLimit();
     RSSystemProperties::GetHwcDirtyRegionEnabled();
     RSSystemProperties::GetVersionType();
     RSSystemProperties::GetVkQueuePriorityEnable();
@@ -186,7 +186,6 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::GetVirtualDirtyDebugEnabled();
     RSSystemProperties::GetVirtualDirtyEnabled();
     RSSystemProperties::GetExpandScreenDirtyEnabled();
-    RSSystemProperties::GetAceDebugBoundaryEnabled();
     RSSystemProperties::SetDefaultDeviceRotationOffset(GetData<uint32_t>());
     RSSystemProperties::GetSurfaceNodeWatermarkEnabled();
     RSSystemProperties::GetDynamicBrightnessEnabled();

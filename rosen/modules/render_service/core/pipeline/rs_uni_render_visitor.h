@@ -218,8 +218,9 @@ private:
     void UpdateDstRect(RSSurfaceRenderNode& node, const RectI& absRect, const RectI& clipRect);
     void UpdateHwcNodeByTransform(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByRotateAndAlpha(std::shared_ptr<RSSurfaceRenderNode>& node);
-    void ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr,
-        std::vector<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes, bool& ancoHasGpu);
+    void ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr);
+    void InitAncoStatus();
+    void UpdateAncoNodeHWCDisabledState();
     void UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(std::vector<RectI>& hwcRects,
         std::shared_ptr<RSSurfaceRenderNode>& hwcNode);
     void UpdateChildHwcNodeEnableByHwcNodeBelow(std::vector<RectI>& hwcRects,
@@ -260,6 +261,8 @@ private:
         Occlusion::Region& accumulatedDirtyRegion);
     void CheckMergeGlobalFilterForDisplay(Occlusion::Region& accumulatedDirtyRegion);
     void CheckMergeDebugRectforRefreshRate(std::vector<RSBaseRenderNode::SharedPtr>& surfaces);
+    void CheckMergeDisplayDirtyByRoundCornerDisplay(
+        RSDisplayRenderNode &node, const sptr<RSScreenManager> &screenManager);
 
     // merge last childRect as dirty if any child has been removed
     void MergeRemovedChildDirtyRegion(RSRenderNode& node, bool needMap = false);
@@ -400,7 +403,6 @@ private:
     bool needRequestNextVsync_ = true;
     DirtyRegionDebugType dirtyRegionDebugType_;
     std::vector<std::string> dfxTargetSurfaceNames_;
-    bool isHardCursorSupport_ = false;
 
     std::stack<std::shared_ptr<RSDirtyRegionManager>> surfaceDirtyManager_;
     std::stack<std::shared_ptr<RSSurfaceRenderNode>> surfaceNode_;
@@ -429,6 +431,10 @@ private:
     HwcDisabledReasonCollection& hwcDisabledReasonCollection_ = HwcDisabledReasonCollection::GetInstance();
 
     bool zoomStateChange_ = false;
+
+    // anco RSSurfaceNode process
+    bool ancoHasGpu_ = false;
+    std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
 };
 } // namespace Rosen
 } // namespace OHOS
