@@ -251,7 +251,7 @@ HWTEST_F(FontParserTest, PostTableParserTest1, TestSize.Level1)
  */
 HWTEST_F(FontParserTest, OpenTypeBasicTypeTest1, TestSize.Level1)
 {
-    char test[] = {'a', 'b', 'c', 'd', 0};
+    char test[] = {'a', 'b', 'c', 0};
     struct OpenTypeBasicType::Tag tag;
     EXPECT_EQ(tag.Get(), "\0\0\0\0");
     struct OpenTypeBasicType::Int16 int16;
