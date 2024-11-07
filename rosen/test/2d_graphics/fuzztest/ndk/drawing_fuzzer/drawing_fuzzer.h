@@ -24,6 +24,11 @@
 #define FUZZ_PROJECT_NAME "drawing_fuzzer"
 
 constexpr inline size_t DATA_MIN_SIZE = 8;
+constexpr inline size_t DATA_MAX_ENUM_SIZE1 = 3;
+constexpr inline size_t DATA_MAX_ENUM_SIZE2 = 4;
+constexpr inline size_t DATA_MAX_ENUM_SIZE3 = 5;
+constexpr inline size_t DATA_MAX_ENUM_SIZE4 = 8;
+constexpr inline size_t DATA_MAX_ENUM_SIZE5 = 11;
 namespace OHOS::Rosen::Drawing {
 void OHDrawingTypographyTest(const uint8_t* data, size_t size);
 } // namespace OHOS::Rosen::Drawing
