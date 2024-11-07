@@ -1901,6 +1901,20 @@ bool RSRenderNode::IsAIBarFilterCacheValid() const
     return filterDrawable->IsAIBarCacheValid();
 }
 
+void RSRenderNode::SetAIBarFilterForceClearCache()
+{
+    if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
+        ROSEN_LOGD("SetAIBarFilterForceClearCache: blur is disabled or filter cache is disabled.");
+        return;
+    }
+    auto filterDrawable = GetRenderProperties().GetFilter() != nullptr ?
+        GetFilterDrawable(true) : GetFilterDrawable(false);
+    if (filterDrawable == nullptr) {
+        return;
+    }
+    filterDrawable->SetAIBarForceClearCacheForLastFrame();
+}
+
 const RectI RSRenderNode::GetFilterCachedRegion() const
 {
     return lastFilterRegion_;
