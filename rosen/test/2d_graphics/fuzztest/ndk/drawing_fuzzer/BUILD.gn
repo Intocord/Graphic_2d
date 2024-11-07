@@ -36,7 +36,7 @@ ohos_fuzztest("DrawingFuzzTest") {
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
-    "--std=c++17",
+    "-std=c++17",
   ]
   sources = [
     "drawing_fuzzer.cpp",
