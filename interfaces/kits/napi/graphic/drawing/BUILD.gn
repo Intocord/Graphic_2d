@@ -96,6 +96,7 @@ if (is_arkui_x) {
       "../../../../../rosen/modules/render_service_base:librender_service_base_static",
       "//foundation/arkui/napi:ace_napi",
     ]
+    external_deps = [ "ets_runtime:libark_jsruntime" ]
     defines += [ "MODULE_DRAWING" ]
     cflags_cc = [ "-std=c++17" ]
 
