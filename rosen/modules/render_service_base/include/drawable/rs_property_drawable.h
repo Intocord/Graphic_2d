@@ -32,6 +32,9 @@ class RSFilterCacheManager;
 class ExtendRecordingCanvas;
 
 namespace DrawableV2 {
+
+constexpr int AIBAR_CACHE_UPDATE_INTERVAL = 5;
+
 class RSPropertyDrawable : public RSDrawable {
 public:
     RSPropertyDrawable(std::shared_ptr<Drawing::DrawCmdList>&& drawCmdList) : drawCmdList_(std::move(drawCmdList)) {}
@@ -139,6 +142,7 @@ public:
     bool NeedPendingPurge() const;
     bool IsSkippingFrame() const;
     bool IsAIBarCacheValid();
+    void SetAIBarForceClearCacheForLastFrame();
 
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;

@@ -338,6 +338,28 @@ HWTEST_F(RSPropertyDrawableTest, IsAIBarCacheValidTest009, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetAIBarForceClearCacheForLastFrameTest001
+ * @tc.desc: class RSFilterDrawable SetAIBarForceClearCacheForLastFrame test
+ * @tc.type:FUNC
+ * @tc.require: issueIA61E9
+ */
+HWTEST_F(RSPropertyDrawableTest, SetAIBarForceClearCacheForLastFrameTest001, TestSize.Level1)
+{
+    std::shared_ptr<DrawableV2::RSFilterDrawable> filterDrawable = std::make_shared<DrawableV2::RSFilterDrawable>();
+    EXPECT_NE(filterDrawable, nullptr);
+
+    EXPECT_FALSE(filterDrawable->IsAIBarCacheValid());
+    filterDrawable->SetAIBarForceClearCacheForLastFrame();
+    EXPECT_FALSE(filterDrawable->IsAIBarCacheValid());
+    filterDrawable->filterType_ = RSFilter::AIBAR;
+    filterDrawable->cacheUpdateInterval_ = 1;
+    filterDrawable->stagingForceClearCacheForLastFrame_ = false;
+    EXPECT_TRUE(filterDrawable->IsAIBarCacheValid());
+    filterDrawable->SetAIBarForceClearCacheForLastFrame();
+    EXPECT_FALSE(filterDrawable->IsAIBarCacheValid());
+}
+
+/**
  * @tc.name: RSFilterDrawableTest010
  * @tc.desc: CreateDrawFunc
  * @tc.type:FUNC

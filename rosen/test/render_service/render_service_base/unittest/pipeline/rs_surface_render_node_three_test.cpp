@@ -809,6 +809,25 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, SetDoDirectComposition001, TestSize.Level
 }
 
 /**
+ * @tc.name: SetIntersectWithAIBar001
+ * @tc.desc: Test SetIntersectWithAIBar
+ * @tc.type: FUNC
+ * @tc.require: issueI9Q8E9
+ */
+HWTEST_F(RSSurfaceRenderNodeThreeTest, SetIntersectWithAIBar001, TestSize.Level2)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    ASSERT_NE(node, nullptr);
+
+    node->SetIntersectWithAIBar(true);
+    ASSERT_TRUE(node->GetIntersectWithAIBar());
+
+    node->SetIntersectWithAIBar(false);
+    ASSERT_FALSE(node->GetDoDirectComposition());
+}
+
+/**
  * @tc.name: SetSkipDraw001
  * @tc.desc: Test function SetSkipDraw
  * @tc.type: FUNC

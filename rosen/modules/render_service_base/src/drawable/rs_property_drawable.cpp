@@ -28,7 +28,6 @@
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 
 namespace OHOS::Rosen {
-constexpr int AIBAR_CACHE_UPDATE_INTERVAL = 5;
 constexpr int ROTATION_CACHE_UPDATE_INTERVAL = 1;
 namespace DrawableV2 {
 constexpr int TRACE_LEVEL_TWO = 2;
@@ -492,5 +491,15 @@ bool RSFilterDrawable::IsAIBarCacheValid()
         return true;
     }
 }
+
+void RSFilterDrawable::SetAIBarForceClearCacheForLastFrame()
+{
+    if (filterType_ != RSFilter::AIBAR) {
+        return;
+    }
+
+    MarkForceClearCacheWithLastFrame();
+}
+
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

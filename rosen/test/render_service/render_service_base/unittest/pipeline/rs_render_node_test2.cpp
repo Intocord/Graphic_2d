@@ -810,6 +810,21 @@ HWTEST_F(RSRenderNodeTest2, IsAIBarFilterCacheValid, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetAIBarFilterForceClearCache
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest2, SetAIBarFilterForceClearCache, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    auto& properties = node.GetMutableRenderProperties();
+    properties.filter_ = std::make_shared<RSFilter>();
+    node.SetAIBarFilterForceClearCache();
+    ASSERT_FALSE(node.IsAIBarFilterCacheValid());
+}
+
+/**
  * @tc.name: GetFilterCachedRegionAndHasBlurFilter
  * @tc.desc: test
  * @tc.type: FUNC
