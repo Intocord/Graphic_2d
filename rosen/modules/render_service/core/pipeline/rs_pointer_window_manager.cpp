@@ -48,6 +48,65 @@ void RSPointerWindowManager::UpdatePointerDirtyToGlobalDirty(std::shared_ptr<RSS
     }
 }
 
+void RSPointerWindowManager::UpdatePointerInfo()
+{
+    int64_t rsNodeId = 0;
+    BoundParam boundTemp = {0.0f, 0.0f, 0.0f, 0.0f};
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        if (!BoundHasUpdateCompareChange(true, false)) {
+            return;
+        }
+        rsNodeId = GetRsNodeId();
+        boundTemp = GetBound();
+    }
+
+    if (rsNodeId <= 0) {
+        return;
+    }
+
+    // prepare
+    auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(rsNodeId);
+    if (node == nullptr) {
+        return;
+    }
+    node->GetMutableRenderProperties().SetBounds({boundTemp.x, boundTemp.y, boundTemp.z, boundTemp.w});
+    node->SetDirty();
+    node->GetMutableRenderProperties().OnApplyModifiers();
+    node->OnApplyModifiers();
+    node->AddToPendingSyncList();
+
+    // 1.Set TotalMatrix
+    auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>();
+    if (surfaceNode != nullptr) {
+        RSUniRenderUtil::UpdateHwcNodeProperty(surfaceNode);
+    }
+
+    // 2.update (layerInfo.matrix = TotalMatrix)
+    if (surfaceNode->GetScreenId() != -1) {
+        auto screenManager = CreateOrGetScreenManager();
+        if (!screenManager) {
+            RS_LOGE("RSPointerWindowManager::UpdatePointerInfo screenManager is null!");
+            return;
+        }
+        auto screenInfo = screenManager->QueryScreenInfo(surfaceNode->GetScreenId());
+        auto transform = RSUniRenderUtil::GetLayerTransform(*surfaceNode, screenInfo);
+        surfaceNode->UpdateHwcNodeLayerInfo(transform, isPointerEnableHwc_);
+    }
+}
+
+void RSPointerWindowManager::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+    float positionZ, float positionW)
+{
+    // record status here
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        SetBound({positionX, positionY, positionZ, positionW});
+        SetRsNodeId(rsNodeId);
+    }
+    SetBoundHasUpdate(true);
+}
+
 void RSPointerWindowManager::SetHardCursorNodeInfo(std::shared_ptr<RSSurfaceRenderNode> hardCursorNode)
 {
     if (!hardCursorNode) {

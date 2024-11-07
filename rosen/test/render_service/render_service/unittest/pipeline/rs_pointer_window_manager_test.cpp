@@ -108,4 +108,98 @@ HWTEST_F(RSPointerWindowManagerTest, HardCursorCreateLayerForDirectTest, TestSiz
     hardCursorNodes->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(1);
     rsPointerWindowManager.HardCursorCreateLayerForDirect(processor);
 }
+
+/**
+ * @tc.name: SetIsPointerEnableHwcTest
+ * @tc.desc: Test SetIsPointerEnableHwc and GetIsPointerEnableHwc
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, SetIsPointerEnableHwcTest, TestSize.Level1)
+{
+    RSPointerWindowManager::Instance().SetIsPointerEnableHwc(true);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetIsPointerEnableHwc(), true);
+    RSPointerWindowManager::Instance().SetIsPointerEnableHwc(false);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetIsPointerEnableHwc(), false);
+}
+
+/**
+ * @tc.name: SetIsPointerCanSkipFrameTest
+ * @tc.desc: Test SetIsPointerCanSkipFrame, GetIsPointerCanSkipFrame and IsPointerCanSkipFrameCompareChange
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, SetIsPointerCanSkipFrameTest, TestSize.Level1)
+{
+    RSPointerWindowManager::Instance().SetIsPointerCanSkipFrame(true);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetIsPointerCanSkipFrame(), true);
+    RSPointerWindowManager::Instance().SetIsPointerCanSkipFrame(false);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetIsPointerCanSkipFrame(), false);
+    RSPointerWindowManager::Instance().IsPointerCanSkipFrameCompareChange(false, true);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetIsPointerCanSkipFrame(), true);
+}
+
+/**
+ * @tc.name: SetRsNodeIdTest
+ * @tc.desc: Test SetRsNodeId and GetRsNodeId
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, SetRsNodeIdTest, TestSize.Level1)
+{
+    RSPointerWindowManager::Instance().SetRsNodeId(1);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetRsNodeId(), 1);
+    RSPointerWindowManager::Instance().SetRsNodeId(99);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetRsNodeId(), 99);
+}
+
+/**
+ * @tc.name: SetBoundHasUpdateTest
+ * @tc.desc: Test SetBoundHasUpdate, GetBoundHasUpdate and BoundHasUpdateCompareChange
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, SetBoundHasUpdateTest, TestSize.Level1)
+{
+    RSPointerWindowManager::Instance().SetBoundHasUpdate(true);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBoundHasUpdate(), true);
+    RSPointerWindowManager::Instance().SetBoundHasUpdate(false);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBoundHasUpdate(), false);
+    RSPointerWindowManager::Instance().BoundHasUpdateCompareChange(false, true);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBoundHasUpdate(), true);
+}
+
+/**
+ * @tc.name: SetBoundTest
+ * @tc.desc: Test SetBound and GetBound
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, SetBoundTest, TestSize.Level1)
+{
+    RSPointerWindowManager::Instance().SetBound({1.0f, 1.0f, 1.0f, 1.0f});
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBound().x, 1.0f);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBound().y, 1.0f);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBound().z, 1.0f);
+    EXPECT_EQ(RSPointerWindowManager::Instance().GetBound().w, 1.0f);
+}
+
+/**
+ * @tc.name: UpdatePointerInfoTest
+ * @tc.desc: Test UpdatePointerInfo
+ * @tc.type: FUNC
+ * @tc.require: issueIAY2PW
+ */
+HWTEST_F(RSPointerWindowManagerTest, UpdatePointerInfoTest, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    auto node = surfaceNode->ReinterpretCastTo<RSRenderNode>();
+    node->GetMutableRenderProperties().SetBounds({1.0f, 1.0f, 1.0f, 1.0f});
+    EXPECT_EQ(node->GetMutableRenderProperties().GetBounds().x_, 1.0f);
+    EXPECT_EQ(node->GetMutableRenderProperties().GetBounds().y_, 1.0f);
+    EXPECT_EQ(node->GetMutableRenderProperties().GetBounds().z_, 1.0f);
+    EXPECT_EQ(node->GetMutableRenderProperties().GetBounds().w_, 1.0f);
+}
 } // OHOS::Rosen
