@@ -29,6 +29,14 @@ import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } f
 import { PenGetFillPath } from '../testcase/interface/pentest'
 import { PenBrushGetHexColor } from '../testcase/interface/gethexcolortest'
 import { ColorFilterCreateMatrix } from '../testcase/interface/colorfiltertests';
+import { ReliabilityDetachBrush, ReliabilityAttachBrush, ReliabilityBrushSetColorFilter, ReliabilityBrushSetMaskFilter,
+  ReliabilityBrushSetShadowLayer, ReliabilityDetachBrushWorker, ReliabilityAttachBrushWorker,
+  ReliabilityBrushSetColorFilterWorker, ReliabilityBrushSetMaskFilterWorker, ReliabilityBrushSetShadowLayerWorker
+} from '../testcase/reliability/reliability_brush_test';
+import { ReliabilityDetachPen, ReliabilityAttachPen, ReliabilityPenSetColorFilter, ReliabilityPenSetMaskFilter,
+  ReliabilityPenSetPathEffect, ReliabilityPenSetShadowLayer, ReliabilityDetachPenWorker, ReliabilityAttachPenWorker,
+  ReliabilityPenSetColorFilterWorker, ReliabilityPenSetMaskFilterWorker, ReliabilityPenSetPathEffectWorker,
+  ReliabilityPenSetShadowLayerWorker} from '../testcase/reliability/reliability_pen_test';
 
 const TAG = '[DrawingTest]';
 
@@ -99,6 +107,28 @@ export class CaseFactory {
       ['matrix_maprect', () => { return new MatrixMapRect(); }],
       ['matrixmappoints', () => { return new MatrixMapPoints(); }],
       ['colorfilter_creatematrix', () => { return new ColorFilterCreateMatrix(); }],
+            ['reliabilityDetachBrush', () => { return new ReliabilityDetachBrush(); }],
+      ['reliabilityAttachBrush', () => { return new ReliabilityAttachBrush(); }],
+      ['reliabilityBrushSetColorFilter', () => { return new ReliabilityBrushSetColorFilter(); }],
+      ['reliabilityBrushSetMaskFilter', () => { return new ReliabilityBrushSetMaskFilter(); }],
+      ['reliabilityBrushSetShadowLayer', () => { return new ReliabilityBrushSetShadowLayer(); }],
+      ['reliabilityDetachBrushWorker', () => { return new ReliabilityDetachBrushWorker(); }],
+      ['reliabilityAttachBrushWorker', () => { return new ReliabilityAttachBrushWorker(); }],
+      ['reliabilityBrushSetColorFilterWorker', () => { return new ReliabilityBrushSetColorFilterWorker(); }],
+      ['reliabilityBrushSetMaskFilterWorker', () => { return new ReliabilityBrushSetMaskFilterWorker(); }],
+      ['reliabilityBrushSetShadowLayerWorker', () => { return new ReliabilityBrushSetShadowLayerWorker(); }],
+      ['reliabilityDetachPen', () => { return new ReliabilityDetachPen(); }],
+      ['reliabilityAttachPen', () => { return new ReliabilityAttachPen(); }],
+      ['reliabilityPenSetColorFilter', () => { return new ReliabilityPenSetColorFilter(); }],
+      ['reliabilityPenSetMaskFilter', () => { return new ReliabilityPenSetMaskFilter(); }],
+      ['reliabilityPenSetPathEffect', () => { return new ReliabilityPenSetPathEffect(); }],
+      ['reliabilityPenSetShadowLayer', () => { return new ReliabilityPenSetShadowLayer(); }],
+      ['reliabilityDetachPenWorker', () => { return new ReliabilityDetachPenWorker(); }],
+      ['reliabilityAttachPenWorker', () => { return new ReliabilityAttachPenWorker(); }],
+      ['reliabilityPenSetColorFilterWorker', () => { return new ReliabilityPenSetColorFilterWorker(); }],
+      ['reliabilityPenSetMaskFilterWorker', () => { return new ReliabilityPenSetMaskFilterWorker(); }],
+      ['reliabilityPenSetPathEffectWorker', () => { return new ReliabilityPenSetPathEffectWorker(); }],
+      ['reliabilityPenSetShadowLayerWorker', () => { return new ReliabilityPenSetShadowLayerWorker(); }],
     ]
   );
   static PerformanceMap: Map<string, Function> = new Map(
