@@ -70,6 +70,8 @@ constexpr float EPSILON_SCALE = 0.00001f;
 static const std::string CAPTURE_WINDOW_NAME = "CapsuleWindow";
 constexpr const char* RELIABLE_GESTURE_BACK_SURFACE_NAME = "SCBGestureBack";
 constexpr int MIN_OVERLAP = 2;
+const std::string AIBAR_TASK_NAME = "test post and remove task";
+constexpr int64_t AIBAR_TASK_DELAY_NAME = 50; 
 static uint32_t cacheReuseTimes = 0;
 static std::mutex cacheRenderNodeMapMutex;
 
@@ -2693,8 +2695,23 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
                 continue;
             }
 
+            RSMainThread::Instance()->RemoveTask(AIBAR_TASK_NAME);
             if (rendernode->IsAIBarFilterCacheValid()) {
-                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
+                hwcNodePtr.SetIntersectWithAIBar(true);
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " skip intersection for using cache",
+                    hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
+                RSMainThread::Instance()->PostTask(
+                    [rendernode, &hwcNodePtr]{
+                        RS_OPTIONAL_TRACE_NAME_FMT("extra vsync for aibar");
+                        hwcNodePtr.SetIntersectWithAIBar(true);
+                        RSMainThread::Instance()->RequestNextVSync("AIBar");
+                        RSMainThread::Instance()->SetDirtyFlag(true);
+                        rendernode->SetAIBarFilterForceClearCache();
+                    },
+                    AIBAR_TASK_NAME,
+                    AIBAR_TASK_DELAY_NAME,
+                    AppExecFwk::EventQueue::Priority::HIGH
+                );
                 continue;
             }
             RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
