@@ -84,6 +84,7 @@ void FontParser::GetStringFromNameId(FontParser::NameId nameId, unsigned int lan
             break;
         }
         case FontParser::NameId::FULL_NAME: {
+            fontDescriptor.allFullNames.push_back(nameString);
             if (!fontDescriptor.requestedFullname.empty() &&
                 fontDescriptor.fullName == fontDescriptor.requestedFullname) {
                 break;

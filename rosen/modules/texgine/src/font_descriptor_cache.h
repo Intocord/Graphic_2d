@@ -80,7 +80,6 @@ private:
     std::set<FontDescSharedPtr> italicCache_;
     std::set<FontDescSharedPtr> monoSpaceCache_;
     std::set<FontDescSharedPtr> symbolicCache_;
-    std::unordered_map<std::string, std::vector<std::string>> installPathMap_;
     std::unordered_map<std::string, std::set<FontDescSharedPtr>> stylishFullNameMap_;
 };
 } // namespace OHOS::Rosen

@@ -110,7 +110,8 @@
           "libpng",
           "ffrt",
           "libxml2",
-          "skia"
+          "skia",
+          "i18n"
         ],
         "third_party": [
           "skia"
