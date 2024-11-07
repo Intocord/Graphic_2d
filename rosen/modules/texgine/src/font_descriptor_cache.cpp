@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "font_config.h"
+#include "locale_config.h"
 #include "text/common_utils.h"
 #include "text/font_style.h"
 #include "utils/text_log.h"
@@ -76,66 +77,6 @@ void FontDescriptorCache::ParserStylishFonts()
     }
 }
 
-void FontDescriptorCache::ParserInstallFonts()
-{
-    installPathMap_.clear();
-    std::vector<std::string> fontPathList;
-    std::string fontPath = INSTALL_FONT_CONFIG_FILE;
-
-    if (!ParseInstalledConfigFile(fontPath, fontPathList)) {
-        TEXT_LOGE("Failed to parse the installed fonts");
-        return;
-    }
-
-    for (const auto& path : fontPathList) {
-        if (!ProcessInstalledFontPath(path)) {
-            TEXT_LOGE("Failed to process font path, path: %{public}s", path.c_str());
-        }
-    }
-}
-
-bool FontDescriptorCache::ParseInstalledConfigFile(const std::string& fontPath, std::vector<std::string>& fontPathList)
-{
-    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateDynamicFontMgr();
-    std::ifstream configFile(fontPath);
-    if (!configFile.is_open()) {
-        return false;
-    }
-    configFile.close();
-    return (fontMgr->ParseInstallFontConfig(fontPath, fontPathList) == Drawing::FontCheckCode::SUCCESSED);
-}
-
-bool FontDescriptorCache::ProcessInstalledFontPath(const std::string& path)
-{
-    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateDefaultFontMgr();
-    if (access(path.c_str(), F_OK) != 0) {
-        TEXT_LOGE("Path does not exist");
-        return false;
-    }
-    int fd = open(path.c_str(), O_RDONLY);
-    if (fd == -1) {
-        return false;
-    }
-    std::vector<Drawing::FontByteArray> fullNameVec;
-    int ret = fontMgr->GetFontFullName(fd, fullNameVec);
-    close(fd);
-    if (ret != Drawing::FontCheckCode::SUCCESSED || fullNameVec.empty()) {
-        return false;
-    }
-    std::vector<std::string> fullNameStringVec;
-    for (const auto& fullName : fullNameVec) {
-        std::string fullNameString;
-        if (Drawing::ConvertToString(fullName.strData.get(), fullName.strLen, fullNameString)) {
-            fullNameStringVec.push_back(fullNameString);
-        } else {
-            fullNameStringVec.clear();
-            return false;
-        }
-    }
-    installPathMap_[path] = fullNameStringVec;
-    return true;
-}
-
 void FontDescriptorCache::FontDescriptorScatter(FontDescSharedPtr desc)
 {
     auto ret = allFontDescriptor_.emplace(desc);
@@ -170,14 +111,42 @@ void FontDescriptorCache::FontDescriptorScatter(FontDescSharedPtr desc)
     }
 }
 
+bool FontDescriptorCache::ParserInstallFontsPathList(std::vector<std::string>& fontPathList)
+{
+    std::string fontPath = INSTALL_FONT_CONFIG_FILE;
+    std::shared_ptr<Drawing::FontMgr> fontMgr = Drawing::FontMgr::CreateDynamicFontMgr();
+    std::ifstream configFile(fontPath);
+    if (!configFile.is_open()) {
+        TEXT_LOGE("Installed font config file does not exist");
+        return false;
+    }
+    configFile.close();
+    return (fontMgr->ParseInstallFontConfig(fontPath, fontPathList) == Drawing::FontCheckCode::SUCCESSED);
+}
+
 std::unordered_set<std::string> FontDescriptorCache::GetInstallFontList()
 {
-    ParserInstallFonts();
     std::unordered_set<std::string> fullNameList;
-    for (const auto& pathAndFonts : installPathMap_) {
-        for (const auto& fullName : pathAndFonts.second) {
-            fullNameList.emplace(fullName);
+    std::vector<std::string> fontPathList;
+    if (!ParserInstallFontsPathList(fontPathList)) {
+        TEXT_LOGE("Parser install fonts path list failed");
+        return fullNameList;
+    }
+    std::vector<FontDescSharedPtr> allInstalledDesc;
+    std::string language = OHOS::Global::I18n::LocaleConfig::GetSystemLanguage();
+    for(auto path : fontPathList) {
+        std::vector<FontDescSharedPtr> descriptors;
+        if (!parser_.ParserFontDescriptorFromPath(path, descriptors, language)) {
+            TEXT_LOGE("Parser fontDescriptor from path failed, path: %{public}s", path.c_str());
+            return;
         }
+        for (auto& item : descriptors) {
+            item->weight = WeightAlignment(item->weight);
+            allInstalledDesc.push_back(item);
+        }
+    }
+    for (const auto& temp : allInstalledDesc) {
+        fullNameList.emplace(temp->fullName);
     }
     return fullNameList;
 }
@@ -249,31 +218,34 @@ void FontDescriptorCache::GetSystemFontFullNamesByType(const int32_t& systemFont
 
 bool FontDescriptorCache::ParseInstallFontDescSharedPtrByName(const std::string& fullName, FontDescSharedPtr& result)
 {
-    ParserInstallFonts();
-    std::string path;
-    for (const auto& pathAndFonts : installPathMap_) {
-        for (const auto& font : pathAndFonts.second) {
-            if (font == fullName) {
-                path = pathAndFonts.first;
-                break;
-            }
-        }
-        if (!path.empty()) {
-            break;
-        }
+    std::vector<std::string> fontPathList;
+    if (!ParserInstallFontsPathList(fontPathList)) {
+        TEXT_LOGE("Parser install fonts path list failed");
+        return false;
     }
-    std::vector<FontDescSharedPtr> descriptors;
-    icu::Locale locale = icu::Locale::getDefault();
-    if (parser_.ParserFontDescriptorFromPath(path, fullName, descriptors, std::string(locale.getName()))) {
+    std::string language = OHOS::Global::I18n::LocaleConfig::GetSystemLanguage();
+    for (auto path : fontPathList) {
+        std::vector<FontDescSharedPtr> descriptors;
+        if (!parser_.ParserFontDescriptorFromPath(path, descriptors, language)) {
+            TEXT_LOGE("Parser fontDescriptor from path failed, path: %{public}s", path.c_str());
+            continue;
+        }
         for (auto& item : descriptors) {
             if (item->fullName == fullName) {
                 item->weight = WeightAlignment(item->weight);
                 result = item;
                 return true;
             }
+            for (auto temp : item->allFullNames) {
+                if (temp == fullName) {
+                    item->weight = WeightAlignment(item->weight);
+                    result = item;
+                    return true;
+                }
+            }
         }
     }
-    TEXT_LOGE_LIMIT3_MIN("Failed to parser fontDescriptor from path, path: %{public}s", path.c_str());
+    TEXT_LOGE("Parser installed fontDescriptor by name failed, path: %{public}s", fullName.c_str());
     return false;
 }
 
