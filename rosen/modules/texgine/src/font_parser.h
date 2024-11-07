@@ -92,6 +92,7 @@ public:
         int italic = 0;
         bool monoSpace = false;
         bool symbolic = false;
+        std::vector<std::string> allFullNames;
     };
 
     FontParser();
