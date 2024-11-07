@@ -101,84 +101,6 @@ Drawing::Region GetFlippedRegion(std::vector<RectI>& rects, ScreenInfo& screenIn
     return region;
 }
 }
-class RSOverDrawDfx {
-public:
-    explicit RSOverDrawDfx(std::shared_ptr<RSPaintFilterCanvas> curCanvas)
-    {
-        bool isEnabled = false;
-        auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-        if (LIKELY(uniParam)) {
-            isEnabled = uniParam->IsOverDrawEnabled();
-            isAceDebugBoundaryEnabled_ = uniParam->IsAceDebugBoundaryEnabled();
-        }
-        enable_ = isEnabled && curCanvas != nullptr;
-        curCanvas_ = curCanvas;
-        StartOverDraw();
-    }
-    ~RSOverDrawDfx()
-    {
-        FinishOverDraw();
-    }
-private:
-    void StartOverDraw()
-    {
-        if (!enable_) {
-            return;
-        }
-
-        auto width = curCanvas_->GetWidth();
-        auto height = curCanvas_->GetHeight();
-        Drawing::ImageInfo info =
-            Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
-        if (!isAceDebugBoundaryEnabled_) {
-            auto gpuContext = curCanvas_->GetGPUContext();
-            if (gpuContext == nullptr) {
-                RS_LOGE("RSOverDrawDfx::StartOverDraw failed: need gpu canvas");
-                return;
-            }
-            overdrawSurface_ = Drawing::Surface::MakeRenderTarget(gpuContext.get(), false, info);
-        } else {
-            overdrawSurface_ = Drawing::Surface::MakeRaster(info);
-        }
-        if (!overdrawSurface_) {
-            RS_LOGE("RSOverDrawDfx::StartOverDraw failed: surface is nullptr");
-            return;
-        }
-        overdrawCanvas_ = std::make_shared<Drawing::OverDrawCanvas>(overdrawSurface_->GetCanvas());
-        curCanvas_->AddCanvas(overdrawCanvas_.get());
-    }
-    void FinishOverDraw()
-    {
-        if (!enable_) {
-            return;
-        }
-        if (!overdrawSurface_) {
-            RS_LOGE("RSOverDrawDfx::FinishOverDraw overdrawSurface is nullptr");
-            return;
-        }
-        auto image = overdrawSurface_->GetImageSnapshot();
-        if (image == nullptr) {
-            RS_LOGE("RSOverDrawDfx::FinishOverDraw image is nullptr");
-            return;
-        }
-        Drawing::Brush brush;
-        auto overdrawColors = RSOverdrawController::GetInstance().GetColorArray();
-        auto colorFilter = Drawing::ColorFilter::CreateOverDrawColorFilter(overdrawColors.data());
-        Drawing::Filter filter;
-        filter.SetColorFilter(colorFilter);
-        brush.SetFilter(filter);
-        curCanvas_->AttachBrush(brush);
-        curCanvas_->DrawImage(*image, 0, 0, Drawing::SamplingOptions());
-        curCanvas_->DetachBrush();
-    }
-
-    bool enable_;
-    bool isAceDebugBoundaryEnabled_ = false;
-    mutable std::shared_ptr<RSPaintFilterCanvas> curCanvas_;
-    std::shared_ptr<Drawing::Surface> overdrawSurface_ = nullptr;
-    std::shared_ptr<Drawing::OverDrawCanvas> overdrawCanvas_ = nullptr;
-};
-
 void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::unique_ptr<RcdInfo>& rcdInfo,
     const ScreenInfo& screenInfo)
 {
@@ -373,6 +295,57 @@ bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProces
         return true;
     }
     return false;
+}
+
+void RSDisplayRenderNodeDrawable::RenderOverDraw()
+{
+    bool isEnabled = false;
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (LIKELY(uniParam)) {
+        isEnabled = uniParam->IsOverDrawEnabled();
+    }
+    bool enable = isEnabled && curCanvas_ != nullptr;
+    if (!enable) {
+        return;
+    }
+    auto gpuContext = curCanvas_->GetGPUContext();
+    if (gpuContext == nullptr) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw failed: need gpu canvas");
+        return;
+    }
+    Drawing::ImageInfo info = Drawing::ImageInfo { curCanvas_->GetWidth(), curCanvas_->GetHeight(),
+        Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    auto overdrawSurface = Drawing::Surface::MakeRenderTarget(gpuContext.get(), false, info);
+    if (!overdrawSurface) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw failed: surface is nullptr");
+        return;
+    }
+    auto overdrawCanvas = std::make_shared<Drawing::OverDrawCanvas>(overdrawSurface->GetCanvas());
+    overdrawCanvas->SetGrContext(gpuContext);
+    auto paintCanvas = std::make_shared<RSPaintFilterCanvas>(overdrawCanvas.get());
+    // traverse all drawable to detect overdraw
+    auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    if (!params->GetNeedOffscreen()) {
+        paintCanvas->ConcatMatrix(params->GetMatrix());
+    }
+    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::RenderOverDraw");
+    RSRenderNodeDrawable::OnDraw(*paintCanvas);
+    DrawWatermarkIfNeed(*params, *paintCanvas);
+    // show overdraw result in main display
+    auto image = overdrawSurface->GetImageSnapshot();
+    if (image == nullptr) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw image is nullptr");
+        return;
+    }
+    Drawing::Brush brush;
+    auto overdrawColors = RSOverdrawController::GetInstance().GetColorArray();
+    auto colorFilter = Drawing::ColorFilter::CreateOverDrawColorFilter(overdrawColors.data());
+    Drawing::Filter filter;
+    filter.SetColorFilter(colorFilter);
+    brush.SetFilter(filter);
+    curCanvas_->AttachBrush(brush);
+    curCanvas_->DrawImage(*image, 0, 0, Drawing::SamplingOptions());
+    curCanvas_->DetachBrush();
 }
 
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
@@ -671,7 +644,9 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             rsDirtyRectsDfx.SetVirtualDirtyRects(damageRegionRects, screenInfo);
             DrawExpandScreen(*expandProcessor);
-            rsDirtyRectsDfx.OnDrawVirtual(curCanvas_);
+            if (curCanvas_) {
+                rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
+            }
             uniParam->SetOpDropped(isOpDropped);
         }
         processor->PostProcess();
@@ -756,7 +731,6 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     // canvas draw
     {
-        RSOverDrawDfx rsOverDrawDfx(curCanvas_);
         {
             RSSkpCaptureDfx capture(curCanvas_);
             Drawing::AutoCanvasRestore acr(*curCanvas_, true);
@@ -814,7 +788,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             DrawWatermarkIfNeed(*params, *curCanvas_);
             SwitchColorFilter(*curCanvas_, hdrBrightnessRatio);
         }
-        rsDirtyRectsDfx.OnDraw(curCanvas_);
+        rsDirtyRectsDfx.OnDraw(*curCanvas_);
         if ((RSSystemProperties::IsFoldScreenFlag() || RSSystemProperties::IsTabletType())
             && !params->IsRotationChanged()) {
             offscreenSurface_ = nullptr;
@@ -828,6 +802,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             SetCacheImgForCapture(nullptr);
         }
     }
+    RenderOverDraw();
     RSMainThread::Instance()->SetDirtyFlag(false);
 
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
@@ -998,7 +973,6 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     }
     // for HDR
     curCanvas_->SetCapture(true);
-    curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
     curCanvas_->SetDisableFilterCache(true);
     auto mirroedDisplayParams = static_cast<RSDisplayRenderParams*>(mirroredParams.get());
     auto hasSecSurface = mirroedDisplayParams->GetDisplayHasSecSurface();
@@ -1022,6 +996,10 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
     }
+    // Clean up the content of the previous frame
+    curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    virtualProcesser->CanvasClipRegionForUniscaleMode();
+    curCanvas_->ConcatMatrix(mirroredParams->GetMatrix());
 
     // set mirror screen capture param
     // Don't need to scale here since the canvas has been switched from mirror frame to offscreen
@@ -1036,7 +1014,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     RSUniRenderThread::ResetCaptureParam();
     // Restore the initial state of the canvas to avoid state accumulation
     curCanvas_->RestoreToCount(0);
-    rsDirtyRectsDfx.OnDrawVirtual(curCanvas_);
+    rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
     RSUniRenderThread::Instance().SetBlackList({});
     RSUniRenderThread::Instance().SetWhiteList({});
     uniParam.SetSecExemption(false);
@@ -1065,6 +1043,9 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
         RS_LOGE("RSDisplayRenderNodeDrawable::DrawMirrorCopy failed to get canvas.");
         return;
     }
+    // Clean up the content of the previous frame
+    curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    virtualProcesser->CanvasClipRegionForUniscaleMode();
     RSUniRenderThread::SetCaptureParam(CaptureParam(false, false, true, 1.0f, 1.0f));
     mirrorDrawable.DrawHardwareEnabledNodesMissedInCacheImage(*curCanvas_);
     if (cacheImage && RSSystemProperties::GetDrawMirrorCacheImageEnabled()) {
@@ -1079,7 +1060,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
     uniParam.SetOpDropped(isOpDropped);
     // Restore the initial state of the canvas to avoid state accumulation
     curCanvas_->RestoreToCount(0);
-    rsDirtyRectsDfx.OnDrawVirtual(curCanvas_);
+    rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
 }
 
 void RSDisplayRenderNodeDrawable::DrawExpandScreen(RSUniRenderVirtualProcessor& processor)
@@ -1143,8 +1124,11 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
         renderEngine->DrawDisplayNodeWithParams(*curCanvas_,
             *mirroredDrawable->GetRSSurfaceHandlerOnDraw(), drawParams);
     }
+    RSUniRenderThread::SetCaptureParam(CaptureParam(false, false, true, 1.0f, 1.0f));
+    mirroredDrawable->DrawHardCursorNodesMissedInCacheImage(*curCanvas_);
+    RSUniRenderThread::ResetCaptureParam();
     curCanvas_->Restore();
-    rsDirtyRectsDfx.OnDrawVirtual(curCanvas_);
+    rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
     renderFrame->Flush();
     processor->ProcessDisplaySurfaceForRenderThread(*this);
     processor->PostProcess();
@@ -1308,6 +1292,8 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
 
         RSRenderNodeDrawable::OnCapture(canvas);
         DrawWatermarkIfNeed(*params, *rscanvas);
+        RSDirtyRectsDfx rsDirtyRectsDfx(*this);
+        rsDirtyRectsDfx.OnDraw(*rscanvas);
     } else {
         DrawHardwareEnabledNodes(canvas, *params);
     }
@@ -1394,6 +1380,40 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledTopNodesMissedInCacheImage(
     Drawing::AutoCanvasRestore acr(canvas, true);
     if (params->GetHardwareEnabledTopDrawables().size() != 0) {
         AdjustZOrderAndDrawSurfaceNode(params->GetHardwareEnabledTopDrawables(), canvas, *params);
+    }
+}
+
+void RSDisplayRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage(Drawing::Canvas& canvas)
+{
+    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    if (!params) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage params is null!");
+        return;
+    }
+
+    Drawing::AutoCanvasRestore acr(canvas, true);
+    FindHardCursorNodes(*params);
+    if (params->GetHardwareEnabledTopDrawables().size() != 0) {
+        AdjustZOrderAndDrawSurfaceNode(params->GetHardwareEnabledTopDrawables(), canvas, *params);
+    }
+}
+
+void RSDisplayRenderNodeDrawable::FindHardCursorNodes(RSDisplayRenderParams& params)
+{
+    params.GetHardwareEnabledTopDrawables().clear();
+    auto& hardCursorDrawable = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardCursorDrawables();
+    if (!hardCursorDrawable.drawablePtr) {
+        return;
+    }
+    auto surfaceParams =
+        static_cast<RSSurfaceRenderParams*>(hardCursorDrawable.drawablePtr->GetRenderParams().get());
+    if (!surfaceParams) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::FindHardCursorNodes surfaceParams is null");
+        return;
+    }
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(hardCursorDrawable.drawablePtr);
+    if (surfaceDrawable && surfaceParams->GetHardCursorStatus()) {
+        params.GetHardwareEnabledTopDrawables().emplace_back(surfaceDrawable);
     }
 }
 
