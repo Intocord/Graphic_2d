@@ -287,6 +287,104 @@ HWTEST_F(RegionTest, CloneTest001, TestSize.Level1)
     other2 = region2;
     EXPECT_TRUE(region2.Contains(15, 15));
 }
+
+/**
+ * @tc.name: OpTest008
+ * @tc.desc: test for OP function with REPLACE option
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, OpTest008, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(0, 0, 256, 256);
+    RectI otherRectI(0, 400, 500, 600);
+    region->SetRect(rectI);
+    Region other;
+    other.SetRect(otherRectI);
+    EXPECT_TRUE(region->Op(rectI, other, RegionOp::REPLACE));
+}
+
+/**
+ * @tc.name: EqualsTest001
+ * @tc.desc: test for Equals function
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, EqualsTest001, TestSize.Level1)
+{
+    Region region;
+    Region region2 = region;
+    EXPECT_TRUE(region == region2);
+}
+
+/**
+ * @tc.name: GetBoundsTest001
+ * @tc.desc: test for GetBounds function
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, GetBoundsTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(0, 0, 256, 256);
+    region->SetRect(rectI);
+    RectI bounds = region->GetBounds();
+    EXPECT_TRUE(bounds == rectI);
+}
+
+/**
+ * @tc.name: QuickRejectTest001
+ * @tc.desc: test for QuickReject function
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, QuickRejectTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(0, 0, 256, 256);
+    region->SetRect(rectI);
+    Region other;
+    other.SetRect(rectI);
+    EXPECT_FALSE(region->QuickReject(other));
+}
+
+/**
+ * @tc.name: QuickContainsTest001
+ * @tc.desc: test for QuickContains function
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, QuickContainsTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(0, 0, 256, 256);
+    region->SetRect(rectI);
+    RectI otherRectI(0, 0, 200, 200);
+    EXPECT_TRUE(region->QuickContains(otherRectI));
+}
+
+/**
+ * @tc.name: TranslateTest001
+ * @tc.desc: test for Translate function
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(RegionTest, TranslateTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(0, 0, 256, 256);
+    region->SetRect(rectI);
+    Region other;
+    region->Translate(100, 100, other);
+    RectI otherRectI(100, 100, 356, 356);
+    EXPECT_TRUE(otherRectI == other.GetBounds());
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

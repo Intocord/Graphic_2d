@@ -21,6 +21,7 @@
 #include "src/core/SkWriteBuffer.h"
 
 #include "utils/data.h"
+#include "utils/performanceCaculate.h"
 #include "utils/region.h"
 #include "utils/log.h"
 #include "skia_path.h"
@@ -30,6 +31,16 @@ namespace Rosen {
 namespace Drawing {
 
 SkiaRegion::SkiaRegion() noexcept : skRegion_(std::make_shared<SkRegion>()) {}
+
+bool SkiaRegion::Equals(const Region& a, const Region& b) const
+{
+    auto r1 = a.GetImpl<SkiaRegion>()->GetSkRegion();
+    auto r2 = b.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (r1 != nullptr && r2 != nullptr) {
+        return (*r1 == *r2);
+    }
+    return false;
+}
 
 bool SkiaRegion::Contains(int32_t x, int32_t y) const
 {
@@ -52,6 +63,13 @@ bool SkiaRegion::SetPath(const Path& path, const Region& clip)
     }
 
     return skRegion_->setPath(skPath, *skRegion);
+}
+
+RectI SkiaRegion::GetBounds() const
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(RectI(0, 0, 0, 0));
+    auto iRect = skRegion_->getBounds();
+    return RectI(iRect.fLeft, iRect.fTop, iRect.fRight, iRect.fBottom);
 }
 
 bool SkiaRegion::GetBoundaryPath(Path* path) const
@@ -112,10 +130,47 @@ bool SkiaRegion::Op(const Region& region, RegionOp op)
     return skRegion_->op(*skRegion, static_cast<SkRegion::Op>(op));
 }
 
+bool SkiaRegion::Op(const RectI& rectI, const Region& region, RegionOp op)
+{
+    auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::Op, skRegion is nullptr");
+        return false;
+    }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skRegion_->op(skIRect, *skRegion, static_cast<SkRegion::Op>(op));
+}
+
 bool SkiaRegion::QuickReject(const RectI& rectI) const
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
     return skRegion_->quickReject(skIRect);
+}
+
+bool SkiaRegion::QuickReject(const Region& region) const
+{
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skRegion_->quickReject(*skRegion.get());
+}
+
+bool SkiaRegion::QuickContains(const RectI& rectI) const
+{
+    auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skRegion_->quickContains(skIRect);
+}
+
+void SkiaRegion::Translate(int32_t x, int32_t y, Region& dst) const
+{
+    auto skRegion = dst.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::Translate, skRegion is nullptr");
+        return;
+    }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    skRegion_->translate(x, y, skRegion.get());
 }
 
 void SkiaRegion::Clone(const Region& other)
