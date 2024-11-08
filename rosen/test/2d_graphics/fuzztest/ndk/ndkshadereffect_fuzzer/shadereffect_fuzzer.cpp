@@ -35,6 +35,7 @@ constexpr size_t DATA_MIN_SIZE = 2;
 constexpr size_t FILTER_MODE_ENUM_SIZE = 2;
 constexpr size_t MIP_MAP_MODE_ENUM_SIZE = 3;
 constexpr size_t TILE_MODE_ENUM_SIZE = 4;
+constexpr size_t BLEND_MODE_ENUN_SIZE = 30;
 constexpr uint32_t MAX_ARRAY_SIZE = 5000;
 } // namespace
 
@@ -281,6 +282,46 @@ void NativeShaderEffectTest005(const uint8_t* data, size_t size)
     OH_Drawing_ShaderEffectDestroy(ShaderEffectNine);
 }
 
+void NativeShaderEffectTest006(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    uint32_t blendMode = GetObject<uint32_t>();
+    uint32_t color = GetObject<uint32_t>();
+    uint32_t colorTwo = GetObject<uint32_t>();
+    OH_Drawing_ShaderEffect* srcEffect = OH_Drawing_ShaderEffectCreateColorShader(color);
+    if (srcEffect == nullptr) {
+        return;
+    }
+    OH_Drawing_ShaderEffect* dstEffect = OH_Drawing_ShaderEffectCreateColorShader(colorTwo);
+    if (dstEffect == nullptr) {
+        OH_Drawing_ShaderEffectDestroy(srcEffect);
+        return;
+    }
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreateBlendShader(nullptr, srcEffect,
+        static_cast<OH_Drawing_BlendMode>(blendMode % BLEND_MODE_ENUN_SIZE));
+
+    effect = OH_Drawing_ShaderEffectCreateBlendShader(dstEffect, nullptr,
+        static_cast<OH_Drawing_BlendMode>(blendMode % BLEND_MODE_ENUN_SIZE));
+
+    OH_Drawing_BlendMode mode = static_cast<OH_Drawing_BlendMode>(blendMode % BLEND_MODE_ENUN_SIZE);
+    effect = OH_Drawing_ShaderEffectCreateBlendShader(dstEffect, srcEffect, mode);
+    if (effect == nullptr) {
+        OH_Drawing_ShaderEffectDestroy(srcEffect);
+        OH_Drawing_ShaderEffectDestroy(dstEffect);
+        return;
+    }
+
+    OH_Drawing_ShaderEffectDestroy(srcEffect);
+    OH_Drawing_ShaderEffectDestroy(dstEffect);
+    OH_Drawing_ShaderEffectDestroy(effect);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -294,5 +335,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeShaderEffectTest003(data, size);
     OHOS::Rosen::Drawing::NativeShaderEffectTest004(data, size);
     OHOS::Rosen::Drawing::NativeShaderEffectTest005(data, size);
+    OHOS::Rosen::Drawing::NativeShaderEffectTest006(data, size);
     return 0;
 }

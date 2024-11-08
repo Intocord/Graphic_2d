@@ -36,7 +36,6 @@
 #include "src/core/SkCanvasPriv.h"
 #include "src/core/SkTLazy.h"
 #include "src/core/SkMatrixPriv.h"
-
 #include "utils/log.h"
 
 namespace OHOS {
