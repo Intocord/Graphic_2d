@@ -82,6 +82,7 @@
           "config_policy",
           "init",
           "input",
+          "glfw",
           "hicollie",
           "image_framework",
           "ipc",
