@@ -455,7 +455,7 @@ napi_value JsShaderEffect::CreateBlendShader(napi_env env, napi_callback_info in
     napi_valuetype valueType = napi_undefined;
     if (napi_typeof(env, argv[ARGC_ZERO], &valueType) != napi_ok || valueType != napi_object) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
-            "Incorrect CreateBlendShader parameter1 type.");
+            "JsShaderEffect::CreateBlendShader Argv[ZERO] is invalid.");
     }
     JsShaderEffect* dstJsShaderEffect = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, dstJsShaderEffect);
@@ -466,7 +466,7 @@ napi_value JsShaderEffect::CreateBlendShader(napi_env env, napi_callback_info in
 
     if (napi_typeof(env, argv[ARGC_ONE], &valueType) != napi_ok || valueType != napi_object) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
-            "Incorrect CreateBlendShader parameter2 type.");
+            "JsShaderEffect::CreateBlendShader Argv[ONE] is invalid.");
     }
     JsShaderEffect* srcJsShaderEffect = nullptr;
     GET_UNWRAP_PARAM(ARGC_ONE, srcJsShaderEffect);

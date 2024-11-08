@@ -14,11 +14,8 @@
  */
 
 #include "drawing_shader_effect.h"
-#include <string>
-
 #include "drawing_canvas_utils.h"
 #include "drawing_helper.h"
-
 #include "effect/shader_effect.h"
 
 using namespace OHOS;
