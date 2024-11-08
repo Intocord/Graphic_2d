@@ -29,9 +29,6 @@ config("export_config") {
 
 if (!is_mingw && !is_mac && !is_cross_platform) {
   defines = [ "ENABLE_RUST" ]
-  rust_cxx("particle_cxx_gen") {
-    sources = [ "rust/src/lib.rs" ]
-  }
 
   ohos_rust_static_ffi("particle_cxx_rust") {
     sources = [ "rust/src/lib.rs" ]
@@ -164,7 +161,6 @@ config("render_service_base_src_config") {
     deps += [
       "//third_party/rust/crates/libc:lib",
       ":particle_cxx_cppdeps",
-      ":particle_cxx_gen",
       ":particle_cxx_rust",
     ]
   }
@@ -586,10 +582,6 @@ ohos_shared_library("librender_service_base") {
     ]
   }
 
-  if (!is_mingw && !is_mac && !is_cross_platform) {
-    sources += get_target_outputs(":particle_cxx_gen")
-  }
-
   if (use_video_processing_engine) {
     sources += [ "src/render/rs_colorspace_convert.cpp" ]
   }
@@ -959,10 +951,6 @@ ohos_source_set("librender_service_base_static") {
       "src/benchmarks/file_utils.cpp",
       "src/benchmarks/rs_recording_thread.cpp",
     ]
-  }
-
-  if (!is_mingw && !is_mac && !is_cross_platform) {
-    sources += get_target_outputs(":particle_cxx_gen")
   }
 
   if (use_video_processing_engine) {
