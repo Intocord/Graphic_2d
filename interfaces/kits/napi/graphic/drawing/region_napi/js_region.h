@@ -39,6 +39,7 @@ public:
     static napi_value QuickReject(napi_env env, napi_callback_info info);
     static napi_value SetRect(napi_env env, napi_callback_info info);
     static napi_value SetPath(napi_env env, napi_callback_info info);
+    static napi_value IsRect(napi_env env, napi_callback_info info);
 
     Region* GetRegion();
 
@@ -49,6 +50,7 @@ private:
     napi_value OnQuickReject(napi_env env, napi_callback_info info);
     napi_value OnSetRect(napi_env env, napi_callback_info info);
     napi_value OnSetPath(napi_env env, napi_callback_info info);
+    napi_value OnIsRect(napi_env env, napi_callback_info info);
 
     static thread_local napi_ref constructor_;
     std::shared_ptr<Region> m_region = nullptr;
