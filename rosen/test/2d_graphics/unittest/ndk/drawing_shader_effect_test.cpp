@@ -242,7 +242,7 @@ HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreateBlendShader
 {
     uint32_t gColors[] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF, 0xFF000000 };
     float_t gPos[] = { 0.25f, 0.75f }; // 0.25f: gradient color points, 0.75f: gradient color points
-    float radius = 200;
+    float radius = 200; // 200: gradient color radius
     float x = 200; // 200: x coordinate
     float y = 200; // 200: y coordinate
     OH_Drawing_Point* centerPt = OH_Drawing_PointCreate(x, y);

@@ -226,7 +226,7 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(co
  * @return Returns the pointer to the <b>OH_Drawing_ShaderEffect</b> object created.
  *         If nullptr is returned, the creation fails.
  *         The possible cause of the failure is any of dstShaderEffect and srcShaderEffect is nullptr.
- * @since 14
+ * @since 16
  * @version 1.0
  */
 OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateBlendShader(OH_Drawing_ShaderEffect* dstShaderEffect,
