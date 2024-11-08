@@ -37,6 +37,7 @@
  * @version 1.0
  */
 
+#include "drawing_error_code.h"
 #include "drawing_types.h"
 
 #ifdef __cplusplus
@@ -100,6 +101,21 @@ OH_Drawing_Region* OH_Drawing_RegionCreate(void);
 bool OH_Drawing_RegionContains(OH_Drawing_Region* region, int32_t x, int32_t y);
 
 /**
+ * @brief Determines whether region is empty.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cRegion Indicates the pointer to an <b>OH_Drawing_Region</b> object.
+ * @param isEmpty Indicates whether the region is empty.It is <b>true</b> if region is empty;
+ *                it is <b>false</b> otherwise.
+ * @return Returns the error code {@link OH_Drawing_ErrorCode}.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if cRegion or isEmpty is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RegionIsEmpty(OH_Drawing_Region* cRegion, bool* isEmpty);
+
+/**
  * @brief Combines two regions.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -123,6 +139,23 @@ bool OH_Drawing_RegionOp(OH_Drawing_Region* region, const OH_Drawing_Region* dst
  * @version 1.0
  */
 bool OH_Drawing_RegionSetRect(OH_Drawing_Region* region, const OH_Drawing_Rect* rect);
+
+/**
+ * @brief Constructs a copy of an existing region.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cRegion Indicates the pointer to an <b>OH_Drawing_Region</b> object.
+ * @param cCopy Indicates the pointer to an <b>OH_Drawing_Region</b> object.
+ * @param isRegion Indicates whether the constructed region is empty.It is <b>true</b> if region is not empty;
+ *                 it is <b>false</b> otherwise.
+ * @return Returns the error code {@link OH_Drawing_ErrorCode}.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of cRegion, cCopy and isRegion is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RegionSetRegion(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cCopy,
+    bool* isRegion);
 
 /**
  * @brief Constructs region that matchs outline of path within clip.

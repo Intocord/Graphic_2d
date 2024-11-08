@@ -122,6 +122,27 @@ HWTEST_F(SkiaRegionTest, Contains001, TestSize.Level1)
     ret = skiaRegion->Contains(50, 150); // 50, 100 is point
     EXPECT_TRUE(ret);
 }
+
+/**
+ * @tc.name: SetRegion001
+ * @tc.desc: Test SetRegion
+ * @tc.type: FUNC
+ * @tc.require: IAWW03
+ */
+HWTEST_F(SkiaRegionTest, SetRegion001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    Region regionCopy;
+    auto ret = skiaRegion->SetRegion(regionCopy);
+    EXPECT_FALSE(ret);
+    RectI rect(100, 100, 300, 300);
+    regionCopy.SetRect(rect);
+    ret = skiaRegion->SetRegion(regionCopy);
+    EXPECT_TRUE(ret);
+    skiaRegion->SetRegion(regionCopy);
+    ret = skiaRegion->Contains(150, 150); // 150, 150 is point
+    EXPECT_TRUE(ret);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

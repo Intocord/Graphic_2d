@@ -43,6 +43,11 @@ bool Region::SetRect(const RectI& rectI)
     return impl_->SetRect(rectI);
 }
 
+bool Region::SetRegion(const Region& region)
+{
+    return impl_->SetRegion(region);
+}
+
 bool Region::SetPath(const Path& path, const Region& clip)
 {
     return impl_->SetPath(path, clip);

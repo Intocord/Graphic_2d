@@ -36,6 +36,7 @@ public:
 
     bool Contains(int32_t x, int32_t y) const override;
     bool SetRect(const RectI& rectI) override;
+    bool SetRegion(const Region& region) override;
     bool SetPath(const Path& path, const Region& clip) override;
     bool GetBoundaryPath(Path* path) const override;
     bool IsIntersects(const Region& other) const override;

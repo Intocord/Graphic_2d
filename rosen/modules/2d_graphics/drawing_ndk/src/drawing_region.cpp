@@ -33,6 +33,11 @@ static Region* CastToRegion(OH_Drawing_Region* cRegion)
     return reinterpret_cast<Region*>(cRegion);
 }
 
+static const Region* CastToRegion(const OH_Drawing_Region* cRegion)
+{
+    return reinterpret_cast<const Region*>(cRegion);
+}
+
 static const Rect* CastToRect(const OH_Drawing_Rect* cRect)
 {
     return reinterpret_cast<const Rect*>(cRect);
@@ -51,6 +56,16 @@ bool OH_Drawing_RegionContains(OH_Drawing_Region* cRegion, int32_t x, int32_t y)
         return false;
     }
     return region->Contains(x, y);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionIsEmpty(OH_Drawing_Region* cRegion, bool* isEmpty)
+{
+    Region* region = CastToRegion(cRegion);
+    if (region == nullptr || isEmpty == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *isEmpty = region->IsEmpty();
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_RegionOp(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cDst, OH_Drawing_RegionOpMode op)
@@ -82,6 +97,21 @@ bool OH_Drawing_RegionSetRect(OH_Drawing_Region* cRegion, const OH_Drawing_Rect*
     int bottom = rect->GetBottom();
     RectI rectI(left, top, right, bottom);
     return region->SetRect(rectI);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionSetRegion(OH_Drawing_Region* cRegion, const OH_Drawing_Region* cCopy,
+    bool* isRegion)
+{
+    Region* region = CastToRegion(cRegion);
+    if (region == nullptr || isRegion == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Region* copy = CastToRegion(cCopy);
+    if (copy == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *isRegion = region->SetRegion(*copy);
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_RegionSetPath(OH_Drawing_Region* cRegion, const OH_Drawing_Path* cPath, const OH_Drawing_Region* cClip)
