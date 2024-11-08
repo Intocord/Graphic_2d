@@ -16,6 +16,7 @@
 #include "js_path_effect.h"
 #include "js_drawing_utils.h"
 #include "native_value.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -26,6 +27,8 @@ napi_value JsPathEffect::Init(napi_env env, napi_value exportObj)
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createDashPathEffect", JsPathEffect::CreateDashPathEffect),
         DECLARE_NAPI_STATIC_FUNCTION("createCornerPathEffect", JsPathEffect::CreateCornerPathEffect),
+        DECLARE_NAPI_STATIC_FUNCTION("createDiscretePathEffect", JsPathEffect::CreateDiscretePathEffect),
+        DECLARE_NAPI_STATIC_FUNCTION("createComposePathEffect", JsPathEffect::CreateComposePathEffect),
     };
 
     napi_value constructor = nullptr;
@@ -143,6 +146,46 @@ napi_value JsPathEffect::CreateCornerPathEffect(napi_env env, napi_callback_info
     GET_DOUBLE_CHECK_GT_ZERO_PARAM(ARGC_ZERO, radius);
 
     std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateCornerPathEffect(radius);
+    return JsPathEffect::Create(env, pathEffect);
+}
+
+napi_value JsPathEffect::CreateDiscretePathEffect(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    size_t argc = ARGC_THREE;
+    napi_value argv[ARGC_THREE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_TWO, ARGC_THREE);
+
+    double segLength = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, segLength);
+
+    double dev = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, dev);
+
+    uint32_t seedAssist = 0;
+    if (argc > ARGC_TWO) {
+        GET_UINT32_PARAM(ARGC_TWO, seedAssist);
+    }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateDiscretePathEffect(segLength, dev, seedAssist);
+    return JsPathEffect::Create(env, pathEffect);
+}
+
+napi_value JsPathEffect::CreateComposePathEffect(napi_env env, napi_callback_info info)
+{
+    napi_value argv[ARGC_TWO] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
+
+    JsPathEffect *JsPathEffect1 = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, JsPathEffect1);
+
+    JsPathEffect *JsPathEffect2 = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, JsPathEffect2);
+
+    std::shared_ptr<PathEffect> pathEffect1 = JsPathEffect1->GetPathEffect();
+    std::shared_ptr<PathEffect> pathEffect2 = JsPathEffect2->GetPathEffect();
+
+    std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateComposePathEffect(*pathEffect1, *pathEffect2);
     return JsPathEffect::Create(env, pathEffect);
 }
 

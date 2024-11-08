@@ -58,6 +58,59 @@ void NativePathEffectTest(const uint8_t* data, size_t size)
     OH_Drawing_PathEffectDestroy(pathEffectError);
     OH_Drawing_PathEffectDestroy(pathEffect);
 }
+
+void NativePathEffectTest001(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float segLength = GetObject<float>();
+    float dev = GetObject<float>();
+    uint32_t seedAssist = GetObject<uint32_t>();
+
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateDiscretePathEffect(segLength, dev, seedAssist);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+}
+
+void NativePathEffectTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float radius = GetObject<float>();
+
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateCornerPathEffect(radius);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+}
+
+void NativePathEffectTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_PathEffect* pathEffect1 = GetObject<OH_Drawing_PathEffect*>();
+    OH_Drawing_PathEffect* pathEffect2 = GetObject<OH_Drawing_PathEffect*>();
+
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateComposePathEffect(pathEffect1, pathEffect2);
+    OH_Drawing_PathEffectDestroy(pathEffect1);
+    OH_Drawing_PathEffectDestroy(pathEffect2);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -67,5 +120,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativePathEffectTest(data, size);
+    OHOS::Rosen::Drawing::NativePathEffectTest001(data, size);
+    OHOS::Rosen::Drawing::NativePathEffectTest002(data, size);
+    OHOS::Rosen::Drawing::NativePathEffectTest003(data, size);
     return 0;
 }

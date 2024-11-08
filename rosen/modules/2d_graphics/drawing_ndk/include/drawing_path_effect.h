@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -65,6 +65,43 @@ OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int cou
  * @version 1.0
  */
 void OH_Drawing_PathEffectDestroy(OH_Drawing_PathEffect*);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param segLength Indicates the maximum segment length of the path.
+ * @param dev Indicates the deviation during drawing.
+ * @param seedAssist Indicates generate effect pseudo-random sequence, the default value is zero.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateDiscretePathEffect(float segLength, float dev, uint32_t seedAssist = 0);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param radius Indicates the degree of curvature of the arc,
+ * the radius to use must be greater than 0 in order to take effect.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateCornerPathEffect(float radius);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param outer Indicates an <b>OH_Drawing_PathEffect</b> object
+ * @param inner Indicates an <b>OH_Drawing_PathEffect</b> object
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateComposePathEffect(OH_Drawing_PathEffect* outer, OH_Drawing_PathEffect* inner);
 
 #ifdef __cplusplus
 }
