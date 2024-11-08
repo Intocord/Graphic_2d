@@ -21,10 +21,10 @@
 #include "base_impl.h"
 #include "image/image_info.h"
 #include "utils/rect.h"
-#ifdef RS_ENABLE_GL
+#if defined(RS_ENABLE_GL) && defined(RS_ENABLE_GPU)
 #include "include/gpu/gl/GrGLTypes.h"
 #endif
-#ifdef RS_ENABLE_VK
+#if defined(RS_ENABLE_VK) && defined(RS_ENABLE_GPU)
 #include "vulkan/vulkan.h"
 #endif
 namespace OHOS {

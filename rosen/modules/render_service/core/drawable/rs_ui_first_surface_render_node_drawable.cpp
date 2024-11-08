@@ -47,6 +47,10 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+#if defined(RS_ENABLE_VK) && defined(RS_ENABLE_GPU)
+#include "include/gpu/GrBackendSurface.h"
+#endif
+
 namespace {
 static const OHOS::Rosen::Drawing::Matrix IDENTITY_MATRIX = []() {
     OHOS::Rosen::Drawing::Matrix matrix;

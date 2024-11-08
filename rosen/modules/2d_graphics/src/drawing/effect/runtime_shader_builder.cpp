@@ -30,11 +30,13 @@ std::shared_ptr<ShaderEffect> RuntimeShaderBuilder::MakeShader(const Matrix* loc
     return impl_->MakeShader(localMatrix, isOpaque);
 }
 
+#ifdef RS_ENABLE_GPU
 std::shared_ptr<Image> RuntimeShaderBuilder::MakeImage(GPUContext* gpuContext,
     const Matrix* localMatrix, ImageInfo resultInfo, bool mipmapped)
 {
     return impl_->MakeImage(gpuContext, localMatrix, resultInfo, mipmapped);
 }
+#endif
 
 void RuntimeShaderBuilder::SetChild(const std::string& name, std::shared_ptr<ShaderEffect> shader)
 {

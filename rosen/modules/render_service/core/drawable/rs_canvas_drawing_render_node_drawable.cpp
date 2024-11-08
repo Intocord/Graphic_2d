@@ -768,6 +768,7 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceForGL(int width, int height,
 bool RSCanvasDrawingRenderNodeDrawable::GetCurrentContext(std::shared_ptr<Drawing::GPUContext>& grContext)
 {
     auto realTid = gettid();
+#ifdef RS_ENABLE_GPU
     if (realTid == RSUniRenderThread::Instance().GetTid()) {
         grContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
         if (!grContext) {
@@ -781,6 +782,7 @@ bool RSCanvasDrawingRenderNodeDrawable::GetCurrentContext(std::shared_ptr<Drawin
             return false;
         }
     }
+#endif
     return true;
 }
 
@@ -864,7 +866,7 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback(int width, int h
 {
     Drawing::ImageInfo info =
         Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
-
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::GPUContext> gpuContext;
     if (canvas_ == nullptr) {
         if (!GetCurrentContext(gpuContext)) {
@@ -900,6 +902,7 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback(int width, int h
 #endif
 #endif
     }
+#endif
 
     if (!surface_) {
         RS_LOGE("RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback surface is nullptr");
