@@ -890,6 +890,7 @@ private:
     // When an empty list is needed, use EmptyChildrenList instead.
     static const inline auto EmptyChildrenList = std::make_shared<const std::vector<std::shared_ptr<RSRenderNode>>>();
     ChildrenListSharedPtr fullChildrenList_ = EmptyChildrenList ;
+    int32_t crossScreenNum_ = 0;
     bool isChildrenSorted_ = true;
 
     void GenerateFullChildrenList();
