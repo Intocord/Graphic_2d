@@ -1713,6 +1713,73 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawRecordCmd001
     EXPECT_EQ(code, OH_DRAWING_SUCCESS);
     OH_Drawing_CanvasDestroy(recordCanvas);
 }
+
+/*
+ * @tc.name: NativeOH_Drawing_CanvasIsOpaque001
+ * @tc.desc: test for OH_Drawing_CanvasIsOpaque.
+ * @tc.type: FUNC
+ * @tc.require: IAYTC9
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeOH_Drawing_CanvasIsOpaque001, TestSize.Level1)
+{
+    bool isOpaque = false;
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    auto result = OH_Drawing_CanvasIsOpaque(canvas, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasIsOpaque(nullptr, &isOpaque);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasIsOpaque(canvas, &isOpaque);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    OH_Drawing_CanvasDestroy(canvas);
+}
+
+/*
+ * @tc.name: NativeOH_Drawing_CanvasQuickRejectByPath001
+ * @tc.desc: test for OH_Drawing_CanvasQuickRejectByPath.
+ * @tc.type: FUNC
+ * @tc.require: IAYTC9
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeOH_Drawing_CanvasQuickRejectByPath001, TestSize.Level1)
+{
+    bool quickReject = false;
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    auto result = OH_Drawing_CanvasQuickRejectByPath(nullptr, path, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByPath(canvas, nullptr, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByPath(canvas, path, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByPath(canvas, path, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_PathDestroy(path);
+}
+
+/*
+ * @tc.name: NativeOH_Drawing_CanvasQuickRejectByRect001
+ * @tc.desc: test for OH_Drawing_CanvasQuickRejectByRect.
+ * @tc.type: FUNC
+ * @tc.require: IAYTC9
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeOH_Drawing_CanvasQuickRejectByRect001, TestSize.Level1)
+{
+    bool quickReject = false;
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(10, 10, 10, 10);
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    auto result = OH_Drawing_CanvasQuickRejectByRect(nullptr, rect, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByRect(canvas, nullptr, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByRect(canvas, rect, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectByRect(canvas, rect, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_RectDestroy(rect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
