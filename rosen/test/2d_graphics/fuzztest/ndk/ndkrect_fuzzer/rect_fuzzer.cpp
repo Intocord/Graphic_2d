@@ -100,6 +100,19 @@ void RectFuzzTest001(const uint8_t* data, size_t size)
     OH_Drawing_RectDestroy(rect1);
     return;
 }
+
+void RectFuzzTest002(const uint8_t* data, size_t size)
+{
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    bool rectEquals = GetObject<bool>();
+    OH_Drawing_Rect* srcRect = GetObject<OH_Drawing_Rect*>();
+    OH_Drawing_Rect* dstRect = GetObject<OH_Drawing_Rect*>();
+    OH_Drawing_RectEquals(srcRect, dstRect, &rectEquals);
+    return;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -110,5 +123,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::RectFuzzTest000(data, size);
     OHOS::Rosen::Drawing::RectFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::RectFuzzTest002(data, size);
     return 0;
 }
