@@ -997,6 +997,27 @@ bool SkiaCanvas::IsClipRect()
     return skCanvas_->isClipRect();
 }
 
+bool SkiaCanvas::IsOpaque()
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skCanvas_->imageInfo().isOpaque();
+}
+
+bool SkiaCanvas::QuickReject(const Path& path)
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+    const SkPath& clipPath = path.GetImpl<SkiaPath>()->GetPath();
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skCanvas_->quickReject(clipPath);
+}
+
 bool SkiaCanvas::QuickReject(const Rect& rect)
 {
     if (!skCanvas_) {
@@ -1004,6 +1025,7 @@ bool SkiaCanvas::QuickReject(const Rect& rect)
         return false;
     }
     const SkRect* clipRect = reinterpret_cast<const SkRect*>(&rect);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skCanvas_->quickReject(*clipRect);
 }
 

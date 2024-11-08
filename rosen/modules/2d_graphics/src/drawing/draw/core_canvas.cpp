@@ -413,9 +413,19 @@ bool CoreCanvas::IsClipEmpty()
     return impl_->IsClipEmpty();
 }
 
+bool CoreCanvas::IsOpaque()
+{
+    return impl_->IsOpaque();
+}
+
 bool CoreCanvas::IsClipRect()
 {
     return impl_->IsClipRect();
+}
+
+bool CoreCanvas::QuickReject(const Path& path)
+{
+    return impl_->QuickReject(path);
 }
 
 bool CoreCanvas::QuickReject(const Rect& rect)
