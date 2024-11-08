@@ -168,11 +168,7 @@ bool RSDisplayRenderNode::GetBootAnimation() const
 void RSDisplayRenderNode::InitRenderParams()
 {
     stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(GetId());
-    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
-    if (renderDrawable_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNode::InitRenderParams failed");
-        return;
-    }
+    InitDrawable();
 }
 
 ReleaseDmaBufferTask RSDisplayRenderNode::releaseScreenDmaBufferTask_;
