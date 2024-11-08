@@ -951,6 +951,7 @@ ohos_source_set("librender_service_base_static") {
       "src/benchmarks/file_utils.cpp",
       "src/benchmarks/rs_recording_thread.cpp",
     ]
+    defines += [ "IS_OHOS" ]
   }
 
   if (use_video_processing_engine) {
