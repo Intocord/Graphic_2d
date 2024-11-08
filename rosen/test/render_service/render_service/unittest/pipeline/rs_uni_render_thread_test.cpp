@@ -31,6 +31,7 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS::Rosen {
+constexpr int32_t DEFAULT_CANVAS_SIZE = 100;
 class RSUniRenderThreadTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -495,6 +496,69 @@ HWTEST_F(RSUniRenderThreadTest, ReleaseSelfDrawingNodeBuffer001, TestSize.Level1
     EXPECT_TRUE(params->isHardwareEnabled_);
 }
 
+#ifdef RS_ENABLE_GL
+/**
+ * @tc.name: FlushSemaphoreTest001
+ * @tc.desc: Test FlushSemaphore while surface is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAZ4QG
+ */
+HWTEST_F(RSUniRenderThreadTest, FlushSemaphoreTest001, TestSize.Level2)
+{
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+
+    std::shared_ptr<Drawing::Surface> drawingSurface =
+        Drawing::Surface::MakeRasterN32Premul(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
+    ASSERT_NE(drawingSurface, nullptr);
+    RSPaintFilterCanvas canvas(drawingSurface.get());
+    canvas.surface_ = nullptr;
+
+    RSUniRenderThread::Instance().semaphoreForRT_ = {};
+    RSUniRenderThread::Instance().FlushSemaphore(canvas);
+    ASSERT_EQ(RSUniRenderThread::Instance().semaphoreForRT_.glSync(), nullptr);
+}
+
+/**
+ * @tc.name: FlushSemaphoreTest002
+ * @tc.desc: Test FlushSemaphore while surface isn't nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAZ4QG
+ */
+HWTEST_F(RSUniRenderThreadTest, FlushSemaphoreTest002, TestSize.Level2)
+{
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+
+    std::shared_ptr<Drawing::Surface> drawingSurface =
+        Drawing::Surface::MakeRasterN32Premul(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
+    ASSERT_NE(drawingSurface, nullptr);
+    RSPaintFilterCanvas canvas(drawingSurface.get());
+
+    RSUniRenderThread::Instance().semaphoreForRT_ = {};
+    RSUniRenderThread::Instance().FlushSemaphore(canvas);
+    ASSERT_EQ(RSUniRenderThread::Instance().semaphoreForRT_.glSync(), nullptr);
+}
+
+/**
+ * @tc.name: ClearPreSemaphoreTest001
+ * @tc.desc: Test ClearPreSemaphore while preSemaphoreForRT's glSync is empty
+ * @tc.type: FUNC
+ * @tc.require: issueIAZ4QG
+ */
+HWTEST_F(RSUniRenderThreadTest, ClearPreSemaphoreTest001, TestSize.Level2)
+{
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+
+    RSUniRenderThread::Instance().preSemaphoreForRT_ = {};
+    RSUniRenderThread::Instance().ClearPreSemaphore();
+    ASSERT_EQ(RSUniRenderThread::Instance().preSemaphoreForRT_.glSync(), nullptr);
+}
+#endif
 /**
  * @tc.name: PostClearMemoryTask001
  * @tc.desc: Test PostClearMemoryTask
