@@ -927,7 +927,7 @@ HWTEST_F(RSRenderNodeDrawableTest, ProcessedNodeCountTest, TestSize.Level1)
  * @tc.name: InitNodeDrawableTest
  * @tc.desc: InitNodeDrawable
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issuesIB2VIK
  */
 HWTEST_F(RSRenderNodeDrawableTest, InitNodeDrawableTest, TestSize.Level1)
 {
