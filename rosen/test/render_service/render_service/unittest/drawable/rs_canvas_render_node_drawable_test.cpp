@@ -102,11 +102,10 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest001, TestSize.Level1)
     drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
     drawable->OnCapture(canvas);
     ASSERT_FALSE(drawable->ShouldPaint());
+
     drawable->renderParams_->shouldPaint_ = true;
     drawable->renderParams_->contentEmpty_ = false;
     ASSERT_TRUE(drawable->ShouldPaint());
-    const auto& params = drawable->GetRenderParams();
-    ASSERT_FALSE(drawable->EnableRecordingOptimization(*params));
     CaptureParam param;
     param.isMirror_ = false;
     RSUniRenderThread::SetCaptureParam(param);
