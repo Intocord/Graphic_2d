@@ -72,6 +72,12 @@ public:
     bool GetBoundaryPath(Path* path) const;
 
     /**
+     * @brief Determine if the area contains multiple rectangles.
+     * @return If true indicates that the Region contains multiple rectangles.
+     */
+    bool IsComplex() const;
+
+    /**
      * @brief Determines whether it intersects other.
      * @param other Other Region object.
      * @return If true indicates that other and Region have area in common.

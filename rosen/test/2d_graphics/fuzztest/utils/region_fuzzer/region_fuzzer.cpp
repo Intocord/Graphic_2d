@@ -106,6 +106,22 @@ bool RegionFuzzTest002(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool RegionFuzzTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Region region;
+    region.IsComplex();
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -116,5 +132,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::RegionFuzzTest001(data, size);
     OHOS::Rosen::Drawing::RegionFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::RegionFuzzTest003(data, size);
     return 0;
 }
