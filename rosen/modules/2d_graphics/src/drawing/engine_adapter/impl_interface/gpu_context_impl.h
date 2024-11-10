@@ -22,7 +22,7 @@
 #include <unordered_map>
 #include "base_impl.h"
 #include "image/trace_memory_dump.h"
-#ifdef RS_ENABLE_VK
+#if defined(RS_ENABLE_VK) && defined(RS_ENABLE_GPU)
 #include "include/gpu/vk/GrVkBackendContext.h"
 #endif
 

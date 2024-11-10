@@ -307,6 +307,7 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     if (!enable) {
         return;
     }
+#ifdef RS_ENABLE_GPU
     auto gpuContext = curCanvas_->GetGPUContext();
     if (gpuContext == nullptr) {
         RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw failed: need gpu canvas");
@@ -345,6 +346,7 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->AttachBrush(brush);
     curCanvas_->DrawImage(*image, 0, 0, Drawing::SamplingOptions());
     curCanvas_->DetachBrush();
+#endif
 }
 
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(

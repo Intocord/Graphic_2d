@@ -96,10 +96,12 @@ std::shared_ptr<Image> Surface::GetImageSnapshot() const
     return impl_->GetImageSnapshot();
 }
 
+#ifdef RS_ENABLE_GPU
 BackendTexture Surface::GetBackendTexture(BackendAccess access) const
 {
     return impl_->GetBackendTexture(access);
 }
+#endif
 
 std::shared_ptr<Image> Surface::GetImageSnapshot(const RectI& bounds) const
 {
