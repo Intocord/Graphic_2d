@@ -76,7 +76,7 @@ std::string RectVectorToString(std::vector<RectI>& regionRects)
     return results;
 }
 
-Drawing::Region GetFlippedRegion(std::vector<RectI>& rects, ScreenInfo& screenInfo)
+Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& screenInfo)
 {
     Drawing::Region region;
 
@@ -793,6 +793,17 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             // watermark and color filter should be applied after offscreen render.
             DrawWatermarkIfNeed(*params, *curCanvas_);
             SwitchColorFilter(*curCanvas_, hdrBrightnessRatio);
+            if (!GetSyncDirtyManager()->GetDirtyRegion().IsInsideOf(GetSyncDirtyManager()->GetSurfaceRect())) {
+                RS_TRACE_NAME_FMT("global dirty region:[%s] is not inside of surface rect:[%s], \
+                    clear extra area to black",
+                    GetSyncDirtyManager()->GetDirtyRegion().ToString().c_str(),
+                    GetSyncDirtyManager()->GetSurfaceRect().ToString().c_str());
+                curCanvas_->Save();
+                curCanvas_->ClipRegion(GetFlippedRegion({GetSyncDirtyManager()->GetSurfaceRect()}, screenInfo),
+                    Drawing::ClipOp::DIFFERENCE);
+                curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
+                curCanvas_->Restore();
+            }
         }
         rsDirtyRectsDfx.OnDraw(*curCanvas_);
         if ((RSSystemProperties::IsFoldScreenFlag() || RSSystemProperties::IsTabletType())
