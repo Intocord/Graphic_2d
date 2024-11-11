@@ -87,11 +87,26 @@ public:
     virtual void SetUICapture(bool isUICapture);
 
     virtual bool GetUICapture() const;
+#ifdef RS_ENABLE_HYBIRD_RENDER
+    void SetResourceType(int32_t resourceType)
+    {
+        resourceType_ = resourceType;
+    }
+
+    int32_t GetResourceType()
+    {
+        return resourceType_;
+    }
+#endif
+
 protected:
     std::vector<Canvas*> pCanvasList_;
     bool recordingState_ = false;
     bool isOffscreen_ = false;
     bool isUICapture_ = false;
+#ifdef RS_ENABLE_HYBIRD_RENDER
+    int32_t resourceType_ = -1;
+#endif
 };
 
 class DRAWING_API OverDrawCanvas : public Canvas {

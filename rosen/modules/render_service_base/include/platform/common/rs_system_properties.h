@@ -285,6 +285,11 @@ public:
     static int GetRSNodeLimit();
     static std::string GetVersionType();
     static bool GetHwcDirtyRegionEnabled();
+
+#ifdef RS_ENABLE_HYBIRD_RENDER
+    static bool GetHybirdRenderEnabled();
+#endif
+
 private:
     RSSystemProperties() = default;
 

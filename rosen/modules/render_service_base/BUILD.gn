@@ -377,6 +377,10 @@ ohos_source_set("render_service_base_src") {
     ]
   }
 
+  if (graphic_2d_feature_enable_hybrid_render) {
+    sources += [ "src/pipeline/rs_modifiers_draw_thread.cpp" ]
+  }
+
   cflags = [
     "-Wall",
     "-Wno-pointer-arith",
