@@ -173,8 +173,8 @@ void RSSurfaceRenderNodeDrawable::DrawDmaBufferWithGPU(RSPaintFilterCanvas& canv
     param.buffer = buffer;
     param.acquireFence = surfaceHandlerUiFirst_->GetAcquireFence();
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
-    renderEngine->RegisterDeleteBufferListener(surfaceHandlerUiFirst_->GetConsumer());
-    renderEngine->RegisterDeleteBufferListener(*surfaceHandlerUiFirst_);
+    // renderEngine->RegisterDeleteBufferListener(surfaceHandlerUiFirst_->GetConsumer());
+    // renderEngine->RegisterDeleteBufferListener(*surfaceHandlerUiFirst_);
     renderEngine->DrawUIFirstCacheWithParams(canvas, param);
     RSBaseRenderUtil::ReleaseBuffer(*surfaceHandlerUiFirst_);
 }

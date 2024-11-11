@@ -110,6 +110,8 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::CreateImageCacheFromBuffer(s
 std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
     const sptr<OHOS::SurfaceBuffer>& buffer, pid_t threadIndex)
 {
+    auto callback = std::bind(&RSVkImageManager::UnMapVkImageFromSurfaceBuffer, this, std::placeholders::_1);
+    buffer->RegisterDeleteBufferCallback(callback);
     auto bufferId = buffer->GetSeqNum();
     auto imageCache = NativeVkImageRes::Create(buffer);
     if (imageCache == nullptr) {
@@ -147,7 +149,7 @@ void RSVkImageManager::ShrinkCachesIfNeeded()
     }
 }
 
-void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
+void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(uint32_t seqNum)
 {
     pid_t threadIndex = UNI_RENDER_THREAD_INDEX;
     std::shared_ptr<NativeVkImageRes> imageCache;

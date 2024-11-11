@@ -395,7 +395,7 @@ void RSBaseRenderEngine::DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, 
             return;
         }
         auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
-        RegisterDeleteBufferListener(displayDrawable->GetRSSurfaceHandlerOnDraw()->GetConsumer());
+        // RegisterDeleteBufferListener(displayDrawable->GetRSSurfaceHandlerOnDraw()->GetConsumer());
         DrawImage(canvas, params);
     }
 }
@@ -406,7 +406,7 @@ void RSBaseRenderEngine::DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, 
     if (drawParam.useCPU) {
         DrawBuffer(canvas, drawParam);
     } else {
-        RegisterDeleteBufferListener(surfaceHandler.GetConsumer());
+        // RegisterDeleteBufferListener(surfaceHandler.GetConsumer());
         DrawImage(canvas, drawParam);
     }
 }

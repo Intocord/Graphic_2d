@@ -36,7 +36,7 @@ class NativeVkImageRes {
 public:
     NativeVkImageRes(Drawing::BackendTexture backendTexture,
         NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper)
-        mBackendTexture_(backendTexture),
+        : mBackendTexture_(backendTexture),
         mVulkanCleanupHelper(vulkanCleanupHelper)
     {
     }
@@ -78,7 +78,7 @@ public:
 
     std::shared_ptr<NativeVkImageRes> MapVkImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence, pid_t threadIndex);
-    void UnMapVkImageFromSurfaceBuffer(int32_t seqNum);
+    void UnMapVkImageFromSurfaceBuffer(uint32_t seqNum);
     void ShrinkCachesIfNeeded();
     std::shared_ptr<NativeVkImageRes> CreateImageCacheFromBuffer(sptr<OHOS::SurfaceBuffer> buffer,
         const sptr<SyncFence>& acquireFence);
