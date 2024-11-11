@@ -54,6 +54,32 @@ T GetData()
     return object;
 }
 
+bool DoDraw(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    float x = GetData<float>();
+    float y = GetData<float>();
+    Drawing::Point point(x, y);
+    rsGpu->Draw();
+    return true;
+}
+
+bool DoIsValid(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    float x = GetData<float>();
+    float y = GetData<float>();
+    Drawing::Point point(x, y);
+    rsGpu->DoIsValid();
+    return true;
+}
+
 bool DoDrawPoint(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -429,5 +455,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoClear(data, size);
     OHOS::Rosen::DoAttachPen(data, size);
     OHOS::Rosen::DoAttachBrush(data, size);
+    OHOS::Rosen::DoDraw(data, size);
+    OHOS::Rosen::DoIsValid(data, size);
     return 0;
 }

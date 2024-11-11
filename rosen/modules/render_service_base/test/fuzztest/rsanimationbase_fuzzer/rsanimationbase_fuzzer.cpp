@@ -226,7 +226,16 @@ namespace OHOS {
             nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
         RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
             propertyId, animationId, initialVelocity, value);
-        RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value);
+        value = 0;
+        while(1){
+            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value++);
+            if(value == PROPERTY_VECTOR4_COLOR){
+                break;
+            }
+        }
+        const std::string name;
+        const RSRenderNode node;
+        RSAnimationTraceUtils::addRenderNodeTrace(node, name);
     }
 
     void RSCubicBezierInterpolatorFuzzerTest()
@@ -558,6 +567,12 @@ namespace OHOS {
             response, dampingRatio, initialOffset, initialVelocity, minimumAmplitude);
         model1->CalculateDisplacement(time);
         model1->EstimateDuration();
+        std::make_shared<RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>();
+        auto model2 = std::make_shared<RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>(
+            response, dampingRatio, initialOffset, initialVelocity, minimumAmplitude);
+        model2->CalculateSpingParameters();
+        model2->EstimateDuration();
+        model2->CalculateDisplacement(time);
     }
 
     void RSRenderTransitionFuzzerTest()

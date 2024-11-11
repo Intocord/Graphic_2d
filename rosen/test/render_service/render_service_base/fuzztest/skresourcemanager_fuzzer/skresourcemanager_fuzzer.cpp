@@ -66,6 +66,10 @@ bool DoHoldResource(const uint8_t* data, size_t size)
     auto surface = std::make_shared<Drawing::Surface>();
     SKResourceManager::Instance().HoldResource(img);
     SKResourceManager::Instance().HoldResource(surface);
+    SKResourceManager::Instance().DeleteSharedTextureContext();
+    std::list<std::shared_ptr<Drawing::Surface>> list;
+    list.push_back(surface);
+    SKResourceManager::Instance().HaveReleaseableResourceCheck(list);
     return true;
 }
 bool DoReleaseResource(const uint8_t* data, size_t size)

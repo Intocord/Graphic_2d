@@ -76,7 +76,9 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSColorExtract::GetARGB32ColorG(color);
     RSColorExtract::GetARGB32ColorB(color);
     rsColorExtract.SetFeatureColorNum(color);
+    color = 1;
     rsColorExtract.GetNFeatureColors(color);
+    color = 0;
     rsColorExtract.CalcContrastToWhite();
     rsColorExtract.QuantizePixels(lowerIndex);
     rsColorExtract.CalcGrayMsd();

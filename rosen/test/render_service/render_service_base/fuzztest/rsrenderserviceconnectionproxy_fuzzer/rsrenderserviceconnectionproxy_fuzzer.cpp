@@ -225,6 +225,11 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.ReportGameStateDataRs(messageParcel, reply, option, gameStateDataInfo);
     rsRenderServiceConnectionProxy.SetFreeMultiWindowStatus(true);
     rsRenderServiceConnectionProxy.SetFreeMultiWindowStatus(false);
+    float x;
+    float y;
+    float z;
+    float w;
+    rsRenderServiceConnectionProxy.SetHwcNodeBounds(id1, x, y, z, w);
     return true;
 }
 

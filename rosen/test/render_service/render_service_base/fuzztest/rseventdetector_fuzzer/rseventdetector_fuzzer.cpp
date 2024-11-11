@@ -79,6 +79,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsTimeOutDetector.AddEventReportCallback(eventCallback);
     rsTimeOutDetector.ClearParamList();
     RSEventTimer::GetSysTimeMs();
+    rsTimeOutDetector.CreateRSTimeOutDetector(timeOutThresholdMs, detectorStringId);
 
     return true;
 }

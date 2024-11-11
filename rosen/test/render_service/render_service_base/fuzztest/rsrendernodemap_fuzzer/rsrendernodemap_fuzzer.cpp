@@ -90,6 +90,14 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderNodeMap.ObtainScreenLockWindowNodeId(surfaceNode);
     rsRenderNodeMap.ObtainLauncherNodeId(surfaceNode);
     rsRenderNodeMap.GetVisibleLeashWindowCount();
+    rsRenderNodeMap.IsUIExtensionSurfaceNode(id);
+    rsRenderNodeMap.RemoveUIExtensionSurfaceNode(surfaceNode);
+    rsRenderNodeMap.MoveRenderNodeMap(subRenderNodeMap, pid);
+    auto node1 = std::make_shared<OHOS::ROSEN::RSCanvasDrawingRenderNode>();
+    auto func1 = std::function<void(const std::shared_ptr<RSCanvasDrawingRenderNode>&)>(node1);
+    rsRenderNodeMap.TraverseCanvasDrawingNodes(func);
+    rsRenderNodeMap.GetAndClearPurgeableNodeIds();
+    rsRenderNodeMap.GetSelfDrawSurfaceNameByPid(pid);
     return true;
 }
 } // namespace Rosen
