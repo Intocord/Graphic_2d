@@ -68,6 +68,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSVsyncClientOhos rsVsyncClientOhos;
     rsVsyncClientOhos.SetVsyncCallback(callback);
     RSVsyncClientOhos::OnVsync(nanoTimestamp, frameCount, &rsVsyncClientOhos);
+    RSVsyncClient::Create();
     return true;
 }
 } // namespace Rosen

@@ -128,6 +128,8 @@ bool DoGetFrameRate(const uint8_t* data, size_t size)
     uint64_t id = GetData<uint64_t>();
     RSRenderFrameRateLinker rsRenderFrameRateLinker(id);
     rsRenderFrameRateLinker.GetFrameRate();
+    int32_t animatorExpectedFrameRate;
+    rsRenderFrameRateLinker.SetAnimatorExpectedFrameRate(animatorExpectedFrameRate);
     return true;
 }
 

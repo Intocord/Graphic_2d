@@ -162,6 +162,11 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     lastSurfaceIds.push_back(id);
     rsDisplayRenderNode.SetLastSurfaceIds(lastSurfaceIds);
     rsDisplayRenderNode.OnSync();
+    OHOS::Rosen::ReleaseDmaBufferTask callback;
+    rsDisplayRenderNode.SetReleaseTask(callback);
+    rsDisplayRenderNode.HandleCurMainAndLeashSurfaceNodes();
+    OHOS::Rosen::RSBaseRenderNode::SharedPtr surface;
+    rsDisplayRenderNode.RecordMainAndLeashSurfaces(surface);
     return true;
 }
 

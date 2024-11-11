@@ -84,7 +84,21 @@ bool DoGetLocalTime(const uint8_t* data, size_t size)
     CommonTools::GetLocalTime();
     return true;
 }
+bool DoSavePixelmapToFile(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
 
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    std::make_shared<Media::PixelMap> pixelMap;
+    std::string dst;
+    CommonTools::DoSavePixelmapToFile(pixelMap, dst);
+    return true;
+}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -94,5 +108,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::DoSavePixelmapToFile(data, size); // SavePixelmapToFile
     OHOS::Rosen::DoGetLocalTime(data, size); // GetLocalTime
+    OHOS::Rosen::DoSavePixelmapToFile(data, size); //DoSavePixelmapToFile
     return 0;
 }

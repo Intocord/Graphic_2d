@@ -184,7 +184,9 @@ bool RSCanvasNodeCommandFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<Drawing::DrawCmdList> drawCmds;
     RSCanvasNodeCommandHelper::UpdateRecording(context, static_cast<NodeId>(id), drawCmds, static_cast<uint16_t>(type));
     RSCanvasNodeCommandHelper::ClearRecording(context, static_cast<NodeId>(id));
-    
+    std::shared_ptr<RSCanvasRenderNode> node;
+    RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, type);
+
     return true;
 }
 
@@ -228,9 +230,10 @@ bool RSMessageProcessFuzzTest(const uint8_t* data, size_t size)
     // test
     std::unique_ptr<RSCommand> command;
     RSMessageProcessor::Instance().AddUIMessage(pid, command);
-    RSMessageProcessor::Instance().AddUIMessage(pid, command);
+    RSMessageProcessor::Instance().AddUIMessage(pid, std::move(command));
     RSMessageProcessor::Instance().HasTransaction(pid);
     RSMessageProcessor::Instance().GetTransaction(pid);
+    RSMessageProcessor::Instance().GetAllTransactions();
     
     return true;
 }

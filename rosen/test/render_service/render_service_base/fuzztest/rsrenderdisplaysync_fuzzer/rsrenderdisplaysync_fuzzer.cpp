@@ -84,6 +84,7 @@ bool DoOnFrameSkip(const uint8_t* data, size_t size)
     bool isDisplaySyncEnabled = GetData<bool>();
 
     RSRenderDisplaySync rsRenderDisplaySync(id);
+    timestamp = 1;
     rsRenderDisplaySync.OnFrameSkip(timestamp, period, isDisplaySyncEnabled);
     return true;
 }
