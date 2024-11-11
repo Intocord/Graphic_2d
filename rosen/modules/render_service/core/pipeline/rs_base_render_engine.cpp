@@ -801,7 +801,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
+        auto regUnMapVkImageFunc = [this, isForUniRedraw](uint32_t bufferId) {
             if (vkImageManager_) {
                 vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
             }

@@ -42,7 +42,6 @@ constexpr size_t MAX_CACHE_SIZE = 16;
 NativeVkImageRes::~NativeVkImageRes()
 {
     NativeBufferUtils::DeleteVkImage(mVulkanCleanupHelper);
-    DestroyNativeWindowBuffer(mNativeWindowBuffer);
 }
 
 std::shared_ptr<NativeVkImageRes> NativeVkImageRes::Create(sptr<OHOS::SurfaceBuffer> buffer)
@@ -61,8 +60,8 @@ std::shared_ptr<NativeVkImageRes> NativeVkImageRes::Create(sptr<OHOS::SurfaceBuf
         DestroyNativeWindowBuffer(nativeWindowBuffer);
         return nullptr;
     }
+    DestroyNativeWindowBuffer(nativeWindowBuffer);
     return std::make_unique<NativeVkImageRes>(
-        nativeWindowBuffer,
         backendTexture,
         new NativeBufferUtils::VulkanCleanupHelper(RsVulkanContext::GetSingleton(),
             backendTexture.GetTextureInfo().GetVKTextureInfo()->vkImage,
@@ -78,14 +77,19 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::MapVkImageFromSurfaceBuffer(
         ROSEN_LOGE("RSVkImageManager::MapVkImageFromSurfaceBuffer buffer is nullptr");
         return nullptr;
     }
+
     WaitAcquireFence(acquireFence);
-    std::lock_guard<std::mutex> lock(opMutex_);
     auto bufferId = buffer->GetSeqNum();
-    if (imageCacheSeqs_.find(bufferId) == imageCacheSeqs_.end() || (buffer->GetUsage() & BUFFER_USAGE_PROTECTED)) {
-        return NewImageCacheFromBuffer(buffer, threadIndex);
-    } else {
-        return imageCacheSeqs_[bufferId];
+
+    {
+        std::shared_lock readLock(rwMutex_);
+        auto it = imageCacheSeqs_.find(bufferId);
+        if (it != imageCacheSeqs_.end() && !(buffer->GetUsage() & BUFFER_USAGE_PROTECTED)) {
+            return it->second;
+        }
     }
+
+    return NewImageCacheFromBuffer(buffer, threadIndex);
 }
 
 std::shared_ptr<NativeVkImageRes> RSVkImageManager::CreateImageCacheFromBuffer(sptr<OHOS::SurfaceBuffer> buffer,
@@ -118,38 +122,49 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
     if (buffer->GetUsage() & BUFFER_USAGE_PROTECTED) {
         return imageCache;
     }
-    imageCacheSeqs_.emplace(bufferId, imageCache);
-    cacheQueue_.push(bufferId);
+
+    {
+        std::unique_lock writeLock(rwMutex_);
+        imageCacheSeqs_.emplace(bufferId, imageCache);
+        cacheQueue_.push(bufferId);
+    }
     return imageCache;
 }
 
 void RSVkImageManager::ShrinkCachesIfNeeded()
 {
-    while (cacheQueue_.size() > MAX_CACHE_SIZE) {
-        const int32_t id = cacheQueue_.front();
+    std::vector<uint32_t> toClean;
+    {
+        std::unique_lock writeLock(rwMutex_);
+        while (cacheQueue_.size() > MAX_CACHE_SIZE) {
+            toClean.push_back(cacheQueue_.front());
+            cacheQueue_.pop();
+        }
+    }
+
+    for (auto id : toClean) {
         UnMapVkImageFromSurfaceBuffer(id);
-        cacheQueue_.pop();
     }
 }
 
 void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
 {
     pid_t threadIndex = UNI_RENDER_THREAD_INDEX;
+    std::shared_ptr<NativeVkImageRes> imageCache;
     {
-        std::lock_guard<std::mutex> lock(opMutex_);
-        if (imageCacheSeqs_.count(seqNum) == 0) {
+        std::unique_lock writeLock(rwMutex_);
+        auto it = imageCacheSeqs_.find(seqNum);
+        if (it == imageCacheSeqs_.end()) {
             return;
         }
-        threadIndex = imageCacheSeqs_[seqNum]->GetThreadIndex();
+        threadIndex = it->second->GetThreadIndex();
+        imageCache = std::move(it->second);  // 转移所有权
+        imageCacheSeqs_.erase(it);  // 立即移除映射
     }
-    auto func = [this, seqNum, threadIndex]() {
-        {
-            std::lock_guard<std::mutex> lock(opMutex_);
-            if (imageCacheSeqs_.count(seqNum) == 0) {
-                return;
-            }
-            (void)imageCacheSeqs_.erase(seqNum);
-        }
+
+    // 提交清理任务到对应线程
+    auto func = [imageCache]() {
+        // imageCache在任务完成后自动释放
     };
     RSTaskDispatcher::GetInstance().PostTask(threadIndex, func);
 }

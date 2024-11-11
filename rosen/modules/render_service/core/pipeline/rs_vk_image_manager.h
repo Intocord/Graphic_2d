@@ -17,8 +17,8 @@
 #define RS_VK_IMAGE_MANAGER_H
 
 #include <memory>
-#include <mutex>
 #include <queue>
+#include <shared_mutex>
 #include <unordered_map>
 
 #include "surface.h"
@@ -34,9 +34,8 @@ namespace Rosen {
 
 class NativeVkImageRes {
 public:
-    NativeVkImageRes(NativeWindowBuffer* nativeWindowBuffer, Drawing::BackendTexture backendTexture,
+    NativeVkImageRes(Drawing::BackendTexture backendTexture,
         NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper)
-        : mNativeWindowBuffer(nativeWindowBuffer),
         mBackendTexture_(backendTexture),
         mVulkanCleanupHelper(vulkanCleanupHelper)
     {
@@ -67,7 +66,6 @@ public:
     }
 
 private:
-    NativeWindowBuffer* mNativeWindowBuffer;
     Drawing::BackendTexture mBackendTexture_;
     NativeBufferUtils::VulkanCleanupHelper* mVulkanCleanupHelper;
     pid_t threadIndex_ = UNI_RENDER_THREAD_INDEX;
@@ -89,8 +87,8 @@ private:
     std::shared_ptr<NativeVkImageRes> NewImageCacheFromBuffer(
         const sptr<OHOS::SurfaceBuffer>& buffer, pid_t threadIndex);
 
-    mutable std::mutex opMutex_;
-    std::queue<int32_t> cacheQueue_; // fifo, size restricted by MAX_CACHE_SIZE
+    mutable std::shared_mutex rwMutex_;
+    std::queue<uint32_t> cacheQueue_; // fifo, size restricted by MAX_CACHE_SIZE
     std::unordered_map<int32_t, std::shared_ptr<NativeVkImageRes>> imageCacheSeqs_; // guarded by opMutex_
 };
 
