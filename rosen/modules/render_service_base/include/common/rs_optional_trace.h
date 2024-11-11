@@ -93,7 +93,7 @@ public:
         va_list vaList;
         char buf[maxSize_];
         va_start(vaList, fmt);
-        if (vsnprintf_s(buf, maxSize_, maxSize_ - 1, fmt, vaList) < 0) {
+        if (vsnprintf_s(buf, sizeof(buf), _TRUNCATE, fmt, vaList) < 0) {
             RS_LOGE("dump info length > 256, error");
         }
         va_end(vaList);
