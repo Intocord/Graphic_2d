@@ -563,6 +563,12 @@ public:
     void MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer, pid_t pid = 0);
     virtual bool GetNodeIsSingleFrameComposer() const;
 
+    // mark cross node in pysical extended screen
+    void SetIsCrossNode(bool isCrossNode);
+    bool IsCrossNode() const;
+    void IncreaseCrossScreenNum();
+    void DecreaseCrossScreenNum();
+
     // mark stable node
     void OpincSetInAppStateStart(bool& unchangeMarkInApp);
     void OpincSetInAppStateEnd(bool& unchangeMarkInApp);
@@ -878,6 +884,9 @@ protected:
     bool childHasSharedTransition_ = false;
     bool flagIntersectWithDRM_ = false;
 private:
+    // mark cross node in physical extended screen
+    bool isCrossNode_ = false;
+    uint32_t crossScreenNum_ = 0;
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;

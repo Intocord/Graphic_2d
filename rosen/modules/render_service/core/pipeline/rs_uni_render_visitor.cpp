@@ -776,6 +776,10 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         "pid:[%{public}d] nodeType:[%{public}d] subTreeDirty[%{public}d]", node.GetName().c_str(), node.GetId(),
         ExtractPid(node.GetId()), static_cast<int>(node.GetSurfaceNodeType()), node.IsSubTreeDirty());
 
+    // avoid cross node subtree visited twice or more
+    if (CheckSkipCrossNode(node)) {
+        return;
+    }
     // 0. init curSurface info and check node info
     auto curCornerRadius = curCornerRadius_;
     auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
@@ -881,6 +885,23 @@ void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
         !node.IsHardwareForcedDisabled() != node.GetIsLastFrameHwcEnabled())) {
         curSurfaceDirtyManager_->MergeDirtyRect(node.GetOldDirty());
     }
+}
+
+bool RSUniRenderVisitor::CheckSkipCrossNode(RSSurfaceRenderNode& node)
+{
+    if (!node.IsCrossNode()) {
+        return false;
+    }
+    curDisplayNode_->SetHasChildCrossNode(true);
+    if (hasVisitCrossNode_ && !curDisplayNode_->IsMirrorScreen()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("__func__ cross node[%s] skip", node.GetName().c_str());
+        return true;
+    }
+    if (!hasVisitCrossNode_ && !curDisplayNode_->IsMirrorScreen()) {
+        curDisplayNode_->SetIsFirstVisitCrossNodeDisplay(true);
+        hasVisitCrossNode_ = true;
+    }
+    return false;
 }
 
 void RSUniRenderVisitor::UpdateNodeVisibleRegion(RSSurfaceRenderNode& node)
@@ -1205,6 +1226,9 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
     curDisplayDirtyManager_->Clear();
     transparentCleanFilter_.clear();
     transparentDirtyFilter_.clear();
+    node.ResetHasChildCrossNode();
+    node.ResetIsMirrorScreen();
+    node.ResetIsFirstVisitCrossNodeDisplay();
 
     // 2 init screenManager info
     screenManager_ = CreateOrGetScreenManager();
@@ -1236,6 +1260,7 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
 
     // 5. check compositeType
     auto mirrorNode = node.GetMirrorSource().lock();
+    node.SetIsMirrorScreen(mirrorNode != nullptr);
     switch (screenInfo_.state) {
         case ScreenState::SOFTWARE_OUTPUT_ENABLE:
             node.SetCompositeType(mirrorNode ?
