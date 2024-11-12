@@ -29,7 +29,8 @@
  * @file drawing_text_line.h
  *
  * @brief Declares functions related to <b>textLine</b> in the drawing module.
- *
+ * @library libnative_drawing.so
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @since 14
  * @version 1.0
  */
