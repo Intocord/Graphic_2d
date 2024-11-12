@@ -100,7 +100,7 @@ struct RoundCornerLayer {
     int cldHeight = 0;
     uint32_t layerWidth = 0;
     uint32_t layerHeight = 0;
-    Drawing::Bitmap* curBitmap = nullptr;
+    std::shared_ptr<Drawing::Bitmap> curBitmap = nullptr;
     bool ReadXmlNode(const xmlNodePtr& ptr, const std::vector<std::string>& attrArray);
 };
 
@@ -163,27 +163,27 @@ struct LCDModel {
     SurfaceConfig surfaceConfig;
     SideRegionConfig sideRegionConfig;
     HardwareComposerConfig hardwareConfig;
-    std::vector<ROGSetting*> rogs;
+    std::vector<std::shared_ptr<ROGSetting>> rogs;
     bool ReadXmlNode(const xmlNodePtr& lcdNodePtr);
     SurfaceConfig GetSurfaceConfig() const;
     SideRegionConfig GetSideRegionConfig() const;
     HardwareComposerConfig GetHardwareComposerConfig() const;
-    ROGSetting* GetRog(const int w, const int h) const;
+    std::shared_ptr<ROGSetting> GetRog(const int w, const int h) const;
 };
 
 struct RCDConfig {
     RCDConfig() {}
     virtual ~RCDConfig();
     static void PrintLayer(const std::string& name, const rs_rcd::RoundCornerLayer& layer);
-    static void PrintParseRog(rs_rcd::ROGSetting* rog);
-    LCDModel* GetLcdModel(const std::string& name) const;
+    static void PrintParseRog(std::shared_ptr<ROGSetting>& rog);
+    std::shared_ptr<LCDModel> GetLcdModel(const std::string& name) const;
     bool Load(const std::string& configFile);
 private:
     void CloseXML();
     void Clear();
     xmlDocPtr pDoc = nullptr;
     xmlNodePtr pRoot = nullptr;
-    std::vector<LCDModel*> lcdModels;
+    std::vector<std::shared_ptr<LCDModel>> lcdModels;
     std::mutex xmlMut;
     bool isLoadData = false;
 };

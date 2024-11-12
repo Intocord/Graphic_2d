@@ -557,18 +557,13 @@ void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::v
     using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
     std::vector<std::pair<NodeId, RoundCornerDisplayManager::RCDLayerType>> rcdLayerInfoList;
     for (const auto& layer : layers) {
-        if (layer == nullptr) {
+        if (layer == nullptr || layer->GetSurface() == nullptr) {
             continue;
         }
         auto layerSurface = layer->GetSurface();
-        if (layerSurface != nullptr) {
-            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
-            if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
-                rcdLayerInfoList.push_back(rcdlayerInfo);
-                continue;
-            }
-        } else {
-            RS_LOGE("RSHardwareThread::RedrawScreenRCD layerSurface is nullptr");
+        auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
+        if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
+            rcdLayerInfoList.push_back(rcdlayerInfo);
             continue;
         }
     }

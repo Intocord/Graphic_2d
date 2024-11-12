@@ -116,7 +116,7 @@ RSRcdSurfaceRenderNodePtr RSRcdRenderManager::GetTopSurfaceNode(NodeId id)
 {
     std::lock_guard<std::mutex> lock(topNodeMapMut_);
     auto it = topSurfaceNodeMap_.find(id);
-    if (it != topSurfaceNodeMap_.end() && it->second != nullptr) {
+    if (it != topSurfaceNodeMap_.end()) {
         return it->second;
     }
     return nullptr;
@@ -126,7 +126,7 @@ RSRcdSurfaceRenderNodePtr RSRcdRenderManager::GetBottomSurfaceNode(NodeId id)
 {
     std::lock_guard<std::mutex> lock(bottomNodeMapMut_);
     auto it = bottomSurfaceNodeMap_.find(id);
-    if (it != bottomSurfaceNodeMap_.end() && it->second != nullptr) {
+    if (it != bottomSurfaceNodeMap_.end()) {
         return it->second;
     }
     return nullptr;

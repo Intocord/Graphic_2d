@@ -140,8 +140,8 @@ private:
     NodeId renderTargetId_ = 0;
     bool isInit = false;
     // load config
-    rs_rcd::LCDModel* lcdModel_ = nullptr;
-    rs_rcd::ROGSetting* rog_ = nullptr;
+    std::shared_ptr<rs_rcd::LCDModel> lcdModel_ = nullptr;
+    std::shared_ptr<rs_rcd::ROGSetting> rog_ = nullptr;
 
     std::map<std::string, bool> updateFlag_ = {
         // true of change
@@ -157,10 +157,10 @@ private:
     std::shared_ptr<Drawing::Image> imgBottomPortrait_ = nullptr;
 
     // notch resources for harden
-    Drawing::Bitmap bitmapTopPortrait_;
-    Drawing::Bitmap bitmapTopLadsOrit_;
-    Drawing::Bitmap bitmapTopHidden_;
-    Drawing::Bitmap bitmapBottomPortrait_;
+    std::shared_ptr<Drawing::Bitmap> bitmapTopPortrait_;
+    std::shared_ptr<Drawing::Bitmap> bitmapTopLadsOrit_;
+    std::shared_ptr<Drawing::Bitmap> bitmapTopHidden_;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait_;
     // display resolution
     uint32_t displayWidth_ = 0;
     uint32_t displayHeight_ = 0;
@@ -201,7 +201,7 @@ private:
     // load single image as Drawingimage
     static bool LoadImg(const char* path, std::shared_ptr<Drawing::Image>& img);
 
-    static bool DecodeBitmap(std::shared_ptr<Drawing::Image> image, Drawing::Bitmap &bitmap);
+    static bool DecodeBitmap(std::shared_ptr<Drawing::Image> image, std::shared_ptr<Drawing::Bitmap>& bitmap);
     bool SetHardwareLayerSize();
 
     // load all images according to the resolution
