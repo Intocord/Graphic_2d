@@ -119,7 +119,7 @@ OH_Drawing_ErrorCode OH_Drawing_PointEquals(
  * @brief Offset the coordinates of the point.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param cPoint Indicates the pointer to an <b>OH_Drawing_Point</b> object.
+ * @param point Indicates the pointer to an <b>OH_Drawing_Point</b> object.
  * @param x Indicates the x offset of the point.
  * @param y Indicates the y offset of the point.
  * @return Returns the error code.
@@ -128,13 +128,13 @@ OH_Drawing_ErrorCode OH_Drawing_PointEquals(
  * @since 14
  * @version 1.0
  */
-OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* cPoint, float x, float y);
+OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* point, float x, float y);
 
 /**
  * @brief Returns the euclidean distance from (0,0) to (x,y).
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param cPoint Indicates the pointer to an <b>OH_Drawing_Point</b> object.
+ * @param point Indicates the pointer to an <b>OH_Drawing_Point</b> object.
  * @param len Indicates euclidean distance of the point.
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
@@ -142,30 +142,30 @@ OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* cPoint, float x, f
  * @since 14
  * @version 1.0
  */
-OH_Drawing_ErrorCode OH_Drawing_PointLength(const OH_Drawing_Point* cPoint, float* len);
+OH_Drawing_ErrorCode OH_Drawing_PointLength(const OH_Drawing_Point* point, float* len);
 
 /**
  * @brief Reverse the coordinates of a point.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param cPoint Indicates the pointer to an <b>OH_Drawing_Point</b> object.
+ * @param point Indicates the pointer to an <b>OH_Drawing_Point</b> object.
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if point is nullptr.
  * @since 14
  * @version 1.0
  */
-OH_Drawing_ErrorCode OH_Drawing_PointNegate(OH_Drawing_Point* cPoint);
+OH_Drawing_ErrorCode OH_Drawing_PointNegate(OH_Drawing_Point* point);
 
 /**
  * @brief Destroys an <b>OH_Drawing_Point</b> object and reclaims the memory occupied by the object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param OH_Drawing_Point Indicates the pointer to an <b>OH_Drawing_Point</b> object.
+ * @param point Indicates the pointer to an <b>OH_Drawing_Point</b> object.
  * @since 11
  * @version 1.0
  */
-void OH_Drawing_PointDestroy(OH_Drawing_Point*);
+void OH_Drawing_PointDestroy(OH_Drawing_Point* point);
 
 #ifdef __cplusplus
 }
