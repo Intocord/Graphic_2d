@@ -161,8 +161,8 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
     return pixelMapDrawCmdList;
 }
 
-std::unique_ptr<RSTransactionData> RSModifersDraw::ConvertTransaction(
-    std::unique_ptr<RSTransactionData> transactionData)
+std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
+    std::unique_ptr<RSTransactionData>& transactionData)
 {
     return transactionData;
 }

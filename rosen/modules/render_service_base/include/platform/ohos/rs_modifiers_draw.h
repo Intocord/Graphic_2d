@@ -42,7 +42,7 @@ public:
     static std::shared_ptr<Drawing::DrawCmdList> MakePixelMapDrawCmdList(
         std::shared_ptr<Drawing::DrawCmdList>& recording, uint64_t nodeId, std::string& cacheDir);
 
-    static std::unique_ptr<RSTransactionData> ConvertTransaction(std::unique_ptr<RSTransactionData> transactionData);
+    static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
 };
 } // namespace Rosen
 } // namespace OHOS
