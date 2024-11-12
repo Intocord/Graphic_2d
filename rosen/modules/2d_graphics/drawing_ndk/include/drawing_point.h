@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -109,7 +109,7 @@ OH_Drawing_ErrorCode OH_Drawing_PointSet(OH_Drawing_Point* point, float x, float
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if point is nullptr.
- * @since 14
+ * @since 16
  * @version 1.0
  */
 OH_Drawing_ErrorCode OH_Drawing_PointEquals(
@@ -125,7 +125,7 @@ OH_Drawing_ErrorCode OH_Drawing_PointEquals(
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if point is nullptr.
- * @since 14
+ * @since 16
  * @version 1.0
  */
 OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* point, float x, float y);
@@ -139,7 +139,7 @@ OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* point, float x, fl
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if point is nullptr.
- * @since 14
+ * @since 16
  * @version 1.0
  */
 OH_Drawing_ErrorCode OH_Drawing_PointLength(const OH_Drawing_Point* point, float* len);
@@ -152,7 +152,7 @@ OH_Drawing_ErrorCode OH_Drawing_PointLength(const OH_Drawing_Point* point, float
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if point is nullptr.
- * @since 14
+ * @since 16
  * @version 1.0
  */
 OH_Drawing_ErrorCode OH_Drawing_PointNegate(OH_Drawing_Point* point);
