@@ -71,10 +71,10 @@ private:
     pid_t threadIndex_ = UNI_RENDER_THREAD_INDEX;
 };
 
-class RSVkImageManager {
+class RSVkImageManager : public std::enable_shared_from_this<RSVkImageManager> {
 public:
     RSVkImageManager() = default;
-    ~RSVkImageManager() noexcept = default;
+    ~RSVkImageManager();
 
     std::shared_ptr<NativeVkImageRes> MapVkImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence, pid_t threadIndex);

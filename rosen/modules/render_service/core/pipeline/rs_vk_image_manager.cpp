@@ -68,6 +68,21 @@ std::shared_ptr<NativeVkImageRes> NativeVkImageRes::Create(sptr<OHOS::SurfaceBuf
             backendTexture.GetTextureInfo().GetVKTextureInfo()->vkAlloc.memory));
 }
 
+RSVkImageManager::~RSVkImageManager()
+{
+    std::vector<uint32_t> buffersToClean;
+    {
+        std::unique_lock writeLock(rwMutex_);
+        for (const auto& pair : imageCacheSeqs_) {
+            buffersToClean.push_back(pair.first);  // pair.first是seqNum
+        }
+    }
+
+    for (auto seqNum : buffersToClean) {
+        UnMapVkImageFromSurfaceBuffer(seqNum);
+    }
+}
+
 std::shared_ptr<NativeVkImageRes> RSVkImageManager::MapVkImageFromSurfaceBuffer(
     const sptr<OHOS::SurfaceBuffer>& buffer,
     const sptr<SyncFence>& acquireFence,
@@ -96,6 +111,13 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::CreateImageCacheFromBuffer(s
     const sptr<SyncFence>& acquireFence)
 {
     WaitAcquireFence(acquireFence);
+    std::weak_ptr<RSVkImageManager> weakThis = shared_from_this();
+    auto callback = [weakThis](uint32_t sequence) {
+        if (auto strongThis = weakThis.lock()) {
+            strongThis->UnMapVkImageFromSurfaceBuffer(sequence);
+        }
+    };
+    buffer->RegisterDeleteBufferCallback(callback);
     auto bufferId = buffer->GetSeqNum();
     auto imageCache = NativeVkImageRes::Create(buffer);
     if (imageCache == nullptr) {
@@ -110,9 +132,15 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::CreateImageCacheFromBuffer(s
 std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
     const sptr<OHOS::SurfaceBuffer>& buffer, pid_t threadIndex)
 {
-    auto callback = std::bind(&RSVkImageManager::UnMapVkImageFromSurfaceBuffer, this, std::placeholders::_1);
+    std::weak_ptr<RSVkImageManager> weakThis = shared_from_this();
+    auto callback = [weakThis](uint32_t sequence) {
+        if (auto strongThis = weakThis.lock()) {
+            strongThis->UnMapVkImageFromSurfaceBuffer(sequence);
+        }
+    };
     buffer->RegisterDeleteBufferCallback(callback);
     auto bufferId = buffer->GetSeqNum();
+    RS_TRACE_NAME_FMT("RSVkImageManager::NewImageCacheFromBuffer, seq = %u", bufferId);
     auto imageCache = NativeVkImageRes::Create(buffer);
     if (imageCache == nullptr) {
         ROSEN_LOGE("RSVkImageManager::NewImageCacheFromBuffer: failed to create ImageCache for buffer id %{public}d.",
@@ -151,6 +179,7 @@ void RSVkImageManager::ShrinkCachesIfNeeded()
 
 void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(uint32_t seqNum)
 {
+    RS_TRACE_NAME_FMT("RSVkImageManager::UnMapVkImageFromSurfaceBuffer, seq = %u", seqNum);
     pid_t threadIndex = UNI_RENDER_THREAD_INDEX;
     std::shared_ptr<NativeVkImageRes> imageCache;
     {
