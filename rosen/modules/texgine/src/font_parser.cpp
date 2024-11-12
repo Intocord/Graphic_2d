@@ -29,6 +29,7 @@
 
 #include "font_config.h"
 #include "texgine/utils/exlog.h"
+#include "text/common_utils.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -147,6 +148,9 @@ int FontParser::ProcessNameTable(const struct NameTable* nameTable, FontParser::
 #endif
             GetStringFromNameId(nameId, languageId, nameString, fontDescriptor);
         } else if (platformId == FontParser::PlatformId::WINDOWS) {
+            if (!Drawing::IsUtf8(data, len)) {
+                continue;
+            }
             std::wstring_convert<std::codecvt_utf16<char16_t>, char16_t> converter;
             std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> converterUtf8;
             const std::u16string u16str = converter.from_bytes(data, data + len);
