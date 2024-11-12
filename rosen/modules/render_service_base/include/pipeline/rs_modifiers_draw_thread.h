@@ -80,6 +80,7 @@ private:
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::mutex mutex_;
     bool isStarted_ = false;
+
     void Start();
     void PostTask(const std::function<void()>&& task);
     template<typename Task, typename Return = std::invoke_result_t<Task>>

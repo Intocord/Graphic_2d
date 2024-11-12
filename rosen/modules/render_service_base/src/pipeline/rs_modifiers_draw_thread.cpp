@@ -37,6 +37,7 @@ RSModifiersDrawThread::~RSModifiersDrawThread()
     }
     if (runner_) {
         runner_->Stop();
+        runner_ = nullptr;
     }
 }
 
@@ -54,12 +55,14 @@ void RSModifiersDrawThread::SetCacheDir(std::string path)
 
 void RSModifiersDrawThread::Start()
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (isStarted_) {
         return;
     }
     runner_ = AppExecFwk::EventRunner::Create("ModifiersDraw");
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
     runner_->Run();
+    isStarted_ = true;
 }
 
 void RSModifiersDrawThread::PostTask(const std::function<void()>&& task)
@@ -75,11 +78,6 @@ void RSModifiersDrawThread::PostTask(const std::function<void()>&& task)
 void RSModifiersDrawThread::DrawAsync(
     std::shared_ptr<Drawing::DrawCmdList>& recording, DrawCallback drawCallback, uint64_t nodeId)
 {
-    if (!isStarted_) {
-        Start();
-        isStarted_ = true;
-    }
-
 #if 1
     auto future = RSModifiersDrawThread::Instance().ScheduleTask(
         [=, &recording]() { return RSModifersDraw::MakePixelMapDrawCmdList(recording, nodeId, shaderCacheDir_); });
@@ -91,13 +89,8 @@ void RSModifiersDrawThread::DrawAsync(
 std::shared_ptr<Drawing::DrawCmdList> RSModifiersDrawThread::DrawSync(
     std::shared_ptr<Drawing::DrawCmdList>& recording, uint64_t nodeId)
 {
-    if (!isStarted_) {
-        Start();
-        isStarted_ = true;
-    }
     auto future = RSModifiersDrawThread::Instance().ScheduleTask(
         [=, &recording]() { return RSModifersDraw::MakePixelMapDrawCmdList(recording, nodeId, shaderCacheDir_); });
-
     return future.get();
 }
 } // namespace Rosen
