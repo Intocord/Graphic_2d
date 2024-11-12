@@ -37,6 +37,8 @@ public:
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
     static napi_value CreateBlurImageFilter(napi_env env, napi_callback_info info);
     static napi_value CreateFromColorFilter(napi_env env, napi_callback_info info);
+    static napi_value CreateFromBitmap(napi_env env, napi_callback_info info);
+    static napi_value CreateFromBlend(napi_env env, napi_callback_info info);
     static napi_value Create(napi_env env, const std::shared_ptr<ImageFilter> imageFilter);
     DRAWING_API std::shared_ptr<ImageFilter> GetImageFilter();
 

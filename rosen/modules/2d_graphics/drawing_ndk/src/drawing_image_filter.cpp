@@ -16,6 +16,7 @@
 #include "drawing_image_filter.h"
 
 #include "drawing_canvas_utils.h"
+#include "drawing_helper.h"
 
 #include "effect/image_filter.h"
 
@@ -23,21 +24,31 @@ using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
 
-static ColorFilter* CastToColorFilter(OH_Drawing_ColorFilter* cColorFilter)
+static const Bitmap* CastToBitmap(const OH_Drawing_Bitmap* cBitmap)
 {
-    return reinterpret_cast<ColorFilter*>(cColorFilter);
+    return reinterpret_cast<const Bitmap*>(cBitmap);
 }
 
-static std::shared_ptr<ImageFilter> CastToImageFilter(OH_Drawing_ImageFilter* cImageFilter)
+static const Rect* CastToRect(const OH_Drawing_Rect* cRect)
 {
-    return std::shared_ptr<ImageFilter>{reinterpret_cast<ImageFilter*>(cImageFilter), [](auto p) {}};
+    return reinterpret_cast<const Rect*>(cRect);
 }
 
 OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sigmaY, OH_Drawing_TileMode cTileMode,
     OH_Drawing_ImageFilter* input)
 {
-    return (OH_Drawing_ImageFilter*)new ImageFilter(ImageFilter::FilterType::BLUR, sigmaX, sigmaY,
-        static_cast<TileMode>(cTileMode), CastToImageFilter(input), ImageBlurType::GAUSS);
+    NativeHandle<ImageFilter>* inputHandle = nullptr;
+    if (input) {
+        inputHandle = Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(input);
+    }
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateBlurImageFilter(sigmaX, sigmaY, static_cast<TileMode>(cTileMode),
+        inputHandle ? inputHandle->value : nullptr, ImageBlurType::GAUSS);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
 }
 
 OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromColorFilter(
@@ -47,8 +58,104 @@ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromColorFilter(
         g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
         return nullptr;
     }
-    return (OH_Drawing_ImageFilter*)new ImageFilter(
-        ImageFilter::FilterType::COLOR_FILTER, *CastToColorFilter(cf), CastToImageFilter(input));
+    NativeHandle<ColorFilter>* colorFilterHandle = Helper::CastTo<OH_Drawing_ColorFilter*,
+        NativeHandle<ColorFilter>*>(cf);
+    NativeHandle<ImageFilter>* inputHandle = nullptr;
+    if (input) {
+        inputHandle = Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(input);
+    }
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateColorFilterImageFilter(*colorFilterHandle->value,
+        inputHandle ? inputHandle->value : nullptr);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
+}
+
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBitmap(const OH_Drawing_Bitmap* cBitmap)
+{
+    const Bitmap* bitmap = CastToBitmap(cBitmap);
+    if (bitmap == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    auto image = bitmap->MakeImage();
+    if (image == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    Rect rect(0.0f, 0.0f, bitmap->GetWidth(), bitmap->GetHeight());
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateBitmapImageFilter(image, rect, rect);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
+}
+
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBitmapWithRect(
+    const OH_Drawing_Bitmap* cBitmap, const OH_Drawing_Rect* cSrcRect, const OH_Drawing_Rect* cDstRect)
+{
+    const Bitmap* bitmap = CastToBitmap(cBitmap);
+    const Rect* dstRect = CastToRect(cDstRect);
+
+    if (bitmap == nullptr || dstRect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    auto image = bitmap->MakeImage();
+    if (image == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    const Rect* srcRect = CastToRect(cSrcRect);
+    Rect targetSrcRect;
+    targetSrcRect.SetLeft(srcRect == nullptr ? 0 : srcRect->GetLeft());
+    targetSrcRect.SetTop(srcRect == nullptr ? 0 : srcRect->GetTop());
+    targetSrcRect.SetRight(srcRect == nullptr ? bitmap->GetWidth() : srcRect->GetRight());
+    targetSrcRect.SetBottom(srcRect == nullptr ? bitmap->GetHeight() : srcRect->GetBottom());
+
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateBitmapImageFilter(image, targetSrcRect, *dstRect);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
+}
+
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBlend(
+    OH_Drawing_BlendMode cBlendMode, OH_Drawing_ImageFilter* cBackground, OH_Drawing_ImageFilter* cForeground)
+{
+    if (cBackground == nullptr || cForeground == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    if (cBlendMode < BLEND_MODE_CLEAR || cBlendMode > BLEND_MODE_LUMINOSITY) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+        return nullptr;
+    }
+
+    NativeHandle<ImageFilter>* backgroundFilterHandle =
+        Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(cBackground);
+    NativeHandle<ImageFilter>* foregroundFilterHandle =
+        Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(cForeground);
+
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateBlendImageFilter(
+        static_cast<BlendMode>(cBlendMode), backgroundFilterHandle->value, foregroundFilterHandle->value);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
 }
 
 void OH_Drawing_ImageFilterDestroy(OH_Drawing_ImageFilter* cImageFilter)
@@ -56,5 +163,5 @@ void OH_Drawing_ImageFilterDestroy(OH_Drawing_ImageFilter* cImageFilter)
     if (!cImageFilter) {
         return;
     }
-    delete reinterpret_cast<ImageFilter*>(cImageFilter);
+    delete Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(cImageFilter);
 }
