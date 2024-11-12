@@ -39,15 +39,15 @@ void Filter::AddNextFilter(sk_sp<SkImageFilter> filter)
     skFilters_.emplace_back(filter);
 }
 
-std::shared_ptr<OHOS::Media::PixelMap> Filter::GetPixelMap()
+std::shared_ptr<OHOS::Media::PixelMap> GetPixelMap(bool forceCPU, bool useAshmem)
 {
-    Render(false);
+    Render(forceCPU);
     return dstPixelMap_;
 }
 
-bool Filter::Blur(float radius)
+bool Filter::Blur(float radius, SkTileMode skTileMode)
 {
-    auto blur = Rosen::SKImageFilterFactory::Blur(radius);
+    auto blur = Rosen::SKImageFilterFactory::Blur(radius, skTileMode);
     if (!blur) {
         return false;
     }

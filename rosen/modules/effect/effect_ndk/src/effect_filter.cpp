@@ -63,6 +63,15 @@ EffectErrorCode OH_Filter_Blur(OH_Filter* filter, float radius)
     return EFFECT_SUCCESS;
 }
 
+EffectErrorCode OH_Filter_BlurWithTileMode(OH_Filter* filter, float radius, EffectTileMode tileMode)
+{
+    SkTileMode skTileMode = static_cast<SkTileMode>(tileMode);
+    if (!filter || !(CastToFilter(filter)->Blur(radius, skTileMode))) {
+        return EFFECT_BAD_PARAMETER;
+    }
+    return EFFECT_SUCCESS;
+}
+
 EffectErrorCode OH_Filter_Brighten(OH_Filter* filter, float brightness)
 {
     if (!filter || !(CastToFilter(filter)->Brightness(brightness))) {
@@ -107,7 +116,20 @@ EffectErrorCode OH_Filter_GetEffectPixelMap(OH_Filter* filter, OH_PixelmapNative
     if (!pixelmap || !filter) {
         return EFFECT_BAD_PARAMETER;
     }
-    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap());
+    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap(true, true));
+    if (*pixelmap == nullptr) {
+        return EFFECT_BAD_PARAMETER;
+    }
+    return EFFECT_SUCCESS;
+}
+
+EffectErrorCode OH_Filter_GetEffectPixelMapWithOptions(
+    OH_Filter* filter, OH_PixelmapNative** pixelmap, bool forceCPU, bool useAshmem)
+{
+    if (!pixelmap || !filter) {
+        return EFFECT_BAD_PARAMETER;
+    }
+    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap(forceCPU, useAshmem));
     if (*pixelmap == nullptr) {
         return EFFECT_BAD_PARAMETER;
     }
