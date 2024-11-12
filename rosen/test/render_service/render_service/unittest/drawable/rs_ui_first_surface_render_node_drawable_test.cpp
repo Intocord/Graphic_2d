@@ -149,9 +149,9 @@ HWTEST_F(RSUIFirstSurfaceRenderNodeDrawableTest, GetCompletedImageTest, TestSize
 #ifdef RS_ENABLE_VK
     surfaceDrawable_->cacheCompletedSurface_ = std::make_shared<Drawing::Surface>();
     auto cacheBackendTexture_ = RSUniRenderUtil::MakeBackendTexture(10, 10, VkFormat::VK_FORMAT_A1R5G5B5_UNORM_PACK16);
-    auto vkTextureInfo = cacheBackendTexture_.GetTextureInfo().GetVkTextureInfo();
+    auto vkTextureInfo = cacheBackendTexture_.GetTextureInfo().GetVKTextureInfo();
     surfaceDrawable_->cacheCompletedCleanupHelper_ = new NativeBufferUtils::VulkanCleanupHelper(
-        RsVulkanContext::GetSingleton, vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
+        RsVulkanContext::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
     result = surfaceDrawable_->GetCompletedImage(paintFilterCanvas, threadIndex, isUIFirst);
     ASSERT_NE(result, nullptr);
     delete surfaceDrawable_->cacheCompletedCleanupHelper_;

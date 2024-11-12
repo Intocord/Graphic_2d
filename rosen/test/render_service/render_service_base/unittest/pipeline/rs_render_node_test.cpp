@@ -2715,5 +2715,22 @@ HWTEST_F(RSRenderNodeTest, SetAccumulatedClipFlagTest, TestSize.Level1)
     ASSERT_TRUE(nodeTest->SetAccumulatedClipFlag(true));
     ASSERT_FALSE(nodeTest->SetAccumulatedClipFlag(false));
 }
+
+/**
+ * @tc.name: IsCrossNodeTest
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: IB3U4T
+ */
+HWTEST_F(RSRenderNodeTest, IsCrossNodeTest, TestSize.Level1)
+{
+    auto renderNode = std::make_shared<RSRenderNode>(1);
+    ASSERT_NE(renderNode, nullptr);
+    renderNode->IncreaseCrossScreenNum();
+    ASSERT_TRUE(renderNode->isCrossNode_);
+
+    renderNode->DecreaseCrossScreenNum();
+    ASSERT_FALSE(renderNode->isCrossNode_);
+}
 } // namespace Rosen
 } // namespace OHOS

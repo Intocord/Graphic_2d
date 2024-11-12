@@ -3974,6 +3974,25 @@ HWTEST_F(RSUniRenderVisitorTest, PrevalidateHwcNode001, TestSize.Level2)
     ASSERT_FALSE(surfaceNode->isHardwareForcedDisabled_);
 }
 
+/**
+ * @tc.name: CheckCrossNodeTest
+ * @tc.desc: Test CheckCrossNodeTest
+ * @tc.type: FUNC
+ * @tc.require: issueIB3U4T
+ */
+HWTEST_F(RSUniRenderVisitorTest, CheckCrossNodeTest, TestSize.Level1)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto surfaceRenderNode = RSSurfaceRenderNode(1);
+    RSDisplayNodeConfig config = {};
+    rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(2, config);
+    surfaceRenderNode.isCrossNode_ = true;
+    rsUniRenderVisitor->CheckCrossNode(surfaceRenderNode);
+    ASSERT_TRUE(rsUniRenderVisitor->curDisplayNode_->hasChildCrossNode_);
+    ASSERT_TRUE(rsUniRenderVisitor->hasVisitCrossNode_);
+}
+
 /*
  * @tc.name: UpdateSurfaceDirtyAndGlobalDirty002
  * @tc.desc: Test while surface node has hardware enabled node as child
