@@ -297,6 +297,11 @@ public:
         dirtyTypes_.set(static_cast<int>(type), true);
     }
 
+    inline bool HasDrawableSlot(RSDrawableSlot slot)
+    {
+        return drawableVec_[static_cast<int32_t>(slot)] != nullptr;
+    }
+
     std::tuple<bool, bool, bool> Animate(int64_t timestamp, int64_t period = 0, bool isDisplaySyncEnabled = false);
 
     bool IsClipBound() const;

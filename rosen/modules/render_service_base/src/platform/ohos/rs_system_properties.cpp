@@ -438,12 +438,29 @@ bool RSSystemProperties::GetDrawTextAsBitmap()
 
 void RSSystemProperties::SetCacheEnabledForRotation(bool flag)
 {
+    if (cacheEnabledForRotation_ && !flag) {
+        // cacheEnabledForRotationRecover_ is true
+        // when cacheEnabledForRotation_ is set from true to false
+        cacheEnabledForRotationRecover_ = true;
+    } else {
+        cacheEnabledForRotationRecover_ = false;
+    }
     cacheEnabledForRotation_ = flag;
 }
 
 bool RSSystemProperties::GetCacheEnabledForRotation()
 {
     return cacheEnabledForRotation_;
+}
+
+void RSSystemProperties::SetCacheEnabledForRotationRecover(bool flag)
+{
+    cacheEnabledForRotationRecover_ = flag;
+}
+
+bool RSSystemProperties::GetCacheEnabledForRotationRecover()
+{
+    return cacheEnabledForRotationRecover_;
 }
 
 void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)

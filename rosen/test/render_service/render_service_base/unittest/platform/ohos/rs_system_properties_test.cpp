@@ -457,6 +457,12 @@ HWTEST_F(RSSystemPropertiesTest, GetCacheEnabledForRotation, TestSize.Level1)
 {
     RSSystemProperties::SetCacheEnabledForRotation(true);
     ASSERT_TRUE(RSSystemProperties::GetCacheEnabledForRotation());
+    RSSystemProperties::SetCacheEnabledForRotation(false);
+    ASSERT_TRUE(RSSystemProperties::GetCacheEnabledForRotationRecover());
+    RSSystemProperties::SetCacheEnabledForRotation(true);
+    ASSERT_FALSE(RSSystemProperties::GetCacheEnabledForRotationRecover());
+    RSSystemProperties::SetCacheEnabledForRotationRecover(true);
+    ASSERT_TRUE(RSSystemProperties::GetCacheEnabledForRotationRecover());
 }
 
 /**

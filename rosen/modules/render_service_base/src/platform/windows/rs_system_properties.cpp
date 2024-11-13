@@ -191,6 +191,15 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
     return {};
 }
 
+void RSSystemProperties::SetCacheEnabledForRotationRecover(bool flag)
+{
+}
+
+bool RSSystemProperties::GetCacheEnabledForRotationRecover()
+{
+    return {};
+}
+
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
 {
     return {};
