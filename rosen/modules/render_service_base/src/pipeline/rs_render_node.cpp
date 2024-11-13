@@ -856,6 +856,9 @@ void RSRenderNode::SubTreeSkipPrepare(
         dirtyRectClip = dirtyRect.JoinRect(oldDirtyRectClip);
         dirtyManager.MergeDirtyRect(dirtyRectClip);
     }
+    if (isDirty && GetChildrenCount() == 0) {
+        ResetChildRelevantFlags();
+    }
     SetGeoUpdateDelay(accumGeoDirty);
     UpdateSubTreeInfo(clipRect);
     lastFrameSubTreeSkipped_ = true;
