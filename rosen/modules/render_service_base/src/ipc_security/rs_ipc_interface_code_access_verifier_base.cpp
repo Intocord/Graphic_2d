@@ -144,6 +144,18 @@ int RSInterfaceCodeAccessVerifierBase::GetInterfacePermissionSize() const
     return countSz;
 }
 
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+bool RSInterfaceCodeAccessVerifierBase::IsMultimodalinputCalling() const
+{
+    static constexpr uint32_t MULTIMODALINPUT_UID = 6696;
+    bool isMultimodalInputCalling = (OHOS::IPCSkeleton::GetCallingUid() == MULTIMODALINPUT_UID);
+    if (!isMultimodalInputCalling) {
+        RS_LOGE("ipc interface code access denied: not MultimodalInput calling");
+    }
+    return isMultimodalInputCalling;
+}
+#endif
+
 bool RSInterfaceCodeAccessVerifierBase::IsSystemApp()
 {
     uint64_t fullTokenId = IPCSkeleton::GetCallingFullTokenID();

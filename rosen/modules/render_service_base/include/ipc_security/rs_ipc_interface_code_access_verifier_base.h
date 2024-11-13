@@ -67,6 +67,10 @@ protected:
 
     static bool IsSystemApp();
 #endif
+
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    bool IsMultimodalinputCalling() const;
+#endif
     bool IsAncoCalling(const std::string& callingCode) const;
     bool IsFoundationCalling(const std::string& callingCode) const;
     bool CheckPermission(CodeUnderlyingType code) const;

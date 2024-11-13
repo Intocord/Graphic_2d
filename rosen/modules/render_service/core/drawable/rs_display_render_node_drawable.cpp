@@ -868,7 +868,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RS_TRACE_END();
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    if (!mirrorDrawable) {
+    if (RSMagicPointerRenderManager::GetInstance().GetPointerColorInversionEnabled() && !mirrorDrawable) {
         RSMagicPointerRenderManager::GetInstance().ProcessColorPicker(processor, curCanvas_->GetGPUContext());
         RSMagicPointerRenderManager::GetInstance().SetCacheImgForPointer(nullptr);
     }

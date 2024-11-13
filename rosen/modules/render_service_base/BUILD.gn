@@ -306,7 +306,6 @@ ohos_source_set("render_service_base_src") {
   if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
     sources += [
       #ipc_callbacks
-      "src/ipc_callbacks/pointer_render/pointer_luminance_callback_ipc_interface_code_access_verifier.cpp",
       "src/ipc_callbacks/pointer_render/pointer_luminance_callback_proxy.cpp",
       "src/ipc_callbacks/pointer_render/pointer_luminance_callback_stub.cpp",
     ]
