@@ -31,6 +31,7 @@ public:
     void OnDraw(Drawing::Canvas& canvas) override;
     void OnCapture(Drawing::Canvas& canvas) override;
 
+    void Purge() override;
     void CheckAndSetThreadIdx(uint32_t& threadIdx);
     void PostPlaybackInCorrespondThread();
     void SetSurfaceClearFunc(ThreadInfo threadInfo, pid_t threadId = 0)
@@ -39,8 +40,6 @@ public:
         threadId_ = threadId;
     }
     bool InitSurface(int width, int height, RSPaintFilterCanvas& canvas);
-    bool InitSurfaceForVK(int width, int height, RSPaintFilterCanvas& canvas);
-    bool InitSurfaceForGL(int width, int height, RSPaintFilterCanvas& canvas);
     std::shared_ptr<RSPaintFilterCanvas> GetCanvas();
     void Flush(float width, float height, std::shared_ptr<RSContext> context,
         NodeId nodeId, RSPaintFilterCanvas& rscanvas);
@@ -49,6 +48,7 @@ public:
         const uint64_t tid = UINT32_MAX, std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr);
     void DrawCaptureImage(RSPaintFilterCanvas& canvas);
     void ReleaseCaptureImage();
+    void DumpCanvasDrawing();
 
     uint32_t GetTid() const
     {
@@ -86,6 +86,8 @@ private:
     void FlushForVK(float width, float height, std::shared_ptr<RSContext> context,
         NodeId nodeId, RSPaintFilterCanvas& rscanvas);
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    bool InitSurfaceForVK(int width, int height, RSPaintFilterCanvas& canvas);
+    bool InitSurfaceForGL(int width, int height, RSPaintFilterCanvas& canvas);
     bool ResetSurfaceWithTexture(int width, int height, RSPaintFilterCanvas& canvas);
     bool ReuseBackendTexture(int width, int height, RSPaintFilterCanvas& canvas);
     void ClearPreSurface(std::shared_ptr<Drawing::Surface>& surface);
@@ -100,6 +102,7 @@ private:
     std::shared_ptr<ExtendRecordingCanvas> recordingCanvas_;
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     bool isGpuSurface_ = true;
+    bool isPurge_ = false;
     Drawing::BackendTexture backendTexture_;
     NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper_ = nullptr;
 #endif
