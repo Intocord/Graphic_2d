@@ -175,6 +175,15 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
     return {};
 }
 
+void RSSystemProperties::SetCacheEnabledForRotationRecover(bool flag)
+{
+}
+
+bool RSSystemProperties::GetCacheEnabledForRotationRecover()
+{
+    return {};
+}
+
 void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
 {
 }

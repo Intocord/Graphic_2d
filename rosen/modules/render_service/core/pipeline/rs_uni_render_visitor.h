@@ -285,9 +285,11 @@ private:
     void UpdateSecuritySkipAndProtectedLayersRecord(RSSurfaceRenderNode& node);
     void SendRcdMessage(RSDisplayRenderNode& node);
 
-    bool ForcePrepareSubTree()
+    bool ForcePrepareSubTree() const
     {
-        return (curSurfaceNode_ && curSurfaceNode_->GetNeedCollectHwcNode()) || IsAccessibilityConfigChanged();
+        return (curSurfaceNode_ && curSurfaceNode_->GetNeedCollectHwcNode()) ||
+            IsAccessibilityConfigChanged() ||
+            cacheEnabledForRotationRecover_;
     }
     bool IsValidInVirtualScreen(RSSurfaceRenderNode& node) const
     {
@@ -312,6 +314,7 @@ private:
      */
     void CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node);
     void MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> node) const;
+    void SetDirtyByRotationRecover(RSRenderNode& node);
 
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
     uint32_t appWindowNum_ = 0;
@@ -360,6 +363,7 @@ private:
     float curAlpha_ = 1.f;
     float globalZOrder_ = 0.0f;
     bool isScreenRotationAnimating_ = false;
+    bool cacheEnabledForRotationRecover_ = false;
     // added for judge if drawing cache changes
     bool isDrawingCacheEnabled_ = false;
     bool unchangeMarkEnable_ = false;
