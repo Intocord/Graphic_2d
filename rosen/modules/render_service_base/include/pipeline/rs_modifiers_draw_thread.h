@@ -66,6 +66,11 @@ public:
 
     void SetCacheDir(std::string path);
 
+    const std::string& GetCacheDir()
+    {
+        return shaderCacheDir_;
+    }
+
 private:
     RSModifiersDrawThread();
     ~RSModifiersDrawThread();

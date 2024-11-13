@@ -391,6 +391,16 @@ void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> repla
     replacedOpListForBuffer_ = replacedOpList;
 }
 
+bool DrawCmdList::GetHybirdRender() const
+{
+    return hybirdRender_;
+}
+
+void DrawCmdList::SetHybirdRender(bool hybirdRender)
+{
+    hybirdRender_ = hybirdRender;
+}
+
 void DrawCmdList::UpdateNodeIdToPicture(NodeId nodeId)
 {
     if (drawOpItems_.size() == 0) {

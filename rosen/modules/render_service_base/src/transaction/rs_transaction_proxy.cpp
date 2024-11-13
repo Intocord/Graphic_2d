@@ -149,13 +149,19 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
     if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
         implicitRemoteTransactionData_->timestamp_ = timestamp_;
 #ifdef RS_ENABLE_HYBIRD_RENDER
-        auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
-            if (renderServiceClient_ != nullptr) {
-                renderServiceClient_->CommitTransaction(RSModifersDraw::ConvertTransaction(transactionData));
-                transactionDataIndex_ = transactionData->GetIndex();
-            }
-        };
-        RSModifiersDrawThread::Instance().ScheduleTask(task);
+        if (RSSystemProperties::GetHybirdRenderEnabled()) {
+            auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
+                if (renderServiceClient_ != nullptr) {
+                    renderServiceClient_->CommitTransaction(RSModifersDraw::ConvertTransaction(
+                        transactionData, RSModifiersDrawThread::Instance().GetCacheDir()));
+                    transactionDataIndex_ = transactionData->GetIndex();
+                }
+            };
+            RSModifiersDrawThread::Instance().ScheduleTask(task);
+        } else {
+            renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
+            transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
+        }
 #else
         renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
         transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();

@@ -50,7 +50,6 @@ RSModifiersDrawThread& RSModifiersDrawThread::Instance()
 void RSModifiersDrawThread::SetCacheDir(std::string path)
 {
     shaderCacheDir_ = path;
-    RS_LOGE("zzk RSModifierDrawThread SetCacheDir:%{public}s", shaderCacheDir_.c_str());
 }
 
 void RSModifiersDrawThread::Start()

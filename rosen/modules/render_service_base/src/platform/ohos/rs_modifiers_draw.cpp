@@ -13,9 +13,12 @@
  * limitations under the License.
  */
 
+#include "command/rs_command.h"
+#include "command/rs_node_command.h"
 #include "platform/ohos/rs_modifiers_draw.h"
 
 #include "render_context/memory_handler.h"
+
 namespace OHOS {
 namespace Rosen {
 
@@ -57,8 +60,8 @@ static sptr<SurfaceBuffer> DmaMemAlloc(
 #endif
 }
 
-static std::shared_ptr<Drawing::Surface> CreateSurface(
-    const std::unique_ptr<Media::PixelMap>& pixelMap, int32_t& width, int32_t& height, std::string& cacheDir)
+static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
+    const int32_t& width, const int32_t& height, const std::string& cacheDir)
 {
     sptr<SurfaceBuffer> surfaceBufferTmp = DmaMemAlloc(width, height, pixelMap);
     if (!surfaceBufferTmp) {
@@ -90,9 +93,6 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(
         return nullptr;
     }
     auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
-    // zzk here
-
-    // auto gpuContext = std::make_shared<Drawing::GPUContext>();
     Drawing::GPUContextOptions options;
     auto handler = std::make_shared<MemoryHandler>();
     std::string vulkanVersion = RsVulkanContext::GetSingleton().GetVulkanVersion();
@@ -119,11 +119,10 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(
 }
 
 std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
-    std::shared_ptr<Drawing::DrawCmdList>& recording, uint64_t nodeId, std::string& cacheDir)
+    std::shared_ptr<Drawing::DrawCmdList>& recording, const uint64_t nodeId, const std::string& cacheDir,
+    const bool makeNewDrawCmdList)
 {
     static constexpr float OFFSET_COORDANATE = 0.5f;
-    std::shared_ptr<Drawing::DrawCmdList> pixelMapDrawCmdList = nullptr;
-
     int32_t width = static_cast<int32_t>(recording->GetWidth() + OFFSET_COORDANATE);
     int32_t height = static_cast<int32_t>(recording->GetHeight() + OFFSET_COORDANATE);
     RS_TRACE_NAME_FMT("ModifierDraw W:%d, H:%d, id=%u", width, height, nodeId);
@@ -148,8 +147,14 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
     recording->Playback(*tmpCanvas, nullptr);
     drawingSurface->FlushAndSubmit();
     Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
-    pixelMapDrawCmdList =
-        std::make_shared<Drawing::DrawCmdList>(width, height, Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
+    std::shared_ptr<Drawing::DrawCmdList> pixelMapDrawCmdList = nullptr;
+    if (makeNewDrawCmdList) {
+        pixelMapDrawCmdList =
+            std::make_shared<Drawing::DrawCmdList>(width, height, Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
+    } else {
+        recording->ClearOp();
+        pixelMapDrawCmdList = recording;
+    }
     Drawing::AdaptiveImageInfo adaptiveImageInfo = { 0, 0, {}, 1.0, 0, width, height };
     auto object = std::make_shared<RSExtendImageObject>(std::move(pixelMap), adaptiveImageInfo);
     auto objectHandle = Drawing::CmdListHelper::AddImageObjectToCmdList(*pixelMapDrawCmdList, object);
@@ -162,8 +167,27 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
 }
 
 std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
-    std::unique_ptr<RSTransactionData>& transactionData)
+    std::unique_ptr<RSTransactionData>& transactionData, const std::string& cacheDir)
 {
+    if (transactionData == nullptr) {
+        return transactionData;
+    }
+
+    for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
+        if (command == nullptr || command->GetType() != RSCommandType::RS_NODE) {
+            continue;
+        }
+        if (command->GetSubType() == RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
+            command->GetSubType() == RSNodeCommandType::ADD_MODIFIER) {
+            auto drawCmdList = command->GetDrawCmdList();
+            if (drawCmdList == nullptr || drawCmdList->IsEmpty() || !drawCmdList->GetHybirdRender()) {
+                continue;
+            }
+
+            MakePixelMapDrawCmdList(drawCmdList, nodeId, cacheDir, false);
+        }
+    }
+
     return transactionData;
 }
 #endif

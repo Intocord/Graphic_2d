@@ -40,9 +40,11 @@ class MemoryHandler;
 class RSModifersDraw {
 public:
     static std::shared_ptr<Drawing::DrawCmdList> MakePixelMapDrawCmdList(
-        std::shared_ptr<Drawing::DrawCmdList>& recording, uint64_t nodeId, std::string& cacheDir);
+        std::shared_ptr<Drawing::DrawCmdList>& recording, const uint64_t nodeId, const std::string& cacheDir,
+        const bool makeNewDrawCmdList = true);
 
-    static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
+    static std::unique_ptr<RSTransactionData>& ConvertTransaction(
+        std::unique_ptr<RSTransactionData>& transactionData, const std::string& cacheDir);
 };
 } // namespace Rosen
 } // namespace OHOS
