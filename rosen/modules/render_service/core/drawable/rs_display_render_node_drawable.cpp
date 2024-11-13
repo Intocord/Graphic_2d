@@ -659,6 +659,9 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         }
         processor->PostProcess();
         SetDrawSkipType(DrawSkipType::MIRROR_DRAWABLE_SKIP);
+#ifdef RS_ENABLE_GL
+        RSUniRenderThread::Instance().FlushSemaphore(*curCanvas_);
+#endif
         return;
     }
 
@@ -837,6 +840,9 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable Flush");
     renderFrame->Flush();
     RS_TRACE_END();
+#ifdef RS_ENABLE_GL
+    RSUniRenderThread::Instance().FlushSemaphore(*curCanvas_);
+#endif
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
         RS_LOGI("Drawing Performance Flush end %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
         Drawing::PerformanceCaculate::ResetCaculateTimeCount();

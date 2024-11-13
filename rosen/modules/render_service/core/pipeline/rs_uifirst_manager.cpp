@@ -460,6 +460,13 @@ void RSUifirstManager::PostSubTask(NodeId id)
     // 1.find in cache list(done to dele) 2.find in global list
     auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(id);
     if (drawable) {
+#ifdef RS_ENABLE_GL
+        // set drawable's semaphore
+        auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable);
+        if (surfaceDrawable != nullptr) {
+            surfaceDrawable->SetSemaphoreForRSSub(RSUniRenderThread::Instance().GetSemaphoreForRT());
+        }
+#endif
         // ref drawable
         subthreadProcessingNode_.emplace(id, drawable);
         // post task
@@ -816,6 +823,9 @@ void RSUifirstManager::PostUifistSubTasks()
     if (RSUniRenderUtil::CheckRenderSkipIfScreenOff()) {
         return;
     }
+#ifdef RS_ENABLE_GL
+    RSUniRenderThread::Instance().ClearPreSemaphore();
+#endif
     PurgePendingPostNodes();
     SortSubThreadNodesPriority();
     if (sortedSubThreadNodeIds_.size() > 0) {

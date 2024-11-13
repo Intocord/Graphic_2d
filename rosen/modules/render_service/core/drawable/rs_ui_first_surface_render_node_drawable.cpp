@@ -220,41 +220,21 @@ std::shared_ptr<Drawing::Image> RSSurfaceRenderNodeDrawable::GetCompletedImage(
 }
 
 #ifdef RS_ENABLE_GL
-void RSSurfaceRenderNodeDrawable::FlushSemaphore(RSPaintFilterCanvas& canvas)
+void RSSurfaceRenderNodeDrawable::SetSemaphoreForRSSub(GrBackendSemaphore semaphore)
 {
-    auto* surface = canvas.GetSurface();
-    if (surface == nullptr ||RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    RS_TRACE_NAME("FlushSemaphore");
-    // init or get context's semaphore
-    auto& semaphore = semaphoresForRT_[eglGetCurrentContext()];
-    // clear previous semaphore
-    auto sync = semaphore.glSync();
-    if (sync != nullptr) {
-        eglDestroySync(eglGetCurrentDisplay(), sync);
-    }
-    semaphore = {};
-    // flush
-    Drawing::FlushInfo flushInfo;
-    flushInfo.numSemaphores = 1;
-    flushInfo.backendSemaphore = &semaphore;
-    surface->Flush(&flushInfo);
+    semaphoreForRSSub_ = semaphore;
 }
 
 void RSSurfaceRenderNodeDrawable::WaitSemaphore()
 {
-    if (cacheSurface_ == nullptr || semaphoresForRSSub_.empty() ||
-        RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+    if (cacheSurface_ == nullptr || RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL ||
+        semaphoreForRSSub_.glSync() == nullptr) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::SetSemaphoreForRSSub : wait semaphore fail.");
         return;
     }
     RS_TRACE_NAME("WaitSemaphore");
-    std::vector<GrGLsync> syncs;
-    for (const auto& [key, value]: semaphoresForRSSub_) {
-        syncs.push_back(value.glSync());
-    }
-    cacheSurface_->Wait(syncs);
-    semaphoresForRSSub_.clear();
+    cacheSurface_->Wait({semaphoreForRSSub_.glSync()});
+    semaphoreForRSSub_ = {};
 }
 #endif
 
@@ -292,9 +272,6 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheSurface(RSPaintFilterCanvas& canvas, 
     canvas.DrawImage(*cacheImage, gravityTranslate.x_, gravityTranslate.y_, samplingOptions);
     canvas.DetachBrush();
     canvas.Restore();
-#ifdef RS_ENABLE_GL
-    FlushSemaphore(canvas);
-#endif
     return true;
 }
 
@@ -428,9 +405,6 @@ void RSSurfaceRenderNodeDrawable::UpdateCompletedCacheSurface()
     std::swap(cacheSurfaceThreadIndex_, completedSurfaceThreadIndex_);
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::swap(cacheBackendTexture_, cacheCompletedBackendTexture_);
-#ifdef RS_ENABLE_GL
-    std::swap(semaphoresForRT_, semaphoresForRSSub_);
-#endif
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {

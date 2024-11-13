@@ -16,8 +16,6 @@
 #ifndef RENDER_SERVICE_DRAWABLE_RS_SURFACE_RENDER_NODE_DRAWABLE_H
 #define RENDER_SERVICE_DRAWABLE_RS_SURFACE_RENDER_NODE_DRAWABLE_H
 
-#include <unordered_map>
-
 #ifndef ROSEN_CROSS_PLATFORM
 #include <ibuffer_consumer_listener.h>
 #include <iconsumer_surface.h>
@@ -106,9 +104,8 @@ public:
 
     void UpdateCompletedCacheSurface();
 #ifdef RS_ENABLE_GL
-    // only use in RT thread
-    void FlushSemaphore(RSPaintFilterCanvas& canvas);
-    // only use in RSSubThread
+    // we will set semaphore for subThread task, and wait for it at the beginning of each task
+    void SetSemaphoreForRSSub(GrBackendSemaphore semaphore);
     void WaitSemaphore();
 #endif
     void ClearCacheSurfaceInThread();
@@ -311,8 +308,7 @@ private:
     Drawing::BackendTexture cacheBackendTexture_;
     Drawing::BackendTexture cacheCompletedBackendTexture_;
 #ifdef RS_ENABLE_GL
-    std::unordered_map<void*, GrBackendSemaphore> semaphoresForRT_;
-    std::unordered_map<void*, GrBackendSemaphore> semaphoresForRSSub_;
+    GrBackendSemaphore semaphoreForRSSub_;
 #endif
 #ifdef RS_ENABLE_VK
     NativeBufferUtils::VulkanCleanupHelper* cacheCleanupHelper_ = nullptr;

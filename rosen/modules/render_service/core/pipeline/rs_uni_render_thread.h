@@ -23,6 +23,7 @@
 #include "common/rs_thread_handler.h"
 #include "common/rs_thread_looper.h"
 #include "event_handler.h"
+#include "include/gpu/GrBackendSemaphore.h"
 #include "pipeline/rs_base_render_engine.h"
 #include "pipeline/rs_context.h"
 #include "params/rs_render_thread_params.h"
@@ -165,6 +166,14 @@ public:
     }
     void SetVmaCacheStatus(bool flag); // dynmic flag
 
+    // we will flush the semaphore after ondraw each disaply
+    void FlushSemaphore(RSPaintFilterCanvas& canvas);
+    void ClearPreSemaphore();
+    GrBackendSemaphore GetSemaphoreForRT()
+    {
+        return semaphoreForRT_;
+    }
+
     void SetBlackList(const std::unordered_set<NodeId>& blackList)
     {
         std::lock_guard<std::mutex> lock(nodeListMutex_);
@@ -235,6 +244,12 @@ private:
     std::mutex imageReleaseMutex_;
     bool postImageReleaseTaskFlag_ = false;
     int imageReleaseCount_ = 0;
+
+#ifdef RS_ENABLE_GL
+    // UIFirst
+    GrBackendSemaphore semaphoreForRT_;
+    GrBackendSemaphore preSemaphoreForRT_;
+#endif
 
     mutable std::mutex nodeListMutex_;
     std::unordered_set<NodeId> blackList_ = {};

@@ -1254,57 +1254,12 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnGeneralProcessAndCache, TestSize.Lev
 
 #ifdef RS_ENABLE_GL
 /**
- * @tc.name: FlushSemaphoreTest001
- * @tc.desc: Test FlushSemaphore while surface is nullptr
- * @tc.type: FUNC
- * @tc.require: issueIAZ4QG
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, FlushSemaphoreTest001, TestSize.Level2)
-{
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    ASSERT_NE(surfaceDrawable_, nullptr);
-
-    std::shared_ptr<Drawing::Surface> drawingSurface =
-        Drawing::Surface::MakeRasterN32Premul(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
-    ASSERT_NE(drawingSurface, nullptr);
-    RSPaintFilterCanvas canvas(drawingSurface.get());
-    canvas.surface_ = nullptr;
-
-    surfaceDrawable_->FlushSemaphore(canvas);
-    ASSERT_EQ(surfaceDrawable_->semaphoresForRT_.size(), 0);
-}
-
-/**
- * @tc.name: FlushSemaphoreTest002
- * @tc.desc: Test FlushSemaphore while surface isn't nullptr
- * @tc.type: FUNC
- * @tc.require: issueIAZ4QG
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, FlushSemaphoreTest002, TestSize.Level2)
-{
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    ASSERT_NE(surfaceDrawable_, nullptr);
-
-    std::shared_ptr<Drawing::Surface> drawingSurface =
-        Drawing::Surface::MakeRasterN32Premul(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
-    ASSERT_NE(drawingSurface, nullptr);
-    RSPaintFilterCanvas canvas(drawingSurface.get());
-
-    surfaceDrawable_->FlushSemaphore(canvas);
-    ASSERT_EQ(surfaceDrawable_->semaphoresForRT_.size(), 1);
-}
-
-/**
- * @tc.name: WaitSemaphoreTest
+ * @tc.name: WaitSemaphoreTest001
  * @tc.desc: Test WaitSemaphoreTest
  * @tc.type: FUNC
  * @tc.require: issueIAZ4QG
  */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, WaitSemaphoreTest, TestSize.Level2)
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, WaitSemaphoreTest001, TestSize.Level2)
 {
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
         return;
@@ -1318,12 +1273,40 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, WaitSemaphoreTest, TestSize.Level2)
     RSPaintFilterCanvas canvas(drawingSurface.get());
 
     // flush (RT Thread)
-    surfaceDrawable_->FlushSemaphore(canvas);
-    // swap semaphores to RS SubThread
-    std::swap(surfaceDrawable_->semaphoresForRT_, surfaceDrawable_->semaphoresForRSSub_);
+    RSUniRenderThread::Instance().FlushSemaphore(canvas);
+    // get semaphore (RT Thread)
+    surfaceDrawable_->SetSemaphoreForRSSub(RSUniRenderThread::Instance().GetSemaphoreForRT());
     // wait (RS SubThread)
     surfaceDrawable_->WaitSemaphore();
-    ASSERT_EQ(surfaceDrawable_->semaphoresForRSSub_.size(), 0);
+    ASSERT_EQ(surfaceDrawable_->semaphoreForRSSub_.glSync(), nullptr);
+}
+
+/**
+ * @tc.name: WaitSemaphoreTest002
+ * @tc.desc: Test WaitSemaphoreTest while cacheSurface_ is null
+ * @tc.type: FUNC
+ * @tc.require: issueIAZ4QG
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, WaitSemaphoreTest002, TestSize.Level2)
+{
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    surfaceDrawable_->cacheSurface_ = nullptr;
+
+    std::shared_ptr<Drawing::Surface> drawingSurface =
+        Drawing::Surface::MakeRasterN32Premul(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
+    ASSERT_NE(drawingSurface, nullptr);
+    RSPaintFilterCanvas canvas(drawingSurface.get());
+
+    // flush (RT Thread)
+    RSUniRenderThread::Instance().FlushSemaphore(canvas);
+    // get semaphore (RT Thread)
+    surfaceDrawable_->SetSemaphoreForRSSub(RSUniRenderThread::Instance().GetSemaphoreForRT());
+    // wait (RS SubThread)
+    surfaceDrawable_->WaitSemaphore();
+    ASSERT_EQ(surfaceDrawable_->semaphoreForRSSub_.glSync(), nullptr);
 }
 #endif
 }

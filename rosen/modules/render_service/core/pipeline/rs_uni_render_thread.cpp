@@ -77,6 +77,7 @@ constexpr uint32_t RELEASE_IN_HARDWARE_THREAD_TASK_NUM = 4;
 constexpr uint64_t PERF_PERIOD_BLUR = 480000000;
 constexpr uint64_t PERF_PERIOD_BLUR_TIMEOUT = 80000000;
 constexpr size_t ONE_MEGABYTE = 1000 * 1000;
+constexpr int64_t TIMEOUT_OF_WAIT_GLSYNC = 3 * 1000000; // 3ms
 
 const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 1, 10021 },
@@ -1006,5 +1007,46 @@ void RSUniRenderThread::SetVmaCacheStatus(bool flag)
     std::lock_guard<std::mutex> lock(vmaCacheCountMutex_);
     vmaCacheCount_ = flag ? MAX_VMA_CACHE_COUNT : 0;
 }
+
+#ifdef RS_ENABLE_GL
+void RSUniRenderThread::FlushSemaphore(RSPaintFilterCanvas& canvas)
+{
+    auto* surface = canvas.GetSurface();
+    if (surface == nullptr ||RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
+    RS_TRACE_NAME("FlushSemaphore");
+    preSemaphoreForRT_ = semaphoreForRT_;
+    semaphoreForRT_ = {};
+    // flush
+    Drawing::FlushInfo flushInfo;
+    flushInfo.numSemaphores = 1;
+    flushInfo.backendSemaphore = &semaphoreForRT_;
+    surface->Flush(&flushInfo);
+}
+
+void RSUniRenderThread::ClearPreSemaphore()
+{
+    RS_TRACE_NAME("ClearPreSemaphore");
+    auto sync = preSemaphoreForRT_.glSync();
+    if (sync == nullptr) {
+        RS_LOGD("RSUniRenderThread::ClearPreSemaphore : preSemaphoreForRT's glSync is empty");
+        return;
+    }
+    auto eglDisplay = eglGetCurrentDisplay();
+    if (eglDisplay == EGL_NO_DISPLAY) {
+        RS_LOGD("RSUniRenderThread::ClearPreSemaphore : eglDisplay invalid");
+        return;
+    }
+    auto ret = eglClientWaitSync(eglDisplay, sync, 0, TIMEOUT_OF_WAIT_GLSYNC);
+    if (ret != EGL_TRUE) {
+        RS_LOGD("RSUniRenderThread::ClearPreSemaphore : eglClientWaitSync error %{public}d", ret);
+    }
+    ret = eglDestroySync(eglDisplay, sync);
+    if (ret != EGL_TRUE) {
+        RS_LOGD("RSUniRenderThread::ClearPreSemaphore : eglDestroySync error %{public}d", ret);
+    }
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS
