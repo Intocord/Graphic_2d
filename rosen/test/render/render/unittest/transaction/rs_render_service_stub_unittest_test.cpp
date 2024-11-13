@@ -57,7 +57,7 @@ void RSRenderServiceStubUnitTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require: issueI60KUK
  */
-HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub0011, TestSize.Level1)
+HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub01, TestSize.Level1)
 {
     MessageOption option;
     MessageParcel data;
@@ -74,7 +74,7 @@ HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub0011, TestSize.Leve
  * @tc.type: FUNC
  * @tc.require: issueI60KUK
  */
-HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub0021, TestSize.Level1)
+HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub02, TestSize.Level1)
 {
     MessageParcel data;
     MessageOption option;
@@ -92,7 +92,7 @@ HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub0021, TestSize.Leve
  * @tc.type: FUNC
  * @tc.require: issueI60KUK
  */
-HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub0031, TestSize.Level1)
+HWTEST_F(RSRenderServiceStubUnitTest, TestRSRenderServiceStub03, TestSize.Level1)
 {
     MessageOption option;
     MessageParcel data;
