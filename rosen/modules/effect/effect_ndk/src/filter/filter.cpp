@@ -39,7 +39,7 @@ void Filter::AddNextFilter(sk_sp<SkImageFilter> filter)
     skFilters_.emplace_back(filter);
 }
 
-std::shared_ptr<OHOS::Media::PixelMap> GetPixelMap(bool forceCPU, bool useAshmem)
+std::shared_ptr<OHOS::Media::PixelMap> Filter::GetPixelMap(bool forceCPU, bool useAshmem)
 {
     Render(forceCPU);
     return dstPixelMap_;
