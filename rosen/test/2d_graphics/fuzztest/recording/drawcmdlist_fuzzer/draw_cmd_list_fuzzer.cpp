@@ -278,6 +278,46 @@ void DrawCmdListFuzzTest005(const uint8_t* data, size_t size)
     drawCmdList->GenerateCache(recordingCanvas.get(), &rect);
     delete drawCmdList;
 }
+
+void DrawCmdListFuzzTest006(const uint8_t* data, size_t size)
+{
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    bool isCopy = GetObject<bool>();
+    uint32_t width = GetObject<int32_t>();
+    uint32_t height = GetObject<int32_t>();
+    scalar l = GetObject<scalar>();
+    scalar t = GetObject<scalar>();
+    scalar r = GetObject<scalar>();
+    scalar b = GetObject<scalar>();
+    Canvas canvas(width, height);
+    Rect rect(l, t, r, b);
+    size_t length = GetObject<size_t>() % MAX_SIZE + 1;
+    char* obj = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        obj[i] = GetObject<char>();
+    }
+    obj[length - 1] = '\0';
+    CmdListData cmdListData;
+    cmdListData.first = obj;
+    cmdListData.second = length;
+    auto drawCmdList = DrawCmdList::CreateFromData(cmdListData, isCopy);
+    drawCmdList->MarshallingDrawOps();
+    drawCmdList->CaculatePerformanceOpType();
+    drawCmdList->ClearCache();
+    drawCmdList->GenerateCacheByBuffer(&canvas, &rect);
+    auto drawCmdListTwo = DrawCmdList::CreateFromData(cmdListData, isCopy);
+    drawCmdList->PlaybackToDrawCmdList(drawCmdListTwo);
+    drawCmdList->PlaybackByBuffer(canvas, &rect);
+    if (obj != nullptr) {
+        delete [] obj;
+        obj = nullptr;
+    }
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -292,5 +332,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::DrawCmdListFuzzTest003(data, size);
     OHOS::Rosen::Drawing::DrawCmdListFuzzTest004(data, size);
     OHOS::Rosen::Drawing::DrawCmdListFuzzTest005(data, size);
+    OHOS::Rosen::Drawing::DrawCmdListFuzzTest006(data, size);
     return 0;
 }
