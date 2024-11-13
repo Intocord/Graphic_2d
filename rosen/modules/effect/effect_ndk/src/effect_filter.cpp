@@ -116,20 +116,7 @@ EffectErrorCode OH_Filter_GetEffectPixelMap(OH_Filter* filter, OH_PixelmapNative
     if (!pixelmap || !filter) {
         return EFFECT_BAD_PARAMETER;
     }
-    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap(true, true));
-    if (*pixelmap == nullptr) {
-        return EFFECT_BAD_PARAMETER;
-    }
-    return EFFECT_SUCCESS;
-}
-
-EffectErrorCode OH_Filter_GetEffectPixelMapWithOptions(
-    OH_Filter* filter, OH_PixelmapNative** pixelmap, bool forceCPU, bool useAshmem)
-{
-    if (!pixelmap || !filter) {
-        return EFFECT_BAD_PARAMETER;
-    }
-    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap(forceCPU, useAshmem));
+    *pixelmap = new OH_PixelmapNative(CastToFilter(filter)->GetPixelMap());
     if (*pixelmap == nullptr) {
         return EFFECT_BAD_PARAMETER;
     }

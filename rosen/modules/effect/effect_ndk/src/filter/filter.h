@@ -31,7 +31,7 @@ public:
     Filter(){};
     explicit Filter(std::shared_ptr<OHOS::Media::PixelMap> pixelMap);
 
-    std::shared_ptr<OHOS::Media::PixelMap> GetPixelMap(bool forceCPU, bool useAshmem);
+    std::shared_ptr<OHOS::Media::PixelMap> GetPixelMap();
     bool Blur(float radius, SkTileMode skTileMode = SkTileMode::kDecal);
     bool Brightness(float brightness);
     bool Grayscale();

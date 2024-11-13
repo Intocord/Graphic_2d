@@ -147,21 +147,6 @@ EffectErrorCode OH_Filter_SetColorMatrix(OH_Filter* filter, OH_Filter_ColorMatri
  */
 EffectErrorCode OH_Filter_GetEffectPixelMap(OH_Filter* filter, OH_PixelmapNative** pixelmap);
 
-/**
- * @brief Get a pixelmap with the filter effect.
- *
- * @syscap SystemCapability.Multimedia.Image.Core
- * @param filter The OH_Filter pointer will be operated.
- * @param pixelmap The pixelmap pointer wiil be operated.
- * @param forceCPU Use CPU(true) or GPU(false) to render.
- * @param useAshmem The memory type 
- * @return Returns {@link EffectErrorCode}.
- * @since 12
- * @version 1.0
- */
-EffectErrorCode OH_Filter_GetEffectPixelMapWithOptions(
-    OH_Filter* filter, OH_PixelmapNative** pixelmap, bool forceCPU, bool useAshmem);
-
 #ifdef __cplusplus
 }
 #endif
