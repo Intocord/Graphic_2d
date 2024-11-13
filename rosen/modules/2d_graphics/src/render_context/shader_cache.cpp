@@ -78,6 +78,7 @@ void ShaderCache::InitShaderCache(const char* identity, const size_t size, bool 
 
 void ShaderCache::SetFilePath(const std::string& filename)
 {
+    LOGD("zzk, set shader cache %{public}s", filename.c_str());
     if (filename.size() == 0) {
         LOGD("abandon, empty filename");
         return;
@@ -91,6 +92,7 @@ void ShaderCache::SetFilePath(const std::string& filename)
 
 std::shared_ptr<Drawing::Data> ShaderCache::Load(const Drawing::Data& key)
 {
+    LOGD("zzk, load shader from %{public}s", filePath_.c_str());
     RS_TRACE_NAME("Load shader");
     size_t keySize = key.GetSize();
     OptionalLockGuard lock(mutex_);
