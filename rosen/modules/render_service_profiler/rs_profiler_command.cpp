@@ -33,6 +33,10 @@ const RSProfiler::CommandRegistry RSProfiler::COMMANDS = {
     { "rstree_load_frame", TestLoadFrame },
     { "rstree_switch", TestSwitch },
     { "rstree_dump_json", DumpTreeToJson },
+    { "rstree_clear_filter", ClearFilter },
+    { "rstree_blink_node", BlinkNode },
+    { "rstree_node_cache", PrintNodeCache },
+    { "rstree_node_cache_all", PrintNodeCacheAll },
     { "rsrecord_start", RecordStart },
     { "rsrecord_stop", RecordStop },
     { "rsrecord_replay_prepare", PlaybackPrepareFirstFrame },
@@ -60,6 +64,8 @@ const RSProfiler::CommandRegistry RSProfiler::COMMANDS = {
     { "version", Version },
     { "file_version", FileVersion },
     { "reset", Reset },
+    { "drawing_canvas", DumpDrawingCanvasNodes },
+    { "drawing_canvas_enable", DrawingCanvasRedrawEnable },
 };
 
 void RSProfiler::Invoke(const std::vector<std::string>& line)

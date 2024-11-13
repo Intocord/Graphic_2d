@@ -54,6 +54,7 @@ enum RSSurfaceNodeCommandType : uint16_t {
     SURFACE_NODE_DETACH_TO_DISPLAY,
     SURFACE_NODE_SET_FORCE_HARDWARE_AND_FIX_ROTATION,
     SURFACE_NODE_SET_BOOT_ANIMATION,
+    SURFACE_NODE_SET_GLOBAL_POSITION_ENABLED,
     SURFACE_NODE_CREATE_SURFACE_EXT,
     SURFACE_NODE_SET_FOREGROUND,
     SURFACE_NODE_SET_SURFACE_ID,
@@ -63,6 +64,8 @@ enum RSSurfaceNodeCommandType : uint16_t {
     SURFACE_NODE_SET_SKIP_DRAW,
     SURFACE_NODE_SET_WATERMARK,
     SURFACE_NODE_SET_WATERMARK_ENABLED,
+    SURFACE_NODE_SET_ABILITY_STATE,
+    SURFACE_NODE_SET_LEASH_PERSISTENT_ID,
 };
 
 class RSB_EXPORT SurfaceNodeCommandHelper {
@@ -77,6 +80,7 @@ public:
     static void SetContextAlpha(RSContext& context, NodeId nodeId, float alpha);
     static void SetContextClipRegion(RSContext& context, NodeId nodeId, const std::optional<Drawing::Rect>& clipRect);
     static void SetSecurityLayer(RSContext& context, NodeId nodeId, bool isSecurityLayer);
+    static void SetLeashPersistentId(RSContext& context, NodeId nodeId, uint64_t leashPersistentId);
     static void SetSkipLayer(RSContext& context, NodeId nodeId, bool isSkipLayer);
     static void SetSnapshotSkipLayer(RSContext& context, NodeId nodeId, bool isSnapshotSkipLayer);
     static void SetFingerprint(RSContext& context, NodeId nodeId, bool hasFingerprint);
@@ -95,6 +99,7 @@ public:
     static void AttachToDisplay(RSContext& context, NodeId nodeId, uint64_t screenId);
     static void DetachToDisplay(RSContext& context, NodeId nodeId, uint64_t screenId);
     static void SetBootAnimation(RSContext& context, NodeId nodeId, bool isBootAnimation);
+    static void SetGlobalPositionEnabled(RSContext& context, NodeId nodeId, bool isEnabled);
     static void SetForceHardwareAndFixRotation(RSContext& context, NodeId nodeId, bool flag);
 #ifdef USE_SURFACE_TEXTURE
     static void CreateSurfaceExt(RSContext& context, NodeId id, const std::shared_ptr<RSSurfaceTexture>& surfaceExt);
@@ -106,6 +111,7 @@ public:
     static void SetHDRPresent(RSContext& context, NodeId nodeId, bool hdrPresent);
     static void SetSkipDraw(RSContext& context, NodeId nodeId, bool skip);
     static void SetWatermarkEnabled(RSContext& context, NodeId nodeId, const std::string& name, bool isEnabled);
+    static void SetAbilityState(RSContext& context, NodeId nodeId, RSSurfaceNodeAbilityState abilityState);
 };
 
 ADD_COMMAND(RSSurfaceNodeCreate,
@@ -123,6 +129,8 @@ ADD_COMMAND(RSSurfaceNodeSetHardwareAndFixRotation, ARG(SURFACE_NODE, SURFACE_NO
     SurfaceNodeCommandHelper::SetForceHardwareAndFixRotation, NodeId, bool))
 ADD_COMMAND(RSSurfaceNodeSetBootAnimation,
     ARG(SURFACE_NODE, SURFACE_NODE_SET_BOOT_ANIMATION, SurfaceNodeCommandHelper::SetBootAnimation, NodeId, bool))
+ADD_COMMAND(RSSurfaceNodeSetGlobalPositionEnabled, ARG(SURFACE_NODE, SURFACE_NODE_SET_GLOBAL_POSITION_ENABLED,
+    SurfaceNodeCommandHelper::SetGlobalPositionEnabled, NodeId, bool))
 ADD_COMMAND(RSSurfaceNodeSetSecurityLayer,
     ARG(SURFACE_NODE, SURFACE_NODE_SET_SECURITY_LAYER, SurfaceNodeCommandHelper::SetSecurityLayer, NodeId, bool))
 ADD_COMMAND(RSSurfaceNodeSetSkipLayer,
@@ -167,6 +175,9 @@ ADD_COMMAND(RSSurfaceNodeSetColorSpace,
     ARG(SURFACE_NODE, SURFACE_NODE_SET_COLOR_SPACE, SurfaceNodeCommandHelper::SetColorSpace, NodeId, GraphicColorGamut))
 ADD_COMMAND(RSurfaceNodeSetSurfaceId,
     ARG(SURFACE_NODE, SURFACE_NODE_SET_SURFACE_ID, SurfaceNodeCommandHelper::SetSurfaceId, NodeId, SurfaceId))
+ADD_COMMAND(RSurfaceNodeSetLeashPersistentId,
+    ARG(SURFACE_NODE, SURFACE_NODE_SET_LEASH_PERSISTENT_ID,
+    SurfaceNodeCommandHelper::SetLeashPersistentId, NodeId, LeashPersistentId))
 
 #ifdef USE_SURFACE_TEXTURE
 ADD_COMMAND(RSSurfaceNodeCreateSurfaceExt,
@@ -186,6 +197,9 @@ ADD_COMMAND(RSSurfaceNodeSetSkipDraw,
 ADD_COMMAND(RSSurfaceNodeSetWatermarkEnabled,
     ARG(SURFACE_NODE, SURFACE_NODE_SET_WATERMARK_ENABLED, SurfaceNodeCommandHelper::SetWatermarkEnabled,
     NodeId, std::string, bool))
+ADD_COMMAND(RSSurfaceNodeSetAbilityState,
+    ARG(SURFACE_NODE, SURFACE_NODE_SET_ABILITY_STATE, SurfaceNodeCommandHelper::SetAbilityState,
+    NodeId, RSSurfaceNodeAbilityState))
 } // namespace Rosen
 } // namespace OHOS
 #endif // ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_SURFACE_NODE_COMMAND_H

@@ -56,9 +56,11 @@ HWTEST_F(RSScreenTest, DisplayDump_001, testing::ext::TestSize.Level2)
 {
     ScreenId id = 0;
     auto rsScreen = std::make_unique<impl::RSScreen>(id, false, HdiOutput::CreateHdiOutput(id), nullptr);
+    ASSERT_NE(rsScreen, nullptr);
     std::string dumpString = "";
     int32_t screenIndex = 0;
     rsScreen->DisplayDump(screenIndex, dumpString);
+    ASSERT_NE(dumpString.size(), 0);
 }
 
 /*
@@ -87,6 +89,9 @@ HWTEST_F(RSScreenTest, SetResolution_001, testing::ext::TestSize.Level1)
     uint32_t height = 100;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
     virtualScreen->SetResolution(width, height);
+    if (virtualScreen->IsVirtual()) {
+        ASSERT_EQ(virtualScreen->Width(), width);
+    }
 }
 
 /*
@@ -98,8 +103,10 @@ HWTEST_F(RSScreenTest, SetResolution_001, testing::ext::TestSize.Level1)
 HWTEST_F(RSScreenTest, SetPowerStatus_001, testing::ext::TestSize.Level2)
 {
     ScreenId id = INVALID_SCREEN_ID;
-    auto rsScreen = std::make_unique<impl::RSScreen>(id, false, HdiOutput::CreateHdiOutput(id), nullptr);
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, true, HdiOutput::CreateHdiOutput(id), nullptr);
+    ASSERT_NE(rsScreen, nullptr);
     rsScreen->SetPowerStatus(static_cast<uint32_t>(1000));
+    ASSERT_EQ(rsScreen->GetPowerStatus(), ScreenPowerStatus::INVALID_POWER_STATUS);
 }
 
 /*
@@ -113,8 +120,10 @@ HWTEST_F(RSScreenTest, ScreenTypeDump_001, testing::ext::TestSize.Level1)
     VirtualScreenConfigs config;
     config.id = static_cast<uint64_t>(1000);
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
+    ASSERT_NE(virtualScreen, nullptr);
     std::string dumpString = "";
     virtualScreen->DisplayDump(config.id, dumpString);
+    ASSERT_NE(dumpString.size(), 0);
 }
 
 /*
@@ -157,6 +166,7 @@ HWTEST_F(RSScreenTest, GetScreenSupportedColorGamuts_001, testing::ext::TestSize
 {
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
+    ASSERT_NE(virtualScreen, nullptr);
     std::vector<ScreenColorGamut> mode;
     virtualScreen->GetScreenSupportedColorGamuts(mode);
 }
@@ -187,9 +197,11 @@ HWTEST_F(RSScreenTest, SetScreenVsyncEnabled_001, testing::ext::TestSize.Level1)
 {
     ScreenId id = static_cast<uint64_t>(1000);
     auto rsScreen = std::make_unique<impl::RSScreen>(id, false, HdiOutput::CreateHdiOutput(id), nullptr);
+    ASSERT_NE(rsScreen, nullptr);
     rsScreen->SetScreenVsyncEnabled(true);
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
+    ASSERT_NE(virtualScreen, nullptr);
     virtualScreen->SetScreenVsyncEnabled(true);
 }
 
@@ -203,6 +215,7 @@ HWTEST_F(RSScreenTest, SetActiveMode_001, testing::ext::TestSize.Level1)
 {
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
+    ASSERT_NE(virtualScreen, nullptr);
     uint32_t modeId = static_cast<uint32_t>(1);
     virtualScreen->SetActiveMode(modeId);
 }
@@ -801,6 +814,28 @@ HWTEST_F(RSScreenTest, SetActiveMode_006, testing::ext::TestSize.Level1)
     // modeId < supportedModes_.size()
     uint32_t modeId = supportedModesSize - 1;
     rsScreen->SetActiveMode(modeId);
+}
+
+/*
+ * @tc.name: SetScreenActiveRect001
+ * @tc.desc: SetScreenActiveRect Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB3986
+ */
+HWTEST_F(RSScreenTest, SetScreenActiveRect001, testing::ext::TestSize.Level1)
+{
+    ScreenId idx = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(idx, false, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    rsScreen->isVirtual_ = false;
+    GraphicIRect activeRect {
+        .x = 0,
+        .y = 0,
+        .w = 0,
+        .h = 0,
+    };
+    EXPECT_EQ(rsScreen->SetScreenActiveRect(activeRect), StatusCode::HDI_ERROR);
 }
 
 /*
@@ -1776,4 +1811,119 @@ HWTEST_F(RSScreenTest, GetVirtualScreenStatus_001, testing::ext::TestSize.Level1
     ASSERT_EQ(rsScreen->GetVirtualScreenStatus(), VirtualScreenStatus::VIRTUAL_SCREEN_PLAY);
 }
 
+/*
+ * @tc.name: SetSecurityExemptionList_001
+ * @tc.desc: SetSecurityExemptionList Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB1YAT
+ */
+HWTEST_F(RSScreenTest, SetSecurityExemptionList_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, false, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    std::vector<uint64_t> securityExemptionList = {1, 2};  // id for test
+    rsScreen->SetSecurityExemptionList(securityExemptionList);
+    ASSERT_EQ(rsScreen->securityExemptionList_.size(), securityExemptionList.size());
+    for (auto i = 0; i < securityExemptionList.size(); i++) {
+        ASSERT_EQ(rsScreen->securityExemptionList_[i], securityExemptionList[i]);
+    }
+}
+
+/*
+ * @tc.name: GetSecurityExemptionList_001
+ * @tc.desc: GetSecurityExemptionList Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB1YAT
+ */
+HWTEST_F(RSScreenTest, GetSecurityExemptionList_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, false, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    std::vector<uint64_t> securityExemptionList = {1, 2};  // id for test
+    rsScreen->securityExemptionList_ = securityExemptionList;
+    auto securityExemptionListGet = rsScreen->GetSecurityExemptionList();
+    ASSERT_EQ(securityExemptionListGet.size(), securityExemptionList.size());
+    for (auto i = 0; i < securityExemptionList.size(); i++) {
+        ASSERT_EQ(securityExemptionListGet[i], securityExemptionList[i]);
+    }
+}
+
+/*
+ * @tc.name: SetEnableVisibleRect_001
+ * @tc.desc: SetEnableVisibleRect Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSScreenTest, SetEnableVisibleRect_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, true, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    rsScreen->SetEnableVisibleRect(true);
+    ASSERT_EQ(rsScreen->enableVisibleRect_, true);
+}
+
+/*
+ * @tc.name: GetEnableVisibleRect_001
+ * @tc.desc: GetEnableVisibleRect Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSScreenTest, GetEnableVisibleRect_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, true, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    bool ret = rsScreen->GetEnableVisibleRect();
+    ASSERT_EQ(ret, false);
+
+    rsScreen->enableVisibleRect_ = true;
+    ret = rsScreen->GetEnableVisibleRect();
+    ASSERT_EQ(ret, true);
+}
+
+/*
+ * @tc.name: SetMainScreenVisibleRect_001
+ * @tc.desc: SetMainScreenVisibleRect Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSScreenTest, SetMainScreenVisibleRect_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, true, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    Rect rect = {};
+    rsScreen->SetMainScreenVisibleRect(rect);
+}
+
+/*
+ * @tc.name: GetMainScreenVisibleRect_001
+ * @tc.desc: GetMainScreenVisibleRect Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSScreenTest, GetMainScreenVisibleRect_001, testing::ext::TestSize.Level1)
+{
+    ScreenId id = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(id, true, nullptr, nullptr);
+    ASSERT_NE(nullptr, rsScreen);
+
+    uint32_t width = 720;  // width value for test
+    uint32_t height = 1280;  // height value for test
+    Rect rectSet = {0, 0, width, height};
+    rsScreen->SetMainScreenVisibleRect(rectSet);
+    auto rectGet = rsScreen->GetMainScreenVisibleRect();
+    ASSERT_EQ(rectSet.x, rectGet.x);
+    ASSERT_EQ(rectSet.y, rectGet.y);
+    ASSERT_EQ(rectSet.w, rectGet.w);
+    ASSERT_EQ(rectSet.h, rectGet.h);
+}
 } // namespace OHOS::Rosen

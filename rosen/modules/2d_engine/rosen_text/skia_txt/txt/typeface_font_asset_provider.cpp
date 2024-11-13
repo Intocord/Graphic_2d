@@ -79,6 +79,8 @@ void TypefaceFontAssetProvider::RegisterTypeface(sk_sp<SkTypeface> typeface, std
             auto value = std::make_pair(canonicalName, sk_make_sp<TypefaceFontStyleSet>());
             iter = registeredFamilies_.emplace(value).first;
         }
+        TEXT_LOGI("Reg fontmgr typeface: family Name:%{public}s, uniqueid:%{public}u",
+            canonicalName.c_str(), typeface->uniqueID());
         iter->second->registerTypeface(std::move(typeface));
     } else if (iter != registeredFamilies_.end()) {
         iter->second->unregisterTypefaces();
@@ -89,6 +91,7 @@ void TypefaceFontAssetProvider::RegisterTypeface(sk_sp<SkTypeface> typeface, std
                 break;
             }
         }
+        TEXT_LOGI("Unreg fontmgr typeface: family Name:%{public}s", canonicalName.c_str());
     }
 }
 

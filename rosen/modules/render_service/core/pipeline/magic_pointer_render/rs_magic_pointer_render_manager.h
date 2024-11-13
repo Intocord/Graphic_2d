@@ -42,13 +42,14 @@ public:
     static int64_t GetCurrentTime();
     void ProcessColorPicker(std::shared_ptr<RSProcessor> processor, std::shared_ptr<Drawing::GPUContext> gpuContext);
     void SetPointerColorInversionConfig(float darkBuffer, float brightBuffer, int64_t interval, int32_t rangeSize);
-    void SetPointerColorInversionEnabled(bool enable);
     void RegisterPointerLuminanceChangeCallback(pid_t pid, sptr<RSIPointerLuminanceChangeCallback> callback);
     void UnRegisterPointerLuminanceChangeCallback(pid_t pid);
     void SetCacheImgForPointer(std::shared_ptr<Drawing::Image> cacheImgForPointer)
     {
         cacheImgForPointer_ = cacheImgForPointer;
     }
+    void SetPointerColorInversionEnabled(bool enable);
+    bool GetPointerColorInversionEnabled();
 
 private:
     void ExecutePointerLuminanceChangeCallback(int32_t brightness);
@@ -61,16 +62,16 @@ private:
     bool GetIntersectImageBySubset(std::shared_ptr<Drawing::GPUContext> gpuContext);
 #if defined (RS_ENABLE_VK)
     std::shared_ptr<Drawing::Image> GetIntersectImageFromVK(Drawing::RectI& imgCutRect,
-    std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param);
+        const std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param);
 #endif
 #if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
     std::shared_ptr<Drawing::Image> GetIntersectImageFromGL(Drawing::RectI& imgCutRect,
-    std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param);
+        const std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param);
 #endif
     std::shared_ptr<Drawing::Image> GetImageTexture(std::shared_ptr<Drawing::Image>& image);
     void GetRectAndTargetLayer(std::vector<LayerInfoPtr>& layers, RectI& pRect, int displayNodeIndex);
     void RunColorPickerTaskBackground(BufferDrawParam& param);
-    int16_t CalcAverageLuminance(std::shared_ptr<Drawing::Image> image);
+    static int16_t CalcAverageLuminance(std::shared_ptr<Drawing::Image> image);
 
 private:
     RectI rect_;
@@ -84,6 +85,7 @@ private:
     int16_t luminance_ = 0;
     bool forceCPU_ = false;
     std::shared_ptr<Drawing::Image> image_ = nullptr;
+    std::shared_ptr<Drawing::Image> imagePre_ = nullptr;
     Drawing::BackendTexture backendTexture_;
     Drawing::BackendTexture backendTexturePre_;
     Drawing::BitmapFormat bitmapFormat_;
@@ -91,7 +93,6 @@ private:
     bool isEnableCursorInversion_ = false;
     std::shared_ptr<Drawing::Image> cacheImgForPointer_ = nullptr;
     std::mutex mtx_;
-    std::mutex cursorInvertMutex_;
     std::map<pid_t, sptr<RSIPointerLuminanceChangeCallback>> colorChangeListeners_;
     enum class CursorBrightness {
         NONE,

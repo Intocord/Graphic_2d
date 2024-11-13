@@ -447,6 +447,8 @@ HWTEST_F(RSUIDirectorTest, GoGround, TestSize.Level1)
 {
     std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
     ASSERT_TRUE(director != nullptr);
+    director->GoForeground();
+    director->GoBackground();
     Rosen::RSSurfaceNodeConfig config;
     config.SurfaceNodeName = "WindowScene_";
     std::shared_ptr<RSSurfaceNode> surfaceNode = std::make_shared<RSSurfaceNode>(config, true);
@@ -470,6 +472,8 @@ HWTEST_F(RSUIDirectorTest, GoGround, TestSize.Level1)
         director->isUniRenderEnabled_ = false;
     }
     director->GoForeground();
+    director->GoForeground();
+    director->GoBackground();
     director->GoBackground();
     director->isUniRenderEnabled_ = flag;
     ASSERT_TRUE(res);
@@ -621,9 +625,9 @@ HWTEST_F(RSUIDirectorTest, DumpNodeTreeProcessor001, TestSize.Level1)
     std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
     ASSERT_TRUE(director != nullptr);
     RSNode::SharedPtr rsNode = RSCanvasNode::Create();
-    director->DumpNodeTreeProcessor(rsNode->GetId(), 0, 0, "");
+    director->DumpNodeTreeProcessor(rsNode->GetId(), 0, 0);
     const NodeId invalidId = 1;
-    director->DumpNodeTreeProcessor(invalidId, 0, 0, "");
+    director->DumpNodeTreeProcessor(invalidId, 0, 0);
     SUCCEED();
 }
 
@@ -639,5 +643,18 @@ HWTEST_F(RSUIDirectorTest, GetIndexTest001, TestSize.Level1)
     director->SendMessages();
     uint32_t index = director->GetIndex();
     EXPECT_TRUE(index != 0);
+}
+
+/**
+ * @tc.name: HasFirstFrameAnimationTest
+ * @tc.desc: test HasFirstFrameAnimation
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDirectorTest, HasFirstFrameAnimationTest, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_TRUE(director != nullptr);
+    bool res = director->HasFirstFrameAnimation();
+    ASSERT_FALSE(res);
 }
 } // namespace OHOS::Rosen

@@ -14,6 +14,7 @@
  */
 
 #include "gtest/gtest.h"
+#include "parameters.h"
 #include "ui/rs_surface_node.h"
 #include "limit_number.h"
 
@@ -333,11 +334,17 @@ HWTEST_F(RSSurfaceNodeTest, SetandGetBoundsHeight005, TestSize.Level1)
  */
 HWTEST_F(RSSurfaceNodeTest, SetWatermarkEnabled001, TestSize.Level1)
 {
+    static bool flag = system::GetParameter("const.product.devicetype", "pc") != "pc";
+    if (flag) {
+        return;
+    }
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
     std::string waterMark = "watermark";
     surfaceNode->SetWatermarkEnabled(waterMark, true);
     surfaceNode->SetWatermarkEnabled(waterMark, false);
+    std::string waterMark1(129, 't');
+    surfaceNode->SetWatermarkEnabled(waterMark1, false);
 }
 
 /**
@@ -389,6 +396,20 @@ HWTEST_F(RSSurfaceNodeTest, SetSkipLayer001, TestSize.Level1)
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
     surfaceNode->SetSkipLayer(true);
     EXPECT_TRUE(surfaceNode->GetSkipLayer());
+}
+
+/**
+ * @tc.name: SetLeashPersistId001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSSurfaceNodeTest, SetLeashPersistId001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    LeashPersistentId leashPersistentId = 50;
+    surfaceNode->SetLeashPersistentId(leashPersistentId);
+    EXPECT_TRUE(surfaceNode->GetLeashPersistentId() == leashPersistentId);
 }
 
 /**
@@ -1206,6 +1227,22 @@ HWTEST_F(RSSurfaceNodeTest, SetBootAnimationTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetGlobalPositionEnabled Test
+ * @tc.desc: SetGlobalPositionEnabled and GetGlobalPositionEnabled
+ * @tc.type: FUNC
+ * @tc.require: issueIATYMW
+ */
+HWTEST_F(RSSurfaceNodeTest, SetGlobalPositionEnabled, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    surfaceNode->SetGlobalPositionEnabled(true);
+    ASSERT_EQ(true, surfaceNode->GetGlobalPositionEnabled());
+    surfaceNode->SetGlobalPositionEnabled(false);
+    ASSERT_EQ(false, surfaceNode->GetGlobalPositionEnabled());
+}
+
+/**
  * @tc.name: IsBufferAvailableTest Test
  * @tc.desc: test results of IsBufferAvailable
  * @tc.type: FUNC
@@ -1547,16 +1584,16 @@ HWTEST_F(RSSurfaceNodeTest, SetSurfaceIdToRenderNode, TestSize.Level1)
 }
 
 /**
- * @tc.name: CreateTextureExportRenderNodeInRT Test
- * @tc.desc: CreateTextureExportRenderNodeInRT
+ * @tc.name: CreateRenderNodeForTextureExportSwitch Test
+ * @tc.desc: CreateRenderNodeForTextureExportSwitch
  * @tc.type: FUNC
  * @tc.require:SR000HSUII
  */
-HWTEST_F(RSSurfaceNodeTest, CreateTextureExportRenderNodeInRT, TestSize.Level1)
+HWTEST_F(RSSurfaceNodeTest, CreateRenderNodeForTextureExportSwitch, TestSize.Level1)
 {
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
-    surfaceNode->CreateTextureExportRenderNodeInRT();
+    surfaceNode->CreateRenderNodeForTextureExportSwitch();
     bool res = true;
     ASSERT_EQ(true, res);
 }
@@ -1635,5 +1672,35 @@ HWTEST_F(RSSurfaceNodeTest, GetSkipDraw, TestSize.Level1)
     RSSurfaceNodeConfig c;
     RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
     EXPECT_FALSE(surfaceNode->GetSkipDraw());
+}
+
+/**
+ * @tc.name: SetAbilityState
+ * @tc.desc: Test function SetAbilityState
+ * @tc.type: FUNC
+ * @tc.require: issueIAQL48
+ */
+HWTEST_F(RSSurfaceNodeTest, SetAbilityState, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND);
+
+    surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::BACKGROUND);
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::BACKGROUND);
+}
+
+/**
+ * @tc.name: GetAbilityState
+ * @tc.desc: Test function GetAbilityState
+ * @tc.type: FUNC
+ * @tc.require: issueIAQL48
+ */
+HWTEST_F(RSSurfaceNodeTest, GetAbilityState, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    EXPECT_TRUE(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND);
 }
 } // namespace OHOS::Rosen

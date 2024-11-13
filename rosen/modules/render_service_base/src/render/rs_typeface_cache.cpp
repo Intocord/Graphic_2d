@@ -20,6 +20,7 @@
 #include "sandbox_utils.h"
 #include "src/core/SkLRUCache.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 #include <sstream>
 #include <algorithm>
 
@@ -112,6 +113,9 @@ void RSTypefaceCache::CacheDrawingTypeface(uint64_t uniqueId,
     uint32_t hash_value = typeface->GetHash();
     if (!hash_value) { // fallback to slow path if the adapter does not provide hash
         std::shared_ptr<Drawing::Data> data = typeface->Serialize();
+        if (!data) {
+            return;
+        }
         const void* stream = data->GetData();
         size_t size = data->GetSize();
         hash_value = SkOpts::hash_fn(stream, std::min(size, static_cast<size_t>(MAX_CHUNK_SIZE)), 0);
@@ -195,11 +199,12 @@ void RSTypefaceCache::RemoveDrawingTypefaceByGlobalUniqueId(uint64_t globalUniqu
     RemoveHashQueue(typefaceHashQueue_, globalUniqueId);
 
     if (typefaceHashCode_.find(globalUniqueId) == typefaceHashCode_.end()) {
+        RS_LOGI("RSTypefaceCache:Failed to find typeface, uniqueid:%{public}u", GetTypefaceId(globalUniqueId));
         return;
     }
     auto hash_value = typefaceHashCode_[globalUniqueId];
     typefaceHashCode_.erase(globalUniqueId);
-
+    RS_LOGI("RSTypefaceCache:Remove typeface, uniqueid:%{public}u", GetTypefaceId(globalUniqueId));
     RemoveHashMap(GetTypefacePid(globalUniqueId), typefaceHashMap_, hash_value);
 }
 
@@ -269,6 +274,7 @@ void RSTypefaceCache::AddDelayDestroyQueue(uint64_t globalUniqueId)
 
 void RSTypefaceCache::HandleDelayDestroyQueue()
 {
+    RS_TRACE_FUNC();
     std::lock_guard<std::mutex> lock(listMutex_);
     for (auto it = delayDestroyTypefaces_.begin(); it != delayDestroyTypefaces_.end();) {
         it->refCount--;
@@ -302,6 +308,7 @@ void RSTypefaceCache::ReplaySerialize(std::stringstream& ss)
     size_t fontCount = 0;
     ss.write(reinterpret_cast<const char*>(&fontCount), sizeof(fontCount));
 
+    std::lock_guard<std::mutex> lock(mapMutex_);
     for (auto co : typefaceHashCode_) {
         if (typefaceHashMap_.find(co.second) != typefaceHashMap_.end()) {
             auto [typeface, ref] = typefaceHashMap_.at(co.second);
@@ -323,7 +330,7 @@ void RSTypefaceCache::ReplaySerialize(std::stringstream& ss)
     ss.seekp(0, std::ios_base::end);
 }
 
-void RSTypefaceCache::ReplayDeserialize(std::stringstream& ss)
+std::string RSTypefaceCache::ReplayDeserialize(std::stringstream& ss)
 {
     constexpr int bitNumber = 30 + 32;
     uint64_t replayMask = (uint64_t)1 << bitNumber;
@@ -331,27 +338,33 @@ void RSTypefaceCache::ReplayDeserialize(std::stringstream& ss)
     uint64_t uniqueId;
     size_t dataSize;
     std::vector<uint8_t> data;
+    constexpr size_t maxTypefaceDataSize = 15'000'000;
 
     ss.read(reinterpret_cast<char*>(&fontCount), sizeof(fontCount));
     for (size_t i = 0; i < fontCount; i++) {
         ss.read(reinterpret_cast<char*>(&uniqueId), sizeof(uniqueId));
         ss.read(reinterpret_cast<char*>(&dataSize), sizeof(dataSize));
 
-        // Check if the stream is not empty and data size is not too large (2 MiB).
-        constexpr size_t maxDataSize = 2 * 1024 * 1024;
-        if (ss.eof() || (dataSize > maxDataSize)) {
-            break;
+        if (dataSize > maxTypefaceDataSize) {
+            return "Typeface serialized data is over 15MB";
         }
         data.resize(dataSize);
-        ss.read(reinterpret_cast<char*>(data.data()), dataSize);
+        ss.read(reinterpret_cast<char*>(data.data()), data.size());
+
+        if (ss.eof()) {
+            return "Typeface track damaged";
+        }
 
         std::shared_ptr<Drawing::Typeface> typeface;
-        typeface = Drawing::Typeface::Deserialize(data.data(), dataSize);
+        typeface = Drawing::Typeface::Deserialize(data.data(), data.size());
         if (typeface) {
             uniqueId |= replayMask;
             CacheDrawingTypeface(uniqueId, typeface);
+        } else {
+            return "Typeface unmarshalling failed";
         }
     }
+    return {};
 }
 
 void RSTypefaceCache::ReplayClear()
@@ -359,9 +372,12 @@ void RSTypefaceCache::ReplayClear()
     std::vector<uint64_t> removeId;
     constexpr int bitNumber = 30 + 32;
     uint64_t replayMask = (uint64_t)1 << bitNumber;
-    for (auto co : typefaceHashCode_) {
-        if (co.first & replayMask) {
-            removeId.emplace_back(co.first);
+    {
+        std::lock_guard<std::mutex> lock(mapMutex_);
+        for (auto co : typefaceHashCode_) {
+            if (co.first & replayMask) {
+                removeId.emplace_back(co.first);
+            }
         }
     }
     for (auto uniqueId : removeId) {

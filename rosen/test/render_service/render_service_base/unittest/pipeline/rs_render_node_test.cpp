@@ -164,6 +164,7 @@ HWTEST_F(RSRenderNodeTest, ProcessTransitionBeforeChildrenTest, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     node.ProcessTransitionBeforeChildren(*canvas_);
+    ASSERT_TRUE(canvas_->GetRecordingCanvas() == nullptr);
 }
 
 /**
@@ -687,7 +688,7 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->GenerateFullChildrenList();
-    EXPECT_TRUE(node->isFullChildrenListValid_ && node->children_.empty() && node->disappearingChildren_.empty());
+    EXPECT_TRUE(node->isChildrenSorted_ && node->children_.empty() && node->disappearingChildren_.empty());
 
     // children_ isn't empty
     std::weak_ptr<RSRenderNode> wNode1;
@@ -715,6 +716,27 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest, TestSize.Level1)
     node->isContainBootAnimation_ = true;
     node->GenerateFullChildrenList();
     EXPECT_TRUE(node->isContainBootAnimation_);
+}
+
+/**
+ * @tc.name: ResortChildrenTest
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, ResortChildrenTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    auto node1 = std::make_shared<RSRenderNode>(id + 1, context);
+    auto node2 = std::make_shared<RSRenderNode>(id + 2, context);
+    auto fullChildrenList = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>();
+    fullChildrenList->emplace_back(std::move(node1));
+    fullChildrenList->emplace_back(std::move(node2));
+    node->fullChildrenList_ = fullChildrenList;
+    node->isChildrenSorted_ = false;
+    EXPECT_TRUE(!node->fullChildrenList_->empty());
+    node->ResortChildren();
+    EXPECT_TRUE(node->isChildrenSorted_);
 }
 
 /**
@@ -990,12 +1012,12 @@ HWTEST_F(RSRenderNodeTest, UpdateCurCornerRadiusTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: UpdateClipAbsDrawRectChangeStateTest
+ * @tc.name: UpdateSrcOrClipedAbsDrawRectChangeStateTest
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: issueI9T3XY
+ * @tc.require: issueIAZV18
  */
-HWTEST_F(RSRenderNodeTest, UpdateClipAbsDrawRectChangeStateTest, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest, UpdateSrcOrClipedAbsDrawRectChangeStateTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     auto left = 0;
@@ -1004,15 +1026,15 @@ HWTEST_F(RSRenderNodeTest, UpdateClipAbsDrawRectChangeStateTest, TestSize.Level1
     auto height = 1048;
     RectI rectI(left, top, width, height);
 
-    node->clipAbsDrawRectChange_ = true;
-    node->UpdateClipAbsDrawRectChangeState(rectI);
+    node->srcOrClipedAbsDrawRectChangeFlag_ = true;
+    node->UpdateSrcOrClipedAbsDrawRectChangeState(rectI);
     EXPECT_FALSE(node->geometryChangeNotPerceived_);
 
     EXPECT_EQ(RSSystemProperties::GetSkipGeometryNotChangeEnabled(), true);
-    node->clipAbsDrawRectChange_ = true;
+    node->srcOrClipedAbsDrawRectChangeFlag_ = true;
     node->geometryChangeNotPerceived_ = true;
-    node->UpdateClipAbsDrawRectChangeState(rectI);
-    EXPECT_FALSE(node->clipAbsDrawRectChange_);
+    node->UpdateSrcOrClipedAbsDrawRectChangeState(rectI);
+    EXPECT_FALSE(node->srcOrClipedAbsDrawRectChangeFlag_);
 }
 
 /**
@@ -1208,6 +1230,25 @@ HWTEST_F(RSRenderNodeTest, UpdateHierarchyAndReturnIsLowerTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ResetRelation
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, ResetRelationTest, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> inNode = std::make_shared<RSBaseRenderNode>(id + 1, context);
+    std::shared_ptr<RSRenderNode> outNode = std::make_shared<RSBaseRenderNode>(id + 2, context);
+    auto sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode);
+
+    (void)sharedTransitionParam->UpdateHierarchyAndReturnIsLower(inNode->GetId());
+    EXPECT_NE(sharedTransitionParam->relation_, SharedTransitionParam::NodeHierarchyRelation::UNKNOWN);
+
+    sharedTransitionParam->ResetRelation();
+    EXPECT_EQ(sharedTransitionParam->relation_, SharedTransitionParam::NodeHierarchyRelation::UNKNOWN);
+}
+
+/**
  * @tc.name: DumpTest
  * @tc.desc:
  * @tc.type: FUNC
@@ -1337,7 +1378,8 @@ HWTEST_F(RSRenderNodeTest, RSSurfaceRenderNodeDumpTest, TestSize.Level1)
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
     renderNode->DumpSubClassNode(outTest);
     EXPECT_EQ(outTest, ", Parent [null], Name [SurfaceNode], hasConsumer: 0, Alpha: 1.000000, Visible: 1, "
-	    "VisibleRegion [Empty], OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0");
+	    "VisibleRegion [Empty], OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0, "
+        "ContainerConfig: [outR: 0 inR: 0 x: 0 y: 0 w: 0 h: 0]");
 }
 
 /**
@@ -1867,14 +1909,14 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest016, TestSize.Level1)
     modifier1->SetType(RSModifierType::POSITION_Z);
     disappearingChildrenTest2->modifiers_.emplace(0, modifier1);
 
-    nodeTest->isFullChildrenListValid_ = false;
+    nodeTest->isChildrenSorted_ = false;
     nodeTest->GenerateFullChildrenList();
-    EXPECT_TRUE(nodeTest->isFullChildrenListValid_);
+    EXPECT_TRUE(nodeTest->isChildrenSorted_);
 
     disappearingChildrenTest2->dirtyTypes_.set(static_cast<size_t>(RSModifierType::POSITION_Z), true);
-    nodeTest->isFullChildrenListValid_ = false;
+    nodeTest->isChildrenSorted_ = false;
     nodeTest->GenerateFullChildrenList();
-    EXPECT_TRUE(nodeTest->isFullChildrenListValid_);
+    EXPECT_TRUE(nodeTest->isChildrenSorted_);
 }
 
 /**
@@ -1908,10 +1950,10 @@ HWTEST_F(RSRenderNodeTest, ApplyModifiersTest017, TestSize.Level1)
     EXPECT_TRUE(nodeTest->isFullChildrenListValid_);
 
     nodeTest->modifiers_.clear();
-    nodeTest->isFullChildrenListValid_ = false;
+    nodeTest->isChildrenSorted_ = false;
     nodeTest->GenerateFullChildrenList();
 
-    nodeTest->isFullChildrenListValid_ = true;
+    nodeTest->isChildrenSorted_ = true;
     nodeTest->childrenHasSharedTransition_ = true;
     nodeTest->GenerateFullChildrenList();
 
@@ -1939,7 +1981,7 @@ HWTEST_F(RSRenderNodeTest, InvalidateHierarchyTest018, TestSize.Level1)
     EXPECT_NE(parentTest2, nullptr);
     nodeTest1->parent_ = parentTest2;
     nodeTest1->MarkParentNeedRegenerateChildren();
-    EXPECT_FALSE(parentTest2->isFullChildrenListValid_);
+    EXPECT_FALSE(parentTest2->isChildrenSorted_);
 
     nodeTest1->SetIsUsedBySubThread(false);
     nodeTest1->renderContent_->renderProperties_.pixelStretch_ = 1.0f;

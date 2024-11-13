@@ -36,6 +36,7 @@
 #include "rs_profiler_telemetry.h"
 
 #include "pipeline/rs_main_thread.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_render_service_connection.h"
 #include "pipeline/rs_uni_render_util.h"
 #include "render/rs_typeface_cache.h"
@@ -70,17 +71,26 @@ static double g_playbackPauseTime = 0;
 static int g_playbackWaitFrames = 0;
 static double g_replayLastPauseTimeReported = 0;
 
-static std::unordered_set<NodeId> g_nodeSetPerf;
-static std::unordered_map<NodeId, int> g_mapNode2Count;
+static std::vector<std::pair<NodeId, uint32_t>> g_nodeListPerf;
+static std::unordered_map<NodeId, uint32_t> g_mapNode2Count;
+static std::unordered_map<NodeId, uint32_t> g_mapNode2UpTime;
+static std::unordered_map<NodeId, uint32_t> g_mapNode2UpDownTime;
 static NodeId g_calcPerfNode = 0;
-static int g_calcPerfNodeTry = 0;
+static uint32_t g_calcPerfNodeTry = 0;
 static bool g_calcPerfNodeExcludeDown = false;
 
-constexpr int CALC_PERF_NODE_TIME_COUNT = 64; // increased to improve reliability of perfomance measurement
-static uint64_t g_calcPerfNodeTime[CALC_PERF_NODE_TIME_COUNT];
-static NodeId g_calcPerfNodeParent = 0;
-static int g_calcPerfNodeIndex = 0;
-static int g_nodeSetPerfCalcIndex = -1;
+static std::vector<std::pair<std::shared_ptr<RSRenderNode>,
+            std::vector<std::shared_ptr<RSRenderNode>>>> g_calcPerfSavedChildren;
+static NodeId g_blinkNodeId = 0;
+static uint32_t g_blinkNodeCount = 0;
+static std::vector<std::shared_ptr<RSRenderNode>> g_blinkSavedParentChildren;
+
+constexpr int CALC_PERF_NODE_TIME_COUNT_MIN = 128; // min render tries
+constexpr int CALC_PERF_NODE_TIME_COUNT_MAX = 4096; // max render tries
+static uint32_t g_effectiveNodeTimeCount = CALC_PERF_NODE_TIME_COUNT_MAX;
+static uint64_t g_calcPerfNodeTime[CALC_PERF_NODE_TIME_COUNT_MAX];
+static int g_nodeListPerfCalcIndex = -1;
+
 static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 
@@ -185,6 +195,9 @@ void RSProfiler::Init(RSRenderService* renderService)
 
     RSSystemProperties::WatchSystemProperty(SYS_KEY_ENABLED, OnFlagChangedCallback, nullptr);
     RSSystemProperties::WatchSystemProperty(SYS_KEY_BETARECORDING, OnFlagChangedCallback, nullptr);
+    bool isEnabled = RSSystemProperties::GetProfilerEnabled();
+    bool isBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
+    HRPD("Profiler flags changed enabled=%{public}d beta_record=%{public}d", isEnabled ? 1 : 0, isBetaRecord ? 1 : 0);
 
     if (!IsEnabled()) {
         return;
@@ -223,7 +236,7 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
         return;
     }
 
-    if (IsRecording() && (g_recordStartTime > 0.0)) {
+    if (IsRecording()) {
         const pid_t pid = GetConnectionPid(connection);
         const auto& pids = g_recordFile.GetHeaderPids();
         if (std::find(std::begin(pids), std::end(pids), pid) != std::end(pids)) {
@@ -264,10 +277,6 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
         SetTransactionTimeCorrection(g_playbackStartTime, g_playbackFile.GetWriteTime());
         SetSubstitutingPid(g_playbackFile.GetHeaderPids(), g_playbackPid, g_playbackParentNodeId);
         SetMode(Mode::READ);
-    } else if (IsRecording()) {
-        SetMode(Mode::WRITE);
-    } else {
-        SetMode(Mode::NONE);
     }
 }
 
@@ -368,13 +377,16 @@ void RSProfiler::OnWorkModeChanged()
 {
     if (IsEnabled()) {
         if (IsBetaRecordEnabled()) {
+            HRPD("RSProfiler: Stop network. Start beta-recording.");
             Network::Stop();
             StartBetaRecord();
         } else {
             StopBetaRecord();
             StartNetworkThread();
+            HRPD("RSProfiler: Stop beta-recording (if running). Start network.");
         }
     } else {
+        HRPD("RSProfiler: Stop recording. Stop network.");
         StopBetaRecord();
         RecordStop(ArgList());
         Network::Stop();
@@ -391,6 +403,8 @@ void RSProfiler::ProcessSignalFlag()
     if (!signalFlagChanged_) {
         bool newEnabled = RSSystemProperties::GetProfilerEnabled();
         bool newBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
+        HRPD("Profiler flags changed enabled=%{public}d beta_record=%{public}d", newEnabled ? 1 : 0,
+            newBetaRecord ? 1 : 0);
         if (enabled_ && !newEnabled) {
             const ArgList dummy;
             if (GetMode() == Mode::READ) {
@@ -403,6 +417,7 @@ void RSProfiler::ProcessSignalFlag()
         if (enabled_ != newEnabled || IsBetaRecordEnabled() != newBetaRecord) {
             enabled_ = newEnabled;
             betaRecordingEnabled_ = newBetaRecord;
+            RSCaptureRecorder::GetInstance().SetProfilerEnabled(enabled_);
             OnWorkModeChanged();
         }
     }
@@ -411,6 +426,7 @@ void RSProfiler::ProcessSignalFlag()
 
 void RSProfiler::OnProcessCommand()
 {
+    RS_TRACE_NAME("Profiler OnProcessCommand");
     ProcessSignalFlag();
 
     if (!IsEnabled()) {
@@ -427,6 +443,8 @@ void RSProfiler::OnRenderBegin()
     if (!IsEnabled()) {
         return;
     }
+
+    RS_TRACE_NAME("Profiler OnRenderBegin");
     HRPD("OnRenderBegin()");
     g_renderServiceCpuId = Utils::GetCpuId();
 }
@@ -436,7 +454,8 @@ void RSProfiler::OnRenderEnd()
     if (!IsEnabled()) {
         return;
     }
-    
+
+    RS_TRACE_NAME("Profiler OnRenderEnd");
     g_renderServiceCpuId = Utils::GetCpuId();
 }
 
@@ -474,7 +493,7 @@ void RSProfiler::OnParallelRenderEnd(uint32_t frameNumber)
     const uint64_t frameLengthNanosecs = RawNowNano() - g_frameRenderBeginTimestamp;
     CalcNodeWeigthOnFrameEnd(frameLengthNanosecs);
 
-    if (!IsRecording() || (g_recordStartTime <= 0.0)) {
+    if (!IsRecording()) {
         return;
     }
 
@@ -513,6 +532,7 @@ void RSProfiler::OnFrameBegin()
         return;
     }
 
+    RS_TRACE_NAME("Profiler OnFrameBegin");
     g_frameBeginTimestamp = RawNowNano();
     g_renderServiceCpuId = Utils::GetCpuId();
     g_frameNumber++;
@@ -546,6 +566,7 @@ void RSProfiler::OnFrameEnd()
         return;
     }
 
+    RS_TRACE_NAME("Profiler OnFrameEnd");
     g_renderServiceCpuId = Utils::GetCpuId();
     ProcessCommands();
     ProcessSendingRdc();
@@ -553,6 +574,8 @@ void RSProfiler::OnFrameEnd()
 
     UpdateDirtyRegionBetaRecord(g_dirtyRegionPercentage);
     UpdateBetaRecord();
+    BlinkNodeUpdate();
+    CalcPerfNodeUpdate();
 
     ProcessPauseMessage();
 
@@ -573,42 +596,44 @@ void RSProfiler::CalcNodeWeigthOnFrameEnd(uint64_t frameLength)
 {
     g_renderServiceRenderCpuId = Utils::GetCpuId();
 
-    if (g_calcPerfNode == 0 || g_calcPerfNodeTry < 0 || g_calcPerfNodeTry >= CALC_PERF_NODE_TIME_COUNT) {
+    if (g_calcPerfNode == 0) {
         return;
     }
 
     g_calcPerfNodeTime[g_calcPerfNodeTry] = frameLength;
     g_calcPerfNodeTry++;
-    if (g_calcPerfNodeTry < CALC_PERF_NODE_TIME_COUNT) {
-        AwakeRenderServiceThreadResetCaches();
+    if (g_calcPerfNodeTry < g_effectiveNodeTimeCount) {
+        AwakeRenderServiceThread();
         return;
     }
 
-    constexpr NodeId renderEntireFrame = 1;
+    std::sort(g_calcPerfNodeTime, g_calcPerfNodeTime + g_effectiveNodeTimeCount);
 
-    std::sort(std::begin(g_calcPerfNodeTime), std::end(g_calcPerfNodeTime));
-    constexpr int32_t middle = CALC_PERF_NODE_TIME_COUNT / 2;
-    Respond("CALC_PERF_NODE_RESULT: " + std::to_string(g_calcPerfNode) + " " + "cnt=" +
-            std::to_string(g_mapNode2Count[g_calcPerfNode]) + " " + std::to_string(g_calcPerfNodeTime[middle]));
-    Network::SendRSTreeSingleNodePerf(g_calcPerfNode, g_calcPerfNodeTime[middle]);
+    const uint16_t startCnt = g_effectiveNodeTimeCount / 4;
+    const uint16_t endCnt = g_effectiveNodeTimeCount - startCnt;
+    uint64_t avgValue = 0;
+    for (auto i = startCnt; i < endCnt; i++) {
+        avgValue += g_calcPerfNodeTime[i];
+    }
+    avgValue /= endCnt - startCnt;
 
-    if (g_calcPerfNode != renderEntireFrame) {
-        auto parent = GetRenderNode(g_calcPerfNodeParent);
-        auto child = parent ? GetRenderNode(g_calcPerfNode) : nullptr;
-        if (child) {
-            parent->AddChild(child, g_calcPerfNodeIndex);
-        }
+    if (g_calcPerfNodeExcludeDown) {
+        g_mapNode2UpTime[g_calcPerfNode] = avgValue;
+    } else {
+        g_mapNode2UpDownTime[g_calcPerfNode] = avgValue;
+    }
+
+    constexpr float nanoToMs = 1000'000.0f;
+
+    if (g_calcPerfNodeExcludeDown) {
+        Respond("CALC_PERF_NODE_RESULT: U->" + std::to_string(g_calcPerfNode) + " " + std::to_string(avgValue) +
+            " inMS=" + std::to_string(avgValue / nanoToMs) + " tries=" + std::to_string(g_effectiveNodeTimeCount));
+    } else {
+        Respond("CALC_PERF_NODE_RESULT: UD->" + std::to_string(g_calcPerfNode) + " " + std::to_string(avgValue) +
+            " inMS=" + std::to_string(avgValue / nanoToMs) + " tries=" + std::to_string(g_effectiveNodeTimeCount));
     }
 
     g_calcPerfNode = 0;
-    g_calcPerfNodeParent = 0;
-    g_calcPerfNodeIndex = 0;
-    g_calcPerfNodeTry = 0;
-
-    if (g_nodeSetPerfCalcIndex >= 0) {
-        g_nodeSetPerfCalcIndex++;
-        CalcPerfNodeAllStep();
-    }
 
     AwakeRenderServiceThread();
     g_renderServiceCpuId = Utils::GetCpuId();
@@ -620,6 +645,11 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     if (!g_context) {
         return;
+    }
+
+    const bool useMockPid = pid > 0 && GetMode() == Mode::READ;
+    if (useMockPid) {
+        pid = Utils::GetMockPid(pid);
     }
 
     auto& animation = out["Animation Node"];
@@ -635,17 +665,19 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     auto rootNode = g_context->GetGlobalRootRenderNode();
     if (pid) {
-        pid = Utils::GetMockPid(pid);
         rootNode = nullptr;
         auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
         nodeMap.TraversalNodes([&rootNode, pid](const std::shared_ptr<RSBaseRenderNode>& node) {
             if (node == nullptr) {
                 return;
             }
+            if (!node->GetSortedChildren()) {
+                return;
+            }
             auto parentPtr = node->GetParent().lock();
             if (parentPtr != nullptr && !rootNode &&
                 Utils::ExtractPid(node->GetId()) != Utils::ExtractPid(parentPtr->GetId()) &&
-                Utils::ExtractPid(node->GetId()) == pid) {
+                Utils::ExtractPid(node->GetId()) == pid && node->GetSortedChildren()->size() > 0) {
                 rootNode = node;
                 Respond("Root node found: " + std::to_string(rootNode->GetId()));
             }
@@ -654,8 +686,9 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     auto& root = out["Root node"];
     if (rootNode) {
-        DumpNode(*rootNode, root, pid);
+        DumpNode(*rootNode, root, useMockPid, pid > 0);
     } else {
+        Respond("rootNode not found");
         root.PushObject();
         root.PopObject();
     }
@@ -678,12 +711,12 @@ double RSProfiler::Now()
 
 bool RSProfiler::IsRecording()
 {
-    return IsEnabled() && g_recordFile.IsOpen();
+    return IsEnabled() && (GetMode() == Mode::WRITE) && g_recordFile.IsOpen() && (g_recordStartTime > 0);
 }
 
 bool RSProfiler::IsPlaying()
 {
-    return IsEnabled() && g_playbackFile.IsOpen();
+    return IsEnabled() && (GetMode() == Mode::READ) && g_playbackFile.IsOpen() && !g_playbackShouldBeTerminated;
 }
 
 void RSProfiler::ScheduleTask(std::function<void()> && task)
@@ -714,39 +747,6 @@ void RSProfiler::AwakeRenderServiceThread()
         g_mainThread->RequestNextVSync();
     });
 }
-
-void RSProfiler::AwakeRenderServiceThreadResetCaches()
-{
-    RSMainThread::Instance()->PostTask([]() {
-        RSMainThread::Instance()->SetAccessibilityConfigChanged();
-
-        auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
-        nodeMap.TraversalNodes([](const std::shared_ptr<RSBaseRenderNode>& node) {
-            if (node == nullptr) {
-                return;
-            }
-            node->SetSubTreeDirty(true);
-            node->SetContentDirty();
-            node->SetDirty();
-        });
-
-        nodeMap.TraverseSurfaceNodes([](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if (surfaceNode == nullptr) {
-                return;
-            }
-            surfaceNode->NeedClearBufferCache();
-            surfaceNode->GetRSSurfaceHandler()->ResetBufferAvailableCount();
-            surfaceNode->GetRSSurfaceHandler()->CleanCache();
-            surfaceNode->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);
-            surfaceNode->SetNotifyRTBufferAvailable(false);
-            surfaceNode->SetContentDirty();
-            surfaceNode->ResetHardwareEnabledStates();
-        });
-
-        RSMainThread::Instance()->RequestNextVSync();
-    });
-}
-
 
 void RSProfiler::ResetAnimationStamp()
 {
@@ -809,6 +809,13 @@ void RSProfiler::HiddenSpaceTurnOff()
         for (const auto& child : g_childOfDisplayNodes) {
             displayNode->AddChild(child);
         }
+        auto& listPostponed = RSProfiler::GetChildOfDisplayNodesPostponed();
+        for (const auto& childWeak : listPostponed) {
+            if (auto child = childWeak.lock()) {
+                displayNode->AddChild(child);
+            }
+        }
+        listPostponed.clear();
         FilterMockNode(*g_context);
         RSTypefaceCache::Instance().ReplayClear();
         g_childOfDisplayNodes.clear();
@@ -825,12 +832,20 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
         return "";
     }
 
+    RS_TRACE_NAME("Profiler FirstFrameMarshalling");
     std::stringstream stream;
+    stream.exceptions(0); // 0: disable all exceptions for stringstream
     TypefaceMarshalling(stream, fileVersion);
+    if (!stream.good()) {
+        HRPD("strstream error with typeface marshalling");
+    }
 
     SetMode(Mode::WRITE_EMUL);
     DisableSharedMemory();
     MarshalNodes(*g_context, stream, fileVersion);
+    if (!stream.good()) {
+        HRPD("strstream error with marshalling nodes");
+    }
     EnableSharedMemory();
     SetMode(Mode::NONE);
 
@@ -853,23 +868,35 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
     stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
     stream.write(reinterpret_cast<const char*>(abilityName.data()), size);
 
+    if (!stream.good()) {
+        HRPE("error with stringstream in FirstFrameMarshalling");
+    }
     return stream.str();
 }
 
-void RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_t fileVersion)
+std::string RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_t fileVersion)
 {
     std::stringstream stream;
+    std::string errReason;
+
     stream.str(data);
 
-    TypefaceUnmarshalling(stream, fileVersion);
+    errReason = TypefaceUnmarshalling(stream, fileVersion);
+    if (errReason.size()) {
+        return errReason;
+    }
 
     SetMode(Mode::READ_EMUL);
 
     DisableSharedMemory();
-    UnmarshalNodes(*g_context, stream, fileVersion);
+    errReason = UnmarshalNodes(*g_context, stream, fileVersion);
     EnableSharedMemory();
 
     SetMode(Mode::NONE);
+
+    if (errReason.size()) {
+        return errReason;
+    }
 
     int32_t focusPid = 0;
     stream.read(reinterpret_cast<char*>(&focusPid), sizeof(focusPid));
@@ -880,13 +907,21 @@ void RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_t fileV
     uint64_t focusNodeId = 0;
     stream.read(reinterpret_cast<char*>(&focusNodeId), sizeof(focusNodeId));
 
+    constexpr size_t nameSizeMax = 4096;
     size_t size = 0;
     stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    if (size > nameSizeMax) {
+        return "FirstFrameUnmarshalling failed, file is damaged";
+    }
     std::string bundleName;
     bundleName.resize(size, ' ');
     stream.read(reinterpret_cast<char*>(bundleName.data()), size);
 
     stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    if (size > nameSizeMax) {
+        return "FirstFrameUnmarshalling failed, file is damaged";
+    }
+
     std::string abilityName;
     abilityName.resize(size, ' ');
     stream.read(reinterpret_cast<char*>(abilityName.data()), size);
@@ -896,6 +931,8 @@ void RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_t fileV
 
     CreateMockConnection(focusPid);
     g_mainThread->SetFocusAppInfo(focusPid, focusUid, bundleName, abilityName, focusNodeId);
+
+    return "";
 }
 
 void RSProfiler::TypefaceMarshalling(std::stringstream& stream, uint32_t fileVersion)
@@ -909,18 +946,24 @@ void RSProfiler::TypefaceMarshalling(std::stringstream& stream, uint32_t fileVer
     }
 }
 
-void RSProfiler::TypefaceUnmarshalling(std::stringstream& stream, uint32_t fileVersion)
+std::string RSProfiler::TypefaceUnmarshalling(std::stringstream& stream, uint32_t fileVersion)
 {
     if (fileVersion >= RSFILE_VERSION_RENDER_TYPEFACE_FIX) {
         std::vector<uint8_t> fontData;
         std::stringstream fontStream;
         size_t fontStreamSize;
+        constexpr size_t fontStreamSizeMax = 10'000'000;
+        
         stream.read(reinterpret_cast<char*>(&fontStreamSize), sizeof(fontStreamSize));
+        if (fontStreamSize > fontStreamSizeMax) {
+            return "Typeface track is damaged";
+        }
         fontData.resize(fontStreamSize);
-        stream.read(reinterpret_cast<char*>(fontData.data()), fontStreamSize);
-        fontStream.write(reinterpret_cast<const char*>(fontData.data()), fontStreamSize);
-        RSTypefaceCache::Instance().ReplayDeserialize(fontStream);
+        stream.read(reinterpret_cast<char*>(fontData.data()), fontData.size());
+        fontStream.write(reinterpret_cast<const char*>(fontData.data()), fontData.size());
+        return RSTypefaceCache::Instance().ReplayDeserialize(fontStream);
     }
+    return "";
 }
 
 void RSProfiler::SaveRdc(const ArgList& args)
@@ -935,9 +978,15 @@ void RSProfiler::SaveRdc(const ArgList& args)
 
 void RSProfiler::SaveSkp(const ArgList& args)
 {
-    RSSystemProperties::SetInstantRecording(true);
+    const auto nodeId = args.Node();
+    RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
+    if (nodeId == 0) {
+        RSSystemProperties::SetInstantRecording(true);
+        Respond("Recording full frame .skp");
+    } else {
+        Respond("Recording .skp for DrawingCanvasNode: id=" + std::to_string(nodeId));
+    }
     AwakeRenderServiceThread();
-    Respond("Recording current frame cmds into : /data/default.skp");
 }
 
 void RSProfiler::ProcessSendingRdc()
@@ -964,7 +1013,14 @@ static uint32_t GetImagesAdded()
 
 void RSProfiler::RecordUpdate()
 {
-    if (!IsRecording() || (g_recordStartTime <= 0.0)) {
+    if (!IsRecording()) {
+        return;
+    }
+
+    constexpr size_t maxConsumption = 1024 * 1024 * 1024;
+    if (ImageCache::Consumption() > maxConsumption) {
+        SendMessage("Record: Exceeded memory limit. Abort");
+        RecordStop(ArgList{});
         return;
     }
 
@@ -1006,12 +1062,24 @@ void RSProfiler::RecordUpdate()
     WriteBetaRecordMetrics(g_recordFile, timeSinceRecordStart);
 }
 
+// Deprecated: Use SendMessage instead
 void RSProfiler::Respond(const std::string& message)
 {
-    if (!message.empty()) {
-        Network::SendMessage(message);
-        HRPI("%s", message.data());
+    Network::SendMessage(message);
+}
+
+void RSProfiler::SendMessage(const char* format, ...)
+{
+    if (!format) {
+        return;
     }
+
+    va_list args;
+    va_start(args, format);
+    const auto out = Utils::Format(format, args);
+    va_end(args);
+
+    Network::SendMessage(out);
 }
 
 void RSProfiler::SetSystemParameter(const ArgList& args)
@@ -1085,6 +1153,27 @@ void RSProfiler::DumpNodeProperties(const ArgList& args)
     }
 }
 
+void RSProfiler::DumpDrawingCanvasNodes(const ArgList& args)
+{
+    if (!g_context) {
+        return;
+    }
+    const auto& map = const_cast<RSContext&>(*g_context).GetMutableNodeMap();
+    for (const auto& [_, submap] : map.renderNodeMap_) {
+        for (const auto& [_, node] : submap) {
+            if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+                Respond("CANVAS_DRAWING_NODE: " + std::to_string(node->GetId()));
+            }
+        }
+    }
+}
+
+void RSProfiler::DrawingCanvasRedrawEnable(const ArgList& args)
+{
+    const auto enable = args.Uint64(); // 0 - disabled, >0 - enabled
+    RSProfiler::SetDrawingCanvasNodeRedraw(enable > 0);
+}
+
 void RSProfiler::DumpTree(const ArgList& args)
 {
     if (!g_context) {
@@ -1138,6 +1227,19 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     Network::SendRSTreeDumpJSON(json.GetDumpString());
 
     Respond(json.GetDumpString());
+}
+
+void RSProfiler::ClearFilter(const ArgList& args)
+{
+    const auto node = GetRenderNode(args.Node());
+    if (!node) {
+        Respond("error: node not found");
+        return;
+    }
+
+    node->GetMutableRenderProperties().backgroundFilter_ = nullptr;
+    Respond("OK");
+    AwakeRenderServiceThread();
 }
 
 void RSProfiler::DumpSurfaces(const ArgList& args)
@@ -1202,13 +1304,36 @@ void RSProfiler::KillNode(const ArgList& args)
     }
 }
 
+void RSProfiler::BlinkNode(const ArgList& args)
+{
+    if (const auto node = GetRenderNode(args.Node())) {
+        const auto parent = node->GetParent().lock();
+        auto parentChildren = parent ? parent->GetChildren() : nullptr;
+        if (!parentChildren) {
+            return;
+        }
+
+        g_blinkNodeId = args.Node();
+        g_blinkNodeCount = 0;
+
+        g_blinkSavedParentChildren.clear();
+        g_blinkSavedParentChildren.push_back(parent);
+
+        for (const auto& child : *parentChildren) {
+            if (child != nullptr) {
+                g_blinkSavedParentChildren.push_back(child);
+            }
+        }
+
+        AwakeRenderServiceThread();
+        Respond("OK");
+    }
+}
+
 void RSProfiler::AttachChild(const ArgList& args)
 {
-    constexpr size_t parentIndex = 0;
-    constexpr size_t childIndex = parentIndex + 2;
-
-    auto parent = GetRenderNode(Utils::ComposeNodeId(args.Pid(parentIndex), args.Node(parentIndex + 1)));
-    auto child = GetRenderNode(Utils::ComposeNodeId(args.Pid(childIndex), args.Node(childIndex + 1)));
+    auto child = GetRenderNode(args.Uint64(0));
+    auto parent = GetRenderNode(args.Uint64(1));
     if (parent && child) {
         parent->AddChild(child);
         AwakeRenderServiceThread();
@@ -1296,67 +1421,157 @@ void RSProfiler::GetPerfTree(const ArgList& args)
         return;
     }
 
-    g_nodeSetPerf.clear();
+    g_nodeListPerf.clear();
     g_mapNode2Count.clear();
 
-    auto& rootNode = g_context->GetGlobalRootRenderNode();
-    auto rootNodeChildren = rootNode ? rootNode->GetSortedChildren() : nullptr;
-    if (!rootNodeChildren) {
+    auto rootNode = GetRenderNode(Utils::PatchNodeId(0));
+    if (!rootNode) {
         Respond("ERROR");
         return;
     }
 
-    for (const auto& child : *rootNodeChildren) {
-        auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(child);
-        if (!displayNode) {
-            continue;
-        }
-        std::vector<RSBaseRenderNode::SharedPtr> curAllSurfaces;
-        displayNode->CollectSurface(displayNode, curAllSurfaces, true, false);
-        for (auto& node : curAllSurfaces) {
-            if (node) {
-                PerfTreeFlatten(*node, g_nodeSetPerf, g_mapNode2Count);
-            }
-        }
-    }
+    PerfTreeFlatten(rootNode, g_nodeListPerf, g_mapNode2Count, 0);
 
     std::string outString;
     auto& nodeMap = g_context->GetMutableNodeMap();
-    for (auto it = g_nodeSetPerf.begin(); it != g_nodeSetPerf.end(); it++) {
-        auto node = nodeMap.GetRenderNode(*it);
+    for (auto it = g_nodeListPerf.begin(); it != g_nodeListPerf.end(); it++) {
+        auto node = nodeMap.GetRenderNode(it->first);
         if (!node) {
             continue;
         }
         std::string sNodeType;
         RSRenderNode::DumpNodeType(node->GetType(), sNodeType);
-        outString += (it != g_nodeSetPerf.begin() ? ", " : "") + std::to_string(*it) + ":" +
-                     std::to_string(g_mapNode2Count[*it]) + " [" + sNodeType + "]";
+        outString += (it != g_nodeListPerf.begin() ? ", " : "") + std::to_string(it->first) + ":" +
+                     std::to_string(g_mapNode2Count[it->first]) + " [" + sNodeType + "]";
     }
 
-    Network::SendRSTreePerfNodeList(g_nodeSetPerf);
-    Respond("OK: Count=" + std::to_string(g_nodeSetPerf.size()) + " LIST=[" + outString + "]");
+    std::unordered_set<uint64_t> perfNodesSet;
+    for (const auto& item : g_nodeListPerf) {
+        perfNodesSet.insert(item.first);
+    }
+
+    Network::SendRSTreePerfNodeList(perfNodesSet);
+    Respond("OK: Count=" + std::to_string(g_nodeListPerf.size()) + " LIST=[" + outString + "]");
 }
 
-void RSProfiler::CalcPerfNode(const ArgList& args)
+void RSProfiler::CalcPerfNodePrepareLo(const std::shared_ptr<RSRenderNode>& node, bool forceExcludeNode)
 {
-    g_calcPerfNode = args.Uint64();
-    auto node = GetRenderNode(g_calcPerfNode);
-    const auto parent = node ? node->GetParent().lock() : nullptr;
+        if (!node || node->id_ == Utils::PatchNodeId(0)) {
+        return;
+    }
+
+    const auto parent = node->GetParent().lock();
     auto parentChildren = parent ? parent->GetChildren() : nullptr;
     if (!parentChildren) {
         return;
     }
 
-    int index = 0;
-    g_calcPerfNodeParent = parent->GetId();
+    std::vector<std::shared_ptr<RSRenderNode>> childList;
     for (const auto& child : *parentChildren) {
-        if (child && child->GetId() == node->GetId()) {
-            g_calcPerfNodeIndex = index;
+        if (child != nullptr) {
+            childList.push_back(child);
         }
     }
 
-    parent->RemoveChild(node);
-    Respond("CalcPerfNode: NodeRemoved index=" + std::to_string(index));
+    if (forceExcludeNode) {
+        g_calcPerfSavedChildren.emplace_back(parent, childList);
+        parent->RemoveChild(node);
+        node->ResetParent();
+    } else {
+        g_calcPerfSavedChildren.clear();
+    }
+}
+
+void RSProfiler::CalcPerfNodePrepare(NodeId nodeId, uint32_t timeCount, bool excludeDown)
+{
+    g_calcPerfNode = nodeId;
+    g_effectiveNodeTimeCount = timeCount;
+    g_calcPerfNodeExcludeDown = excludeDown;
+    g_calcPerfSavedChildren.clear();
+
+    auto node = GetRenderNode(g_calcPerfNode);
+    CalcPerfNodePrepareLo(node, excludeDown);
+}
+
+static void DumpParameter(std::string& out, int& usual, const std::string& name, bool value)
+{
+    out += " " + name + "=" + (value ? "true" : "false");
+    usual += value ? 0 : 1;
+}
+
+void RSProfiler::PrintNodeCacheLo(const std::shared_ptr<RSRenderNode>& node)
+{
+    std::string nodeStr = std::to_string(node->id_) + ": ";
+    int usual = 0;
+
+    const std::string cacheTypes[] = { "CacheType::NONE", "CacheType::DISABLED_CACHE", "CacheType::CONTENT" };
+    const auto cacheType = static_cast<int>(node->GetCacheType());
+    nodeStr += "CacheType=" +
+               (cacheType > static_cast<int>(CacheType::CONTENT) ? std::to_string(cacheType) : cacheTypes[cacheType]);
+    usual += cacheType == static_cast<int>(CacheType::NONE) ? 1 : 0;
+
+    const std::string drawingCacheTypes[] = { "RSDrawingCacheType::DISABLED_CACHE", "RSDrawingCacheType::FORCED_CACHE",
+        "RSDrawingCacheType::TARGETED_CACHE", "RSDrawingCacheType::FOREGROUND_FILTER_CACHE" };
+    const int drawingCacheType = node->GetDrawingCacheType();
+    nodeStr += "DrawingCacheType=" + (drawingCacheType > RSDrawingCacheType::FOREGROUND_FILTER_CACHE
+                                             ? std::to_string(drawingCacheType)
+                                             : drawingCacheTypes[drawingCacheType]);
+    usual += (cacheType == RSDrawingCacheType::DISABLED_CACHE) ? 1 : 0;
+
+    DumpParameter(nodeStr, usual, "HasCachedTexture", node->HasCachedTexture());
+    DumpParameter(nodeStr, usual, "DrawInGroup", node->IsSuggestedDrawInGroup());
+    DumpParameter(nodeStr, usual, "CacheSurfaceValid", node->IsCacheSurfaceValid());
+    DumpParameter(nodeStr, usual, "CacheCompletedSurfaceValid", node->IsCacheCompletedSurfaceValid());
+    if (constexpr int usualParamCnt = 6; usual >= usualParamCnt) {
+        return;
+    }
+    Respond(nodeStr);
+}
+
+void RSProfiler::PrintNodeCache(const ArgList& args)
+{
+    NodeId nodeId = args.Uint64();
+    auto node = GetRenderNode(nodeId);
+    if (node == nullptr) {
+        Respond("node not found");
+        return;
+    }
+    PrintNodeCacheLo(node);
+}
+
+void RSProfiler::PrintNodeCacheAll(const ArgList& args)
+{
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+    nodeMap.TraversalNodes([](const std::shared_ptr<RSBaseRenderNode>& node) {
+        if (node == nullptr) {
+            return;
+        }
+        PrintNodeCacheLo(node);
+    });
+}
+
+void RSProfiler::CalcPerfNode(const ArgList& args)
+{
+    NodeId nodeId = args.Uint64();
+    uint32_t timeCount = args.Uint32(1);
+    const bool excludeDown = args.Uint32(2) > 0;
+
+    if (timeCount < CALC_PERF_NODE_TIME_COUNT_MIN) {
+        timeCount = CALC_PERF_NODE_TIME_COUNT_MAX;
+    }
+    if (timeCount > CALC_PERF_NODE_TIME_COUNT_MAX) {
+        timeCount = CALC_PERF_NODE_TIME_COUNT_MAX;
+    }
+
+    Respond("CalcPerfNode: calculating...");
+
+    g_nodeListPerf.clear();
+    g_nodeListPerf.emplace_back(nodeId, 0);
+    g_mapNode2UpTime.clear();
+    g_mapNode2UpDownTime.clear();
+    g_nodeListPerfCalcIndex = 0;
+    g_effectiveNodeTimeCount = timeCount;
+    CalcPerfNodeAllStep();
     AwakeRenderServiceThread();
 }
 
@@ -1378,55 +1593,53 @@ void RSProfiler::FileVersion(const ArgList& args)
 
 void RSProfiler::CalcPerfNodeAll(const ArgList& args)
 {
-    if (g_nodeSetPerf.empty()) {
+    if (g_nodeListPerf.empty()) {
         Respond("ERROR");
         return;
     }
 
-    g_nodeSetPerfCalcIndex = 0;
+    g_mapNode2UpTime.clear();
+    g_mapNode2UpDownTime.clear();
+    g_nodeListPerfCalcIndex = 0;
+    g_effectiveNodeTimeCount = CALC_PERF_NODE_TIME_COUNT_MIN;
     CalcPerfNodeAllStep();
-
     AwakeRenderServiceThread();
 }
 
 void RSProfiler::CalcPerfNodeAllStep()
 {
-    if (g_nodeSetPerfCalcIndex < 0) {
+    if (g_nodeListPerfCalcIndex < 0) {
         return;
     }
 
-    if (g_nodeSetPerfCalcIndex == 0) {
-        g_calcPerfNode = 1;
-        AwakeRenderServiceThread();
-        return;
-    }
+    const auto doublePerfListSize = static_cast<int32_t>(g_nodeListPerf.size()) * 2;
+    if (g_nodeListPerfCalcIndex >= doublePerfListSize) {
+        g_nodeListPerfCalcIndex = -1;
 
-    if (g_nodeSetPerfCalcIndex - 1 < static_cast<int32_t>(g_nodeSetPerf.size())) {
-        auto it = g_nodeSetPerf.begin();
-        std::advance(it, g_nodeSetPerfCalcIndex - 1);
-        g_calcPerfNode = *it;
-    } else {
-        g_nodeSetPerfCalcIndex = -1;
-        return;
-    }
+        for (auto it : g_nodeListPerf) {
+            const auto node = GetRenderNode(it.first);
+            const auto parent = node ? node->GetParent().lock() : nullptr;
+            if (!parent || !g_mapNode2UpTime.count(node->id_) || !g_mapNode2UpDownTime.count(node->id_)) {
+                Respond("CALC_RESULT [" + std::to_string(node->id_) + "] error");
+                Network::SendRSTreeSingleNodePerf(node->id_, 0);
+                continue;
+            }
 
-    auto node = GetRenderNode(g_calcPerfNode);
-    const auto parent = node ? node->GetParent().lock() : nullptr;
-    auto parentChildren = parent ? parent->GetChildren() : nullptr;
-    if (!parentChildren) {
-        g_nodeSetPerfCalcIndex = -1;
-        return;
-    }
+            int64_t ns = (int64_t)g_mapNode2UpDownTime[node->id_] - (int64_t)g_mapNode2UpTime[node->id_];
+            constexpr float nsToMs = 1000.0f;
+            double ms = static_cast<double>(ns) / nsToMs;
+            ms /= nsToMs;
 
-    int index = 0;
-    g_calcPerfNodeParent = parent->GetId();
-    for (const auto& child : *parentChildren) {
-        if (child && child->GetId() == node->GetId()) {
-            g_calcPerfNodeIndex = index;
+            Respond("CALC_RESULT [" + std::to_string(node->id_) + "] time=" + std::to_string(ms));
+            Network::SendRSTreeSingleNodePerf(node->id_, ms);
         }
+
+        return;
     }
 
-    parent->RemoveChild(node);
+    const NodeId nodeId = g_nodeListPerf[g_nodeListPerfCalcIndex / 2].first;
+    const bool excludeDown = g_nodeListPerfCalcIndex % 2;
+    CalcPerfNodePrepare(nodeId, g_effectiveNodeTimeCount, excludeDown);
     AwakeRenderServiceThread();
 }
 
@@ -1455,6 +1668,11 @@ void RSProfiler::TestSwitch(const ArgList& args)
 
 void RSProfiler::RecordStart(const ArgList& args)
 {
+    if (IsPlaying() || !g_childOfDisplayNodes.empty()) {
+        SendMessage("Record: Start failed. Playback is in progress");
+        return;
+    }
+
     g_recordStartTime = 0.0;
 
     ImageCache::Reset();
@@ -1482,10 +1700,11 @@ void RSProfiler::RecordStart(const ArgList& args)
         g_recordFile.AddHeaderPid(pid);
     }
 
-    SetMode(Mode::WRITE);
-
     g_recordStartTime = Now();
     g_frameNumber = 0;
+    SetMode(Mode::WRITE);
+
+    SendMessage("Record: Started");
 
     if (IsBetaRecordStarted()) {
         return;
@@ -1493,29 +1712,28 @@ void RSProfiler::RecordStart(const ArgList& args)
 
     std::thread thread([]() {
         while (IsRecording()) {
-            if (g_recordStartTime >= 0) {
-                SendTelemetry(Now() - g_recordStartTime);
-            }
+            SendTelemetry(Now() - g_recordStartTime);
             static constexpr int32_t GFX_METRICS_SEND_INTERVAL = 8;
             std::this_thread::sleep_for(std::chrono::milliseconds(GFX_METRICS_SEND_INTERVAL));
         }
     });
     thread.detach();
-
-    Respond("Network: Record start");
 }
 
 void RSProfiler::RecordStop(const ArgList& args)
 {
     if (!IsRecording()) {
+        SendMessage("Record: Stop failed. Record is not in progress");
         return;
     }
 
+    SendMessage("Record: Prepping stop...");
+    SetMode(Mode::NONE);
     g_recordFile.SetWriteTime(g_recordStartTime);
 
-    std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
-
     if (!IsBetaRecordStarted()) {
+        SendMessage("Record: Prepping data for sending...");
+        std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
         // DOUBLE WORK - send header of file
         const char headerType = 0;
         stream.write(reinterpret_cast<const char*>(&headerType), sizeof(headerType));
@@ -1549,8 +1767,14 @@ void RSProfiler::RecordStop(const ArgList& args)
         stream.write(reinterpret_cast<const char*>(headerAnimeStartTimes.data()),
             startTimesSize * sizeof(std::pair<uint64_t, int64_t>));
 
+        const auto imageCacheConsumption = ImageCache::Consumption();
+        SendMessage("Record: Image cache memory usage: %.2fMB (%zu)", Utils::Megabytes(imageCacheConsumption),
+            imageCacheConsumption);
         ImageCache::Serialize(stream);
-        Network::SendBinary(stream.str().data(), stream.str().size());
+
+        const auto binary = stream.str();
+        Network::SendBinary(binary);
+        SendMessage("Record: Sent: %.2fMB (%zu)", Utils::Megabytes(binary.size()), binary.size());
     }
     SaveBetaRecordFile(g_recordFile);
     g_recordFile.Close();
@@ -1559,21 +1783,27 @@ void RSProfiler::RecordStop(const ArgList& args)
     ImageCache::Reset();
     g_lastCacheImageCount = 0;
 
-    Respond("Network: Record stop (" + std::to_string(stream.str().size()) + ")");
-    Respond("Network: record_vsync_range " + std::to_string(g_recordMinVsync) + " " + std::to_string(g_recordMaxVsync));
+    SendMessage("Record: record_vsync_range %zu %zu", g_recordMinVsync, g_recordMaxVsync);
+    SendMessage("Record: Stopped");
 }
 
 void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
 {
+    if (g_playbackFile.IsOpen() || !g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: rsrecord_replay_prepare was already called");
+        return;
+    }
     g_playbackPid = args.Pid();
     g_playbackStartTime = 0.0;
     g_playbackPauseTime = args.Fp64(1);
-    std::string path = args.String(2);
+    constexpr int pathArgPos = 2;
+    std::string path = args.String(pathArgPos);
     if (!Utils::FileExists(path)) {
         Respond("Can't playback non existing file '" + path + "'");
         path = RSFile::GetDefaultPath();
     }
 
+    RSTypefaceCache::Instance().ReplayClear();
     ImageCache::Reset();
 
     auto &animeMap = RSProfiler::AnimeGetStartTimes();
@@ -1582,7 +1812,7 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
     Respond("Opening file " + path);
     g_playbackFile.Open(path);
     if (!g_playbackFile.IsOpen()) {
-        Respond("Can't open file.");
+        Respond("Can't open file: not found");
         return;
     }
 
@@ -1605,11 +1835,17 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
     std::string dataFirstFrame = g_playbackFile.GetHeaderFirstFrame();
 
     // get first frame data
-    FirstFrameUnmarshalling(dataFirstFrame, g_playbackFile.GetVersion());
+    std::string errReason = FirstFrameUnmarshalling(dataFirstFrame, g_playbackFile.GetVersion());
+    if (errReason.size()) {
+        Respond("Can't open file: " + errReason);
+        FilterMockNode(*g_context);
+        g_playbackFile.Close();
+        return;
+    }
     // The number of frames loaded before command processing
     constexpr int defaultWaitFrames = 5;
     g_playbackWaitFrames = defaultWaitFrames;
-    Respond("awake_frame " + std::to_string(g_playbackWaitFrames));
+    Respond("awake_frame " + std::to_string(g_playbackWaitFrames)); // this formatting should not be changed
     AwakeRenderServiceThread();
 }
 
@@ -1626,6 +1862,11 @@ void RSProfiler::RecordSendBinary(const ArgList& args)
 
 void RSProfiler::PlaybackStart(const ArgList& args)
 {
+    if (!g_playbackFile.IsOpen() || !g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: rsrecord_replay was already called");
+        return;
+    }
+
     HiddenSpaceTurnOn();
 
     for (size_t pid : g_playbackFile.GetHeaderPids()) {
@@ -1645,6 +1886,7 @@ void RSProfiler::PlaybackStart(const ArgList& args)
 
     g_playbackShouldBeTerminated = false;
     g_replayLastPauseTimeReported = 0;
+    SetMode(Mode::READ);
 
     const auto timeoutLimit = args.Int64();
     std::thread thread([timeoutLimit]() {
@@ -1667,13 +1909,26 @@ void RSProfiler::PlaybackStart(const ArgList& args)
 
 void RSProfiler::PlaybackStop(const ArgList& args)
 {
-    if (g_childOfDisplayNodes.empty()) {
+    if (!g_playbackFile.IsOpen() && g_childOfDisplayNodes.empty()) {
+        Respond("FAILED: Playback stop - no rsrecord_replay_* was called previously");
         return;
     }
-    HiddenSpaceTurnOff();
+    SetMode(Mode::NONE);
+    if (g_childOfDisplayNodes.empty()) {
+        // rsrecord_replay_prepare was called but rsrecord_replay_start was not
+        g_playbackFile.Close();
+        g_childOfDisplayNodes.clear();
+    } else {
+        g_playbackShouldBeTerminated = true;
+        HiddenSpaceTurnOff();
+    }
     FilterMockNode(*g_context);
+    constexpr int maxCountForSecurity = 1000;
+    for (int i = 0; !RSRenderNodeGC::Instance().IsBucketQueueEmpty() && i < maxCountForSecurity; i++) {
+        RSRenderNodeGC::Instance().ReleaseNodeBucket();
+    }
     RSTypefaceCache::Instance().ReplayClear();
-    g_playbackShouldBeTerminated = true;
+    ImageCache::Reset();
     g_replayLastPauseTimeReported = 0;
 
     Respond("Playback stop");
@@ -1821,7 +2076,7 @@ void RSProfiler::ProcessCommands()
 {
     if (g_playbackWaitFrames > 0) {
         g_playbackWaitFrames--;
-        Respond("awake_frame " + std::to_string(g_playbackWaitFrames));
+        Respond("awake_frame " + std::to_string(g_playbackWaitFrames)); // this formatting should not be changed
         AwakeRenderServiceThread();
         return;
     }
@@ -1848,6 +2103,78 @@ void RSProfiler::WriteFingerprint()
     g_recordFile.LayerAddHeaderProperty(0, "ohos_fingerprint", fingerprint);
 
     Respond("Current OHOS fingerprint: " + fingerprint);
+}
+
+void RSProfiler::BlinkNodeUpdate()
+{
+    if (g_blinkSavedParentChildren.empty()) {
+        return;
+    }
+
+    constexpr uint32_t blinkTotalCount = 20;
+    constexpr uint32_t blinkFrameDelay = 5;
+    const uint32_t blinkStage = g_blinkNodeCount / blinkFrameDelay;
+    if (const bool isOdd = blinkStage % 2) {
+        // restore node
+        const auto parentNode = g_blinkSavedParentChildren[0];
+        if (!parentNode) {
+            return;
+        }
+        for (size_t i = 1; i < g_blinkSavedParentChildren.size(); i++) {
+            const auto child = g_blinkSavedParentChildren[i];
+            parentNode->RemoveChild(child);
+            child->ResetParent();
+        }
+        for (size_t i = 1; i < g_blinkSavedParentChildren.size(); i++) {
+            const auto child = g_blinkSavedParentChildren[i];
+            parentNode->AddChild(child);
+        }
+        if (blinkStage > blinkTotalCount) {
+            g_blinkNodeCount = 0;
+            g_blinkSavedParentChildren.clear();
+        }
+    } else {
+        // remove node
+        const auto parentNode = g_blinkSavedParentChildren[0];
+        auto blinkNode = GetRenderNode(g_blinkNodeId);
+        parentNode->RemoveChild(blinkNode);
+        blinkNode->ResetParent();
+    }
+
+    g_blinkNodeCount++;
+    AwakeRenderServiceThread();
+}
+
+void RSProfiler::CalcPerfNodeUpdate()
+{
+    if (g_calcPerfNode != 0 || g_nodeListPerfCalcIndex < 0) {
+        return;
+    }
+
+    for (const auto& item : g_calcPerfSavedChildren) {
+        const auto parentNode = item.first;
+        if (!parentNode) {
+            continue;
+        }
+        for (const auto& child : item.second) {
+            parentNode->RemoveChild(child);
+            child->ResetParent();
+        }
+        for (const auto& child : item.second) {
+            parentNode->AddChild(child);
+        }
+    }
+
+    if (g_calcPerfNodeTry != 0) {
+        g_calcPerfNodeTry = 0;
+        g_nodeListPerfCalcIndex++;
+        CalcPerfNodeAllStep();
+        return;
+    }
+
+    g_calcPerfSavedChildren.clear();
+    g_calcPerfNodeTry++;
+    AwakeRenderServiceThread();
 }
 
 } // namespace OHOS::Rosen
