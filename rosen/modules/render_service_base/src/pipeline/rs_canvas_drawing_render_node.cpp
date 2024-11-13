@@ -273,7 +273,7 @@ bool RSCanvasDrawingRenderNode::ResetSurface(int width, int height, RSPaintFilte
         Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#if (defined(ROSEN_IOS))
+#if 1
     surface_ = Drawing::Surface::MakeRaster(info);
 #else
     auto gpuContext = canvas.GetGPUContext();
