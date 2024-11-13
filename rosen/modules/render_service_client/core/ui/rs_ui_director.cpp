@@ -37,6 +37,10 @@
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
 
+#ifdef RS_ENABLE_HYBIRD_RENDER
+#include "pipeline/rs_modifiers_draw_thread.h"
+#endif
+
 #ifdef _WIN32
 #include <windows.h>
 #define gettid GetCurrentThreadId
@@ -93,6 +97,9 @@ void RSUIDirector::Init(bool shouldCreateRenderThread)
     } else {
         // force fallback animaiions send to RS if no render thread
         RSNodeMap::Instance().GetAnimationFallbackNode()->isRenderServiceNode_ = true;
+#ifdef RS_ENABLE_HYBIRD_RENDER
+        RSModifiersDrawThread::Instance().SetCacheDir(cacheDir_);
+#endif
     }
     if (auto rsApplicationAgent = RSApplicationAgentImpl::Instance()) {
         rsApplicationAgent->RegisterRSApplicationAgent();

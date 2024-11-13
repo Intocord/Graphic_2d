@@ -1187,5 +1187,14 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(num, 0);
 }
+
+#ifdef RS_ENABLE_HYBIRD_RENDER
+bool RSSystemProperties::GetHybirdRenderEnabled()
+{
+    static bool hybirdRenderEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
+        system::GetBoolParameter("persist.sys.graphic.hybird_render", true);
+    return hybirdRenderEnabled;
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS
