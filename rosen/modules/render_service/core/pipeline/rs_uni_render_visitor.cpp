@@ -147,6 +147,10 @@ RSUniRenderVisitor::RSUniRenderVisitor()
     autoCacheEnable_ = RSSystemProperties::IsDdgrOpincEnable();
 #endif
     RSTagTracker::UpdateReleaseResourceEnabled(RSSystemProperties::GetReleaseResourceEnabled());
+    cacheEnabledForRotationRecover_ = RSSystemProperties::GetCacheEnabledForRotationRevover();
+    if (cacheEnabledForRotationRecover_) {
+        RSSystemProperties::GetCacheEnabledForRotationRevover(false);
+    }
     isScreenRotationAnimating_ = RSSystemProperties::GetCacheEnabledForRotation();
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (renderEngine_ && renderEngine_->GetRenderContext()) {
@@ -1187,6 +1191,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
             if (!node) {
                 return;
             }
+            SetDirtyByRotationRecover(*node);
             auto containerDirty = curContainerDirty_;
             curDirty_ = node->IsDirty();
             curContainerDirty_ = curContainerDirty_ || node->IsDirty();
@@ -1198,6 +1203,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
             if (!node) {
                 return;
             }
+            SetDirtyByRotationRecover(*node);
             curDirty_ = node->IsDirty();
             node->QuickPrepare(shared_from_this());
         });
@@ -2542,6 +2548,15 @@ void RSUniRenderVisitor::MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> 
             }
         }
     }
+}
+
+void RSUniRenderVisitor::SetDirtyByRotationRecover(RSRenderNode& node)
+{
+    if (UNLIKELY(!cacheEnabledForRotationRecover_) || !node.HasDrawableSlot(RSDrawableSlot::BACKGROUND_COLOR)) {
+        return;
+    }
+    node.AddDirtyType(RSModifierType::BACKGROUND_COLOR);
+    node.SetDirty();
 }
 
 void RSUniRenderVisitor::CheckFilterNodeInSkippedSubTreeNeedClearCache(

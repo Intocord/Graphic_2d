@@ -3409,6 +3409,28 @@ HWTEST_F(RSUniRenderVisitorTest, MarkBlurIntersectWithDRM001, TestSize.Level2)
 }
 
 /*
+ * @tc.name: SetDirtyByRotationRecover
+ * @tc.desc: Test RSUniRenderVisitorTest.SetDirtyByRotationRecover
+ * @tc.type: FUNC
+ * @tc.require: issuesIB3UEF
+ */
+HWTEST_F(RSUniRenderVisitorTest, SetDirtyByRotationRecover001, TestSize.Level2)
+{
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode, nullptr);
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    cacheEnabledForRotationRecover_ = false;
+    rsUniRenderVisitor->SetDirtyByRotationRecover(*surfaceNode);
+    ASSERT_FALSE(surfaceNode->IsDirty());
+    cacheEnabledForRotationRecover_ = true;
+    rsUniRenderVisitor->SetDirtyByRotationRecover(*surfaceNode);
+    ASSERT_TRUE(surfaceNode->IsDirty());
+}
+
+/*
  * @tc.name: CheckMergeDisplayDirtyByTransparentFilter
  * @tc.desc: Test RSUniRenderVisitorTest.CheckMergeDisplayDirtyByTransparentFilter with mainWindow
  * @tc.type: FUNC
