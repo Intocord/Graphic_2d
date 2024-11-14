@@ -70,7 +70,7 @@ void RSRenderTaskUnitTest::TearDown()
  * @tc.type: FUNC
  * @tc.require: issueI69JAV
  */
-HWTEST_F(RSRenderTaskUnitTest, IndexTest0001, TestSize.Level1)
+HWTEST_F(RSRenderTaskUnitTest, IndexTest01, TestSize.Level1)
 {
     uint64_t setIdx = 10;
     renderTask_->SetIdx(setIdx);
