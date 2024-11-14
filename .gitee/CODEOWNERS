@@ -47,4 +47,4 @@ rosen/test/render/render/unittest/pipeline/parallel_render/ @xiaojianfeng_jeffer
 rosen/test/render/render/unittest/pipeline/parallel_render/rs_render_task_unit_test.cpp @wang-dehai
 
 rosen/test/render/render/unittest/screen_manager/ @xiaojianfeng_jeffery
-rosen/test/render/render/unittest/screen_manager/ 
+rosen/test/render/render/unittest/screen_manager/ @wang-dehai
