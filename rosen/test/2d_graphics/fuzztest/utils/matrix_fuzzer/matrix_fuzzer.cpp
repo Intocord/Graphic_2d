@@ -146,6 +146,8 @@ void MatrixFuzzTest002(const uint8_t* data, size_t size)
         dst1[i].Set(xRad, yRad);
     }
     matrix.MapPoints(dst, src, MATH_ONE);
+    scalar radius = GetObject<scalar>();
+    matrix.MapRadius(radius);
     matrix.SetPolyToPoly(src1, dst1, array_size);
     Matrix::Buffer buffer;
     for (size_t i = 0; i < Matrix::MATRIX_SIZE; i++) {

@@ -217,6 +217,8 @@ public:
     
     void MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const;
 
+    scalar MapRadius(scalar radius) const;
+
     /**
      * @brief       Sets dst to bounds of src corners mapped by Matrix.
      * @param dst   Storage for bounds of map.
