@@ -46,7 +46,8 @@ namespace OHOS {
 namespace Rosen {
 constexpr size_t SCREEN_WIDTH = 100;
 constexpr size_t SCREEN_HEIGHT = 100;
-sptr<RSIRenderServiceConnection> rsConn_ = nullptr;
+sptr<RSIConnectionToken> token_ = nullptr;
+sptr<RSRenderServiceConnectionStub> rsConnStub_ = nullptr;
 namespace {
 const uint8_t* g_data = nullptr;
 size_t g_size = 0;
@@ -79,35 +80,49 @@ bool Init(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
     
-    rsConn_ = RSRenderServiceConnectHub::GetRenderService();
-    if (rsConn_ == nullptr) {
+    auto newPid = getpid();
+    token_ = new IRemoteStub<RSIConnectionToken>();
+    if (token_ == nullptr) {
+        return false;
+    }
+    rsConnStub_ = new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     return true;
 }
 
-bool DoRegisterApplicationAgent()
+bool DORegisterApplicationAgent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t pid = GetData<uint32_t>();
-    MessageParcel message;
-    auto remoteObject = message.ReadRemoteObject();
-    sptr<IApplicationAgent> app = iface_cast<IApplicationAgent>(remoteObject);
-    rsConn_->RegisterApplicationAgent(pid, app);
+    if (!data.WriteUint32(pid)) {
+        return false;
+    }
+    sptr<IApplicationAgent> app = nullptr; // 为空走不进去
+    if (!data.WriteRemoteObject(app->AsObject())) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_APPLICATION_AGENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCommitTransaction()
+bool DOCommitTransaction()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
     auto transactionData = std::make_unique<RSTransactionData>();
-    rsConn_->CommitTransaction(transactionData);
+    rsConnStub_->CommitTransaction(transactionData);
     return true;
 }
 
@@ -128,220 +143,648 @@ public:
     }
     void Process(RSContext& context) override {}
 };
-bool DoExecuteSynchronousTask()
+
+bool DOExecuteSynchronousTask()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    uint64_t timeoutNS = GetData<uint64_t>();
-    auto task = std::make_shared<DerivedSyncTask>(timeoutNS);
-    rsConn_->ExecuteSynchronousTask(task);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSRenderServiceConnectionProxy::GetDescriptor())) {
+        return;
+    }
+    if (!task->Marshalling(data)) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::EXECUTE_SYNCHRONOUS_TASK);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetMemoryGraphic()
+bool DOGetMemoryGraphic()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    MemoryGraphic memoryGraphic;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return memoryGraphic;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
     int pid = GetData<int>();
-    rsConn_->GetMemoryGraphic(pid);
+    if (!data.WriteInt32(pid)) {
+        return memoryGraphic;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHIC);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetMemoryGraphics()
+bool DOGetMemoryGraphics()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    rsConn_->GetMemoryGraphics();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    std::vector<MemoryGraphic> memoryGraphics;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return memoryGraphics;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHICS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCreateNodeAndSurface()
+bool DOCreateNodeAndSurface()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    RSSurfaceRenderNodeConfig config = { .id = 0, .name = "test" };
-    rsConn_->CreateNode(config);
-    rsConn_->CreateNodeAndSurface(config);
+
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    
+    RSSurfaceRenderNodeConfig config;
+    config.id = GatData<uint64_t>();
+    config.name = GatData<std::string>();
+    if (!data.WriteUint64(config.id)) {
+        return nullptr;
+    }
+    if (!data.WriteString(config.name)) {
+        return nullptr;
+    }
+    if (!data.WriteUint8(static_cast<uint8_t>(config.nodeType))) {
+        return nullptr;
+    }
+    if (!data.WriteBool(config.isTextureExportNode)) {
+        return nullptr;
+    }
+    if (!data.WriteBool(config.isSync)) {
+        return nullptr;
+    }
+    if (!data.WriteUint8(static_cast<uint8_t>(config.surfaceWindowType))) {
+        return nullptr;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_SURFACE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenBacklight()
+bool DOSetScreenBacklight()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return;
+    }
     uint32_t level = GetData<uint32_t>();
-    rsConn_->SetScreenBacklight(id, level);
-    rsConn_->GetScreenBacklight(id);
+    if (!data.WriteUint32(level)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_BACK_LIGHT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenType()
+bool DOGetScreenBacklight()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    uint32_t level = GetData<uint32_t>();
-    RSScreenType type = (RSScreenType)level;
-    rsConn_->GetScreenType(id, type);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return INVALID_BACKLIGHT_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return INVALID_BACKLIGHT_VALUE;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_BACK_LIGHT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoRegisterBufferAvailableListener()
+bool DOGetScreenType()
 {
-    if (rsConn_ == nullptr) {
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_TYPE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DORegisterBufferAvailableListener()
+{
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     bool isFromRenderThread = GetData<bool>();
     sptr<RSIBufferAvailableCallback> cb = nullptr;
-    rsConn_->RegisterBufferAvailableListener(id, cb, isFromRenderThread);
+    rsConnStub_->RegisterBufferAvailableListener(id, cb, isFromRenderThread);
     return true;
 }
 
-bool DoSetScreenSkipFrameInterval()
+bool DOSetScreenSkipFrameInterval()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
     uint32_t skipFrameInterval = GetData<uint32_t>();
-    rsConn_->SetScreenSkipFrameInterval(id, skipFrameInterval);
+    if (!data.WriteUint32(skipFrameInterval)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SKIP_FRAME_INTERVAL);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetVirtualScreenResolution()
+bool DOSetVirtualScreenResolution()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    rsConn_->SetVirtualScreenResolution(id, SCREEN_WIDTH, SCREEN_HEIGHT);
-    rsConn_->GetVirtualScreenResolution(id);
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t width = GetData<uint32_t>();
+    if (!data.WriteUint32(width)) {
+        return false;
+    }
+    uint32_t height = GetData<uint32_t>();
+    if (!data.WriteUint32(height)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_RESOLUTION);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenSupportedColorGamuts()
+bool DOGetVirtualScreenResolution()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    std::vector<ScreenColorGamut> mode;
-    ScreenId id = GetData<uint64_t>();
-    uint32_t screenCol = GetData<uint32_t>();
-    mode.push_back((ScreenColorGamut)screenCol);
-    rsConn_->GetScreenSupportedColorGamuts(id, mode);
-    std::vector<ScreenHDRMetadataKey> keys;
-    keys.push_back((ScreenHDRMetadataKey)screenCol);
-    rsConn_->GetScreenSupportedMetaDataKeys(id, keys);
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    RSVirtualScreenResolution virtualScreenResolution;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return virtualScreenResolution;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return virtualScreenResolution;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_VIRTUAL_SCREEN_RESOLUTION);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenSupportedModes()
+bool DOGetScreenSupportedColorGamuts()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    rsConn_->GetScreenSupportedModes(id);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_GAMUTS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenColorGamut()
+bool DOGetScreenSupportedModes()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    int32_t modeIdx = GetData<int32_t>();
-    rsConn_->SetScreenColorGamut(id, modeIdx);
-    uint32_t mod = GetData<uint32_t>();
-    ScreenColorGamut mode = (ScreenColorGamut)mod;
-    rsConn_->GetScreenColorGamut(id, mode);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    std::vector<RSScreenModeInfo> screenSupportedModes;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return screenSupportedModes;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return screenSupportedModes;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_MODES);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetScreenPowerStatus()
+bool DOSetScreenColorGamut()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t modeIdx = GetData<uint32_t>();
+    if (!data.WriteInt32(modeIdx)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetScreenColorGamut()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetScreenPowerStatus()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return;
+    }
     uint32_t status = GetData<uint32_t>();
-    rsConn_->SetScreenPowerStatus(id, static_cast<ScreenPowerStatus>(status));
-    rsConn_->GetScreenPowerStatus(id);
+    if (!data.WriteUint32(status)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_POWER_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetScreenGamutMap()
+bool DOGetScreenPowerStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    uint32_t mapMode = GetData<uint32_t>();
-    ScreenGamutMap mode = (ScreenGamutMap)mapMode;
-    rsConn_->SetScreenGamutMap(id, mode);
-    rsConn_->GetScreenGamutMap(id, mode);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return INVALID_POWER_STATUS;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return INVALID_POWER_STATUS;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_POWER_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetAppWindowNum()
+bool DOSetScreenGamutMap()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t mode = GetData<uint32_t>();
+    if (!data.WriteUint32(mode)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT_MAP);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetScreenGamutMap()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT_MAP);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetAppWindowNum()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t num = GetData<uint32_t>();
-    rsConn_->SetAppWindowNum(num);
+    if (!data.WriteUint32(num)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_APP_WINDOW_NUM);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCreateVirtualScreen()
+bool DOCreateVirtualScreen()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    int32_t flags = GetData<int32_t>();
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return INVALID_SCREEN_ID;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    std::string name = GetData<std::string>();
+    if (!data.WriteString(name)) {
+        return INVALID_SCREEN_ID;
+    }
+    uint32_t width = GetData<uint32_t>();
+    if (!data.WriteUint32(width)) {
+        return INVALID_SCREEN_ID;
+    }
+    uint32_t height = GetData<uint32_t>();
+    if (!data.WriteUint32(height)) {
+        return INVALID_SCREEN_ID;
+    }
     sptr<IConsumerSurface> cSurface = IConsumerSurface::Create("DisplayNode");
     sptr<IBufferProducer> bp = cSurface->GetProducer();
     sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
-    rsConn_->CreateVirtualScreen("name", SCREEN_WIDTH, SCREEN_HEIGHT, pSurface, id, flags);
-    rsConn_->SetVirtualScreenSurface(id, pSurface);
-    rsConn_->RemoveVirtualScreen(id);
+    if (pSurface != nullptr) {
+        auto producer = pSurface->GetProducer();
+        if (producer != nullptr) {
+            if (!data.WriteBool(true)) {
+                return INVALID_SCREEN_ID;
+            }
+            if (!data.WriteRemoteObject(producer->AsObject())) {
+                return INVALID_SCREEN_ID;
+            }
+        } else {
+            if (!data.WriteBool(false)) {
+                return INVALID_SCREEN_ID;
+            }
+        }
+    } else {
+        if (!data.WriteBool(false)) {
+            return INVALID_SCREEN_ID;
+        }
+    }
+    uint64_t mirrorId = GetData<uint64_t>();
+    if (!data.WriteUint64(mirrorId)) {
+        return INVALID_SCREEN_ID;
+    }
+    uint32_t flags = GetData<uint32_t>();
+    if (!data.WriteInt32(flags)) {
+        return INVALID_SCREEN_ID;
+    }
+    vector<uint64_t> whiteList;
+    whiteList.push_back(GetData<uint64_t>());
+    if (!data.WriteUInt64Vector(whiteList)) {
+        return INVALID_SCREEN_ID;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
+}
+
+bool DOSetVirtualScreenSurface()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    sptr<IConsumerSurface> cSurface = IConsumerSurface::Create("DisplayNode");
+    sptr<IBufferProducer> bp = cSurface->GetProducer();
+    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
+    auto producer = pSurface->GetProducer();
+    if (!data.WriteRemoteObject(producer->AsObject())) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SURFACE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+}
+
+bool DORemoveVirtualScreen()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
 }
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-bool DoSetPointerColorInversionConfig()
+bool DOSetPointerColorInversionConfig()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
+
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
     float darkBuffer = GetData<float>();
+    if (!data.WriteFloat(darkBuffer)) {
+        return false;
+    }
     float brightBuffer = GetData<float>();
+    if (!data.WriteFloat(brightBuffer)) {
+        return false;
+    }
     int64_t interval = GetData<int64_t>();
+    if (!data.WriteInt64(interval)) {
+        return false;
+    }
     int32_t rangeSize = GetData<int32_t>();
-    rsConn_->SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval, rangeSize);
+    if (!data.WriteInt32(rangeSize)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_CONFIG);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetPointerColorInversionEnabled()
+bool DOSetPointerColorInversionEnabled()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
     bool enable = GetData<bool>();
-    rsConn_->SetPointerColorInversionEnabled(enable);
+    if (!data.WriteBool(enable)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_ENABLED);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
@@ -361,45 +804,103 @@ private:
     PointerLuminanceChangeCallback cb_;
 };
 
-bool DoRegisterPointerLuminanceChangeCallback()
+bool DORegisterPointerLuminanceChangeCallback()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     PointerLuminanceChangeCallback callback = [](int32_t brightness) {};
     sptr<CustomPointerLuminanceChangeCallback> cb = new CustomPointerLuminanceChangeCallback(callback);
-    rsConn_->RegisterPointerLuminanceChangeCallback(cb);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+ 
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+ 
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteRemoteObject(cb->AsObject())) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_POINTER_LUMINANCE_CALLBACK);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoUnRegisterPointerLuminanceChangeCallback()
+bool DOUnRegisterPointerLuminanceChangeCallback()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    rsConn_->UnRegisterPointerLuminanceChangeCallback();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::UNREGISTER_POINTER_LUMINANCE_CALLBACK);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 #endif
 
-bool DoSetScreenActiveMode()
+bool DOSetScreenActiveMode()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return;
+    }
     uint32_t modeId = GetData<uint32_t>();
-    rsConn_->SetScreenActiveMode(id, modeId);
-    rsConn_->GetScreenActiveMode(id);
+    if (!data.WriteUint32(modeId)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetScreenActiveRect()
+bool DOGetScreenActiveMode()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    RSScreenModeInfo screenModeInfo;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return screenModeInfo;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return screenModeInfo;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_ACTIVE_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+}
+
+bool DOSetScreenActiveRect()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    uint64_t id = GetData<uint64_t>();
     int32_t x = GetData<int32_t>();
     int32_t y = GetData<int32_t>();
     int32_t w = GetData<int32_t>();
@@ -410,88 +911,277 @@ bool DoSetScreenActiveRect()
         .w = w,
         .h = h
     };
-    rsConn_->SetScreenActiveRect(id, activeRect);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteInt32(activeRect.x) || !data.WriteInt32(activeRect.y) ||
+        !data.WriteInt32(activeRect.w) || !data.WriteInt32(activeRect.h)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_RECT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetRefreshRateMode()
+bool DOSetRefreshRateMode()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     int32_t refreshRateMode = GetData<int32_t>();
-    rsConn_->SetRefreshRateMode(refreshRateMode);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteInt32(refreshRateMode)) {
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_REFRESH_RATE_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCreateVSyncConnection()
+bool DOCreateVSyncConnection()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
-    rsConn_->CreateVSyncConnection("test", token, id);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetScreenRefreshRate()
+bool DOSetScreenRefreshRate()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    int32_t sceneId = GetData<int32_t>();
-    int32_t rate = GetData<int32_t>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t sceneId = GetData<uint32_t>();
+    if (!data.WriteInt32(sceneId)) {
+        return false;
+    }
+    uint32_t rate = GetData<uint32_t>();
+    if (!data.WriteInt32(rate)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_REFRESH_RATE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetScreenCurrentRefreshRate()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
+        return SUCCESS;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return SUCCESS;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CURRENT_REFRESH_RATE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetScreenSupportedRefreshRates()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    std::vector<int32_t> screenSupportedRates;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
+        return screenSupportedRates;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return screenSupportedRates;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetCurrentRefreshRateMode()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetShowRefreshRateEnabled()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetShowRefreshRateEnabled()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
     bool enable = GetData<bool>();
-    rsConn_->SetScreenRefreshRate(id, sceneId, rate);
-    rsConn_->GetScreenCurrentRefreshRate(id);
-    rsConn_->GetScreenSupportedRefreshRates(id);
-    rsConn_->GetCurrentRefreshRateMode();
-    rsConn_->GetShowRefreshRateEnabled();
-    rsConn_->SetShowRefreshRateEnabled(enable);
+    if (!data.WriteBool(enable)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetBitmap()
+bool DOGetBitmap()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    Drawing::Bitmap bm;
-    NodeId id = GetData<uint64_t>();
-    rsConn_->GetBitmap(id, bm);
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BITMAP);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenCapability()
+bool DOGetScreenCapability()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    rsConn_->GetScreenCapability(id);
+    
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CAPABILITY);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenData()
+bool DOGetScreenData()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    rsConn_->GetScreenData(id);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_DATA);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetScreenHDRCapability()
+bool DOGetScreenHDRCapability()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    ScreenId id = GetData<uint64_t>();
-    RSScreenHDRCapability screenHDRCapability;
-    rsConn_->GetScreenHDRCapability(id, screenHDRCapability);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_CAPABILITY);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
@@ -511,31 +1201,31 @@ private:
     OcclusionChangeCallback cb_;
 };
 
-bool DoRegisterOcclusionChangeCallback()
+bool DORegisterOcclusionChangeCallback()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     OcclusionChangeCallback callback = [](std::shared_ptr<RSOcclusionData> data) {};
     sptr<CustomOcclusionChangeCallback> cb = new CustomOcclusionChangeCallback(callback);
-    rsConn_->RegisterOcclusionChangeCallback(cb);
+    rsConnStub_->RegisterOcclusionChangeCallback(cb);
     return true;
 }
 
-bool DoShowWatermark()
+bool DOShowWatermark()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isShow = GetData<bool>();
     std::shared_ptr<Media::PixelMap> pixelMap1;
-    rsConn_->ShowWatermark(pixelMap1, isShow);
+    rsConnStub_->ShowWatermark(pixelMap1, isShow);
     return true;
 }
 
-bool DoTakeSurfaceCapture()
+bool DOTakeSurfaceCapture()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t nodeId = GetData<uint64_t>();
@@ -548,23 +1238,23 @@ bool DoTakeSurfaceCapture()
     uint8_t type = GetData<uint8_t>();
     captureConfig.captureType = (SurfaceCaptureType)type;
     captureConfig.isSync = GetData<bool>();
-    rsConn_->TakeSurfaceCapture(nodeId, callback, captureConfig);
+    rsConnStub_->TakeSurfaceCapture(nodeId, callback, captureConfig);
     return true;
 }
 
-bool DoSetScreenChangeCallback()
+bool DOSetScreenChangeCallback()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     sptr<RSIScreenChangeCallback> callback = nullptr;
-    rsConn_->SetScreenChangeCallback(callback);
+    rsConnStub_->SetScreenChangeCallback(callback);
     return true;
 }
 
-bool DoSetFocusAppInfo()
+bool DOSetFocusAppInfo()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
@@ -573,73 +1263,149 @@ bool DoSetFocusAppInfo()
     std::string bundleName = GetData<std::string>();
     std::string abilityName = GetData<std::string>();
     uint64_t focusNodeId = GetData<uint64_t>();
-    rsConn_->SetFocusAppInfo(pid, uid, bundleName, abilityName, focusNodeId);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(pid)) {
+        return false;
+    }
+    if (!data.WriteInt32(uid)) {
+        return false;
+    }
+    if (!data.WriteString(bundleName)) {
+        return false;
+    }
+    if (!data.WriteString(abilityName)) {
+        return false;
+    }
+    if (!data.WriteUint64(focusNodeId)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FOCUS_APP_INFO);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetAncoForceDoDirect()
+bool DOSetAncoForceDODirect()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
     bool direct = GetData<bool>();
-    rsConn_->SetAncoForceDoDirect(direct);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteBool(direct)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ANCO_FORCE_DO_DIRECT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetActiveDirtyRegionInfo()
+bool DOGetActiveDirtyRegionInfo()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    rsConn_->GetActiveDirtyRegionInfo();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_DIRTY_REGION_INFO);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetGlobalDirtyRegionInfo()
+bool DOGetGlobalDirtyRegionInfo()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    rsConn_->GetGlobalDirtyRegionInfo();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_GLOBAL_DIRTY_REGION_INFO);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetLayerComposeInfo()
+bool DOGetLayerComposeInfo()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    rsConn_->GetLayerComposeInfo();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_LAYER_COMPOSE_INFO);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetHwcDisabledReasonInfo()
+bool DOGetHwcDisabledReasonInfo()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
-    rsConn_->GetHwcDisabledReasonInfo();
-    return true;
-}
-
-bool DoGetUniRenderEnabled()
-{
-    if (rsConn_ == nullptr) {
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    HwcDisabledReasonInfos hwcDisabledReasonInfos;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return false;
     }
-    rsConn_->GetUniRenderEnabled();
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::
+        GET_HARDWARE_COMPOSE_DISABLED_REASON_INFO);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCreateNode1()
+bool DOGetUniRenderEnabled()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_UNI_RENDER_ENABLED);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOCreateNode1()
+{
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     RSDisplayNodeConfig displayNodeConfig;
@@ -648,397 +1414,908 @@ bool DoCreateNode1()
     displayNodeConfig.mirrorNodeId = GetData<uint64_t>();
     displayNodeConfig.isSync = GetData<bool>();
     uint64_t nodeId = GetData<uint64_t>();
-    rsConn_->CreateNode(displayNodeConfig, nodeId);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    uint64_t nodeId = GetData<uint64_t>();
+    if (!data.WriteUint64(nodeId)) {
+        return false;
+    }
+    if (!data.WriteUint64(displayNodeConfig.mirrorNodeId)) {
+        return false;
+    }
+    if (!data.WriteUint64(displayNodeConfig.screenId)) {
+        return false;
+    }
+    if (!data.WriteBool(displayNodeConfig.isMirrored)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_DISPLAY_NODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoCreateNode2()
+bool DOCreateNode2()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     RSSurfaceRenderNodeConfig config;
     config.id = GetData<uint64_t>();
     config.name = GetData<std::string>();
-    rsConn_->CreateNode(config);
-    return true;
-}
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
 
-bool DoGetDefaultScreenId()
-{
-    if (rsConn_ == nullptr) {
+    if (!data.WriteUint64(config.id)) {
         return false;
     }
-    rsConn_->GetDefaultScreenId();
-    return true;
-}
-
-bool DoGetActiveScreenId()
-{
-    if (rsConn_ == nullptr) {
+    if (!data.WriteString(config.name)) {
         return false;
     }
-    rsConn_->GetActiveScreenId();
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoGetAllScreenIds()
+bool DOGetDefaultScreenId()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    rsConn_->GetAllScreenIds();
-    return true;
-}
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
 
-bool DoGetTotalAppMemSize()
-{
-    if (rsConn_ == nullptr) {
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return false;
     }
-    float cpuMemSize = GetData<float>();
-    float gpuMemSize = GetData<float>();
-    rsConn_->GetTotalAppMemSize(cpuMemSize, gpuMemSize);
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DEFAULT_SCREEN_ID);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetVirtualScreenBlackList()
+bool DOGetActiveScreenId()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_SCREEN_ID);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetAllScreenIds()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ALL_SCREEN_IDS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetTotalAppMemSize()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_TOTAL_APP_MEM_SIZE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetVirtualScreenBlackList()
+{
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint64_t nodeId = GetData<uint64_t>();
     std::vector<uint64_t> blackListVector;
     blackListVector.push_back(nodeId);
-    rsConn_->SetVirtualScreenBlackList(id, blackListVector);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUInt64Vector(blackListVector)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_BLACKLIST);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetVirtualScreenSecurityExemptionList()
+bool DOSetVirtualScreenSecurityExemptionList()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint64_t nodeId = GetData<uint64_t>();
     std::vector<uint64_t> securityExemptionList;
     securityExemptionList.push_back(nodeId);
-    rsConn_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUInt64Vector(securityExemptionList)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetCastScreenEnableSkipWindow()
+bool DOSetCastScreenEnableSkipWindow()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     bool enable = GetData<bool>();
-    rsConn_->SetCastScreenEnableSkipWindow(id, enable);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteBool(enable)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CAST_SCREEN_ENABLE_SKIP_WINDOW);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSyncFrameRateRange()
+bool DOSyncFrameRateRange()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     FrameRateRange range;
     int32_t animatorExpectedFrameRate = GetData<int32_t>();
-    rsConn_->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
+        return false;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(range.min_) || !data.WriteUint32(range.max_) ||
+        !data.WriteUint32(range.preferred_) || !data.WriteUint32(range.type_)) {
+        return false;
+    }
+    if (!data.WriteInt32(animatorExpectedFrameRate)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoUnregisterFrameRateLinker()
+bool DOUnregisterFrameRateLinker()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
-    rsConn_->UnregisterFrameRateLinker(id);
-    return true;
-}
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
 
-bool DoMarkPowerOffNeedProcessOneFrame()
-{
-    if (rsConn_ == nullptr) {
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return false;
     }
-    rsConn_->MarkPowerOffNeedProcessOneFrame();
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoDisablePowerOffRenderControl()
+bool DOMarkPowerOffNeedProcessOneFrame()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code =
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::MARK_POWER_OFF_NEED_PROCESS_ONE_FRAME);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DODisablePowerOffRenderControl()
+{
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
-    rsConn_->DisablePowerOffRenderControl(id);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetScreenCorrection()
+bool DOSetScreenCorrection()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t screenRotation = GetData<uint32_t>();
-    rsConn_->SetScreenCorrection(id, static_cast<ScreenRotation>(screenRotation));
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(screenRotation)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CORRECTION);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetVirtualMirrorScreenCanvasRotation()
+bool DOSetVirtualMirrorScreenCanvasRotation()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     bool canvasRotation = GetData<bool>();
-    rsConn_->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteBool(canvasRotation)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetVirtualMirrorScreenScaleMode()
+bool DOSetVirtualMirrorScreenScaleMode()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t scaleMode = GetData<uint32_t>();
-    rsConn_->SetVirtualMirrorScreenScaleMode(id, static_cast<ScreenScaleMode>(scaleMode));
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(scaleMode)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetGlobalDarkColorMode()
+bool DOSetGlobalDarkColorMode()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isDark = GetData<bool>();
-    rsConn_->SetGlobalDarkColorMode(isDark);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteBool(isDark)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_GLOBAL_DARK_COLOR_MODE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-bool DoSetPixelFormat()
+bool DOSetPixelFormat()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t pixelFormat = GetData<uint32_t>();
-    rsConn_->SetPixelFormat(id, static_cast<GraphicPixelFormat>(pixelFormat));
-    GraphicPixelFormat pixelFormat1;
-    rsConn_->GetPixelFormat(id, pixelFormat1);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(static_cast<uint32_t>(pixelFormat))) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PIXEL_FORMAT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetPixelFormat()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXEL_FORMAT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOGetScreenSupportedHDRFormats()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
-    int32_t modeIdx = GetData<int32_t>();
-    rsConn_->SetScreenHDRFormat(id, modeIdx);
-    ScreenHDRFormat hdrFormat;
-    rsConn_->GetScreenHDRFormat(id, hdrFormat);
-    std::vector<ScreenHDRFormat> hdrFormats;
-    rsConn_->GetScreenSupportedHDRFormats(id, hdrFormats);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_HDR_FORMATS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetScreenHDRFormat()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t modeIdx = GetData<uint32_t>();
+    if (!data.WriteInt32(modeIdx)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_HDR_FORMAT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOGetScreenHDRFormat()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_FORMAT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOSetScreenColorSpace()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint64_t id = GetData<uint64_t>();
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    int32_t colorSpace = GetData<int32_t>();
+    if (!data.WriteInt32(colorSpace)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_COLORSPACE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOGetScreenSupportedColorSpaces()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
-    uint32_t colorSpace = GetData<uint32_t>();
-    rsConn_->SetScreenColorSpace(id, static_cast<GraphicCM_ColorSpaceType>(colorSpace));
-    std::vector<GraphicCM_ColorSpaceType> colorSpaces;
-    rsConn_->GetScreenSupportedColorSpaces(id, colorSpaces);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_COLORSPACES);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetVirtualScreenRefreshRate()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t maxRefreshRate = GetData<uint32_t>();
-    uint32_t actualRefreshRate = GetData<uint32_t>();
-    rsConn_->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate);
+    essageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(maxRefreshRate)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_REFRESH_RATE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetSystemAnimatedScenes()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint32_t systemAnimatedScenes = GetData<uint32_t>();
-    rsConn_->SetSystemAnimatedScenes(static_cast<SystemAnimatedScenes>(systemAnimatedScenes));
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint32(systemAnimatedScenes)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_SYSTEM_ANIMATED_SCENES);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOResizeVirtualScreen()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t width = GetData<uint32_t>();
     uint32_t height = GetData<uint32_t>();
-    rsConn_->ResizeVirtualScreen(id, width, height);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint32(width)) {
+        return false;
+    }
+    if (!data.WriteUint32(height)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::RESIZE_VIRTUAL_SCREEN);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOReportJankStats()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
-    rsConn_->ReportJankStats();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_JANK_STATS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
+}
+void ReportDataBaseRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, DataBaseRs& info)
+{
+    info.appPid = GetData<int32_t>();
+    info.eventType = GetData<int32_t>();
+    info.versionCode = GetData<int32_t>();
+    info.uniqueId = GetData<int64_t>();
+    info.inputTime = GetData<int64_t>();
+    info.beginVsyncTime = GetData<int64_t>();
+    info.endVsyncTime = GetData<int64_t>();
+    info.isDisplayAnimator = GetData<bool>();
+    info.sceneId = GetData<std::string>();
+    info.versionName = GetData<std::string>();
+    info.bundleName = GetData<std::string>();
+    info.processName = GetData<std::string>();
+    info.abilityName = GetData<std::string>();
+    info.pageUrl = GetData<std::string>();
+    info.sourceType = GetData<std::string>();
+    info.note = GetData<std::string>();
+    rsConnStub_->ReportEventJankFrame(info);
+    rsConnStub_->ReportEventResponse(info);
+    if (!data.WriteInt32(info.appPid)) {
+        return;
+    }
+    if (!data.WriteInt32(info.eventType)) {
+        return;
+    }
+    if (!data.WriteInt32(info.versionCode)) {
+        return;
+    }
+    if (!data.WriteInt64(info.uniqueId)) {
+        return;
+    }
+    if (!data.WriteInt64(info.inputTime)) {
+        return;
+    }
+    if (!data.WriteInt64(info.beginVsyncTime) || !data.WriteInt64(info.endVsyncTime)) {
+        return;
+    }
+    if (!data.WriteBool(info.isDisplayAnimator)) {
+        return;
+    }
+    if (!data.WriteString(info.sceneId)) {
+        return;
+    }
+    if (!data.WriteString(info.versionName)) {
+        return;
+    }
+    if (!data.WriteString(info.bundleName)) {
+        return;
+    }
+    if (!data.WriteString(info.processName)) {
+        return;
+    }
+    if (!data.WriteString(info.abilityName)) {
+        return;
+    }
+    if (!data.WriteString(info.pageUrl)) {
+        return;
+    }
+    if (!data.WriteString(info.sourceType)) {
+        return;
+    }
+    if (!data.WriteString(info.note)) {
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
 }
 
 bool DOReportEventResponse()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     DataBaseRs info;
-    info.appPid = GetData<int32_t>();
-    info.eventType = GetData<int32_t>();
-    info.versionCode = GetData<int32_t>();
-    info.uniqueId = GetData<int64_t>();
-    info.inputTime = GetData<int64_t>();
-    info.beginVsyncTime = GetData<int64_t>();
-    info.endVsyncTime = GetData<int64_t>();
-    info.isDisplayAnimator = GetData<bool>();
-    info.sceneId = GetData<std::string>();
-    info.versionName = GetData<std::string>();
-    info.bundleName = GetData<std::string>();
-    info.processName = GetData<std::string>();
-    info.abilityName = GetData<std::string>();
-    info.pageUrl = GetData<std::string>();
-    info.sourceType = GetData<std::string>();
-    info.note = GetData<std::string>();
-    rsConn_->ReportEventJankFrame(info);
-    rsConn_->ReportEventResponse(info);
-    return true;
-}
-
-bool DOReportEventComplete()
-{
-    if (rsConn_ == nullptr) {
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return false;
     }
-    DataBaseRs info;
-    info.appPid = GetData<int32_t>();
-    info.eventType = GetData<int32_t>();
-    info.versionCode = GetData<int32_t>();
-    info.uniqueId = GetData<int64_t>();
-    info.inputTime = GetData<int64_t>();
-    info.beginVsyncTime = GetData<int64_t>();
-    info.endVsyncTime = GetData<int64_t>();
-    info.isDisplayAnimator = GetData<bool>();
-    info.sceneId = GetData<std::string>();
-    info.versionName = GetData<std::string>();
-    info.bundleName = GetData<std::string>();
-    info.processName = GetData<std::string>();
-    info.abilityName = GetData<std::string>();
-    info.pageUrl = GetData<std::string>();
-    info.sourceType = GetData<std::string>();
-    info.note = GetData<std::string>();
-    rsConn_->ReportEventJankFrame(info);
-    rsConn_->ReportEventComplete(info);
+    ReportDataBaseRs(data, reply, option, info);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_RESPONSE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOReportEventJankFrame()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     DataBaseRs info;
-    info.appPid = GetData<int32_t>();
-    info.eventType = GetData<int32_t>();
-    info.versionCode = GetData<int32_t>();
-    info.uniqueId = GetData<int64_t>();
-    info.inputTime = GetData<int64_t>();
-    info.beginVsyncTime = GetData<int64_t>();
-    info.endVsyncTime = GetData<int64_t>();
-    info.isDisplayAnimator = GetData<bool>();
-    info.sceneId = GetData<std::string>();
-    info.versionName = GetData<std::string>();
-    info.bundleName = GetData<std::string>();
-    info.processName = GetData<std::string>();
-    info.abilityName = GetData<std::string>();
-    info.pageUrl = GetData<std::string>();
-    info.sourceType = GetData<std::string>();
-    info.note = GetData<std::string>();
-    rsConn_->ReportEventJankFrame(info);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    ReportDataBaseRs(data, reply, option, info);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_JANK_FRAME);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
+    return true;
+}
+
+bool DOReportEventComplete()
+{
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    DataBaseRs info;
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    ReportDataBaseRs(data, reply, option, info);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_COMPLETE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOReportGameStateData()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
     GameStateData info;
     info.pid = GetData<int32_t>();
     info.uid = GetData<int32_t>();
     info.state = GetData<int32_t>();
     info.renderTid = GetData<int32_t>();
     info.bundleName = GetData<std::string>();
-    rsConn_->ReportGameStateData(info);
+    if (!data.WriteInt32(info.pid)) {
+        return false;
+    }
+    if (!data.WriteInt32(info.uid)) {
+        return false;
+    }
+    if (!data.WriteInt32(info.state)) {
+        return false;
+    }
+    if (!data.WriteInt32(info.renderTid)) {
+        return false;
+    }
+    if (!data.WriteString(info.bundleName)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_GAMESTATE);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetHidePrivacyContent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint32_t id = GetData<uint32_t>();
     bool needHidePrivacyContent = GetData<bool>();
-    rsConn_->SetHidePrivacyContent(id, needHidePrivacyContent);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    if (!data.WriteUint64(id)) {
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    if (!data.WriteBool(needHidePrivacyContent)) {
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_HIDE_PRIVACY_CONTENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DONotifyLightFactorStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isSafe = GetData<bool>();
-    rsConn_->NotifyLightFactorStatus(isSafe);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(isSafe)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_LIGHT_FACTOR_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DONotifyPackageEvent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint32_t listSize = GetData<uint32_t>();
     std::string package = GetData<std::string>();
     std::vector<std::string> packageList;
     packageList.push_back(package);
-    rsConn_->NotifyPackageEvent(listSize, packageList);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return;
+    }
+    if (listSize != packageList.size()) {
+        return false;
+    }
+    if (!data.WriteUint32(listSize)) {
+        return false;
+    }
+    for (auto pkg : packageList) {
+        if (!data.WriteString(pkg)) {
+            return false;
+        }
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PACKAGE_EVENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DONotifyRefreshRateEvent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     EventInfo eventInfo;
@@ -1047,215 +2324,391 @@ bool DONotifyRefreshRateEvent()
     eventInfo.minRefreshRate = GetData<uint32_t>();
     eventInfo.maxRefreshRate = GetData<uint32_t>();
     eventInfo.description = GetData<std::string>();
-    rsConn_->NotifyRefreshRateEvent(eventInfo);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteString(eventInfo.eventName)) {
+        return false;
+    }
+    if (!data.WriteBool(eventInfo.eventStatus)) {
+        return false;
+    }
+    if (!data.WriteUint32(eventInfo.minRefreshRate)) {
+        return false;
+    }
+    if (!data.WriteUint32(eventInfo.maxRefreshRate)) {
+        return false;
+    }
+    if (!data.WriteString(eventInfo.description)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DONotifyTouchEvent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     int32_t touchStatus = GetData<int32_t>();
     int32_t touchCnt = GetData<int32_t>();
-    rsConn_->NotifyTouchEvent(touchStatus, touchCnt);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteInt32(touchStatus)) {
+        return false;
+    }
+    if (!data.WriteInt32(touchCnt)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DONotifyDynamicModeEvent()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool enableDynamicMode = GetData<bool>();
-    rsConn_->NotifyDynamicModeEvent(enableDynamicMode);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(enableDynamicMode)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_DYNAMIC_MODE_EVENT);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetCacheEnabledForRotation()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isEnabled = GetData<bool>();
-    rsConn_->SetCacheEnabledForRotation(isEnabled);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(isEnabled)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ROTATION_CACHE_ENABLED);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetDefaultDeviceRotationOffset()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint32_t offset = GetData<uint32_t>();
-    rsConn_->SetDefaultDeviceRotationOffset(offset);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteUint32(offset)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DEFAULT_DEVICE_ROTATION_OFFSET);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetOnRemoteDiedCallback()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     OnRemoteDiedCallback callback;
-    rsConn_->SetOnRemoteDiedCallback(callback);
+    rsConnStub_->SetOnRemoteDiedCallback(callback);
     return true;
 }
 
 bool DOSetVmaCacheStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool flag = GetData<bool>();
-    rsConn_->SetVmaCacheStatus(flag);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(flag)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VMA_CACHE_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 #ifdef TP_FEATURE_ENABLE
 bool DOSetTpFeatureConfig()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     int32_t feature = GetData<int32_t>();
     char config = GetData<char>();
-    auto tpFeatureConfigType = static_cast<TpFeatureConfigType>(GetData<uint8_t>());
-    rsConn_->SetTpFeatureConfig(feature, &config, tpFeatureConfigType);
+    uint8_t tpFeatureConfigType = GetData<uint8_t>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteInt32(feature)) {
+        return false;
+    }
+    if (!data.WriteCString(config)) {
+        return false;
+    }
+    if (!data.WriteUint8(static_cast<uint8_t>(tpFeatureConfigType))) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TP_FEATURE_CONFIG);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 #endif
 
 bool DOSetVirtualScreenUsingStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isVirtualScreenUsingStatus = GetData<bool>();
-    rsConn_->SetVirtualScreenUsingStatus(isVirtualScreenUsingStatus);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(isVirtualScreenUsingStatus)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_USING_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetCurtainScreenUsingStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     bool isCurtainScreenOn = GetData<bool>();
-    rsConn_->SetCurtainScreenUsingStatus(isCurtainScreenOn);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    if (!data.WriteBool(isCurtainScreenOn)) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CURTAIN_SCREEN_USING_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetVirtualScreenStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     uint64_t id = GetData<uint64_t>();
     uint64_t screenStatus = GetData<uint64_t>();
-    rsConn_->SetVirtualScreenStatus(id, static_cast<VirtualScreenStatus>(screenStatus));
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        return false;
+    }
+    if (!data.WriteUint8(screenStatus)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetLayerTop()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
     std::string nodeIdStr = GetData<std::string>();
     bool isTop = GetData<bool>();
-    rsConn_->SetLayerTop(nodeIdStr, isTop);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (data.WriteString(nodeIdStr)) {
+        return false;
+    }
+    if (data.WriteBool(isTop)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
 bool DOSetFreeMultiWindowStatus()
 {
-    if (rsConn_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return false;
     }
 
     bool enable = GetData<bool>();
-    rsConn_->SetFreeMultiWindowStatus(enable);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteBool(enable)) {
+        return false;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FREE_MULTI_WINDOW_STATUS);
+    rsConnStub_->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
-void DoFuzzerTest1()
+void DOFuzzerTest1()
 {
-    DoRegisterApplicationAgent();
-    DoCommitTransaction();
-    DoExecuteSynchronousTask();
-    DoGetMemoryGraphic();
-    DoCreateNodeAndSurface();
-    DoGetScreenBacklight();
-    DoGetScreenType();
-    DoRegisterBufferAvailableListener();
-    DoSetScreenSkipFrameInterval();
-    DoSetVirtualScreenResolution();
-    DoGetScreenSupportedColorGamuts();
-    DoGetScreenSupportedModes();
-    DoGetScreenColorGamut();
-    DoSetScreenPowerStatus();
-    DoSetScreenGamutMap();
-    DoSetAppWindowNum();
-    DoCreateVirtualScreen();
+    DORegisterApplicationAgent();
+    DOCommitTransaction();
+    DOExecuteSynchronousTask();
+    DOGetMemoryGraphic();
+    DOCreateNodeAndSurface();
+    DOSetScreenBacklight();
+    DOGetScreenBacklight();
+    DOGetScreenType();
+    DORegisterBufferAvailableListener();
+    DOSetScreenSkipFrameInterval();
+    DOSetVirtualScreenResolution();
+    DOGetVirtualScreenResolution();
+    DOGetScreenSupportedColorGamuts();
+    DOGetScreenSupportedModes();
+    DOSetScreenColorGamut();
+    DOGetScreenColorGamut();
+    DOSetScreenPowerStatus();
+    DOGetScreenPowerStatus();
+    DOSetScreenGamutMap();
+    DOGetScreenGamutMap();
+    DOSetAppWindowNum();
+    DOCreateVirtualScreen();
+    DOSetVirtualScreenSurface();
+    DORemoveVirtualScreen();
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    DoSetPointerColorInversionConfig();
-    DoSetPointerColorInversionEnabled();
-    DoRegisterPointerLuminanceChangeCallback();
-    DoUnRegisterPointerLuminanceChangeCallback();
+    DOSetPointerColorInversionConfig();
+    DOSetPointerColorInversionEnabled();
+    DORegisterPointerLuminanceChangeCallback();
+    DOUnRegisterPointerLuminanceChangeCallback();
 #endif
-    DoSetScreenActiveMode();
-    DoSetScreenActiveRect();
-    DoSetRefreshRateMode();
-    DoCreateVSyncConnection();
-    DoSetScreenRefreshRate();
-    DoGetBitmap();
-    DoGetScreenCapability();
-    DoGetScreenData();
-    DoGetScreenHDRCapability();
-    DoRegisterOcclusionChangeCallback();
-    DoShowWatermark();
-    DoTakeSurfaceCapture();
-    DoSetScreenChangeCallback();
-    DoSetFocusAppInfo();
-    DoSetAncoForceDoDirect();
-    DoGetActiveDirtyRegionInfo();
-    DoGetGlobalDirtyRegionInfo();
-    DoGetLayerComposeInfo();
-    DoGetHwcDisabledReasonInfo();
+    DOSetScreenActiveMode();
+    DOGetScreenActiveMode();
+    DOSetScreenActiveRect();
+    DOSetRefreshRateMode();
+    DOCreateVSyncConnection();
+    DOSetScreenRefreshRate();
+    DOGetScreenCurrentRefreshRate();
+    DOGetScreenSupportedRefreshRates();
+    DOGetCurrentRefreshRateMode();
+    DOGetShowRefreshRateEnabled();
+    DOSetShowRefreshRateEnabled();
+    DOGetBitmap();
+    DOGetScreenCapability();
+    DOGetScreenData();
+    DOGetScreenHDRCapability();
+    DORegisterOcclusionChangeCallback();
+    DOShowWatermark();
+    DOTakeSurfaceCapture();
+    DOSetScreenChangeCallback();
+    DOSetFocusAppInfo();
+    DOSetAncoForceDODirect();
+    DOGetActiveDirtyRegionInfo();
+    DOGetGlobalDirtyRegionInfo();
+    DOGetLayerComposeInfo();
+    DOGetHwcDisabledReasonInfo();
 }
 
-void DoFuzzerTest2()
+void DOFuzzerTest2()
 {
-    DoGetUniRenderEnabled();
-    DoCreateNode1();
-    DoCreateNode2();
-    DoGetDefaultScreenId();
-    DoGetActiveScreenId();
-    DoGetAllScreenIds();
-    DoGetMemoryGraphics();
-    DoGetTotalAppMemSize();
-    DoSetVirtualScreenBlackList();
-    DoSetVirtualScreenSecurityExemptionList();
-    DoSetCastScreenEnableSkipWindow();
-    DoSyncFrameRateRange();
-    DoUnregisterFrameRateLinker();
-    DoMarkPowerOffNeedProcessOneFrame();
-    DoDisablePowerOffRenderControl();
-    DoSetScreenCorrection();
-    DoSetVirtualMirrorScreenCanvasRotation();
-    DoSetVirtualMirrorScreenScaleMode();
-    DoSetGlobalDarkColorMode();
-    DoSetPixelFormat();
+    DOGetUniRenderEnabled();
+    DOCreateNode1();
+    DOCreateNode2();
+    DOGetDefaultScreenId();
+    DOGetActiveScreenId();
+    DOGetAllScreenIds();
+    DOGetMemoryGraphics();
+    DOGetTotalAppMemSize();
+    DOSetVirtualScreenBlackList();
+    DOSetVirtualScreenSecurityExemptionList();
+    DOSetCastScreenEnableSkipWindow();
+    DOSyncFrameRateRange();
+    DOUnregisterFrameRateLinker();
+    DOMarkPowerOffNeedProcessOneFrame();
+    DODisablePowerOffRenderControl();
+    DOSetScreenCorrection();
+    DOSetVirtualMirrorScreenCanvasRotation();
+    DOSetVirtualMirrorScreenScaleMode();
+    DOSetGlobalDarkColorMode();
+    DOSetPixelFormat();
+    DOGetPixelFormat();
+    DOSetScreenHDRFormat();
+    DOGetScreenHDRFormat()
     DOGetScreenSupportedHDRFormats();
+    DOSetScreenColorSpace();
     DOGetScreenSupportedColorSpaces();
     DOSetVirtualScreenRefreshRate();
     DOSetSystemAnimatedScenes();
     DOResizeVirtualScreen();
     DOReportJankStats();
     DOReportEventResponse();
-    DOReportEventComplete();
     DOReportEventJankFrame();
+    DOReportEventComplete();
     DOReportGameStateData();
     DOSetHidePrivacyContent();
     DONotifyLightFactorStatus();
@@ -1286,7 +2739,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
         return 0;
     }
     /* Run your code on data */
-    OHOS::Rosen::DoFuzzerTest1();
-    OHOS::Rosen::DoFuzzerTest2();
+    OHOS::Rosen::DOFuzzerTest1();
+    OHOS::Rosen::DOFuzzerTest2();
     return 0;
 }
