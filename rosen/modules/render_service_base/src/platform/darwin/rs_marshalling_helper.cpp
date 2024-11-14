@@ -41,8 +41,6 @@
 #include "render/rs_filter.h"
 #include "render/rs_gradient_blur_para.h"
 #include "render/rs_image.h"
-#include "render/rs_image_base.h"
-#include "render/rs_light_up_effect_filter.h"
 #include "render/rs_magnifier_para.h"
 #include "render/rs_material_filter.h"
 #include "render/rs_motion_blur_filter.h"
@@ -537,10 +535,6 @@ bool RSMarshallingHelper::GetUseSharedMem(std::thread::id tid)
     return true;
 }
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val)
-{
-    return true;
-}
-bool RSMarshallingHelper::CheckReadPosition(Parcel& parcel)
 {
     return true;
 }
