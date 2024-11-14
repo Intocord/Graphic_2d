@@ -54,7 +54,7 @@ napi_value EffectNapi::Init(napi_env env, napi_value exports)
  
     status = napi_create_reference(env, constructor, 1, &sConstructor_);
     if (!UIEFFECT_IS_OK(status)) {
-        UIEFFECT_LOG_I("EffectNapi Init napi_create_reference falid");
+        UIEFFECT_LOG_I("EffectNapi Init napi_create_reference failed");
         return nullptr;
     }
     napi_value global = nullptr;
@@ -117,6 +117,7 @@ napi_value EffectNapi::CreateEffect(napi_env env, napi_callback_info info)
     napi_status status = napi_create_object(env, &object);
     if (status != napi_ok) {
         delete effectObj;
+        effectObj = nullptr;
         UIEFFECT_LOG_E("EffectNapi CreateEffect create object fail.");
         return nullptr;
     }
@@ -130,15 +131,17 @@ napi_value EffectNapi::CreateEffect(napi_env env, napi_callback_info info)
         nullptr, nullptr);
     if (status != napi_ok) {
         delete effectObj;
+        effectObj = nullptr;
         UIEFFECT_LOG_E("EffectNapi CreateEffect wrap fail.");
         return nullptr;
     }
     napi_property_descriptor resultFuncs[] = {
-        DECLARE_NAPI_FUNCTION("backgroundColorBlender", SetbackgroundColorBlender),
+        DECLARE_NAPI_FUNCTION("backgroundColorBlender", SetBackgroundColorBlender),
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     if (status != napi_ok) {
         delete effectObj;
+        effectObj = nullptr;
         UIEFFECT_LOG_E("EffectNapi CreateEffect define properties fail.");
         return nullptr;
     }
@@ -204,13 +207,13 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
     napi_value thisVar = nullptr;
     napi_get_cb_info(env, info, &argc, argv, &thisVar, nullptr);
     if (argc != 1) {
-        UIEFFECT_LOG_E("EffectNapi  SetbackgroundColorBlender input check failed, argc number is not 1.");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender input check failed, argc number is not 1.");
         return nullptr;
     }
 
     napi_value nativeObj = argv[0];
     if (nativeObj == nullptr) {
-        UIEFFECT_LOG_E("EffectNapi  SetbackgroundColorBlender input check failed, nativeObj is nullptr.");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender input check failed, nativeObj is nullptr.");
         return nullptr;
     }
 
@@ -221,7 +224,7 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
     }
 
     if (!CheckCreateBrightnessBlender(env, nativeObj) || !ParseBrightnessBlender(env, nativeObj, blender)) {
-        UIEFFECT_LOG_E("EffectNapi  CheckCreateBrightnessBlender failed.");
+        UIEFFECT_LOG_E("EffectNapi CheckCreateBrightnessBlender failed.");
         delete blender;
         blender = nullptr;
         return nullptr;
@@ -232,10 +235,11 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
         [](napi_env env, void* data, void* hint) {
             BrightnessBlender* blenderObj = (BrightnessBlender*)data;
             delete blenderObj;
+            blenderObj = nullptr;
         },
         nullptr, nullptr);
     if (status != napi_ok) {
-        UIEFFECT_LOG_E("EffectNapi  Wrap native instance failed.");
+        UIEFFECT_LOG_E("EffectNapi Wrap native instance failed.");
         delete blender;
         blender = nullptr;
         return nullptr;
@@ -283,6 +287,7 @@ bool ParseJsVec3Value(napi_value jsObject, napi_env env, const std::string& name
     napi_value param = nullptr;
     napi_get_named_property(env, jsObject, name.c_str(), &param);
     if (param == nullptr) {
+        UIEFFECT_LOG_E("ParseJsVec3Value: param is nullptr");
         return false;
     }
     napi_valuetype valueType = napi_undefined;
@@ -356,12 +361,12 @@ bool EffectNapi::ParseBrightnessBlender(napi_env env, napi_value jsObject, Brigh
     return (parseTimes == NUM_8);
 }
  
-napi_value EffectNapi::SetbackgroundColorBlender(napi_env env, napi_callback_info info)
+napi_value EffectNapi::SetBackgroundColorBlender(napi_env env, napi_callback_info info)
 {
     if (!UIEffectNapiUtils::IsSystemApp()) {
-        UIEFFECT_LOG_E("SetbackgroundColorBlender failed");
+        UIEFFECT_LOG_E("SetBackgroundColorBlender failed");
         napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
-            "EffectNapi SetbackgroundColorBlender failed, is not system app");
+            "EffectNapi SetBackgroundColorBlender failed, is not system app");
         return nullptr;
     }
     napi_status status;
@@ -371,27 +376,27 @@ napi_value EffectNapi::SetbackgroundColorBlender(napi_env env, napi_callback_inf
     UIEFFECT_JS_ARGS(env, info, status, argCount, argValue, thisVar);
  
     if (status != napi_ok) {
-        UIEFFECT_LOG_E("EffectNapi SetbackgroundColorBlender parsr input Faild");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender parse input failed");
         return thisVar;
     }
     if (argCount != NUM_1) {
-        UIEFFECT_LOG_E("EffectNapi SetbackgroundColorBlender the argCount does not equal NUM_1");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender the argCount does not equal NUM_1");
         return thisVar;
     }
  
     std::shared_ptr<BrightnessBlender> blender = std::make_shared<BrightnessBlender>();
     if (blender == nullptr) {
-        UIEFFECT_LOG_E("EffectNapi SetbackgroundColorBlender blender is nullptr");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender blender is nullptr");
         return thisVar;
     }
     if (!ParseBrightnessBlender(env, argValue[0], blender.get())) {
-        UIEFFECT_LOG_E("  SetbackgroundColorBlender input check fails");
+        UIEFFECT_LOG_E("SetBackgroundColorBlender input check failed");
         return thisVar;
     }
  
     std::shared_ptr<BackgroundColorEffectPara> para = std::make_shared<BackgroundColorEffectPara>();
     if (para == nullptr) {
-        UIEFFECT_LOG_E("EffectNapi SetbackgroundColorBlender para is nullptr");
+        UIEFFECT_LOG_E("EffectNapi SetBackgroundColorBlender para is nullptr");
         return thisVar;
     }
     para->SetBlender(blender);
