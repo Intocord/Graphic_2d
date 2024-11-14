@@ -64,12 +64,32 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionSetRect(nullptr, rect);
     OH_Drawing_RegionSetRect(region, rect);
 
+    OH_Drawing_Region* setRegion = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* copyRegion = OH_Drawing_RegionCreate();
+    bool result = false;
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, &result);
+    OH_Drawing_RegionSetRect(setRegion, rect);
+    OH_Drawing_RegionSetRegion(nullptr, copyRegion, &result);
+    OH_Drawing_RegionSetRegion(setRegion, nullptr, &result);
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, nullptr);
+
+    OH_Drawing_Region* regionIsEmpty = OH_Drawing_RegionCreate();
+    bool isEmpty = false;
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionSetRect(regionIsEmpty, rect);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionIsEmpty(nullptr, &isEmpty);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, nullptr);
+
     OH_Drawing_Path* path = OH_Drawing_PathCreate();
     OH_Drawing_RegionSetPath(nullptr, path, dst);
     OH_Drawing_RegionSetPath(region, path, dst);
 
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_RegionDestroy(dst);
+    OH_Drawing_RegionDestroy(regionIsEmpty);
+    OH_Drawing_RegionDestroy(setRegion);
+    OH_Drawing_RegionDestroy(copyRegion);
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_PathDestroy(path);
     OH_Drawing_RegionDestroy(nullptr);
