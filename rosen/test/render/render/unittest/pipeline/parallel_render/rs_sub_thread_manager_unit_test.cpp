@@ -41,7 +41,7 @@ void RsSubThreadManagerTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RsSubThreadManagerTest, PostTaskTest01, TestSize.Level1)
+HWTEST_F(RsSubThreadManagerTest, PostTaskTest0001, TestSize.Level1)
 {
     auto rsSubThreadManager = RSSubThreadManager::Instance();
     rsSubThreadManager->PostTask([] {}, 5);
