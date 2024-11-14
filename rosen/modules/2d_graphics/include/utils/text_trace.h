@@ -62,15 +62,15 @@ public:
     static void CutPrettyFunction(std::string& str)
     {
         // find last '('
-        int endIndex = str.rfind('(');
+        size_t endIndex = str.rfind('(');
         if (endIndex == std::string::npos) {
             return;
         }
 
         // find the third ':' before '('
-        int startIndex = 0;
-        int count = 0;
-        for (int i = endIndex; i >= 0; --i) {
+        size_t startIndex = 0;
+        size_t count = 0;
+        for (size_t i = endIndex; i != SIZE_MAX; --i) {
             if (str[i] == ':') {
                 count++;
                 if (count == 3) { // 3 means to stop iterating when reaching the third ':'
