@@ -85,12 +85,7 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     VPEParameter parameter;
 
     if (inputShader == nullptr) {
-        RS_LOGE("bhdr imageShader is nullptr.");
-        return false;
-    }
-
-    if (!SetColorSpaceConverterDisplayParameter(surfaceBuffer, parameter, targetColorSpace, screenId,
-        dynamicRangeMode)) {
+        RS_LOGE("bhdr imageShader is nullptr.");修复hdr图片作sdr显示时亮度异常 
         return false;
     }
     if (dynamicRangeMode == DynamicRangeMode::STANDARD) {
@@ -161,14 +156,18 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
-    // Set brightness to screen brightness when HDR Vivid, otherwise 500 nits
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
     float displayNits = rsLuminance.GetDisplayNits(screenId);
-    parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
-    parameter.currentDisplayNits = displayNits;
+    if (dynamicRangeMode == DynamicRangeMode::STANDARD) {
+        parameter.tmoNits = sdrNits;
+        parameter.currentDisplayNits = sdrNits;
+    } else {
+        parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
+        parameter.currentDisplayNits = displayNits;
+    }
     parameter.sdrNits = sdrNits;
-    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f. SdrNits:%{public}f.", parameter.tmoNits,
-        parameter.currentDisplayNits, parameter.sdrNits);
+    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f. SdrNits:%{public}f. DynamicRangeMode:%{public}u",
+        parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits, dynamicRangeMode);
     return true;
 }
 
