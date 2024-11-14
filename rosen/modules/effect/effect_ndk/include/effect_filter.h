@@ -77,6 +77,19 @@ EffectErrorCode OH_Filter_Release(OH_Filter* filter);
 EffectErrorCode OH_Filter_Blur(OH_Filter* filter, float radius);
 
 /**
+ * @brief Creates a blur effect and then add to the filter.
+ *
+ * @syscap SystemCapability.Multimedia.Image.Core
+ * @param filter The OH_Filter pointer will be operated.
+ * @param radius The radius of the blur effect.
+ * @param tileMode The tileMode of the blur effect.
+ * @return Returns {@link EffectErrorCode}.
+ * @since 14
+ * @version 1.0
+ */
+EffectErrorCode OH_Filter_BlurWithTileMode(OH_Filter* filter, float radius, EffectTileMode tileMode);
+
+/**
  * @brief Creates a brighten effect and then add to the filter.
  *
  * @syscap SystemCapability.Multimedia.Image.Core
