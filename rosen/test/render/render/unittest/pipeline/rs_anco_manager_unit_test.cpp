@@ -40,7 +40,7 @@ void RsAncoManagerTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require: issueIARZ3Q
  */
-HWTEST_F(RsAncoManagerTest, SetAncoHebcStatus01, TestSize.Level2)
+HWTEST_F(RsAncoManagerTest, SetAncoHebcStatus00001, TestSize.Level2)
 {
     auto ancoManager = RSAncoManager::Instance();
     ASSERT_NE(ancoManager, nullptr);
