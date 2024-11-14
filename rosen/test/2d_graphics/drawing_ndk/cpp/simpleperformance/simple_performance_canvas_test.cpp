@@ -33,7 +33,7 @@
 #include <native_drawing/drawing_round_rect.h>
 #include <native_drawing/drawing_sampling_options.h>
 #include <native_drawing/drawing_text_blob.h>
-
+#include <multimedia/image_framework/image/pixelmap_native.h>
 #include "test_common.h"
 
 #include "common/log_common.h"
