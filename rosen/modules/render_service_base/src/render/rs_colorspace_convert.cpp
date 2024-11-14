@@ -93,9 +93,6 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
         dynamicRangeMode)) {
         return false;
     }
-    if (dynamicRangeMode == DynamicRangeMode::STANDARD) {
-        parameter.disableHeadRoom = true;
-    }
 
     std::shared_ptr<Drawing::ShaderEffect> outputShader;
     
@@ -151,7 +148,7 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
     }
 
-    if (!rsLuminance.IsHdrPictureOn()) {
+    if (!rsLuminance.IsHdrPictureOn() || dynamicRangeMode == DynamicRangeMode::STANDARD) {
         scaler = 1.0f;
         parameter.disableHeadRoom = true;
     }
