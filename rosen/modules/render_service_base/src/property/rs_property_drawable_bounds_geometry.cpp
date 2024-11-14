@@ -919,7 +919,9 @@ void RSBackgroundDrawable::Draw(const RSRenderContent& content, RSPaintFilterCan
         auto blender = RSPropertiesPainter::MakeDynamicBrightnessBlender(properties.GetBgBrightnessParams().value());
         brush.SetBlender(blender);
     }
+    canvas.AttachBrush(brush);
     canvas.DrawBackground(brush);
+    canvas.DetachBrush();
 }
 
 RSPropertyDrawable::DrawablePtr RSBackgroundColorDrawable::Generate(const RSRenderContent& content)
