@@ -200,6 +200,7 @@ void VSyncGenerator::ThreadLoop()
             }
             occurTimestamp = SystemTime();
             nextTimeStamp = ComputeNextVSyncTimeStamp(occurTimestamp, occurReferenceTime);
+            nextTimeStamp_ = nextTimeStamp;
             if (nextTimeStamp == INT64_MAX) {
                 ScopedBytrace func("VSyncGenerator: there has no listener");
                 if (vsyncThreadRunning_ == true) {
@@ -575,7 +576,9 @@ VsyncError VSyncGenerator::AddListener(int64_t phase, const sptr<OHOS::Rosen::VS
         listenersRecord_.push_back(listener);
     }
     con_.notify_all();
-    waitForTimeoutCon_.notify_all();
+    if ((nextTimeStamp_ != 0) && ((period_ - phase) < (nextTimeStamp_ - SystemTime()))) {
+        waitForTimeoutCon_.notify_all();
+    }
     return VSYNC_ERROR_OK;
 }
 
