@@ -37,6 +37,7 @@ bool GERenderFuzzTest001(const uint8_t *data, size_t size)
     auto geRender = std::make_shared<GERender>();
     Drawing::Canvas canvas;
     auto visualEffect = std::make_shared<Drawing::GEVisualEffect>(Drawing::GE_FILTER_KAWASE_BLUR);
+    visualEffect->SetParam("KAWASE_BLUR_RADIUS", 10);
     auto veContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
     veContainer->AddToChainedFilter(visualEffect);
     std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
@@ -118,20 +119,65 @@ std::shared_ptr<Drawing::Image> GERenderFuzzTest004(const uint8_t *data, size_t 
     auto visualEffectLinear = std::make_shared<Drawing::GEVisualEffect>(Drawing::GE_FILTER_LINEAR_GRADIENT_BLUR);
     auto visualEffectMagnifier = std::make_shared<Drawing::GEVisualEffect>(Drawing::GE_FILTER_MAGNIFIER);
     auto visualEffectWaterRipple = std::make_shared<Drawing::GEVisualEffect>(Drawing::GE_FILTER_WATER_RIPPLE);
+    auto visualEffectMesa = std::make_shared<Drawing::GEVisualEffect>(Drawing::GE_FILTER_MESA_BLUR);
+
+    visualEffectGrey->SetParam("GREY_COEF_1", 0.0f);
+    visualEffectGrey->SetParam("GREY_COEF_2", 0.0f);
+
+    Drawing::Matrix matrix;
+    std::vector<std::pair<float, float>> fractionStops = {{0.0, 0.0}, {1.0, 1.0}};
+    visualEffectLinear->SetParam("BLURRADIUS", 0.0f);
+    visualEffectLinear->SetParam("GEOWIDTH", 0.0f);
+    visualEffectLinear->SetParam("GEOHEIGHT", 0.0f);
+    visualEffectLinear->SetParam("TRANX", 0.0f);
+    visualEffectLinear->SetParam("TRANY", 0.0f);
+    visualEffectLinear->SetParam("CANVASMAT", matrix);
+    visualEffectLinear->SetParam("FRACTIONSTOPS", fractionStops);
+    visualEffectLinear->SetParam("DIRECTION", 0);
+    visualEffectLinear->SetParam("ISOFFSCREEN", true);
+
+    visualEffectMagnifier->SetParam("FACTOR", 0.0f);
+    visualEffectMagnifier->SetParam("WIDTH", 0.0f);
+    visualEffectMagnifier->SetParam("HEIGHT", 0.0f);
+    visualEffectMagnifier->SetParam("CORNERRADIUS", 0.0f);
+    visualEffectMagnifier->SetParam("BORDERWIDTH", 0.0f);
+    visualEffectMagnifier->SetParam("SHADOWOFFSETX", 0.0f);
+    visualEffectMagnifier->SetParam("SHADOWOFFSETY", 0.0f);
+    visualEffectMagnifier->SetParam("SHADOWSIZE", 0.0f);
+    visualEffectMagnifier->SetParam("SHADOWSTRENGTH", 0.0f);
+    visualEffectMagnifier->SetParam("GRADIENTMASKCOLOR1", 0x00000000);
+    visualEffectMagnifier->SetParam("GRADIENTMASKCOLOR2", 0x00000000);
+    visualEffectMagnifier->SetParam("OUTERCONTOURCOLOR1", 0x00000000);
+    visualEffectMagnifier->SetParam("OUTERCONTOURCOLOR2", 0x00000000);
+    visualEffectMagnifier->SetParam("ROTATEDEGREE", 0);
+
+    visualEffectWaterRipple->SetParam("PROGRESS", 0.0f);
+    visualEffectWaterRipple->SetParam("WAVE_NUM", 0);
+    visualEffectWaterRipple->SetParam("RIPPLE_CENTER_X", 0.0f);
+    visualEffectWaterRipple->SetParam("RIPPLE_CENTER_Y", 0.0f);
+    visualEffectWaterRipple->SetParam("RIPPLE_MODE", 0);
+
+    visualEffectMesa->SetParam("MESA_BLUR_RADIUS", 0);
+    visualEffectMesa->SetParam("MESA_BLUR_GREY_COEF_1", 0.0f);
+    visualEffectMesa->SetParam("MESA_BLUR_GREY_COEF_2", 0.0f);
+    visualEffectMesa->SetParam("OFFSET_X", 0.f);
+    visualEffectMesa->SetParam("OFFSET_Y", 0.f);
+    visualEffectMesa->SetParam("OFFSET_Z", 0.f);
+    visualEffectMesa->SetParam("OFFSET_W", 0.f);
+    visualEffectMesa->SetParam("TILE_MODE", 0);
+    visualEffectMesa->SetParam("WIDTH", 0.f);
+    visualEffectMesa->SetParam("HEIGHT", 0.f);
 
     veContainer->AddToChainedFilter(visualEffectGrey);
     veContainer->AddToChainedFilter(visualEffectAIBar);
     veContainer->AddToChainedFilter(visualEffectLinear);
     veContainer->AddToChainedFilter(visualEffectMagnifier);
     veContainer->AddToChainedFilter(visualEffectWaterRipple);
+    veContainer->AddToChainedFilter(visualEffectMesa);
 
     Drawing::Canvas canvas;
     std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
-    float fLeft = GETest::GetPlainData<float>();
-    float fTop = GETest::GetPlainData<float>();
-    float fWidth = GETest::GetPlainData<float>();
-    float fHeight = GETest::GetPlainData<float>();
-    Drawing::Rect src{fLeft, fTop, fWidth, fHeight};
+    Drawing::Rect src = GETest::GetPlainData<Drawing::Rect>();
     Drawing::Rect dst = GETest::GetPlainData<Drawing::Rect>();
     Drawing::SamplingOptions sampling;
 
