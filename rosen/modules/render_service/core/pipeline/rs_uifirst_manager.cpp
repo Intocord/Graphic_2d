@@ -1542,14 +1542,6 @@ UiFirstModeType RSUifirstManager::GetUiFirstMode()
     return UiFirstModeType::SINGLE_WINDOW_MODE;
 }
 
-bool RSUiFirstProcessStateCheckerHelper::CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch)
-{
-    if (checkMatch && IsCurFirstLevelMatch(params)) {
-        return true;
-    }
-    return CheckAndWaitPreFirstLevelDrawableNotify(params);
-}
-
 bool RSUiFirstProcessStateCheckerHelper::CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params)
 {
     auto firstLevelNodeId = params.GetFirstLevelNodeId();
@@ -1595,25 +1587,5 @@ bool RSUiFirstProcessStateCheckerHelper::CheckAndWaitPreFirstLevelDrawableNotify
     return ret;
 }
 
-bool RSUiFirstProcessStateCheckerHelper::IsCurFirstLevelMatch(const RSRenderParams& params)
-{
-    auto uifirstRootNodeId = params.GetUifirstRootNodeId();
-    auto firstLevelNodeId = params.GetFirstLevelNodeId();
-
-    RS_OPTIONAL_TRACE_NAME_FMT("RSUiFirstProcessStateCheckerHelper IsCurFirstLevelMatch In node[%"
-        PRIu64 "  %" PRIu64"] cur[%" PRIu64 "  %" PRIu64 "] in nodeId[%" PRIu64 "]",
-        uifirstRootNodeId, firstLevelNodeId, curUifirstRootNodeId_, curFirstLevelNodeId_, params.GetId());
-
-    if (curUifirstRootNodeId_ == INVALID_NODEID && curFirstLevelNodeId_ == INVALID_NODEID) {
-        // should draw because uifirst may not inited
-        return true;
-    }
-    auto uiFirstCheckRet = uifirstRootNodeId == curUifirstRootNodeId_ && curUifirstRootNodeId_ != INVALID_NODEID;
-    auto firstLevelCheckRet = firstLevelNodeId == curFirstLevelNodeId_ && curFirstLevelNodeId_ != INVALID_NODEID;
-    if (uiFirstCheckRet || firstLevelCheckRet) {
-        return true;
-    }
-    return false;
-}
 } // namespace Rosen
 } // namespace OHOS

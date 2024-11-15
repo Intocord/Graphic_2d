@@ -206,12 +206,10 @@ bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback)
     canvas.SetMatrix(relativeMatrix);
 
     // make sure the previous uifirst task is completed.
-    if (!RSUiFirstProcessStateCheckerHelper::CheckMatchAndWaitNotify(*nodeParams, false)) {
-        RS_LOGE("RSUiCaptureTaskParallel::Run: CheckMatchAndWaitNotify fail");
+    if (!RSUiFirstProcessStateCheckerHelper::CheckAndWaitPreFirstLevelDrawableNotify(*nodeParams)) {
+        RS_LOGE("RSUiCaptureTaskParallel::Run: CheckAndWaitPreFirstLevelDrawableNotify fail");
         return false;
     }
-    RSUiFirstProcessStateCheckerHelper stateCheckerHepler(
-        nodeParams->GetFirstLevelNodeId(), nodeParams->GetUifirstRootNodeId());
     RSUniRenderThread::SetCaptureParam(
         CaptureParam(true, true, false, captureConfig_.scaleX, captureConfig_.scaleY));
     nodeDrawable_->OnCapture(canvas);

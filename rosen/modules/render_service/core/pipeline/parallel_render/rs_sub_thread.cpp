@@ -267,9 +267,6 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
     if (UNLIKELY(!surfaceParams)) {
         return;
     }
-    // set cur firstlevel node in subThread
-    RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
-        surfaceParams->GetFirstLevelNodeId(), surfaceParams->GetUifirstRootNodeId(), surfaceParams->GetId());
     nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
     if (nodeDrawable->HasCachedTexture() &&
         nodeDrawable->GetTaskFrameCount() != RSUniRenderThread::Instance().GetFrameCount()) {

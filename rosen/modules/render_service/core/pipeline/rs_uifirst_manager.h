@@ -288,55 +288,18 @@ private:
 };
 class RSB_EXPORT RSUiFirstProcessStateCheckerHelper {
 public:
-    RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId, NodeId curNodeId)
-    {
-        isCurUifirstRootNodeId_ = curNodeId == curUifirstRootNodeId;
-        isCurFirsLevelNodeId_ = curNodeId == curFirsLevelNodeId;
-        if (isCurUifirstRootNodeId_) {
-            curUifirstRootNodeId_ = curUifirstRootNodeId;
-        }
-        if (isCurFirsLevelNodeId_) {
-            curFirstLevelNodeId_ = curFirsLevelNodeId;
-        }
-    }
+    RSUiFirstProcessStateCheckerHelper() = default;
+    ~RSUiFirstProcessStateCheckerHelper() = default;
 
-    // If a subnode is delivered directly
-    // record the firstLevelNodeId in the delivered subnode as the real one.
-    RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId)
-    {
-        isCurUifirstRootNodeId_ = true;
-        isCurFirsLevelNodeId_ = true;
-        curUifirstRootNodeId_ = curUifirstRootNodeId;
-        curFirstLevelNodeId_ = curFirsLevelNodeId;
-    }
-
-    ~RSUiFirstProcessStateCheckerHelper()
-    {
-        if (isCurUifirstRootNodeId_) {
-            curUifirstRootNodeId_ = INVALID_NODEID;
-        }
-        if (isCurFirsLevelNodeId_) {
-            curFirstLevelNodeId_ = INVALID_NODEID;
-        }
-    }
     // return false when timeout
+    static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params);
     static void NotifyAll()
     {
         notifyCv_.notify_all();
     }
-    static bool CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch = true);
 private:
-    static bool IsCurFirstLevelMatch(const RSRenderParams& params);
-    static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params);
-
     static inline std::mutex notifyMutex_;
     static inline std::condition_variable notifyCv_;
-
-    static inline thread_local NodeId curUifirstRootNodeId_ = INVALID_NODEID;
-    static inline thread_local NodeId curFirstLevelNodeId_ = INVALID_NODEID;
-
-    bool isCurUifirstRootNodeId_ = false;
-    bool isCurFirsLevelNodeId_ = false;
 };
 }
 #endif // RS_UIFIRST_MANAGER_H

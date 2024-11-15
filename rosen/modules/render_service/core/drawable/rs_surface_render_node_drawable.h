@@ -290,6 +290,7 @@ private:
     bool surfaceCreated_ = false;
 
     // UIFIRST
+    std::recursive_mutex drawableMutex_;
     std::shared_ptr<RSSurfaceHandler> surfaceHandlerUiFirst_ = nullptr;
     UIFirstParams uiFirstParams;
     ClearCacheSurfaceFunc clearCacheSurfaceFunc_ = nullptr;
