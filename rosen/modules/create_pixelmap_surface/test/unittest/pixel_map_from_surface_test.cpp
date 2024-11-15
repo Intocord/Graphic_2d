@@ -63,6 +63,23 @@ HWTEST_F(PixelMapFromSurfaceTest, CreatePixelMapFromSurface001, Function | Mediu
     srcRect = {0, 0, 100, 0};
     ASSERT_EQ(OHOS::Rosen::CreatePixelMapFromSurface(pSurface, srcRect), nullptr);
 }
+
+/**
+ * @tc.name: CreatePixelMapFromSurface002
+ * @tc.desc: invoke PixelMapFromSurface::Create.
+ * @tc.type: FUNC
+ * @tc.require:IB1UV6
+ */
+HWTEST_F(PixelMapFromSurfaceTest, CreatePixelMapFromSurface002, TestSize.Level0)
+{
+    OHOS::Media::Rect srcRect = {0, 0, 100, 100};
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(pSurface, nullptr);
+    ASSERT_EQ(OHOS::Rosen::CreatePixelMapFromSurface(pSurface, srcRect), nullptr);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS
