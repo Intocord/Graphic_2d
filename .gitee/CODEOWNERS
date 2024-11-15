@@ -7,7 +7,6 @@ adapter/ @zzhao0
 etc/ @zzhao0
 figures/ @zzhao0
 frameworks/ @zzhao0
-frameworks/bootanimation/ @huawei_liyapeng
 frameworks/opengl_wrapper/ @kroswang
 frameworks/surfaceimage/ @BruceXuXu
 frameworks/vulkan_layers/ @litewang
@@ -15,8 +14,6 @@ frameworks/vulkan_layers/ @litewang
 [graphic_test]
 graphic_test/ @xiaojianfeng_jeffery
 graphic_test/graphic_test/ @xiaojianfeng_jeffery
-graphic_test/graphic_test/drawing_engine/ @huawei_yangchunlin
-graphic_test/graphic_test/drawing_engine/2d_engine/ @huawei_yangchunlin
 graphic_test/graphic_test/drawing_engine/3d_engine/ @nnewys
 graphic_test/graphic_test/drawing_engine/drawing/ @ustc-tianyu
 graphic_test/graphic_test/drawing_engine/opengl/ @kroswang
@@ -56,14 +53,12 @@ graphic_test/graphic_test/rs_func_feature/sec_layer_and_drm/ @shiyueeee
 graphic_test/graphic_test/rs_perform_feature/ @shiyueeee
 graphic_test/graphic_test/rs_perform_feature/blur_cache/ @claudia335
 graphic_test/graphic_test/rs_perform_feature/dirty_region/ @shiyueeee
-graphic_test/graphic_test/rs_perform_feature/dvsync/ @huawei_xuchao
 graphic_test/graphic_test/rs_perform_feature/hwc/ @hudi
 graphic_test/graphic_test/rs_perform_feature/hwc_prevalidate/ @shiyueeee
 graphic_test/graphic_test/rs_perform_feature/ltpo/ @hudi
 graphic_test/graphic_test/rs_perform_feature/offscreen_rotate/ @gongzhe_HUAWEI
 graphic_test/graphic_test/rs_perform_feature/opinc/ @litewang
 graphic_test/graphic_test/rs_perform_feature/render_group/ @zzhao0
-graphic_test/graphic_test/rs_perform_feature/single_frame_composer/ @huawei_daijie
 graphic_test/graphic_test/rs_perform_feature/ui_first/ @litewang
 graphic_test/graphic_test/test_template/ @xiaojianfeng_jeffery
 graphic_test/graphic_test_framework/ @xiaojianfeng_jeffery
@@ -71,7 +66,6 @@ graphic_test/graphic_test_framework/ @xiaojianfeng_jeffery
 [interfaces]
 interfaces/ @zzhao0
 interfaces/inner_api/ @zzhao0
-interfaces/inner_api/bootanimation/ @huawei_liyapeng
 interfaces/inner_api/color_manager/ @chen-yuheng5
 interfaces/inner_api/common/ @zzhao0
 interfaces/inner_api/composer/ @BruceXuXu
@@ -102,7 +96,6 @@ rosen/include/ @zzhao0
 
 [rosen/modules]
 rosen/modules/ @zzhao0
-rosen/modules/2d_engine/ @huawei_yangchunlin
 rosen/modules/2d_engine/rosen_text/ @oh_wangxk
 rosen/modules/2d_graphics/ @ustc-tianyu
 rosen/modules/2d_graphics/src/render_context/ @kroswang
@@ -151,7 +144,6 @@ rosen/modules/render_service_base/include/delegate/ @zzhao0
 rosen/modules/render_service_base/include/drawable/ @claudia335
 rosen/modules/render_service_base/include/info_collection/ @xiaojianfeng_jeffery
 rosen/modules/render_service_base/include/ipc_callbacks/ @zzhao0
-rosen/modules/render_service_base/include/ipc_callbacks/pointer_render/ @huawei_xxx
 rosen/modules/render_service_base/include/ipc_security/ @zzhao0
 rosen/modules/render_service_base/include/luminance/ @xiaojianfeng_jeffery
 rosen/modules/render_service_base/include/memory/ @zzhao0
@@ -178,7 +170,6 @@ rosen/modules/render_service_base/src/delegate/ @zzhao0
 rosen/modules/render_service_base/src/drawable/ @claudia335
 rosen/modules/render_service_base/src/info_collection/ @xiaojianfeng_jeffery
 rosen/modules/render_service_base/src/ipc_callbacks/ @zzhao0
-rosen/modules/render_service_base/src/ipc_callbacks/pointer_render/ @huawei_xxx
 rosen/modules/render_service_base/src/ipc_security/ @zzhao0
 rosen/modules/render_service_base/src/luminance/ @xiaojianfeng_jeffery
 rosen/modules/render_service_base/src/memory/ @zzhao0
@@ -246,10 +237,7 @@ rosen/samples/text/ @oh_wangxk
 
 [rosen/test]
 rosen/test/ @zzhao0
-rosen/test/2d_engine/ @huawei_yangchunlin
-rosen/test/2d_engine/fuzztest/ @huawei_yangchunlin
 rosen/test/2d_engine/fuzztest/hm_symbol/ @lllmmmqqqq
-rosen/test/2d_engine/unittest/ @huawei_yangchunlin
 rosen/test/2d_engine/unittest/rosen_text/ @oh_wangxk
 
 rosen/test/2d_graphics/ @ustc-tianyu
@@ -286,7 +274,6 @@ rosen/test/render_service/render_service_base/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/bufferclearcallbackstub_fuzzer/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/hgmconfigchangecallbackproxy_fuzzer/ @hudi
-rosen/test/render_service/render_service_base/fuzztest/nativebufferutils_fuzzer @huawei_yangchunlin
 rosen/test/render_service/render_service_base/fuzztest/pipeline/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/pipeline/rspipelinerender_fuzzer/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/pipeline/rsrendernode_fuzzer/ @xiaojianfeng_jeffery
@@ -345,7 +332,6 @@ rosen/test/render_service/render_service_base/fuzztest/rsscreenhdrcapability_fuz
 rosen/test/render_service/render_service_base/fuzztest/rsscreenmodeinfo_fuzzer/ @litewang
 rosen/test/render_service/render_service_base/fuzztest/rsshader_fuzzer/ @ustc-tianyu
 rosen/test/render_service/render_service_base/fuzztest/rsshadow_fuzzer/ @claudia335
-rosen/test/render_service/render_service_base/fuzztest/rssingleframecomposer_fuzzer/ @huawei_daijie
 rosen/test/render_service/render_service_base/fuzztest/rsspringmodel_fuzzer/ @chen-yuheng5
 rosen/test/render_service/render_service_base/fuzztest/rssurfaceframeohosgl_fuzzer/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/rssurfaceframeohosraster_fuzzer/ @zzhao0
@@ -361,7 +347,6 @@ rosen/test/render_service/render_service_base/fuzztest/rsthreadhandlergeneric_fu
 rosen/test/render_service/render_service_base/fuzztest/rsunirenderjudgement_fuzzer/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/rsvsyncclientohos_fuzzer/ @zzhao0
 rosen/test/render_service/render_service_base/fuzztest/rsvulkancontext_fuzzer/ @litewang
-rosen/test/render_service/render_service_base/fuzztest/skresourcemanager_fuzzer/ @huawei_yangchunlin
 
 rosen/test/render_service/render_service_base/unittest/ @zzhao0
 rosen/test/render_service/render_service_base/unittest/animation/ @chen-yuheng5
@@ -432,7 +417,6 @@ utils/scoped_bytrace/ @BruceXuXu
 utils/socketpair/ @BruceXuXu
 utils/test_header/ @zzhao0
 
-
 [cross-platform]
 rosen/modules/glfw_render_context/ @aslklw
 
@@ -452,6 +436,3 @@ rosen/modules/animation/window_animation/ @comicchang
 rosen/modules/render_service_base/include/animation/ @comicchang
 rosen/modules/render_service_base/src/animation/ @comicchang
 rosen/modules/render_service_client/core/animation/ @comicchang
-
-[graphiccontentdisplay test]
-rosen/test/render/render/unittest/transaction/ @graphiccontentdisplay
