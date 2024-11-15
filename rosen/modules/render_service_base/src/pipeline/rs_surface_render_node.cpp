@@ -1403,8 +1403,8 @@ void RSSurfaceRenderNode::NotifyRTBufferAvailable(bool isTextureExportNode)
     }
 
     if (isRefresh_) {
-        RS_LOGE_LIMIT(__func__, __line__, "RSSurfaceRenderNode::NotifyRTBufferAvailable nodeId = %{public}"
-            PRIu64 " RenderThread", GetId());
+        RS_LOGE_LIMIT(__func__, __line__, 
+        "RSSurfaceRenderNode::NotifyRTBufferAvailable nodeId = %{public}" PRIu64 " RenderThread", GetId());
         RSRTRefreshCallback::Instance().ExecuteRefresh();
     }
     if (isTextureExportNode) {
