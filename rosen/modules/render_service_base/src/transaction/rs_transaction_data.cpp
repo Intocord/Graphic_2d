@@ -18,6 +18,7 @@
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_command.h"
 #include "command/rs_command_factory.h"
+#include "pipeline/rs_transaction_data_callback_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_profiler.h"
@@ -185,6 +186,7 @@ void RSTransactionData::Process(RSContext& context)
             command->Process(context);
         }
     }
+    RSTransactionDataCallbackManager::Instance().TriggerTransactionDataCallback(timestamp_);
 }
 
 void RSTransactionData::Clear()

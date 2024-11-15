@@ -1685,5 +1685,61 @@ void RSRenderServiceClient::TriggerSurfaceBufferCallback(uint64_t uid,
         callback->OnFinish(uid, surfaceBufferIds);
     }
 }
+
+class TransactionDataCallbackDirector : public RSTransactionDataCallbackStub {
+public:
+    explicit TransactionDataCallbackDirector(RSRenderServiceClient* client) : client_(client) {}
+    ~TransactionDataCallbackDirector() noexcept override = default;
+    void OnAfterProcess(uint64_t timeStamp) override
+    {
+        client_->TriggerTransactionDataCallback(timeStamp);
+    }
+
+private:
+    RSRenderServiceClient* client_;
+};
+
+bool RSRenderServiceClient::RegisterTransactionDataCallback(
+    uint64_t timeStamp, std::function<void()> callback)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterTransactionDataCallback renderService == nullptr!");
+        return false;
+    }
+    if (callback == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterTransactionDataCallback callback == nullptr!");
+        return false;
+    }
+    {
+        std::unique_lock<std::shared_mutex> lock { transactionDataCallbackMutex_ };
+        if (transactionDataCallbacks_.find(timeStamp) == std::end(transactionDataCallbacks_)) {
+            transactionDataCallbacks_.emplace(timeStamp, callback);
+        } else {
+            ROSEN_LOGE("RSRenderServiceClient::RegisterTransactionDataCallback callback exists"
+                " in timeStamp %{public}s", std::to_string(timeStamp).c_str());
+            return false;
+        }
+        if (transactionDataCbDirector_ == nullptr) {
+            transactionDataCbDirector_ = new TransactionDataCallbackDirector(this);
+        }
+    }
+    renderService->RegisterTransactionDataCallback(timeStamp, transactionDataCbDirector_);
+    return true;
+}
+
+void RSRenderServiceClient::TriggerTransactionDataCallback(uint64_t timeStamp) const
+{
+    std::function<void()> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex> lock { transactionDataCallbackMutex_ };
+        if (auto iter = transactionDataCallbacks_.find(timeStamp); iter != std::cend(transactionDataCallbacks_)) {
+            callback = iter->second;
+        }
+    }
+    if (callback) {
+        std::invoke(callback);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

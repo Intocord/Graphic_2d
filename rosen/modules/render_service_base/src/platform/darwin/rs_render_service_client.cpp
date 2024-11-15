@@ -658,5 +658,10 @@ bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t 
 {
     return false;
 }
+
+bool RSRenderServiceClient::RegisterTransactionDataCallback(uint64_t timeStamp, std::function<void()> callback)
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

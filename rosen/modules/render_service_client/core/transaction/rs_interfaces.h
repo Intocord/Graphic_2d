@@ -316,6 +316,8 @@ public:
 
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
+
+    bool RegisterTransactionDataCallback(uint64_t timeStamp, std::function<void()> callback);
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

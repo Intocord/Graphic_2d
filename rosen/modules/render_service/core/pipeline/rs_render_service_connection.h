@@ -325,6 +325,9 @@ private:
         sptr<RSISurfaceBufferCallback> callback) override;
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
+    void RegisterTransactionDataCallback(uint64_t uid,
+        sptr<RSITransactionDataCallback> callback) override;
+
     pid_t remotePid_;
     wptr<RSRenderService> renderService_;
     RSMainThread* mainThread_ = nullptr;

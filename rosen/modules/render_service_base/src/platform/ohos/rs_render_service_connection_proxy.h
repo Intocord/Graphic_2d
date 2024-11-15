@@ -299,6 +299,7 @@ public:
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
+    void RegisterTransactionDataCallback(uint64_t timeStamp, sptr<RSITransactionDataCallback> callback) override;
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);

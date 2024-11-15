@@ -822,5 +822,10 @@ void RSInterfaces::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
     renderServiceClient_->SetLayerTop(nodeIdStr, isTop);
 }
+
+bool RSInterfaces::RegisterTransactionDataCallback(uint64_t timeStamp, std::function<void()> callback)
+{
+    return renderServiceClient_->RegisterTransactionDataCallback(timeStamp, callback);
+}
 } // namespace Rosen
 } // namespace OHOS
