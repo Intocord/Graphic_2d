@@ -3,6 +3,436 @@
 .gitee/CODEOWNERS @lijj01
 bundle.json @lijj01
 
+adapter/ @zzhao0
+etc/ @zzhao0
+figures/ @zzhao0
+frameworks/ @zzhao0
+frameworks/bootanimation/ @huawei_liyapeng
+frameworks/opengl_wrapper/ @kroswang
+frameworks/surfaceimage/ @BruceXuXu
+frameworks/vulkan_layers/ @litewang
+
+[graphic_test]
+graphic_test/ @xiaojianfeng_jeffery
+graphic_test/graphic_test/ @xiaojianfeng_jeffery
+graphic_test/graphic_test/drawing_engine/ @huawei_yangchunlin
+graphic_test/graphic_test/drawing_engine/2d_engine/ @huawei_yangchunlin
+graphic_test/graphic_test/drawing_engine/3d_engine/ @nnewys
+graphic_test/graphic_test/drawing_engine/drawing/ @ustc-tianyu
+graphic_test/graphic_test/drawing_engine/opengl/ @kroswang
+graphic_test/graphic_test/drawing_engine/vulkan/ @litewang
+graphic_test/graphic_test/hardware_manager/ @BruceXuXu
+graphic_test/graphic_test/hardware_manager/hardware_display/ @BruceXuXu
+graphic_test/graphic_test/hardware_manager/screen_manager/ @litewang
+graphic_test/graphic_test/open_capability/ @oh_wangxk
+graphic_test/graphic_test/open_capability/font_engine/ @oh_wangxk
+graphic_test/graphic_test/open_capability/pixmap/ @claudia335
+graphic_test/graphic_test/open_capability/symbol/ @lllmmmqqqq
+graphic_test/graphic_test/rs_display_effect/ @claudia335
+graphic_test/graphic_test/rs_display_effect/animation/ @chen-yuheng5
+graphic_test/graphic_test/rs_display_effect/content_display/ @xiaojianfeng_jeffery
+graphic_test/graphic_test/rs_display_effect/property_display/ @claudia335
+graphic_test/graphic_test/rs_display_effect/render_base_library/ @xiaojianfeng_jeffery
+graphic_test/graphic_test/rs_framework/ @zzhao0
+graphic_test/graphic_test/rs_framework/divided_render/ @zzhao0
+graphic_test/graphic_test/rs_framework/divided_render_composer/ @zzhao0
+graphic_test/graphic_test/rs_framework/divided_render_ui/ @zzhao0
+graphic_test/graphic_test/rs_framework/performance/ @kroswang
+graphic_test/graphic_test/rs_framework/render_arithmetic/ @zzhao0
+graphic_test/graphic_test/rs_framework/uni_render/ @shiyueeee
+graphic_test/graphic_test/rs_framework/uni_render_ui/ @zzhao0
+graphic_test/graphic_test/rs_func_feature/ @zzhao0
+graphic_test/graphic_test/rs_func_feature/accessibility/ @litewang
+graphic_test/graphic_test/rs_func_feature/camera_rotation_feature/ @zzhao0
+graphic_test/graphic_test/rs_func_feature/color_space_and_hdr/ @chen-yuheng5
+graphic_test/graphic_test/rs_func_feature/component_capture/ @zzhao0
+graphic_test/graphic_test/rs_func_feature/g2_corner/ @claudia335
+graphic_test/graphic_test/rs_func_feature/layer_render/ @hudi
+graphic_test/graphic_test/rs_func_feature/multi_screen/ @litewang
+graphic_test/graphic_test/rs_func_feature/round_corner/ @lllmmmqqqq
+graphic_test/graphic_test/rs_func_feature/screen_capture/ @shiyueeee
+graphic_test/graphic_test/rs_func_feature/screen_security_watermark/ @litewang
+graphic_test/graphic_test/rs_func_feature/sec_layer_and_drm/ @shiyueeee
+graphic_test/graphic_test/rs_perform_feature/ @shiyueeee
+graphic_test/graphic_test/rs_perform_feature/blur_cache/ @claudia335
+graphic_test/graphic_test/rs_perform_feature/dirty_region/ @shiyueeee
+graphic_test/graphic_test/rs_perform_feature/dvsync/ @huawei_xuchao
+graphic_test/graphic_test/rs_perform_feature/hwc/ @hudi
+graphic_test/graphic_test/rs_perform_feature/hwc_prevalidate/ @shiyueeee
+graphic_test/graphic_test/rs_perform_feature/ltpo/ @hudi
+graphic_test/graphic_test/rs_perform_feature/offscreen_rotate/ @gongzhe_HUAWEI
+graphic_test/graphic_test/rs_perform_feature/opinc/ @litewang
+graphic_test/graphic_test/rs_perform_feature/render_group/ @zzhao0
+graphic_test/graphic_test/rs_perform_feature/single_frame_composer/ @huawei_daijie
+graphic_test/graphic_test/rs_perform_feature/ui_first/ @litewang
+graphic_test/graphic_test/test_template/ @xiaojianfeng_jeffery
+graphic_test/graphic_test_framework/ @xiaojianfeng_jeffery
+
+[interfaces]
+interfaces/ @zzhao0
+interfaces/inner_api/ @zzhao0
+interfaces/inner_api/bootanimation/ @huawei_liyapeng
+interfaces/inner_api/color_manager/ @chen-yuheng5
+interfaces/inner_api/common/ @zzhao0
+interfaces/inner_api/composer/ @BruceXuXu
+interfaces/inner_api/hyper_graphic_manager/ @hudi
+interfaces/inner_api/surface/ @BruceXuXu
+interfaces/kits/ @zzhao0
+interfaces/kits/cj/ @chen-yuheng5
+interfaces/kits/napi/ @zzhao0
+interfaces/kits/napi/graphic/ @zzhao0
+interfaces/kits/napi/graphic/animation/ @chen-yuheng5
+interfaces/kits/napi/graphic/color_manager/ @chen-yuheng5
+interfaces/kits/napi/graphic/drawing/ @claudia335
+interfaces/kits/napi/graphic/effect_kit/ @lyt1024
+interfaces/kits/napi/graphic/hdr_capability/ @chen-yuheng5
+interfaces/kits/napi/graphic/hyper_graphic_manager/ @hudi
+interfaces/kits/napi/graphic/text/ @oh_wangxk
+interfaces/kits/napi/graphic/ui_effect/ @lyt1024
+interfaces/kits/napi/graphic/webgl/ @kroswang
+
+[rosen/build]
+rosen/build/ @zzhao0
+rosen/build/flutter/ @zzhao0
+rosen/build/harfbuzz/ @oh_wangxk
+rosen/build/icu/ @oh_wangxk
+
+[rosen/include]
+rosen/include/ @zzhao0
+
+[rosen/modules]
+rosen/modules/ @zzhao0
+rosen/modules/2d_engine/ @huawei_yangchunlin
+rosen/modules/2d_engine/rosen_text/ @oh_wangxk
+rosen/modules/2d_graphics/ @ustc-tianyu
+rosen/modules/2d_graphics/src/render_context/ @kroswang
+rosen/modules/animation/ @chen-yuheng5
+rosen/modules/composer/ @BruceXuXu
+rosen/modules/create_pixelmap_surface/ @claudia335
+rosen/modules/effect/ @lyt1024
+rosen/modules/frame_analyzer/ @kroswang
+rosen/modules/frame_report/ @kroswang
+rosen/modules/glfw_render_context/ @zzhao0
+rosen/modules/graphic_2d_configure/ @zzhao0
+rosen/modules/graphics_effect/ @lyt1024
+rosen/modules/hyper_graphic_manager/ @hudi
+rosen/modules/platform/ @zzhao0
+rosen/modules/render_frame_trace/ @kroswang
+
+[rosen/modules/render_service]
+rosen/modules/render_service/ @shiyueeee
+rosen/modules/render_service/core/drawable/ @xiaojianfeng_jeffery
+rosen/modules/render_service/core/memory/ @zzhao0
+rosen/modules/render_service/core/pipeline/ @shiyueeee
+rosen/modules/render_service/core/pipeline/parallel_render/ @litewang
+rosen/modules/render_service/core/pipeline/round_corner_display/ @lllmmmqqqq
+rosen/modules/render_service/core/pipeline/rs_ui_capture_task_parallel.cpp @zzhao0
+rosen/modules/render_service/core/pipeline/rs_ui_capture_task_parallel.h @zzhao0
+rosen/modules/render_service/core/pipeline/rs_uifirst_manager.cpp @litewang
+rosen/modules/render_service/core/pipeline/rs_uifirst_manager.h @litewang
+rosen/modules/render_service/core/pipeline/rs_uni_render_thread.cpp @litewang
+rosen/modules/render_service/core/pipeline/rs_uni_render_thread.h @litewang
+rosen/modules/render_service/core/pipeline/rs_uni_ui_capture.cpp @zzhao0
+rosen/modules/render_service/core/pipeline/rs_uni_ui_capture.h @zzhao0
+rosen/modules/render_service/core/pipeline/rs_vk_image_manager.cpp @gongzhe_HUAWEI
+rosen/modules/render_service/core/pipeline/rs_vk_image_manager.h @gongzhe_HUAWEI
+rosen/modules/render_service/core/screen_manager/ @litewang
+rosen/modules/render_service/core/system/ @shiyueeee
+rosen/modules/render_service/core/touch_screen/ @litewang
+rosen/modules/render_service/core/transaction/ @zzhao0
+
+[rosen/modules/render_service_base]
+rosen/modules/render_service_base/ @zzhao0
+rosen/modules/render_service_base/include/ @zzhao0
+rosen/modules/render_service_base/include/animation/ @chen-yuheng5
+rosen/modules/render_service_base/include/command/ @zzhao0
+rosen/modules/render_service_base/include/common/ @claudia335
+rosen/modules/render_service_base/include/delegate/ @zzhao0
+rosen/modules/render_service_base/include/drawable/ @claudia335
+rosen/modules/render_service_base/include/info_collection/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/include/ipc_callbacks/ @zzhao0
+rosen/modules/render_service_base/include/ipc_callbacks/pointer_render/ @huawei_xxx
+rosen/modules/render_service_base/include/ipc_security/ @zzhao0
+rosen/modules/render_service_base/include/luminance/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/include/memory/ @zzhao0
+rosen/modules/render_service_base/include/modifier/ @claudia335
+rosen/modules/render_service_base/include/offscreen_render/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/include/params/ @claudia335
+rosen/modules/render_service_base/include/pipeline/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/include/platform/ @zzhao0
+rosen/modules/render_service_base/include/property/ @claudia335
+rosen/modules/render_service_base/include/render/ @claudia335
+rosen/modules/render_service_base/include/render_backend/ @litewang
+rosen/modules/render_service_base/include/screen_manager/ @litewang
+rosen/modules/render_service_base/include/transaction/ @zzhao0
+rosen/modules/render_service_base/include/variable_frame_rate/ @hudi
+rosen/modules/render_service_base/include/visitor/ @zzhao0
+
+rosen/modules/render_service_base/rust/ @chen-yuheng5
+
+rosen/modules/render_service_base/src/ @zzhao0
+rosen/modules/render_service_base/src/animation/ @chen-yuheng5
+rosen/modules/render_service_base/src/command/ @zzhao0
+rosen/modules/render_service_base/src/common/ @claudia335
+rosen/modules/render_service_base/src/delegate/ @zzhao0
+rosen/modules/render_service_base/src/drawable/ @claudia335
+rosen/modules/render_service_base/src/info_collection/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/src/ipc_callbacks/ @zzhao0
+rosen/modules/render_service_base/src/ipc_callbacks/pointer_render/ @huawei_xxx
+rosen/modules/render_service_base/src/ipc_security/ @zzhao0
+rosen/modules/render_service_base/src/luminance/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/src/memory/ @zzhao0
+rosen/modules/render_service_base/src/modifier/ @claudia335
+rosen/modules/render_service_base/src/offscreen_render/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/src/params/ @claudia335
+rosen/modules/render_service_base/src/pipeline/ @xiaojianfeng_jeffery
+rosen/modules/render_service_base/src/platform/ @zzhao0
+rosen/modules/render_service_base/src/property/ @claudia335
+rosen/modules/render_service_base/src/render/ @claudia335
+rosen/modules/render_service_base/src/render_backend/ @litewang
+rosen/modules/render_service_base/src/screen_manager/ @litewang
+rosen/modules/render_service_base/src/transaction/ @zzhao0
+
+rosen/modules/render_service_base/test/ @zzhao0
+rosen/modules/render_service_base/test/fuzztest/ @zzhao0
+rosen/modules/render_service_base/test/fuzztest/rsanimationbase_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/fuzztest/rsanimationcommand_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/fuzztest/rsanimationtraceutils_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/fuzztest/rsnodeshowingcommand_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/fuzztest/rsrenderinteractiveimplictanimator_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/fuzztest/rsspringmodelbase_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_base/test/unittest/ @zzhao0
+rosen/modules/render_service_base/test/unittest/animation/ @chen-yuheng5
+rosen/modules/render_service_base/test/unittest/render/ @claudia335
+rosen/modules/render_service_base/test/unittest/transaction/ @zzhao0
+
+[rosen/modules/render_service_client]
+rosen/modules/render_service_client/ @zzhao0
+rosen/modules/render_service_client/core/ @zzhao0
+rosen/modules/render_service_client/core/animation/ @chen-yuheng5
+rosen/modules/render_service_client/core/jank_detector/ @kroswang
+rosen/modules/render_service_client/core/modifier/ @claudia335
+rosen/modules/render_service_client/core/pipeline/ @zzhao0
+rosen/modules/render_service_client/core/transaction/ @zzhao0
+rosen/modules/render_service_client/core/ui/ @xiaojianfeng_jeffery
+rosen/modules/render_service_client/core/ui_effect/ @claudia335
+
+rosen/modules/render_service_client/test @zzhao0
+rosen/modules/render_service_client/test/fuzztest/ @zzhao0
+rosen/modules/render_service_client/test/fuzztest/rsanimation_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_client/test/fuzztest/rsanimationtimingcurve_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_client/test/fuzztest/rsinteractiveimplictanimator_fuzzer/ @chen-yuheng5
+rosen/modules/render_service_client/test/fuzztest/rsuieffect_fuzzer/ @claudia335
+rosen/modules/render_service_client/test/systemtest/ @zzhao0
+rosen/modules/render_service_client/test/unittest/ @zzhao0
+rosen/modules/render_service_client/test/unittest/animation/ @chen-yuheng5
+
+rosen/modules/render_service_profiler/ @samhu1989
+rosen/modules/ressched/ @kroswang
+rosen/modules/texgine/ @oh_wangxk
+rosen/modules/utils/ @zzhao0
+
+[rosen/samples]
+rosen/samples/ @zzhao0
+rosen/samples/2d_graphics/ @ustc-tianyu 
+rosen/samples/composer/ @BruceXuXu
+rosen/samples/hello_native_buffer/ @BruceXuXu
+rosen/samples/hello_native_image/ @BruceXuXu
+rosen/samples/hello_native_window/ @BruceXuXu
+rosen/samples/hello_rosen/ @xiaojianfeng_jeffery
+rosen/samples/hello_vsync/ @BruceXuXu
+rosen/samples/opengl/ @kroswang
+rosen/samples/text/ @oh_wangxk
+
+[rosen/test]
+rosen/test/ @zzhao0
+rosen/test/2d_engine/ @huawei_yangchunlin
+rosen/test/2d_engine/fuzztest/ @huawei_yangchunlin
+rosen/test/2d_engine/fuzztest/hm_symbol/ @lllmmmqqqq
+rosen/test/2d_engine/unittest/ @huawei_yangchunlin
+rosen/test/2d_engine/unittest/rosen_text/ @oh_wangxk
+
+rosen/test/2d_graphics/ @ustc-tianyu
+
+rosen/test/frame_analyzer/ @kroswang
+rosen/test/frame_report/ @kroswang
+rosen/test/hyper_graphic_manager/ @hudi
+rosen/test/include/ @zzhao0
+rosen/test/render/ @xiaojianfeng_jeffery
+rosen/test/render_frame_trace/ @kroswang
+
+rosen/test/render_service/ @shiyueeee
+rosen/test/render_service/render_service/ @shiyueeee
+rosen/test/render_service/render_service/fuzztest/ @shiyueeee
+rosen/test/render_service/render_service/systemtest/ @shiyueeee
+rosen/test/render_service/render_service/unittest/ @shiyueeee
+rosen/test/render_service/render_service/unittest/drawable/ @claudia335
+rosen/test/render_service/render_service/unittest/memory/ @zzhao0
+rosen/test/render_service/render_service/unittest/pipeline/ @shiyueeee
+rosen/test/render_service/render_service/unittest/pipeline/feature_render/ @shiyueeee
+rosen/test/render_service/render_service/unittest/pipeline/magic_pointer_render/ @BruceXuXu
+rosen/test/render_service/render_service/unittest/pipeline/mock/ @litewang
+rosen/test/render_service/render_service/unittest/pipeline/parallel_render/ @shiyueeee
+rosen/test/render_service/render_service/unittest/pipeline/rs_ui_capture_task_parallel_test.cpp/ @zzhao0
+rosen/test/render_service/render_service/unittest/pipeline/rs_uifirst_manager_test.cpp/ @litewang
+rosen/test/render_service/render_service/unittest/pipeline/rs_uni_render_thread_test.cpp/ @litewang
+rosen/test/render_service/render_service/unittest/pipeline/rs_uni_ui_capture_test.cpp/ @zzhao0
+rosen/test/render_service/render_service/unittest/screen_manager/ @litewang
+rosen/test/render_service/render_service/unittest/system/ @shiyueeee
+rosen/test/render_service/render_service/unittest/touch_screen/ @litewang
+rosen/test/render_service/render_service/unittest/transaction/ @zzhao0
+
+rosen/test/render_service/render_service_base/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/bufferclearcallbackstub_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/hgmconfigchangecallbackproxy_fuzzer/ @hudi
+rosen/test/render_service/render_service_base/fuzztest/nativebufferutils_fuzzer @huawei_yangchunlin
+rosen/test/render_service/render_service_base/fuzztest/pipeline/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/pipeline/rspipelinerender_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/pipeline/rsrendernode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/platform/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/render/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rsaibarshaderfilter_fuzzer/ @lyt1024
+rosen/test/render_service/render_service_base/fuzztest/rsanimationfraction_fuzzer/ @chen-yuheng5
+rosen/test/render_service/render_service_base/fuzztest/rsanimationratedecider_fuzzer/ @chen-yuheng5
+rosen/test/render_service/render_service_base/fuzztest/rsapplicationagentstub_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsbackgroundthread_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsbasecommon_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsbaserendernode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsbasescreenmanager_fuzzer/ @litewang
+rosen/test/render_service/render_service_base/fuzztest/rsblurfilter_fuzzer/ @lyt1024
+rosen/test/render_service/render_service_base/fuzztest/rscolor_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rscolorextract_fuzzer/ @lyt1024
+rosen/test/render_service/render_service_base/fuzztest/rscolorpicker_fuzzer/ @lyt1024
+rosen/test/render_service/render_service_base/fuzztest/rscommand_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rscommondef_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rscommontools_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rscpuoverdrawcanvaslistener_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsdirtyregionmanager_fuzzer/ @shiyueeee
+rosen/test/render_service/render_service_base/fuzztest/rsdisplaynodecommand_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsdisplayrendernode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rseventdetector_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsframereport_fuzzer/ @kroswang
+rosen/test/render_service/render_service_base/fuzztest/rsfunctionaldelegate_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsgpuoverdrawcanvaslistener_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rshgmconfigdata_fuzzer/ @hudi
+rosen/test/render_service/render_service_base/fuzztest/rslineargradientblurshaderfilter_fuzzer/ @lyt1024
+rosen/test/render_service/render_service_base/fuzztest/rslistenedcanvas_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rslog_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsmarshallinghelper_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsmemorysnapshot_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsoverdrawcontroller_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsparticlenoise_fuzzer/ @ustc-tianyu
+rosen/test/render_service/render_service_base/fuzztest/rspath_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rspointlightmanager_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rsproperty_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rspropertydrawable_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rspropertydrawableboundsgeometry_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rspropertydrawableframegeometry_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rspropertydrawableutilities_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rsproxyrendernode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsrenderdisplaysync_fuzzer/ @hudi
+rosen/test/render_service/render_service_base/fuzztest/rsrenderframeratelinker_fuzzer/ @hudi
+rosen/test/render_service/render_service_base/fuzztest/rsrenderframeratelinkermap_fuzzer/ @hudi
+rosen/test/render_service/render_service_base/fuzztest/rsrenderimage_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsrendernodemap_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsrenderparams_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsrenderserviceconnecthub_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsrenderserviceconnectionproxy_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsrootrendernode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rsscreencapability_fuzzer/ @litewang
+rosen/test/render_service/render_service_base/fuzztest/rsscreenhdrcapability_fuzzer/ @chen-yuheng5
+rosen/test/render_service/render_service_base/fuzztest/rsscreenmodeinfo_fuzzer/ @litewang
+rosen/test/render_service/render_service_base/fuzztest/rsshader_fuzzer/ @ustc-tianyu
+rosen/test/render_service/render_service_base/fuzztest/rsshadow_fuzzer/ @claudia335
+rosen/test/render_service/render_service_base/fuzztest/rssingleframecomposer_fuzzer/ @huawei_daijie
+rosen/test/render_service/render_service_base/fuzztest/rsspringmodel_fuzzer/ @chen-yuheng5
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceframeohosgl_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceframeohosraster_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceframeohosvulkan_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rssurfacenodecommand_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceocclusionchangecallbackproxy_fuzzer/ @shiyueeee
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceocclusionchangecallbackstub_fuzzer/ @shiyueeee
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceohos_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceohosraster_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rssurfaceohosvulkan_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rstaskdispatcher_fuzzer/ @litewang
+rosen/test/render_service/render_service_base/fuzztest/rsthreadhandlergeneric_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsunirenderjudgement_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsvsyncclientohos_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_base/fuzztest/rsvulkancontext_fuzzer/ @litewang
+rosen/test/render_service/render_service_base/fuzztest/skresourcemanager_fuzzer/ @huawei_yangchunlin
+
+rosen/test/render_service/render_service_base/unittest/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/animation/ @chen-yuheng5
+rosen/test/render_service/render_service_base/unittest/command/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/common/ @claudia335
+rosen/test/render_service/render_service_base/unittest/delegate/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/drawable/ @claudia335
+rosen/test/render_service/render_service_base/unittest/ipc_callbacks/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/luminance/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/unittest/memory/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/modifier/ @claudia335
+rosen/test/render_service/render_service_base/unittest/offscreen_render/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/unittest/overdraw/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/params/ @claudia335
+rosen/test/render_service/render_service_base/unittest/pipeline/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_base/unittest/platform/ @zzhao0
+rosen/test/render_service/render_service_base/unittest/property/ @claudia335
+rosen/test/render_service/render_service_base/unittest/render/ @claudia335
+rosen/test/render_service/render_service_base/unittest/screen_manager/ @litewang
+rosen/test/render_service/render_service_base/unittest/transaction/ @zzhao0
+
+rosen/test/render_service/render_service_client/fuzztest/ @zzhao0
+rosen/test/render_service/render_service_client/fuzztest/rsclientproperty_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsextendedmodifier_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsinterfaces_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_client/fuzztest/rsmodifier_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsmodifierextractor_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsmodifiermanager_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsnodemap_fuzzer/ @zzhao0 
+rosen/test/render_service/render_service_client/fuzztest/rspropertyclient_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rspropertymodifier_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/rsshowingpropertiesfreezer_fuzzer/ @claudia335
+rosen/test/render_service/render_service_client/fuzztest/ui/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rscanvasdrawingnode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rscanvasnode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rsdisplaynode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rseffectnode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rsframeratelinker_fuzzer/ @hudi
+rosen/test/render_service/render_service_client/fuzztest/ui/rsframeratepolicy_fuzzer/ @hudi
+rosen/test/render_service/render_service_client/fuzztest/ui/rsnode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rsproxynode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rsrootnode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rssurfaceextractor_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rssurfacenode_fuzzer/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_client/fuzztest/ui/rstextureexport_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_client/fuzztest/ui/rsuidirector_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_client/fuzztest/ui/rsuisharecontext_fuzzer/ @zzhao0
+rosen/test/render_service/render_service_client/fuzztest/ui/rsuisurface_fuzzer/ @zzhao0
+
+rosen/test/render_service/render_service_client/unittest/ @zzhao0
+rosen/test/render_service/render_service_client/unittest/animation/ @chen-yuheng5
+rosen/test/render_service/render_service_client/unittest/jank_detector/ @kroswang
+rosen/test/render_service/render_service_client/unittest/modifier/ @claudia335
+rosen/test/render_service/render_service_client/unittest/pipeline/ @zzhao0
+rosen/test/render_service/render_service_client/unittest/transaction/ @zzhao0
+rosen/test/render_service/render_service_client/unittest/ui/ @xiaojianfeng_jeffery
+rosen/test/render_service/render_service_profiler/ @samhu1989
+
+rosen/test/texgine/ @oh_wangxk
+rosen/test/unittest_main/ @zzhao0
+
+[utils]
+utils/ @zzhao0
+utils/build/ @zzhao0
+utils/color_manager/ @chen-yuheng5
+utils/log/ @zzhao0
+utils/scoped_bytrace/ @BruceXuXu
+utils/socketpair/ @BruceXuXu
+utils/test_header/ @zzhao0
+
+
 [cross-platform]
 rosen/modules/glfw_render_context/ @aslklw
 
@@ -12,21 +442,6 @@ rosen/modules/2d_graphics/include/ @ustc-tianyu
 rosen/modules/2d_graphics/src/drawing/ @ustc-tianyu
 rosen/modules/2d_graphics/drawing_ndk/ @ustc-tianyu
 interfaces/kits/napi/graphic/drawing/ @ustc-tianyu
-
-[display-effect]
-rosen/modules/render_service_client/core/modifier/ @xiaojianfeng_jeffery
-rosen/modules/render_service_client/core/ui/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/include/drawable/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/src/drawable/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/include/modifier/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/src/modifier/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/include/pipeline/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/src/pipeline/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/include/property/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/src/property/ @xiaojianfeng_jeffery
-rosen/modules/render_service/core/drawable/ @xiaojianfeng_jeffery
-rosen/modules/render_service_base/include/render/ @lyt1024
-rosen/modules/render_service_base/src/render/ @lyt1024
 
 [IPC]
 rosen/modules/render_service/core/transaction/ @hengming-wang
@@ -40,11 +455,3 @@ rosen/modules/render_service_client/core/animation/ @comicchang
 
 [graphiccontentdisplay test]
 rosen/test/render/render/unittest/transaction/ @graphiccontentdisplay
-
-[test]
-rosen/test/render/render/unittest/pipeline/ @aslklw
-rosen/test/render/render/unittest/pipeline/parallel_render/ @xiaojianfeng_jeffery
-rosen/test/render/render/unittest/pipeline/parallel_render/rs_render_task_unit_test.cpp @wang-dehai
-
-rosen/test/render/render/unittest/screen_manager/ @xiaojianfeng_jeffery
-rosen/test/render/render/unittest/screen_manager/ @wang-dehai
