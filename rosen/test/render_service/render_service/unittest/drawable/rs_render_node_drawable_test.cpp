@@ -922,4 +922,26 @@ HWTEST_F(RSRenderNodeDrawableTest, ProcessedNodeCountTest, TestSize.Level1)
     ASSERT_EQ(drawable->GetTotalProcessedNodeCount(), 0);
     ASSERT_EQ(drawable->GetProcessedNodeCount(), 0);
 }
+
+/**
+ * @tc.name: InitNodeDrawableTest
+ * @tc.desc: InitNodeDrawable
+ * @tc.type: FUNC
+ * @tc.require: issuesIB2VIK
+ */
+HWTEST_F(RSRenderNodeDrawableTest, InitNodeDrawableTest, TestSize.Level1)
+{
+    auto nodePtr = std::make_shared<RSRenderNode>(id);
+    EXPECT_EQ(nodePtr->renderDrawable_, nullptr);
+    nodePtr->InitDrawable();
+    EXPECT_NE(nodePtr->renderDrawable_, nullptr);
+    nodePtr->InitDrawable();
+    EXPECT_NE(nodePtr->renderDrawable_, nullptr);
+    RSRenderNodeDrawableAdapter::GeneratorMap.clear();
+    nodePtr->InitDrawable();
+    EXPECT_NE(nodePtr->renderDrawable_, nullptr);
+    nodePtr->renderDrawable_ = nullptr;
+    nodePtr->InitDrawable();
+    EXPECT_EQ(nodePtr->renderDrawable_, nullptr);
+}
 }

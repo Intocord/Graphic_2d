@@ -4137,10 +4137,21 @@ void RSRenderNode::SetLastIsNeedAssignToSubThread(bool lastIsNeedAssignToSubThre
 void RSRenderNode::InitRenderParams()
 {
     stagingRenderParams_ = std::make_unique<RSRenderParams>(GetId());
-    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
+    InitDrawable();
+}
+
+void RSRenderNode::InitDrawable()
+{
+    auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
+    if (renderDrawable_ == nullptr && drawable != nullptr) {
+        RS_LOGW("RSRenderNode::InitRenderParams renderDrawable null, OnGenerate again, nodeType=%{public}d, "
+            "nodeId=%{public}" PRIu64, GetType(), GetId());
+        DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(GetId());
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
+    }
     if (renderDrawable_ == nullptr) {
-        RS_LOGE("RSRenderNode::InitRenderParams failed");
-        return;
+        RS_LOGE("RSRenderNode::InitRenderParams failed, nodeType=%{public}d, nodeId=%{public}" PRIu64,
+            GetType(), GetId());
     }
 }
 

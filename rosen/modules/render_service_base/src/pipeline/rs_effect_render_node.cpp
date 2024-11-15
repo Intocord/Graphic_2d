@@ -227,11 +227,7 @@ void RSEffectRenderNode::SetFoldStatusChanged(bool foldStatusChanged)
 void RSEffectRenderNode::InitRenderParams()
 {
     stagingRenderParams_ = std::make_unique<RSEffectRenderParams>(GetId());
-    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
-    if (renderDrawable_ == nullptr) {
-        RS_LOGE("RSEffectRenderNode::InitRenderParams failed");
-        return;
-    }
+    InitDrawable();
 }
 
 void RSEffectRenderNode::MarkFilterHasEffectChildren()
