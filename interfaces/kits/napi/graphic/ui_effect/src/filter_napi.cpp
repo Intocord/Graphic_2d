@@ -85,7 +85,7 @@ napi_value FilterNapi::Init(napi_env env, napi_value exports)
 
     status = napi_create_reference(env, constructor, 1, &sConstructor_);
     if (!UIEFFECT_IS_OK(status)) {
-        FILTER_LOG_I("FilterNapi Init napi_create_reference falid");
+        FILTER_LOG_I("FilterNapi Init napi_create_reference failed");
         return nullptr;
     }
     napi_value global = nullptr;
@@ -177,7 +177,7 @@ napi_value FilterNapi::SetBlur(napi_env env, napi_callback_info info)
     napi_status status;
     UIEFFECT_JS_ARGS(env, info, status, argc, argv, _this);
     if (!UIEFFECT_IS_OK(status)) {
-        FILTER_LOG_I("FilterNapi parse input falid");
+        FILTER_LOG_I("FilterNapi parse input failed");
         return _this;
     }
     float radius = 0.0f;
@@ -300,7 +300,7 @@ napi_value FilterNapi::SetPixelStretch(napi_env env, napi_callback_info info)
 
 float FilterNapi::GetSpecialValue(napi_env env, napi_value argValue)
 {
-    double tmp = 0.0f;
+    double tmp = 0.0;
     if (UIEffectNapiUtils::getType(env, argValue) == napi_number &&
         UIEFFECT_IS_OK(napi_get_value_double(env, argValue, &tmp)) && tmp >= 0) {
             return static_cast<float>(tmp);
@@ -441,7 +441,7 @@ napi_value FilterNapi::SetDistort(napi_env env, napi_callback_info info)
     }
     float distortionK = 0.0f;
     if (UIEffectNapiUtils::getType(env, argv[NUM_0]) == napi_number) {
-        double tmp = 0.0f;
+        double tmp = 0.0;
         if (UIEFFECT_IS_OK(napi_get_value_double(env, argv[NUM_0], &tmp))) {
             distortionK = static_cast<float>(tmp);
         }
