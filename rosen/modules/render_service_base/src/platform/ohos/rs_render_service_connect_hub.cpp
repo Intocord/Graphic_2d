@@ -131,7 +131,7 @@ bool RSRenderServiceConnectHub::Connect()
         ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
         return false;
     }
-
+    ROSEN_LOGI("RSRenderServiceConnectHub::Connect success.");
     renderService_ = renderService;
     conn_ = conn;
 

@@ -500,7 +500,12 @@ ScreenId RSRenderServiceConnection::GetDefaultScreenId()
     if (!screenManager_) {
         return StatusCode::SCREEN_NOT_FOUND;
     }
+    auto startTime =  std::chrono::steady_clock::now();
     std::lock_guard<std::mutex> lock(mutex_);
+    auto endTime = std::chrono::steady_clock::now();
+    if (std::chrono::duration_cast<std::chrono::milliseconds>(startTime - endTime).count() > 3000) { // 3000ms
+        RS_LOGW("RSRenderServiceConnection GetDefaultScreenId wait more than 3s.");
+    }
     return screenManager_->GetDefaultScreenId();
 }
 
