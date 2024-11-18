@@ -26,7 +26,7 @@
 #include <string>
 #include <unistd.h>
 
-#include "benchmarks/file_utils.h"
+#include "app_mgr_client.h"
 #include "delegate/rs_functional_delegate.h"
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
@@ -67,6 +67,7 @@
 #include "pipeline/rs_divided_render_util.h"
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_occlusion_config.h"
+#include "pipeline/rs_pointer_window_manager.h"
 #include "pipeline/rs_processor_factory.h"
 #include "pipeline/rs_render_engine.h"
 #include "pipeline/rs_render_service_visitor.h"
@@ -129,6 +130,9 @@
 #include <iservice_registry.h>
 #endif
 
+// cpu boost
+#include "c/ffrt_cpu_boost.h"
+
 using namespace FRAME_TRACE;
 static const std::string RS_INTERVAL_NAME = "renderservice";
 
@@ -166,7 +170,6 @@ constexpr int32_t INVISBLE_WINDOW_RATE = 10;
 constexpr int32_t MAX_CAPTURE_COUNT = 5;
 constexpr int32_t SYSTEM_ANIMATED_SCENES_RATE = 2;
 constexpr uint32_t WAIT_FOR_MEM_MGR_SERVICE = 100;
-constexpr uint32_t DELAY_TIME_FOR_ACE_BOUNDARY_UPDATE = 100; // ms
 constexpr uint32_t CAL_NODE_PREFERRED_FPS_LIMIT = 50;
 constexpr uint32_t EVENT_SET_HARDWARE_UTIL = 100004;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
@@ -196,6 +199,13 @@ const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 2, 10022 },
     { 3, 10023 },
 };
+
+static int64_t SystemTime()
+{
+    timespec t = {};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
+}
 
 bool Compare(const std::unique_ptr<RSTransactionData>& data1, const std::unique_ptr<RSTransactionData>& data2)
 {
@@ -441,8 +451,12 @@ void RSMainThread::Init()
         RSUifirstManager::Instance().PrepareCurrentFrameEvent();
         ProcessHgmFrameRate(timestamp_);
         RS_PROFILER_ON_RENDER_BEGIN();
+        // cpu boost feature start
+        ffrt_cpu_boost_start(CPUBOOST_START_POINT);
         // may mark rsnotrendering
         Render(); // now render is traverse tree to prepare
+        // cpu boost feature end
+        ffrt_cpu_boost_end(CPUBOOST_START_POINT);
         TraverseCanvasDrawingNodesNotOnTree();
         RS_PROFILER_ON_RENDER_END();
         OnUniRenderDraw();
@@ -464,6 +478,9 @@ void RSMainThread::Init()
         RSRenderNodeGC::Instance().ReleaseFromTree();
         // release node memory
         RSRenderNodeGC::Instance().ReleaseNodeMemory();
+        if (!isUniRender_) {
+            RSRenderNodeGC::Instance().ReleaseDrawableMemory();
+        }
         if (!RSImageCache::Instance().CheckUniqueIdIsEmpty()) {
             static std::function<void()> task = []() -> void {
                 RSImageCache::Instance().ReleaseUniqueIdList();
@@ -499,16 +516,20 @@ void RSMainThread::Init()
     Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback(
         RSSurfaceBufferCallbackManager::Instance().GetSurfaceBufferOpItemCallback());
 
-    if (RSGraphicConfig::LoadConfigXml()) {
-        if (RSGraphicConfig::GetConfig().IsMap()) {
-            RSGraphicConfig::DumpConfig(*RSGraphicConfig::GetConfig().mapValue);
-        }
-        ConfigureRenderService();
-    }
+    RSSurfaceBufferCallbackManager::Instance().SetRunPolicy([](auto task) {
+        RSHardwareThread::Instance().PostTask(task);
+    });
+    RSSurfaceBufferCallbackManager::Instance().SetVSyncFuncs({
+        .requestNextVsync = []() {
+            RSMainThread::Instance()->RequestNextVSync();
+        },
+        .isRequestedNextVSync = []() {
+            return RSMainThread::Instance()->IsRequestedNextVSync();
+        },
+    });
 
     isUniRender_ = RSUniRenderJudgement::IsUniRender();
     SetDeviceType();
-    qosPidCal_ = deviceType_ == DeviceType::PC;
     isFoldScreenDevice_ = RSSystemProperties::IsFoldScreenFlag();
     auto taskDispatchFunc = [](const RSTaskDispatcher::RSTask& task, bool isSyncTask = false) {
         RSMainThread::Instance()->PostTask(task);
@@ -554,7 +575,9 @@ void RSMainThread::Init()
     InitRSEventDetector();
     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
     sptr<VSyncConnection> conn = new VSyncConnection(rsVSyncDistributor_, "rs", token->AsObject());
-    rsFrameRateLinker_ = std::make_shared<RSRenderFrameRateLinker>();
+    rsFrameRateLinker_ = std::make_shared<RSRenderFrameRateLinker>([this] (const RSRenderFrameRateLinker& linker) {
+        UpdateFrameRateLinker(linker);
+    });
     conn->id_ = rsFrameRateLinker_->GetId();
     rsVSyncDistributor_->AddConnection(conn);
     receiver_ = std::make_shared<VSyncReceiver>(conn, token->AsObject(), handler_, "rs");
@@ -855,10 +878,12 @@ void RSMainThread::ProcessCommand()
         case RSContext::PurgeType::GENTLY:
             isUniRender_ ? RSUniRenderThread::Instance().ClearMemoryCache(context_->clearMoment_, false) :
                 ClearMemoryCache(context_->clearMoment_, false);
+                isNeedResetClearMemoryTask_ = true;
             break;
         case RSContext::PurgeType::STRONGLY:
             isUniRender_ ? RSUniRenderThread::Instance().ClearMemoryCache(context_->clearMoment_, true) :
                 ClearMemoryCache(context_->clearMoment_, true);
+                isNeedResetClearMemoryTask_ = true;
             break;
         default:
             break;
@@ -891,7 +916,7 @@ void RSMainThread::PrintCurrentStatus()
 
 void RSMainThread::SubScribeSystemAbility()
 {
-    RS_LOGD("%{public}s", __func__);
+    RS_LOGI("%{public}s", __func__);
     sptr<ISystemAbilityManager> systemAbilityManager =
         SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     if (!systemAbilityManager) {
@@ -1144,7 +1169,7 @@ void RSMainThread::ProcessCommandForUniRender()
         }
         CheckAndUpdateTransactionIndex(transactionDataEffective, transactionFlags);
     }
-    if (!transactionDataEffective->empty()) {
+    if (!transactionDataEffective->empty() || RSPointerWindowManager::Instance().GetBoundHasUpdate()) {
         doDirectComposition_ = false;
         RS_OPTIONAL_TRACE_NAME_FMT("rs debug: %s transactionDataEffective not empty", __func__);
     }
@@ -1165,7 +1190,9 @@ void RSMainThread::ProcessCommandForUniRender()
         }
     });
     RS_TRACE_NAME("RSMainThread::ProcessCommandUni" + transactionFlags);
-    transactionFlags_ = transactionFlags;
+    if (transactionFlags != "") {
+        transactionFlags_ = transactionFlags;
+    }
     for (auto& rsTransactionElem: *transactionDataEffective) {
         for (auto& rsTransaction: rsTransactionElem.second) {
             if (rsTransaction) {
@@ -1351,12 +1378,11 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         auto surfaceHandler = surfaceNode->GetMutableRSSurfaceHandler();
         if (surfaceHandler->GetAvailableBufferCount() > 0) {
             auto name = surfaceNode->GetName().empty() ? DEFAULT_SURFACE_NODE_NAME : surfaceNode->GetName();
-            HgmTaskHandleThread::Instance().PostTask([name, timestamp = timestamp_, id = surfaceNode->GetId()]() {
-                auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-                if (frameRateMgr != nullptr) {
-                    frameRateMgr->UpdateSurfaceTime(name, timestamp, ExtractPid(id), UIFWKType::FROM_SURFACE);
-                }
-            });
+            auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+            if (frameRateMgr != nullptr) {
+                frameRateMgr->UpdateSurfaceTime(
+                    name, ExtractPid(surfaceNode->GetId()), UIFWKType::FROM_SURFACE);
+            }
         }
         surfaceHandler->ResetCurrentFrameBufferConsumed();
         if (RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler, timestamp_)) {
@@ -1478,8 +1504,9 @@ void RSMainThread::CollectInfoForHardwareComposer()
             }
             auto surfaceHandler = surfaceNode->GetMutableRSSurfaceHandler();
             if (surfaceHandler->GetBuffer() != nullptr) {
-                selfDrawingNodes_.emplace_back(surfaceNode);
+                AddSelfDrawingNodes(surfaceNode);
                 selfDrawables_.emplace_back(surfaceNode->GetRenderDrawable());
+                RSPointerWindowManager::Instance().SetHardCursorNodeInfo(surfaceNode);
             }
 
             if (!surfaceNode->GetDoDirectComposition()) {
@@ -1558,15 +1585,6 @@ void RSMainThread::CollectInfoForHardwareComposer()
         });
 }
 
-void RSMainThread::CollectInfoForHardCursor(NodeId id,
-    DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr cursorDrawable)
-{
-    if (!isUniRender_) {
-        return;
-    }
-    hardCursorDrawables_.push_back({ id, cursorDrawable });
-}
-
 bool RSMainThread::IsLastFrameUIFirstEnabled(NodeId appNodeId) const
 {
     for (auto& node : subThreadNodes_) {
@@ -1631,13 +1649,14 @@ void RSMainThread::CheckIfHardwareForcedDisabled()
             return displayNodeSp->GetScreenId() != 0 && screenType != RSScreenType::VIRTUAL_TYPE_SCREEN;
     });
 
+    bool isMultiSelfOwnedScreen = OHOS::Rosen::HgmCore::Instance().GetMultiSelfOwnedScreenEnable();
     bool isExpandScreenOrWiredProjectionCase = itr != children->end();
     bool enableHwcForMirrorMode = RSSystemProperties::GetHardwareComposerEnabledForMirrorMode();
     // [PLANNING] GetChildrenCount > 1 indicates multi display, only Mirror Mode need be marked here
     // Mirror Mode reuses display node's buffer, so mark it and disable hardware composer in this case
     isHardwareForcedDisabled_ = isHardwareForcedDisabled_ || doWindowAnimate_ ||
         (isMultiDisplay && (isExpandScreenOrWiredProjectionCase || !enableHwcForMirrorMode) && !hasProtectedLayer_) ||
-        hasColorFilter;
+        hasColorFilter || isMultiSelfOwnedScreen;
     RS_OPTIONAL_TRACE_NAME_FMT("hwc debug global: CheckIfHardwareForcedDisabled isHardwareForcedDisabled_:%d "
         "doWindowAnimate_:%d isMultiDisplay:%d hasColorFilter:%d",
         isHardwareForcedDisabled_, doWindowAnimate_.load(), isMultiDisplay, hasColorFilter);
@@ -1875,32 +1894,31 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
     auto rsRate = rsVSyncDistributor_->GetRefreshRate();
     frameRateMgr->ProcessPendingRefreshRate(timestamp, vsyncId_, rsRate, info);
 
-    HgmTaskHandleThread::Instance().PostTask([timestamp, info, rsCurrRange = rsCurrRange_,
-                                            rsFrameRateLinker = rsFrameRateLinker_,
-                                            appFrameRateLinkers = GetContext().GetFrameRateLinkerMap().Get(),
-                                            idleTimerExpiredFlag = idleTimerExpiredFlag_,
-                                            dirtyNodes = GetContext().GetUiFrameworkDirtyNodes()] () mutable {
+    if (rsFrameRateLinker_ != nullptr) {
+        auto rsCurrRange = rsCurrRange_;
+        rsCurrRange.type_ = RS_ANIMATION_FRAME_RATE_TYPE;
+        HgmEnergyConsumptionPolicy::Instance().GetAnimationIdleFps(rsCurrRange);
+        rsFrameRateLinker_->SetExpectedRange(rsCurrRange);
+        RS_TRACE_NAME_FMT("rsCurrRange = (%d, %d, %d)", rsCurrRange.min_, rsCurrRange.max_, rsCurrRange.preferred_);
+    }
+    
+    frameRateMgr->UpdateUIFrameworkDirtyNodes(GetContext().GetUiFrameworkDirtyNodes(), timestamp_);
+
+    if (!postHgmTaskFlag_ && HgmCore::Instance().GetPendingScreenRefreshRate() == frameRateMgr->GetCurrRefreshRate()) {
+        return;
+    }
+    postHgmTaskFlag_ = false;
+
+    HgmTaskHandleThread::Instance().PostTask([timestamp, rsFrameRateLinker = rsFrameRateLinker_,
+                                        appFrameRateLinkers = GetContext().GetFrameRateLinkerMap().Get()] () mutable {
         RS_TRACE_NAME("ProcessHgmFrameRate");
-        if (rsFrameRateLinker != nullptr) {
-            rsCurrRange.type_ = RS_ANIMATION_FRAME_RATE_TYPE;
-            HgmEnergyConsumptionPolicy::Instance().GetAnimationIdleFps(rsCurrRange);
-            rsFrameRateLinker->SetExpectedRange(rsCurrRange);
-            RS_TRACE_NAME_FMT("rsCurrRange = (%d, %d, %d)", rsCurrRange.min_, rsCurrRange.max_, rsCurrRange.preferred_);
-        }
         auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
         if (frameRateMgr == nullptr) {
             return;
         }
-        auto uiFrameworkDirtyNodeName = frameRateMgr->GetUiFrameworkDirtyNodes(dirtyNodes);
-        if (!uiFrameworkDirtyNodeName.empty()) {
-            for (auto [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
-                frameRateMgr->UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
-            }
-        }
         // hgm warning: use IsLtpo instead after GetDisplaySupportedModes ready
         if (frameRateMgr->GetCurScreenStrategyId().find("LTPO") != std::string::npos) {
-            frameRateMgr->UniProcessDataForLtpo(timestamp, rsFrameRateLinker, appFrameRateLinkers,
-                idleTimerExpiredFlag, info);
+            frameRateMgr->UniProcessDataForLtpo(timestamp, rsFrameRateLinker, appFrameRateLinkers);
         }
     });
 }
@@ -1959,18 +1977,60 @@ void RSMainThread::ProcessUiCaptureTasks()
     }
 }
 
+void RSMainThread::CheckBlurEffectCountStatistics(std::shared_ptr<RSRenderNode> rootNode)
+{
+    uint32_t terminateLimit = RSSystemProperties::GetBlurEffectTerminateLimit();
+    if (terminateLimit == 0) {
+        return;
+    }
+    static std::unique_ptr<AppExecFwk::AppMgrClient> appMgrClient =
+        std::make_unique<AppExecFwk::AppMgrClient>();
+    auto children = rootNode->GetChildren();
+    if (children->empty()) {
+        return;
+    }
+    auto displayNode = RSRenderNode::ReinterpretCast<RSDisplayRenderNode>(children->front());
+    if (displayNode == nullptr) {
+        return;
+    }
+    auto scbPid = displayNode->GetCurrentScbPid();
+    int32_t uid = 0;
+    std::string bundleName;
+    for (auto& [pid, count] : rootNode->blurEffectCounter_) {
+        if (pid == scbPid) {
+            continue;
+        }
+        appMgrClient->GetBundleNameByPid(pid, bundleName, uid);
+        if (count > terminateLimit) {
+            auto res = appMgrClient->KillApplicationByUid(bundleName, uid);
+            if (res) {
+                RS_LOGI("RSMainThread: bundleName[%{public}s] was killed for too many blur effcts. "
+                    "BlurEffectCountStatistics: pid[%{public}d] uid[%{public}d] blurCount[%{public}zu]",
+                    bundleName.c_str(), pid, uid, count);
+                rootNode->blurEffectCounter_.erase(pid);
+            } else {
+                RS_LOGE("RSMainThread: kill bundleName[%{public}s] for too many blur effcts failed. "
+                    "BlurEffectCountStatistics: pid[%{public}d] uid[%{public}d] blurCount[%{public}zu]",
+                    bundleName.c_str(), pid, uid, count);
+            }
+        }
+    }
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
     if (isAccessibilityConfigChanged_) {
-        RSUniRenderVisitor::ClearRenderGroupCache();
+        RS_LOGD("RSMainThread::UniRender AccessibilityConfig has Changed");
     }
     UpdateUIFirstSwitch();
     UpdateRogSizeIfNeeded();
-    UpdateAceDebugBoundaryEnabled();
     auto uniVisitor = std::make_shared<RSUniRenderVisitor>();
-    uniVisitor->SetAppWindowNum(appWindowNum_);
     uniVisitor->SetProcessorRenderEngine(GetRenderEngine());
-    rsVsyncRateReduceManager_.ResetFrameValues(rsVSyncDistributor_->GetRefreshRate());
+    int64_t rsPeriod = 0;
+    if (receiver_) {
+        receiver_->GetVSyncPeriod(rsPeriod);
+    }
+    rsVsyncRateReduceManager_.ResetFrameValues(impl::CalculateRefreshRate(rsPeriod));
 
     if (isHardwareForcedDisabled_) {
         uniVisitor->MarkHardwareForcedDisabled();
@@ -1979,11 +2039,9 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
     }
     bool needTraverseNodeTree = true;
     needDrawFrame_ = true;
-    RSUniRenderThread::Instance().PostTask([ids = context_->GetMutableNodeMap().GetAndClearPurgeableNodeIds()] {
-        RSUniRenderThread::Instance().ResetClearMemoryTask(std::move(ids));
-    });
+    bool pointerSkip = !RSPointerWindowManager::Instance().IsPointerCanSkipFrameCompareChange(false, true);
     if (doDirectComposition_ && !isDirty_ && !isAccessibilityConfigChanged_
-        && !isCachedSurfaceUpdated_) {
+        && !isCachedSurfaceUpdated_ && pointerSkip) {
         doDirectComposition_ = isHardwareEnabledBufferUpdated_;
         if (isHardwareEnabledBufferUpdated_) {
             needTraverseNodeTree = !DoDirectComposition(rootNode, !isLastFrameDirectComposition_);
@@ -2004,14 +2062,18 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
             WaitUntilUploadTextureTaskFinishedForGL();
             renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
             renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
-            renderThreadParams_->hardCursorDrawables_ = std::move(hardCursorDrawables_);
+            renderThreadParams_->hardCursorDrawables_ = RSPointerWindowManager::Instance().GetHardCursorDrawables();
             return;
         }
     }
 
     isCachedSurfaceUpdated_ = false;
     if (needTraverseNodeTree) {
+        RSUniRenderThread::Instance().PostTask([ids = context_->GetMutableNodeMap().GetAndClearPurgeableNodeIds()] {
+            RSUniRenderThread::Instance().ResetClearMemoryTask(std::move(ids));
+        });
         RSUifirstManager::Instance().ProcessForceUpdateNode();
+        RSPointerWindowManager::Instance().UpdatePointerInfo();
         doDirectComposition_ = false;
         uniVisitor->SetAnimateState(doWindowAnimate_);
         uniVisitor->SetDirtyFlag(isDirty_ || isAccessibilityConfigChanged_ || forceUIFirstChanged_);
@@ -2022,10 +2084,14 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
         rootNode->QuickPrepare(uniVisitor);
+        if (deviceType_ != DeviceType::PHONE) {
+            RSUniRenderUtil::MultiLayersPerf(uniVisitor->GetLayerNum());
+        }
+        CheckBlurEffectCountStatistics(rootNode);
         uniVisitor->SurfaceOcclusionCallbackToWMS();
         rsVsyncRateReduceManager_.SetUniVsync();
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
-        renderThreadParams_->hardCursorDrawables_ = std::move(hardCursorDrawables_);
+        renderThreadParams_->hardCursorDrawables_ = RSPointerWindowManager::Instance().GetHardCursorDrawables();
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;
         renderThreadParams_->isDrawingCacheDfxEnabled_ = isDrawingCacheDfxEnabledOfCurFrame_;
@@ -2121,8 +2187,11 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
                 surfaceNode->AddToPendingSyncList();
             }
             processor->CreateLayer(*surfaceNode, *params);
+            // buffer is synced to directComposition
+            params->SetBufferSynced(true);
         }
     }
+    RSPointerWindowManager::Instance().HardCursorCreateLayerForDirect(processor);
     RSUifirstManager::Instance().CreateUIFirstLayer(processor);
     auto rcdInfo = std::make_unique<RcdInfo>();
     DoScreenRcdTask(displayNode->GetId(), processor, rcdInfo, screenInfo);
@@ -2166,6 +2235,9 @@ void RSMainThread::Render()
     if (isUniRender_) {
         auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
         renderThreadParams_->SetTimestamp(hgmCore.GetCurrentTimestamp());
+        renderThreadParams_->SetActualTimestamp(hgmCore.GetActualTimestamp());
+        renderThreadParams_->SetVsyncId(hgmCore.GetVsyncId());
+        renderThreadParams_->SetForceRefreshFlag(isForceRefresh_);
         renderThreadParams_->SetRequestNextVsyncFlag(needRequestNextVsyncAnimate_);
         renderThreadParams_->SetPendingScreenRefreshRate(hgmCore.GetPendingScreenRefreshRate());
         renderThreadParams_->SetPendingConstraintRelativeTime(hgmCore.GetPendingConstraintRelativeTime());
@@ -2174,6 +2246,10 @@ void RSMainThread::Render()
         renderThreadParams_->SetCacheEnabledForRotation(RSSystemProperties::GetCacheEnabledForRotation());
         renderThreadParams_->SetUIFirstCurrentFrameCanSkipFirstWait(
             RSUifirstManager::Instance().GetCurrentFrameSkipFirstWait());
+        // If use DoDirectComposition, we do not sync renderThreadParams,
+        // so we use hgmCore to keep force refresh flag, then reset flag.
+        hgmCore.SetForceRefreshFlag(isForceRefresh_);
+        isForceRefresh_ = false;
     }
     if (RSSystemProperties::GetRenderNodeTraceEnabled()) {
         RSPropertyTrace::GetInstance().RefreshNodeTraceInfo();
@@ -2217,6 +2293,7 @@ void RSMainThread::Render()
         CallbackDrawContextStatusToWMS();
         PerfForBlurIfNeeded();
     }
+    RSSurfaceBufferCallbackManager::Instance().RunSurfaceBufferCallback();
     CheckSystemSceneStatus();
     UpdateLuminance();
 }
@@ -2227,12 +2304,19 @@ void RSMainThread::OnUniRenderDraw()
         return;
     }
 
-    if (!doDirectComposition_ && needDrawFrame_) {
+    if (!doDirectComposition_ && needDrawFrame_ && !RSSystemProperties::GetScreenSwitchStatus()) {
         renderThreadParams_->SetContext(context_);
         renderThreadParams_->SetDiscardJankFrames(GetDiscardJankFrames());
         drawFrame_.SetRenderThreadParams(renderThreadParams_);
         drawFrame_.PostAndWait();
         return;
+    }
+    // To remove ClearMemoryTask for first frame of doDirectComposition or if needed
+    if ((doDirectComposition_ && !isLastFrameDirectComposition_) || isNeedResetClearMemoryTask_ || !needDrawFrame_) {
+        RSUniRenderThread::Instance().PostTask([ids = context_->GetMutableNodeMap().GetAndClearPurgeableNodeIds()] {
+            RSUniRenderThread::Instance().ResetClearMemoryTask(std::move(ids), true);
+        });
+        isNeedResetClearMemoryTask_ = false;
     }
 
     UpdateDisplayNodeScreenId();
@@ -2571,12 +2655,15 @@ void RSMainThread::SurfaceOcclusionCallback()
                 if (!geoPtr) {
                     continue;
                 }
-                auto dstRect = geoPtr->GetAbsRect();
-                if (dstRect.IsEmpty()) {
+                auto absRect = geoPtr->GetAbsRect();
+                if (absRect.IsEmpty()) {
                     continue;
                 }
-                visibleAreaRatio = static_cast<float>(savedAppWindowNode_[listener.first].second->
-                    GetVisibleRegion().Area()) / static_cast<float>(dstRect.GetWidth() * dstRect.GetHeight());
+                auto surfaceRegion = Occlusion::Region{ Occlusion::Rect{ absRect } };
+                auto visibleRegion = savedAppWindowNode_[listener.first].second->GetVisibleRegion();
+                // take the intersection of these two regions to get rid of shadow area, then calculate visible ratio
+                visibleAreaRatio = static_cast<float>(visibleRegion.And(surfaceRegion).Area()) /
+                    static_cast<float>(surfaceRegion.Area());
                 auto& partitionVector = std::get<2>(listener.second); // get tuple 2 partition points vector
                 bool vectorEmpty = partitionVector.empty();
                 if (vectorEmpty && (visibleAreaRatio > 0.0f)) {
@@ -2635,6 +2722,9 @@ bool RSMainThread::CheckSurfaceOcclusionNeedProcess(NodeId id)
         }
         savedAppWindowNode_[id] = std::make_pair(surfaceNode, appWindowNode);
     } else {
+        if (!savedAppWindowNode_[id].first || !savedAppWindowNode_[id].second) {
+            return false;
+        }
         auto appWindowNodeId = savedAppWindowNode_[id].first->GetInstanceRootNodeId();
         auto lastAppWindowNodeId = savedAppWindowNode_[id].second->GetId();
         if (appWindowNodeId != lastAppWindowNodeId && appWindowNodeId != INVALID_NODEID) {
@@ -2701,7 +2791,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
 
 void RSMainThread::OnVsync(uint64_t timestamp, uint64_t frameCount, void* data)
 {
-    isOnVsync_.store(true);
+    SetFrameInfo(frameCount);
     const int64_t onVsyncStartTime = GetCurrentSystimeMs();
     const int64_t onVsyncStartTimeSteady = GetCurrentSteadyTimeMs();
     const float onVsyncStartTimeSteadyFloat = GetCurrentSteadyTimeMsFloat();
@@ -2732,7 +2822,6 @@ void RSMainThread::OnVsync(uint64_t timestamp, uint64_t frameCount, void* data)
 #endif
     ProcessScreenHotPlugEvents();
     RSJankStatsOnVsyncEnd(onVsyncStartTime, onVsyncStartTimeSteady, onVsyncStartTimeSteadyFloat);
-    isOnVsync_.store(false);
 }
 
 void RSMainThread::RSJankStatsOnVsyncStart(int64_t onVsyncStartTime, int64_t onVsyncStartTimeSteady,
@@ -2751,9 +2840,19 @@ void RSMainThread::RSJankStatsOnVsyncStart(int64_t onVsyncStartTime, int64_t onV
     }
 }
 
+void RSMainThread::AddSelfDrawingNodes(std::shared_ptr<RSSurfaceRenderNode> selfDrawingNode)
+{
+    selfDrawingNodes_.emplace_back(selfDrawingNode);
+}
+
 const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& RSMainThread::GetSelfDrawingNodes() const
 {
     return selfDrawingNodes_;
+}
+
+void RSMainThread::ClearSelfDrawingNodes()
+{
+    selfDrawingNodes_.clear();
 }
 
 const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& RSMainThread::GetSelfDrawables() const
@@ -2900,9 +2999,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     RS_LOGD("RSMainThread::Animate end, animating nodes remains, has window animation: %{public}d", curWinAnim);
 
     if (needRequestNextVsync) {
-        HgmTaskHandleThread::Instance().PostTask([timestamp]() {
-            HgmEnergyConsumptionPolicy::Instance().StatisticAnimationTime(timestamp / NS_PER_MS);
-        });
+        HgmEnergyConsumptionPolicy::Instance().StatisticAnimationTime(timestamp / NS_PER_MS);
         if (!rsVSyncDistributor_->IsDVsyncOn()) {
             RequestNextVSync("animate", timestamp_);
         } else {
@@ -2928,17 +3025,6 @@ bool RSMainThread::IsNeedProcessBySingleFrameComposer(std::unique_ptr<RSTransact
         return false;
     }
 
-    // animation node will call RequestNextVsync() in mainLoop_, here we simply ignore animation scenario
-    if (!context_->animatingNodeList_.empty()) {
-        return false;
-    }
-
-    // ignore mult-window scenario
-    auto currentVisibleLeashWindowCount = context_->GetNodeMap().GetVisibleLeashWindowCount();
-    if (currentVisibleLeashWindowCount >= MULTI_WINDOW_PERF_START_NUM) {
-        return false;
-    }
-
     return true;
 }
 
@@ -2954,21 +3040,25 @@ void RSMainThread::ProcessDataBySingleFrameComposer(std::unique_ptr<RSTransactio
         rsTransactionData->ProcessBySingleFrameComposer(*context_);
     }
 
-    RecvAndProcessRSTransactionDataImmediately(rsTransactionData);
-}
-
-void RSMainThread::RecvAndProcessRSTransactionDataImmediately(std::unique_ptr<RSTransactionData>& rsTransactionData)
-{
-    if (!rsTransactionData || !isUniRender_) {
-        return;
-    }
-    RS_TRACE_NAME("ProcessBySingleFrameComposer");
     {
         std::lock_guard<std::mutex> lock(transitionDataMutex_);
         RSTransactionMetricCollector::GetInstance().Collect(rsTransactionData);
         cachedTransactionDataMap_[rsTransactionData->GetSendingPid()].emplace_back(std::move(rsTransactionData));
     }
-    ForceRefreshForUni();
+    PostTask([this]() {
+        if (!context_) {
+            return;
+        }
+        // animation node will call RequestNextVsync() in mainLoop_, here we simply ignore animation scenario
+        // and also ignore mult-window scenario
+        bool isNeedSingleFrameCompose = context_->GetAnimatingNodeList().empty() &&
+            context_->GetNodeMap().GetVisibleLeashWindowCount() < MULTI_WINDOW_PERF_START_NUM;
+        if (isNeedSingleFrameCompose) {
+            ForceRefreshForUni();
+        } else {
+            RequestNextVSync();
+        }
+    });
 }
 
 void RSMainThread::RecvRSTransactionData(std::unique_ptr<RSTransactionData>& rsTransactionData)
@@ -3202,35 +3292,6 @@ void RSMainThread::RenderServiceTreeDump(std::string& dumpString, bool forceDump
     }
 }
 
-void RSMainThread::UpdateAceDebugBoundaryEnabled()
-{
-    if (!isOverDrawEnabledOfCurFrame_) {
-        return;
-    }
-    bool isAceDebugBoundaryEnabled = RSSystemProperties::GetAceDebugBoundaryEnabled();
-    if (isAceDebugBoundaryEnabledOfLastFrame_ && !isAceDebugBoundaryEnabled) {
-        if (!hasPostUpdateAceDebugBoundaryTask_) {
-            PostTask(
-                [isAceDebugBoundaryEnabled, this]() {
-                    SetDirtyFlag();
-                    RequestNextVSync();
-                    isAceDebugBoundaryEnabledOfLastFrame_ = isAceDebugBoundaryEnabled;
-                    hasPostUpdateAceDebugBoundaryTask_ = false;
-                },
-                "UpdateAceBoundaryEnabledTask", DELAY_TIME_FOR_ACE_BOUNDARY_UPDATE);
-            hasPostUpdateAceDebugBoundaryTask_ = true;
-        }
-        renderThreadParams_->isAceDebugBoundaryEnabled_ = true;
-    } else {
-        if (hasPostUpdateAceDebugBoundaryTask_) {
-            handler_->RemoveTask("UpdateAceBoundaryEnabledTask");
-            hasPostUpdateAceDebugBoundaryTask_ = false;
-        }
-        renderThreadParams_->isAceDebugBoundaryEnabled_ = isAceDebugBoundaryEnabled;
-        isAceDebugBoundaryEnabledOfLastFrame_ = isAceDebugBoundaryEnabled;
-    }
-}
-
 void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
 {
     // dump all node info
@@ -3257,6 +3318,8 @@ void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
         node_str = "";
         if (count > 2500) { // 2500 is the max dump size.
             log.AppendFormat("Total node size > 2500, only record the first 2500.\n");
+            node_str = "Total Node Map Size = " + std::to_string(context_->GetMutableNodeMap().GetSize());
+            log.AppendFormat("%s\n", node_str.c_str());
             break;
         }
     }
@@ -3328,6 +3391,7 @@ void RSMainThread::CollectClientNodeTreeResult(uint32_t taskId, std::string& dum
     size_t completed = task.completionCount;
     RS_TRACE_NAME_FMT("DumpClientNodeTree end task[%u] completionCount[%zu]", taskId, completed);
     dumpString += "\n-- ClientNodeTreeDump: ";
+    dumpString += "\n-- Client transactionFlags: " + transactionFlags_;
     for (const auto& [pid, data] : task.data) {
         dumpString += "\n| pid[";
         dumpString += std::to_string(pid);
@@ -3438,6 +3502,7 @@ void RSMainThread::ClearTransactionDataPidInfo(pid_t remotePid)
         if (!IsResidentProcess(remotePid)) {
             if (isUniRender_) {
                 RSUniRenderThread::Instance().ClearMemoryCache(ClearMemoryMoment::PROCESS_EXIT, true, remotePid);
+                isNeedResetClearMemoryTask_ = true;
             } else {
                 ClearMemoryCache(ClearMemoryMoment::PROCESS_EXIT, true);
             }
@@ -3578,16 +3643,6 @@ bool RSMainThread::GetScreenPowerOnChanged() const
     return screenPowerOnChanged_;
 }
 
-void RSMainThread::SetNoNeedToPostTask(bool noNeedToPostTask)
-{
-    noNeedToPostTask_ = noNeedToPostTask;
-}
-
-bool RSMainThread::GetNoNeedToPostTask()
-{
-    return noNeedToPostTask_.load();
-}
-
 void RSMainThread::SetAccessibilityConfigChanged()
 {
     isAccessibilityConfigChanged_ = true;
@@ -3630,6 +3685,9 @@ void RSMainThread::ForceRefreshForUni()
             RS_PROFILER_PATCH_TIME(now);
             timestamp_ = timestamp_ + (now - curTime_);
             curTime_ = now;
+            isForceRefresh_ = true;
+            // Not triggered by vsync, so we set frameCount to 0.
+            SetFrameInfo(0);
             RS_TRACE_NAME("RSMainThread::ForceRefreshForUni timestamp:" + std::to_string(timestamp_));
             mainLoop_();
         });
@@ -3846,24 +3904,22 @@ void RSMainThread::ResetHardwareEnabledState(bool isUniRender)
         hasProtectedLayer_ = false;
         hardwareEnabledNodes_.clear();
         hardwareEnabledDrwawables_.clear();
-        selfDrawingNodes_.clear();
+        ClearSelfDrawingNodes();
         selfDrawables_.clear();
-        hardCursorDrawables_.clear();
+        RSPointerWindowManager::Instance().ResetHardCursorDrawables();
     }
 }
 
 bool RSMainThread::IsHardwareEnabledNodesNeedSync()
 {
-    if (!doDirectComposition_) {
-        return false;
-    }
-
     bool needSync = false;
     for (const auto& node : hardwareEnabledNodes_) {
-        if (node == nullptr || node->IsHardwareForcedDisabled()) {
-            continue;
+        if (node != nullptr && ((!doDirectComposition_ && node->GetStagingRenderParams() != nullptr &&
+            node->GetStagingRenderParams()->NeedSync()) ||
+            (doDirectComposition_ && !node->IsHardwareForcedDisabled()))) {
+            needSync = true;
+            break;
         }
-        needSync = true;
     }
     RS_TRACE_NAME_FMT("%s %u", __func__, needSync);
     RS_LOGD("%{public}s %{public}u", __func__, needSync);
@@ -3964,6 +4020,8 @@ bool RSMainThread::IsSingleDisplay()
 
 bool RSMainThread::HasMirrorDisplay() const
 {
+    hasWiredMirrorDisplay_ = false;
+    bool hasVirtualMirrorDisplay_ = false;
     const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
     if (rootNode == nullptr || rootNode->GetChildrenCount() <= 1) {
         return false;
@@ -3978,10 +4036,14 @@ bool RSMainThread::HasMirrorDisplay() const
             continue;
         }
         if (auto mirroredNode = displayNode->GetMirrorSource().lock()) {
-            return true;
+            if (displayNode->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+                hasWiredMirrorDisplay_ = true;
+            } else {
+                hasVirtualMirrorDisplay_ = true;
+            }
         }
     }
-    return false;
+    return hasWiredMirrorDisplay_ || hasVirtualMirrorDisplay_;
 }
 
 void RSMainThread::UpdateRogSizeIfNeeded()
@@ -4024,7 +4086,6 @@ void RSMainThread::UpdateDisplayNodeScreenId()
     }
 }
 
-const uint32_t UIFIRST_MINIMUM_NODE_NUMBER = 4; // minimum window number(4) for enabling UIFirst
 const uint32_t FOLD_DEVICE_SCREEN_NUMBER = 2; // alt device has two screens
 
 void RSMainThread::UpdateUIFirstSwitch()
@@ -4053,10 +4114,7 @@ void RSMainThread::UpdateUIFirstSwitch()
         RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
         return;
     }
-    isUiFirstOn_ = false;
-    uint32_t LeashWindowCount = 0;
-    displayNode->CollectSurfaceForUIFirstSwitch(LeashWindowCount, UIFIRST_MINIMUM_NODE_NUMBER);
-    isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled() && LeashWindowCount >=  UIFIRST_MINIMUM_NODE_NUMBER;
+    isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
     RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
 }
 
@@ -4152,6 +4210,7 @@ void RSMainThread::HandleOnTrim(Memory::SystemMemoryLevel level)
                     case Memory::SystemMemoryLevel::MEMORY_LEVEL_CRITICAL:
                         if (isUniRender_) {
                             RSUniRenderThread::Instance().ClearMemoryCache(ClearMemoryMoment::LOW_MEMORY, true);
+                            isNeedResetClearMemoryTask_ = true;
                         } else {
                             ClearMemoryCache(ClearMemoryMoment::LOW_MEMORY, true);
                         }
@@ -4268,8 +4327,9 @@ void RSMainThread::RegisterUIExtensionCallback(pid_t pid, uint64_t userId, sptr<
 void RSMainThread::UnRegisterUIExtensionCallback(pid_t pid)
 {
     std::lock_guard<std::mutex> lock(uiExtensionMutex_);
-    RS_LOGI("RSMainThread::UnRegisterUIExtensionCallback for PID: %{public}d.", pid);
-    uiExtensionListenners_.erase(pid);
+    if (uiExtensionListenners_.erase(pid) != 0) {
+        RS_LOGI("RSMainThread::UnRegisterUIExtensionCallback for PID: %{public}d.", pid);
+    }
 }
 
 void RSMainThread::SetAncoForceDoDirect(bool direct)
@@ -4320,27 +4380,18 @@ void RSMainThread::SetHardwareTaskNum(uint32_t num)
     rsVSyncDistributor_->SetHardwareTaskNum(num);
 }
 
-void RSMainThread::ConfigureRenderService()
-{
-    const auto& config = RSGraphicConfig::GetConfig();
-    RSGraphicConfig::ConfigItem item = config["blurEffect"];
-    if (item.IsMap()) {
-        auto subItem = item["blurSwitchOpen"].GetProp("enable");
-        if (subItem.IsBool()) {
-            isBlurSwitchOpen_ = subItem.boolValue;
-            RS_LOGI("RSMainThread::ConfigureRenderService isBlurSwitchOpen_:%{public}d", isBlurSwitchOpen_);
-        }
-    }
-}
-
 uint64_t RSMainThread::GetRealTimeOffsetOfDvsync(int64_t time)
 {
     return rsVSyncDistributor_->GetRealTimeOffsetOfDvsync(time);
 }
 
-bool RSMainThread::IsBlurSwitchOpen() const
+void RSMainThread::SetFrameInfo(uint64_t frameCount)
 {
-    return isBlurSwitchOpen_;
+    // use the same function as vsync to get current time
+    int64_t currentTimestamp = SystemTime();
+    auto &hgmCore = HgmCore::Instance();
+    hgmCore.SetActualTimestamp(currentTimestamp);
+    hgmCore.SetVsyncId(frameCount);
 }
 } // namespace Rosen
 } // namespace OHOS

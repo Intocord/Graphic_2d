@@ -20,7 +20,6 @@
 
 #include "frame_report.h"
 #include "hdi_backend.h"
-#include "hgm_core.h"
 #include "hgm_frame_rate_manager.h"
 #include "hisysevent.h"
 #include "parameters.h"
@@ -72,6 +71,18 @@ constexpr uint32_t HARDWARE_THREAD_TASK_NUM = 2;
 constexpr uint32_t HARD_JANK_TWO_TIME = 2;
 constexpr int64_t REFRESH_PERIOD = 16667; // 16667us == 16.667ms
 constexpr int64_t REPORT_LOAD_WARNING_INTERVAL_TIME = 5000000; // 5s == 5000000us
+constexpr int64_t RESERVE_TIME = 1000000; // we reserve 1ms more for the composition
+constexpr int64_t COMMIT_DELTA_TIME = 2; // 2ms
+constexpr int64_t MAX_DELAY_TIME = 100; // 100ms
+constexpr int64_t NS_MS_UNIT_CONVERSION = 1000000;
+constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = 3300000; // 3.3ms
+}
+
+static int64_t SystemTime()
+{
+    timespec t = {};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
 RSHardwareThread& RSHardwareThread::Instance()
@@ -139,7 +150,7 @@ void RSHardwareThread::PostDelayTask(const std::function<void()>& task, int64_t 
 
 uint32_t RSHardwareThread::GetunExecuteTaskNum()
 {
-    return unExecuteTaskNum_;
+    return unExecuteTaskNum_.load();
 }
 
 void RSHardwareThread::RefreshRateCounts(std::string& dumpString)
@@ -176,30 +187,33 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     delayTime_ = 0;
     LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(layers.size());
     RefreshRateParam param = GetRefreshRateParam();
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+    uint32_t currentRate = hgmCore.GetScreenCurrentRefreshRate(hgmCore.GetActiveScreenId());
+    bool hasGameScene = FrameReport::GetInstance().HasGameScene();
 #ifdef RES_SCHED_ENABLE
     ResschedEventListener::GetInstance()->ReportFrameToRSS();
 #endif
-    RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param]() {
+    RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
+        currentRate = currentRate, hasGameScene = hasGameScene]() {
         int64_t startTime = GetCurTimeCount();
         if (output == nullptr || hdiBackend_ == nullptr) {
             return;
         }
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
-        bool hasGameScene = FrameReport::GetInstance().HasGameScene();
         RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d", hasGameScene);
         if (hasGameScene) {
             startTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
         }
-        uint32_t currentRate = HgmCore::Instance().GetScreenCurrentRefreshRate(HgmCore::Instance().GetActiveScreenId());
-        RS_TRACE_NAME_FMT("RSHardwareThread::CommitAndReleaseLayers rate: %d, now: %lu, size: %lu",
-            currentRate, param.frameTimestamp, layers.size());
-        RS_LOGD("RSHardwareThread::CommitAndReleaseLayers rate:%{public}d, now:%{public}" PRIu64 ", size:%{public}zu",
-            currentRate, param.frameTimestamp, layers.size());
-        ExecuteSwitchRefreshRate(param.rate);
+        RS_TRACE_NAME_FMT("RSHardwareThread::CommitAndReleaseLayers rate: %u, now: %" PRIu64 ", " \
+            "vsyncId: %" PRIu64 ", size: %u", currentRate, param.frameTimestamp, param.vsyncId, layers.size());
+        RS_LOGD("RSHardwareThread::CommitAndReleaseLayers rate:%{public}u, " \
+            "now:%{public}" PRIu64 ", vsyncId:%{public}" PRIu64 ", size:%{public}u ",
+            currentRate, param.frameTimestamp, param.vsyncId, layers.size());
+        ExecuteSwitchRefreshRate(output, param.rate);
         PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
-        AddRefreshRateCount();
+        AddRefreshRateCount(output);
         output->SetLayerInfo(layers);
         if (output->IsDeviceValid()) {
             hdiBackend_->Repaint(output);
@@ -237,38 +251,96 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     RSBaseRenderUtil::IncAcquiredBufferCount();
     unExecuteTaskNum_++;
     RSMainThread::Instance()->SetHardwareTaskNum(unExecuteTaskNum_.load());
-    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     RS_LOGI_IF(DEBUG_COMPOSER,
         "RSHardwareThread::CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
-    if (!hgmCore.GetLtpoEnabled()) {
-        PostTask(task);
-    } else {
+    int64_t currTime = SystemTime();
+    if (IsDelayRequired(hgmCore, param, output, hasGameScene)) {
+        CalculateDelayTime(hgmCore, param, currentRate, currTime);
+    }
+
+    // We need to ensure the order of composition frames, postTaskTime(n + 1) must > postTaskTime(n),
+    // and we give a delta time more between two composition tasks.
+    int64_t currCommitTime = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
+    if (currCommitTime <= lastCommitTime_) {
+        delayTime_ = delayTime_ +
+            std::round((lastCommitTime_ - currCommitTime) * 1.0f / NS_MS_UNIT_CONVERSION) +
+            COMMIT_DELTA_TIME;
+        RS_LOGD("RSHardwareThread::CommitAndReleaseLayers vsyncId: %{public}" PRIu64 ", " \
+            "update delayTime: %{public}" PRId64 ", currCommitTime: %{public}" PRId64 ", " \
+            "lastCommitTime: %{public}" PRId64, param.vsyncId, delayTime_, currCommitTime, lastCommitTime_);
+        RS_TRACE_NAME_FMT("update delayTime: %" PRId64 ", currCommitTime: %" PRId64 ", lastCommitTime: %" PRId64 "",
+            delayTime_, currCommitTime, lastCommitTime_);
+    }
+    if (delayTime_ < 0 || delayTime_ >= MAX_DELAY_TIME) {
+        delayTime_ = 0;
+    }
+    lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
+    PostDelayTask(task, delayTime_);
+}
+
+bool RSHardwareThread::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
+    const OutputPtr& output, bool hasGameScene)
+{
+    if (param.isForceRefresh) {
+        RS_LOGD("RSHardwareThread::CommitAndReleaseLayers in Force Refresh");
+        RS_TRACE_NAME("CommitAndReleaseLayers in Force Refresh");
+        return false;
+    }
+
+    if (hgmCore.GetLtpoEnabled()) {
         if (IsInAdaptiveMode(output)) {
-            RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers PostTask in Adaptive Mode");
-            PostTask(task);
+            RS_LOGD("RSHardwareThread::CommitAndReleaseLayers in Adaptive Mode");
+            RS_TRACE_NAME("CommitAndReleaseLayers in Adaptive Mode");
             isLastAdaptive_ = true;
-            return;
+            return false;
         }
         isLastAdaptive_ = false;
-        auto period  = CreateVSyncSampler()->GetHardwarePeriod();
-        int64_t pipelineOffset = hgmCore.GetPipelineOffset();
-        uint64_t expectCommitTime = static_cast<uint64_t>(param.frameTimestamp +
-            static_cast<uint64_t>(pipelineOffset) - static_cast<uint64_t>(period));
-        uint64_t currTime = static_cast<uint64_t>(
-            std::chrono::duration_cast<std::chrono::nanoseconds>(
-                std::chrono::steady_clock::now().time_since_epoch()).count());
-        delayTime_ = std::round((static_cast<int64_t>(expectCommitTime - currTime)) / 1000000);
-        RS_TRACE_NAME_FMT("RSHardwareThread::CommitAndReleaseLayers " \
-            "expectCommitTime: %lu, currTime: %lu, delayTime: %ld, pipelineOffset: %ld, period: %ld",
-            expectCommitTime, currTime, delayTime_, pipelineOffset, period);
-        RS_LOGD("RSHardwareThread::CommitAndReleaseData period:%{public}" PRIu64 " delayTime:%{public}" PRIu64,
-            period, delayTime_);
-        if (period == 0 || delayTime_ <= 0) {
-            PostTask(task);
-        } else {
-            PostDelayTask(task, delayTime_);
+    } else {
+        if (!hgmCore.IsDelayMode()) {
+            return false;
+        }
+        if (hasGameScene) {
+            RS_LOGD("RSHardwareThread::CommitAndReleaseLayers in Game Scene");
+            RS_TRACE_NAME("CommitAndReleaseLayers in Game Scene");
+            return false;
         }
     }
+    return true;
+}
+
+void RSHardwareThread::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param, uint32_t currentRate,
+    int64_t currTime)
+{
+    int64_t frameOffset = 0;
+    int64_t vsyncOffset = 0;
+    int64_t pipelineOffset = 0;
+    int64_t expectCommitTime = 0;
+    int64_t idealPeriod = hgmCore.GetIdealPeriod(currentRate);
+    int64_t period  = CreateVSyncSampler()->GetHardwarePeriod();
+    uint64_t dvsyncOffset = RSMainThread::Instance()->GetRealTimeOffsetOfDvsync(param.frameTimestamp);
+    int64_t compositionTime = period;
+
+    if (!hgmCore.GetLtpoEnabled()) {
+        vsyncOffset = UNI_RENDER_VSYNC_OFFSET_DELAY_MODE;
+        // 2 period for draw and composition, pipelineOffset = 2 * period
+        frameOffset = 2 * period + vsyncOffset;
+    } else {
+        pipelineOffset = hgmCore.GetPipelineOffset();
+        frameOffset = pipelineOffset + static_cast<int64_t>(dvsyncOffset);
+    }
+    expectCommitTime = param.actualTimestamp + frameOffset - compositionTime - RESERVE_TIME;
+    int64_t diffTime = expectCommitTime - currTime;
+    if (diffTime > 0 && period > 0) {
+        delayTime_ = std::round(diffTime * 1.0f / NS_MS_UNIT_CONVERSION);
+    }
+    RS_TRACE_NAME_FMT("CalculateDelayTime pipelineOffset: %" PRId64 ", actualTimestamp: %" PRId64 ", " \
+        "expectCommitTime: %" PRId64 ", currTime: %" PRId64 ", diffTime: %" PRId64 ", delayTime: %" PRId64 ", " \
+        "frameOffset: %" PRId64 ", dvsyncOffset: %" PRIu64 ", vsyncOffset: %" PRId64 ", idealPeriod: %" PRId64 ", " \
+        "period: %" PRId64 "",
+        pipelineOffset, param.actualTimestamp, expectCommitTime, currTime, diffTime, delayTime_,
+        frameOffset, dvsyncOffset, vsyncOffset, idealPeriod, period);
+    RS_LOGD("RSHardwareThread::CalculateDelayTime period:%{public}" PRId64 " delayTime:%{public}" PRId64 "",
+        period, delayTime_);
 }
 
 int64_t RSHardwareThread::GetCurTimeCount()
@@ -324,13 +396,19 @@ RefreshRateParam RSHardwareThread::GetRefreshRateParam()
         param = {
             .rate = hgmCore.GetPendingScreenRefreshRate(),
             .frameTimestamp = hgmCore.GetCurrentTimestamp(),
+            .actualTimestamp = hgmCore.GetActualTimestamp(),
+            .vsyncId = hgmCore.GetVsyncId(),
             .constraintRelativeTime = hgmCore.GetPendingConstraintRelativeTime(),
+            .isForceRefresh = hgmCore.GetForceRefreshFlag(),
         };
     } else {
         param = {
             .rate = RSUniRenderThread::Instance().GetPendingScreenRefreshRate(),
             .frameTimestamp = RSUniRenderThread::Instance().GetCurrentTimestamp(),
+            .actualTimestamp = RSUniRenderThread::Instance().GetActualTimestamp(),
+            .vsyncId = RSUniRenderThread::Instance().GetVsyncId(),
             .constraintRelativeTime = RSUniRenderThread::Instance().GetPendingConstraintRelativeTime(),
+            .isForceRefresh = RSUniRenderThread::Instance().GetForceRefreshFlag(),
         };
     }
     return param;
@@ -338,11 +416,11 @@ RefreshRateParam RSHardwareThread::GetRefreshRateParam()
 
 void RSHardwareThread::OnScreenVBlankIdleCallback(ScreenId screenId, uint64_t timestamp)
 {
-    RS_TRACE_NAME_FMT("RSHardwareThread::OnScreenVBlankIdleCallback screenId: %d now: %lu", screenId, timestamp);
+    RS_TRACE_NAME_FMT("RSHardwareThread::OnScreenVBlankIdleCallback screenId: %" PRIu64" now: %" PRIu64"", screenId, timestamp);
     vblankIdleCorrector_.SetScreenVBlankIdle(screenId);
 }
 
-void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
+void RSHardwareThread::ExecuteSwitchRefreshRate(const OutputPtr& output, uint32_t refreshRate)
 {
     static bool refreshRateSwitch = system::GetBoolParameter("persist.hgm.refreshrate.enabled", true);
     if (!refreshRateSwitch) {
@@ -350,10 +428,14 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
         return;
     }
 
-    static ScreenId lastScreenId = 12345; // init value diff with any real screen id
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     if (hgmCore.GetFrameRateMgr() == nullptr) {
         RS_LOGD("FrameRateMgr is null");
+        return;
+    }
+    ScreenId id = output->GetScreenId();
+    auto screen = hgmCore.GetScreen(id);
+    if (!screen || !screen->GetSelfOwnedScreenFlag()) {
         return;
     }
     auto screenRefreshRateImme = hgmCore.GetScreenRefreshRateImme();
@@ -361,12 +443,13 @@ void RSHardwareThread::ExecuteSwitchRefreshRate(uint32_t refreshRate)
         RS_LOGD("ExecuteSwitchRefreshRate:rate change: %{public}u -> %{public}u", refreshRate, screenRefreshRateImme);
         refreshRate = screenRefreshRateImme;
     }
-    ScreenId id = hgmCore.GetFrameRateMgr()->GetCurScreenId();
-    if (refreshRate != hgmCore.GetScreenCurrentRefreshRate(id) || lastScreenId != id) {
+    ScreenId curScreenId = hgmCore.GetFrameRateMgr()->GetCurScreenId();
+    ScreenId lastCurScreenId = hgmCore.GetFrameRateMgr()->GetLastCurScreenId();
+    if (refreshRate != hgmCore.GetScreenCurrentRefreshRate(id) || lastCurScreenId != curScreenId) {
         RS_LOGD("RSHardwareThread::CommitAndReleaseLayers screenId %{public}d refreshRate %{public}d",
             static_cast<int>(id), refreshRate);
-        int32_t sceneId = (lastScreenId != id) ? SWITCH_SCREEN_SCENE : 0;
-        lastScreenId = id;
+        int32_t sceneId = (lastCurScreenId != curScreenId) ? SWITCH_SCREEN_SCENE : 0;
+        hgmCore.GetFrameRateMgr()->SetLastCurScreenId(curScreenId);
         int32_t status = hgmCore.SetScreenRefreshRate(id, sceneId, refreshRate);
         if (status < EXEC_SUCCESS) {
             RS_LOGD("RSHardwareThread: failed to set refreshRate %{public}d, screenId %{public}" PRIu64 "", refreshRate,
@@ -403,7 +486,7 @@ void RSHardwareThread::PerformSetActiveMode(OutputPtr output, uint64_t timestamp
 
         auto supportedModes = screenManager->GetScreenSupportedModes(id);
         for (auto mode : supportedModes) {
-            RS_OPTIONAL_TRACE_NAME_FMT("RSHardwareThread check modes w: %d, h: %d, rate: %d, id: %d",
+            RS_OPTIONAL_TRACE_NAME_FMT("RSHardwareThread check modes w: %" PRId32", h: %" PRId32", rate: %" PRId32", id: %" PRId32"",
                 mode.GetScreenWidth(), mode.GetScreenHeight(), mode.GetScreenRefreshRate(), mode.GetScreenModeId());
         }
 
@@ -588,7 +671,7 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
     RS_LOGD("RsDebug RSHardwareThread::Redraw flush frame buffer end");
 }
 
-void RSHardwareThread::AddRefreshRateCount()
+void RSHardwareThread::AddRefreshRateCount(const OutputPtr& output)
 {
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
@@ -602,20 +685,21 @@ void RSHardwareThread::AddRefreshRateCount()
     if (!success) {
         iter->second++;
     }
-    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame();
-    HgmTaskHandleThread::Instance().PostTask([] () {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr == nullptr) {
-            RS_LOGE("RSHardwareThread::AddRefreshData fail, frameBufferSurfaceOhos_ is nullptr");
-            return;
-        }
-        frameRateMgr->HandleRsFrame();
-    });
+    if (output == nullptr) {
+        return;
+    }
+    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(output->GetScreenId());
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr == nullptr) {
+        RS_LOGE("RSHardwareThread::AddRefreshData fail, frameBufferSurfaceOhos_ is nullptr");
+        return;
+    }
+    frameRateMgr->HandleRsFrame();
 }
 
 void RSHardwareThread::SubScribeSystemAbility()
 {
-    RS_LOGD("%{public}s", __func__);
+    RS_LOGI("%{public}s", __func__);
     sptr<ISystemAbilityManager> systemAbilityManager =
         SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     if (!systemAbilityManager) {

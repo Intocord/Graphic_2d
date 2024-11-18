@@ -64,6 +64,7 @@ public:
     bool CollectSkipSyncNode(const std::shared_ptr<RSRenderNode> &node);
     void ForceClearSubthreadRes();
     void ProcessForceUpdateNode();
+    bool ForceUpdateUifirstNodes(RSSurfaceRenderNode& node);
 
     // event process
     void OnProcessEventResponse(DataBaseRs& info);
@@ -147,8 +148,6 @@ public:
     void PostReleaseCacheSurfaceSubTasks();
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
-    void CollectSkipSyncBuffer(std::vector<std::function<void()>>& tasks, NodeId id);
-    void ReleaseSkipSyncBuffer(std::vector<std::function<void()>>& tasks);
 
     void SetFreeMultiWindowStatus(bool enable)
     {

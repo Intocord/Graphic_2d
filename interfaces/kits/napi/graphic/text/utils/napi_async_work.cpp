@@ -15,12 +15,11 @@
 
 #include "napi_async_work.h"
 #include "napi_common.h"
-#include "utils/text_log.h"
 
 namespace OHOS::Rosen {
 ContextBase::~ContextBase()
 {
-    TEXT_LOGI("No memory leak after callback or promise[resolved/rejected]");
+    TEXT_LOGD("Entry");
     TEXT_CHECK(env != nullptr, return);
     TEXT_CHECK(work == nullptr, status = napi_delete_async_work(env, work));
     TEXT_ERROR_CHECK(status == napi_ok, return, "Failed to delete async work, status:%{public}d",
@@ -182,9 +181,8 @@ void NapiAsyncWork::GenerateOutput(sptr<ContextBase> contextBase)
         stat = napi_call_function(contextBase->env, nullptr, callback, RESULT_ALL, result, &callbackResult);
         TEXT_CHECK(stat == napi_ok, TEXT_LOGE("Failed to call callback function, stat:%d", static_cast<int>(stat)));
     }
-    int count = contextBase->GetSptrRefCount();
-    for (int i = 0; i < count - 1; ++i) {
-        contextBase->DecStrongRef(nullptr);
-    }
+    contextBase->execute = nullptr;
+    contextBase->complete = nullptr;
+    contextBase->DecStrongRef(nullptr);
 }
 }

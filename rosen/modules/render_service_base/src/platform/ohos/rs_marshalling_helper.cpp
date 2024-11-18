@@ -40,6 +40,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
+#include "image/image.h"
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "platform/common/rs_log.h"
@@ -57,6 +58,7 @@
 #include "render/rs_path.h"
 #include "render/rs_pixel_map_shader.h"
 #include "render/rs_shader.h"
+#include "text/hm_symbol.h"
 #include "transaction/rs_ashmem_helper.h"
 #include "rs_trace.h"
 
@@ -66,20 +68,15 @@
 #include "recording/mask_cmd_list.h"
 #include "property/rs_properties_def.h"
 
-#ifdef RS_ENABLE_RECORDING
-#include "benchmarks/rs_recording_thread.h"
-#endif
-
 namespace OHOS {
 namespace Rosen {
 
 namespace {
-    bool g_useSharedMem = true;
-    std::thread::id g_tid = std::thread::id();
-    constexpr size_t PIXELMAP_UNMARSHALLING_DEBUG_OFFSET = 12;
+bool g_useSharedMem = true;
+std::thread::id g_tid = std::thread::id();
+constexpr size_t PIXELMAP_UNMARSHALLING_DEBUG_OFFSET = 12;
 }
 
- 
 #define MARSHALLING_AND_UNMARSHALLING(TYPE, TYPENAME)                      \
     bool RSMarshallingHelper::Marshalling(Parcel& parcel, const TYPE& val) \
     {                                                                      \
@@ -1468,13 +1465,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Media::P
     };
 
 #ifdef ROSEN_OHOS
-    if (RSSystemProperties::GetRsMemoryOptimizeEnabled() &&
-        (val->GetAllocatorType() == Media::AllocatorType::SHARE_MEM_ALLOC) &&
-        !val->IsEditable() &&
-        !val->IsAstc() &&
-        !val->IsHdr()) {
-        val->UnMap();
-    }
     MemoryTrack::Instance().AddPictureRecord(val->GetFd(), info);
 #else
     MemoryTrack::Instance().AddPictureRecord(val->GetPixels(), info);
@@ -1538,6 +1528,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Draw
     }
     auto cmdListData = val->GetData();
     bool ret = parcel.WriteInt32(cmdListData.second);
+
     parcel.WriteInt32(val->GetWidth());
     parcel.WriteInt32(val->GetHeight());
 

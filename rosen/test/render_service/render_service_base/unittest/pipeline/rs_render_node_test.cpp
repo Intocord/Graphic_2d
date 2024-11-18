@@ -930,6 +930,7 @@ HWTEST_F(RSRenderNodeTest, UpdateSubSurfaceCntTest, TestSize.Level1)
 
     const auto cnt = 9;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    surfaceNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     auto curSurfaceParent = std::make_shared<RSSurfaceRenderNode>(id + 1, context);
     auto preSurfaceParent = std::make_shared<RSSurfaceRenderNode>(id + 2, context);
     curSurfaceParent->subSurfaceCnt_ = cnt;
@@ -937,6 +938,20 @@ HWTEST_F(RSRenderNodeTest, UpdateSubSurfaceCntTest, TestSize.Level1)
     surfaceNode->UpdateSubSurfaceCnt(curSurfaceParent, preSurfaceParent);
     EXPECT_EQ(curSurfaceParent->subSurfaceCnt_, cnt + 1);
     EXPECT_EQ(preSurfaceParent->subSurfaceCnt_, cnt - 1);
+
+    surfaceNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    curSurfaceParent->subSurfaceCnt_ = cnt;
+    preSurfaceParent->subSurfaceCnt_ = cnt;
+    surfaceNode->UpdateSubSurfaceCnt(curSurfaceParent, preSurfaceParent);
+    EXPECT_EQ(curSurfaceParent->subSurfaceCnt_, cnt + 1);
+    EXPECT_EQ(preSurfaceParent->subSurfaceCnt_, cnt - 1);
+
+    surfaceNode->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_NODE;
+    curSurfaceParent->subSurfaceCnt_ = cnt;
+    preSurfaceParent->subSurfaceCnt_ = cnt;
+    surfaceNode->UpdateSubSurfaceCnt(curSurfaceParent, preSurfaceParent);
+    EXPECT_EQ(curSurfaceParent->subSurfaceCnt_, cnt);
+    EXPECT_EQ(preSurfaceParent->subSurfaceCnt_, cnt);
 }
 
 /**
@@ -1012,23 +1027,29 @@ HWTEST_F(RSRenderNodeTest, UpdateCurCornerRadiusTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: UpdateAbsDrawRectChangeStateTest
+ * @tc.name: UpdateSrcOrClipedAbsDrawRectChangeStateTest
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: issueIAX6GE
+ * @tc.require: issueIAZV18
  */
-HWTEST_F(RSRenderNodeTest, UpdateAbsDrawRectChangeStateTest, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest, UpdateSrcOrClipedAbsDrawRectChangeStateTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
-    node->absDrawRectChange_ = true;
-    node->UpdateAbsDrawRectChangeState();
+    auto left = 0;
+    auto top = 0;
+    auto width = 1920;
+    auto height = 1048;
+    RectI rectI(left, top, width, height);
+
+    node->srcOrClipedAbsDrawRectChangeFlag_ = true;
+    node->UpdateSrcOrClipedAbsDrawRectChangeState(rectI);
     EXPECT_FALSE(node->geometryChangeNotPerceived_);
 
     EXPECT_EQ(RSSystemProperties::GetSkipGeometryNotChangeEnabled(), true);
-    node->absDrawRectChange_ = true;
+    node->srcOrClipedAbsDrawRectChangeFlag_ = true;
     node->geometryChangeNotPerceived_ = true;
-    node->UpdateAbsDrawRectChangeState();
-    EXPECT_FALSE(node->absDrawRectChange_);
+    node->UpdateSrcOrClipedAbsDrawRectChangeState(rectI);
+    EXPECT_FALSE(node->srcOrClipedAbsDrawRectChangeFlag_);
 }
 
 /**
@@ -1224,6 +1245,25 @@ HWTEST_F(RSRenderNodeTest, UpdateHierarchyAndReturnIsLowerTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ResetRelation
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, ResetRelationTest, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> inNode = std::make_shared<RSBaseRenderNode>(id + 1, context);
+    std::shared_ptr<RSRenderNode> outNode = std::make_shared<RSBaseRenderNode>(id + 2, context);
+    auto sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode);
+
+    (void)sharedTransitionParam->UpdateHierarchyAndReturnIsLower(inNode->GetId());
+    EXPECT_NE(sharedTransitionParam->relation_, SharedTransitionParam::NodeHierarchyRelation::UNKNOWN);
+
+    sharedTransitionParam->ResetRelation();
+    EXPECT_EQ(sharedTransitionParam->relation_, SharedTransitionParam::NodeHierarchyRelation::UNKNOWN);
+}
+
+/**
  * @tc.name: DumpTest
  * @tc.desc:
  * @tc.type: FUNC
@@ -1354,7 +1394,7 @@ HWTEST_F(RSRenderNodeTest, RSSurfaceRenderNodeDumpTest, TestSize.Level1)
     renderNode->DumpSubClassNode(outTest);
     EXPECT_EQ(outTest, ", Parent [null], Name [SurfaceNode], hasConsumer: 0, Alpha: 1.000000, Visible: 1, "
 	    "VisibleRegion [Empty], OpaqueRegion [Empty], OcclusionBg: 0, SecurityLayer: 0, skipLayer: 0, surfaceType: 0, "
-        "ContainerConfig: [outR: 32 inR: 28 x: 0 y: 0 w: 0 h: 0]");
+        "ContainerConfig: [outR: 0 inR: 0 x: 0 y: 0 w: 0 h: 0]");
 }
 
 /**
@@ -2594,6 +2634,23 @@ HWTEST_F(RSRenderNodeTest, ProcessTransitionAfterChildren, TestSize.Level1)
     RSRenderNode node(id, context);
     node.ProcessTransitionAfterChildren(*canvas_);
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: IsCrossNodeTest
+ * @tc.desc: test IsCrossNodeTest
+ * @tc.type: FUNC
+ * @tc.require: issueB2YOV
+ */
+HWTEST_F(RSRenderNodeTest, IsCrossNodeTest, TestSize.Level1)
+{
+    auto renderNode = std::make_shared<RSRenderNode>(1);
+    ASSERT_NE(renderNode, nullptr);
+    renderNode->IncreaseCrossScreenNum();
+    ASSERT_TRUE(renderNode->isCrossNode_);
+
+    renderNode->DecreaseCrossScreenNum();
+    ASSERT_FALSE(renderNode->isCrossNode_);
 }
 
 /**

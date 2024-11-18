@@ -291,28 +291,6 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, IsYUVBufferFormatTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: CollectSurfaceForUIFirstSwitchTest
- * @tc.desc: test results of CollectSurfaceForUIFirstSwitchTest
- * @tc.type: FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, CollectSurfaceForUIFirstSwitchTest, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    uint32_t leashWindowCount = 0;
-    renderNode->nodeType_ = RSSurfaceNodeType::DEFAULT;
-    renderNode->CollectSurfaceForUIFirstSwitch(leashWindowCount, 0);
-    EXPECT_FALSE(renderNode->IsLeashWindow());
-    EXPECT_FALSE(renderNode->IsStartingWindow());
-    renderNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    renderNode->CollectSurfaceForUIFirstSwitch(leashWindowCount, 0);
-    EXPECT_TRUE(renderNode->IsLeashWindow());
-    renderNode->nodeType_ = RSSurfaceNodeType::STARTING_WINDOW_NODE;
-    renderNode->CollectSurfaceForUIFirstSwitch(leashWindowCount, 0);
-    EXPECT_TRUE(renderNode->IsStartingWindow());
-}
-
-/**
  * @tc.name: ClearChildrenCache
  * @tc.desc: test results of ClearChildrenCache
  * @tc.type: FUNC
@@ -561,22 +539,6 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, SetForceUIFirstTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: OnSkipSyncTest
- * @tc.desc: test results of OnSkipSync
- * @tc.type: FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, OnSkipSyncTest, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    renderNode->stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
-    renderNode->OnSkipSync();
-    EXPECT_FALSE(renderNode->forceUIFirst_);
-    renderNode->OnSkipSync();
-    EXPECT_FALSE(renderNode->forceUIFirstChanged_);
-}
-
-/**
  * @tc.name: AccumulateOcclusionRegion
  * @tc.desc: test results of AccumulateOcclusionRegion
  * @tc.type: FUNC
@@ -753,17 +715,17 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, GetChildrenNeedFilterRectsWithoutCacheValid
 }
 
 /**
- * @tc.name: SetHwcChildrenDisabledStateByUifirst
- * @tc.desc: test results of SetHwcChildrenDisabledStateByUifirst
+ * @tc.name: SetHwcChildrenDisabledState
+ * @tc.desc: test results of SetHwcChildrenDisabledState
  * @tc.type: FUNC
  * @tc.require: issueIA4VTS
  */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SetHwcChildrenDisabledStateByUifirst, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeTwoTest, SetHwcChildrenDisabledState, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
-    node->SetHwcChildrenDisabledStateByUifirst();
+    node->SetHwcChildrenDisabledState();
     node->SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
-    node->SetHwcChildrenDisabledStateByUifirst();
+    node->SetHwcChildrenDisabledState();
     std::shared_ptr<RSSurfaceRenderNode> rssNode = nullptr;
     std::weak_ptr<RSSurfaceRenderNode> rssNode1 = rssNode;
     std::weak_ptr<RSSurfaceRenderNode> rssNode2 = std::make_shared<RSSurfaceRenderNode>(0);
@@ -773,7 +735,7 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, SetHwcChildrenDisabledStateByUifirst, TestS
     node->childHardwareEnabledNodes_.emplace_back(rssNode1);
     node->childHardwareEnabledNodes_.emplace_back(rssNode2);
     node->childHardwareEnabledNodes_.emplace_back(rssNode3);
-    node->SetHwcChildrenDisabledStateByUifirst();
+    node->SetHwcChildrenDisabledState();
     node->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
     std::shared_ptr<RSRenderNode> rsrNode1 = std::make_shared<RSRenderNode>(0);
     std::shared_ptr<RSRenderNode> rsrNode2 = std::make_shared<RSSurfaceRenderNode>(id + 2);
@@ -781,7 +743,7 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, SetHwcChildrenDisabledStateByUifirst, TestS
     children.push_back(rsrNode1);
     children.push_back(rsrNode2);
     node->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
-    node->SetHwcChildrenDisabledStateByUifirst();
+    node->SetHwcChildrenDisabledState();
     ASSERT_FALSE(node->childHardwareEnabledNodes_.empty());
 }
 
