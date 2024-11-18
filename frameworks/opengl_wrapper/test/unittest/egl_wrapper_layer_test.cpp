@@ -68,22 +68,21 @@ HWTEST_F(EglWrapperLayerTest, Init002, Level2)
 HWTEST_F(EglWrapperLayerTest, InitLayers001, Level1)
 {
     EglWrapperDispatchTable dispatchTable;
-    auto& layer = EglWrapperLayer::GetInstance();
-    layer.layerInit_ = {};
-    layer.InitLayers(&dispatchTable);
-    LayerInitFunc initFunc = [](const void* data, GetNextLayerAddr getAddr) -> EglWrapperFuncPointer {
+    auto& wrap = EglWrapperLayer::GetInstance();
+    wrap.layers_.clear();
+    wrap.InitLayers(&dispatchTable);
+
+    EglWrapperLayer::LayerFuncs layer = {};
+    layer.initFunc = [](const void* data, GetNextLayerAddr getAddr) -> EglWrapperFuncPointer {
         return [](){};
     };
-    layer.layerInit_.push_back(initFunc);
-    layer.layerSetup_ = {};
-    layer.InitLayers(&dispatchTable);
-    LayerSetupFunc setupFunc = [](const char* data, EglWrapperFuncPointer getAddr) -> EglWrapperFuncPointer {
+    layer.setupFunc = [](const char* data, EglWrapperFuncPointer getAddr) -> EglWrapperFuncPointer {
         return [](){};
     };
-    layer.layerSetup_.push_back(setupFunc);
-    layer.InitLayers(&dispatchTable);
-    layer.layerInit_.clear();
-    layer.InitLayers(&dispatchTable);
+    wrap.layers_.push_back(layer);
+    wrap.InitLayers(&dispatchTable);
+
+    wrap.layers_.clear();
 }
 
 /**

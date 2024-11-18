@@ -34,13 +34,13 @@ namespace OHOS {
 #define LOG_TAG "OpenGLWrapper"
 
 #ifdef EGL_WRAPPER_DEBUG_ENABLE
-#define WLOGD(fmt, ...) HILOG_DEBUG(LOG_CORE, fmt, ##__VA_ARGS__)
+#define WLOGD(fmt, ...) HILOG_DEBUG(LOG_CORE, "%{public}s: " fmt, __FUNCTION__, ##__VA_ARGS__)
 #else
 #define WLOGD(fmt, ...)
 #endif
 
-#define WLOGI(fmt, ...) HILOG_INFO(LOG_CORE, fmt, ##__VA_ARGS__)
-#define WLOGW(fmt, ...) HILOG_WARN(LOG_CORE, fmt, ##__VA_ARGS__)
-#define WLOGE(fmt, ...) HILOG_ERROR(LOG_CORE, fmt, ##__VA_ARGS__)
+#define WLOGI(fmt, ...) HILOG_INFO(LOG_CORE, "%{public}s: " fmt, __FUNCTION__, ##__VA_ARGS__)
+#define WLOGW(fmt, ...) HILOG_WARN(LOG_CORE, "%{public}s: " fmt, __FUNCTION__, ##__VA_ARGS__)
+#define WLOGE(fmt, ...) HILOG_ERROR(LOG_CORE, "%{public}s: " fmt, __FUNCTION__, ##__VA_ARGS__)
 } // namespace OHOS
 #endif // FRAMEWORKS_OPENGL_WRAPPER_WRAPPER_LOG_H

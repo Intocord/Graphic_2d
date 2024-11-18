@@ -168,10 +168,12 @@ EglWrapperLayer& EglWrapperLayer::GetInstance()
 EglWrapperLayer::~EglWrapperLayer()
 {
     WLOGD("");
-    if (dlhandle_) {
-        dlclose(dlhandle_);
-        dlhandle_ = nullptr;
+    for (auto layer: layers_) {
+        if (dlclose(layer.dlhandle) != 0) {
+            WLOGE("dlclose failed. error: %{public}s.", dlerror());
+        }
     }
+    layers_.clear();
 }
 
 bool EglWrapperLayer::Init(EglWrapperDispatchTable *table)
@@ -227,7 +229,7 @@ bool EglWrapperLayer::InitBundleInfo()
 
 void EglWrapperLayer::SetupLayerFuncTbl(EglWrapperDispatchTable *table)
 {
-    layerFuncTbl_.resize(layerSetup_.size() + 1);
+    layerFuncTbl_.resize(layers_.size() + 1);
     char const * const *entries;
     EglWrapperFuncPointer *curr;
 
@@ -243,23 +245,23 @@ void EglWrapperLayer::SetupLayerFuncTbl(EglWrapperDispatchTable *table)
     curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table3);
     SetupFuncMaps(layerFuncTbl_[0], entries, curr);
 
-    for (uint32_t i = 0; i < layerSetup_.size(); i++) {
-        layerInit_[i](reinterpret_cast<void*>(&layerFuncTbl_[i]),
+    for (uint32_t i = 0; i < layers_.size(); i++) {
+        layers_[i].initFunc(reinterpret_cast<void*>(&layerFuncTbl_[i]),
             reinterpret_cast<GetNextLayerAddr>(GetNextLayerProcAddr));
 
         entries = gWrapperApiNames;
         curr = reinterpret_cast<EglWrapperFuncPointer *>(&table->wrapper);
-        UpdateApiEntries(layerSetup_[i], curr, entries);
+        UpdateApiEntries(layers_[i].setupFunc, curr, entries);
         SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
 
         entries = gGlApiNames2;
         curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table2);
-        UpdateApiEntries(layerSetup_[i], curr, entries);
+        UpdateApiEntries(layers_[i].setupFunc, curr, entries);
         SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
 
         entries = gGlApiNames3;
         curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table3);
-        UpdateApiEntries(layerSetup_[i], curr, entries);
+        UpdateApiEntries(layers_[i].setupFunc, curr, entries);
         SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
     }
 }
@@ -312,36 +314,37 @@ bool EglWrapperLayer::LoadLayers()
 
 bool EglWrapperLayer::LoadLayerFuncs(const std::string& realLayerPath)
 {
-    dlhandle_ = dlopen(realLayerPath.c_str(), RTLD_NOW | RTLD_LOCAL);
-    if (dlhandle_ == nullptr) {
+    LayerFuncs layer = {};
+    layer.dlhandle = dlopen(realLayerPath.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (layer.dlhandle == nullptr) {
         WLOGE("dlopen failed. error: %{public}s.", dlerror());
         return false;
     }
 
-    LayerInitFunc initFunc = (LayerInitFunc)dlsym(dlhandle_, DEBUG_LAYER_INIT_FUNC);
-    if (initFunc == nullptr) {
+    layer.initFunc = (LayerInitFunc)dlsym(layer.dlhandle, DEBUG_LAYER_INIT_FUNC);
+    if (layer.initFunc == nullptr) {
         WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_INIT_FUNC);
-        dlclose(dlhandle_);
-        dlhandle_ = nullptr;
+        dlclose(layer.dlhandle);
         return false;
     }
-    layerInit_.push_back(initFunc);
 
-    LayerSetupFunc setupFunc = (LayerSetupFunc)dlsym(dlhandle_, DEBUG_LAYER_GET_PROC_ADDR_FUNC);
-    if (setupFunc == nullptr) {
+    layer.setupFunc = (LayerSetupFunc)dlsym(layer.dlhandle, DEBUG_LAYER_GET_PROC_ADDR_FUNC);
+    if (layer.setupFunc == nullptr) {
         WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_GET_PROC_ADDR_FUNC);
-        dlclose(dlhandle_);
-        dlhandle_ = nullptr;
+        dlclose(layer.dlhandle);
         return false;
     }
-    layerSetup_.push_back(setupFunc);
+
+    layers_.push_back(layer);
+    WLOGD("layer was added.");
     return true;
 }
 
 void EglWrapperLayer::InitLayers(EglWrapperDispatchTable *table)
 {
     WLOGD("");
-    if (layerInit_.empty() || layerSetup_.empty()) {
+    if (layers_.empty()) {
+        WLOGD("layer funcs list is empty.");
         return;
     }
 

@@ -37,17 +37,21 @@ public:
     bool InitBundleInfo();
 
 private:
-    EglWrapperLayer() : initialized_(false), dlhandle_(nullptr) {};
+    EglWrapperLayer() : initialized_(false) {};
     bool LoadLayers(void);
     bool LoadLayerFuncs(const std::string& realLayerPath);
     void InitLayers(EglWrapperDispatchTable *table);
     void SetupLayerFuncTbl(EglWrapperDispatchTable *table);
 
-    std::vector<LayerInitFunc> layerInit_;
-    std::vector<LayerSetupFunc> layerSetup_;
+    struct LayerFuncs {
+        void *dlhandle;
+        LayerInitFunc initFunc;
+        LayerSetupFunc setupFunc;
+    };
+
+    std::vector<LayerFuncs> layers_;
     std::vector<FunctionTable> layerFuncTbl_;
     bool initialized_;
-    void *dlhandle_;
     EglSystemLayersManager eglSystemLayersManager_;
 #if USE_IGRAPHICS_EXTENDS_HOOKS
     bool iGraphicsLogic = false;
