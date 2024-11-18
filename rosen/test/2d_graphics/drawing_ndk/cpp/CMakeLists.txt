@@ -60,6 +60,10 @@ add_library(entry SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
+    simpleperformance/simple_performance_canvas_test.cpp
+    simpleperformance/simple_performance_point_test.cpp
+    simpleperformance/simple_performance_rect_test.cpp
+    simpleperformance/simple_performance_typeface_test.cpp
     interface/surface_test.cpp    
 )
 
@@ -114,6 +118,10 @@ add_library(myxnode SHARED
     interface/font_test.cpp
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
+    simpleperformance/simple_performance_canvas_test.cpp
+    simpleperformance/simple_performance_point_test.cpp
+    simpleperformance/simple_performance_rect_test.cpp
+    simpleperformance/simple_performance_typeface_test.cpp
     interface/surface_test.cpp    
 )
 
