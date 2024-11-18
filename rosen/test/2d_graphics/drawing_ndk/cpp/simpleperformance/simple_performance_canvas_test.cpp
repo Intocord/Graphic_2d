@@ -575,3 +575,54 @@ void SimplePerformanceCanvasGetImageInfo::OnTestPerformance(OH_Drawing_Canvas* c
         OH_Drawing_CanvasGetImageInfo(canvas, &imageInfo);
     }
 }
+
+void SimplePerformanceCanvasIsOpaque::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    bool isOpaque = false;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasIsOpaque(canvas, &isOpaque);
+    }
+}
+
+void SimplePerformanceCanvasQuickRejectByPath::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    bool quickReject = false;
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasQuickRejectPath(canvas, path, &quickReject);
+    }
+    OH_Drawing_PathDestroy(path);
+}
+
+void SimplePerformanceCanvasQuickRejectByRect::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    bool quickReject = false;
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasQuickRejectRect(canvas, rect, &quickReject);
+    }
+    OH_Drawing_RectDestroy(rect);
+}
+
+void SimplePerformanceCanvasDrawArcWithCenter::OnTestPerformance(OH_Drawing_Canvas* canvas) {
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    float startAngle = 20; // 20:startAngle
+    float sweepAngle = 20; // 20:sweepAngle
+    bool useCenter = false;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, startAngle, sweepAngle, useCenter);
+    }
+    OH_Drawing_RectDestroy(rect);
+}
+
+void SimplePerformanceCanvasDrawNestedRoundRect::OnTestPerformance(OH_Drawing_Canvas* canvas) {
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    OH_Drawing_RoundRect* roundRect = OH_Drawing_RoundRectCreate(rect, 20, 20); // 20:startAngle, 20:sweepAngle
+    OH_Drawing_RoundRect* roundRect2 = OH_Drawing_RoundRectCreate(rect, 20, 30); // 20:startAngle, 30:sweepAngle
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_CanvasDrawNestedRoundRect(canvas, roundRect, roundRect2);
+    }
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RoundRectDestroy(roundRect);
+    OH_Drawing_RoundRectDestroy(roundRect2);
+}
