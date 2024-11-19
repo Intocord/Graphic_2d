@@ -4006,4 +4006,32 @@ HWTEST_F(RSMainThreadTest, OnCommitDumpClientNodeTree, TestSize.Level2)
     ASSERT_TRUE(!mainThread->nodeTreeDumpTasks_.empty());
     ASSERT_TRUE(!mainThread->nodeTreeDumpTasks_[taskId].data.empty());
 }
+
+/**
+ * @tc.name: ProcessHgmFrameRate
+ * @tc.desc: test ProcessHgmFrameRate
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    
+    uint64_t timestamp = 0;
+    mainThread->ProcessHgmFrameRate(timestamp);
+
+    if (mainThread->appVSyncDistributor_ == nullptr) {
+        auto vsyncGenerator = CreateVSyncGenerator();
+        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
+        FrameRateLinkerId id = 0;
+        mainThread->rsFrameRateLinker_ = std::make_shared<RSRenderFrameRateLinker>(id);
+        mainThread->ProcessHgmFrameRate(timestamp);
+    }
+
+    mainThread->rsVSyncDistributor_ = nullptr;
+    mainThread->rsFrameRateLinker_ = nullptr;
+    sleep(1);
+}
 } // namespace OHOS::Rosen
