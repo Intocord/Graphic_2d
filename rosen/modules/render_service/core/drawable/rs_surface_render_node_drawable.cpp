@@ -607,11 +607,7 @@ bool RSSurfaceRenderNodeDrawable::CheckIfSurfaceSkipInMirror(const RSSurfaceRend
             (id:[%{public}" PRIu64 "]) isn't in white list", surfaceParams.GetId());
         return true;
     }
-    // To be deleted after captureWindow being deleted.
-    // Check weather can be skipped due to using screen recording optimization.
-    if (EnableRecordingOptimization(surfaceParams)) {
-        return true;
-    }
+
     return false;
 }
 
@@ -634,28 +630,6 @@ void RSSurfaceRenderNodeDrawable::ResetVirtualScreenWhiteListRootId(NodeId id)
     if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == id) {
         RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
     }
-}
-
-// To be deleted after captureWindow being deleted
-bool RSSurfaceRenderNodeDrawable::EnableRecordingOptimization(const RSSurfaceRenderParams& surfaceParams)
-{
-    auto& threadParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (UNLIKELY(!threadParams)) {
-        return false;
-    }
-    NodeId nodeId = threadParams->GetRootIdOfCaptureWindow();
-    bool hasCaptureImg = threadParams->GetHasCaptureImg();
-    if (nodeId == surfaceParams.GetId()) {
-        RS_LOGD("RSSurfaceRenderNodeDrawable::EnableRecordingOptimization: (id:[%{public}" PRIu64 "])",
-            surfaceParams.GetId());
-        threadParams->SetStartVisit(true);
-    }
-    if (!hasCaptureImg || threadParams->GetStartVisit()) {
-        return false;
-    }
-    RS_LOGD("RSSurfaceRenderNodeDrawable::EnableRecordingOptimization: (id:[%{public}" PRIu64 "]) Skip layer.",
-        surfaceParams.GetId());
-    return true;
 }
 
 void RSSurfaceRenderNodeDrawable::CaptureSurface(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams)
