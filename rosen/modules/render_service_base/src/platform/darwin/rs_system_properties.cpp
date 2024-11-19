@@ -523,11 +523,6 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     return false;
 }
 
-bool RSSystemProperties::GetTextBlobAsPixelMap()
-{
-    return false;
-}
-
 bool RSSystemProperties::GetUnmarshParallelFlag()
 {
     return false;

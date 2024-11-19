@@ -98,7 +98,9 @@ void RSUIDirector::Init(bool shouldCreateRenderThread)
         // force fallback animaiions send to RS if no render thread
         RSNodeMap::Instance().GetAnimationFallbackNode()->isRenderServiceNode_ = true;
 #ifdef RS_ENABLE_HYBIRD_RENDER
-        RSModifiersDrawThread::Instance().SetCacheDir(cacheDir_);
+        if (RSSystemProperties.GetHybirdRenderEnabled() && !cacheDir_.empty()) {
+            RSModifiersDrawThread::Instance().SetCacheDir(cacheDir_);
+        }
 #endif
     }
     if (auto rsApplicationAgent = RSApplicationAgentImpl::Instance()) {
