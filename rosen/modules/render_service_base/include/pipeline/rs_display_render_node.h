@@ -370,6 +370,16 @@ public:
 
     void SetBrightnessRatio(float brightnessRatio);
 
+    void SetHasUniRenderHdrSurface(bool hasUniRenderHdrSurface)
+    {
+        hasUniRenderHdrSurface_ = hasUniRenderHdrSurface;
+    }
+
+    bool GetHasUniRenderHdrSurface() const
+    {
+        return hasUniRenderHdrSurface_;
+    }
+
     std::map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& GetDirtySurfaceNodeMap()
     {
         return dirtySurfaceNodeMap_;
@@ -510,6 +520,7 @@ private:
     Drawing::Matrix initMatrix_;
     bool isFirstTimeToProcessor_ = true;
     bool hasFingerprint_ = false;
+    bool hasUniRenderHdrSurface_ = false;
 
     std::map<NodeId, RectI> lastFrameSurfacePos_;
     std::map<NodeId, RectI> currentFrameSurfacePos_;
