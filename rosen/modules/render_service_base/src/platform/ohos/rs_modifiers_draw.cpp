@@ -145,6 +145,16 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
     }
     auto tmpCanvas = drawingSurface->GetCanvas();
     recording->Playback(*tmpCanvas, nullptr);
+    if(RSSystemProperties::GetHybirdRenderDfxEnabled()) {
+        // Enable blue rect border to indicate which is processed by Hybrid rendering.
+        Drawing::Pen pen;
+        pen.SetWidth(10);
+        pen.SetColor(Drawing::Color::COLOR_BLUE);
+        tmpCanvas->AttachPen(pen);
+        auto rect = Drawing::Rect(0, 0, width, height);
+        tmpCanvas->DrawRect(rect);
+        tmpCanvas->DetchPen();
+    }
     drawingSurface->FlushAndSubmit();
     Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
     std::shared_ptr<Drawing::DrawCmdList> pixelMapDrawCmdList = nullptr;
