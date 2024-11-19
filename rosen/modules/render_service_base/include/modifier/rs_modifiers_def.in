@@ -104,6 +104,12 @@ DECLARE_ANIMATABLE_MODIFIER(BackgroundFilter, std::shared_ptr<RSFilter>, BACKGRO
 
 DECLARE_NOANIMATABLE_MODIFIER(LinearGradientBlurPara, std::shared_ptr<RSLinearGradientBlurPara>, LINEAR_GRADIENT_BLUR_PARA, Foreground)
 
+DECLARE_NOANIMATABLE_MODIFIER(WaveGradientColorPara, std::shared_ptr<RSWaveGradientColorPara>, WAVE_GRADIENT_COLOR_PARA, Foreground)
+
+DECLARE_ANIMATABLE_MODIFIER(WaveGradientColorX, float, WAVE_GRADIENT_COLOR_X, Add, Foreground, COARSE)
+
+DECLARE_ANIMATABLE_MODIFIER(WaveGradientColorY, float, WAVE_GRADIENT_COLOR_Y, Add, Foreground, COARSE)
+
 DECLARE_NOANIMATABLE_MODIFIER(MotionBlurPara, std::shared_ptr<MotionBlurParam>, MOTION_BLUR_PARA, Foreground)
 
 DECLARE_NOANIMATABLE_MODIFIER(MagnifierParams, std::shared_ptr<RSMagnifierParams>, MAGNIFIER_PARA, Foreground)

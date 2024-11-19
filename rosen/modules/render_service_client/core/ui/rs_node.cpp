@@ -1882,6 +1882,14 @@ void RSNode::SetFlyOutParams(const RSFlyOutPara& params, float degree)
         RSAnimatableProperty<float>>(RSModifierType::FLY_OUT_DEGREE, degree);
 }
 
+void RSNode::SetGradientColor(float offsetX, float offsetY)
+{
+    SetProperty<RSGradientColorModifier,
+        RSAnimatableProperty<float>>(RSModifierType::GRADIENT_COLOR_OFFSET_X, offsetX);
+    SetProperty<RSGradientColorModifier,
+        RSAnimatableProperty<float>>(RSModifierType::GRADIENT_COLOR_OFFSET_Y, offsetY);
+}
+
 void RSNode::SetDistortionK(const float distortionK)
 {
     SetProperty<RSDistortionKModifier, RSAnimatableProperty<float>>(RSModifierType::DISTORTION_K, distortionK);

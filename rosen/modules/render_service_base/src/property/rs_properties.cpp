@@ -2619,6 +2619,16 @@ bool RSProperties::IsForegroundBlurRadiusValid() const
     return ROSEN_GNE(GetForegroundBlurRadius(), 0.9f); // Adjust the materialBlur radius to 0.9 for the spring curve
 }
 
+float RSProperties::GetForegroundColorRadius() const
+{
+    return foregroundColorRadius_;
+}
+
+bool RSProperties::IsForegroundBlurRadiusValid() const
+{
+    return ROSEN_GNE(GetForegroundBlurRadius(), 0.9f); // Adjust the materialBlur radius to 0.9 for the spring curve
+}
+
 void RSProperties::SetForegroundBlurSaturation(float foregroundBlurSaturation)
 {
     foregroundBlurSaturation_ = foregroundBlurSaturation;
@@ -3037,6 +3047,16 @@ void RSProperties::GenerateLinearGradientBlurFilter()
     filter_->SetFilterType(RSFilter::LINEAR_GRADIENT_BLUR);
 }
 
+void RSProperties::GenerateLinearGradientBlurFilter()
+{
+    auto linearBlurFilter = std::make_shared<RSLinearGradientBlurShaderFilter>(linearGradientBlurPara_,
+        frameGeo_.GetWidth(), frameGeo_.GetHeight());
+    std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(linearBlurFilter);
+
+    filter_ = originalFilter;
+    filter_->SetFilterType(RSFilter::GRADIENT_COLOR);
+}
+
 void RSProperties::GenerateMagnifierFilter()
 {
     auto magnifierFilter = std::make_shared<RSMagnifierShaderFilter>(magnifierPara_);
@@ -3097,6 +3117,8 @@ void RSProperties::GenerateForegroundFilter()
         GenerateForegroundMaterialBlurFilter();
     } else if (IsForegroundBlurRadiusXValid() && IsForegroundBlurRadiusYValid()) {
         GenerateForegroundBlurFilter();
+    } else if (IsForegroundGradientColorFilterValid()) {
+        GenerateForegroundGradientColorFilter();
     } else {
         filter_ = nullptr;
     }

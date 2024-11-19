@@ -66,6 +66,8 @@ enum class RSModifierType : int16_t {
     FILTER,
     BACKGROUND_FILTER,
     LINEAR_GRADIENT_BLUR_PARA,
+    WAVE_GRADIENT_COLOR_X,
+    WAVE_GRADIENT_COLOR_Y,
     DYNAMIC_LIGHT_UP_RATE,
     DYNAMIC_LIGHT_UP_DEGREE,
     FG_BRIGHTNESS_RATES,
@@ -254,6 +256,8 @@ public:
             case RSModifierType::FILTER: return "Filter";
             case RSModifierType::BACKGROUND_FILTER: return "BackgroundFilter";
             case RSModifierType::LINEAR_GRADIENT_BLUR_PARA: return "LinearGradientBlurPara";
+            case RSModifierType::WAVE_GRADIENT_COLOR_X: return "WaveGradientColorX";
+            case RSModifierType::WAVE_GRADIENT_COLOR_Y: return "WaveGradientColorY";
             case RSModifierType::DYNAMIC_LIGHT_UP_RATE: return "DynamicLightUpRate";
             case RSModifierType::DYNAMIC_LIGHT_UP_DEGREE: return "DynamicLightUpDegree";
             case RSModifierType::FG_BRIGHTNESS_RATES: return "FgBrightnessRates";

@@ -252,6 +252,10 @@ public:
     void SetDynamicLightUpDegree(const std::optional<float>& lightUpDegree);
     void SetDynamicDimDegree(const std::optional<float>& DimDegree);
 
+    void SetWaveGradientColorX(const float& translateX);
+    void SetWaveGradientColorY(const float& translateY);
+    void SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradientColorPara>& para);
+
     void SetFgBrightnessRates(const Vector4f& rates);
     Vector4f GetFgBrightnessRates() const;
     void SetFgBrightnessSaturation(const float& saturation);
@@ -297,6 +301,9 @@ public:
     void SetMagnifierParams(const std::shared_ptr<RSMagnifierParams>& para);
     const std::shared_ptr<RSFilter>& GetBackgroundFilter() const;
     const std::shared_ptr<RSLinearGradientBlurPara>& GetLinearGradientBlurPara() const;
+    const float& GetWaveGradientColorX() const;
+    const float& GetWaveGradientColorY() const;
+    const std::shared_ptr<RSWaveGradientColorPara>& GetWaveGradientColorPara() const;
     const std::vector<std::shared_ptr<EmitterUpdater>>& GetEmitterUpdater() const;
     const std::shared_ptr<ParticleNoiseFields>& GetParticleNoiseFields() const;
     void IfLinearGradientBlurInvalid();
@@ -577,6 +584,7 @@ private:
     void GenerateAIBarFilter();
     void GenerateWaterRippleFilter();
     void GenerateLinearGradientBlurFilter();
+    void GenerateWaveGradientColorFilter();
     void GenerateMagnifierFilter();
 
     bool NeedClip() const;
@@ -651,6 +659,9 @@ private:
     std::optional<RSDynamicBrightnessPara> fgBrightnessParams_;
     std::optional<RSDynamicBrightnessPara> bgBrightnessParams_;
     std::shared_ptr<RSLinearGradientBlurPara> linearGradientBlurPara_ = nullptr;
+    float WaveGradientColorX_ = 0.f;
+    float WaveGradientColorY_ = 0.f;
+    std::shared_ptr<RSWaveGradientColorPara> WaveGradientColorPara_ = nullptr;
     std::shared_ptr<MotionBlurParam> motionBlurPara_ = nullptr;
     std::shared_ptr<RSMagnifierParams> magnifierPara_ = nullptr;
     std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdater_;
