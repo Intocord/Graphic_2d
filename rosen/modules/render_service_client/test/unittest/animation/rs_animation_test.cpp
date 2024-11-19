@@ -643,5 +643,43 @@ HWTEST_F(RSAnimationTest, IsSupportInteractiveAnimator001, TestSize.Level1)
     }
     GTEST_LOG_(INFO) << "RSAnimationTest IsSupportInteractiveAnimator001 end";
 }
+
+/**
+ * @tc.name: Pause
+ * @tc.desc: Verify the Pause of Animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationTest, Pause, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSAnimationTest Pause start";
+    /**
+     * @tc.steps: step1. init Pause
+     */
+    auto effect = RSTransitionEffect::Create()->Scale({0.1f, 0.4f, 0.5f});
+    auto newCanvasNode = RSCanvasNode::Create();
+    newCanvasNode->SetFrame(ANIMATION_START_BOUNDS);
+    newCanvasNode->SetBackgroundColor(SK_ColorRED);
+    rootNode->AddChild(newCanvasNode, -1);
+    RSAnimationTimingProtocol protocol;
+    auto animations = RSNode::Animate(protocol, RSAnimationTimingCurve::EASE,
+        [&newCanvasNode, &effect]() {
+        newCanvasNode->NotifyTransition(effect, true);
+    });
+    /**
+     * @tc.steps: step2. start Pause test
+     */
+    if (animations.size() != CORRECT_SIZE) {
+        return;
+    }
+    auto animation = std::static_pointer_cast<RSAnimation>(animations[FIRST_ANIMATION]);
+    EXPECT_TRUE(animation != nullptr);
+    if (animation != nullptr) {
+        animation->state_ = RSANIMATION::AnimationState::RUNNING;
+        animation->target_.reset();
+        animation->Pause();
+        EXPECT_EQ(nullptr, animation->GetTarget().lock());
+    }
+    GTEST_LOG_(INFO) << "RSAnimationTest Pause end";
+}
 } // namespace Rosen
 } // namespace OHOS
