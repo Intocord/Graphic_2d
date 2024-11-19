@@ -32,7 +32,6 @@ public:
     void TearDown() override;
 };
 
-
 void NativeDrawingSamplingOptionsTest::SetUpTestCase() {}
 void NativeDrawingSamplingOptionsTest::TearDownTestCase() {}
 void NativeDrawingSamplingOptionsTest::SetUp() {}
