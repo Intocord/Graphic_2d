@@ -64,6 +64,7 @@ ohos_shared_library("librender_service") {
     if (enhanced_opt) {
       if (!use_libfuzzer) {
         cflags += [ "-fwhole-program-vtables" ]
+        cflags += [ "-fstrict-vtable-pointers" ]
       }
       if (graphic_2d_feature_enable_pgo &&
           graphic_2d_feature_product != "default") {
