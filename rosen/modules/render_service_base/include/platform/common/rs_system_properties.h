@@ -289,6 +289,7 @@ public:
 
 #ifdef RS_ENABLE_HYBIRD_RENDER
     static bool GetHybirdRenderEnabled();
+    static bool GetHybirdRenderDfxEnabled();
 #endif
 
 private:
