@@ -298,6 +298,7 @@ void RSRenderNode::SetContainBootAnimation(bool isContainBootAnimation)
 
 void RSRenderNode::MoveChild(SharedPtr child, int index)
 {
+    // test
     if (child == nullptr || child->GetParent().lock().get() != this) {
         return;
     }
