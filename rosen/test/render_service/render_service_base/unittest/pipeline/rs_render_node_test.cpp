@@ -1744,6 +1744,40 @@ HWTEST_F(RSRenderNodeTest, ClearChildrenTest011, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ClearChildrenSkipAncoSrvNode
+ * @tc.desc: ClearChildren test
+ * @tc.type: FUNC
+ * @tc.require: issueIB5MYB
+ */
+HWTEST_F(RSRenderNodeTest, ClearChildrenSkipAncoSrvNode, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+
+    nodeTest->children_.clear();
+    nodeTest->ClearChildren();
+
+    std::shared_ptr<RSRenderNode> renderNodeTest1 = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(renderNodeTest1, nullptr);
+    renderNodeTest1->SetAncoFlags(static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE));
+    EXPECT_EQ(renderNodeTest1->GetAncoFlags(), static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE))
+
+    std::shared_ptr<RSRenderNode> renderNodeTest2 = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(renderNodeTest2, nullptr);
+    EXPECT_EQ(renderNodeTest2->GetAncoFlags(), 0)
+
+    nodeTest->children_.emplace_back(renderNodeTest1);
+    nodeTest->children_.emplace_back(renderNodeTest2);
+    EXPECT_EQ(nodeTest->children_.size(), 2);
+
+    nodeTest->ClearChildren();
+    EXPECT_EQ(nodeTest->children_.size(), 1);
+
+    nodeTest->RemoveChild(renderNodeTest1, true);
+    EXPECT_EQ(nodeTest->children_.size(), 1);
+}
+
+/**
  * @tc.name: DrawSurfaceNodesTest012
  * @tc.desc: IsFirstLevelNode SubSurfaceNodeNeedDraw test
  * @tc.type: FUNC
