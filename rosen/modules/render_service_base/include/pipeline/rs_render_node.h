@@ -514,7 +514,6 @@ public:
 
     bool IsParentScbScreen() const;
     void SetParentScbScreen();
-
     bool HasCachedTexture() const;
 
     void SetDrawRegion(const std::shared_ptr<RectF>& rect);
@@ -800,6 +799,9 @@ public:
     virtual bool NeedDrawBehindWindow() const { return false; }
     virtual void AddChildBlurBehindWindow(NodeId id) {}
     virtual void RemoveChildBlurBehindWindow(NodeId id) {}
+
+    void SetAncoFlags(uint32_t flags);
+    uint32_t GetAncoFlags() const;
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -1061,6 +1063,8 @@ private:
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
     const bool isPurgeable_;
+    // for anco
+    std::atomic<uint32_t> ancoFlags_ = 0;
     // for blur effct count
     static std::unordered_map<pid_t, size_t> blurEffectCounter_;
     void UpdateBlurEffectCounter(int deltaCount);
