@@ -24,6 +24,10 @@
 using namespace OHOS;
 using namespace Rosen;
 
+namespace {
+constexpr char THEME_FONT[] = "OhosThemeFont";
+}
+
 void DrawingCanvasUtils::DrawPixelMapRect(Drawing::Canvas* canvas, std::shared_ptr<Media::PixelMap> pixelMap,
     const Drawing::Rect* src, const Drawing::Rect* dst, const Drawing::SamplingOptions* sampling)
 {
@@ -47,4 +51,27 @@ void DrawingCanvasUtils::DrawPixelMapRect(Drawing::Canvas* canvas, std::shared_p
     canvas->DrawImageRect(*image, src ? *src : Drawing::Rect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight()),
         *dst, sampling ? *sampling : Drawing::SamplingOptions());
 #endif
+}
+
+std::shared_ptr<Drawing::Font> GetThemeFont(const Drawing::Font* font)
+{
+    if (!font->IsThemeFontFollowed()) {
+        return nullptr;
+    }
+    std::shared_ptr<FontCollection> fontCollection = FontCollection::Create();
+    if (fontCollection == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Drawing::FontMgr> fontMgr = fontCollection->GetFontMgr();
+    if (fontMgr == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Drawing::Typeface> themeTypeface =
+        std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(THEME_FONT, Drawing::FontStyle()));
+    if (themeTypeface == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Drawing::Font> themeFont = std::make_shared<Drawing::Font>(*font);
+    themeFont->SetTypeface(themeTypeface);
+    return themeFont;
 }
