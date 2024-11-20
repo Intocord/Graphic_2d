@@ -915,5 +915,49 @@ HWTEST_F(RSAnimationTest, InteractiveSetFraction, TestSize.Level1)
     }
     GTEST_LOG_(INFO) << "RSAnimationTest InteractiveSetFraction end";
 }
+
+/**
+ * @tc.name: Finish
+ * @tc.desc: Verify the Finish of Animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationTest, Finish, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSAnimationTest Finish start";
+    /**
+     * @tc.steps: step1. init Finish
+     */
+    auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+    auto modifier = std::make_shared<RSBoundsModifier>(property);
+    canvasNode->AddModifier(modifier);
+    rsUiDirector->SendMessages();
+    sleep(DELAY_TIME_ONE);
+    RSAnimationTimingProtocol protocol;
+    protocol.SetDuration(ANIMATION_DURATION);
+    RSAnimationTimingCurve curve = RSAnimationTimingCurve::SPRING;
+    auto animations = RSNode::Animate(protocol, curve, [&property]() {
+        property->Set(ANIMATION_END_BOUNDS);
+    });
+
+    /**
+     * @tc.steps: step2. start Finish test
+     */
+    EXPECT_TRUE(animations.size() == CORRECT_SIZE);
+    if (animations.size() != CORRECT_SIZE) {
+        return;
+    }
+    auto animation = std::static_pointer_cast<RSSpringAnimation>(animations[FIRST_ANIMATION]);
+    EXPECT_TRUE(animation != nullptr);
+    if (animation != nullptr) {
+        animation->state_ = RSAnimation::AnimationState::PAUSED;
+        animation->target_.reset();
+        animation->Finish();
+
+        animation->state_ = RUNNING;
+        animation->Reverse();
+        EXPECT_EQ(nullptr, animation->target_.lock());
+    }
+    GTEST_LOG_(INFO) << "RSAnimationTest Finish end";
+}
 } // namespace Rosen
 } // namespace OHOS
