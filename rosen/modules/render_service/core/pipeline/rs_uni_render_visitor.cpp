@@ -2828,10 +2828,33 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSur
     }
 }
 
+void RequestExtraVsyncForAIBarIfNeeded(std::vector<std::shared_ptr<RSRenderNode>> aibarNodes, u_int32_t curRefreshRate)
+{
+    // To ensure the aibar effect is correct if there is no next vsync, we remove aibar task first and
+    // post a delay task to clear cache of aibar and refresh effect.
+    const std::string AIBAR_TASK_NAME = "AIBar Delay Task";
+    int64_t delayTime = DrawableV2::AIBAR_CACHE_UPDATE_INTERVAL * 1000 / std::max(curRefreshRate, 1u); // 1000ms
+    RS_OPTIONAL_TRACE_NAME_FMT("RequestExtraVsyncForAIBarIfNeeded: curRefreshRate[%d], delayTime[%d]",
+        curRefreshRate, delayTime);
+
+    RSMainThread::Instance()->RemoveTask(AIBAR_TASK_NAME);
+    RSMainThread::Instance()->PostTask(
+        [aibarNodes]() {
+            RS_OPTIONAL_TRACE_NAME_FMT("extra vsync for aibar");
+            for (auto& node : aibarNodes) {
+                node->SetAIBarFilterForceClearCache();
+            }
+            RSMainThread::Instance()->RequestNextVSync("AIBar");
+            RSMainThread::Instance()->SetDirtyFlag(true);
+        }, AIBAR_TASK_NAME, delayTime, AppExecFwk::EventQueue::Priority::HIGH);
+}
+
 void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     const std::vector<std::pair<NodeId, RectI>>& cleanFilter, RSSurfaceRenderNode& hwcNodePtr)
 {
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    bool intersectedWithCachedAIBar = false;
+    std::vector<std::shared_ptr<RSRenderNode>> aibarNodes;
     for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
         if (!hwcNodePtr.GetDstRect().IntersectRect(filter->second).IsEmpty()) {
             auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
@@ -2841,7 +2864,10 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
             }
 
             if (rendernode->IsAIBarFilterCacheValid()) {
-                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
+                intersectedWithCachedAIBar = true;
+                aibarNodes.emplace_back(rendernode);
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " skip intersection for using cache",
+                    hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
                 continue;
             }
             RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
@@ -2851,6 +2877,11 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
                 HwcDisabledReasons::DISABLED_BY_TRANSPARENT_CLEAN_FLITER, hwcNodePtr.GetName());
             break;
         }
+    }
+    hwcNodePtr.SetIntersectWithAIBar(intersectedWithCachedAIBar);
+    if (intersectedWithCachedAIBar) {
+        uint32_t curFps = OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(curDisplayNode_->GetScreenId());
+        RequestExtraVsyncForAIBarIfNeeded(aibarNodes, curFps);
     }
 }
 
