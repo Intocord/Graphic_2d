@@ -542,11 +542,18 @@ void RSRenderNode::ClearChildren()
     }
     // Cache the parent's transition state to avoid redundant recursively check
     bool parentHasDisappearingTransition = HasDisappearingTransition(true);
+    std::list<WeakPtr> unclearChildren;
     uint32_t pos = 0;
     for (auto& childWeakPtr : children_) {
         auto child = childWeakPtr.lock();
         if (child == nullptr) {
             ++pos;
+            continue;
+        }
+        // skip ANCO_SFV_NODE
+        if (child->GetAncoFlags() == static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE)) {
+            ++pos;
+            unclearChildren.emplace_back(childWeakPtr);
             continue;
         }
         // avoid duplicate entry in disappearingChildren_ (this should not happen)
@@ -560,6 +567,12 @@ void RSRenderNode::ClearChildren()
         ++pos;
     }
     children_.clear();
+    // re-add unclear node
+    if (!unclearChildren.empty()) {
+        for (auto& child : unclearChildren) {
+            children_.emplace_back(child);
+        }
+    }
     SetContentDirty();
     isFullChildrenListValid_ = false;
 }
@@ -4113,6 +4126,16 @@ bool RSRenderNode::GetIsUsedBySubThread() const
 void RSRenderNode::SetIsUsedBySubThread(bool isUsedBySubThread)
 {
     isUsedBySubThread_.store(isUsedBySubThread);
+}
+
+void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
+{
+    ancoFlags_.store(flags);
+}
+
+uint32_t RSSurfaceRenderNode::GetAncoFlags() const
+{
+    return ancoFlags_.load();
 }
 
 bool RSRenderNode::GetLastIsNeedAssignToSubThread() const

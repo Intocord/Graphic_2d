@@ -515,6 +515,9 @@ public:
     bool IsParentScbScreen() const;
     void SetParentScbScreen();
 
+    void SetAncoFlags(uint32_t flags);
+    uint32_t GetAncoFlags() const;
+
     bool HasCachedTexture() const;
 
     void SetDrawRegion(const std::shared_ptr<RectF>& rect);
@@ -1031,6 +1034,10 @@ private:
     bool isParentLeashWindow_ = false;
     bool isParentScbScreen_ = false;
     bool hasCacheableAnim_ = false;
+
+    // for anco
+    std::atomic<uint32_t> ancoFlags_ = 0;
+
     NodePriorityType priority_ = NodePriorityType::MAIN_PRIORITY;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
     Vector4f globalCornerRadius_{ 0.f, 0.f, 0.f, 0.f };
