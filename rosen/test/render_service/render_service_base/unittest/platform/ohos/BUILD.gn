@@ -30,7 +30,7 @@ ohos_unittest("RRSAccessibilityTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -98,7 +98,7 @@ ohos_unittest("RSAshmemHelperTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -166,7 +166,7 @@ ohos_unittest("RSEventDetectorTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -234,7 +234,7 @@ ohos_unittest("RSEventMgrTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -302,7 +302,7 @@ ohos_unittest("RSInnovationTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -370,7 +370,7 @@ ohos_unittest("RSJankStatsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -438,7 +438,7 @@ ohos_unittest("RSLogTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -506,7 +506,7 @@ ohos_unittest("RSMarshallingHelperTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -574,7 +574,7 @@ ohos_unittest("RSNodeStatsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -642,7 +642,7 @@ ohos_unittest("RSClientTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -710,7 +710,7 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -778,7 +778,7 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -846,7 +846,7 @@ ohos_unittest("RSProxyTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -914,7 +914,7 @@ ohos_unittest("RSSurfaceConverterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -982,7 +982,7 @@ ohos_unittest("RSSurfaceOhosTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -1050,7 +1050,7 @@ ohos_unittest("RSSystemPropertiesTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -1118,7 +1118,7 @@ ohos_unittest("RSVsyncClientTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [

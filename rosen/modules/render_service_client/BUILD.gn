@@ -306,7 +306,10 @@ ohos_shared_library("librender_service_client") {
 
   public_deps = [ ":render_service_client_src" ]
 
-  external_deps = [ "hilog:libhilog" ]
+  external_deps = [
+    "hilog:libhilog",
+    "eventhandler:libeventhandler",
+  ]
 
   if (enhanced_opt) {
     configs = [ ":render_service_client_link_config" ]

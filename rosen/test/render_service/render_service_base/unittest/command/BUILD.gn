@@ -40,7 +40,7 @@ ohos_unittest("RSNodeCommandTest") {
 
   configs = [
     ":render_test",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:export_config",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
