@@ -266,6 +266,7 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
             constexpr size_t headerOffset = 8 + 1;
             if (out.size() >= headerOffset) {
                 g_recordFile.WriteRSData(deltaTime, out.data() + headerOffset, out.size() - headerOffset);
+                BetaRecordSetLastParcelTime();
             }
             Network::SendBinary(out.data(), out.size());
         }
@@ -538,6 +539,7 @@ void RSProfiler::OnFrameBegin()
     g_renderServiceCpuId = Utils::GetCpuId();
     g_frameNumber++;
 
+    BetaRecordOnFrameBegin();
     StartBetaRecord();
 }
 
@@ -574,7 +576,10 @@ void RSProfiler::OnFrameEnd()
     RecordUpdate();
 
     UpdateDirtyRegionBetaRecord(g_dirtyRegionPercentage);
-    UpdateBetaRecord();
+    if (g_context) {
+        UpdateBetaRecord(*g_context);
+    }
+    
     BlinkNodeUpdate();
     CalcPerfNodeUpdate();
 
@@ -591,6 +596,7 @@ void RSProfiler::OnFrameEnd()
         }
         Network::SendMessage(value);
     }
+    BetaRecordOnFrameEnd();
 }
 
 void RSProfiler::CalcNodeWeigthOnFrameEnd(uint64_t frameLength)

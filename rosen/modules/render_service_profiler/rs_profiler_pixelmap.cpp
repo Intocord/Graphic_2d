@@ -384,10 +384,9 @@ bool ImageSource::InitUnmarshalling(UnmarshallingContext& context)
 
 bool ImageSource::UnmarshalFromSharedMemory(UnmarshallingContext& context, uint64_t id)
 {
-    constexpr int32_t invalidFile = -1;
-    const auto file =
-        Rosen::RSProfiler::IsParcelMock(context.parcel) ? invalidFile : PixelMap::ReadFileDescriptor(context.parcel);
-    if (file < 0) {
+    int32_t file;
+    if (Rosen::RSProfiler::IsParcelMock(context.parcel)) {
+        // REPLAY MODE
         if (auto image = GetCachedImage(id)) {
             if (context.GatherImageFromFile(image)) {
                 context.parcel.SkipBytes(UnmarshallingContext::headerLength);
@@ -396,6 +395,11 @@ bool ImageSource::UnmarshalFromSharedMemory(UnmarshallingContext& context, uint6
         }
         HRPE("Unmarshal: SharedMemory: Cached image fetch failed");
         return false;
+    } else {
+        file = context.map->ReadFileDescriptor(context.parcel);
+        if (file < 0) {
+            return false;
+        }
     }
 
     if (!context.IsAshmemSizeValid(file)) {
@@ -415,8 +419,10 @@ bool ImageSource::UnmarshalFromSharedMemory(UnmarshallingContext& context, uint6
         return false;
     }
 
-    const auto imageData = GenerateImageData(image, context.size, *context.map);
-    CacheImage(id, imageData, UnmarshallingContext::headerLength);
+    if (Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE || Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE_EMUL) {
+        const auto imageData = GenerateImageData(image, context.size, *context.map);
+        CacheImage(id, imageData, UnmarshallingContext::headerLength);
+    }
 
     context.context = new int32_t();
     if (!context.context) {
@@ -446,10 +452,12 @@ bool ImageSource::UnmarshalFromDMA(UnmarshallingContext& context, uint64_t id)
     context.base = static_cast<uint8_t*>(surfaceBuffer->GetVirAddr());
     context.context = IncrementSurfaceBufferReference(surfaceBuffer);
 
-    if (auto bufferHandle = surfaceBuffer->GetBufferHandle()) {
-        // RECORD IMAGE
-        const auto imageData = GenerateImageData(context.base, bufferHandle->size, *context.map);
-        CacheImage(id, imageData, context.parcel.GetReadPosition() - readPosition, bufferHandle);
+    if (Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE || Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE_EMUL) {
+        if (auto bufferHandle = surfaceBuffer->GetBufferHandle()) {
+            // RECORD IMAGE
+            const auto imageData = GenerateImageData(context.base, bufferHandle->size, *context.map);
+            CacheImage(id, imageData, context.parcel.GetReadPosition() - readPosition, bufferHandle);
+        }
     }
 
     return true;
@@ -544,23 +552,26 @@ void ImageSource::OnClientMarshalling(Media::PixelMap& map, uint64_t id)
         return;
     }
 
-    if (map.GetAllocatorType() == AllocatorType::DMA_ALLOC) {
-        auto surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(descriptor);
-        if (auto bufferHandle = surfaceBuffer->GetBufferHandle()) {
-            const auto imageData = GenerateImageData(
-                reinterpret_cast<const uint8_t*>(surfaceBuffer->GetVirAddr()), bufferHandle->size, map);
-            MessageParcel parcel2;
-            surfaceBuffer->WriteToMessageParcel(parcel2);
-            size_t bufferHandleSize = parcel2.GetReadableBytes();
-            CacheImage(id, imageData, bufferHandleSize, bufferHandle);
-        }
-    } else {
-        const size_t size = map.isAstc_ ? map.pixelsSize_ :
-            static_cast<size_t>(map.rowDataSize_ * map.imageInfo_.size.height);
-        if (auto image = MapImage(*reinterpret_cast<const int32_t*>(map.GetFd()), size, PROT_READ)) {
-            const auto imageData = GenerateImageData(image, size, map);
-            CacheImage(id, imageData, UnmarshallingContext::headerLength);
-            UnmapImage(image, size);
+    if (Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE || Rosen::RSProfiler::GetMode() == Rosen::Mode::WRITE_EMUL) {
+        // Marshall PixelMap for first recorded frame
+        if (map.GetAllocatorType() == AllocatorType::DMA_ALLOC) {
+            auto surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(descriptor);
+            if (auto bufferHandle = surfaceBuffer->GetBufferHandle()) {
+                const auto imageData = GenerateImageData(
+                    reinterpret_cast<const uint8_t*>(surfaceBuffer->GetVirAddr()), bufferHandle->size, map);
+                MessageParcel parcel2;
+                surfaceBuffer->WriteToMessageParcel(parcel2);
+                size_t bufferHandleSize = parcel2.GetReadableBytes();
+                CacheImage(id, imageData, bufferHandleSize, bufferHandle);
+            }
+        } else {
+            const size_t size = map.isAstc_ ? map.pixelsSize_ :
+                static_cast<size_t>(map.rowDataSize_ * map.imageInfo_.size.height);
+            if (auto image = MapImage(*reinterpret_cast<const int32_t*>(map.GetFd()), size, PROT_READ)) {
+                const auto imageData = GenerateImageData(image, size, map);
+                CacheImage(id, imageData, UnmarshallingContext::headerLength);
+                UnmapImage(image, size);
+            }
         }
     }
 }
