@@ -20,6 +20,10 @@
 #include <securec.h>
 #include <sstream>
 #include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include <event_handler.h>
 #include <sys/types.h>
@@ -122,6 +126,18 @@ namespace OHOS {
         int64_t timestamp = GetData<int64_t>();
         bool isThreadShared = GetData<bool>();
         vsyncReceiver->GetVSyncPeriodAndLastTimeStamp(period, timestamp, isThreadShared);
+        vsyncReceiver->IsRequestedNextVSync();
+        bool dvsyncSwitch = GetData<bool>();
+        vsyncReceiver->SetUiDvsyncSwitch(dvsyncSwitch);
+        int32_t bufferCount = GetData<int32_t>();
+        vsyncReceiver->SetUiDvsyncConfig(bufferCount);
+        vsyncReceiver->SetNativeDVSyncSwitch(dvsyncSwitch);
+
+        vsyncReceiver->fd_ = open("fuzztest", O_RDWR | O_CREAT);
+        int64_t data[3];
+        write(vsyncReceiver->fd_, data, sizeof(int64_t) * 3);
+        vsyncReceiver->listener_->OnReadable(vsyncReceiver->fd_);
+
         return true;
     }
 }
