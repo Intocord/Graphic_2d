@@ -1188,6 +1188,15 @@ bool RSSystemProperties::GetHybirdRenderEnabled()
         system::GetBoolParameter("persist.sys.graphic.hybird_render", true);
     return hybirdRenderEnabled;
 }
+
+bool RSSystemProperties::GetHybirdRenderDfxEnabled()
+{
+    static bool hybirdRenderEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
+        system::GetBoolParameter("persist.sys.graphic.hybird_render_dfx", false);
+    return hybirdRenderEnabled;
+}
+
+
 #endif
 } // namespace Rosen
 } // namespace OHOS
