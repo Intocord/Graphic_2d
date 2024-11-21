@@ -63,14 +63,10 @@ void TaskPoolExecutor::InitThreadPool()
 void TaskPoolExecutor::EnqueueTask(Task&& task)
 {
     std::unique_lock lock(mutex_);
-    while (!taskQueue_.HasSpace()) {
-        lock.unlock();
-        usleep(WAIT_SLEEP_TIME);
-        lock.lock();
-    }
+    conditionNotFull_.wait(lock, [this]() { return taskQueue_.HasSpace(); });
     taskQueue_.Push(std::move(task));
     if (waitingThread_ == DEFAULT_THREAD_COUNT || (waitingThread_ > 0 && taskQueue_.Size() > 1)) {
-        condition_.notify_one();
+        conditionNotEmpty_.notify_one();
     }
 }
 
@@ -98,7 +94,7 @@ void TaskPoolExecutor::ThreadLoop()
     while (running_) {
         if (!taskQueue_.HasTask()) {
             waitingThread_++;
-            condition_.wait(lock);
+            conditionNotEmpty_.wait(lock, [this]() { return taskQueue_.HasTask(); });
             waitingThread_--;
         }
         while (taskQueue_.HasTask()) {
@@ -109,6 +105,7 @@ void TaskPoolExecutor::ThreadLoop()
             }
             lock.lock();
         }
+        conditionNotFull_.notify_all();
     }
 }
 } // namespace Rosen
