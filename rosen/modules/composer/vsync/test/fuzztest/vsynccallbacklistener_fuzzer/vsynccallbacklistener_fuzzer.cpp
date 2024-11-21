@@ -35,6 +35,8 @@ namespace OHOS {
         const uint8_t* g_data = nullptr;
         size_t g_size = 0;
         size_t g_pos;
+        constexpr size_t STR_LEN = 10;
+        void OnVSync(int64_t now, void* data) {}
     }
 
     /*
@@ -94,6 +96,18 @@ namespace OHOS {
         vsyncReceiver->listener_->CalculateExpectedEndLocked(now);
         vsyncReceiver->listener_->SetFdClosedFlagLocked(fdClosed);
         vsyncReceiver->listener_->RegisterFdShutDownCallback(nullptr);
+
+        void* data1 = static_cast<void*>(GetStringFromData(STR_LEN).data());
+        Rosen::VSyncReceiver::FrameCallback fcb = {
+            .userData_ = data1,
+            .callback_ = OnVSync,
+        };
+        vsyncReceiver->RequestNextVSync(fcb);
+        vsyncReceiver->RequestNextVSyncWithMultiCallback(fcb);
+        int64_t period = GetData<int64_t>();
+        int64_t timestamp = GetData<int64_t>();
+        bool isThreadShared = GetData<bool>();
+        vsyncReceiver->GetVSyncPeriodAndLastTimeStamp(period, timestamp, isThreadShared);
         return true;
     }
 }
