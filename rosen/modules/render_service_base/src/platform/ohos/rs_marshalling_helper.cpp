@@ -438,10 +438,18 @@ bool RSMarshallingHelper::ReadColorSpaceFromParcel(Parcel& parcel, std::shared_p
             return false;
         }
         if (data->BuildWithoutCopy(dataPtr, size) == false) {
+            if (isMal) {
+                free(const_cast<void*>(dataPtr));
+                dataPtr = nullptr;
+            }
             ROSEN_LOGE("data build without copy failed");
             return false;
         }
         if (colorSpace->Deserialize(data) == false) {
+            if (isMal) {
+                free(const_cast<void*>(dataPtr));
+                dataPtr = nullptr;
+            }
             ROSEN_LOGE("colorSpace deserialize failed");
             return false;
         }
@@ -468,11 +476,23 @@ bool RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage(Parcel& parcel,
     int width = parcel.ReadInt32();
     int height = parcel.ReadInt32();
 
-    Drawing::ColorType colorType = static_cast<Drawing::ColorType>(parcel.ReadUint32());
-    Drawing::AlphaType alphaType = static_cast<Drawing::AlphaType>(parcel.ReadUint32());
+    size_t ct = parcel.ReadUint32();
+    Drawing::ColorType colorType = Drawing::ColorType::COLORTYPE_UNKNOWN;
+    if (ct >= Drawing::ColorType::COLORTYPE_ALPHA_8 && ct <= Drawing::ColorType::COLORTYPE_RGB_888X) {
+        colorType = static_cast<Drawing::ColorType>(ct);
+    }
+    size_t at = parcel.ReadUint32();
+    Drawing::AlphaType alphaType = Drawing::AlphaType::ALPHATYPE_UNKNOWN;
+    if (at >= Drawing::AlphaType::ALPHATYPE_OPAQUE && at <= Drawing::AlphaType::ALPHATYPE_UNPREMUL) {
+        alphaType = static_cast<Drawing::AlphaType>(at);
+    }
     auto colorSpace = std::make_shared<Drawing::ColorSpace>(Drawing::ColorSpace::ColorSpaceType::NO_TYPE);
 
     if (!ReadColorSpaceFromParcel(parcel, colorSpace)) {
+        if (isMalloc) {
+            free(const_cast<void*>(addr));
+            addr = nullptr;
+        }
         return false;
     }
 
@@ -583,8 +603,12 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSShader
         ROSEN_LOGE("unirender: RSMarshallingHelper::Unmarshalling RSShader, data is nullptr");
         return false;
     }
-    auto shaderEffect = std::make_shared<Drawing::ShaderEffect>
-        (static_cast<Drawing::ShaderEffect::ShaderEffectType>(type));
+    Drawing::ShaderEffect::ShaderEffectType shaderEffectType = Drawing::ShaderEffect::ShaderEffectType::NO_TYPE;
+    if (type >= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::COLOR_SHADER) &&
+        type <= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::EXTEND_SHADER)) {
+        shaderEffectType = static_cast<Drawing::ShaderEffect::ShaderEffectType>(type);
+    }
+    auto shaderEffect = std::make_shared<Drawing::ShaderEffect>(shaderEffectType);
     if (!shaderEffect->Deserialize(data)) {
         ROSEN_LOGE("unirender: RSMarshallingHelper::Unmarshalling RSShader, Deserialize failed");
         return false;
@@ -1522,7 +1546,8 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, RRectT<float>& val)
 
 
 // Drawing::DrawCmdList
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val)
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val,
+    bool isRecordCmd)
 {
     if (!val) {
         return parcel.WriteInt32(-1);
@@ -1623,10 +1648,12 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Draw
         ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList ExtendObject");
         return ret;
     }
-    ret &= MarshallingRecordCmdFromDrawCmdList(parcel, val);
-    if (!ret) {
-        ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
-        return ret;
+    if (!isRecordCmd) {
+        ret &= MarshallingRecordCmdFromDrawCmdList(parcel, val);
+        if (!ret) {
+            ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
+            return ret;
+        }
     }
 #ifdef ROSEN_OHOS
     std::vector<std::shared_ptr<Drawing::SurfaceBufferEntry>> surfaceBufferEntryVec;
@@ -1655,7 +1682,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Draw
     return ret;
 }
 
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val)
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val, bool isRecordCmd)
 {
     int32_t size = parcel.ReadInt32();
     if (size == -1) {
@@ -1786,10 +1813,12 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
         return ret;
     }
 
-    ret &= UnmarshallingRecordCmdToDrawCmdList(parcel, val);
-    if (!ret) {
-        ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
-        return ret;
+    if (!isRecordCmd) {
+        ret &= UnmarshallingRecordCmdToDrawCmdList(parcel, val);
+        if (!ret) {
+            ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
+            return ret;
+        }
     }
 #ifdef ROSEN_OHOS
     uint32_t surfaceBufferEntrySize = parcel.ReadUint32();
@@ -1834,7 +1863,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Draw
     const auto& rect = val->GetCullRect();
     return parcel.WriteFloat(rect.GetLeft()) && parcel.WriteFloat(rect.GetTop()) &&
         parcel.WriteFloat(rect.GetRight()) && parcel.WriteFloat(rect.GetBottom()) &&
-        RSMarshallingHelper::Marshalling(parcel, val->GetDrawCmdList());
+        RSMarshallingHelper::Marshalling(parcel, val->GetDrawCmdList(), true);
 }
 
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::RecordCmd>& val)
@@ -1851,7 +1880,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
         return false;
     }
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr;
-    success = RSMarshallingHelper::Unmarshalling(parcel, drawCmdList);
+    success = RSMarshallingHelper::Unmarshalling(parcel, drawCmdList, true);
     if (!success) {
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling RecordCmd, drawCmdList unmarshalling failed.");
         return false;

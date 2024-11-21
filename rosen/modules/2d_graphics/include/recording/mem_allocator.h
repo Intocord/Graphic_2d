@@ -109,9 +109,9 @@ public:
     void ClearData();
 
     MemAllocator(MemAllocator&&) = delete;
-    MemAllocator(const MemAllocator&) = default;
+    MemAllocator(const MemAllocator&) = delete;
     MemAllocator& operator=(MemAllocator&&) = delete;
-    MemAllocator& operator=(const MemAllocator&) = default;
+    MemAllocator& operator=(const MemAllocator&) = delete;
 private:
     bool Resize(size_t size);
     void Clear();
