@@ -4211,4 +4211,106 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
     mainThread->ProcessHgmFrameRate(timestamp);
     sleep(1);
 }
+
+/**
+ * @tc.name: WaitUntilUnmarshallingTaskFinished002
+ * @tc.desc: WaitUntilUnmarshallingTaskFinished test, divided render, the func call will return immediately.
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, WaitUntilUnmarshallingTaskFinished002, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isUniRender_ = true;
+    mainThread->needWaitUnmarshalFinished_ = true;
+    mainThread->WaitUntilUnmarshallingTaskFinished();
+}
+
+/**
+ * @tc.name: WaitUntilUnmarshallingTaskFinished003
+ * @tc.desc: WaitUntilUnmarshallingTaskFinished test, divided render, the func call will return immediately.
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, WaitUntilUnmarshallingTaskFinished003, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isUniRender_ = true;
+    mainThread->needWaitUnmarshalFinished_ = false;
+    mainThread->WaitUntilUnmarshallingTaskFinished();
+}
+
+/**
+ * @tc.name: SetCurtainScreenUsingStatus 
+ * @tc.desc: test SetCurtainScreenUsingStatus 
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, SetCurtainScreenUsingStatus, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isCurtainScreenOn_ = true;
+    mainThread->SetCurtainScreenUsingStatus(true);
+}
+
+/**
+ * @tc.name: CountMem 
+ * @tc.desc: test CountMem001
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, CountMem001, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    ASSERT_NE(mainThread->context_, nullptr);
+
+    MemoryGraphic memoryGraphic;
+    const auto& nodeMap = mainThread->context_->GetNodeMap();
+    std::vector<pid_t> pids;
+    nodeMap.TraverseSurfaceNodes([&pids] (const std::shared_ptr<RSSurfaceRenderNode>& node) {
+        auto pid = ExtractPid(node->GetId());
+        if (std::find(pids.begin(), pids.end(), pid) == pids.end()) {
+            pids.emplace_back(pid);
+        }
+    });
+
+    for (auto pid : pids) {
+        mainThread->CountMem(pid, memoryGraphic);
+    }
+}
+
+/**
+ * @tc.name: CountMem 
+ * @tc.desc: test CountMem002
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, CountMem002, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    std::vector<MemoryGraphic> memoryGraphic;
+
+    mainThread->CountMem(memoryGraphic);
+}
+
+/**
+ * @tc.name: GetRefreshRate 
+ * @tc.desc: test GetRefreshRate
+ * @tc.type: FUNC
+ * @tc.require: issueIB5RAM
+ */
+HWTEST_F(RSMainThreadTest, GetRefreshRate, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    auto screenManager = CreateOrGetScreenManager();
+    screenManager->Init();
+    mainThread->GetRefreshRate();
+}
 } // namespace OHOS::Rosen
