@@ -134,8 +134,8 @@ namespace OHOS {
         vsyncReceiver->SetNativeDVSyncSwitch(dvsyncSwitch);
 
         vsyncReceiver->fd_ = open("fuzztest", O_RDWR | O_CREAT);
-        int64_t data[3];
-        write(vsyncReceiver->fd_, data, sizeof(int64_t) * 3);
+        int64_t dataTmp[3];
+        write(vsyncReceiver->fd_, dataTmp, sizeof(int64_t) * 3);
         vsyncReceiver->listener_->OnReadable(vsyncReceiver->fd_);
 
         return true;
