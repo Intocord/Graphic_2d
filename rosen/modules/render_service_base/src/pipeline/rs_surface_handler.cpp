@@ -66,6 +66,57 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         "buffer[timestamp:%{public}" PRId64 ", seq:%{public}" PRIu32 "]",
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
 }
+
+bool RSSurfaceHandler::AcquireBuffer(int64_t acquireTimeStamp, bool useAutoTimeStamp,
+    std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer)
+{
+    if (consumer_ == nullptr || surfaceBuffer == nullptr) {
+        RS_LOGE("Consume and update buffer fail for consumer is nullptr");
+        return false;
+    }
+
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    int32_t ret = consumer_->AcquireBuffer(returnValue, acquireTimeStamp, false);
+    if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
+        RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
+            GetNodeId(), ret);
+        surfaceBuffer = nullptr;
+        return false;
+    }
+    surfaceBuffer->buffer = returnValue.buffer;
+    surfaceBuffer->acquireFence = returnValue.fence;
+    surfaceBuffer->timestamp = returnValue.timestamp;
+
+    // The damages of buffer will be merged here, only single damage is supported so far
+    Rect damageAfterMerge = MergeBufferDamages(returnValue.damages);
+    if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
+        RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
+            GetNodeId());
+    }
+    // Flip damage because the rect is specified relative to the bottom-left of the surface in gl,
+    // but the damages is specified relative to the top-left in rs.
+    // The damages in vk is also transformed to the same as gl now.
+    // [planning]: Unify the damage's coordinate systems of vk and gl.
+    damageAfterMerge.y = surfaceBuffer->buffer->GetHeight() - damageAfterMerge.y - damageAfterMerge.h;
+    surfaceBuffer->damageRect = damageAfterMerge;
+
+    RS_LOGD("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer success, "
+        "buffer timestamp = %{public}" PRId64 ", seq = %{public}" PRIu32 ".",
+        GetNodeId(), surfaceBuffer->timestamp, surfaceBuffer->buffer->GetSeqNum());
+    RS_TRACE_NAME_FMT("RsDebug surfaceHandler(id: %" PRIu64 ") AcquireBuffer success, "
+        "buffer timestamp = %" PRId64 ", seq = %" PRIu32 ".",
+        GetNodeId(), surfaceBuffer->timestamp, surfaceBuffer->buffer->GetSeqNum());
+    return true;
+}
+
+Rect RSSurfaceHandler::MergeBufferDamages(const std::vector<Rect>& damages)
+{
+    RectI damage;
+    std::for_each(damages.begin(), damages.end(), [&damage](const Rect& damageRect) {
+        damage = damage.JoinRect(RectI(damageRect.x, damageRect.y, damageRect.w, damageRect.h));
+    });
+    return {damage.left_, damage.top_, damage.width_, damage.height_};
+}
 #endif
 }
 }

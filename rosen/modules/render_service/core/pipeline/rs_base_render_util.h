@@ -59,7 +59,7 @@ class RSTransactionData;
 constexpr float DEFAULT_SCREEN_LIGHT_NITS = 500;
 constexpr float DEFAULT_BRIGHTNESS_RATIO = 1.0f;
 #endif
-constexpr uint32_t CONSUME_DIRECTLY = 0;
+constexpr uint64_t CONSUME_DIRECTLY = 0;
 struct BufferDrawParam {
     sptr<OHOS::SurfaceBuffer> buffer;
     sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
@@ -138,6 +138,8 @@ public:
 
     static GSError DropFrameProcess(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen = 0);
     static bool ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen = CONSUME_DIRECTLY);
+    static bool AcquireBufferWithPTS(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen,
+        std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer);
     static bool ReleaseBuffer(RSSurfaceHandler& surfaceHandler);
 
     static std::unique_ptr<RSTransactionData> ParseTransactionData(MessageParcel& parcel);
@@ -175,7 +177,6 @@ public:
     static int RotateEnumToInt(GraphicTransformType rotation);
     static GraphicTransformType RotateEnumToInt(int angle,
         GraphicTransformType flip = GraphicTransformType::GRAPHIC_ROTATE_NONE);
-    static Rect MergeBufferDamages(const std::vector<Rect>& damages);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Surface> surface, std::string debugInfo);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Image> image, std::string debugInfo);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Bitmap> bitmap, std::string debugInfo);

@@ -2049,6 +2049,19 @@ void RSRenderServiceConnection::SetCurtainScreenUsingStatus(bool isCurtainScreen
     mainThread_->PostTask(task);
 }
 
+void RSRenderServiceConnection::DropFrameByPid(int32_t pid)
+{
+    if (!mainThread_) {
+        return;
+    }
+    mainThread_->ScheduleTask(
+        [pid, mainThread = mainThread_]() {
+            // don't use 'this' to get mainThread poninter
+            mainThread->AddPidNeedDropFrame(pid);
+        }
+    );
+}
+
 int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback)
 {
     if (!mainThread_) {

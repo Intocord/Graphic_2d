@@ -277,6 +277,8 @@ public:
 
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn);
 
+    void DropFrameByPid(int32_t pid);
+
     std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo() const;
 
     GlobalDirtyRegionInfo GetGlobalDirtyRegionInfo() const;

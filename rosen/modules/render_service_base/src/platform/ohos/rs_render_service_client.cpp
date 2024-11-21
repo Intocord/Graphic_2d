@@ -1506,6 +1506,14 @@ void RSRenderServiceClient::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
     }
 }
 
+void RSRenderServiceClient::DropFrameByPid(int32_t pid)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        renderService->DropFrameByPid(pid);
+    }
+}
+
 class CustomUIExtensionCallback : public RSUIExtensionCallbackStub
 {
 public:

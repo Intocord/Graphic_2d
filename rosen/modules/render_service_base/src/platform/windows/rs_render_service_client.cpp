@@ -616,6 +616,10 @@ void RSRenderServiceClient::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
 {
 }
 
+void RSRenderServiceClient::DropFrameByPid(int32_t pid)
+{
+}
+
 int32_t RSRenderServiceClient::RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback)
 {
     return {};

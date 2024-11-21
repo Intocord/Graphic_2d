@@ -441,6 +441,7 @@ void RSMainThread::Init()
         SetRSEventDetectorLoopStartTag();
         ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSMainThread::DoComposition: " + std::to_string(curTime_));
         ConsumeAndUpdateAllNodes();
+        ClearPidNeedDropFrame();
         WaitUntilUnmarshallingTaskFinished();
         ProcessCommand();
         Animate(timestamp_);
@@ -4243,6 +4244,22 @@ void RSMainThread::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
     SetDirtyFlag();
     RequestNextVSync();
     RS_LOGD("RSMainThread::SetCurtainScreenUsingStatus %{public}d", isCurtainScreenOn);
+}
+
+void RSMainThread::AddPidNeedDropFrame(int32_t pid)
+{
+    surfacePidNeedDropFrame_.insert(pid);
+}
+
+void RSMainThread::ClearPidNeedDropFrame()
+{
+    surfacePidNeedDropFrame_.clear();
+}
+
+bool RSMainThread::CheckIfNeedDropFrameByPid(NodeId nodeId)
+{
+    int32_t pid = ExtractPid(nodeId);
+    return surfacePidNeedDropFrame_.find(pid) != surfacePidNeedDropFrame_.end();
 }
 
 void RSMainThread::SetLuminanceChangingStatus(bool isLuminanceChanged)

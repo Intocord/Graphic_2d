@@ -307,6 +307,8 @@ private:
     void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) override;
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) override;
 
+    void DropFrameByPid(int32_t pid) override;
+
     bool SetAncoForceDoDirect(bool direct) override;
 
     void SetFreeMultiWindowStatus(bool enable) override;

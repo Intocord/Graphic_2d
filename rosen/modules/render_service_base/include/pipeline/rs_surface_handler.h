@@ -21,6 +21,7 @@
 
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
+#include "common/rs_rect.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include <iconsumer_surface.h>
@@ -295,6 +296,9 @@ public:
         }
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
+    bool AcquireBuffer(int64_t acquireTimeStamp, bool useAutoTimeStamp,
+        std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer);
+    static Rect MergeBufferDamages(const std::vector<Rect>& damages);
 #endif
 
 protected:
