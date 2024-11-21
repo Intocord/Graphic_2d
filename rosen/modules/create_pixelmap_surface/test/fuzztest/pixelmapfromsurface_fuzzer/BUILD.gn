@@ -18,7 +18,7 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
-ohos_fuzztest("PixelMapFromSurfaceFuzzTestGL") {
+ohos_fuzztest("PixelMapFromSurfaceGLFuzzTest") {
   fuzz_config_file = "$graphic_2d_root/rosen/modules/create_pixelmap_surface/test/fuzztest/pixelmapfromsurface_fuzzer"
   module_out_path = module_output_path
 
@@ -103,7 +103,7 @@ group("fuzztest") {
   deps += [
     # deps file
     ":PixelMapFromSurfaceFuzzTest",
-    ":PixelMapFromSurfaceFuzzTestGL",
+    ":PixelMapFromSurfaceGLFuzzTest",
   ]
 }
 ###############################################################################
