@@ -37,7 +37,7 @@ ohos_unittest("RSRenderServiceClientTransactionTest") {
   ]
 
   deps = [
-    "../../../../../modules/render_service_client:render_service_client_src",
+    "../../../../../modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
