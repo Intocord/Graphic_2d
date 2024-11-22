@@ -43,7 +43,7 @@ ohos_unittest("RSProfilerArchiveTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   deps = [
@@ -68,7 +68,7 @@ ohos_unittest("RSProfilerCaptureDataTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
@@ -98,7 +98,7 @@ ohos_unittest("RSProfilerNetworkTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
@@ -128,7 +128,7 @@ ohos_unittest("RSProfilerPacketTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
@@ -158,7 +158,7 @@ ohos_unittest("RSProfilerSocketTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
@@ -189,7 +189,7 @@ ohos_unittest("RSProfilerTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   cflags = [
@@ -220,7 +220,7 @@ ohos_unittest("RSProfilerUtilsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   deps = [
@@ -245,7 +245,7 @@ ohos_unittest("RSProfilerCommandTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   deps = [
