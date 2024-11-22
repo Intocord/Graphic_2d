@@ -4214,7 +4214,7 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
 
 /**
  * @tc.name: WaitUntilUnmarshallingTaskFinished002
- * @tc.desc: WaitUntilUnmarshallingTaskFinished test, divided render, the func call will return immediately.
+ * @tc.desc: WaitUntilUnmarshallingTaskFinished test
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
  */
@@ -4229,7 +4229,7 @@ HWTEST_F(RSMainThreadTest, WaitUntilUnmarshallingTaskFinished002, TestSize.Level
 
 /**
  * @tc.name: WaitUntilUnmarshallingTaskFinished003
- * @tc.desc: WaitUntilUnmarshallingTaskFinished test, divided render, the func call will return immediately.
+ * @tc.desc: WaitUntilUnmarshallingTaskFinished test
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
  */
@@ -4294,7 +4294,6 @@ HWTEST_F(RSMainThreadTest, CountMem002, TestSize.Level2)
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
     std::vector<MemoryGraphic> memoryGraphic;
-
     mainThread->CountMem(memoryGraphic);
 }
 
@@ -4311,6 +4310,7 @@ HWTEST_F(RSMainThreadTest, GetRefreshRate, TestSize.Level2)
 
     auto screenManager = CreateOrGetScreenManager();
     screenManager->Init();
-    mainThread->GetRefreshRate();
+    auto rate = mainThread->GetRefreshRate();
+    ASSERT_GT(rate, 0);
 }
 } // namespace OHOS::Rosen
