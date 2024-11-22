@@ -88,7 +88,11 @@ RSDrawingFilter::~RSDrawingFilter() {};
 
 std::string RSDrawingFilter::GetDescription()
 {
-    std::string filterString = FILTER_TYPE_MAP.at(RSFilter::type_);
+    auto iter = FILTER_TYPE_MAP.find(RSFilter::type_);
+    std::string filterString;
+    if (iter != FILTER_TYPE_MAP.end()) {
+        filterString = iter->second; 
+    }
     for (const auto& shaderFilter : shaderFilters_) {
         switch (shaderFilter->GetShaderFilterType()) {
             case RSShaderFilter::KAWASE: {
@@ -119,7 +123,11 @@ std::string RSDrawingFilter::GetDescription()
 
 std::string RSDrawingFilter::GetDetailedDescription()
 {
-    std::string filterString = FILTER_TYPE_MAP.at(RSFilter::type_);
+    auto iter = FILTER_TYPE_MAP.find(RSFilter::type_);
+    std::string filterString;
+    if (iter != FILTER_TYPE_MAP.end()) {
+        filterString = iter->second; 
+    }
     for (const auto& shaderFilter : shaderFilters_) {
         switch (shaderFilter->GetShaderFilterType()) {
             case RSShaderFilter::KAWASE: {
