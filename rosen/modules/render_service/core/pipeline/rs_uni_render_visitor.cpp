@@ -376,9 +376,15 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
         return;
     }
     if (node.GetHDRPresent()) {
+        auto displayNodePtr = node.GetAncestorDisplayNode().lock();
+        if (!displayNodePtr || !displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>()) {
+            RS_LOGD("RSUniRenderVisitor::CheckPixelFormat displayNodePtr is nullptr");
+            return;
+        }
+        auto displayNode = displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormat HDRService SetHDRPresent true, surfaceNode: %{public}" PRIu64 "",
             node.GetId());
-        hasUniRenderHdrSurface_ = true;
+        displayNode->SetHasUniRenderHdrSurface(true);
         newPixelFormat_ = GRAPHIC_PIXEL_FMT_RGBA_1010102;
     }
 }
@@ -386,7 +392,7 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
 void RSUniRenderVisitor::HandlePixelFormat(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager)
 {
     if (!RSSystemProperties::GetHDRImageEnable()) {
-        hasUniRenderHdrSurface_ = false;
+        node.SetHasUniRenderHdrSurface(false);
     }
     auto stagingDisplayParams = static_cast<RSDisplayRenderParams*>(node.GetStagingRenderParams().get());
     if (!stagingDisplayParams) {
@@ -394,13 +400,14 @@ void RSUniRenderVisitor::HandlePixelFormat(RSDisplayRenderNode& node, const sptr
         return;
     }
     ScreenId screenId = stagingDisplayParams->GetScreenId();
-    RSLuminanceControl::Get().SetHdrStatus(screenId, hasUniRenderHdrSurface_);
+    bool hasUniRenderHdrSurface = node.GetHasUniRenderHdrSurface();
+    RSLuminanceControl::Get().SetHdrStatus(screenId, hasUniRenderHdrSurface);
     bool isHdrOn = RSLuminanceControl::Get().IsHdrOn(screenId);
     float brightnessRatio = RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0);
-    RS_TRACE_NAME_FMT("HDR:%d, in Unirender:%d brightnessRatio:%f", isHdrOn, hasUniRenderHdrSurface_, brightnessRatio);
+    RS_TRACE_NAME_FMT("HDR:%d, in Unirender:%d brightnessRatio:%f", isHdrOn, hasUniRenderHdrSurface, brightnessRatio);
     RS_LOGD("RSUniRenderVisitor::HandlePixelFormat HDRService isHdrOn:%{public}d hasUniRenderHdrSurface:%{public}d "
-        "brightnessRatio:%{public}f", isHdrOn, hasUniRenderHdrSurface_, brightnessRatio);
-    if (!hasUniRenderHdrSurface_) {
+        "brightnessRatio:%{public}f", isHdrOn, hasUniRenderHdrSurface, brightnessRatio);
+    if (!hasUniRenderHdrSurface) {
         isHdrOn = false;
     }
     node.SetHDRPresent(isHdrOn);
@@ -1886,7 +1893,13 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
             topLayers.emplace_back(hwcNodePtr);
             continue;
         }
-        if (hasUniRenderHdrSurface_) {
+        auto displayNodePtr = node->GetAncestorDisplayNode().lock();
+        if (!displayNodePtr || !displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>()) {
+            RS_LOGD("RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer displayNodePtr is nullptr");
+            return;
+        }
+        auto displayNode = displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
+        if (displayNode->GetHasUniRenderHdrSurface()) {
             hwcNodePtr->SetHardwareForcedDisabledState(true);
         }
         UpdateHwcNodeDirtyRegionForApp(node, hwcNodePtr);
@@ -1938,8 +1951,14 @@ void RSUniRenderVisitor::UpdateTopLayersDirtyStatus(const std::vector<std::share
         if (topLayerSurfaceHandler) {
             topLayerSurfaceHandler->SetGlobalZOrder(globalZOrder_ + 1);
             topLayer->SetCalcRectInPrepare(false);
+            auto displayNodePtr = topLayer->GetAncestorDisplayNode().lock();
+            if (!displayNodePtr || !displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>()) {
+                RS_LOGD("RSUniRenderVisitor::UpdateTopLayersDirtyStatus displayNodePtr is nullptr");
+                return;
+            }
+            auto displayNode = displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
             topLayer->SetHardwareForcedDisabledState(!IsHardwareComposerEnabled() || !topLayer->ShouldPaint() ||
-                hasUniRenderHdrSurface_);
+                displayNode->GetHasUniRenderHdrSurface());
             auto transform = RSUniRenderUtil::GetLayerTransform(*topLayer, screenInfo_);
             topLayer->UpdateHwcNodeLayerInfo(transform);
         }
@@ -2143,9 +2162,15 @@ bool RSUniRenderVisitor::CheckIfRoundCornerIntersectDRM(const float& ratio, std:
 void RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelf(std::vector<RectI>& hwcRects,
     std::shared_ptr<RSSurfaceRenderNode>& hwcNode, bool isIntersectWithRoundCorner)
 {
+    auto displayNodePtr = hwcNode->GetAncestorDisplayNode().lock();
+    if (!displayNodePtr || !displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>()) {
+        RS_LOGD("RSUniRenderVisitor::UpdateTopLayersDirtyStatus displayNodePtr is nullptr");
+        return;
+    }
+    auto displayNode = displayNodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
     if (hwcNode->IsHardwareForcedDisabled()) {
         if (RSMainThread::CheckIsHdrSurface(*hwcNode)) {
-            hasUniRenderHdrSurface_ = true;
+            displayNode->SetHasUniRenderHdrSurface(true);
         }
         return;
     }
@@ -2170,7 +2195,7 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelf(std::vector<RectI
                 }
                 hwcNode->SetHardwareForcedDisabledState(true);
                 if (RSMainThread::CheckIsHdrSurface(*hwcNode)) {
-                    hasUniRenderHdrSurface_ = true;
+                    displayNode->SetHasUniRenderHdrSurface(true);
                 }
                 hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNode->GetId(),
                     HwcDisabledReasons::DISABLED_BY_HWC_NODE_ABOVE, hwcNode->GetName());
