@@ -24,6 +24,7 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
+#include "common/rs_common_hook.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
@@ -39,6 +40,9 @@ namespace OHOS {
 namespace Rosen {
 static constexpr uint32_t NUMBER_OF_HISTORICAL_FRAMES = 2;
 static const std::string GENERIC_METADATA_KEY_ARSR_PRE_NEEDED = "ArsrDoEnhance";
+static const std::unordered_map<std::string, std::string> GAME_LAYERS {
+    {"com.tencent.tmgp.sgamece.hw", "UnityPlayerSurface"}
+};
 static int32_t SOLID_SURFACE_COUNT = 0;
 
 std::shared_ptr<HdiOutput> HdiOutput::CreateHdiOutput(uint32_t screenId)
@@ -139,7 +143,7 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             continue;
         }
 
-        uint64_t surfaceId = layerInfo->GetSurface()->GetUniqueId();
+        uint64_t surfaceId = lhttps://gitee.com/openharmony/graphic_graphic_2dayerInfo->GetSurface()->GetUniqueId();
         auto iter = surfaceIdMap_.find(surfaceId);
         if (iter != surfaceIdMap_.end()) {
             const LayerPtr &layer = iter->second;
@@ -222,7 +226,8 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
     }
 
     if ((arsrPreEnabledForVm_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPreForVm(layerInfo)) ||
-        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo))) {
+        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo)) ||
+        CheckIfDoArsrPreForGameLayer(layerInfo)) {
         const std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
         if (device_->SetLayerPerFrameParameter(screenId_,
             layerId, GENERIC_METADATA_KEY_ARSR_PRE_NEEDED, valueBlob) != 0) {
@@ -423,6 +428,26 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
     }
 
     return false;
+}
+
+bool HdiHdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
+{
+    std::string productModel = system::GetParameter("const.product.model", "");
+    // 当前仅ALT-AL10产品适用此问题，后续改成配置文件
+    const std::string productModelAln = "ALT-AL10";
+    if (productModel.substr(0, productModelAln.size()) != productModelAln) {
+        return false;
+    }
+    std::string appName = RsCommonHook::Instance().GetCurrentPkgName();
+    if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr || layerInfo -> GetBuffer() == nullptr ||
+        appName.empty()) {
+        return false;
+    }
+    auto iter = GAME_LAYERS.find(appName);
+    if (iter == GAME_LAYERS.end() || iter->second != layerInfo->GetSurface()->GetName()) {
+        return false;
+    }
+    return layerInfo->GetLayerArsr();
 }
 
 bool HdiOutput::CheckIfDoArsrPreForVm(const LayerInfoPtr &layerInfo)
