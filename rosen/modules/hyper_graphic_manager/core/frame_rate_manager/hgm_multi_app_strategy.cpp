@@ -333,8 +333,9 @@ void HgmMultiAppStrategy::UseMax()
         strategyRes.min = strategyRes.min > pkgStrategyConfig.min ? strategyRes.min : pkgStrategyConfig.min;
         strategyRes.max = strategyRes.max > pkgStrategyConfig.max ? strategyRes.max : pkgStrategyConfig.max;
     }
-}        // DISPLAY ENGINE
-        RsCommonHook::Instance().SetCurrentPkgName(pkgName);Param(const std::string& param)
+}
+
+std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(const std::string& param)
 {
     std::string pkgName = param;
     pid_t pid = DEFAULT_PID;
