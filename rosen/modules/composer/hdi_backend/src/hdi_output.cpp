@@ -430,7 +430,7 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
     return false;
 }
 
-bool HdiHdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
+bool HdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
 {
     std::string productModel = system::GetParameter("const.product.model", "");
     // 当前仅ALT-AL10产品适用此问题，后续改成配置文件

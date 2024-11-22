@@ -93,7 +93,8 @@ void RsCommonHook::SetCurrentPkgName(const std::string& pkgName)
     pkgName_ = pkgName;
 }
 
-std::string RsCommonHook::GetCurrentPkgName() const{
+std::string RsCommonHook::GetCurrentPkgName() const
+{
     return pkgName_;
 }
 
