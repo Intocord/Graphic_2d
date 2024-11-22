@@ -143,7 +143,7 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             continue;
         }
 
-        uint64_t surfaceId = lhttps://gitee.com/openharmony/graphic_graphic_2dayerInfo->GetSurface()->GetUniqueId();
+        uint64_t surfaceId = layerInfo->GetSurface()->GetUniqueId();
         auto iter = surfaceIdMap_.find(surfaceId);
         if (iter != surfaceIdMap_.end()) {
             const LayerPtr &layer = iter->second;
