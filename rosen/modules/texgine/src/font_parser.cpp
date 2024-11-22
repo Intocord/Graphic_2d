@@ -28,7 +28,7 @@
 #endif
 
 #include "font_config.h"
-#include "texgine/utils/exlog.h"
+#include "utils/text_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -176,21 +176,21 @@ int FontParser::ParseCmapTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto tag = HB_TAG('c', 'm', 'a', 'p');
     auto size = typeface->GetTableSize(tag);
     if (size <= 0) {
-        LOGSO_FUNC_LINE(ERROR) << "haven't cmap";
+        TEXT_LOGE("haven't cmap");
         return FAILED;
     }
     std::unique_ptr<char[]> tableData = nullptr;
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        LOGSO_FUNC_LINE(ERROR) <<"get table data failed size: " << size << ", ret: " << retTableData;
+        TEXT_LOGE("get table data failed size: %{public}u, ret: %{public}u", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
     hblob = hb_blob_create(
         reinterpret_cast<const char*>(tableData.get()), size, HB_MEMORY_MODE_WRITABLE, tableData.get(), nullptr);
     if (hblob == nullptr) {
-        LOGSO_FUNC_LINE(ERROR) << "hblob is nullptr";
+        TEXT_LOGE("hblob is nullptr");
         return FAILED;
     }
     data_ = hb_blob_get_data(hblob, nullptr);
@@ -207,21 +207,21 @@ int FontParser::ParseNameTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto tag = HB_TAG('n', 'a', 'm', 'e');
     auto size = typeface->GetTableSize(tag);
     if (size <= 0) {
-        LOGSO_FUNC_LINE(ERROR) << "haven't name";
+        TEXT_LOGE("haven't name");
         return FAILED;
     }
     std::unique_ptr<char[]> tableData = nullptr;
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        LOGSO_FUNC_LINE(ERROR) <<"get table data failed size: " << size << ", ret: " << retTableData;
+        TEXT_LOGE("get table data failed size: %{public}u, ret: %{public}u", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
     hblob = hb_blob_create(
         reinterpret_cast<const char*>(tableData.get()), size, HB_MEMORY_MODE_WRITABLE, tableData.get(), nullptr);
     if (hblob == nullptr) {
-        LOGSO_FUNC_LINE(ERROR) << "hblob is nullptr";
+        TEXT_LOGE("hblob is nullptr");
         return FAILED;
     }
     data_ = hb_blob_get_data(hblob, nullptr);
@@ -230,7 +230,7 @@ int FontParser::ParseNameTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto nameTable = parseName->Parse(data_, length_);
     int ret = ProcessNameTable(nameTable, fontDescriptor);
     if (ret != SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "process name table failed";
+        TEXT_LOGE("process name table failed");
         hb_blob_destroy(hblob);
         return FAILED;
     }
@@ -243,21 +243,21 @@ int FontParser::ParsePostTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     auto tag = HB_TAG('p', 'o', 's', 't');
     auto size = typeface->GetTableSize(tag);
     if (size <= 0) {
-        LOGSO_FUNC_LINE(ERROR) << "haven't post";
+        TEXT_LOGE("haven't post");
         return FAILED;
     }
     std::unique_ptr<char[]> tableData = nullptr;
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        LOGSO_FUNC_LINE(ERROR) <<"get table data failed size: " << size << ", ret: " << retTableData;
+        TEXT_LOGE("get table data failed size: %{public}u, ret: %{public}u", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
     hblob = hb_blob_create(
         reinterpret_cast<const char*>(tableData.get()), size, HB_MEMORY_MODE_WRITABLE, tableData.get(), nullptr);
     if (hblob == nullptr) {
-        LOGSO_FUNC_LINE(ERROR) << "hblob is nullptr";
+        TEXT_LOGE("hblob is nullptr");
         return FAILED;
     }
     data_ = hb_blob_get_data(hblob, nullptr);
@@ -272,15 +272,15 @@ int FontParser::ParsePostTable(std::shared_ptr<Drawing::Typeface> typeface, Font
 int FontParser::ParseTable(std::shared_ptr<Drawing::Typeface> typeface, FontParser::FontDescriptor& fontDescriptor)
 {
     if (ParseCmapTable(typeface, fontDescriptor) != SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "parse cmap failed";
+        TEXT_LOGE("parse cmap failed");
         return FAILED;
     }
     if (ParseNameTable(typeface, fontDescriptor) != SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "parse name failed";
+        TEXT_LOGE("parse name failed");
         return FAILED;
     }
     if (ParsePostTable(typeface, fontDescriptor) != SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "parse post failed";
+        TEXT_LOGE("parse post failed");
         return FAILED;
     }
 
@@ -298,14 +298,14 @@ int FontParser::SetFontDescriptor(const unsigned int languageId)
         const char* path = fontSet_[i].c_str();
         auto typeface = Drawing::Typeface::MakeFromFile(path);
         if (typeface == nullptr) {
-            LOGSO_FUNC_LINE(ERROR) << "typeface is nullptr, can not parse: " << fontDescriptor.path;
+            TEXT_LOGE("typeface is nullptr, can not parse: %{public}s", fontDescriptor.path.c_str());
             continue;
         }
         auto fontStyle = typeface->GetFontStyle();
         fontDescriptor.weight = fontStyle.GetWeight();
         fontDescriptor.width = fontStyle.GetWidth();
         if (ParseTable(typeface, fontDescriptor) !=  SUCCESSED) {
-            LOGSO_FUNC_LINE(ERROR) << "parse table failed";
+            TEXT_LOGE("parse table failed");
             return FAILED;
         }
         size_t idx = fontSet_[i].rfind('/');
@@ -346,7 +346,7 @@ std::string FontParser::ConvertToString(const std::string& src, const std::strin
 std::vector<FontParser::FontDescriptor> FontParser::GetVisibilityFonts(const std::string &locale)
 {
     if (SetFontDescriptor(GetLanguageId(locale)) != SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "set visibility font descriptor failed";
+        TEXT_LOGE("set visibility font descriptor failed");
     }
 
     return visibilityFonts_;
@@ -442,11 +442,11 @@ std::unique_ptr<FontParser::FontDescriptor> FontParser::ParseFontDescriptor(cons
     fontConfigJson.ParseFontFileMap();
     std::shared_ptr<FontFileMap> fontFileMap = fontConfigJson.GetFontFileMap();
     if (fontFileMap == nullptr || (*fontFileMap).empty()) {
-        LOGSO_FUNC_LINE(ERROR) << "fontFileMap is nullptr";
+        TEXT_LOGE("fontFileMap is nullptr");
         return nullptr;
     }
     if ((*fontFileMap).find(fontName) == (*fontFileMap).end()) {
-        LOGSO_FUNC_LINE(ERROR) << "full name not found";
+        TEXT_LOGE("full name not found");
         return nullptr;
     }
     std::string path = SYSTEM_FONT_PATH + (*fontFileMap)[fontName];
@@ -455,7 +455,7 @@ std::unique_ptr<FontParser::FontDescriptor> FontParser::ParseFontDescriptor(cons
         path = SYS_PROD_FONT_PATH + (*fontFileMap)[fontName];
         typeface = Drawing::Typeface::MakeFromFile(path.c_str());
         if (typeface == nullptr) {
-            LOGSO_FUNC_LINE(ERROR) << "typeface is nullptr, can not parse: " << path.c_str();
+            TEXT_LOGE("typeface is nullptr, can not parse: %{public}s", path.c_str());
             return nullptr;
         }
     }
@@ -470,7 +470,7 @@ std::unique_ptr<FontParser::FontDescriptor> FontParser::ParseFontDescriptor(cons
     fontDescriptor.width = fontStyle.GetWidth();
 
     if (ParseTable(typeface, fontDescriptor) !=  SUCCESSED) {
-        LOGSO_FUNC_LINE(ERROR) << "parse table failed";
+        TEXT_LOGE("parse table failed");
         return nullptr;
     }
     if (fontDescriptor.fullName == fontName) {
