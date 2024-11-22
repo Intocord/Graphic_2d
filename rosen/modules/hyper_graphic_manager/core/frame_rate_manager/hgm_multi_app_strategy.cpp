@@ -56,6 +56,10 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
         RS_TRACE_NAME_FMT("pkg update:%s", param.c_str());
         HGM_LOGI("pkg update:%{public}s", param.c_str());
         auto [pkgName, pid, appType] = AnalyzePkgParam(param);
+
+        // DISPLAY ENGINE
+        RsCommonHook::Instance().SetCurrentPkgName(pkgName);
+
         pidAppTypeMap_[pkgName] = { pid, appType };
         if (pid > DEFAULT_PID) {
             foregroundPidAppMap_[pid] = { appType, pkgName };
@@ -329,9 +333,8 @@ void HgmMultiAppStrategy::UseMax()
         strategyRes.min = strategyRes.min > pkgStrategyConfig.min ? strategyRes.min : pkgStrategyConfig.min;
         strategyRes.max = strategyRes.max > pkgStrategyConfig.max ? strategyRes.max : pkgStrategyConfig.max;
     }
-}
-
-std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(const std::string& param)
+}        // DISPLAY ENGINE
+        RsCommonHook::Instance().SetCurrentPkgName(pkgName);Param(const std::string& param)
 {
     std::string pkgName = param;
     pid_t pid = DEFAULT_PID;
