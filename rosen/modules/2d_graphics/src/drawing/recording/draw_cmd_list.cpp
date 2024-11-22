@@ -347,6 +347,10 @@ void DrawCmdList::Playback(Canvas& canvas, const Rect* rect)
 void DrawCmdList::GenerateCache(Canvas* canvas, const Rect* rect)
 {
 #ifdef ROSEN_OHOS
+    if (IsEmpty()) {
+        LOGD("DrawCmdList::GenerateCache drawcmdList is Empty.");
+        return;
+    }
     if (isCached_) {
         LOGD("DrawCmdList::GenerateCache Invoke multiple times");
         return;
@@ -391,6 +395,7 @@ void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> repla
     replacedOpListForBuffer_ = replacedOpList;
 }
 
+#ifdef RS_ENABLE_HYBIRD_RENDER
 bool DrawCmdList::GetHybirdRender() const
 {
     return hybirdRender_;
@@ -400,6 +405,7 @@ void DrawCmdList::SetHybirdRender(bool hybirdRender)
 {
     hybirdRender_ = hybirdRender;
 }
+#endif
 
 void DrawCmdList::UpdateNodeIdToPicture(NodeId nodeId)
 {
@@ -567,28 +573,6 @@ void DrawCmdList::PlaybackByBuffer(Canvas& canvas, const Rect* rect)
         }
     }
     canvas.DetachPaint();
-}
-
-size_t DrawCmdList::CountTextBlobNum()
-{
-    size_t textBlobCnt = 0;
-    if (mode_ == DrawCmdList::UnmarshalMode::IMMEDIATE) {
-        size_t offset = offset_;
-        size_t maxOffset = opAllocator_.GetSize();
-        do {
-            void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
-            auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
-            if (curOpItemPtr == nullptr) {
-                break;
-            }
-            uint32_t type = curOpItemPtr->GetType();
-            if (type == DrawOpItem::TEXT_BLOB_OPITEM) {
-                textBlobCnt++;
-            }
-            offset = curOpItemPtr->GetNextOpItemOffset();
-        } while (offset != 0 && offset < maxOffset);
-    }
-    return textBlobCnt;
 }
 
 void DrawCmdList::PatchTypefaceIds()
