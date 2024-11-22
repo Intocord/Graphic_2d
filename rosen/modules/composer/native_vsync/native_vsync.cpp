@@ -58,6 +58,29 @@ OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length)
     return OH_NativeVSync_NativeVSyncToOHNativeVSync(nativeVSync);
 }
 
+OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, const char* name, unsigned int length)
+{
+    if (name == nullptr) {
+        VLOGE("name is nullptr, please check");
+        return nullptr;
+    }
+    std::string vsyncName(name, length);
+    auto& rsClient = OHOS::Rosen::RSInterfaces::GetInstance();
+    std::shared_ptr<OHOS::Rosen::VSyncReceiver> receiver = rsClient.CreateVSyncReceiver(vsyncName, 0, 0, windowID);
+    if (receiver == nullptr) {
+        VLOGE("Create VSyncReceiver failed");
+        return nullptr;
+    }
+    int ret = receiver->Init();
+    if (ret != 0) {
+        VLOGE("VSyncReceiver Init failed, ret:%{public}d", ret);
+        return nullptr;
+    }
+    NativeVSync* nativeVSync = new NativeVSync;
+    nativeVSync->receiver_ = receiver;
+    return OH_NativeVSync_NativeVSyncToOHNativeVSync(nativeVSync);
+}
+
 void OH_NativeVSync_Destroy(OH_NativeVSync *nativeVSync)
 {
     if (nativeVSync == nullptr) {
