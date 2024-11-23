@@ -433,13 +433,19 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
         return nullptr;
     }
     if (fromXcomponent) {
-        auto& node = RSMainThread::Instance()->GetContext().GetNodeMap()
-                    .GetRenderNode<RSRenderNode>(windowNodeId);
-        if (node == nullptr) {
-            RS_LOGE("RSRenderServiceConnection::CreateVSyncConnection:node is nullptr");
-            return nullptr;
-        }
-        windowNodeId = node->GetInstanceRootNodeId();
+        cosnt auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+        nodeMap.TraverseSurfaceNodes(
+            [this, &windowVodeId](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
+                if (surfaceNode == nullptr) {
+                    return;
+                }
+                if (surfaceNode->GetSurfaceId() == windowNodeId){
+                    windowNodeId = surfaceNode->GetInstanceRootNodeId();
+                    return;
+                }
+                
+            }
+        )
     }
     sptr<VSyncConnection> conn = new VSyncConnection(appVSyncDistributor_, name, token->AsObject(), 0, windowNodeId);
     if (ExtractPid(id) == remotePid_) {
