@@ -56,7 +56,7 @@ namespace OHOS {
 namespace Rosen {
 static std::unordered_map<RSUIDirector*, TaskRunner> g_uiTaskRunners;
 static std::mutex g_uiTaskRunnersVisitorMutex;
-std::function<void()> RSUIDirector::requestVsyncCallback_ = nullptr;
+std::unordered_map<RSUIDirector*, std::function<void()>> RSUIDirector::g_InstanceDirectorCallbacks;
 static std::mutex g_vsyncCallbackMutex;
 static std::once_flag g_initDumpNodeTreeProcessorFlag;
 
@@ -265,7 +265,7 @@ void RSUIDirector::SetAppFreeze(bool isAppFreeze)
 void RSUIDirector::SetRequestVsyncCallback(const std::function<void()>& callback)
 {
     std::unique_lock<std::mutex> lock(g_vsyncCallbackMutex);
-    requestVsyncCallback_ = callback;
+    g_InstanceDirectorCallbacks[this] = callback;
 }
 
 void RSUIDirector::SetTimeStamp(uint64_t timeStamp, const std::string& abilityName)
@@ -413,8 +413,18 @@ void RSUIDirector::ProcessMessages(std::shared_ptr<RSTransactionData> cmds)
                 }
                 if (counter->fetch_sub(1) == 1) {
                     std::unique_lock<std::mutex> lock(g_vsyncCallbackMutex);
-                    if (requestVsyncCallback_ != nullptr) {
-                        requestVsyncCallback_();
+                    if (g_InstanceDirectorCallbacks.size() != 0) {
+                        auto found_for_thread = false;
+                        for (const auto &[director, taskRunner] : g_InstanceDirectorCallbacks) {
+                            if (director->instanceId_ == tempInstanceId) {
+                                found_for_thread = true;
+                                taskRunner();
+                            }
+                        }
+                        if (!found_for_thread) {
+                            ROSEN_LOGW("RSUIDirector::PostTask - No thread-specific vsync callback. Using first cb");
+                            g_InstanceDirectorCallbacks.begin()->second();
+                        }
                     } else {
                         RSTransaction::FlushImplicitTransaction();
                     }
