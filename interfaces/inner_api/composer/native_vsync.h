@@ -80,6 +80,18 @@ OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, con
  * @since 9
  * @version 1.0
  */
+
+OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, const char* name, unsigned int length);
+
+/**
+ * @brief Delete the NativeVsync instance.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
+ * @param window Indicates the pointer to a <b>NativeVsync</b> instance.
+ * @since 9
+ * @version 1.0
+ */
+
 void OH_NativeVSync_Destroy(OH_NativeVSync* nativeVsync);
 
 /**
