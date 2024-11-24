@@ -74,6 +74,52 @@ HWTEST_F(NativeVsyncTest, OH_NativeVSync_Create002, Function | MediumTest | Leve
 }
 
 /*
+* Function: OH_NativeVSync_Create_ForAssociatedWindow
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_Create_ForAssociatedWindow by abnormal input
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_Create_ForAssociatedWindow001, Function | MediumTest | Level2)
+{
+    uint64_t windowID = 1;
+    ASSERT_EQ(OH_NativeVSync_Create_ForAssociatedWindow(windowID, nullptr, 0), nullptr);
+}
+
+/*
+* Function: OH_NativeVSync_Create_ForAssociatedWindow
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_Create_ForAssociatedWindow by abnormal input
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_Create_ForAssociatedWindow002, Function | MediumTest | Level2)
+{
+    char name[] = "test";
+    uint64_t windowID = 0;
+    native_vsync = OH_NativeVSync_Create_ForAssociatedWindow(windowID, name, sizeof(name));
+    ASSERT_NE(native_vsync, nullptr);
+}
+
+/*
+* Function: OH_NativeVSync_Create_ForAssociatedWindow
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_Create_ForAssociatedWindow
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_Create_ForAssociatedWindow003, Function | MediumTest | Level2)
+{
+    char name[] = "test";
+    uint64_t windowID = 1;
+    native_vsync = OH_NativeVSync_Create_ForAssociatedWindow(windowID, name, sizeof(name));
+    ASSERT_NE(native_vsync, nullptr);
+}
+
+/*
 * Function: OH_NativeVSync_RequestFrame
 * Type: Function
 * Rank: Important(2)
