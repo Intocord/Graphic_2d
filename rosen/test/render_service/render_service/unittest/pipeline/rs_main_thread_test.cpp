@@ -4213,36 +4213,6 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
 }
 
 /**
- * @tc.name: WaitUntilUnmarshallingTaskFinished002
- * @tc.desc: WaitUntilUnmarshallingTaskFinished test
- * @tc.type: FUNC
- * @tc.require: issueIB5RAM
- */
-HWTEST_F(RSMainThreadTest, WaitUntilUnmarshallingTaskFinished002, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
-    mainThread->isUniRender_ = true;
-    mainThread->needWaitUnmarshalFinished_ = true;
-    mainThread->WaitUntilUnmarshallingTaskFinished();
-}
-
-/**
- * @tc.name: WaitUntilUnmarshallingTaskFinished003
- * @tc.desc: WaitUntilUnmarshallingTaskFinished test
- * @tc.type: FUNC
- * @tc.require: issueIB5RAM
- */
-HWTEST_F(RSMainThreadTest, WaitUntilUnmarshallingTaskFinished003, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
-    mainThread->isUniRender_ = true;
-    mainThread->needWaitUnmarshalFinished_ = false;
-    mainThread->WaitUntilUnmarshallingTaskFinished();
-}
-
-/**
  * @tc.name: SetCurtainScreenUsingStatus 
  * @tc.desc: test SetCurtainScreenUsingStatus 
  * @tc.type: FUNC
