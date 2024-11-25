@@ -69,6 +69,7 @@ private:
     void EndInstantCaptureSKP();
     Drawing::Canvas* TryCaptureMSKP(float width, float height);
     void EndCaptureMSKP();
+    void ResetRecording();
 
     // used for .rdc capturing
     std::unique_ptr<ExtendRecordingCanvas> recordingCanvas_;

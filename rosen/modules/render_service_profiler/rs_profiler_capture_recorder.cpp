@@ -62,7 +62,7 @@ void RSCaptureRecorder::SetProfilerEnabled(bool val)
 
 bool RSCaptureRecorder::IsRecordingEnabled()
 {
-    return profilerEnabled_ && RSSystemProperties::GetInstantRecording();
+    return RSSystemProperties::GetInstantRecording();
 }
 
 void RSCaptureRecorder::InvalidateDrawingCanvasNodeId()
@@ -260,25 +260,30 @@ void RSCaptureRecorder::EndInstantCaptureSKP()
     InvalidateDrawingCanvasNodeId();
     picture_ = skRecorder_->finishRecordingAsPicture();
     Network::SendMessage("Finishing .skp capturing.");
-    if (picture_ != nullptr) {
-        if (picture_->approximateOpCount() > 0) {
-            Network::SendMessage("OpCount: " + std::to_string(picture_->approximateOpCount()));
-            SkSerialProcs procs;
-            procs.fTypefaceProc = [](SkTypeface* tf, void* ctx) {
-                return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
-            };
-            auto data = picture_->serialize(&procs);
-            if (data && (data->size() > 0)) {
-                Network::SendSkp(data->data(), data->size());
+    if ((picture_ == nullptr) || (picture_->approximateOpCount() <= 0)) {
+        Network::SendMessage("Empty, nothing to record to .skp");
+        ResetRecording();
+        return;
+    }
+    Network::SendMessage("OpCount: " + std::to_string(picture_->approximateOpCount()));
+    SkSerialProcs procs;
+    procs.fTypefaceProc = [](SkTypeface* tf, void* ctx) {
+        return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
+    };
+    auto data = picture_->serialize(&procs);
+    if (data && (data->size() > 0)) {
+        if (profilerEnabled_) {
+            Network::SendSkp(data->data(), data->size());
+        } else {
+            const std::string defaultSavingPath = "/data/service/el0/render_service/capture.skp";
+            FILE* skpFile = Utils::FileOpen(defaultSavingPath, "wbe");
+            if (Utils::IsFileValid(skpFile)) {
+                Utils::FileWrite(skpFile, data->data(), data->size());
+                Utils::FileClose(skpFile);
             }
         }
-    } else {
-        Network::SendMessage("Empty, nothing to record to .skp");
     }
-    recordingSkpCanvas_.reset();
-    skRecorder_.reset();
-
-    RSSystemProperties::SetInstantRecording(false);
+    ResetRecording();
 }
 
 Drawing::Canvas* RSCaptureRecorder::TryCaptureMSKP(float width, float height)
@@ -328,4 +333,10 @@ void RSCaptureRecorder::EndCaptureMSKP()
     }
 }
 
+void RSCaptureRecorder::ResetRecording()
+{
+    recordingSkpCanvas_.reset();
+    skRecorder_.reset();
+    RSSystemProperties::SetInstantRecording(false);
+}
 } // namespace OHOS::Rosen
