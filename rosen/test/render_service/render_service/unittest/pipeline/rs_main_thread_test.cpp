@@ -27,6 +27,7 @@
 #include "pipeline/rs_render_engine.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 #include "platform/common/rs_innovation.h"
 #include "platform/common/rs_system_properties.h"
 #if defined(ACCESSIBILITY_ENABLE)
@@ -393,6 +394,58 @@ HWTEST_F(RSMainThreadTest, SetFocusAppInfo002, TestSize.Level2)
     int32_t uid = INVALID_VALUE;
     mainThread->SetFocusAppInfo(pid, uid, str, str, newFocusNode->GetId());
     ASSERT_EQ(mainThread->GetFocusNodeId(), newFocusNode->GetId());
+}
+
+/**
+ * @tc.name: AddPidNeedDropFrame
+ * @tc.desc: Test AddPidNeedDropFrame
+ * @tc.type: FUNC
+ * @tc.require: issueIB612L
+ */
+HWTEST_F(RSMainThreadTest, AddPidNeedDropFrame, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidNeedDropFrame({ExtractPid(surfaceNode->GetId())});
+    ASSERT_EQ(mainThread->surfacePidNeedDropFrame_.size(), 1);
+}
+
+/**
+ * @tc.name: ClearNeedDropframePidList
+ * @tc.desc: Test ClearNeedDropframePidList
+ * @tc.type: FUNC
+ * @tc.require: issueIB612L
+ */
+HWTEST_F(RSMainThreadTest, ClearNeedDropframePidList, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidNeedDropFrame({ExtractPid(surfaceNode->GetId())});
+    mainThread->ClearNeedDropframePidList();
+    ASSERT_EQ(mainThread->surfacePidNeedDropFrame_.size(), 0);
+}
+
+/**
+ * @tc.name: IsNeedDropFrameByPid
+ * @tc.desc: Test IsNeedDropFrameByPid
+ * @tc.type: FUNC
+ * @tc.require: issueIB612L
+ */
+HWTEST_F(RSMainThreadTest, IsNeedDropFrameByPid, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidNeedDropFrame({ExtractPid(surfaceNode->GetId())});
+    ASSERT_TRUE(mainThread->IsNeedDropFrameByPid(ExtractPid(surfaceNode->GetId())));
 }
 
 /**
@@ -781,6 +834,13 @@ HWTEST_F(RSMainThreadTest, ProcessCommandForUniRender, TestSize.Level1)
     mainThread->effectiveTransactionDataIndexMap_[0].second.emplace_back(std::move(data));
     // empty data
     mainThread->effectiveTransactionDataIndexMap_[0].second.emplace_back(nullptr);
+
+    NodeId nodeId =1;
+    std::weak_ptr<RSContext> context = {};
+    auto rsCanvasDrawingRenderNode = std::make_shared<RSCanvasDrawingRenderNode>(nodeId, context);
+    auto drawableNode = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(rsCanvasDrawingRenderNode);
+    drawableNode->SetNeedDraw(true);
+    mainThread->context_->nodeMap.RegisterRenderNode(rsCanvasDrawingRenderNode);
     mainThread->ProcessCommandForUniRender();
 }
 
@@ -4065,6 +4125,19 @@ HWTEST_F(RSMainThreadTest, OnCommitDumpClientNodeTree, TestSize.Level2)
 }
 
 /**
+ * @tc.name: TraverseCanvasDrawingNodesNotOnTree
+ * @tc.desc: test TraverseCanvasDrawingNodesNotOnTree
+ * @tc.type: FUNC
+ * @tc.require: issueIB56EL
+ */
+HWTEST_F(RSMainThreadTest, TraverseCanvasDrawingNodesNotOnTree, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->TraverseCanvasDrawingNodesNotOnTree();
+}
+
+/**
  * @tc.name: CheckIsAihdrSurface
  * @tc.desc: Test CheckIsAihdrSurface
  * @tc.type: FUNC
@@ -4109,6 +4182,50 @@ HWTEST_F(RSMainThreadTest, RenderServiceAllNodeDump01, TestSize.Level1)
     DfxString log;
     mainThread->RenderServiceAllNodeDump(log);
 }
+
+/**
+ * @tc.name: ConnectChipsetVsyncSer
+ * @tc.desc: test ConnectChipsetVsyncSer
+ * @tc.type: FUNC
+ * @tc.require:issuesIB6292
+ */
+#if defined(RS_ENABLE_CHIPSET_VSYNC)
+HWTEST_F(RSMainThreadTest, ConnectChipsetVsyncSer, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->initVsyncServiceFlag_ = false;
+    mainThread->ConnectChipsetVsyncSer();
+    ASSERT_EQ(mainThread->initVsyncServiceFlag_, false);
+    mainThread->initVsyncServiceFlag_ = true;
+    mainThread->ConnectChipsetVsyncSer();
+    ASSERT_EQ(mainThread->initVsyncServiceFlag_, true);
+}
+#endif
+
+/**
+ * @tc.name: SetVsyncInfo
+ * @tc.desc: test SetVsyncInfo
+ * @tc.type: FUNC
+ * @tc.require:issuesIB6292
+ */
+#if defined(RS_ENABLE_CHIPSET_VSYNC)
+HWTEST_F(RSMainThreadTest, SetVsyncInfo, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    auto receiver = mainThread->receiver_;
+    if (mainThread->rsVSyncDistributor_ == nullptr) {
+        auto vsyncGenerator = CreateVSyncGenerator();
+        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
+    }
+    sptr<VSyncConnection> conn = new VSyncConnection(mainThread->rsVSyncDistributor_, "rs");
+    mainThread->receiver_ = std::make_shared<VSyncReceiver>(conn);
+    mainThread->SetVsyncInfo(0);
+    mainThread->receiver_ = receiver;
+}
+#endif
 
 /**
  * @tc.name: IsOcclusionNodesNeedSync001

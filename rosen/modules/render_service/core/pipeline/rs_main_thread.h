@@ -296,6 +296,9 @@ public:
     void SubscribeAppState();
     void HandleOnTrim(Memory::SystemMemoryLevel level);
     void SetCurtainScreenUsingStatus(bool isCurtainScreenOn);
+    void AddPidNeedDropFrame(std::vector<int32_t> pid);
+    void ClearNeedDropframePidList();
+    bool IsNeedDropFrameByPid(NodeId nodeId);
     void SetLuminanceChangingStatus(ScreenId id, bool isLuminanceChanged);
     bool ExchangeLuminanceChangingStatus(ScreenId id);
     bool IsCurtainScreenOn() const;
@@ -345,6 +348,16 @@ public:
     bool GetNextDVsyncAnimateFlag() const
     {
         return needRequestNextVsyncAnimate_;
+    }
+
+    bool GetNextDVsyncDrawBehindWindowFlag() const
+    {
+        return needRequestNextVsyncDrawBehindWindow_;
+    }
+
+    void SetNextDVsyncDrawBehindWindowFlag(bool flag)
+    {
+        needRequestNextVsyncDrawBehindWindow_ = flag;
     }
 
     bool IsFirstFrameOfPartialRender() const
@@ -699,6 +712,8 @@ private:
     // for dvsync (animate requestNextVSync after mark rsnotrendering)
     bool needRequestNextVsyncAnimate_ = false;
 
+    bool needRequestNextVsyncDrawBehindWindow_ = false;
+
     bool forceUIFirstChanged_ = false;
 
     // uiextension
@@ -726,6 +741,7 @@ private:
     std::unique_ptr<RSRenderThreadParams> renderThreadParams_ = nullptr; // sync to render thread
     RsParallelType rsParallelType_;
     bool isCurtainScreenOn_ = false;
+    std::unordered_set<int32_t> surfacePidNeedDropFrame_;
     RSVsyncRateReduceManager rsVsyncRateReduceManager_;
 #ifdef RES_SCHED_ENABLE
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;

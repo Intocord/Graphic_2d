@@ -66,7 +66,8 @@ public:
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token = nullptr,
                                                          uint64_t id = 0,
-                                                         NodeId windowNodeId = 0) = 0;
+                                                         NodeId windowNodeId = 0,
+                                                         bool fromXcomponent = false) = 0;
 
     virtual std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface,
         const Rect &srcRect) = 0;
@@ -302,6 +303,8 @@ public:
     virtual void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) = 0;
 
     virtual void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) = 0;
+
+    virtual void DropFrameByPid(const std::vector<int32_t> pidList) = 0;
 
     virtual std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo() = 0;
 

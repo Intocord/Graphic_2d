@@ -507,9 +507,10 @@ std::shared_ptr<VSyncReceiver> RSInterfaces::CreateVSyncReceiver(
     const std::string& name,
     uint64_t id,
     const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper,
-    NodeId windowNodeId)
+    NodeId windowNodeId,
+    bool fromXcomponent)
 {
-    return renderServiceClient_->CreateVSyncReceiver(name, looper, id, windowNodeId);
+    return renderServiceClient_->CreateVSyncReceiver(name, looper, id, windowNodeId, fromXcomponent);
 }
 
 std::shared_ptr<Media::PixelMap> RSInterfaces::CreatePixelMapFromSurfaceId(uint64_t surfaceId, const Rect &srcRect)
@@ -773,6 +774,20 @@ void RSInterfaces::SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus)
 void RSInterfaces::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
 {
     renderServiceClient_->SetCurtainScreenUsingStatus(isCurtainScreenOn);
+}
+
+void RSInterfaces::DropFrameByPid(const std::vector<int32_t> pidList)
+{
+    std::stringstream ss;
+    std::string pidStr;
+    std::copy(pidList.begin(), pidList.end(), std::ostream_iterator<int>(ss, " "));
+    pidStr = ss.str();
+
+    RS_TRACE_NAME_FMT("DropFrameByPid [%s]", pidStr.c_str());
+    if (pidList.empty()) {
+        return;
+    }
+    renderServiceClient_->DropFrameByPid(pidList);
 }
 
 int32_t RSInterfaces::RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback)

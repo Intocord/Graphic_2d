@@ -423,14 +423,23 @@ sptr<Surface> RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRen
     return pSurface;
 }
 
-
 sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const std::string& name,
                                                                         const sptr<VSyncIConnectionToken>& token,
                                                                         uint64_t id,
-                                                                        NodeId windowNodeId)
+                                                                        NodeId windowNodeId,
+                                                                        bool fromXcomponent)
 {
     if (!mainThread_) {
         return nullptr;
+    }
+    if (fromXcomponent) {
+        auto& node = RSMainThread::Instance()->GetContext().GetNodeMap()
+                    .GetRenderNode<RSRenderNode>(windowNodeId);
+        if (node == nullptr) {
+            RS_LOGE("RSRenderServiceConnection::CreateVSyncConnection:node is nullptr");
+            return nullptr;
+        }
+        windowNodeId = node->GetInstanceRootNodeId();
     }
     sptr<VSyncConnection> conn = new VSyncConnection(appVSyncDistributor_, name, token->AsObject(), 0, windowNodeId);
     if (ExtractPid(id) == remotePid_) {
@@ -1805,6 +1814,9 @@ int32_t RSRenderServiceConnection::SetScreenSkipFrameInterval(ScreenId id, uint3
         return StatusCode::SCREEN_NOT_FOUND;
 #endif
     } else {
+        if (!mainThread_) {
+            return StatusCode::INVALID_ARGUMENTS;
+        }
         return mainThread_->ScheduleTask(
             [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
     }
@@ -2260,6 +2272,23 @@ void RSRenderServiceConnection::SetCurtainScreenUsingStatus(bool isCurtainScreen
         connection->mainThread_->SetCurtainScreenUsingStatus(isCurtainScreenOn);
     };
     mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pidList)
+{
+    if (!mainThread_) {
+        return;
+    }
+    mainThread_->ScheduleTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this), pidList]() {
+            // don't use 'this' directly
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->mainThread_ == nullptr) {
+                return;
+            }
+            connection->mainThread_->AddPidNeedDropFrame(pidList);
+        }
+    );
 }
 
 int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback)
