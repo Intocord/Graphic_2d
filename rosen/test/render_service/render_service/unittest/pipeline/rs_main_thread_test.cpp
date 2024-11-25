@@ -4371,7 +4371,7 @@ HWTEST_F(RSMainThreadTest, CountMem001, TestSize.Level2)
 }
 
 /**
- * @tc.name: CountMem 
+ * @tc.name: CountMem
  * @tc.desc: test CountMem002
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
