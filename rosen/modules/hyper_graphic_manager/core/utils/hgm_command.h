@@ -78,8 +78,10 @@ enum class SceneType {
 
 enum DynamicModeType : int32_t {
     TOUCH_DISENABLED = 0,
-    TOUCH_ENABLED = 1,
-    TOUCH_EXT_ENABLED = 2, // touch extend program
+    TOUCH_ENABLED = 1,      // touch state switch to idle slowly
+    TOUCH_EXT1_ENABLED = 2, // touch state switch to idle soon unless third framework intervening
+    TOUCH_EXT2_ENABLED = 3, // touch state switch to idle slowly but remove touch_down vote soon,
+                            // allowed third framework vote fps of touch_up state.
 };
 
 enum MultiAppStrategyType {

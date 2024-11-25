@@ -45,6 +45,16 @@ public:
         return appSupported_;
     }
 
+    void SetAppDelayIdleState(bool delay)
+    {
+        appDelayIdle_ = delay;
+    }
+
+    bool GetAppDelayIdleState() const
+    {
+        return appDelayIdle_;
+    }
+
     void SetAceAnimatorIdleState(bool aceAnimatorIdleState)
     {
         aceAnimatorIdleState_ = aceAnimatorIdleState;
@@ -107,6 +117,7 @@ private:
     bool GetSurfaceFrameworkState(const std::string& surfaceName,
         std::string& validSurfaceName);
     bool appSupported_ = false;
+    bool appDelayIdle_ = false;
     bool aceAnimatorIdleState_ = true;
     int32_t aceAnimatorExpectedFrameRate_ = ANIMATOR_NOT_RUNNING;
     // FORMAT: <buffername>

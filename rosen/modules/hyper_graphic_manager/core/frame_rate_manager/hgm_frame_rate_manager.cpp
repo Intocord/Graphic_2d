@@ -302,18 +302,21 @@ void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, pid_
 
 void HgmFrameRateManager::UpdateAppSupportedState()
 {
-    bool appNeedHighRefresh = false;
     idleDetector_.ClearAppBufferList();
     idleDetector_.ClearAppBufferBlackList();
+    idleDetector_.SetAppSupportedState(false);
+    idleDetector_.SetAppDelayIdleState(false);
     PolicyConfigData::StrategyConfig config;
     if (multiAppStrategy_.GetFocusAppStrategyConfig(config) == EXEC_SUCCESS) {
-        if (config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED) {
-            appNeedHighRefresh = true;
+        if (config.dynamicMode == DynamicModeType::TOUCH_EXT1_ENABLED) {
+            idleDetector_.SetAppSupportedState(true);
+        } else if (config.dynamicMode == DynamicModeType::TOUCH_EXT2_ENABLED) {
+            idleDetector_.SetAppSupportedState(true);
+            idleDetector_.SetAppDelayIdleState(true);
         }
     }
     idleDetector_.UpdateAppBufferList(config.appBufferList);
     idleDetector_.UpdateAppBufferBlackList(config.appBufferBlackList);
-    idleDetector_.SetAppSupportedState(appNeedHighRefresh);
 }
 
 void HgmFrameRateManager::SetAceAnimatorVote(const std::shared_ptr<RSRenderFrameRateLinker>& linker,
@@ -357,15 +360,25 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
     if (!needHighRefresh_) {
         needHighRefresh_ = true;
         if (!idleDetector_.ThirdFrameNeedHighRefresh()) {
-            touchManager_.HandleThirdFrameIdle();
+            if (idleDetector_.GetAppDelayIdleState()) {
+                DeliverRefreshRateVote({"VOTER_TOUCH"}, REMOVE_VOTE);
+                lastTouchUpExpectFps_ = 0;
+            } else {
+                touchManager_.HandleThirdFrameIdle();
+            }
             return;
         }
     }
 
-    //Third frame need high refresh vote
+    // Third frame need high refresh vote
     if (idleDetector_.GetSurfaceIdleState(timestamp) && idleDetector_.GetAceAnimatorIdleState()) {
-        RS_TRACE_NAME_FMT("UpdateGuaranteedPlanVote:: Surface And Animator Idle, Vote Idle");
-        touchManager_.HandleThirdFrameIdle();
+        if (idleDetector_.GetAppDelayIdleState()) {
+            DeliverRefreshRateVote({"VOTER_TOUCH"}, REMOVE_VOTE);
+            lastTouchUpExpectFps_ = 0;
+        } else {
+            RS_TRACE_NAME_FMT("UpdateGuaranteedPlanVote:: Surface And Animator Idle, Vote Idle");
+            touchManager_.HandleThirdFrameIdle();
+        }
     } else {
         int32_t currTouchUpExpectedFPS = idleDetector_.GetTouchUpExpectedFPS();
         if (currTouchUpExpectedFPS == lastTouchUpExpectFps_) {
