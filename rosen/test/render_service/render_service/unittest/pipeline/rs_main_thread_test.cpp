@@ -4330,8 +4330,8 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
 }
 
 /**
- * @tc.name: SetCurtainScreenUsingStatus 
- * @tc.desc: test SetCurtainScreenUsingStatus 
+ * @tc.name: SetCurtainScreenUsingStatus
+ * @tc.desc: test SetCurtainScreenUsingStatus
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
  */
@@ -4344,7 +4344,7 @@ HWTEST_F(RSMainThreadTest, SetCurtainScreenUsingStatus, TestSize.Level2)
 }
 
 /**
- * @tc.name: CountMem 
+ * @tc.name: CountMem
  * @tc.desc: test CountMem001
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
@@ -4385,7 +4385,7 @@ HWTEST_F(RSMainThreadTest, CountMem002, TestSize.Level2)
 }
 
 /**
- * @tc.name: GetRefreshRate 
+ * @tc.name: GetRefreshRate
  * @tc.desc: test GetRefreshRate
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
