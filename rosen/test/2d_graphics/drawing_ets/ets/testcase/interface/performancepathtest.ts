@@ -530,3 +530,17 @@ export class PerformancePathConstructorWithPath extends TestBase {
     }
   }
 }
+
+export class PerformancePathGetPathIterator extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let path = new drawing.Path();
+    for (let i = 0; i < this.testCount_; i++) {
+      path.getPathIterator();
+    }
+  }
+}
