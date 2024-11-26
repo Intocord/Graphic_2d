@@ -677,7 +677,7 @@ HWTEST_F(RSAnimationTest, Pause, TestSize.Level1)
         animation->state_ = RSAnimation::AnimationState::RUNNING;
         animation->target_.reset();
         animation->Pause();
-        EXPECT_EQ(nullptr, animation->GetTarget().lock());
+        EXPECT_EQ(nullptr, animation->target_.lock());
     }
     GTEST_LOG_(INFO) << "RSAnimationTest Pause end";
 }
@@ -951,10 +951,10 @@ HWTEST_F(RSAnimationTest, Finish, TestSize.Level1)
         animation->state_ = RSAnimation::AnimationState::PAUSED;
         animation->target_.reset();
         animation->Finish();
+        EXPECT_EQ(nullptr, animation->target_.lock());
 
         animation->state_ = RSAnimation::AnimationState::RUNNING;
-        animation->Reverse();
-        EXPECT_EQ(nullptr, animation->target_.lock());
+        animation->Finish();
     }
     GTEST_LOG_(INFO) << "RSAnimationTest Finish end";
 }
