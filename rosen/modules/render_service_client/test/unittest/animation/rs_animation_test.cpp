@@ -718,7 +718,7 @@ HWTEST_F(RSAnimationTest, InteractivePause, TestSize.Level1)
         std::make_unique<RSRenderAnimation>();
     animation->uiAnimation_ = uiAnimation;
     animation->InteractivePause();
-    EXPECT_EQ(true, animation->IsUiAnimation());
+    EXPECT_NE(nullptr, animation->uiAnimation_);
     GTEST_LOG_(INFO) << "RSAnimationTest InteractivePause end";
 }
 
@@ -766,7 +766,7 @@ HWTEST_F(RSAnimationTest, InteractiveContinue, TestSize.Level1)
             std::make_unique<RSRenderAnimation>();
         animation->uiAnimation_ = uiAnimation;
         animation->InteractiveContinue();
-        EXPECT_EQ(true, animation->IsUiAnimation());
+        EXPECT_NE(nullptr, animation->uiAnimation_);
     }
     GTEST_LOG_(INFO) << "RSAnimationTest InteractiveContinue end";
 }
@@ -814,7 +814,7 @@ HWTEST_F(RSAnimationTest, InteractiveFinish, TestSize.Level1)
             std::make_unique<RSRenderAnimation>();
         animation->uiAnimation_ = uiAnimation;
         animation->InteractiveFinish(RSInteractiveAnimationPosition::CURRENT);
-        EXPECT_EQ(true, animation->IsUiAnimation());
+        EXPECT_NE(nullptr, animation->uiAnimation_);
     }
     GTEST_LOG_(INFO) << "RSAnimationTest InteractiveFinish end";
 }
@@ -863,7 +863,7 @@ HWTEST_F(RSAnimationTest, InteractiveReverse, TestSize.Level1)
             std::make_unique<RSRenderAnimation>();
         animation->uiAnimation_ = uiAnimation;
         animation->InteractiveReverse();
-        EXPECT_EQ(true, animation->IsUiAnimation());
+        EXPECT_NE(nullptr, animation->uiAnimation_);
     }
     GTEST_LOG_(INFO) << "RSAnimationTest InteractiveReverse end";
 }
@@ -910,7 +910,7 @@ HWTEST_F(RSAnimationTest, InteractiveSetFraction, TestSize.Level1)
             std::make_unique<RSRenderAnimation>();
         animation->uiAnimation_ = uiAnimation;
         animation->InteractiveSetFraction(3.14f);
-        EXPECT_EQ(true, animation->IsUiAnimation());
+        EXPECT_NE(nullptr, animation->uiAnimation_);
     }
     GTEST_LOG_(INFO) << "RSAnimationTest InteractiveSetFraction end";
 }
