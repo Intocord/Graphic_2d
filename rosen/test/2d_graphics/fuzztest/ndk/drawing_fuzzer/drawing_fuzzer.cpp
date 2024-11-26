@@ -502,6 +502,24 @@ void OHDrawingTextTabTest(const uint8_t* data, size_t size)
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextTab(tab);
 }
+
+void OHDrawingCreateFontCollectionGlobalInstanceTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    // initialize
+    OH_Drawing_FontCollection* fontCollection = OH_Drawing_GetFontCollectionGlobalInstance();
+    OH_Drawing_DisableFontCollectionFallback(fontCollection);
+    OH_Drawing_DisableFontCollectionSystemFont(fontCollection);
+    OH_Drawing_ClearFontCaches(fontCollection);
+    OH_Drawing_ClearFontCaches(nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -533,6 +551,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeDrawingShadowLayerTest(data, size);
     OHOS::Rosen::Drawing::NativeDrawingTextStyleDecorationTest(data, size);
     OHOS::Rosen::Drawing::OHDrawingTextTabTest(data, size);
+    OHOS::Rosen::Drawing::OHDrawingCreateFontCollectionGlobalInstanceTest(data, size);
 
     return 0;
 }
