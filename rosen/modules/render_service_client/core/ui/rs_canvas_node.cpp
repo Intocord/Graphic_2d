@@ -75,7 +75,7 @@ RSCanvasNode::~RSCanvasNode()
 ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
 {
     CheckThread();
-    recordingCanvas_ = new ExtendRecordingCanvas(width, height);
+    recordingCanvas_ = new ExtendRecordingCanvas(width, height, IsRenderServiceNode());
     recordingCanvas_->SetIsCustomTextType(isCustomTextType_);
     recordingCanvas_->SetIsCustomTypeface(isCustomTypeface_);
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -142,7 +142,8 @@ void RSCanvasNode::FinishRecording()
 void RSCanvasNode::DrawOnNode(RSModifierType type, DrawFunc func)
 {
     CheckThread();
-    auto recordingCanvas = std::make_shared<ExtendRecordingCanvas>(GetPaintWidth(), GetPaintHeight());
+    auto recordingCanvas = std::make_shared<ExtendRecordingCanvas>(GetPaintWidth(), GetPaintHeight(),
+        IsRenderServiceNode());
     recordingCanvas->SetIsCustomTextType(isCustomTextType_);
     recordingCanvas->SetIsCustomTypeface(isCustomTypeface_);
     func(recordingCanvas);

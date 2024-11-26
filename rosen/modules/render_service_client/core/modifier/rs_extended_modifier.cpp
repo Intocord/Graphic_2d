@@ -176,7 +176,8 @@ RSDrawingContext RSExtendedModifierHelper::CreateDrawingContext(NodeId nodeId)
     if (!node) {
         return { nullptr };
     }
-    auto recordingCanvas = new ExtendRecordingCanvas(node->GetPaintWidth(), node->GetPaintHeight());
+    auto recordingCanvas = new ExtendRecordingCanvas(node->GetPaintWidth(), node->GetPaintHeight(),
+        node->IsRenderServiceNode());
     recordingCanvas->SetIsCustomTextType(node->GetIsCustomTextType());
     recordingCanvas->SetIsCustomTypeface(node->GetIsCustomTypeface());
     return { recordingCanvas, node->GetPaintWidth(), node->GetPaintHeight() };
