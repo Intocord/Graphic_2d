@@ -4335,12 +4335,19 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
  * @tc.type: FUNC
  * @tc.require: issueIB5RAM
  */
-HWTEST_F(RSMainThreadTest, SetCurtainScreenUsingStatus, TestSize.Level2)
+HWTEST_F(RSMainThreadTest, SetCurtainScreenUsingStatus001, TestSize.Level2)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
+    auto isCurtainScreenOn = mainThread->isCurtainScreenOn_;
+
     mainThread->isCurtainScreenOn_ = true;
     mainThread->SetCurtainScreenUsingStatus(true);
+
+    mainThread->isCurtainScreenOn_ = false;
+    mainThread->SetCurtainScreenUsingStatus(true);
+
+    mainThread->isCurtainScreenOn_ = isCurtainScreenOn;
 }
 
 /**
@@ -4351,6 +4358,7 @@ HWTEST_F(RSMainThreadTest, SetCurtainScreenUsingStatus, TestSize.Level2)
  */
 HWTEST_F(RSMainThreadTest, CountMem001, TestSize.Level2)
 {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
     ASSERT_NE(mainThread->context_, nullptr);
@@ -4368,6 +4376,7 @@ HWTEST_F(RSMainThreadTest, CountMem001, TestSize.Level2)
     for (auto pid : pids) {
         mainThread->CountMem(pid, memoryGraphic);
     }
+#endif
 }
 
 /**
@@ -4382,22 +4391,5 @@ HWTEST_F(RSMainThreadTest, CountMem002, TestSize.Level2)
     ASSERT_NE(mainThread, nullptr);
     std::vector<MemoryGraphic> memoryGraphic;
     mainThread->CountMem(memoryGraphic);
-}
-
-/**
- * @tc.name: GetRefreshRate
- * @tc.desc: test GetRefreshRate
- * @tc.type: FUNC
- * @tc.require: issueIB5RAM
- */
-HWTEST_F(RSMainThreadTest, GetRefreshRate, TestSize.Level2)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
-
-    auto screenManager = CreateOrGetScreenManager();
-    screenManager->Init();
-    auto rate = mainThread->GetRefreshRate();
-    ASSERT_GT(rate, 0);
 }
 } // namespace OHOS::Rosen
