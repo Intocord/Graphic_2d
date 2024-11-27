@@ -38,7 +38,7 @@ ohos_unittest("RSAnimationTest") {
   ]
 
   public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
+      [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
     "eventhandler:libeventhandler",
@@ -71,7 +71,7 @@ ohos_unittest("RSAnimationTest1") {
   ]
 
   public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
+      [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
     "eventhandler:libeventhandler",
@@ -103,7 +103,7 @@ ohos_unittest("RSAnimationTest2") {
   ]
 
   public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
+      [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
     "eventhandler:libeventhandler",
@@ -135,7 +135,7 @@ ohos_unittest("RSAnimationTest3") {
   ]
 
   public_deps =
-      [ "$rosen_root/modules/render_service_client:render_service_client_src" ]
+      [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
     "eventhandler:libeventhandler",

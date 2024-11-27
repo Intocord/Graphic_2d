@@ -31,7 +31,7 @@ ohos_fuzztest("RSSurfaceOcclusionChangeCallbackProxyFuzzTest") {
     "../../../../../modules/render_service_base:librender_service_base",
     "../../../../../modules/render_service_base:librender_service_base_static",
     "../../../../../modules/render_service_client:librender_service_client",
-    "../../../../../modules/render_service_client:render_service_client_src",
+    "../../../../../modules/render_service_client:librender_service_client",
   ]
   external_deps = [
     "c_utils:utils",
