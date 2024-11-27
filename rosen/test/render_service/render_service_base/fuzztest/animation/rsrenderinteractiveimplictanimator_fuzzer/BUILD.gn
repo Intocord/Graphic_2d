@@ -18,8 +18,8 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
-ohos_fuzztest("RSSpringModelBaseFuzzTest") {
-  fuzz_config_file = "$graphic_2d_root/rosen/modules/render_service_base/test/fuzztest/rsspringmodelbase_fuzzer"
+ohos_fuzztest("RSRenderInteractiveImplictAnimatorFuzzTest") {
+  fuzz_config_file = "$graphic_2d_root/rosen/test/render_service/render_service_base/fuzztest/animation/rsrenderinteractiveimplictanimator_fuzzer"
   module_out_path = module_output_path
 
   include_dirs =
@@ -29,10 +29,13 @@ ohos_fuzztest("RSSpringModelBaseFuzzTest") {
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
-  sources = [ "rsspringmodelbase_fuzzer.cpp" ]
+  sources = [ "rsrenderinteractiveimplictanimator_fuzzer.cpp" ]
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
   ]
 
   external_deps = [
@@ -49,7 +52,7 @@ group("fuzztest") {
   deps = []
   deps += [
     # deps file
-    ":RSSpringModelBaseFuzzTest",
+    ":RSRenderInteractiveImplictAnimatorFuzzTest",
   ]
 }
 ###############################################################################
