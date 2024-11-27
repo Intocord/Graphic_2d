@@ -435,7 +435,10 @@ std::shared_ptr<TextBlob> CmdListHelper::GetTextBlobFromCmdList(const CmdList& c
 
     std::shared_ptr<Drawing::Typeface> typeface = nullptr;
     if (DrawOpItem::customTypefaceQueryfunc_) {
+        LOGD("log_ftl1ght-------------->has customTypefaceQueryfunc_");
         typeface = DrawOpItem::customTypefaceQueryfunc_(globalUniqueId);
+    } else {
+        LOGD("log_ftl1ght-------------->no customTypefaceQueryfunc_");
     }
     TextBlob::Context customCtx {typeface, false};
 
