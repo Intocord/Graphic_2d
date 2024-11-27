@@ -643,5 +643,62 @@ HWTEST_F(RSAnimationTest, IsSupportInteractiveAnimator001, TestSize.Level1)
     }
     GTEST_LOG_(INFO) << "RSAnimationTest IsSupportInteractiveAnimator001 end";
 }
+
+/**
+ * @tc.name: InteractiveStatus001
+ * @tc.desc: Verify the InteractiveStatus of Animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationTest, InteractiveStatus001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSAnimationTest InteractiveStatus001 start";
+    /**
+     * @tc.steps: step1. init InteractiveStatus
+     */
+    auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+    auto modifier = std::make_shared<RSBoundsModifier>(property);
+    canvasNode->AddModifier(modifier);
+    rsUiDirector->SendMessages();
+    sleep(DELAY_TIME_ONE);
+    RSAnimationTimingProtocol protocol;
+    protocol.SetDuration(ANIMATION_DURATION);
+    RSAnimationTimingCurve curve = RSAnimationTimingCurve::SPRING;
+    auto animations = RSNode::Animate(protocol, curve, [&property]() {
+        property->Set(ANIMATION_END_BOUNDS);
+    });
+
+    /**
+     * @tc.steps: step2. start InteractiveStatus test
+     */
+    EXPECT_TRUE(animations.size() == CORRECT_SIZE);
+    if (animations.size() != CORRECT_SIZE) {
+        return;
+    }
+    auto animation = std::static_pointer_cast<RSAnimation>(animations[FIRST_ANIMATION]);
+    EXPECT_TRUE(animation != nullptr);
+    if (animation != nullptr) {
+        animation->state_ = Rosen::RSAnimation::AnimationState::RUNNING;
+        EXPECT_TRUE(animation->IsRunning());
+        animation->InteractiveContinue();
+        animation->InteractiveReverse();
+        animation->InteractiveSetFraction(1.0f);
+    }
+    auto animation2 = std::static_pointer_cast<RSAnimation>(animations[FIRST_ANIMATION]);
+    EXPECT_TRUE(animation2 != nullptr);
+    if (animation2 != nullptr) {
+        animation2->state_ = Rosen::RSAnimation::AnimationState::PAUSED;
+        EXPECT_TRUE(animation2->IsPaused());
+        animation2->InteractivePause();
+    }
+    auto animation3 = std::static_pointer_cast<RSAnimation>(animations[FIRST_ANIMATION]);
+    EXPECT_TRUE(animation3 != nullptr);
+    if (animation3 != nullptr) {
+        RSInteractiveAnimationPosition pos = RSInteractiveAnimationPosition::END;
+        animation3->state_ = Rosen::RSAnimation::AnimationState::FINISHED;
+        EXPECT_TRUE(animation3->IsFinished());
+        animation3->InteractiveFinish(pos);
+    }
+    GTEST_LOG_(INFO) << "RSAnimationTest InteractiveStatus001 end";
+}
 } // namespace Rosen
 } // namespace OHOS
