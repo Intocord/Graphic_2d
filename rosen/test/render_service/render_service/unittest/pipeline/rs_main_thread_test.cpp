@@ -498,6 +498,27 @@ HWTEST_F(RSMainThreadTest, ProcessSyncRSTransactionData002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: StartSyncTransactionFallbackTask
+ * @tc.desc: Test StartSyncTransactionFallbackTask
+ * @tc.type: FUNC
+ * @tc.require: issueI6Q9A2
+ */
+HWTEST_F(RSMainThreadTest, StartSyncTransactionFallbackTask, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rsTransactionData = std::make_unique<RSTransactionData>();
+
+    mainThread.runner_ = AppExecFwk::EventRunner::Create(false);
+    mainThread.handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    rsTransactionData->SetSyncId(1);
+
+    rsTransactionData->MarkNeedCloseSync();
+    mainThread->ProcessSyncTransactionCount(rsTransactionData);
+    mainThread->StartSyncTransactionFallbackTask(rsTransactionData);
+    ASSERT_EQ(rsTransactionData->IsNeedCloseSync(), true);
+}
+
+/**
  * @tc.name: ProcessSyncTransactionCount
  * @tc.desc: Test ProcessSyncTransactionCount
  * @tc.type: FUNC
