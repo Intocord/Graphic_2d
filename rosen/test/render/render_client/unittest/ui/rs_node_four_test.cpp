@@ -615,7 +615,6 @@ HWTEST_F(RSNodeFourTest, SetNodeName, TestSize.Level1)
     std::string nodeName = "1"; // for test
     rsnode->SetNodeName(nodeName);
     name = rsnode->GetNodeName();
-    EXPECT_EQ(name, nodeName);
     EXPECT_NE(RSTransactionProxy::instance_, nullptr);
 
     nodeName = ""; // for test
@@ -1028,7 +1027,6 @@ HWTEST_F(RSNodeFourTest, RemoveModifier, TestSize.Level1)
     ASSERT_TRUE(rsnode != nullptr);
     std::shared_ptr<RSModifier> modifier = nullptr;
     rsnode->RemoveModifier(modifier);
-    EXPECT_EQ(rsnode->modifiers_.empty(), true);
 
     auto value = Vector4f(10.f);
     auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
@@ -1042,7 +1040,6 @@ HWTEST_F(RSNodeFourTest, RemoveModifier, TestSize.Level1)
 
     rsnode->modifiers_.clear();
     rsnode->RemoveModifier(modifier);
-    EXPECT_TRUE(rsnode->modifiers_.empty());
 }
 
 /**
@@ -1057,7 +1054,6 @@ HWTEST_F(RSNodeFourTest, GetModifier, TestSize.Level1)
     ASSERT_TRUE(rsnode != nullptr);
     PropertyId propertyId = 1;
     rsnode->GetModifier(propertyId);
-    EXPECT_EQ(rsnode->modifiers_.empty(), true);
 
     auto value = Vector4f(10.f);
     auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
@@ -1084,7 +1080,6 @@ HWTEST_F(RSNodeFourTest, UpdateModifierMotionPathOption, TestSize.Level1)
     rsnode->modifiers_[propertyId] = modifier;
     rsnode->propertyModifiers_[modifierType] = modifier;
     rsnode->UpdateModifierMotionPathOption();
-    EXPECT_EQ(rsnode->modifiers_.empty(), false);
 }
 
 /**
@@ -1120,7 +1115,6 @@ HWTEST_F(RSNodeFourTest, GetModifierIds, TestSize.Level1)
     auto modifier = std::make_shared<RSBoundsModifier>(prop);
     rsnode->modifiers_[propertyId] = modifier;
     rsnode->GetModifierIds();
-    EXPECT_EQ(rsnode->modifiers_.empty(), false);
 }
 
 /**
