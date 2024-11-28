@@ -1339,4 +1339,648 @@ HWTEST_F(RsModifiersTest, BackgroundFilterModifier02, TestSize.Level1)
     ASSERT_EQ(node->GetStagingProperties().GetBackgroundFilter(), val);
 }
 
+/**
+ * @tc.name: FrameGravityModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, FrameGravityModifier01, TestSize.Level1)
+{
+    auto val = Gravity::CENTER;
+    auto prop = std::make_shared<RSProperty<Gravity>>(val);
+    auto modifier = std::make_shared<RSFrameGravityModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetFrameGravity(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetFrameGravity(), node1->GetStagingProperties().GetFrameGravity());
+}
+
+/**
+ * @tc.name: FrameGravityModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, FrameGravityModifier02, TestSize.Level1)
+{
+    auto val = Gravity::DEFAULT;
+    auto prop = std::make_shared<RSProperty<Gravity>>(val);
+    auto modifier = std::make_shared<RSFrameGravityModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetFrameGravity(), val);
+
+    val = Gravity::RESIZE_ASPECT;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetFrameGravity(), val);
+}
+
+/**
+ * @tc.name: ClipBoundsModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipBoundsModifier01, TestSize.Level1)
+{
+    auto val = RSPath::CreateRSPath();
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSPath>>>(val);
+    auto modifier = std::make_shared<RSClipBoundsModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipBounds(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetClipBounds(), node1->GetStagingProperties().GetClipBounds());
+}
+
+/**
+ * @tc.name: ClipBoundsModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipBoundsModifier02, TestSize.Level1)
+{
+    std::shared_ptr<RSPath> val = nullptr;
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSPath>>>(val);
+    auto modifier = std::make_shared<RSClipBoundsModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipBounds(), val);
+
+    val = RSPath::CreateRSPath();
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetClipBounds(), val);
+}
+
+/**
+ * @tc.name: ClipToBoundsModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipToBoundsModifier01, TestSize.Level1)
+{
+    auto val = true;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSClipToBoundsModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToBounds(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetClipToBounds(), node1->GetStagingProperties().GetClipToBounds());
+}
+
+/**
+ * @tc.name: ClipToBoundsModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipToBoundsModifier02, TestSize.Level1)
+{
+    auto val = false;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSClipToBoundsModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToBounds(), val);
+
+    val = true;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToBounds(), val);
+}
+
+/**
+ * @tc.name: VisibleModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, VisibleModifier01, TestSize.Level1)
+{
+    auto val = false;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSVisibleModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetVisible(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetVisible(), node1->GetStagingProperties().GetVisible());
+}
+
+/**
+ * @tc.name: VisibleModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, VisibleModifier02, TestSize.Level1)
+{
+    auto val = true;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSVisibleModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetVisible(), val);
+    auto str = node->GetStagingProperties().Dump();
+
+    val = false;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetVisible(), val);
+    str = node->GetStagingProperties().Dump();
+}
+
+/**
+ * @tc.name: ShadowColorModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowColorModifier01, TestSize.Level1)
+{
+    auto val = RgbPalette::Black();
+    auto prop = std::make_shared<RSAnimatableProperty<Color>>(val);
+    auto modifier = std::make_shared<RSShadowColorModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowColor(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowColor(), node1->GetStagingProperties().GetShadowColor());
+}
+
+/**
+ * @tc.name: ShadowColorModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowColorModifier02, TestSize.Level1)
+{
+    auto val = Color::FromArgbInt(DEFAULT_SPOT_COLOR);
+    auto prop = std::make_shared<RSAnimatableProperty<Color>>(val);
+    auto modifier = std::make_shared<RSShadowColorModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowColor(), val);
+
+    val = RgbPalette::Red();
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowColor(), val);
+}
+
+/**
+ * @tc.name: ClipToFrameModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipToFrameModifier01, TestSize.Level1)
+{
+    auto val = true;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSClipToFrameModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToFrame(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetClipToFrame(), node1->GetStagingProperties().GetClipToFrame());
+}
+
+/**
+ * @tc.name: ClipToFrameModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ClipToFrameModifier02, TestSize.Level1)
+{
+    auto val = false;
+    auto prop = std::make_shared<RSProperty<bool>>(val);
+    auto modifier = std::make_shared<RSClipToFrameModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToFrame(), val);
+
+    val = true;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetClipToFrame(), val);
+}
+
+/**
+ * @tc.name: ShadowOffsetXModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowOffsetXModifier01, TestSize.Level1)
+{
+    auto val = 5.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowOffsetXModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetX(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetX(), node1->GetStagingProperties().GetShadowOffsetX());
+}
+
+/**
+ * @tc.name: ShadowOffsetXModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowOffsetXModifier02, TestSize.Level1)
+{
+    auto val = 0.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowOffsetXModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetX(), val);
+
+    val = -1.f;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetX(), val);
+}
+
+/**
+ * @tc.name: ShadowOffsetYModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowOffsetYModifier01, TestSize.Level1)
+{
+    auto val = 5.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowOffsetYModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(prop->Get(), val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetY(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetY(), node1->GetStagingProperties().GetShadowOffsetY());
+}
+
+/**
+ * @tc.name: ShadowOffsetYModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowOffsetYModifier02, TestSize.Level1)
+{
+    auto val = 0.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowOffsetYModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetY(), val);
+
+    val = -1.f;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowOffsetY(), val);
+}
+
+/**
+ * @tc.name: ShadowAlphaModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowAlphaModifier01, TestSize.Level1)
+{
+    auto val = 0.8f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowAlphaModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowAlpha(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowAlpha(), node1->GetStagingProperties().GetShadowAlpha());
+}
+
+/**
+ * @tc.name: ShadowAlphaModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowAlphaModifier02, TestSize.Level1)
+{
+    auto val = 0.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowAlphaModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowAlpha(), val);
+
+    val = -0.2f;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowAlpha(), val);
+}
+
+/**
+ * @tc.name: ShadowElevationModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowElevationModifier01, TestSize.Level1)
+{
+    auto val = 5.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowElevationModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowElevation(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowElevation(), node1->GetStagingProperties().GetShadowElevation());
+}
+
+/**
+ * @tc.name: ShadowElevationModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowElevationModifier02, TestSize.Level1)
+{
+    auto val = 0.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowElevationModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowElevation(), val);
+
+    val = -1.f;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowElevation(), val);
+}
+
+/**
+ * @tc.name: ShadowRadiusModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowRadiusModifier01, TestSize.Level1)
+{
+    auto val = 10.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowRadiusModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowRadius(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowRadius(), node1->GetStagingProperties().GetShadowRadius());
+}
+
+/**
+ * @tc.name: ShadowRadiusModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowRadiusModifier02, TestSize.Level1)
+{
+    auto val = 0.f;
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(val);
+    auto modifier = std::make_shared<RSShadowRadiusModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowRadius(), val);
+
+    val = -10.f;
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowRadius(), val);
+}
+
+/**
+ * @tc.name: ShadowPathModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowPathModifier01, TestSize.Level1)
+{
+    auto val = RSPath::CreateRSPath();
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSPath>>>(val);
+    auto modifier = std::make_shared<RSShadowPathModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowPath(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetShadowPath(), node1->GetStagingProperties().GetShadowPath());
+}
+
+/**
+ * @tc.name: ShadowPathModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ShadowPathModifier02, TestSize.Level1)
+{
+    std::shared_ptr<RSPath> val = nullptr;
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSPath>>>(val);
+    auto modifier = std::make_shared<RSShadowPathModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowPath(), val);
+
+    val = RSPath::CreateRSPath();
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetShadowPath(), val);
+}
+
+/**
+ * @tc.name: MaskModifier01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, MaskModifier01, TestSize.Level1)
+{
+    auto val = RSMask::CreateGradientMask(Drawing::Brush());
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSMask>>>(val);
+    auto modifier = std::make_shared<RSMaskModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetMask(), val);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetMask(), node1->GetStagingProperties().GetMask());
+}
+
+/**
+ * @tc.name: MaskModifier02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, MaskModifier02, TestSize.Level1)
+{
+    std::shared_ptr<RSMask> val = nullptr;
+    auto prop = std::make_shared<RSProperty<std::shared_ptr<RSMask>>>(val);
+    auto modifier = std::make_shared<RSMaskModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetMask(), val);
+
+    val = RSMask::CreateGradientMask(Drawing::Brush());
+    prop->Set(val);
+    ASSERT_EQ(node->GetStagingProperties().GetMask(), val);
+}
+
+/**
+ * @tc.name: ModifierManager01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ModifierManager01, TestSize.Level1)
+{
+    RSModifierManager manager;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager02
+ * @tc.desc: animation is exit
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ModifierManager02, TestSize.Level1)
+{
+    RSModifierManager manager;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>();
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager03
+ * @tc.desc: animation is nullptr
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ModifierManager03, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 0;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>(id);
+    manager.AddAnimation(animation);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ModifierManager04, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 10;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>();
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.RemoveAnimation(id);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsModifiersTest, ModifierManager05, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 0;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>(id);
+    manager.AddAnimation(animation);
+    manager.RemoveAnimation(id);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
 } // namespace OHOS::Rosen
