@@ -92,6 +92,7 @@ public:
     static inline void *libVulkan_ = nullptr;
     static inline VkInstance instance_ = nullptr;
     static inline VkSurfaceKHR surface_ = VK_NULL_HANDLE;
+    static inline OHNativeWindow* nativeWindow = nullptr;
     static inline VkPhysicalDevice physicalDevice_ = nullptr;
     static inline VkDevice device_ = nullptr;
     static inline VkSurfaceCapabilitiesKHR surfCaps_ = {};
@@ -528,7 +529,7 @@ HWTEST_F(VulkanLoaderUnitTest, vkCreateSurfaceOHOS_Test, TestSize.Level1)
         EXPECT_NE(vkCreateSurfaceOHOS, nullptr);
         EXPECT_NE(instance_, nullptr);
 
-        OHNativeWindow* nativeWindow = CreateNativeWindow("createSurfaceUT");
+        nativeWindow = CreateNativeWindow("createSurfaceUT");
         EXPECT_NE(nativeWindow, nullptr);
         VkSurfaceCreateInfoOHOS surfaceCreateInfo = {};
         surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_SURFACE_CREATE_INFO_OHOS;
@@ -737,23 +738,19 @@ HWTEST_F(VulkanLoaderUnitTest, fpCreateSwapchainKHR_Success_Test, TestSize.Level
             VK_FORMAT_R8G8B8A8_UNORM,
             VK_FORMAT_R8G8B8A8_SRGB,
         };
-        std::vector<VkColorSpaceKHR> colorDataspaceArray = {
-            VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
-            VK_COLOR_SPACE_DISPLAY_P3_NONLINEAR_EXT,
-            VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT,
-            VK_COLOR_SPACE_EXTENDED_SRGB_NONLINEAR_EXT,
-            VK_COLOR_SPACE_DCI_P3_LINEAR_EXT,
-            VK_COLOR_SPACE_DCI_P3_NONLINEAR_EXT,
-            VK_COLOR_SPACE_BT709_LINEAR_EXT,
-            VK_COLOR_SPACE_BT709_NONLINEAR_EXT,
-            VK_COLOR_SPACE_BT2020_LINEAR_EXT,
-            VK_COLOR_SPACE_HDR10_ST2084_EXT,
-            VK_COLOR_SPACE_DOLBYVISION_EXT,
-            VK_COLOR_SPACE_HDR10_HLG_EXT,
-            VK_COLOR_SPACE_ADOBERGB_LINEAR_EXT,
-            VK_COLOR_SPACE_ADOBERGB_NONLINEAR_EXT,
-            VK_COLORSPACE_SRGB_NONLINEAR_KHR,
-            VK_COLOR_SPACE_DCI_P3_LINEAR_EXT
+        std::unordered_map<VkColorSpaceKHR, OH_NativeBuffer_ColorSpace> colorSpaceMap = {
+            { VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,             OH_COLORSPACE_DISPLAY_SRGB },
+            { VK_COLOR_SPACE_DISPLAY_P3_NONLINEAR_EXT,       OH_COLORSPACE_DISPLAY_P3_SRGB },
+            { VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT,       OH_COLORSPACE_LINEAR_BT709 },
+            { VK_COLOR_SPACE_DCI_P3_LINEAR_EXT,              OH_COLORSPACE_LINEAR_P3 },
+            { VK_COLOR_SPACE_BT709_LINEAR_EXT,               OH_COLORSPACE_LINEAR_BT709 },
+            { VK_COLOR_SPACE_BT709_NONLINEAR_EXT,            OH_COLORSPACE_BT709_FULL },
+            { VK_COLOR_SPACE_BT2020_LINEAR_EXT,              OH_COLORSPACE_LINEAR_BT2020 },
+            { VK_COLOR_SPACE_HDR10_ST2084_EXT,               OH_COLORSPACE_DISPLAY_BT2020_PQ },
+            { VK_COLOR_SPACE_DOLBYVISION_EXT,                OH_COLORSPACE_DISPLAY_BT2020_PQ },
+            { VK_COLOR_SPACE_HDR10_HLG_EXT,                  OH_COLORSPACE_DISPLAY_BT2020_HLG },
+            { VK_COLOR_SPACE_ADOBERGB_NONLINEAR_EXT,         OH_COLORSPACE_ADOBERGB_FULL },
+            { VK_COLOR_SPACE_EXTENDED_SRGB_NONLINEAR_EXT,    OH_COLORSPACE_DISPLAY_SRGB },
         };
         std::vector<VkSurfaceTransformFlagBitsKHR> transformArray = {
             VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
@@ -767,10 +764,10 @@ HWTEST_F(VulkanLoaderUnitTest, fpCreateSwapchainKHR_Success_Test, TestSize.Level
         };
 
         for (decltype(pixelFormatArray.size()) i = 0; i < pixelFormatArray.size(); i++) {
-            for (decltype(colorDataspaceArray.size()) j = 0; j < colorDataspaceArray.size(); j++) {
+            for (const auto& color : colorSpaceMap) {
                 for (decltype(transformArray.size()) k = 0; k < transformArray.size(); k++) {
                     VkSwapchainCreateInfoKHR swapchainCI = GetSwapchainCreateInfo(
-                        pixelFormatArray[i], colorDataspaceArray[j], transformArray[k]);
+                        pixelFormatArray[i], color.first, transformArray[k]);
 
                     VkSwapchainKHR swapChainSuccess = VK_NULL_HANDLE;
                     VkSwapchainKHR swapChainSuccess2 = VK_NULL_HANDLE;
@@ -778,6 +775,10 @@ HWTEST_F(VulkanLoaderUnitTest, fpCreateSwapchainKHR_Success_Test, TestSize.Level
                     VkResult err = fpCreateSwapchainKHR(device_, &swapchainCI, nullptr, &swapChainSuccess);
                     EXPECT_EQ(err, VK_SUCCESS);
                     EXPECT_NE(swapChainSuccess, VK_NULL_HANDLE);
+
+                    OH_NativeBuffer_ColorSpace getColorSpace = OH_COLORSPACE_NONE;
+                    OH_NativeWindow_GetColorSpace(nativeWindow, &getColorSpace);
+                    EXPECT_EQ(getColorSpace, color.second);
 
                     swapchainCI.oldSwapchain = swapChainSuccess;
                     err = fpCreateSwapchainKHR(device_, &swapchainCI, nullptr, &swapChainSuccess2);
