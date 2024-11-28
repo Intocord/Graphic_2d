@@ -1699,4 +1699,224 @@ HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity07, TestSize.Level1)
     EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
 }
 
+/**
+ * @tc.name: SetandGetFrameGravity08
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity08, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM_LEFT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity09
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity09, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM_RIGHT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity010
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity010, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity011
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity011, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE_ASPECT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity012
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity012, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE_ASPECT_FILL;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetForegroundColor01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    rsnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetForegroundColor02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    rsnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetForegroundColor03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    rsnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBackgroundColor01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    rsnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBackgroundColor02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    rsnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBackgroundColor03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    rsnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderColor01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    rsnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderColor02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    rsnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderColor03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    rsnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetOutlineColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineColor01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    rsnode->SetOutlineColor(Color::FromArgbInt(colorValue));
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineColor().x_ == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetOutlineColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineColor02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    rsnode->SetOutlineColor(Color::FromArgbInt(colorValue));
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineColor().x_ == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetOutlineColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineColor03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    rsnode->SetOutlineColor(Color::FromArgbInt(colorValue));
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineColor().x_ == Color::FromArgbInt(colorValue));
+}
 } // namespace OHOS::Rosen
