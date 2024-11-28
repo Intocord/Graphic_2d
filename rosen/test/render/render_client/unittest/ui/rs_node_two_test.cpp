@@ -89,4 +89,311 @@ void RSNodeTwoTest::TearDownTestCase() {}
 void RSNodeTwoTest::SetUp() {}
 void RSNodeTwoTest::TearDown() {}
 
+/**
+ * @tc.name: SetandGetBorderWidth01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderWidth01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBorderWidth(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBorderWidth().x_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetBorderWidth02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderWidth02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBorderWidth(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBorderWidth().x_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetBorderWidth03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderWidth03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBorderWidth(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBorderWidth().x_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetBorderWidth04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderWidth04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBorderWidth(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBorderWidth().x_, floatDatas[4]));
+}
+
+/**
+ * @tc.name: SetandGetBorderWidth05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderWidth05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBorderWidth(floatDatas[0]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBorderWidth().x_, floatDatas[0]));
+}
+
+/**
+ * @tc.name: SetandGetBorderDashParams01
+ * @tc.desc: Check for zero values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderDashParams01, TestSize.Level1)
+{
+    SetBorderDashParamsAndTest(FLOAT_DATA_ZERO);
+}
+
+/**
+ * @tc.name: SetandGetBorderDashParams02
+ * @tc.desc: Check for positive values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderDashParams02, TestSize.Level1)
+{
+    SetBorderDashParamsAndTest(FLOAT_DATA_POSITIVE);
+}
+
+/**
+ * @tc.name: SetandGetBorderDashParams03
+ * @tc.desc: Check for negative values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderDashParams03, TestSize.Level1)
+{
+    SetBorderDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+}
+
+/**
+ * @tc.name: SetandGetBorderDashParams04
+ * @tc.desc: Check for max values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderDashParams04, TestSize.Level1)
+{
+    SetBorderDashParamsAndTest(FLOAT_DATA_MAX);
+}
+
+/**
+ * @tc.name: SetandGetBorderDashParams05
+ * @tc.desc: Check for min values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderDashParams05, TestSize.Level1)
+{
+    SetBorderDashParamsAndTest(FLOAT_DATA_MIN);
+}
+
+/**
+ * @tc.name: SetandGetOutlineWidth01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineWidth01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetOutlineWidth(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetOutlineWidth().x_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetOutlineWidth02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineWidth02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetOutlineWidth(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetOutlineWidth().x_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetOutlineWidth03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineWidth03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetOutlineWidth(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetOutlineWidth().x_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetOutlineWidth04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineWidth04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetOutlineWidth(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetOutlineWidth().x_, floatDatas[4]));
+}
+
+/**
+ * @tc.name: SetandGetOutlineWidth05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineWidth05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetOutlineWidth(floatDatas[0]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetOutlineWidth().x_, floatDatas[0]));
+}
+
+/**
+ * @tc.name: SetandGetOutlineDashParams01
+ * @tc.desc: Check for zero values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineDashParams01, TestSize.Level1)
+{
+    SetOutlineDashParamsAndTest(FLOAT_DATA_ZERO);
+}
+
+/**
+ * @tc.name: SetandGetOutlineDashParams02
+ * @tc.desc: Check for positive values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineDashParams02, TestSize.Level1)
+{
+    SetOutlineDashParamsAndTest(FLOAT_DATA_POSITIVE);
+}
+
+/**
+ * @tc.name: SetandGetOutlineDashParams03
+ * @tc.desc: Check for negative values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineDashParams03, TestSize.Level1)
+{
+    SetOutlineDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+}
+
+/**
+ * @tc.name: SetandGetOutlineDashParams04
+ * @tc.desc: Check for max values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineDashParams04, TestSize.Level1)
+{
+    SetOutlineDashParamsAndTest(FLOAT_DATA_MAX);
+}
+
+/**
+ * @tc.name: SetandGetOutlineDashParams05
+ * @tc.desc: Check for min values
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineDashParams05, TestSize.Level1)
+{
+    SetOutlineDashParamsAndTest(FLOAT_DATA_MIN);
+}
+
+/**
+ * @tc.name: SetandGetPivot01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivot01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivot(floatDatas[0], floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[0]));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().y_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetPivot02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivot02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivot(floatDatas[3], floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[3]));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().y_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetPivot03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivot03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivot(floatDatas[1], floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[1]));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().y_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetPivotX01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivotX01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotX(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetPivotX02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivotX02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotX(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetPivotX03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivotX03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotX(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetPivotX04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetPivotX04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotX(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetPivot().x_, floatDatas[4]));
+}
+
 } // namespace OHOS::Rosen
