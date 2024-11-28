@@ -2940,4 +2940,870 @@ HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity01, TestSize.Level2)
     EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
 }
 
+/**
+ * @tc.name: SetandGetFrameGravity02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity03, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity04, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::LEFT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity05, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RIGHT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity06
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity06, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP_LEFT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity07
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity07, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP_RIGHT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity08
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity08, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM_LEFT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity09
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity09, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM_RIGHT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity010
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity010, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity011
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity011, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE_ASPECT;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity012
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetFrameGravity012, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RESIZE_ASPECT_FILL;
+    canvasnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: NotifyTransition01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, NotifyTransition01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->NotifyTransition(RSTransitionEffect::Create(), true);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: NotifyTransition02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, NotifyTransition02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->NotifyTransition(RSTransitionEffect::Create(), false);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetForegroundColor01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    canvasnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetForegroundColor02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    canvasnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetForegroundColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetForegroundColor03, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    canvasnode->SetForegroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBackgroundColor01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    canvasnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBackgroundColor02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    canvasnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBackgroundColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBackgroundColor03, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    canvasnode->SetBackgroundColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBorderColor01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = 0x034123;
+    canvasnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBorderColor02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
+    canvasnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetBorderColor03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetBorderColor03, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
+    canvasnode->SetBorderColor(colorValue);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBorderColor() == Color::FromArgbInt(colorValue));
+}
+
+/**
+ * @tc.name: SetandGetRotationVector01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetRotationVector01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Vector4f quaternion(std::numeric_limits<int>::min(), 2.f, 3.f, 4.f);
+    canvasnode->SetRotation(quaternion);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetTranslateVector01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetTranslateVector01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    Vector2f quaternion(std::numeric_limits<int>::max(), 2.f);
+    canvasnode->SetTranslate(quaternion);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: CreateBlurFilter01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateBlurFilter01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(floatData[0], floatData[1]);
+    canvasnode->SetBackgroundFilter(backgroundFilter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[0]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[1]);
+}
+
+/**
+ * @tc.name: CreateBlurFilter02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateBlurFilter02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(floatData[1], floatData[2]);
+    canvasnode->SetBackgroundFilter(backgroundFilter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[1]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[2]);
+}
+
+/**
+ * @tc.name: CreateBlurFilter03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateBlurFilter03, TestSize.Level3)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(floatData[2], floatData[3]);
+    canvasnode->SetBackgroundFilter(backgroundFilter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[2]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[3]);
+}
+
+/**
+ * @tc.name: CreateBlurFilter04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateBlurFilter04, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(floatData[3], floatData[4]);
+    canvasnode->SetBackgroundFilter(backgroundFilter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[3]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[4]);
+}
+
+/**
+ * @tc.name: CreateBlurFilter05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateBlurFilter05, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(floatData[4], floatData[0]);
+    canvasnode->SetBackgroundFilter(backgroundFilter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[4]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[0]);
+}
+
+/**
+ * @tc.name: CreateNormalFilter01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateNormalFilter01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[0], floatData[1]);
+    canvasnode->SetFilter(filter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[0]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[1]);
+}
+
+/**
+ * @tc.name: CreateNormalFilter02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateNormalFilter02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[1], floatData[2]);
+    canvasnode->SetFilter(filter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[1]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[2]);
+}
+
+/**
+ * @tc.name: CreateNormalFilter03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateNormalFilter03, TestSize.Level3)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[2], floatData[3]);
+    canvasnode->SetFilter(filter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[2]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[3]);
+}
+
+/**
+ * @tc.name: CreateNormalFilter04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateNormalFilter04, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[3], floatData[4]);
+    canvasnode->SetFilter(filter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[3]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[4]);
+}
+
+/**
+ * @tc.name: CreateNormalFilter05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, CreateNormalFilter05, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[4], floatData[0]);
+    canvasnode->SetFilter(filter);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[4]);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[0]);
+}
+
+/**
+ * @tc.name: SetandGetClipBounds01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetandGetClipBounds01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    std::shared_ptr<RSPath> clipPath = RSPath::CreateRSPath();
+    canvasnode->SetClipBounds(clipPath);
+    EXPECT_TRUE(canvasnode->GetStagingProperties().GetClipBounds() == clipPath);
+}
+
+/**
+ * @tc.name: GetId01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetId01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->GetId();
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: GetStagingProperties01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetStagingProperties01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->GetStagingProperties();
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: GetMotionPathOption01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetMotionPathOption02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->GetMotionPathOption();
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetBgImage01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetBgImage01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    auto image = std::make_shared<RSImage>();
+    canvasnode->SetBgImage(image);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetBackgroundShader01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetBackgroundShader01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    auto shader = RSShader::CreateRSShader();
+    canvasnode->SetBackgroundShader(shader);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetCompositingFilter01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetCompositingFilter01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    auto compositingFilter = RSFilter::CreateBlurFilter(0.0f, 0.0f);
+    canvasnode->SetCompositingFilter(compositingFilter);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: SetShadowPath01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, SetShadowPath01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    auto shadowpath = RSPath::CreateRSPath();
+    canvasnode->SetShadowPath(shadowpath);
+    ASSERT_TRUE(canvasnode != nullptr);
+}
+
+/**
+ * @tc.name: GetType01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetType01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    ASSERT_TRUE(canvasnode != nullptr);
+    ASSERT_TRUE(canvasnode->GetType() == RSUINodeType::CANVAS_NODE);
+}
+
+/**
+ * @tc.name: GetType02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetType02, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create(true);
+    ASSERT_TRUE(canvasnode != nullptr);
+    ASSERT_TRUE(canvasnode->GetType() == RSUINodeType::CANVAS_NODE);
+}
+
+/**
+ * @tc.name: GetType03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RsCanvasNodesTest, GetType03, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create(false);
+    ASSERT_TRUE(canvasnode != nullptr);
+    ASSERT_TRUE(canvasnode->GetType() == RSUINodeType::CANVAS_NODE);
+}
+
+/**
+ * @tc.name: SetBoundsChangedCallbackTest
+ * @tc.desc: test results of SetBoundsChangedCallback
+ * @tc.type:FUNC
+ * @tc.require:issueI9MWJR
+ */
+HWTEST_F(RsCanvasNodesTest, SetBoundsChangedCallbackTest, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create(false);
+    ASSERT_TRUE(canvasnode != nullptr);
+    canvasnode->DrawOnNode(RSModifierType::BOUNDS, [](std::shared_ptr<Drawing::Canvas>) {});
+    ASSERT_FALSE(canvasnode->recordingUpdated_);
+    canvasnode->SetHDRPresent(true);
+    canvasnode->SetBoundsChangedCallback([](const Rosen::Vector4f& vector4f) {});
+    ASSERT_NE(canvasnode->boundsChangedCallback_, nullptr);
+}
+
+/**
+ * @tc.name: CreateRenderNodeForTextureExportSwitch
+ * @tc.desc: test results of CreateRenderNodeForTextureExportSwitch
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, CreateRenderNodeForTextureExportSwitch, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->CreateRenderNodeForTextureExportSwitch();
+    ASSERT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: DrawOnNode
+ * @tc.desc: test results of DrawOnNode
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, DrawOnNode, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    RSModifierType type = RSModifierType::INVALID;
+    DrawFunc func = [&](std::shared_ptr<Drawing::Canvas>) {};
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    canvasnode->DrawOnNode(type, func);
+    EXPECT_TRUE(RSTransactionProxy::instance_ == nullptr);
+
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+    canvasnode->DrawOnNode(type, func);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: GetPaintWidth
+ * @tc.desc: test results of GetPaintWidth
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, GetPaintWidth, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    float res = canvasnode->GetPaintWidth();
+    EXPECT_FALSE(res == 1.f);
+}
+
+/**
+ * @tc.name: GetPaintHeight
+ * @tc.desc: test results of GetPaintHeight
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, GetPaintHeight, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    float res = canvasnode->GetPaintHeight();
+    EXPECT_FALSE(res == 1.f);
+}
+
+/**
+ * @tc.name: SetFreeze
+ * @tc.desc: test results of SetFreeze
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, SetFreeze, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->SetFreeze(true);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: OnBoundsSizeChanged
+ * @tc.desc: test results of OnBoundsSizeChanged
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, OnBoundsSizeChanged, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->OnBoundsSizeChanged();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: SetBoundsChangedCallback
+ * @tc.desc: test results of SetBoundsChangedCallback
+ * @tc.type: FUNC
+ * @tc.require: issueI9KDPI
+ */
+HWTEST_F(RsCanvasNodesTest, SetBoundsChangedCallback, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->boundsChangedCallback_ = [](const Rosen::Vector4f& bounds) {};
+    canvasnode->SetBoundsChangedCallback(canvasnode->boundsChangedCallback_);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: BeginRecording01
+ * @tc.desc: test results of BeginRecording
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, BeginRecording01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->BeginRecording(20, 30);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->recordingUpdated_ = true;
+    canvasnode->BeginRecording(20, 30);
+    EXPECT_TRUE(!canvasnode->recordingUpdated_);
+
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    canvasnode->BeginRecording(20, 30);
+    EXPECT_TRUE(RSTransactionProxy::instance_ == nullptr);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: CreateTextureExportRenderNodeInRT01
+ * @tc.desc: test results of CreateRenderNodeForTextureExportSwitch
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, CreateTextureExportRenderNodeInRT01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->CreateRenderNodeForTextureExportSwitch();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: FinishRecording01
+ * @tc.desc: test results of FinishRecording
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, FinishRecording01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->FinishRecording();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->BeginRecording(20, 30);
+    canvasnode->recordingCanvas_->cmdList_ =
+        std::make_shared<Drawing::DrawCmdList>(Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
+    canvasnode->FinishRecording();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->BeginRecording(20, 30);
+    canvasnode->recordingCanvas_->cmdList_ =
+        std::make_shared<Drawing::DrawCmdList>(Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
+    Drawing::Paint paint;
+    auto item = std::make_shared<Drawing::DrawWithPaintOpItem>(paint, 0);
+    canvasnode->recordingCanvas_->cmdList_->drawOpItems_.push_back(item);
+    canvasnode->FinishRecording();
+    EXPECT_TRUE(canvasnode->recordingUpdated_);
+
+    canvasnode->BeginRecording(20, 30);
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    canvasnode->FinishRecording();
+    EXPECT_TRUE(RSTransactionProxy::instance_ == nullptr);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->BeginRecording(20, 30);
+    canvasnode->recordingCanvas_->cmdList_ = nullptr;
+    canvasnode->FinishRecording();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: DrawOnNode01
+ * @tc.desc: test results of DrawOnNode
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, DrawOnNode01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    DrawFunc func = [&](std::shared_ptr<Drawing::Canvas>) {};
+    canvasnode->DrawOnNode(RSModifierType::INVALID, func);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->BeginRecording(20, 30);
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    canvasnode->DrawOnNode(RSModifierType::INVALID, func);
+    EXPECT_TRUE(RSTransactionProxy::instance_ == nullptr);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: SetFreeze01
+ * @tc.desc: test results of SetFreeze
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, SetFreeze01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->SetFreeze(true);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    RSSystemProperties::GetUniRenderEnabled();
+    RSSystemProperties::isUniRenderEnabled_ = true;
+    canvasnode->SetFreeze(true);
+    ASSERT_TRUE(RSSystemProperties::isUniRenderEnabled_);
+
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    canvasnode->SetFreeze(true);
+    ASSERT_TRUE(RSSystemProperties::isUniRenderEnabled_);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+}
+
+/**
+ * @tc.name: SetHDRPresent01
+ * @tc.desc: test results of SetHDRPresent
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, SetHDRPresent01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->SetHDRPresent(true);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->SetHDRPresent(true);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->SetHDRPresent(false);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->SetHDRPresent(false);
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
+
+/**
+ * @tc.name: OnBoundsSizeChanged01
+ * @tc.desc: test results of OnBoundsSizeChanged
+ * @tc.type: FUNC
+ * @tc.require: issueI9R0EY
+ */
+HWTEST_F(RsCanvasNodesTest, OnBoundsSizeChanged01, TestSize.Level2)
+{
+    RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
+    canvasnode->OnBoundsSizeChanged();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+
+    canvasnode->boundsChangedCallback_ = [](const Rosen::Vector4f& bounds) {};
+    canvasnode->OnBoundsSizeChanged();
+    EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
+}
 } // namespace OHOS::Rosen
