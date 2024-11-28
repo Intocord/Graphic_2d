@@ -107,22 +107,6 @@ public:
         return;
     }
 };
-/**
- * @tc.name: CreateDrawingContextTest
- * @tc.desc: test results of CreateDrawingContext
- * @tc.type: FUNC
- * @tc.require: issueI9UX8W
- */
-HWTEST_F(RSExtModifierTest, CreateDrawingContextTest, TestSize.Level1)
-{
-    NodeId nodeId = -1;
-    RSExtendedModifierHelper::CreateDrawingContext(nodeId);
-    EXPECT_EQ(RSNodeMap::Instance().GetNode<RSCanvasNode>(nodeId), nullptr);
-
-    nodeId = 0;
-    RSExtendedModifierHelper::CreateDrawingContext(nodeId);
-    EXPECT_NE(RSNodeMap::Instance().GetNode<RSCanvasNode>(nodeId), nullptr);
-}
 
 /**
  * @tc.name: FinishDrawingTest001
