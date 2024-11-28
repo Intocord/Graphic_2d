@@ -827,14 +827,20 @@ int RSUniRenderUtil::GetRotationDegreeFromMatrix(Drawing::Matrix matrix)
         value[Drawing::Matrix::Index::SCALE_X]) * (180 / PI)));
 }
 
-bool RSUniRenderUtil::Is3DRotation(Drawing::Matrix matrix)
+bool RSUniRenderUtil::IsNonZRotationTranforms(Drawing::Matrix matrix)
 {
     Drawing::Matrix::Buffer value;
     matrix.GetAll(value);
-    
-    return value[Drawing::Matrix::Index::PERSP_0] != 0 || value[Drawing::Matrix::Index::PERSP_1] != 0;
-}
 
+    int zRotationAngleFromCol0 = static_cast<int>(round(atan2(value[Drawing::Matrix::Index::SKEW_Y],
+        value[Drawing::Matrix::Index::SCALE_X]) * (180 / PI)));
+    int zRotationAngleFromCol1 = static_cast<int>(round(atan2(-value[Drawing::Matrix::Index::SKEW_X],
+        value[Drawing::Matrix::Index::SCALE_Y]) * (180 / PI)));
+    
+    return !ROSEN_EQ(value[Drawing::Matrix::Index::PERSP_0], 0.f) || !ROSEN_EQ(value[Drawing::Matrix::Index::PERSP_1], 0.f) ||
+        zRotationAngleFromCol0 != zRotationAngleFromCol1;
+}
+      
 bool RSUniRenderUtil::IsNodeAssignSubThread(std::shared_ptr<RSSurfaceRenderNode> node, bool isDisplayRotation)
 {
     if (node == nullptr) {
