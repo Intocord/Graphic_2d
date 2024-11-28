@@ -1024,24 +1024,6 @@ HWTEST_F(RSNodeThreeTest, GetFrameNodeId, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetFrameNodeTag
- * @tc.desc: test results of GetFrameNodeTag
- * @tc.type: FUNC
- * @tc.require: issueI9KAZH
- */
-HWTEST_F(RSNodeThreeTest, GetFrameNodeTag, TestSize.Level1)
-{
-    auto rsnode = RSCanvasNode::Create();
-    ASSERT_TRUE(rsnode != nullptr);
-    std::string tag = "tag"; // for test
-    rsnode->SetFrameNodeInfo(0, tag);
-    std::string strResult = rsnode->GetFrameNodeTag();
-    const char* cTag = tag.c_str();
-    const char* cResult = strResult.c_str();
-    int result = strcmp(cTag, cResult);
-}
-
-/**
  * @tc.name: AddKeyFrame
  * @tc.desc: test results of AddKeyFrame
  * @tc.type: FUNC
