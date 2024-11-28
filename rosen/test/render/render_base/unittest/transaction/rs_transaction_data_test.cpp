@@ -28,7 +28,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 
-class RSTransactionDataTest : public testing::Test {
+class RSTransactionDataUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -36,10 +36,23 @@ public:
     void TearDown() override;
 };
 
-void RSTransactionDataTest::SetUpTestCase() {}
-void RSTransactionDataTest::TearDownTestCase() {}
-void RSTransactionDataTest::SetUp() {}
-void RSTransactionDataTest::TearDown() {}
+void RSTransactionDataUnitTest::SetUpTestCase() {}
+void RSTransactionDataUnitTest::TearDownTestCase() {}
+void RSTransactionDataUnitTest::SetUp() {}
+void RSTransactionDataUnitTest::TearDown() {}
+
+/**
+ * @tc.name: ClearTest
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionDataUnitTest, ClearTest, TestSize.Level1)
+{
+    RSTransactionData rsTransactionData;
+    rsTransactionData.Clear();
+    ASSERT_TRUE(rsTransactionData.IsEmpty());
+}
 
 /**
  * @tc.name: ProcessTest
@@ -47,7 +60,7 @@ void RSTransactionDataTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSTransactionDataTest, ProcessTest, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, ProcessTest, TestSize.Level1)
 {
     RSContext context;
     RSTransactionData rsTransactionData;
@@ -57,38 +70,12 @@ HWTEST_F(RSTransactionDataTest, ProcessTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: ClearTest
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSTransactionDataTest, ClearTest, TestSize.Level1)
-{
-    RSTransactionData rsTransactionData;
-    rsTransactionData.Clear();
-    ASSERT_TRUE(rsTransactionData.IsEmpty());
-}
-
-/**
- * @tc.name: Unmarshalling
- * @tc.desc: Test Unmarshalling
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSTransactionDataTest, Unmarshalling, TestSize.Level1)
-{
-    RSTransactionData rsTransactionData;
-    Parcel parcel;
-    ASSERT_EQ(rsTransactionData.Unmarshalling(parcel), nullptr);
-}
-
-/**
  * @tc.name: UnmarshallingCommand001
  * @tc.desc: Test UnmarshallingCommand
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand001, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand001, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -102,7 +89,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand002, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand002, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -115,7 +102,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand002, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand003, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand003, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -130,7 +117,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand003, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand004, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand004, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -144,7 +131,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand004, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand005, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand005, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -159,7 +146,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand005, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand006, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand006, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -175,7 +162,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand006, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand007, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand007, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -192,7 +179,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand007, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand008, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand008, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -210,7 +197,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand008, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand009, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand009, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -229,7 +216,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand009, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand010, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand010, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -249,7 +236,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand010, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand011, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand011, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -269,7 +256,7 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand011, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, UnmarshallingCommand012, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, UnmarshallingCommand012, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -292,12 +279,25 @@ HWTEST_F(RSTransactionDataTest, UnmarshallingCommand012, TestSize.Level1)
 }
 
 /**
+ * @tc.name: Unmarshalling
+ * @tc.desc: Test Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSTransactionDataUnitTest, Unmarshalling, TestSize.Level1)
+{
+    RSTransactionData rsTransactionData;
+    Parcel parcel;
+    ASSERT_EQ(rsTransactionData.Unmarshalling(parcel), nullptr);
+}
+
+/**
  * @tc.name: Marshalling
  * @tc.desc: Test UnmarshallingCommand
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, Marshalling, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, Marshalling, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -310,7 +310,7 @@ HWTEST_F(RSTransactionDataTest, Marshalling, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, AlarmRsNodeLog, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, AlarmRsNodeLog, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     rsTransactionData.AlarmRsNodeLog();
@@ -323,7 +323,7 @@ HWTEST_F(RSTransactionDataTest, AlarmRsNodeLog, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9QIQO
  */
-HWTEST_F(RSTransactionDataTest, AddCommand, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, AddCommand, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     Parcel parcel;
@@ -333,28 +333,12 @@ HWTEST_F(RSTransactionDataTest, AddCommand, TestSize.Level1)
 }
 
 /**
- * @tc.name: ProcessBySingleFrameComposer
- * @tc.desc: Test ProcessBySingleFrameComposer
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSTransactionDataTest, ProcessBySingleFrameComposer, TestSize.Level1)
-{
-    RSTransactionData rsTransactionData;
-    Parcel parcel;
-    std::unique_ptr<RSCommand> command;
-    rsTransactionData.AddCommand(command, 1, FollowType::FOLLOW_TO_PARENT);
-    RSContext context;
-    rsTransactionData.ProcessBySingleFrameComposer(context);
-}
-
-/**
  * @tc.name: IsCallingPidValid
  * @tc.desc: Test IsCallingPidValid
  * @tc.type: FUNC
  * @tc.require: issueIAI1VN
  */
-HWTEST_F(RSTransactionDataTest, IsCallingPidValid, TestSize.Level1)
+HWTEST_F(RSTransactionDataUnitTest, IsCallingPidValid, TestSize.Level1)
 {
     RSTransactionData rsTransactionData;
     RSRenderNodeMap rsRenderNodeMap;
@@ -365,6 +349,22 @@ HWTEST_F(RSTransactionDataTest, IsCallingPidValid, TestSize.Level1)
     bool isCallingPidValid =
         rsTransactionData.IsCallingPidValid(callingPid, rsRenderNodeMap, conflictCommandPid, commandMapDesc);
     EXPECT_TRUE(isCallingPidValid);
+}
+
+/**
+ * @tc.name: ProcessBySingleFrameComposer
+ * @tc.desc: Test ProcessBySingleFrameComposer
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSTransactionDataUnitTest, ProcessBySingleFrameComposer, TestSize.Level1)
+{
+    RSTransactionData rsTransactionData;
+    Parcel parcel;
+    std::unique_ptr<RSCommand> command;
+    rsTransactionData.AddCommand(command, 1, FollowType::FOLLOW_TO_PARENT);
+    RSContext context;
+    rsTransactionData.ProcessBySingleFrameComposer(context);
 }
 } // namespace Rosen
 } // namespace OHOS

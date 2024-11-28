@@ -38,7 +38,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSMarshallingTest : public testing::Test {
+class RSMarshallingUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -46,10 +46,10 @@ public:
     void TearDown() override;
 };
 
-void RSMarshallingTest::SetUpTestCase() {}
-void RSMarshallingTest::TearDownTestCase() {}
-void RSMarshallingTest::SetUp() {}
-void RSMarshallingTest::TearDown() {}
+void RSMarshallingUnitTest::SetUpTestCase() {}
+void RSMarshallingUnitTest::TearDownTestCase() {}
+void RSMarshallingUnitTest::SetUp() {}
+void RSMarshallingUnitTest::TearDown() {}
 
 template<typename T>
 static void TestNullptrObjectSerialization(T& testObj)
@@ -62,34 +62,6 @@ static void TestNullptrObjectSerialization(T& testObj)
     T objUnmarshal;
     ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, objUnmarshal));
     ASSERT_TRUE(objUnmarshal == nullptr);
-}
-
-static void TestDrawingDataSerialization(size_t size)
-{
-    /**
-     * @tc.steps: step1. create SkData with size
-     */
-    auto drawingData = std::make_shared<Drawing::Data>();
-    if (size == 0) {
-        drawingData->BuildEmpty();
-    } else {
-        unsigned char originalData[size];
-        drawingData->BuildWithCopy(originalData, size);
-    }
-
-    /**
-     * @tc.steps: step2. serialize SkData
-     */
-    MessageParcel parcel;
-    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawingData));
-
-    /**
-     * @tc.steps: step3. deserialize SkData
-     */
-    std::shared_ptr<Drawing::Data> dataUnmarshal;
-    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, dataUnmarshal));
-    ASSERT_TRUE(dataUnmarshal != nullptr);
-    ASSERT_EQ(dataUnmarshal->GetSize(), size);
 }
 
 static void TestDrawingDataSerializationWithCopy(size_t size)
@@ -120,6 +92,45 @@ static void TestDrawingDataSerializationWithCopy(size_t size)
     ASSERT_EQ(dataUnmarshal->GetSize(), size);
 }
 
+static void TestDrawingDataSerialization(size_t size)
+{
+    /**
+     * @tc.steps: step1. create SkData with size
+     */
+    auto drawingData = std::make_shared<Drawing::Data>();
+    if (size == 0) {
+        drawingData->BuildEmpty();
+    } else {
+        unsigned char originalData[size];
+        drawingData->BuildWithCopy(originalData, size);
+    }
+
+    /**
+     * @tc.steps: step2. serialize SkData
+     */
+    MessageParcel parcel;
+    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawingData));
+
+    /**
+     * @tc.steps: step3. deserialize SkData
+     */
+    std::shared_ptr<Drawing::Data> dataUnmarshal;
+    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, dataUnmarshal));
+    ASSERT_TRUE(dataUnmarshal != nullptr);
+    ASSERT_EQ(dataUnmarshal->GetSize(), size);
+}
+
+
+
+static Drawing::Path CreateDrawingPath()
+{
+    Drawing::Path path;
+    path.MoveTo(20, 20);
+    path.QuadTo(20, 60, 80, 50);
+    path.QuadTo(20, 60, 20, 80);
+    return path;
+}
+
 static std::shared_ptr<Drawing::Image> CreateDrawingImage()
 {
     const Drawing::ImageInfo info =
@@ -135,24 +146,13 @@ static std::shared_ptr<Drawing::Image> CreateDrawingImage()
     return surface->GetImageSnapshot();
 }
 
-
-
-static Drawing::Path CreateDrawingPath()
-{
-    Drawing::Path path;
-    path.MoveTo(20, 20);
-    path.QuadTo(20, 60, 80, 50);
-    path.QuadTo(20, 60, 20, 80);
-    return path;
-}
-
 /**
  * @tc.name: NullptrObjectSerialization001
  * @tc.desc: test results of serialization and deserialization of nullptr object
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, NullptrObjectSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, NullptrObjectSerialization001, Function | MediumTest | Level2)
 {
     std::shared_ptr<Drawing::Data> data;
     TestNullptrObjectSerialization(data);
@@ -197,7 +197,7 @@ HWTEST_F(RSMarshallingTest, NullptrObjectSerialization001, Function | MediumTest
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization001, Function | MediumTest | Level2)
 {
     TestDrawingDataSerialization(0);
 }
@@ -208,7 +208,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization001, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization002, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization002, Function | MediumTest | Level2)
 {
     TestDrawingDataSerialization(1024 * 2); // 2kb
 }
@@ -219,7 +219,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization002, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization003, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization003, Function | MediumTest | Level2)
 {
     TestDrawingDataSerialization(1024 * 9); // 9kb
 }
@@ -230,7 +230,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization003, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI5Q60U
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization004, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization004, Function | MediumTest | Level2)
 {
     TestDrawingDataSerializationWithCopy(0);
 }
@@ -241,7 +241,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization004, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI5Q60U
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization005, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization005, Function | MediumTest | Level2)
 {
     TestDrawingDataSerializationWithCopy(1024 * 2); // 2kb
 }
@@ -252,7 +252,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization005, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI5Q60U
  */
-HWTEST_F(RSMarshallingTest, SkDataSerialization006, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkDataSerialization006, Function | MediumTest | Level2)
 {
     TestDrawingDataSerializationWithCopy(1024 * 9); // 9kb
 }
@@ -270,7 +270,7 @@ HWTEST_F(RSMarshallingTest, SkDataSerialization006, Function | MediumTest | Leve
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkPaintSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkPaintSerialization001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create SkPaint with params
@@ -304,7 +304,7 @@ HWTEST_F(RSMarshallingTest, SkPaintSerialization001, Function | MediumTest | Lev
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkImageSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkImageSerialization001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create SkImage
@@ -331,7 +331,7 @@ HWTEST_F(RSMarshallingTest, SkImageSerialization001, Function | MediumTest | Lev
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, RSImageSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, RSImageSerialization001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create RSImage
@@ -376,70 +376,12 @@ HWTEST_F(RSMarshallingTest, RSImageSerialization001, Function | MediumTest | Lev
  */
 
 /**
- * @tc.name: SkRegionSerialization001
- * @tc.desc: test results of serialization and deserialization of SkRegion
- * @tc.type:FUNC
- * @tc.require: issueI54AGD
- */
-HWTEST_F(RSMarshallingTest, SkRegionSerialization001, Function | MediumTest | Level2)
-{
-    /**
-     * @tc.steps: step1. create SkRegion
-     */
-    Drawing::Region region;
-    Drawing::Region tmpRegion1;
-    tmpRegion1.SetRect(Drawing::RectI(0, 0, 10, 10));
-    region.Op(tmpRegion1, Drawing::RegionOp::UNION);
-    Drawing::Region tmpRegion2;
-    tmpRegion2.SetRect(Drawing::RectI(5, 10, 20, 20));
-    region.Op(tmpRegion2, Drawing::RegionOp::UNION);
-
-    /**
-     * @tc.steps: step2. serialize SkVertices
-     */
-    MessageParcel parcel;
-    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, region));
-
-    /**
-     * @tc.steps: step3. deserialize SkVertices
-     */
-    Drawing::Region regionUnmarshal;
-    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, regionUnmarshal));
-}
-
-/**
- * @tc.name: SkPathSerialization001
- * @tc.desc: test results of serialization and deserialization of SkPath
- * @tc.type:FUNC
- * @tc.require: issueI54AGD
- */
-HWTEST_F(RSMarshallingTest, SkPathSerialization001, Function | MediumTest | Level2)
-{
-    /**
-     * @tc.steps: step1. create SkPath
-     */
-    Drawing::Path path = CreateDrawingPath();
-
-    /**
-     * @tc.steps: step2. serialize SkPath
-     */
-    MessageParcel parcel;
-    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, path));
-
-    /**
-     * @tc.steps: step3. deserialize SkPath
-     */
-    Drawing::Path pathUnmarshal;
-    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, pathUnmarshal));
-}
-
-/**
  * @tc.name: RSPathSerialization001
  * @tc.desc: test results of serialization and deserialization of RSPath
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, RSPathSerialization001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, RSPathSerialization001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create RSPath
@@ -483,12 +425,70 @@ HWTEST_F(RSMarshallingTest, RSPathSerialization001, Function | MediumTest | Leve
  */
 
 /**
+ * @tc.name: SkRegionSerialization001
+ * @tc.desc: test results of serialization and deserialization of SkRegion
+ * @tc.type:FUNC
+ * @tc.require: issueI54AGD
+ */
+HWTEST_F(RSMarshallingUnitTest, SkRegionSerialization001, Function | MediumTest | Level2)
+{
+    /**
+     * @tc.steps: step1. create SkRegion
+     */
+    Drawing::Region region;
+    Drawing::Region tmpRegion1;
+    tmpRegion1.SetRect(Drawing::RectI(0, 0, 10, 10));
+    region.Op(tmpRegion1, Drawing::RegionOp::UNION);
+    Drawing::Region tmpRegion2;
+    tmpRegion2.SetRect(Drawing::RectI(5, 10, 20, 20));
+    region.Op(tmpRegion2, Drawing::RegionOp::UNION);
+
+    /**
+     * @tc.steps: step2. serialize SkVertices
+     */
+    MessageParcel parcel;
+    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, region));
+
+    /**
+     * @tc.steps: step3. deserialize SkVertices
+     */
+    Drawing::Region regionUnmarshal;
+    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, regionUnmarshal));
+}
+
+/**
+ * @tc.name: SkPathSerialization001
+ * @tc.desc: test results of serialization and deserialization of SkPath
+ * @tc.type:FUNC
+ * @tc.require: issueI54AGD
+ */
+HWTEST_F(RSMarshallingUnitTest, SkPathSerialization001, Function | MediumTest | Level2)
+{
+    /**
+     * @tc.steps: step1. create SkPath
+     */
+    Drawing::Path path = CreateDrawingPath();
+
+    /**
+     * @tc.steps: step2. serialize SkPath
+     */
+    MessageParcel parcel;
+    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, path));
+
+    /**
+     * @tc.steps: step3. deserialize SkPath
+     */
+    Drawing::Path pathUnmarshal;
+    ASSERT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, pathUnmarshal));
+}
+
+/**
  * @tc.name: SkipSkImage001
  * @tc.desc: test results of serialization and deserialization of SkPath
  * @tc.type:FUNC
  * @tc.require: issueI54AGD
  */
-HWTEST_F(RSMarshallingTest, SkipSkImage001, Function | MediumTest | Level2)
+HWTEST_F(RSMarshallingUnitTest, SkipSkImage001, Function | MediumTest | Level2)
 {
     Parcel parcel;
     RSMarshallingHelper::SkipImage(parcel);

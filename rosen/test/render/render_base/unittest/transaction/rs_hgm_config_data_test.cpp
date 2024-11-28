@@ -24,7 +24,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 
-class RSHgmConfigDataTest : public testing::Test {
+class RSHgmConfigDataUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -32,10 +32,10 @@ public:
     void TearDown() override;
 };
 
-void RSHgmConfigDataTest::SetUpTestCase() {}
-void RSHgmConfigDataTest::TearDownTestCase() {}
-void RSHgmConfigDataTest::SetUp() {}
-void RSHgmConfigDataTest::TearDown() {}
+void RSHgmConfigDataUnitTest::SetUpTestCase() {}
+void RSHgmConfigDataUnitTest::TearDownTestCase() {}
+void RSHgmConfigDataUnitTest::SetUp() {}
+void RSHgmConfigDataUnitTest::TearDown() {}
 
 /**
  * @tc.name: UnmarshallingTest001
@@ -43,7 +43,25 @@ void RSHgmConfigDataTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSHgmConfigDataTest, UnmarshallingTest001, TestSize.Level1)
+HWTEST_F(RSHgmConfigDataUnitTest, UnmarshallingTest001, TestSize.Level1)
+{
+    Parcel parcel;
+    RSHgmConfigData rsHgmConfigData;
+    parcel.WriteFloat(rsHgmConfigData.ppi_);
+    parcel.WriteFloat(rsHgmConfigData.xDpi_);
+    parcel.WriteFloat(rsHgmConfigData.yDpi_);
+    parcel.WriteUint32(17); // for test size
+    RSHgmConfigData* rsHgmConfigDataPtr = rsHgmConfigData.Unmarshalling(parcel);
+    ASSERT_NE(rsHgmConfigDataPtr, nullptr);
+}
+
+/**
+ * @tc.name: UnmarshallingTest002
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSHgmConfigDataUnitTest, UnmarshallingTest002, TestSize.Level1)
 {
     Parcel parcel;
     RSHgmConfigData rsHgmConfigData;
@@ -60,30 +78,12 @@ HWTEST_F(RSHgmConfigDataTest, UnmarshallingTest001, TestSize.Level1)
 }
 
 /**
- * @tc.name: UnmarshallingTest002
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSHgmConfigDataTest, UnmarshallingTest002, TestSize.Level1)
-{
-    Parcel parcel;
-    RSHgmConfigData rsHgmConfigData;
-    parcel.WriteFloat(rsHgmConfigData.ppi_);
-    parcel.WriteFloat(rsHgmConfigData.xDpi_);
-    parcel.WriteFloat(rsHgmConfigData.yDpi_);
-    parcel.WriteUint32(17); // for test size
-    RSHgmConfigData* rsHgmConfigDataPtr = rsHgmConfigData.Unmarshalling(parcel);
-    ASSERT_NE(rsHgmConfigDataPtr, nullptr);
-}
-
-/**
  * @tc.name: MarshallingTest
  * @tc.desc: test
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSHgmConfigDataTest, MarshallingTest, TestSize.Level1)
+HWTEST_F(RSHgmConfigDataUnitTest, MarshallingTest, TestSize.Level1)
 {
     Parcel parcel;
     RSHgmConfigData rsHgmConfigData;

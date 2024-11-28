@@ -20,7 +20,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSFunctionalDelegateTest : public testing::Test {
+class RSFunctionalDelegateUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -29,13 +29,13 @@ public:
     static inline std::shared_ptr<RSFunctionalDelegate> rsfunctionaldelegate_;
 };
 
-void RSFunctionalDelegateTest::SetUpTestCase() {}
-void RSFunctionalDelegateTest::TearDownTestCase() {}
-void RSFunctionalDelegateTest::SetUp()
+void RSFunctionalDelegateUnitTest::SetUpTestCase() {}
+void RSFunctionalDelegateUnitTest::TearDownTestCase() {}
+void RSFunctionalDelegateUnitTest::SetUp()
 {
     rsfunctionaldelegate_ = std::make_shared<RSFunctionalDelegate>();
 }
-void RSFunctionalDelegateTest::TearDown() {}
+void RSFunctionalDelegateUnitTest::TearDown() {}
 
 /**
  * @tc.name: Repaint001
@@ -43,12 +43,11 @@ void RSFunctionalDelegateTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSFunctionalDelegateTest, Repaint001, TestSize.Level1)
+HWTEST_F(RSFunctionalDelegateUnitTest, Repaint001, TestSize.Level1)
 {
-    int callback = 1;
-    rsfunctionaldelegate_->SetRepaintCallback([&](){callback = 2;});
+    rsfunctionaldelegate_->SetRepaintCallback(nullptr);
     rsfunctionaldelegate_->Repaint();
-    ASSERT_EQ(callback, 2);
+}
 }
 
 /**
@@ -57,9 +56,10 @@ HWTEST_F(RSFunctionalDelegateTest, Repaint001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSFunctionalDelegateTest, Repaint002, TestSize.Level1)
+HWTEST_F(RSFunctionalDelegateUnitTest, Repaint002, TestSize.Level1)
 {
-    rsfunctionaldelegate_->SetRepaintCallback(nullptr);
+    int callback = 1;
+    rsfunctionaldelegate_->SetRepaintCallback([&](){callback = 2;});
     rsfunctionaldelegate_->Repaint();
-}
+    ASSERT_EQ(callback, 2);
 } // namespace OHOS::Rosen

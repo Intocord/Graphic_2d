@@ -29,7 +29,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSAshmemTest : public testing::Test {
+class RSAshmemUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -37,81 +37,81 @@ public:
     void TearDown() override;
 };
 
-void RSAshmemTest::SetUpTestCase() {}
-void RSAshmemTest::TearDownTestCase() {}
-void RSAshmemTest::SetUp() {}
-void RSAshmemTest::TearDown() {}
+void RSAshmemUnitTest::SetUpTestCase() {}
+void RSAshmemUnitTest::TearDownTestCase() {}
+void RSAshmemUnitTest::SetUp() {}
+void RSAshmemUnitTest::TearDown() {}
 
 /**
  * @tc.name: CreateAshmemAllocator001
- * @tc.desc: test results of create AshmemAllocator
+ * @tc.desc: test results of create ashmemAllocator_
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, CreateAshmemAllocator001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, CreateAshmemAllocator001, Function | MediumTest | Level2)
 {
     /**
-     * @tc.steps: step1. create AshmemAllocator
+     * @tc.steps: step1. create ashmemAllocator_
      */
     size_t size = 1024;
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
-    ASSERT_TRUE(ashmemAllocator != nullptr);
-    ASSERT_FALSE(ashmemAllocator->GetFd() < 0);
-    ASSERT_EQ(ashmemAllocator->GetSize(), size);
-    ASSERT_TRUE(ashmemAllocator->GetData() != nullptr);
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
+    ASSERT_TRUE(ashmemAllocator_ != nullptr);
+    ASSERT_FALSE(ashmemAllocator_->GetFd() < 0);
+    ASSERT_EQ(ashmemAllocator_->GetSize(), size);
+    ASSERT_TRUE(ashmemAllocator_->GetData() != nullptr);
 }
 
 /**
  * @tc.name: CreateAshmemAllocator002
- * @tc.desc: test results of create AshmemAllocator
+ * @tc.desc: test results of create ashmemAllocator_
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, CreateAshmemAllocator002, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, CreateAshmemAllocator002, Function | MediumTest | Level2)
 {
     /**
-     * @tc.steps: step1. create AshmemAllocator
+     * @tc.steps: step1. create ashmemAllocator_
      */
     size_t size = 1024;
-    int fd = AshmemCreate("RSAshmemTest002", size);
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocatorWithFd(fd, size, PROT_READ);
-    ASSERT_TRUE(ashmemAllocator != nullptr);
-    ASSERT_FALSE(ashmemAllocator->GetFd() < 0);
-    ASSERT_EQ(ashmemAllocator->GetFd(), fd);
-    ASSERT_EQ(ashmemAllocator->GetSize(), size);
-    ASSERT_TRUE(ashmemAllocator->GetData() != nullptr);
+    int fd = AshmemCreate("RSAshmemUnitTest002", size);
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocatorWithFd(fd, size, PROT_READ);
+    ASSERT_TRUE(ashmemAllocator_ != nullptr);
+    ASSERT_FALSE(ashmemAllocator_->GetFd() < 0);
+    ASSERT_EQ(ashmemAllocator_->GetFd(), fd);
+    ASSERT_EQ(ashmemAllocator_->GetSize(), size);
+    ASSERT_TRUE(ashmemAllocator_->GetData() != nullptr);
 }
 
 /**
  * @tc.name: AshmemAllocatorDealloc001
- * @tc.desc: test results of Dealloc AshmemAllocator
+ * @tc.desc: test results of Dealloc ashmemAllocator_
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, AshmemAllocatorDealloc001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, AshmemAllocatorDealloc001, Function | MediumTest | Level2)
 {
     /**
-     * @tc.steps: step1. create AshmemAllocator
+     * @tc.steps: step1. create ashmemAllocator_
      */
     size_t size = 1024;
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
-    ASSERT_TRUE(ashmemAllocator != nullptr);
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
+    ASSERT_TRUE(ashmemAllocator_ != nullptr);
 
     /**
-     * @tc.steps: step2. Dealloc AshmemAllocator
+     * @tc.steps: step2. Dealloc ashmemAllocator_
      */
-    ashmemAllocator->Dealloc(ashmemAllocator->GetData());
-    ASSERT_EQ(ashmemAllocator->GetFd(), -1);
-    ASSERT_TRUE(ashmemAllocator->GetData() == nullptr);
+    ashmemAllocator_->Dealloc(ashmemAllocator_->GetData());
+    ASSERT_EQ(ashmemAllocator_->GetFd(), -1);
+    ASSERT_TRUE(ashmemAllocator_->GetData() == nullptr);
 }
 
 /**
  * @tc.name: AshmemAllocatorWriteAndCopy001
- * @tc.desc: test results of AshmemAllocator write and copy
+ * @tc.desc: test results of ashmemAllocator_ write and copy
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, AshmemAllocatorWriteAndCopy001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, AshmemAllocatorWriteAndCopy001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. init array
@@ -123,24 +123,24 @@ HWTEST_F(RSAshmemTest, AshmemAllocatorWriteAndCopy001, Function | MediumTest | L
     }
 
     /**
-     * @tc.steps: step2. create AshmemAllocator
+     * @tc.steps: step2. create ashmemAllocator_
      */
     size_t arrBytes = sizeof(arr);
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(arrBytes, PROT_READ | PROT_WRITE);
-    ASSERT_TRUE(ashmemAllocator != nullptr);
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocator(arrBytes, PROT_READ | PROT_WRITE);
+    ASSERT_TRUE(ashmemAllocator_ != nullptr);
 
     /**
-     * @tc.steps: step3. write to AshmemAllocator
+     * @tc.steps: step3. write to ashmemAllocator_
      */
-    ASSERT_FALSE(ashmemAllocator->WriteToAshmem(nullptr, arrBytes));
-    ASSERT_FALSE(ashmemAllocator->WriteToAshmem(arr, arrBytes + 5));
-    ashmemAllocator->WriteToAshmem(arr, arrBytes);
-    ASSERT_EQ(memcmp(ashmemAllocator->GetData(), arr, arrBytes), 0);
+    ASSERT_FALSE(ashmemAllocator_->WriteToAshmem(nullptr, arrBytes));
+    ASSERT_FALSE(ashmemAllocator_->WriteToAshmem(arr, arrBytes + 5));
+    ashmemAllocator_->WriteToAshmem(arr, arrBytes);
+    ASSERT_EQ(memcmp(ashmemAllocator_->GetData(), arr, arrBytes), 0);
 
     /**
-     * @tc.steps: step4. read from AshmemAllocator
+     * @tc.steps: step4. read from ashmemAllocator_
      */
-    void* copyData = ashmemAllocator->CopyFromAshmem(arrBytes);
+    void* copyData = ashmemAllocator_->CopyFromAshmem(arrBytes);
     ASSERT_EQ(memcmp(copyData, arr, arrBytes), 0);
     free(copyData);
 }
@@ -166,7 +166,7 @@ static std::shared_ptr<Drawing::Image> CreateDrawingImage(int width, int height)
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, SkImageAshmem001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, SkImageAshmem001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create SkImage
@@ -216,7 +216,7 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
  * @tc.type:FUNC
  * @tc.require: issueI5HRIF
  */
-HWTEST_F(RSAshmemTest, PixelMapAshmem001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, PixelMapAshmem001, Function | MediumTest | Level2)
 {
     /**
      * @tc.steps: step1. create PixelMap
@@ -243,7 +243,7 @@ HWTEST_F(RSAshmemTest, PixelMapAshmem001, Function | MediumTest | Level2)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSAshmemTest, CreateAshmemParcel001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, CreateAshmemParcel001, Function | MediumTest | Level2)
 {
     auto dataParcel = std::make_shared<MessageParcel>();
     ASSERT_TRUE(RSAshmemHelper::CreateAshmemParcel(dataParcel) == nullptr);
@@ -251,8 +251,8 @@ HWTEST_F(RSAshmemTest, CreateAshmemParcel001, Function | MediumTest | Level2)
     dataParcel->WriteBool(true);
     ASSERT_TRUE(RSAshmemHelper::CreateAshmemParcel(dataParcel) != nullptr);
     size_t size = 1024;
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
-    int fd = ashmemAllocator->GetFd();
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
+    int fd = ashmemAllocator_->GetFd();
     ASSERT_TRUE(fd > 0);
     dataParcel->WriteFileDescriptor(fd);
     ASSERT_TRUE(RSAshmemHelper::CreateAshmemParcel(dataParcel) != nullptr);
@@ -264,15 +264,15 @@ HWTEST_F(RSAshmemTest, CreateAshmemParcel001, Function | MediumTest | Level2)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSAshmemTest, ParseFromAshmemParcel001, Function | MediumTest | Level2)
+HWTEST_F(RSAshmemUnitTest, ParseFromAshmemParcel001, Function | MediumTest | Level2)
 {
     MessageParcel ashmemParcel;
     ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel) == nullptr);
     ashmemParcel.WriteInt32(0);
     ashmemParcel.WriteBool(true);   
     size_t size = 1024;
-    auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
-    int fd = ashmemAllocator->GetFd();
+    auto ashmemAllocator_ = ashmemAllocator_::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
+    int fd = ashmemAllocator_->GetFd();
     std::cout << fd << std::endl;
     ASSERT_TRUE(fd > 0);
     ASSERT_TRUE(ashmemParcel.WriteFileDescriptor(fd));

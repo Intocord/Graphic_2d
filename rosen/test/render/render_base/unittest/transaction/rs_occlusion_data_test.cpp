@@ -24,7 +24,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 
-class RSOcclusionDataTest : public testing::Test {
+class RSOcclusionDataUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -32,10 +32,10 @@ public:
     void TearDown() override;
 };
 
-void RSOcclusionDataTest::SetUpTestCase() {}
-void RSOcclusionDataTest::TearDownTestCase() {}
-void RSOcclusionDataTest::SetUp() {}
-void RSOcclusionDataTest::TearDown() {}
+void RSOcclusionDataUnitTest::SetUpTestCase() {}
+void RSOcclusionDataUnitTest::TearDownTestCase() {}
+void RSOcclusionDataUnitTest::SetUp() {}
+void RSOcclusionDataUnitTest::TearDown() {}
 
 /**
  * @tc.name: UnmarshallingTest001
@@ -43,36 +43,7 @@ void RSOcclusionDataTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSOcclusionDataTest, UnmarshallingTest001, TestSize.Level1)
-{
-    Parcel parcel;
-    RSOcclusionData rsOcclusionData;
-    RSOcclusionData* rsOcclusionDataPtr = rsOcclusionData.Unmarshalling(parcel);
-    ASSERT_NE(rsOcclusionDataPtr, nullptr);
-}
-
-/**
- * @tc.name: UnmarshallingTest002
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSOcclusionDataTest, UnmarshallingTest002, TestSize.Level1)
-{
-    Parcel parcel;
-    RSOcclusionData rsOcclusionData;
-    parcel.WriteUint32(5); // for test size
-    RSOcclusionData* rsOcclusionDataPtr = rsOcclusionData.Unmarshalling(parcel);
-    ASSERT_NE(rsOcclusionDataPtr, nullptr);
-}
-
-/**
- * @tc.name: UnmarshallingTest003
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSOcclusionDataTest, UnmarshallingTest003, TestSize.Level1)
+HWTEST_F(RSOcclusionDataUnitTest, UnmarshallingTest001, TestSize.Level1)
 {
     Parcel parcel;
     RSOcclusionData rsOcclusionData;
@@ -87,12 +58,41 @@ HWTEST_F(RSOcclusionDataTest, UnmarshallingTest003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UnmarshallingTest002
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSOcclusionDataUnitTest, UnmarshallingTest002, TestSize.Level1)
+{
+    Parcel parcel;
+    RSOcclusionData rsOcclusionData;
+    RSOcclusionData* rsOcclusionDataPtr = rsOcclusionData.Unmarshalling(parcel);
+    ASSERT_NE(rsOcclusionDataPtr, nullptr);
+}
+
+/**
+ * @tc.name: UnmarshallingTest003
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSOcclusionDataUnitTest, UnmarshallingTest003, TestSize.Level1)
+{
+    Parcel parcel;
+    RSOcclusionData rsOcclusionData;
+    parcel.WriteUint32(5); // for test size
+    RSOcclusionData* rsOcclusionDataPtr = rsOcclusionData.Unmarshalling(parcel);
+    ASSERT_NE(rsOcclusionDataPtr, nullptr);
+}
+
+/**
  * @tc.name: MarshallingTest
  * @tc.desc: test
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSOcclusionDataTest, MarshallingTest, TestSize.Level1)
+HWTEST_F(RSOcclusionDataUnitTest, MarshallingTest, TestSize.Level1)
 {
     Parcel parcel;
     RSOcclusionData rsOcclusionData;
