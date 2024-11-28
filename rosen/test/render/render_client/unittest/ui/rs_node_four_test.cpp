@@ -1,0 +1,697 @@
+/*
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <memory>
+#include "gtest/gtest.h"
+#include "animation/rs_animation.h"
+#include "animation/rs_transition.h"
+#include "modifier/rs_property_modifier.h"
+#include "ui/rs_canvas_node.h"
+#include "ui/rs_surface_node.h"
+#include "ui_effect/effect/include/brightness_blender.h"
+#include "animation/rs_animation_callback.h"
+#include "animation/rs_implicit_animator_map.h"
+#include "animation/rs_implicit_animator.h"
+#include "animation/rs_implicit_animation_param.h"
+#include "modifier/rs_modifier.h"
+#include "common/rs_vector4.h"
+
+using namespace testing;
+using namespace testing::ext;
+
+namespace OHOS::Rosen {
+constexpr static float FLOAT_DATA_ZERO = 0.0f;
+constexpr static float FLOAT_DATA_POSITIVE = 485.44f;
+constexpr static float FLOAT_DATA_NEGATIVE = -34.4f;
+constexpr static float FLOAT_DATA_MAX = std::numeric_limits<float>::max();
+constexpr static float FLOAT_DATA_MIN = std::numeric_limits<float>::min();
+constexpr static float FLOAT_DATA_INIT = 0.5f;
+constexpr static float FLOAT_DATA_UPDATE = 1.0f;
+
+class RSNodeFourTest : public testing::Test {
+public:
+    constexpr static float floatDatas[] = {
+        FLOAT_DATA_ZERO, FLOAT_DATA_POSITIVE, FLOAT_DATA_NEGATIVE,
+        FLOAT_DATA_MAX, FLOAT_DATA_MIN,
+        };
+    static void SetUpTestCase();
+    static void TearDownTestCase();
+    void SetUp() override;
+    void TearDown() override;
+    Vector4f createV4fWithValue(float value) const
+    {
+        return {value, value, value, value};
+    }
+    void SetBorderDashParamsAndTest(float value) const
+    {
+        SetBorderDashParamsAndTest(createV4fWithValue(value));
+    }
+    void SetOutlineDashParamsAndTest(float value) const
+    {
+        SetOutlineDashParamsAndTest(createV4fWithValue(value));
+    }
+    void SetBorderDashParamsAndTest(const Vector4f& param) const
+    {
+        auto rsnode = RSCanvasNode::Create();
+        rsnode->SetBorderDashWidth(param);
+        rsnode->SetBorderDashGap(param);
+        auto borderDashWidth = rsnode->GetStagingProperties().GetBorderDashWidth();
+        auto borderDashGap = rsnode->GetStagingProperties().GetBorderDashGap();
+        EXPECT_TRUE(borderDashWidth.IsNearEqual(param));
+        EXPECT_TRUE(borderDashGap.IsNearEqual(param));
+    }
+    void SetOutlineDashParamsAndTest(const Vector4f& param) const
+    {
+        auto rsnode = RSCanvasNode::Create();
+        rsnode->SetOutlineDashWidth(param);
+        rsnode->SetOutlineDashGap(param);
+        auto borderOutlineWidth = rsnode->GetStagingProperties().GetOutlineDashWidth();
+        auto borderOutlineGap = rsnode->GetStagingProperties().GetOutlineDashGap();
+        EXPECT_TRUE(borderOutlineWidth.IsNearEqual(param));
+        EXPECT_TRUE(borderOutlineGap.IsNearEqual(param));
+    }
+};
+
+void RSNodeFourTest::SetUpTestCase() {}
+void RSNodeFourTest::TearDownTestCase() {}
+void RSNodeFourTest::SetUp() {}
+void RSNodeFourTest::TearDown() {}
+
+/**
+ * @tc.name: SetForegroundEffectRadius
+ * @tc.desc: test results of SetForegroundEffectRadius
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetForegroundEffectRadius, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetForegroundEffectRadius(1.f);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetLinearGradientBlurPara
+ * @tc.desc: test results of SetLinearGradientBlurPara
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetLinearGradientBlurPara, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::vector<std::pair<float, float>> fractionStops;
+    GradientDirection direction = GradientDirection::LEFT;
+    auto para = std::make_shared<RSLinearGradientBlurPara>(1.f, fractionStops, direction);
+    rsnode->SetLinearGradientBlurPara(para);
+    EXPECT_NE(fractionStops.empty(), false);
+}
+
+/**
+ * @tc.name: SetMotionBlurPara
+ * @tc.desc: test results of SetMotionBlurPara
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetMotionBlurPara, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector2f anchor = { 1.f, 1.f }; // for test
+    rsnode->SetMotionBlurPara(1.f, anchor);
+    EXPECT_NE(anchor[0], 0.f);
+}
+
+/**
+ * @tc.name: SetMagnifierParams
+ * @tc.desc: test results of SetMagnifierParams
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetMagnifierParams, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    auto para = std::make_shared<RSMagnifierParams>();
+    rsnode->SetMagnifierParams(para);
+
+    auto iter = rsnode->propertyModifiers_.find(RSModifierType::MAGNIFIER_PARA);
+    ASSERT_TRUE(iter != rsnode->propertyModifiers_.end());
+    auto property = std::static_pointer_cast<RSProperty<std::shared_ptr<RSMagnifierParams>>>(
+        iter->second->GetProperty());
+    ASSERT_TRUE(property != nullptr);
+    EXPECT_EQ(property->Get(), para);
+}
+
+/**
+ * @tc.name: SetDynamicLightUpRate
+ * @tc.desc: test results of SetDynamicLightUpRate
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetDynamicLightUpRate, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float rate = 1.f; // for test
+    rsnode->SetDynamicLightUpRate(rate);
+    EXPECT_NE(rate, 0.f);
+}
+
+/**
+ * @tc.name: SetDynamicLightUpDegree
+ * @tc.desc: test results of SetDynamicLightUpDegree
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetDynamicLightUpDegree, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float lightUpDegree = 1.f; // for test
+    rsnode->SetDynamicLightUpDegree(lightUpDegree);
+    EXPECT_NE(lightUpDegree, 0.f);
+}
+
+/**
+ * @tc.name: SetBlender
+ * @tc.desc: test results of SetBlender
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetBlender, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBlender(nullptr);
+    EXPECT_NE(rsnode, nullptr);
+    Blender blender;
+    rsnode->SetBlender(&blender);
+    EXPECT_NE(rsnode, nullptr);
+    BrightnessBlender brightnessBlender;
+    rsnode->SetBlender(&brightnessBlender);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetFgBrightnessParams
+ * @tc.desc: test results of SetFgBrightnessParams
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetFgBrightnessParams, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    RSDynamicBrightnessPara param;
+    rsnode->SetFgBrightnessParams(param);
+    EXPECT_NE(param.fraction_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetFgBrightnessRates
+ * @tc.desc: test results of SetNGetFgBrightnessRates
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetFgBrightnessRates, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetFgBrightnessRates(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetFgBrightnessSaturation
+ * @tc.desc: test results of SetNGetFgBrightnessSaturation
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetFgBrightnessSaturation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float value = 1.0;
+    rsnode->SetFgBrightnessSaturation(value);
+    EXPECT_NE(value, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetFgBrightnessPosCoeff
+ * @tc.desc: test results of SetNGetFgBrightnessPosCoeff
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetFgBrightnessPosCoeff, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetFgBrightnessPosCoeff(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetFgBrightnessNegCoeff
+ * @tc.desc: test results of SetNGetFgBrightnessNegCoeff
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetFgBrightnessNegCoeff, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetFgBrightnessNegCoeff(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetFgBrightnessFract
+ * @tc.desc: test results of SetFgBrightnessFract
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetFgBrightnessFract, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float value = 0.0;
+    rsnode->SetFgBrightnessFract(value);
+    EXPECT_NE(value, 1.f);
+}
+
+/**
+ * @tc.name: SetBgBrightnessParams
+ * @tc.desc: test results of SetBgBrightnessParams
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetBgBrightnessParams, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    RSDynamicBrightnessPara param;
+    rsnode->SetBgBrightnessParams(param);
+    EXPECT_NE(param.fraction_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetBgBrightnessRates
+ * @tc.desc: test results of SetNGetBgBrightnessRates
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetBgBrightnessRates, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetBgBrightnessRates(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetBgBrightnessSaturation
+ * @tc.desc: test results of SetNGetBgBrightnessSaturation
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetBgBrightnessSaturation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float value = 1.0;
+    rsnode->SetBgBrightnessSaturation(value);
+    EXPECT_NE(value, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetBgBrightnessPosCoeff
+ * @tc.desc: test results of SetNGetBgBrightnessPosCoeff
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetBgBrightnessPosCoeff, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetBgBrightnessPosCoeff(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetBgBrightnessNegCoeff
+ * @tc.desc: test results of SetNGetBgBrightnessNegCoeff
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetBgBrightnessNegCoeff, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f value {0.5f, 0.5f, 0.5f, 0.5f};
+    rsnode->SetBgBrightnessNegCoeff(value);
+    EXPECT_NE(value.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetNGetBgBrightnessFract
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetNGetBgBrightnessFract, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float value = 1.0;
+    rsnode->SetBgBrightnessFract(value);
+    EXPECT_NE(value, 0.f);
+}
+
+/**
+ * @tc.name: SetDynamicDimDegree
+ * @tc.desc: test results of SetDynamicDimDegree
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetDynamicDimDegree, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float dimDegree = 1.f; // for test
+    rsnode->SetDynamicDimDegree(dimDegree);
+    EXPECT_NE(dimDegree, 0.f);
+}
+
+/**
+ * @tc.name: SetGreyCoef
+ * @tc.desc: test results of SetGreyCoef
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetGreyCoef, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector2f greyCoef = { 1.f, 1.f }; // for test
+    rsnode->SetGreyCoef(greyCoef);
+    EXPECT_NE(greyCoef[0], 0.f);
+}
+
+/**
+ * @tc.name: SetShadowMask
+ * @tc.desc: test results of SetShadowMask
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetShadowMask, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    bool shadowMask = true;
+    rsnode->SetShadowMask(shadowMask);
+    EXPECT_EQ(shadowMask, true);
+}
+
+/**
+ * @tc.name: SetShadowIsFilled
+ * @tc.desc: test results of SetShadowIsFilled
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetShadowIsFilled, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    bool shadowIsFilled = true;
+    rsnode->SetShadowIsFilled(shadowIsFilled);
+    EXPECT_EQ(shadowIsFilled, true);
+}
+
+/**
+ * @tc.name: SetClipRRect01
+ * @tc.desc: test results of SetClipRRect
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetClipRRect01, TestSize.Level1)
+{
+    Vector4f clipRect = { 1.f, 1.f, 1.f, 1.f }; // for test
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f clipRadius = { 0.f, 1.f, 0.f, 1.f }; // for test
+    rsnode->SetClipRRect(clipRect, clipRadius);
+    EXPECT_EQ(clipRect[0], 1.f);
+}
+
+/**
+ * @tc.name: SetClipRRect02
+ * @tc.desc: test results of SetClipRRect
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeFourTest, SetClipRRect02, TestSize.Level1)
+{
+    auto rect = std::make_shared<RRect>();
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetClipRRect(rect);
+    ASSERT_FALSE(rsnode == nullptr);
+}
+
+/**
+ * @tc.name: SetMask
+ * @tc.desc: test results of SetMask
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetMask, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::shared_ptr<RSMask> mask = std::make_shared<RSMask>();
+    rsnode->SetMask(mask);
+    EXPECT_NE(mask, nullptr);
+}
+
+/**
+ * @tc.name: SetUseEffect
+ * @tc.desc: test results of SetUseEffect
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetUseEffect, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    bool useEffect = true;
+    rsnode->SetUseEffect(useEffect);
+    EXPECT_EQ(useEffect, true);
+}
+
+/**
+ * @tc.name: SetUseEffectType
+ * @tc.desc: test results of SetUseEffectType
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSNodeFourTest, SetUseEffectType, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetUseEffectType(UseEffectType::EFFECT_COMPONENT);
+    rsnode->SetUseEffectType(UseEffectType::BEHIND_WINDOW);
+}
+
+/**
+ * @tc.name: SetUseShadowBatching
+ * @tc.desc: test results of SetUseShadowBatching
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetUseShadowBatching, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    bool useShadowBatching = true;
+    rsnode->SetUseShadowBatching(useShadowBatching);
+    EXPECT_EQ(useShadowBatching, true);
+}
+
+/**
+ * @tc.name: SetColorBlendApplyType
+ * @tc.desc: test results of SetColorBlendApplyType
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetColorBlendApplyType, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    RSColorBlendApplyType colorBlendApplyType = RSColorBlendApplyType::FAST;
+    rsnode->SetColorBlendApplyType(colorBlendApplyType);
+    colorBlendApplyType = RSColorBlendApplyType::SAVE_LAYER;
+    rsnode->SetColorBlendApplyType(colorBlendApplyType);
+    colorBlendApplyType = RSColorBlendApplyType::MAX;
+    rsnode->SetColorBlendApplyType(colorBlendApplyType);
+    ASSERT_FALSE(rsnode == nullptr);
+}
+
+/**
+ * @tc.name: SetPixelStretch
+ * @tc.desc: test results of SetPixelStretch
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetPixelStretch, TestSize.Level1)
+{
+    Vector4f stretchSize = { 1.f, 1.f, 1.f, 1.f }; // for test
+    auto rsnode = RSCanvasNode::Create();
+    Drawing::TileMode stretchTileMode = Drawing::TileMode::CLAMP;
+    rsnode->SetPixelStretch(stretchSize, stretchTileMode);
+    stretchTileMode = Drawing::TileMode::REPEAT;
+    rsnode->SetPixelStretch(stretchSize, stretchTileMode);
+    stretchTileMode = Drawing::TileMode::MIRROR;
+    rsnode->SetPixelStretch(stretchSize, stretchTileMode);
+    stretchTileMode = Drawing::TileMode::DECAL;
+    rsnode->SetPixelStretch(stretchSize, stretchTileMode);
+    EXPECT_EQ(stretchSize[0], 1.f);
+}
+
+/**
+ * @tc.name: SetPixelStretchPercent
+ * @tc.desc: test results of SetPixelStretchPercent
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetPixelStretchPercent, TestSize.Level1)
+{
+    Vector4f stretchPercent = { 1.f, 1.f, 1.f, 1.f }; // for test
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPixelStretchPercent(stretchPercent);
+    EXPECT_EQ(stretchPercent[0], 1.f);
+}
+
+/**
+ * @tc.name: SetFlyOutParams
+ * @tc.desc: test results of SetFlyOutParams
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSNodeFourTest, SetFlyOutParams, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    // for test
+    uint32_t flyMode = 0;
+    RSFlyOutPara rs_fly_out_param = {
+        flyMode
+    };
+    rsnode->SetFlyOutParams(rs_fly_out_param, 0.2f);
+    EXPECT_EQ(rs_fly_out_param.flyMode, 0);
+}
+
+/**
+ * @tc.name: SetDistortionK
+ * @tc.desc: test results of SetDistortionK
+ * @tc.type: FUNC
+ * @tc.require: issueIAS8IM
+ */
+HWTEST_F(RSNodeFourTest, SetDistortionK, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    // for test
+    float distortionK = 0.5f;
+    rsnode->SetDistortionK(distortionK);
+    ASSERT_FALSE(rsnode == nullptr);
+}
+
+/**
+ * @tc.name: SetNodeName
+ * @tc.desc: test results of SetNodeName
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeFourTest, SetNodeName, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    auto name = rsnode->GetNodeName();
+    EXPECT_EQ(name, "");
+
+    std::string nodeName = "1"; // for test
+    rsnode->SetNodeName(nodeName);
+    name = rsnode->GetNodeName();
+    EXPECT_EQ(name, nodeName);
+    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
+
+    nodeName = ""; // for test
+    rsnode->SetNodeName(nodeName);
+    name = rsnode->GetNodeName();
+    EXPECT_EQ(name, nodeName);
+    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
+}
+
+/**
+ * @tc.name: SetTakeSurfaceForUIFlag
+ * @tc.desc: test results of SetTakeSurfaceForUIFlag
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeFourTest, SetTakeSurfaceForUIFlag, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTakeSurfaceForUIFlag();
+    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
+}
+
+/**
+ * @tc.name: SetSpherizeDegree
+ * @tc.desc: test results of SetSpherizeDegree
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeFourTest, SetSpherizeDegree, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float spherizeDegree = 1.f; // for test
+    rsnode->SetSpherizeDegree(spherizeDegree);
+    EXPECT_NE(spherizeDegree, 0.f);
+}
+
+/**
+ * @tc.name: SetAttractionEffectDstPoint
+ * @tc.desc: test results of SetAttractionEffectDstPoint
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeFourTest, SetAttractionEffectDstPoint, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector2f attractionDstPoint = { 10.0, 10.0 };
+    rsnode->SetAttractionEffectDstPoint(attractionDstPoint);
+    EXPECT_NE(attractionDstPoint.x_, 0.f);
+}
+
+/**
+ * @tc.name: SetLightUpEffectDegree
+ * @tc.desc: test results of SetLightUpEffectDegree
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeFourTest, SetLightUpEffectDegree, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float degree = 1.f; // for test
+    rsnode->SetLightUpEffectDegree(degree);
+    EXPECT_NE(degree, 0.f);
+}
+
+/**
+ * @tc.name: NotifyTransition
+ * @tc.desc: test results of NotifyTransition
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeFourTest, NotifyTransition, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    bool isTransitionIn = true;
+    std::shared_ptr<const RSTransitionEffect> effect;
+    rsnode->implicitAnimator_ = nullptr;
+    rsnode->NotifyTransition(effect, isTransitionIn);
+    EXPECT_NE(isTransitionIn, false);
+
+    rsnode->implicitAnimator_ = std::make_shared<RSImplicitAnimator>();
+    rsnode->NotifyTransition(effect, isTransitionIn);
+    EXPECT_NE(rsnode->implicitAnimator_, nullptr);
+}
+
+} // namespace OHOS::Rosen
