@@ -34,6 +34,7 @@
 #include "render/rs_grey_shader_filter.h"
 #include "render/rs_kawase_blur_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "render/rs_wave_gradient_color_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_maskcolor_shader_filter.h"
 #include "render/rs_spherize_effect_filter.h"
@@ -196,6 +197,10 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetForegroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT); }, // FOREGROUND_BLUR_COLORMODE
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusX(0.f); },     // FOREGROUND_BLUR_RADIUS_X
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusY(0.f); },     // FOREGROUND_BLUR_RADIUS_Y
+    [](RSProperties* prop) { prop->SetWaveGradientColorRadius(0.f); },     // WAVE_GRADIENT_COLOR_RADIUS
+    [](RSProperties* prop) { prop->SetWaveGradientColorTranslateX(0.f); }, // WAVE_GRADIENT_COLOR_TRANSLATE_X
+    [](RSProperties* prop) { prop->SetWaveGradientColorTranslateY(0.f); }, // WAVE_GRADIENT_COLOR_TRANSLATE_Y
+    [](RSProperties* prop) { prop->SetWaveGradientColorPara({}); },        // WAVE_GRADIENT_COLOR_PARA
     [](RSProperties* prop) { prop->SetAttractionFraction(0.f); },        // ATTRACTION_FRACTION
     [](RSProperties* prop) { prop->SetAttractionDstPoint({}); },         // ATTRACTION_DSTPOINT
 };
@@ -1291,6 +1296,50 @@ void RSProperties::SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradi
     contentDirty_ = true;
 }
 
+void RSProperties::SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradientColorPara>& para)
+{
+    waveGradientColorPara_ = para;
+    if (para) {
+        isDrawn_ = true;
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true; 
+}
+
+void RSProperties::SetWaveGradientColorTranslateX(const std::optional<float>& translateX)
+{
+    waveGradientColorTranslateX_ = translateX;
+    if (translateX.has_value()) {
+        isDrawn_ = true;
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true; 
+}
+
+void RSProperties::SetWaveGradientColorTranslateY(const std::optional<float>& translateY)
+{
+    waveGradientColorTranslateY_ = translateY;
+    if (translateY.has_value()) {
+        isDrawn_ = true;
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true; 
+}
+
+void RSProperties::SetWaveGradientColorRadius(const float& radius)
+{
+    waveGradientColorRadius_ = radius;
+    if (radius.has_value()) {
+        isDrawn_ = true;
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true; 
+}
+
 void RSProperties::SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para)
 {
     emitterUpdater_ = para;
@@ -1774,6 +1823,26 @@ const std::shared_ptr<RSFilter>& RSProperties::GetBackgroundFilter() const
 const std::shared_ptr<RSLinearGradientBlurPara>& RSProperties::GetLinearGradientBlurPara() const
 {
     return linearGradientBlurPara_;
+}
+
+const std::shared_ptr<RSWaveGradientColorPara>& RSProperties::GetWaveGradientColorPara() const
+{
+    return waveGradientColorPara_;
+}
+
+const std::optional<float>& RSProperties::GetWaveGradientColorTranslateX() const
+{
+    return waveGradientColorTranslateX_;
+}
+
+const std::optional<float>& RSProperties::GetWaveGradientColorTranslateY() const
+{
+    return waveGradientColorTranslateY_;
+}
+
+const std::optional<float>& RSProperties::GetWaveGradientColorRadius() const
+{
+    return waveGradientColorRadius_;
 }
 
 const std::vector<std::shared_ptr<EmitterUpdater>>& RSProperties::GetEmitterUpdater() const
@@ -3037,6 +3106,17 @@ void RSProperties::GenerateLinearGradientBlurFilter()
     filter_->SetFilterType(RSFilter::LINEAR_GRADIENT_BLUR);
 }
 
+void RSProperties::GenerateWaveGradientColorFilter()
+{
+    auto waveGradientColorFilter = std::make_shared<RSWaveGradientColorShaderFilter>(waveGradientColorRadius_,
+        waveGradientColorTranslateX_, waveGradientColorTranslateY_, waveGradientColorPara_,
+        frameGeo_.GetWidth(), frameGeo_.GetHeight());
+    std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(waveGradientColorFilter);
+
+    filter_ = originalFilter;
+    filter_->SetFilterType(RSFilter::WAVE_GRADIENT_COLOR);
+}
+
 void RSProperties::GenerateMagnifierFilter()
 {
     auto magnifierFilter = std::make_shared<RSMagnifierShaderFilter>(magnifierPara_);
@@ -3097,6 +3177,8 @@ void RSProperties::GenerateForegroundFilter()
         GenerateForegroundMaterialBlurFilter();
     } else if (IsForegroundBlurRadiusXValid() && IsForegroundBlurRadiusYValid()) {
         GenerateForegroundBlurFilter();
+    } else if (waveGradientColorPara_) {
+        GenerateWaveGradientColorFilter();
     } else {
         filter_ = nullptr;
     }
@@ -4284,7 +4366,7 @@ void RSProperties::UpdateFilter()
                   IsDynamicDimValid() || GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
                   foregroundFilter_ != nullptr || IsFgBrightnessValid() || IsBgBrightnessValid() ||
                   foregroundFilterCache_ != nullptr || IsWaterRippleValid() || needDrawBehindWindow_ ||
-                  mask_;
+                  mask_ || waveGradientColorPara_ != nullptr;
 }
 
 void RSProperties::UpdateForegroundFilter()

@@ -1599,6 +1599,30 @@ void RSNode::SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlu
         RSModifierType::LINEAR_GRADIENT_BLUR_PARA, para);
 }
 
+void RSNode::SetWaveGradientColorTranslateX(const float& translateX)
+{
+    SetProperty<RSWaveGradientColorTranslateXModifier,
+        RSAnimatableProperty<float>>(RSModifierType::WAVE_GRADIENT_COLOR_TRANSLATE_X, translateX);
+}
+
+void RSNode::SetWaveGradientColorTranslateY(const float& translateY)
+{
+    SetProperty<RSWaveGradientColorTranslateYModifier,
+        RSAnimatableProperty<float>>(RSModifierType::WAVE_GRADIENT_COLOR_TRANSLATE_Y, translateY);
+}
+
+void RSNode::SetWaveGradientColorRadius(const float& radius)
+{
+    SetProperty<RSWaveGradientColorRadiusModifier,
+        RSAnimatableProperty<float>>(RSModifierType::WAVE_GRADIENT_COLOR_RADIUS, radius);
+}
+
+void RSNode::SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradientColorPara>& para)
+{
+    SetProperty<RSWaveGradientColorParaModifier, RSProperty<std::shared_ptr<RSWaveGradientColorPara>>>(
+        RSModifierType::WAVE_GRADIENT_COLOR_PARA, para);
+}
+
 void RSNode::SetMotionBlurPara(const float radius, const Vector2f& anchor)
 {
     Vector2f anchor1 = {anchor[0], anchor[1]};

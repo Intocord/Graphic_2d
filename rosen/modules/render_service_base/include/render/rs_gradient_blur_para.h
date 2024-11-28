@@ -19,6 +19,7 @@
 #include "common/rs_macros.h"
 #include "platform/common/rs_system_properties.h"
 #include "render/rs_filter.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -71,6 +72,50 @@ public:
             out += "[blurDegree:" + std::to_string(val.first) + " positionScale:" + std::to_string(val.second) + "] ";
         }
         if (fractionStops_.size() > 0) {
+            out.pop_back();
+        }
+        out += "]]";
+    }
+};
+
+class RSB_EXPORT RSWaveGradientColorPara {
+public:
+    // Each pair in fractionStops_ represents <color, position scale>
+    std::vector<std::pair<Color, float>> colorFractionStops_;
+    GradientDirection direction_;
+    std::shared_ptr<RSFilter> WaveGradientColorFilter_;
+    explicit RSWaveGradientColorPara(const std::vector<std::pair<Color, float>>colorFractionStops,
+        const GradientDirection direction)
+    {
+        colorFractionStops_ = colorFractionStops;
+        direction_ = direction;
+        std::string out;
+        Dump(out);
+        ROSEN_LOGE("RSWaveGradientColorPara - Color, %{public}s", out.c_str());
+    }
+    explicit RSWaveGradientColorPara(const std::vector<std::pair<uint32_t, float>>colorFractionStops,
+        const GradientDirection direction)
+    {
+        for (auto colorFractionStop : colorFractionStops) {
+            colorFractionStops_.emplace_back(
+                std::pair<Color, float>(Color::FromArgbInt(colorFractionStop.first), colorFractionStop.second));
+        }
+        direction_ = direction;
+        std::string out;
+        Dump(out);
+        ROSEN_LOGE("RSWaveGradientColorPara - uint32_t, %{public}s", out.c_str());
+    }
+    ~RSWaveGradientColorPara() = default;
+
+    void Dump(std::string& out) const
+    {
+        out += " direction:" + std::to_string(static_cast<int>(direction_)) + " colorFractionStops[";
+        for (auto& val : colorFractionStops_) {
+            out += "[color: ";
+            val.first.Dump(out);
+            out += ", positionScale: " + std::to_string(val.second) + "] ";
+        }
+        if (colorFractionStops_.size() > 0) {
             out.pop_back();
         }
         out += "]]";

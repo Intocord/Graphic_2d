@@ -51,6 +51,7 @@ class RSImageBase;
 class RSMask;
 class RSPath;
 class RSLinearGradientBlurPara;
+class RSWaveGradientColorPara;
 class MotionBlurParam;
 class RSMagnifierParams;
 class EmitterUpdater;
@@ -243,6 +244,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSShader>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSPath>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSLinearGradientBlurPara>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSWaveGradientColorPara>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<MotionBlurParam>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSMagnifierParams>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<EmitterUpdater>)

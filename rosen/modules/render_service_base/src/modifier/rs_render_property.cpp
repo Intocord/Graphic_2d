@@ -535,6 +535,15 @@ void RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::Dump(std::stri
 }
 
 template<>
+void RSRenderProperty<std::shared_ptr<RSWaveGradientColorPara>>::Dump(std::string& out) const
+{
+    auto property = Get();
+    if (property != nullptr) {
+        property->Dump(out);
+    }
+}
+
+template<>
 void RSRenderProperty<std::shared_ptr<MotionBlurParam>>::Dump(std::string& out) const
 {
     auto property = Get();
@@ -838,6 +847,7 @@ template class RSRenderProperty<std::shared_ptr<RSPath>>;
 template class RSRenderProperty<Gravity>;
 template class RSRenderProperty<Drawing::Matrix>;
 template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
+template class RSRenderProperty<std::shared_ptr<RSWaveGradientColorPara>>;
 template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
 template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
 template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;

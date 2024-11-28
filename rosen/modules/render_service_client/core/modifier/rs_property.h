@@ -718,6 +718,9 @@ template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::UpdateToRender(
     const std::shared_ptr<RSLinearGradientBlurPara>& value, PropertyUpdateType type) const;
 template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSWaveGradientColorPara>>::UpdateToRender(
+    const std::shared_ptr<RSWaveGradientColorPara>& value, PropertyUpdateType type) const;
+template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<MotionBlurParam>>::UpdateToRender(
     const std::shared_ptr<MotionBlurParam>& value, PropertyUpdateType type) const;
 template<>

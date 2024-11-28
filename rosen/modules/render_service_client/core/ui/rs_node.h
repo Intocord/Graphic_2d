@@ -299,6 +299,10 @@ public:
     void SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter);
     void SetFilter(const std::shared_ptr<RSFilter>& filter);
     void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
+    void SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradientColorPara>& para);
+    void SetWaveGradientColorTranslateX(const float& translateX);
+    void SetWaveGradientColorTranslateY(const float& translateX);
+    void SetWaveGradientColorRadius(const float& radius);
     void SetMotionBlurPara(const float radius, const Vector2f& anchor);
     void SetMagnifierParams(const std::shared_ptr<RSMagnifierParams>& para);
     void SetDynamicLightUpRate(const float rate);

@@ -26,6 +26,7 @@
 #include "property/rs_filter_cache_manager.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "render/rs_wave_gradient_color_shader_filter.h"
 
 namespace OHOS::Rosen {
 constexpr int AIBAR_CACHE_UPDATE_INTERVAL = 5;
@@ -242,6 +243,13 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
                 if (rsShaderFilter != nullptr) {
                     auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
                     tmpFilter->SetGeometry(*canvas, rect->GetWidth(), rect->GetHeight());
+                }
+                std::shared_ptr<RSShaderFilter> rsWaveGradientColorShaderFilter =
+                    filter->GetShaderFilterWithType(RSShaderFilter::WAVE_GRADIENT_COLOR);
+                if (rsWaveGradientColorShaderFilter != nullptr) {
+                    auto tmpWaveGradientColorFilter =
+                        std::static_pointer_cast<RSWaveGradientColorShaderFilter>(rsWaveGradientColorShaderFilter);
+                    tmpWaveGradientColorFilter->SetGeometry(*canvas, rect->GetWidth(), rect->GetHeight());
                 }
             }
             RSPropertyDrawableUtils::DrawFilter(canvas, ptr->filter_,

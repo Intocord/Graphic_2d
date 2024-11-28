@@ -248,6 +248,14 @@ public:
     // filter properties
     void SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter);
     void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
+    void SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradientColorPara>& para);
+    void SetWaveGradientColorTranslateX(const float& translateX);
+    void SetWaveGradientColorTranslateY(const float& translateY);
+    void SetWaveGradientColorRadius(const float& radius);
+    const std::shared_ptr<RSWaveGradientColorPara>& GetWaveGradientColorPara() const;
+    float GetWaveGradientColorTranslateX() const;
+    float GetWaveGradientColorTranslateY() const;
+    float GetWaveGradientColorRadius() const;
     void SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para);
     void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
     void SetDynamicLightUpRate(const std::optional<float>& rate);
@@ -579,6 +587,7 @@ private:
     void GenerateAIBarFilter();
     void GenerateWaterRippleFilter();
     void GenerateLinearGradientBlurFilter();
+    void GenerateWaveGradientColorFilter();
     void GenerateMagnifierFilter();
 
     bool NeedClip() const;
@@ -653,6 +662,10 @@ private:
     std::optional<RSDynamicBrightnessPara> fgBrightnessParams_;
     std::optional<RSDynamicBrightnessPara> bgBrightnessParams_;
     std::shared_ptr<RSLinearGradientBlurPara> linearGradientBlurPara_ = nullptr;
+    std::shared_ptr<RSWaveGradientColorPara> waveGradientColorPara_ = nullptr;
+    float waveGradientColorTranslateX_ = 0.f;
+    float waveGradientColorTranslateY_ = 0.f;
+    float waveGradientColorRadius_ = 0.f;
     std::shared_ptr<MotionBlurParam> motionBlurPara_ = nullptr;
     std::shared_ptr<RSMagnifierParams> magnifierPara_ = nullptr;
     std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdater_;

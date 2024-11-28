@@ -248,6 +248,12 @@ void RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::UpdateToRender(
     UPDATE_TO_RENDER(RSUpdatePropertyLinearGradientBlurPara, value, type);
 }
 template<>
+void RSProperty<std::shared_ptr<RSWaveGradientColorPara>>::UpdateToRender(
+    const std::shared_ptr<RSWaveGradientColorPara>& value, PropertyUpdateType type) const
+{
+    UPDATE_TO_RENDER(RSUpdatePropertyWaveGradientColorPara, value, type);
+}
+template<>
 void RSProperty<RSWaterRipplePara>::UpdateToRender(
     const RSWaterRipplePara& value, PropertyUpdateType type) const
 {

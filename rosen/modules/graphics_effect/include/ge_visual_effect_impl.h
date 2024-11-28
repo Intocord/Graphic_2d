@@ -36,6 +36,7 @@ public:
         MESA_BLUR,
         GREY, AIBAR,
         LINEAR_GRADIENT_BLUR,
+        WAVE_GRADIENT_COLOR,
         MAGNIFIER,
         WATER_RIPPLE,
         MAX
@@ -55,6 +56,7 @@ public:
     void SetParam(const std::string& tag, const std::shared_ptr<Drawing::ColorFilter> param);
     void SetParam(const std::string& tag, const Drawing::Matrix param);
     void SetParam(const std::string& tag, const std::vector<std::pair<float, float>>);
+    void SetParam(const std::string& tag, const std::vector<std::pair<uint32_t, float>>);
     void SetParam(const std::string& tag, bool param);
     void SetParam(const std::string& tag, uint32_t param);
 
@@ -128,6 +130,16 @@ public:
         return linearGradientBlurParams_;
     }
 
+    void MakeWaveGradientColorParams()
+    {
+        waveGradientColorParams_ = std::make_shared<GEWaveGradientColorShaderFilterParams>();
+    }
+
+    const std::shared_ptr<GEWaveGradientColorShaderFilterParams>& GetWaveGradientColorParams() const
+    {
+        return waveGradientColorParams_;
+    }
+
     void MakeMagnifierParams()
     {
         magnifierParams_ = std::make_shared<GEMagnifierShaderFilterParams>();
@@ -145,6 +157,7 @@ private:
     void SetAIBarParams(const std::string& tag, float param);
     void SetGreyParams(const std::string& tag, float param);
     void SetLinearGradientBlurParams(const std::string& tag, float param);
+    void SetWaveGradientColorParams(const std::string& tag, float param);
 
     void SetMagnifierParamsFloat(const std::string& tag, float param);
     void SetMagnifierParamsUint32(const std::string& tag, uint32_t param);
@@ -158,6 +171,7 @@ private:
     std::shared_ptr<GEAIBarShaderFilterParams> aiBarParams_ = nullptr;
     std::shared_ptr<GEGreyShaderFilterParams> greyParams_ = nullptr;
     std::shared_ptr<GELinearGradientBlurShaderFilterParams> linearGradientBlurParams_ = nullptr;
+    std::shared_ptr<GEWaveGradientColorShaderFilterParams> waveGradientColorParams_ = nullptr;
 
     std::shared_ptr<GEMagnifierShaderFilterParams> magnifierParams_ = nullptr;
     std::shared_ptr<GEWaterRippleFilterParams> waterRippleParams_ = nullptr;

@@ -719,6 +719,59 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSLinear
     return success;
 }
 
+// RSWaveGradientColorPara
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSWaveGradientColorPara>& val)
+{
+    if (!val) {
+        ROSEN_LOGD("RSMarshallingHelper::Marshalling RSWaveGradientColorPara is nullptr");
+        return parcel.WriteInt32(-1);
+    }
+    bool success = parcel.WriteInt32(1) && parcel.WriteUint32(static_cast<uint32_t>(val->colorFractionStops_.size()));
+    for (size_t i = 0; i < val->colorFractionStops_.size(); i++) {
+        success = success && Marshalling(parcel, val->colorFractionStops_[i].first);
+        success = success && Marshalling(parcel, val->colorFractionStops_[i].second);
+    }
+    success = success && Marshalling(parcel, val->direction_);
+    return success;
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSWaveGradientColorPara>& val)
+{
+    if (parcel.ReadInt32() == -1) {
+        val = nullptr;
+        return true;
+    }
+    std::vector<std::pair<Color, float>> colorFractionStops;
+    GradientDirection direction = GradientDirection::NONE;
+    uint32_t fractionStopsSize = parcel.ReadUint32();
+    if (fractionStopsSize > SIZE_UPPER_LIMIT) {
+        return false;
+    }
+
+    bool success = true;
+    for (size_t i = 0; i < fractionStopsSize; i++) {
+        std::pair<Color, float> colorFractionStop;
+        Color first;
+        float second = 0.0;
+        success = success && Unmarshalling(parcel, first);
+        if (!success) {
+            return false;
+        }
+        colorFractionStops.first = first;
+        success = success && Unmarshalling(parcel, second);
+        if (!success) {
+            return false;
+        }
+        colorFractionStop.second = second;
+        colorFractionStops.push_back(colorFractionStop);
+    }
+    success = success && Unmarshalling(parcel, direction);
+    if (success) {
+        val = std::make_shared<RSWaveGradientColorPara>(colorFractionStops, direction);
+    }
+    return success;
+}
+
 // MotionBlurPara
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<MotionBlurParam>& val)
 {
@@ -2167,6 +2220,7 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSPath>)                            \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSShader>)                          \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSLinearGradientBlurPara>)          \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSWaveGradientColorPara>)           \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<MotionBlurParam>)                   \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMagnifierParams>)                 \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<EmitterUpdater>)                    \
