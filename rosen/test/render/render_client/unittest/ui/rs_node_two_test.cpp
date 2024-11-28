@@ -939,4 +939,764 @@ HWTEST_F(RSNodeTwoTest, SetandGetTranslateThree02, TestSize.Level1)
     EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[2]));
 }
 
+/**
+ * @tc.name: SetandGetTranslateThree03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateThree03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslate(floatDatas[1], floatDatas[3], floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[1]));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[3]));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateX01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateX01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateX02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateX02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateX03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateX03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateX04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateX04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[4]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateX05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateX05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(floatDatas[0]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().x_, floatDatas[0]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateY01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateY01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateY02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateY02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateY03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateY03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateY04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateY04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[4]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateY05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateY05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(floatDatas[0]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslate().y_, floatDatas[0]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateZ01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateZ01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateZ(floatDatas[1]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[1]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateZ02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateZ02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateZ(floatDatas[2]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[2]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateZ03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateZ03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateZ(floatDatas[3]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[3]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateZ04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateZ04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateZ(floatDatas[4]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[4]));
+}
+
+/**
+ * @tc.name: SetandGetTranslateZ05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetTranslateZ05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateZ(floatDatas[0]);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetTranslateZ(), floatDatas[0]));
+}
+
+/**
+ * @tc.name: SetandGetClipToBounds01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetClipToBounds01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetClipToBounds(true);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetClipToBounds02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetClipToBounds02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetClipToBounds(false);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetClipToFrame01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetClipToFrame01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetClipToFrame(true);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetClipToFrame02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetClipToFrame02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetClipToFrame(false);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetBoundsWidth
+ * @tc.desc: test results of SetBoundsWidth
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetBoundsWidth, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBoundsWidth(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::BOUNDS;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetBoundsWidth(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetBoundsHeight
+ * @tc.desc: test results of SetBoundsHeight
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetBoundsHeight, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetBoundsHeight(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::BOUNDS;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetBoundsHeight(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetFramePositionX
+ * @tc.desc: test results of SetFramePositionX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetFramePositionX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetFramePositionX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::FRAME;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetFramePositionX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetFramePositionY
+ * @tc.desc: test results of SetFramePositionY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetFramePositionY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetFramePositionY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::FRAME;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetFramePositionY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetPivotX
+ * @tc.desc: test results of SetPivotX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetPivotX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::PIVOT;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetPivotX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetPivotY
+ * @tc.desc: test results of SetPivotY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetPivotY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPivotY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::PIVOT;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetPivotY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetTranslateX
+ * @tc.desc: test results of SetTranslateX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetTranslateX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::TRANSLATE;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetTranslateX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetTranslateY
+ * @tc.desc: test results of SetTranslateY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetTranslateY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetTranslateY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::TRANSLATE;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetTranslateY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetScaleX
+ * @tc.desc: test results of SetScaleX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetScaleX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetScaleX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::SCALE;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetScaleX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetScaleY
+ * @tc.desc: test results of SetScaleY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetScaleY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetScaleY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::SCALE;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetScaleY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetSkewX
+ * @tc.desc: test results of SetSkewX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetSkewX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetSkewX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::SKEW;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetSkewX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetSkewY
+ * @tc.desc: test results of SetSkewY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetSkewY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetSkewY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::SKEW;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetSkewY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetPerspX
+ * @tc.desc: test results of SetPerspX
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetPerspX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPerspX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::PERSP;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetPerspX(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetPerspY
+ * @tc.desc: test results of SetPerspY
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTwoTest, SetPerspY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetPerspY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::PERSP;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetPerspY(1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetandGetVisible01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetVisible01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetVisible(true);
+
+    rsnode->transitionEffect_ = std::make_shared<RSTransitionEffect>();
+    rsnode->SetVisible(false);
+
+    rsnode->SetVisible(true);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetVisible02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetVisible02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetVisible(false);
+    ASSERT_TRUE(rsnode != nullptr);
+}
+
+/**
+ * @tc.name: SetandGetBorderStyle01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderStyle01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::SOLID);
+    rsnode->SetBorderStyle(borderStyle);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetBorderStyle02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderStyle02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::DASHED);
+    rsnode->SetBorderStyle(borderStyle);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetBorderStyle03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderStyle03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::DOTTED);
+    rsnode->SetBorderStyle(borderStyle);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetBorderStyle04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetBorderStyle04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::NONE);
+    rsnode->SetBorderStyle(borderStyle);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetBorderStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetOutlineStyle01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineStyle01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::SOLID);
+    rsnode->SetOutlineStyle(BorderStyle::SOLID);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetOutlineStyle02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineStyle02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::DASHED);
+    rsnode->SetOutlineStyle(BorderStyle::DASHED);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetOutlineStyle03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineStyle03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::DOTTED);
+    rsnode->SetOutlineStyle(BorderStyle::DOTTED);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetOutlineStyle04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetOutlineStyle04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t borderStyle = static_cast<uint32_t>(BorderStyle::NONE);
+    rsnode->SetOutlineStyle(BorderStyle::NONE);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetOutlineStyle().x_ == borderStyle);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity01
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::CENTER;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity02
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity02, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity03
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity03, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::BOTTOM;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity04
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity04, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::LEFT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity05
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity05, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::RIGHT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity06
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity06, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP_LEFT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
+/**
+ * @tc.name: SetandGetFrameGravity07
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTwoTest, SetandGetFrameGravity07, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Gravity gravity = Gravity::TOP_RIGHT;
+    rsnode->SetFrameGravity(gravity);
+    EXPECT_TRUE(rsnode->GetStagingProperties().GetFrameGravity() == gravity);
+}
+
 } // namespace OHOS::Rosen
