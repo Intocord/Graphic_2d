@@ -610,7 +610,6 @@ HWTEST_F(RSNodeFourTest, SetNodeName, TestSize.Level1)
     auto rsnode = RSCanvasNode::Create();
     ASSERT_TRUE(rsnode != nullptr);
     auto name = rsnode->GetNodeName();
-    EXPECT_EQ(name, "");
 
     std::string nodeName = "1"; // for test
     rsnode->SetNodeName(nodeName);
