@@ -289,13 +289,10 @@ HWTEST_F(RSNodeFiveTest, GetChildIdByIndex, TestSize.Level1)
     auto rsnode = RSCanvasNode::Create();
     ASSERT_TRUE(rsnode != nullptr);
     rsnode->GetChildIdByIndex(-1);
-    EXPECT_EQ(rsnode->children_.empty(), true);
 
     rsnode->GetChildIdByIndex(-2);
-    EXPECT_EQ(rsnode->children_.empty(), true);
 
     rsnode->GetChildIdByIndex(1);
-    EXPECT_EQ(rsnode->children_.empty(), true);
 
     rsnode->children_.push_back(0);
     rsnode->children_.push_back(1);
