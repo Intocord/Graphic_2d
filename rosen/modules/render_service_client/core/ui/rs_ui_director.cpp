@@ -54,8 +54,6 @@
 
 namespace OHOS {
 namespace Rosen {
-static std::unordered_map<RSUIDirector*, TaskRunner> g_uiTaskRunners;
-static std::mutex g_uiTaskRunnersVisitorMutex;
 std::function<void()> RSUIDirector::requestVsyncCallback_ = nullptr;
 static std::mutex g_vsyncCallbackMutex;
 static std::once_flag g_initDumpNodeTreeProcessorFlag;
@@ -99,6 +97,7 @@ void RSUIDirector::Init(bool shouldCreateRenderThread)
     }
 
     GoForeground();
+    RSInterpolator::Init();
 }
 
 void RSUIDirector::SetFlushEmptyCallback(FlushEmptyCallback flushEmptyCallback)
@@ -196,8 +195,8 @@ void RSUIDirector::Destroy(bool isTextureExport)
         root_ = 0;
     }
     GoBackground(isTextureExport);
-    std::unique_lock<std::mutex> lock(g_uiTaskRunnersVisitorMutex);
-    g_uiTaskRunners.erase(this);
+    std::unique_lock<std::mutex> lock(uiTaskRunnersVisitorMutex);
+    uiTaskRunners.erase(this);
 }
 
 void RSUIDirector::SetRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode)
@@ -295,7 +294,7 @@ bool RSUIDirector::HasFirstFrameAnimation()
 {
     auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager != nullptr) {
-        return modifierManager->HasFirstFrameAnimation();
+        return modifierManager->GetAndResetFirstFrameAnimationState();
     }
     return false;
 }
@@ -331,9 +330,9 @@ bool RSUIDirector::HasUIRunningAnimation()
 
 void RSUIDirector::SetUITaskRunner(const TaskRunner& uiTaskRunner, int32_t instanceId)
 {
-    std::unique_lock<std::mutex> lock(g_uiTaskRunnersVisitorMutex);
+    std::unique_lock<std::mutex> lock(uiTaskRunnersVisitorMutex);
     instanceId_ = instanceId;
-    g_uiTaskRunners[this] = uiTaskRunner;
+    uiTaskRunners[this] = uiTaskRunner;
     if (!isHgmConfigChangeCallbackReg_) {
         RSFrameRatePolicy::GetInstance()->RegisterHgmConfigChangeCallback();
         isHgmConfigChangeCallbackReg_ = true;
@@ -347,6 +346,8 @@ void RSUIDirector::SendMessages()
     if (transactionProxy != nullptr) {
         transactionProxy->FlushImplicitTransaction(timeStamp_, abilityName_);
         index_ = transactionProxy->GetTransactionDataIndex();
+    } else {
+        RS_LOGE_LIMIT(__func__, __line__, "RSUIDirector::SendMessages failed, transactionProxy is nullptr");
     }
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
 }
@@ -477,8 +478,8 @@ void RSUIDirector::PostTask(const std::function<void()>& task, int32_t instanceI
 
 void RSUIDirector::PostDelayTask(const std::function<void()>& task, uint32_t delay, int32_t instanceId)
 {
-    std::unique_lock<std::mutex> lock(g_uiTaskRunnersVisitorMutex);
-    for (const auto &[director, taskRunner] : g_uiTaskRunners) {
+    std::unique_lock<std::mutex> lock(uiTaskRunnersVisitorMutex);
+    for (const auto &[director, taskRunner] : uiTaskRunners) {
         if (director->instanceId_ != instanceId) {
             continue;
         }
@@ -489,7 +490,7 @@ void RSUIDirector::PostDelayTask(const std::function<void()>& task, uint32_t del
     if (instanceId != INSTANCE_ID_UNDEFINED) {
         ROSEN_LOGW("RSUIDirector::PostTask instanceId=%{public}d not found", instanceId);
     }
-    for (const auto &[_, taskRunner] : g_uiTaskRunners) {
+    for (const auto &[_, taskRunner] : uiTaskRunners) {
         ROSEN_LOGD("RSUIDirector::PostTask success");
         taskRunner(task, delay);
         return;

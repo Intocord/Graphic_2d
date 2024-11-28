@@ -72,8 +72,6 @@ ohos_source_set("libtexgine_source") {
       "src/opentype_parser/opentype_basic_type.cpp",
       "src/opentype_parser/post_table_parser.cpp",
       "src/opentype_parser/ranges.cpp",
-      "src/utils/exlog.cpp",
-      "src/utils/logger.cpp",
     ]
 
     configs = [
@@ -116,7 +114,10 @@ ohos_source_set("libtexgine_source") {
     }
 
     if (platform == "ohos") {
-      defines += [ "BUILD_NON_SDK_VER" ]
+      defines += [
+        "BUILD_NON_SDK_VER",
+        "OHOS_TEXT_ENABLE",
+      ]
 
       if (logger_enable_scope) {
         defines += [ "LOGGER_ENABLE_SCOPE" ]
@@ -130,6 +131,7 @@ ohos_source_set("libtexgine_source") {
         "c_utils:utils",
         "hilog:libhilog",
         "hitrace:hitrace_meter",
+        "init:libbegetutil",
       ]
 
       public_deps +=

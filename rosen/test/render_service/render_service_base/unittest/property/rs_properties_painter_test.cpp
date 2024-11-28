@@ -1178,6 +1178,17 @@ HWTEST_F(RSPropertiesPainterTest, DrawLightUpEffect001, TestSize.Level1)
     EXPECT_TRUE(properties.clipPath_ != nullptr);
 }
 
+/**
+ * @tc.name: MakeLightUpEffectBlender001
+ * @tc.desc: test results of MakeLightUpEffectBlender
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesPainterTest, MakeLightUpEffectBlender001, TestSize.Level1)
+{
+    auto blender = RSPropertiesPainter::MakeLightUpEffectBlender(1.0f);
+    EXPECT_NE(blender, nullptr);
+}
 
 /**
  * @tc.name: DynamicBrightnessBlenderTest001
@@ -1683,17 +1694,17 @@ HWTEST_F(RSPropertiesPainterTest, GetDistortionEffectDirtyRect, TestSize.Level1)
     properties.SetBounds(bounds);
 
     // the distortionK is nullptr
-    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties, false);
+    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties);
     EXPECT_FALSE(localDistortionEffectRect.width_ > static_cast<int>(width));
 
     // the distortionK < 0
     properties.SetDistortionK(-0.2f);
-    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties, false);
+    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties);
     EXPECT_FALSE(localDistortionEffectRect.width_ > static_cast<int>(width));
 
     // the distortionK > 0
     properties.SetDistortionK(0.2f);
-    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties, false);
+    RSPropertiesPainter::GetDistortionEffectDirtyRect(localDistortionEffectRect, properties);
     EXPECT_TRUE(localDistortionEffectRect.width_ > static_cast<int>(width));
 }
 } // namespace Rosen

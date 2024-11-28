@@ -82,6 +82,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetContextMatrix001, TestSize.Level1)
     Drawing::Matrix matrix;
     bool sendMsg = false;
     surfaceRenderNode.SetContextMatrix(matrix, sendMsg);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
 }
 
 /**
@@ -96,6 +97,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetContextClipRegion001, TestSize.Level1)
     Drawing::Rect clipRegion { 0, 0, 0, 0 };
     bool sendMsg = false;
     surfaceRenderNode.SetContextClipRegion(clipRegion, sendMsg);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
 }
 
 /**
@@ -108,6 +110,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ConnectToNodeInRenderService001, TestSize.Leve
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     surfaceRenderNode.ConnectToNodeInRenderService();
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
 }
 
 /**
@@ -198,6 +201,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ClearChildrenCache001, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     surfaceRenderNode.ResetParent();
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
 }
 
 /**
@@ -209,6 +213,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ClearChildrenCache001, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion02, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(0);
@@ -234,6 +239,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion02, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion03, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(255);
@@ -262,6 +268,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion03, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion04, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(255);
@@ -289,6 +296,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion04, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion05, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(255);
@@ -317,6 +325,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion05, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion06, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(255);
@@ -345,6 +354,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion06, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion07, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
+    ASSERT_EQ(surfaceRenderNode.GetId(), 0);
     RectI screenRect {0, 0, 2560, 1600};
     RectI absRect {0, 100, 400, 500};
     surfaceRenderNode.SetAbilityBGAlpha(255);
@@ -414,43 +424,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, FingerprintTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: HDRPresentTest
- * @tc.desc: SetHDRPresent and GetHDRPresent
- * @tc.type:FUNC
- * @tc.require: issueI6Z3YK
- */
-HWTEST_F(RSSurfaceRenderNodeTest, HDRPresentTest, TestSize.Level1)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    ASSERT_NE(rsContext, nullptr);
-    auto childNode = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    auto parentNode = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
-    auto leashWindowNode = std::make_shared<RSSurfaceRenderNode>(id + 2, rsContext);
-    ASSERT_NE(childNode, nullptr);
-    ASSERT_NE(parentNode, nullptr);
-    ASSERT_NE(leashWindowNode, nullptr);
-
-    rsContext->GetMutableNodeMap().renderNodeMap_[childNode->GetId()] = childNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[parentNode->GetId()] = parentNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[leashWindowNode->GetId()] = leashWindowNode;
-
-    parentNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-    childNode->nodeType_ = RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE;
-    leashWindowNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-
-    leashWindowNode->AddChild(parentNode);
-    parentNode->AddChild(childNode);
-    leashWindowNode->SetIsOnTheTree(true);
-    parentNode->SetIsOnTheTree(true);
-    childNode->SetIsOnTheTree(true);
-    
-    childNode->SetHDRPresent(false);
-    EXPECT_EQ(childNode->GetHDRPresent(), false);
-    leashWindowNode->SetHDRPresent(true);
-    EXPECT_EQ(leashWindowNode->GetHDRPresent(), true);
-}
-
-/**
  * @tc.name: ShouldPrepareSubnodesTest
  * @tc.desc: function test
  * @tc.type:FUNC
@@ -507,6 +480,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ProcessAnimatePropertyBeforeChildrenTest, Test
 {
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
     node->ProcessAnimatePropertyBeforeChildren(*canvas_, true);
+    ASSERT_EQ(node->GetId(), 0);
 }
 
 /**
@@ -519,6 +493,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, ProcessAnimatePropertyAfterChildrenTest, TestS
 {
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
     node->ProcessAnimatePropertyAfterChildren(*canvas_);
+    ASSERT_EQ(node->GetId(), 0);
 }
 
 /**
@@ -533,6 +508,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetContextMatrixTest, TestSize.Level1)
     bool sendMsg = false;
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
     node->SetContextMatrix(matrix, sendMsg);
+    ASSERT_EQ(node->GetId(), 0);
 }
 
 /**
@@ -547,6 +523,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, RegisterBufferAvailableListenerTest, TestSize.
     bool isFromRenderThread = true;
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
     node->RegisterBufferAvailableListener(callback, isFromRenderThread);
+    ASSERT_EQ(node->GetId(), 0);
 }
 
 /**
@@ -590,8 +567,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, AncestorDisplayNodeTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
     auto displayNode = std::make_shared<RSBaseRenderNode>(0, context);
-    node->SetAncestorDisplayNode(displayNode);
-    ASSERT_EQ(node->GetAncestorDisplayNode().lock(), displayNode);
+    node->SetAncestorDisplayNode(0, displayNode);
+    auto ancestorDisplayNodeMap = node->GetAncestorDisplayNode();
+    ASSERT_FALSE(ancestorDisplayNodeMap.empty());
+    ASSERT_EQ(ancestorDisplayNodeMap.begin()->second.lock(), displayNode);
 }
 
 /**
@@ -690,8 +669,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSkipLayer002, TestSize.Level2)
     ASSERT_NE(parentNode, nullptr);
     ASSERT_NE(skipLayerNode, nullptr);
 
-    rsContext->GetMutableNodeMap().renderNodeMap_[parentNode->GetId()] = parentNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[skipLayerNode->GetId()] = skipLayerNode;
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    NodeId skipLayerNodeId = skipLayerNode->GetId();
+    pid_t skipLayerNodePid = ExtractPid(skipLayerNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodePid] = parentNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[skipLayerNodePid][skipLayerNodeId] = skipLayerNode;
 
     parentNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     parentNode->AddChild(skipLayerNode);
@@ -716,8 +699,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSnapshotSkipLayer002, TestSize.Level2)
     ASSERT_NE(parentNode, nullptr);
     ASSERT_NE(snapshotSkipLayerNode, nullptr);
 
-    rsContext->GetMutableNodeMap().renderNodeMap_[parentNode->GetId()] = parentNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[snapshotSkipLayerNode->GetId()] = snapshotSkipLayerNode;
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    NodeId skipLayerNodeId = snapshotSkipLayerNode->GetId();
+    pid_t skipLayerNodePid = ExtractPid(skipLayerNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[skipLayerNodePid][skipLayerNodeId] = snapshotSkipLayerNode;
 
     parentNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     parentNode->AddChild(snapshotSkipLayerNode);
@@ -759,8 +746,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSecurityLayer002, TestSize.Level2)
     ASSERT_NE(parentNode, nullptr);
     ASSERT_NE(securityLayerNode, nullptr);
 
-    rsContext->GetMutableNodeMap().renderNodeMap_[parentNode->GetId()] = parentNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[securityLayerNode->GetId()] = securityLayerNode;
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    NodeId secLayerNodeId = securityLayerNode->GetId();
+    pid_t secLayerNodePid = ExtractPid(secLayerNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[secLayerNodePid][secLayerNodeId] = securityLayerNode;
 
     parentNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     parentNode->AddChild(securityLayerNode);
@@ -902,8 +893,9 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetFirstLevelNodeId001, TestSize.Level2)
     ASSERT_NE(rsContext, nullptr);
     auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
     ASSERT_NE(node, nullptr);
-
-    rsContext->GetMutableNodeMap().renderNodeMap_[node->GetId()] = node;
+    NodeId nodeId = node->GetId();
+    pid_t pid = ExtractPid(nodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[pid][nodeId] = node;
     node->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
     node->SetIsOnTheTree(true);
     ASSERT_EQ(node->GetFirstLevelNodeId(), node->GetId());
@@ -924,8 +916,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetFirstLevelNodeId002, TestSize.Level2)
     ASSERT_NE(childNode, nullptr);
     ASSERT_NE(parentNode, nullptr);
 
-    rsContext->GetMutableNodeMap().renderNodeMap_[childNode->GetId()] = childNode;
-    rsContext->GetMutableNodeMap().renderNodeMap_[parentNode->GetId()] = parentNode;
+    NodeId childNodeId = childNode->GetId();
+    pid_t childNodePid = ExtractPid(childNodeId);
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[childNodePid][childNodeId] = childNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
 
     parentNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     childNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
@@ -2069,6 +2065,94 @@ HWTEST_F(RSSurfaceRenderNodeTest, OnSync, TestSize.Level1)
 }
 
 /**
+ * @tc.name: HDRPresentTest001
+ * @tc.desc: test SetHDRPresent and GetHDRPresent
+ * @tc.type:FUNC
+ * @tc.require: issueIB6Y6O
+ *
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, HDRPresentTest001, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    ASSERT_NE(rsContext, nullptr);
+    auto childNode = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    auto parentNode = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
+    auto leashWindowNode = std::make_shared<RSSurfaceRenderNode>(id + 2, rsContext);
+    ASSERT_NE(childNode, nullptr);
+    ASSERT_NE(parentNode, nullptr);
+    ASSERT_NE(leashWindowNode, nullptr);
+
+    NodeId childNodeId = childNode->GetId();
+    pid_t childNodePid = ExtractPid(childNodeId);
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    NodeId leashWindowNodeId = leashWindowNode->GetId();
+    pid_t leashWindowNodePid = ExtractPid(leashWindowNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[childNodePid][childNodeId] = childNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[leashWindowNodePid][leashWindowNodeId] = leashWindowNode;
+
+    parentNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    childNode->nodeType_ = RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE;
+    leashWindowNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+
+    leashWindowNode->AddChild(parentNode);
+    parentNode->AddChild(childNode);
+    leashWindowNode->SetIsOnTheTree(true);
+    parentNode->SetIsOnTheTree(true);
+    childNode->SetIsOnTheTree(true);
+
+    childNode->SetHDRPresent(true);
+    ASSERT_FALSE(childNode->GetHDRPresent());
+    leashWindowNode->SetHDRPresent(false);
+    ASSERT_FALSE(leashWindowNode->GetHDRPresent());
+}
+
+/**
+ * @tc.name: HDRPresentTest002
+ * @tc.desc: test IncreaseHDRNum and ReduceHDRNum
+ * @tc.type:FUNC
+ * @tc.require: issueIB6Y6O
+ *
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, HDRPresentTest002, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    ASSERT_NE(rsContext, nullptr);
+    auto childNode = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    auto parentNode = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
+    auto leashWindowNode = std::make_shared<RSSurfaceRenderNode>(id + 2, rsContext);
+    ASSERT_NE(childNode, nullptr);
+    ASSERT_NE(parentNode, nullptr);
+    ASSERT_NE(leashWindowNode, nullptr);
+
+    NodeId childNodeId = childNode->GetId();
+    pid_t childNodePid = ExtractPid(childNodeId);
+    NodeId parentNodeId = parentNode->GetId();
+    pid_t parentNodePid = ExtractPid(parentNodeId);
+    NodeId leashWindowNodeId = leashWindowNode->GetId();
+    pid_t leashWindowNodePid = ExtractPid(leashWindowNodeId);
+    rsContext->GetMutableNodeMap().renderNodeMap_[childNodePid][childNodeId] = childNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
+    rsContext->GetMutableNodeMap().renderNodeMap_[leashWindowNodePid][leashWindowNodeId] = leashWindowNode;
+
+    parentNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    childNode->nodeType_ = RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE;
+    leashWindowNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+
+    leashWindowNode->AddChild(parentNode);
+    parentNode->AddChild(childNode);
+    leashWindowNode->SetIsOnTheTree(true);
+    parentNode->SetIsOnTheTree(true);
+    childNode->SetIsOnTheTree(true);
+
+    childNode->IncreaseHDRNum();
+    ASSERT_TRUE(childNode->GetHDRPresent());
+    childNode->ReduceHDRNum();
+    ASSERT_FALSE(childNode->GetHDRPresent());
+}
+
+/**
  * @tc.name: CheckIfOcclusionReusable
  * @tc.desc: test results of CheckIfOcclusionReusable
  * @tc.type: FUNC
@@ -2226,6 +2310,26 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetNeedCacheSurface, TestSize.Level1)
     testNode->SetNeedCacheSurface(false);
     surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
     ASSERT_FALSE(surfaceParams->GetNeedCacheSurface());
+}
+
+/**
+ * @tc.name: IsCurFrameSwitchToPaint
+ * @tc.desc: test if node switch from not paint to paint
+ * @tc.type: FUNC
+ * @tc.require: issueIB6GWC
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, IsCurFrameSwitchToPaint, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    ASSERT_NE(node, nullptr);
+
+    node->shouldPaint_ = true;
+    node->lastFrameShouldPaint_ = true;
+    ASSERT_FALSE(node->IsCurFrameSwitchToPaint());
+    node->shouldPaint_ = false;
+    ASSERT_FALSE(node->IsCurFrameSwitchToPaint());
+    node->shouldPaint_ = true;
+    ASSERT_TRUE(node->IsCurFrameSwitchToPaint());
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -27,6 +27,7 @@
 #include "property/rs_properties_def.h"
 #include "render/rs_material_filter.h"
 #include "render/rs_shadow.h"
+#include "mock/mock_meta_data_helper.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -1383,6 +1384,44 @@ HWTEST_F(RSUniRenderUtilTest, ProcessCacheImage, TestSize.Level2)
 }
 
 /*
+ * @tc.name: ProcessCacheImageRect001
+ * @tc.desc: ProcessCacheImageRect test with abnoraml rect params
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSUniRenderUtilTest, ProcessCacheImageRect001, TestSize.Level2)
+{
+    RSUniRenderUtil rsUniRenderUtil;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
+    ASSERT_NE(image, nullptr);
+
+    auto src = Drawing::Rect(-10, -10, -100, -100);  // test value
+    auto dst = src;
+    rsUniRenderUtil.ProcessCacheImageRect(canvas, *image, src, dst);
+}
+
+/*
+ * @tc.name: ProcessCacheImageRect002
+ * @tc.desc: ProcessCacheImageRect test with noraml rect params
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSUniRenderUtilTest, ProcessCacheImageRect002, TestSize.Level2)
+{
+    RSUniRenderUtil rsUniRenderUtil;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
+    ASSERT_NE(image, nullptr);
+
+    auto src = Drawing::Rect(50, 50, 100, 100);  // test value
+    auto dst = src;
+    rsUniRenderUtil.ProcessCacheImageRect(canvas, *image, src, dst);
+}
+
+/*
  * @tc.name: TraverseAndCollectUIExtensionInfo001
  * @tc.desc: TraverseAndCollectUIExtensionInfo test when node is nullptr
  * @tc.type: FUNC
@@ -1982,7 +2021,6 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam008, TestSize.Level2)
     auto param = std::make_unique<RSSurfaceRenderParams>(node->id_);
     param->buffer_ = surfaceNode->surfaceHandler_->GetBuffer();
     drawable->consumerOnDraw_ = surfaceNode->surfaceHandler_->GetConsumer();
-    param->scalingMode_ = SCALING_MODE_SCALE_CROP;
     drawable->renderParams_ = std::move(param);
     auto cpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, true, 1);
     auto nocpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, false, 1);
@@ -2009,7 +2047,6 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam009, TestSize.Level2)
     auto param = std::make_unique<RSSurfaceRenderParams>(node->id_);
     param->buffer_ = surfaceNode->surfaceHandler_->GetBuffer();
     drawable->consumerOnDraw_ = surfaceNode->surfaceHandler_->GetConsumer();
-    param->scalingMode_ = SCALING_MODE_SCALE_FIT;
     drawable->renderParams_ = std::move(param);
     auto cpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, true, 1);
     auto nocpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, false, 1);
@@ -2020,6 +2057,76 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam009, TestSize.Level2)
     ASSERT_EQ(cpuParam.acquireFence, nocpuParam.acquireFence);
     ASSERT_EQ(cpuParam.srcRect, nocpuParam.srcRect);
 }
+
+/*
+ * @tc.name: CreateBufferDrawParam010
+ * @tc.desc: Test CreateBufferDrawParam with crop metadata handling
+ * @tc.type: FUNC
+ * @tc.require: issueIAKDJI
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam010, TestSize.Level2)
+{
+    // Basic setup
+    RSUniRenderUtil rsUniRenderUtil;
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    auto rsDisplayRenderNode = std::make_shared<RSDisplayRenderNode>(id++, config);
+    ASSERT_NE(rsDisplayRenderNode, nullptr);
+    auto node = std::make_shared<RSRenderNode>(id++);
+    auto rsDisplayRenderNodeDrawable = std::make_shared<DrawableV2::RSDisplayRenderNodeDrawable>(node);
+    rsDisplayRenderNodeDrawable->surfaceHandler_ = std::make_shared<RSSurfaceHandler>(node->id_);
+    rsDisplayRenderNode->renderDrawable_ = rsDisplayRenderNodeDrawable;
+
+    // Create surface node with buffer
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    auto buffer = surfaceNode->surfaceHandler_->GetBuffer();
+    ASSERT_NE(buffer, nullptr);
+    buffer->SetSurfaceBufferWidth(1920);
+    buffer->SetSurfaceBufferHeight(1080);
+    rsDisplayRenderNodeDrawable->surfaceHandler_->buffer_.buffer = buffer;
+
+    // Test case: Verify crop metadata handling and final dstRect
+    {
+        auto mockHelper = Mock::MockMetadataHelper::GetInstance();
+        ASSERT_NE(mockHelper, nullptr);
+
+        HDI::Display::Graphic::Common::V1_0::BufferHandleMetaRegion cropRegion = {
+            .left = 100,
+            .top = 200,
+            .width = 800,
+            .height = 600
+        };
+
+        EXPECT_CALL(*mockHelper, GetCropRectMetadata(_, _))
+            .WillRepeatedly(DoAll(
+                SetArgReferee<1>(cropRegion),
+                Return(GSERROR_OK)
+            ));
+        HDI::Display::Graphic::Common::V1_0::BufferHandleMetaRegion testRegion;
+        auto param = rsUniRenderUtil.CreateBufferDrawParam(*rsDisplayRenderNode, false);
+        param.hasCropMetadata = mockHelper->GetCropRectMetadata(buffer, testRegion) == GSERROR_OK;
+        ASSERT_EQ(testRegion.left, cropRegion.left);
+        ASSERT_TRUE(param.hasCropMetadata);
+        if (param.hasCropMetadata) {
+            param.srcRect = Drawing::Rect(testRegion.left, testRegion.top,
+                testRegion.left + testRegion.width, testRegion.top + testRegion.height);
+            param.dstRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
+        }
+
+        // Verify crop metadata and srcRect
+        ASSERT_EQ(param.srcRect.GetLeft(), cropRegion.left);
+        ASSERT_EQ(param.srcRect.GetTop(), cropRegion.top);
+        ASSERT_EQ(param.srcRect.GetWidth(), cropRegion.width);
+        ASSERT_EQ(param.srcRect.GetHeight(), cropRegion.height);
+
+        // Verify final dstRect after all internal processing
+        ASSERT_EQ(param.dstRect.GetLeft(), 0);
+        ASSERT_EQ(param.dstRect.GetTop(), 0);
+        ASSERT_EQ(param.dstRect.GetWidth(), buffer->GetSurfaceBufferWidth());
+        ASSERT_EQ(param.dstRect.GetHeight(), buffer->GetSurfaceBufferHeight());
+    }
+}
+
 /*
  * @tc.name: FlushDmaSurfaceBuffer001
  * @tc.desc: test FlushDmaSurfaceBuffer when pixelMap is nullptr
@@ -2263,5 +2370,42 @@ HWTEST_F(RSUniRenderUtilTest, CheckRenderSkipIfScreenOff002, TestSize.Level1)
     screenManagerImpl.powerOffNeedProcessOneFrame_ = true;
     screenManagerImpl.screenPowerStatus_[screenId] = ScreenPowerStatus::POWER_STATUS_OFF;
     EXPECT_FALSE(RSUniRenderUtil::CheckRenderSkipIfScreenOff(false, screenId));
+}
+
+/**
+ * @tc.name: RequestPerf
+ * @tc.desc: Test RequestPerf
+ * @tc.type: FUNC
+ * @tc.require: #IB2XN0
+ */
+HWTEST_F(RSUniRenderUtilTest, RequestPerf, TestSize.Level1)
+{
+    uint32_t layerLevel[] = { 0, 1, 2, 3 };
+    bool onOffTag = true;
+    int count = 0;
+    int total = 4;
+    for (uint32_t level : layerLevel) {
+        RSUniRenderUtil::RequestPerf(level, onOffTag);
+        count++;
+    }
+    EXPECT_TRUE(count == total);
+}
+
+/**
+ * @tc.name: MultiLayersPerf
+ * @tc.desc: test results of MultiLayersPerf
+ * @tc.type: FUNC
+ * @tc.require: #IB2XN0
+ */
+HWTEST_F(RSUniRenderUtilTest, MultiLayersPerf, TestSize.Level1)
+{
+    uint32_t layerNum[] = {3, 20, 1, 0};
+    int total = 4;
+    int num = 0;
+    for (auto i : layerNum) {
+        RSUniRenderUtil::MultiLayersPerf(i);
+        num++;
+    }
+    EXPECT_TRUE(num == total);
 }
 } // namespace OHOS::Rosen

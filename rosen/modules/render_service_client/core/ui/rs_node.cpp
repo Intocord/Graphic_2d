@@ -95,7 +95,7 @@ bool IsPathAnimatableModifier(const RSModifierType& type)
 
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode)
     : isRenderServiceNode_(isRenderServiceNode), isTextureExportNode_(isTextureExportNode),
-    id_(id), stagingPropertiesExtractor_(this), showingPropertiesFreezer_(id)
+    id_(id), stagingPropertiesExtractor_(id), showingPropertiesFreezer_(id)
 {
     InitUniRenderEnabled();
     if (g_isUniRenderEnabled && isTextureExportNode) {
@@ -107,6 +107,8 @@ RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode)
             }
         });
     }
+    hasCreateRenderNodeInRT_ = isTextureExportNode;
+    hasCreateRenderNodeInRS_ = !hasCreateRenderNodeInRT_;
     UpdateImplicitAnimator();
 }
 
@@ -133,6 +135,11 @@ RSNode::~RSNode()
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeDestroy>(id_);
     transactionProxy->AddCommand(command, IsRenderServiceNode());
+    if ((IsRenderServiceNode() && hasCreateRenderNodeInRT_) ||
+        (!IsRenderServiceNode() && hasCreateRenderNodeInRS_)) {
+        command = std::make_unique<RSBaseNodeDestroy>(id_);
+        transactionProxy->AddCommand(command, !IsRenderServiceNode());
+    }
 }
 
 void RSNode::OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
@@ -561,6 +568,7 @@ void RSNode::UpdateLocalGeometry()
         return;
     }
     localGeometry_ = std::make_shared<RSObjAbsGeometry>();
+    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     for (const auto& [_, modifier] : modifiers_) {
         if (modifier->GetPropertyModifierType() == RSPropertyModifierType::GEOMETRY) {
             modifier->Apply(localGeometry_);
@@ -635,17 +643,17 @@ void RSNode::SetBounds(float positionX, float positionY, float width, float heig
 
 void RSNode::SetBoundsWidth(float width)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::BOUNDS);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::BOUNDS);
         if (iter == propertyModifiers_.end()) {
             SetBounds(0.f, 0.f, width, 0.f);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -657,17 +665,17 @@ void RSNode::SetBoundsWidth(float width)
 
 void RSNode::SetBoundsHeight(float height)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::BOUNDS);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::BOUNDS);
         if (iter == propertyModifiers_.end()) {
             SetBounds(0.f, 0.f, 0.f, height);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -690,17 +698,17 @@ void RSNode::SetFrame(float positionX, float positionY, float width, float heigh
 
 void RSNode::SetFramePositionX(float positionX)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::FRAME);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::FRAME);
         if (iter == propertyModifiers_.end()) {
             SetFrame(positionX, 0.f, 0.f, 0.f);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -711,16 +719,17 @@ void RSNode::SetFramePositionX(float positionX)
 
 void RSNode::SetFramePositionY(float positionY)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::FRAME);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::FRAME);
         if (iter == propertyModifiers_.end()) {
             SetFrame(0.f, positionY, 0.f, 0.f);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
     }
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
+
     if (property == nullptr) {
         return;
     }
@@ -761,17 +770,17 @@ void RSNode::SetPivot(float pivotX, float pivotY)
 
 void RSNode::SetPivotX(float pivotX)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::PIVOT);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::PIVOT);
         if (iter == propertyModifiers_.end()) {
             SetPivot(pivotX, 0.5f);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -782,17 +791,17 @@ void RSNode::SetPivotX(float pivotX)
 
 void RSNode::SetPivotY(float pivotY)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::PIVOT);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::PIVOT);
         if (iter == propertyModifiers_.end()) {
             SetPivot(0.5f, pivotY);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -862,17 +871,17 @@ void RSNode::SetTranslate(float translateX, float translateY, float translateZ)
 
 void RSNode::SetTranslateX(float translate)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::TRANSLATE);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::TRANSLATE);
         if (iter == propertyModifiers_.end()) {
             SetTranslate({ translate, 0.f });
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -883,16 +892,17 @@ void RSNode::SetTranslateX(float translate)
 
 void RSNode::SetTranslateY(float translate)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::TRANSLATE);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::TRANSLATE);
         if (iter == propertyModifiers_.end()) {
             SetTranslate({ 0.f, translate });
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
+
     if (property == nullptr) {
         return;
     }
@@ -923,17 +933,17 @@ void RSNode::SetScale(const Vector2f& scale)
 
 void RSNode::SetScaleX(float scaleX)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::SCALE);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::SCALE);
         if (iter == propertyModifiers_.end()) {
             SetScale(scaleX, 1.f);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -944,17 +954,17 @@ void RSNode::SetScaleX(float scaleX)
 
 void RSNode::SetScaleY(float scaleY)
 {
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    std::map<RSModifierType, std::shared_ptr<RSModifier>>::iterator iter;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> property;
     {
-        iter = propertyModifiers_.find(RSModifierType::SCALE);
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        auto iter = propertyModifiers_.find(RSModifierType::SCALE);
         if (iter == propertyModifiers_.end()) {
             SetScale(1.f, scaleY);
             return;
         }
+        property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     }
 
-    auto property = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(iter->second->GetProperty());
     if (property == nullptr) {
         return;
     }
@@ -1798,6 +1808,12 @@ void RSNode::SetCustomClipToFrame(const Vector4f& clipRect)
         RSModifierType::CUSTOM_CLIP_TO_FRAME, clipRect);
 }
 
+void RSNode::SetHDRBrightness(const float& hdrBrightness)
+{
+    SetProperty<RSHDRBrightnessModifier, RSAnimatableProperty<float>>(
+        RSModifierType::HDR_BRIGHTNESS, hdrBrightness);
+}
+
 void RSNode::SetVisible(bool visible)
 {
     // kick off transition only if it's on tree(has valid parent) and visibility is changed.
@@ -1816,6 +1832,12 @@ void RSNode::SetMask(const std::shared_ptr<RSMask>& mask)
 void RSNode::SetUseEffect(bool useEffect)
 {
     SetProperty<RSUseEffectModifier, RSProperty<bool>>(RSModifierType::USE_EFFECT, useEffect);
+}
+
+void RSNode::SetUseEffectType(UseEffectType useEffectType)
+{
+    SetProperty<RSUseEffectTypeModifier, RSProperty<int>>(
+        RSModifierType::USE_EFFECT_TYPE, static_cast<int>(useEffectType));
 }
 
 void RSNode::SetUseShadowBatching(bool useShadowBatching)
@@ -2370,6 +2392,20 @@ void RSNode::MarkUifirstNode(bool isUifirstNode)
         transactionProxy->AddCommand(command, IsRenderServiceNode());
     }
 }
+ 
+void RSNode::MarkUifirstNode(bool isForceFlag, bool isUifirstEnable)
+{
+    if (isForceFlag == isForceFlag_ && isUifirstEnable_ == isUifirstEnable) {
+        return;
+    }
+    isForceFlag_ = isForceFlag;
+    isUifirstEnable_ = isUifirstEnable;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSForceUifirstNode>(GetId(), isForceFlag, isUifirstEnable);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode());
+    }
+}
 
 void RSNode::SetGrayScale(float grayScale)
 {
@@ -2743,16 +2779,27 @@ void RSNode::ClearChildren()
     transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), nodeId);
 }
 
+void RSNode::SetExportTypeChangedCallback(ExportTypeChangedCallback callback)
+{
+    exportTypeChangedCallback_ = callback;
+}
+
 void RSNode::SetTextureExport(bool isTextureExportNode)
 {
     if (isTextureExportNode == isTextureExportNode_) {
         return;
     }
     isTextureExportNode_ = isTextureExportNode;
-    if (!isTextureExportNode_) {
+    if (!IsUniRenderEnabled()) {
         return;
     }
-    CreateTextureExportRenderNodeInRT();
+    if (exportTypeChangedCallback_) {
+        exportTypeChangedCallback_(isTextureExportNode);
+    }
+    if ((isTextureExportNode_ && !hasCreateRenderNodeInRT_) ||
+        (!isTextureExportNode_ && !hasCreateRenderNodeInRS_)) {
+        CreateRenderNodeForTextureExportSwitch();
+    }
     DoFlushModifier();
 }
 
