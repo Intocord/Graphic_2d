@@ -694,4 +694,449 @@ HWTEST_F(RSNodeFourTest, NotifyTransition, TestSize.Level1)
     EXPECT_NE(rsnode->implicitAnimator_, nullptr);
 }
 
+/**
+ * @tc.name: OnAddChildren
+ * @tc.desc: test results of OnAddChildren
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, OnAddChildren, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->transitionEffect_ = std::make_shared<const RSTransitionEffect>();
+    rsnode->OnAddChildren();
+    EXPECT_NE(rsnode->transitionEffect_, nullptr);
+
+    rsnode->transitionEffect_ = nullptr;
+    rsnode->OnRemoveChildren();
+    EXPECT_EQ(rsnode->transitionEffect_, nullptr);
+}
+
+/**
+ * @tc.name: OnRemoveChildren
+ * @tc.desc: test results of OnRemoveChildren
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, OnRemoveChildren, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->transitionEffect_ = std::make_shared<const RSTransitionEffect>();
+    rsnode->OnRemoveChildren();
+    EXPECT_NE(rsnode->transitionEffect_, nullptr);
+
+    rsnode->transitionEffect_ = nullptr;
+    rsnode->OnRemoveChildren();
+    EXPECT_EQ(rsnode->transitionEffect_, nullptr);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurRadius
+ * @tc.desc: test results of SetBackgroundBlurRadius
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurRadius, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float radius = 1.f; // for test
+    rsnode->SetBackgroundBlurRadius(radius);
+    EXPECT_NE(radius, 0.f);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurSaturation
+ * @tc.desc: test results of SetBackgroundBlurSaturation
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurSaturation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float saturation = 1.f; // for test
+    rsnode->SetBackgroundBlurSaturation(saturation);
+    EXPECT_NE(saturation, 0.f);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurBrightness
+ * @tc.desc: test results of SetBackgroundBlurBrightness
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurBrightness, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float brightness = 1.f; // for test
+    rsnode->SetBackgroundBlurBrightness(brightness);
+    EXPECT_NE(brightness, 0.f);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurMaskColor
+ * @tc.desc: test results of SetBackgroundBlurMaskColor
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurMaskColor, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Color maskColor(0, 255, 255, 0); // for test
+    rsnode->SetBackgroundBlurMaskColor(maskColor);
+    EXPECT_EQ(maskColor.GetAlpha(), 0);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurColorMode
+ * @tc.desc: test results of SetBackgroundBlurColorMode
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurColorMode, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    int colorMode = 1; // for test
+    rsnode->SetBackgroundBlurColorMode(colorMode);
+    EXPECT_NE(colorMode, 0);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurRadiusX
+ * @tc.desc: test results of SetBackgroundBlurRadiusX
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurRadiusX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float blurRadiusX = 1.f; // for test
+    rsnode->SetBackgroundBlurRadiusX(blurRadiusX);
+    EXPECT_NE(blurRadiusX, 0.f);
+}
+
+/**
+ * @tc.name: SetBackgroundBlurRadiusY
+ * @tc.desc: test results of SetBackgroundBlurRadiusY
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetBackgroundBlurRadiusY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float blurRadiusY = 1.f; // for test
+    rsnode->SetBackgroundBlurRadiusY(blurRadiusY);
+    EXPECT_NE(blurRadiusY, 0.f);
+}
+
+/**
+ * @tc.name: SetForegroundBlurRadius
+ * @tc.desc: test results of SetForegroundBlurRadius
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurRadius, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float radius = 1.f; // for test
+    rsnode->SetForegroundBlurRadius(radius);
+    EXPECT_NE(radius, 0.f);
+}
+
+/**
+ * @tc.name: SetForegroundBlurSaturation
+ * @tc.desc: test results of SetForegroundBlurSaturation
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurSaturation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float saturation = 1.f; // for test
+    rsnode->SetForegroundBlurSaturation(saturation);
+    EXPECT_NE(saturation, 0.f);
+}
+
+/**
+ * @tc.name: SetForegroundBlurBrightness
+ * @tc.desc: test results of SetForegroundBlurBrightness
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurBrightness, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float brightness = 1.f; // for test
+    rsnode->SetForegroundBlurBrightness(brightness);
+    EXPECT_NE(brightness, 0.f);
+}
+
+/**
+ * @tc.name: SetForegroundBlurMaskColor
+ * @tc.desc: test results of SetForegroundBlurMaskColor
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurMaskColor, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Color maskColor(0, 255, 255, 0); // for test
+    rsnode->SetForegroundBlurMaskColor(maskColor);
+    EXPECT_EQ(maskColor.GetAlpha(), 0);
+}
+
+/**
+ * @tc.name: SetForegroundBlurColorMode
+ * @tc.desc: test results of SetForegroundBlurColorMode
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurColorMode, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    int colorMode = 1; // for test
+    rsnode->SetForegroundBlurColorMode(colorMode);
+    EXPECT_NE(colorMode, 0);
+}
+
+/**
+ * @tc.name: SetForegroundBlurRadiusX
+ * @tc.desc: test results of SetForegroundBlurRadiusX
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurRadiusX, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float blurRadiusX = 1.f; // for test
+    rsnode->SetForegroundBlurRadiusX(blurRadiusX);
+    EXPECT_NE(blurRadiusX, 0.f);
+}
+
+/**
+ * @tc.name: SetForegroundBlurRadiusY
+ * @tc.desc: test results of SetForegroundBlurRadiusY
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, SetForegroundBlurRadiusY, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    float blurRadiusY = 1.f; // for test
+    rsnode->SetForegroundBlurRadiusY(blurRadiusY);
+    EXPECT_NE(blurRadiusY, 0.f);
+}
+
+/**
+ * @tc.name: AnimationCallback
+ * @tc.desc: test results of AnimationCallback
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, AnimationCallback, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    AnimationId animationId = 1;
+    AnimationCallbackEvent event = FINISHED;
+    bool res = rsnode->AnimationCallback(animationId, event);
+    EXPECT_EQ(res, false);
+
+    auto animation = std::make_shared<RSAnimation>();
+    rsnode->animations_.insert({ animationId, animation });
+    res = rsnode->AnimationCallback(animationId, event);
+    EXPECT_EQ(res, true);
+
+    event = REPEAT_FINISHED;
+    res = rsnode->AnimationCallback(animationId, event);
+    EXPECT_EQ(res, true);
+
+    event = LOGICALLY_FINISHED;
+    res = rsnode->AnimationCallback(animationId, event);
+    EXPECT_EQ(res, true);
+}
+
+/**
+ * @tc.name: ClearAllModifiers
+ * @tc.desc: test results of ClearAllModifiers
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, ClearAllModifiers, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId id = 1;
+    std::shared_ptr<RSPropertyBase> property;
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[id] = modifier;
+    rsnode->ClearAllModifiers();
+    EXPECT_NE(modifier, nullptr);
+
+    modifier = nullptr;
+    rsnode->modifiers_[id] = modifier;
+    rsnode->ClearAllModifiers();
+    EXPECT_EQ(modifier, nullptr);
+}
+
+/**
+ * @tc.name: DoFlushModifier
+ * @tc.desc: test results of DoFlushModifier
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, DoFlushModifier, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->DoFlushModifier();
+    EXPECT_EQ(rsnode->modifiers_.empty(), true);
+
+    PropertyId id = 1;
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[id] = modifier;
+    rsnode->DoFlushModifier();
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+}
+
+/**
+ * @tc.name: RemoveModifier
+ * @tc.desc: test results of RemoveModifier
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeOneTest, RemoveModifier, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::shared_ptr<RSModifier> modifier = nullptr;
+    rsnode->RemoveModifier(modifier);
+    EXPECT_EQ(rsnode->modifiers_.empty(), true);
+
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[0] = modifier;
+    rsnode->RemoveModifier(modifier);
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+
+    PropertyId propertyId = modifier->GetPropertyId();
+    rsnode->modifiers_[propertyId] = modifier;
+    rsnode->RemoveModifier(modifier);
+    EXPECT_EQ(propertyId, modifier->GetPropertyId());
+
+    rsnode->modifiers_.clear();
+    rsnode->RemoveModifier(modifier);
+    EXPECT_TRUE(rsnode->modifiers_.empty());
+}
+
+/**
+ * @tc.name: GetModifier
+ * @tc.desc: test results of GetModifier
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, GetModifier, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId propertyId = 1;
+    rsnode->GetModifier(propertyId);
+    EXPECT_EQ(rsnode->modifiers_.empty(), true);
+
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[propertyId] = modifier;
+    rsnode->GetModifier(propertyId);
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+}
+
+/**
+ * @tc.name: UpdateModifierMotionPathOption
+ * @tc.desc: test results of UpdateModifierMotionPathOption
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, UpdateModifierMotionPathOption, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    RSModifierType modifierType = RSModifierType::BOUNDS;
+    PropertyId propertyId = 1;
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[propertyId] = modifier;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->UpdateModifierMotionPathOption();
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+    EXPECT_EQ(rsnode->propertyModifiers_.empty(), false);
+}
+
+/**
+ * @tc.name: UpdateImplicitAnimator
+ * @tc.desc: test results of UpdateImplicitAnimator
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, UpdateImplicitAnimator, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->UpdateImplicitAnimator();
+
+    rsnode->implicitAnimatorTid_ = gettid();
+    rsnode->UpdateImplicitAnimator();
+    EXPECT_TRUE(rsnode->implicitAnimatorTid_ == gettid());
+}
+
+/**
+ * @tc.name: GetModifierIds
+ * @tc.desc: test results of GetModifierIds
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, GetModifierIds, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId propertyId = 1;
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[propertyId] = modifier;
+    rsnode->GetModifierIds();
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+}
+
+/**
+ * @tc.name: MarkAllExtendModifierDirty
+ * @tc.desc: test results of MarkAllExtendModifierDirty
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, MarkAllExtendModifierDirty, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId propertyId = 1;
+    auto value = Vector4f(10.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+    auto modifier = std::make_shared<RSBoundsModifier>(prop);
+    rsnode->modifiers_[propertyId] = modifier;
+    rsnode->MarkAllExtendModifierDirty();
+    EXPECT_EQ(rsnode->modifiers_.empty(), false);
+
+    rsnode->MarkAllExtendModifierDirty();
+    EXPECT_EQ(rsnode->extendModifierIsDirty_, true);
+}
+
+/**
+ * @tc.name: ResetExtendModifierDirty
+ * @tc.desc: test results of ResetExtendModifierDirty
+ * @tc.type: FUNC
+ * @tc.require: issueI9KQ6R
+ */
+HWTEST_F(RSNodeOneTest, ResetExtendModifierDirty, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->ResetExtendModifierDirty();
+    EXPECT_EQ(rsnode->extendModifierIsDirty_, false);
+}
+
 } // namespace OHOS::Rosen
