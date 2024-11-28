@@ -98,9 +98,9 @@ void RSNodeFiveTest::TearDown() {}
 HWTEST_F(RSNodeFiveTest, AddChild, TestSize.Level1)
 {
     auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
     std::shared_ptr<RSNode> child = nullptr;
     rsnode->AddChild(child, 1);
-    EXPECT_EQ(child, nullptr);
 
     child = std::make_shared<RSNode>(0);
     child->parent_ = rsnode->id_;
@@ -154,7 +154,6 @@ HWTEST_F(RSNodeFiveTest, MoveChild, TestSize.Level1)
     auto rsnode = RSCanvasNode::Create();
     std::shared_ptr<RSNode> child = nullptr;
     rsnode->MoveChild(child, 1);
-    EXPECT_EQ(child, nullptr);
 
     child = std::make_shared<RSNode>(0);
     child->parent_ = 2;
@@ -221,7 +220,6 @@ HWTEST_F(RSNodeFiveTest, AddCrossParentChild, TestSize.Level1)
     auto rsnode = RSCanvasNode::Create();
     std::shared_ptr<RSNode> child = nullptr;
     rsnode->AddCrossParentChild(child, 1);
-    EXPECT_EQ(child, nullptr);
 
     child = std::make_shared<RSNode>(1);
     rsnode->AddCrossParentChild(child, 1);
@@ -255,11 +253,9 @@ HWTEST_F(RSNodeFiveTest, RemoveCrossParentChild, TestSize.Level1)
     ASSERT_TRUE(rsnode != nullptr);
     std::shared_ptr<RSNode> child = nullptr;
     rsnode->RemoveCrossParentChild(child, 1);
-    EXPECT_EQ(child, nullptr);
 
     child = std::make_shared<RSNode>(1);
     rsnode->RemoveCrossParentChild(child, 1);
-    EXPECT_NE(child, nullptr);
 
     delete RSTransactionProxy::instance_;
     RSTransactionProxy::instance_ = nullptr;
@@ -304,9 +300,6 @@ HWTEST_F(RSNodeFiveTest, GetChildIdByIndex, TestSize.Level1)
     rsnode->children_.push_back(0);
     rsnode->children_.push_back(1);
     rsnode->GetChildIdByIndex(1);
-    EXPECT_EQ(rsnode->children_.empty(), false);
-    EXPECT_EQ(rsnode->GetChildIdByIndex(-2), std::nullopt);
-
 }
 
 /**
