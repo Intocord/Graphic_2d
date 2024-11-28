@@ -998,6 +998,10 @@ void RSRenderServiceConnection::SetHwcNodeBounds(int64_t rsNodeId, float positio
         return;
     }
 
+    if (!screenManager_) {
+        return;
+    }
+
     // adapt video scene pointer
     if (screenManager_->GetCurrentVirtualScreenNum() > 0 ||
         !RSPointerWindowManager::Instance().GetIsPointerEnableHwc()) {
