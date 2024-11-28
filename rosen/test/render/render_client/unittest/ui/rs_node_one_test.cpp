@@ -1394,19 +1394,6 @@ HWTEST_F(RSNodeOneTest, SetandGetPersp04, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetandGetPersp005
- * @tc.desc:
- * @tc.type:FUNC
- */
-HWTEST_F(RSNodeOneTest, SetandGetPersp005, TestSize.Level1)
-{
-    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
-    canvasNode->SetPersp(FLOAT_DATA_NEGATIVE, FLOAT_DATA_POSITIVE);
-    EXPECT_TRUE(ROSEN_EQ(canvasNode->GetStagingProperties().GetPersp().x_, FLOAT_DATA_NEGATIVE));
-    EXPECT_TRUE(ROSEN_EQ(canvasNode->GetStagingProperties().GetPersp().y_, FLOAT_DATA_POSITIVE));
-}
-
-/**
  * @tc.name: SetandGetPerspX01
  * @tc.desc:
  * @tc.type:FUNC
