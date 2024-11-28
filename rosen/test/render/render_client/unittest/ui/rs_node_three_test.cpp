@@ -859,4 +859,749 @@ HWTEST_F(RSNodeOneTest, SetTextureExport, TestSize.Level1)
     EXPECT_TRUE(rsnode->children_.empty());
 }
 
+/**
+ * @tc.name: SyncTextureExport
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeOneTest, SyncTextureExport, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SyncTextureExport(false);
+
+    rsnode->SyncTextureExport(true);
+    EXPECT_TRUE(rsnode->children_.empty());
+
+    rsnode->children_.push_back(0);
+    rsnode->children_.push_back(1);
+    rsnode->SyncTextureExport(true);
+    EXPECT_TRUE(!rsnode->children_.empty());
+
+    rsnode->isTextureExportNode_ = true;
+    rsnode->SyncTextureExport(false);
+    EXPECT_TRUE(!rsnode->children_.empty());
+}
+
+/**
+ * @tc.name: CalcExpectedFrameRate
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeOneTest, CalcExpectedFrameRate, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    auto canvasNode = RSCanvasNode::Create();
+    rsnode->AddChild(canvasNode, -1);
+    auto scene = "test_scene";
+    float speed = 0;
+    ASSERT_EQ(rsnode->CalcExpectedFrameRate(scene, speed), 0);
+}
+
+/**
+ * @tc.name: RemoveChildByNodeIdTest Test
+ * @tc.desc: test results of RemoveChildByNodeId
+ * @tc.type: FUNC
+ * @tc.require:issueI9MWJR
+ */
+HWTEST_F(RSNodeOneTest, RemoveChildByNodeIdTest, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    NodeId childId = 1;
+    rsnode->RemoveChildByNodeId(childId);
+    auto nodePtr = RSCanvasNode::Create();
+    nodePtr->SetParent(2);
+    RSNodeMap::MutableInstance().nodeMap_.emplace(nodePtr->GetId(), nodePtr);
+    rsnode->RemoveChildByNodeId(nodePtr->GetId());
+    auto list = rsnode->children_;
+    ASSERT_EQ(std::find(list.begin(), list.end(), nodePtr->GetId()), list.end());
+}
+
+/**
+ * @tc.name: RemoveChild
+ * @tc.desc: test results of RemoveChild
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeOneTest, RemoveChild, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::shared_ptr<RSNode> child = nullptr;
+    rsnode->RemoveChild(child);
+    EXPECT_TRUE(child == nullptr);
+
+    child = std::make_shared<RSNode>(0);
+    child->parent_ = 2;
+    rsnode->RemoveChild(child);
+    EXPECT_TRUE(child != nullptr);
+
+    child->parent_ = rsnode->id_;
+    rsnode->RemoveChild(child);
+    EXPECT_TRUE(child->parent_ != rsnode->id_);
+
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    rsnode->RemoveChild(child);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+}
+
+/**
+ * @tc.name: RemoveChildByNodeId01
+ * @tc.desc: test results of RemoveChildByNodeId
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeOneTest, RemoveChildByNodeId01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    NodeId childId = 0;
+    rsnode->RemoveChildByNodeId(childId);
+    EXPECT_TRUE(!childId);
+
+    rsnode->RemoveChildByNodeId(1);
+    EXPECT_TRUE(!childId);
+}
+
+/**
+ * @tc.name: DrawOnNode Test
+ * @tc.desc: DrawOnNode and SetFreeze
+ * @tc.type: FUNC
+ * @tc.require:issueI9MWJR
+ */
+HWTEST_F(RSNodeOneTest, DrawOnNode, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->DrawOnNode(RSModifierType::BOUNDS, [](std::shared_ptr<Drawing::Canvas> canvasPtr) {});
+    ASSERT_FALSE(rsnode->recordingUpdated_);
+    rsnode->SetFreeze(true);
+    rsnode->InitUniRenderEnabled();
+    rsnode->SetFreeze(true);
+    ASSERT_NE(RSTransactionProxy::GetInstance()->implicitRemoteTransactionData_, nullptr);
+}
+
+/**
+ * @tc.name: MarkDrivenRender Test
+ * @tc.desc: MarkDrivenRender and MarkDrivenRenderItemIndex and MarkDrivenRenderFramePaintState and MarkContentChanged
+ * @tc.type: FUNC
+ * @tc.require:issueI9MWJR
+ */
+HWTEST_F(RSNodeOneTest, MarkDrivenRender, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->MarkDrivenRender(true);
+    rsnode->MarkDrivenRenderItemIndex(1);
+    rsnode->MarkDrivenRenderFramePaintState(true);
+    rsnode->MarkContentChanged(true);
+    ASSERT_FALSE(rsnode->isNodeGroup_);
+}
+
+/**
+ * @tc.name: SetFrameNodeInfo
+ * @tc.desc: test results of SetFrameNodeInfo
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetFrameNodeInfo, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    std::string tag = "tag"; // for test
+    rsnode->SetFrameNodeInfo(0, tag);
+}
+
+/**
+ * @tc.name: GetFrameNodeId
+ * @tc.desc: test results of GetFrameNodeId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, GetFrameNodeId, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    std::string tag = "tag"; // for test
+    rsnode->SetFrameNodeInfo(0, tag);
+    int32_t id = rsnode->GetFrameNodeId();
+}
+
+/**
+ * @tc.name: GetFrameNodeTag
+ * @tc.desc: test results of GetFrameNodeTag
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, GetFrameNodeTag, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    std::string tag = "tag"; // for test
+    rsnode->SetFrameNodeInfo(0, tag);
+    std::string strResult = rsnode->GetFrameNodeTag();
+    const char* cTag = tag.c_str();
+    const char* cResult = strResult.c_str();
+    int result = strcmp(cTag, cResult);
+}
+
+/**
+ * @tc.name: AddKeyFrame
+ * @tc.desc: test results of AddKeyFrame
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, AddKeyFrame, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    RSAnimationTimingCurve timingCurve;
+    PropertyCallback propertyCallback = []() {};
+    rsnode->AddKeyFrame(1.f, timingCurve, propertyCallback);
+    rsnode->AddKeyFrame(1.f, propertyCallback);
+}
+
+/**
+ * @tc.name: AddDurationKeyFrame
+ * @tc.desc: test results of AddDurationKeyFrame
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, AddDurationKeyFrame, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    RSAnimationTimingCurve timingCurve;
+    PropertyCallback propertyCallback = []() {};
+    rsnode->AddDurationKeyFrame(1, timingCurve, propertyCallback);
+}
+
+/**
+ * @tc.name: IsImplicitAnimationOpen
+ * @tc.desc: test results of IsImplicitAnimationOpen
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, IsImplicitAnimationOpen, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    bool res = rsnode->IsImplicitAnimationOpen();
+}
+
+/**
+ * @tc.name: ExecuteWithoutAnimation
+ * @tc.desc: test results of ExecuteWithoutAnimation
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, ExecuteWithoutAnimation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    PropertyCallback callback = nullptr;
+    std::shared_ptr<RSImplicitAnimator> implicitAnimator = nullptr;
+    rsnode->ExecuteWithoutAnimation(callback, implicitAnimator);
+
+    callback = []() {};
+    rsnode->ExecuteWithoutAnimation(callback, implicitAnimator);
+
+    implicitAnimator = std::make_shared<RSImplicitAnimator>();
+    rsnode->ExecuteWithoutAnimation(callback, implicitAnimator);
+}
+
+/**
+ * @tc.name: FallbackAnimationsToRoot
+ * @tc.desc: test results of FallbackAnimationsToRoot
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, FallbackAnimationsToRoot, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    auto target = RSNodeMap::Instance().GetAnimationFallbackNode();
+    target = nullptr;
+    rsnode->FallbackAnimationsToRoot();
+
+    bool isRenderServiceNode = true;
+    target = std::make_shared<RSNode>(isRenderServiceNode);
+    AnimationId id = 1;
+    std::shared_ptr<RSAnimation> animation = nullptr;
+    rsnode->FallbackAnimationsToRoot();
+    EXPECT_NE(RSNodeMap::Instance().animationFallbackNode_, nullptr);
+
+    animation = std::make_shared<RSAnimation>();
+    animation->repeatCount_ = 1;
+    rsnode->animations_.insert({ id, animation });
+    rsnode->FallbackAnimationsToRoot();
+    EXPECT_TRUE(animation->repeatCount_);
+
+    rsnode->animations_.clear();
+    animation->repeatCount_ = -1;
+    rsnode->animations_.insert({ id, animation });
+    rsnode->FallbackAnimationsToRoot();
+}
+
+/**
+ * @tc.name: AddAnimationInner
+ * @tc.desc: test results of AddAnimationInner
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, AddAnimationInner, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::shared_ptr<RSAnimation> animation = std::make_shared<RSAnimation>();
+    rsnode->AddAnimationInner(animation);
+    EXPECT_NE(animation, nullptr);
+}
+
+/**
+ * @tc.name: RemoveAnimationInner
+ * @tc.desc: test results of RemoveAnimationInner
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, RemoveAnimationInner, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    auto animation = std::make_shared<RSAnimation>();
+    rsnode->AddAnimationInner(animation);
+    rsnode->RemoveAnimationInner(animation);
+
+    PropertyId id = animation->GetPropertyId();
+    uint32_t num = 2;
+    rsnode->animatingPropertyNum_.insert({ id, num });
+    rsnode->RemoveAnimationInner(animation);
+
+    rsnode->animatingPropertyNum_.clear();
+    num = 1;
+    rsnode->animatingPropertyNum_.insert({ id, num });
+    rsnode->RemoveAnimationInner(animation);
+}
+
+/**
+ * @tc.name: FinishAnimationByProperty
+ * @tc.desc: test results of FinishAnimationByProperty
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, FinishAnimationByProperty, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId id = 0; // for test
+    auto animation = std::make_shared<RSAnimation>();
+    rsnode->AddAnimationInner(animation);
+    rsnode->FinishAnimationByProperty(id);
+    EXPECT_NE(animation, nullptr);
+
+    id = animation->GetPropertyId();
+    rsnode->animations_.insert({ id, animation });
+    rsnode->FinishAnimationByProperty(id);
+    EXPECT_NE(animation, nullptr);
+}
+
+/**
+ * @tc.name: CancelAnimationByProperty
+ * @tc.desc: test results of CancelAnimationByProperty
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, CancelAnimationByProperty, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    PropertyId id = 0; // for test
+    rsnode->animatingPropertyNum_.insert({ id, 1 });
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    rsnode->CancelAnimationByProperty(id, true);
+
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
+    rsnode->CancelAnimationByProperty(id, true);
+}
+
+/**
+ * @tc.name: GetShowingProperties
+ * @tc.desc: test results of GetShowingProperties
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, GetShowingProperties, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    rsnode->GetShowingProperties();
+}
+
+/**
+ * @tc.name: RemoveAllAnimations
+ * @tc.desc: test results of RemoveAllAnimations
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, RemoveAllAnimations, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    AnimationId id = 1;
+    auto animation = std::make_shared<RSAnimation>();
+    rsnode->animations_.insert({ id, animation });
+    rsnode->RemoveAllAnimations();
+    EXPECT_NE(animation, nullptr);
+}
+
+/**
+ * @tc.name: RemoveAnimation
+ * @tc.desc: test results of RemoveAnimation
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, RemoveAnimation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    std::shared_ptr<RSAnimation> animation = nullptr;
+    rsnode->RemoveAnimation(animation);
+
+    animation = std::make_shared<RSAnimation>();
+    rsnode->RemoveAnimation(animation);
+
+    AnimationId id = animation->GetId();
+    rsnode->animations_.insert({ id, animation });
+    rsnode->RemoveAnimation(animation);
+}
+
+/**
+ * @tc.name: SetMotionPathOption
+ * @tc.desc: test results of SetMotionPathOption
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetMotionPathOption, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::string path = "";
+    auto motionPathOption = std::make_shared<RSMotionPathOption>(path);
+    rsnode->SetMotionPathOption(motionPathOption);
+    EXPECT_NE(motionPathOption, nullptr);
+}
+
+/**
+ * @tc.name: GetMotionPathOption
+ * @tc.desc: test results of GetMotionPathOption
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, GetMotionPathOption, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::string path = "";
+    auto motionPathOption = std::make_shared<RSMotionPathOption>(path);
+    rsnode->SetMotionPathOption(motionPathOption);
+    rsnode->GetMotionPathOption();
+    EXPECT_NE(motionPathOption, nullptr);
+}
+
+/**
+ * @tc.name: HasPropertyAnimation
+ * @tc.desc: test results of HasPropertyAnimation
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, HasPropertyAnimation, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    PropertyId id = 1;
+    bool res = rsnode->HasPropertyAnimation(id);
+}
+
+/**
+ * @tc.name: GetAnimationByPropertyId
+ * @tc.desc: test results of GetAnimationByPropertyId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, GetAnimationByPropertyId, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    PropertyId id = 0;
+    AnimationId animationId = 1;
+    auto animation = std::make_shared<RSAnimation>();
+    rsnode->animations_.insert({ animationId, animation });
+    rsnode->GetAnimationByPropertyId(id);
+    EXPECT_NE(animation, nullptr);
+}
+
+/**
+ * @tc.name: SetProperty
+ * @tc.desc: test results of SetProperty
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetProperty, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    rsnode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
+
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    RSModifierType modifierType = RSModifierType::ALPHA;
+    std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
+    modifier->property_ = nullptr;
+    rsnode->propertyModifiers_[modifierType] = modifier;
+    rsnode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
+    EXPECT_TRUE(!rsnode->propertyModifiers_.empty());
+}
+
+/**
+ * @tc.name: SetBounds01
+ * @tc.desc: test results of SetBounds
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetBounds01, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f bounds = { 1.f, 1.f, 1.f, 1.f }; // for test
+    rsnode->SetBounds(bounds);
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBounds().x_, 1.f));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBounds().y_, 1.f));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBounds().z_, 1.f));
+    EXPECT_TRUE(ROSEN_EQ(rsnode->GetStagingProperties().GetBounds().w_, 1.f));
+}
+
+/**
+ * @tc.name: SetPivotZ
+ * @tc.desc: test results of SetPivotZ
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetPivotZ, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    float pivotZ = 1.f; // for test
+    rsnode->SetPivotZ(pivotZ);
+}
+
+/**
+ * @tc.name: SetCornerRadius
+ * @tc.desc: test results of SetCornerRadius
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetCornerRadius, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    Vector4f cornerRadius = { 1.f, 1.f, 1.f, 1.f }; // for test
+    rsnode->SetCornerRadius(cornerRadius);
+}
+
+/**
+ * @tc.name: SetCameraDistance
+ * @tc.desc: test results of SetCameraDistance
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetCameraDistance, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    float cameraDistance = 1.f; // for test
+    rsnode->SetCameraDistance(cameraDistance);
+}
+
+/**
+ * @tc.name: SetEnvForegroundColor
+ * @tc.desc: test results of SetEnvForegroundColor
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetEnvForegroundColor, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    uint32_t colorValue = 1; // for test
+    rsnode->SetEnvForegroundColor(colorValue);
+    ASSERT_EQ(rsnode->GetInstanceId(), -1);
+}
+
+/**
+ * @tc.name: SetEnvForegroundColorStrategy
+ * @tc.desc: test results of SetEnvForegroundColorStrategy
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetEnvForegroundColorStrategy, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    ForegroundColorStrategyType strategyType = ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR;
+    rsnode->SetEnvForegroundColorStrategy(strategyType);
+}
+
+/**
+ * @tc.name: SetCustomClipToFrame
+ * @tc.desc: test results of SetCustomClipToFrame
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetCustomClipToFrame, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    Vector4f clipRect{1.0f, 1.0f, 1.0f, 1.0f}; // for test
+    rsnode->SetCustomClipToFrame(clipRect);
+}
+
+/**
+ * @tc.name: SetParticleParams
+ * @tc.desc: test results of SetParticleParams
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetParticleParams, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    ParticleParams param;
+    std::vector<ParticleParams> particleParams;
+    particleParams.push_back(param);
+    std::function<void()> finishCallback = []() {};
+    rsnode->SetParticleParams(particleParams, finishCallback);
+
+    finishCallback = nullptr;
+    rsnode->SetParticleParams(particleParams, finishCallback);
+}
+
+/**
+ * @tc.name: SetParticleDrawRegion
+ * @tc.desc: test results of SetParticleDrawRegion
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetParticleDrawRegion, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    EmitterConfig emitterConfig;
+    std::shared_ptr<RSImage> image;
+    ParticleParams param;
+    param.emitterConfig_ = emitterConfig;
+    std::vector<ParticleParams> particleParams;
+    particleParams.push_back(param);
+    particleParams.push_back(param);
+    particleParams.push_back(param);
+    particleParams.push_back(param);
+    rsnode->SetParticleDrawRegion(particleParams);
+
+    param.emitterConfig_.type_ = ParticleType::IMAGES;
+    rsnode->SetParticleDrawRegion(particleParams);
+
+    image = std::make_shared<RSImage>();
+    emitterConfig.image_ = image;
+    rsnode->SetParticleDrawRegion(particleParams);
+
+    param.emitterConfig_.type_ = ParticleType::POINTS;
+    rsnode->SetParticleDrawRegion(particleParams);
+}
+
+/**
+ * @tc.name: SetEmitterUpdater
+ * @tc.desc: test results of SetEmitterUpdater
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetEmitterUpdater, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    ASSERT_TRUE(rsnode != nullptr);
+    std::vector<std::shared_ptr<EmitterUpdater>> para;
+    rsnode->SetEmitterUpdater(para);
+}
+
+/**
+ * @tc.name: SetParticleNoiseFields
+ * @tc.desc: test results of SetParticleNoiseFields
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetParticleNoiseFields, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    std::shared_ptr<ParticleNoiseFields> para = std::make_shared<ParticleNoiseFields>();
+    rsnode->SetParticleNoiseFields(para);
+    EXPECT_NE(para, nullptr);
+}
+
+/**
+ * @tc.name: SetBgImageInnerRect
+ * @tc.desc: test results of SetBgImageInnerRect
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetBgImageInnerRect, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f rect = { 1.f, 1.f, 1.f, 1.f }; // for test
+    rsnode->SetBgImageInnerRect(rect);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetOuterBorderColor
+ * @tc.desc: test results of SetOuterBorderColor
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetOuterBorderColor, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Color example(255, 0, 0, 255); // for test
+    Vector4<Color> color = { example, example, example, example };
+    rsnode->SetOuterBorderColor(color);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetOuterBorderWidth
+ * @tc.desc: test results of SetOuterBorderWidth
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetOuterBorderWidth, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f width = { 1.f, 1.f, 1.f, 1.f }; // for test
+    rsnode->SetOuterBorderWidth(width);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetOuterBorderStyle
+ * @tc.desc: test results of SetOuterBorderStyle
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetOuterBorderStyle, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4<BorderStyle> style = { BorderStyle::SOLID, BorderStyle::DASHED, BorderStyle::DOTTED,
+        BorderStyle::NONE }; // for test
+    rsnode->SetOuterBorderStyle(style);
+    EXPECT_NE(rsnode, nullptr);
+}
+
+/**
+ * @tc.name: SetOuterBorderRadius
+ * @tc.desc: test results of SetOuterBorderRadius
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeOneTest, SetOuterBorderRadius, TestSize.Level1)
+{
+    auto rsnode = RSCanvasNode::Create();
+    Vector4f radius = { 1.f, 1.f, 1.f, 1.f }; // for test
+    rsnode->SetOuterBorderRadius(radius);
+    EXPECT_NE(rsnode, nullptr);
+}
+
 } // namespace OHOS::Rosen
