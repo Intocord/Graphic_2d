@@ -2550,7 +2550,7 @@ HWTEST_F(RsCanvasNodesTest, SetandGetShadowColor02, TestSize.Level2)
 HWTEST_F(RsCanvasNodesTest, SetandGetShadowColor03, TestSize.Level2)
 {
     RSCanvasNode::SharedPtr canvasnode = RSCanvasNode::Create();
-    constexpr uint32_t colorValue = 0x32aadd;
+    constexpr uint32_t colorValue = 0x45ba83;
     canvasnode->SetShadowColor(colorValue);
     EXPECT_TRUE(canvasnode->GetStagingProperties().GetShadowColor() == Color::FromArgbInt(colorValue));
 }
