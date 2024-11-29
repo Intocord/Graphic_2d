@@ -1710,6 +1710,41 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
 #endif
 }
 
+void RSSurfaceRenderNode::GetHwcChildrenState(bool& enabledType)
+{
+    if (IsAppWindow()) {
+        auto hwcNodes = GetChildHardwareEnabledNodes();
+        if (hwcNodes.empty()) {
+            return;
+        }
+        for (auto hwcNode : hwcNodes) {
+            auto hwcNodePtr = hwcNode.lock();
+            if (!hwcNodePtr) {
+                continue;
+            }
+            enabledType = true;
+        }
+    } else if (IsLeashWindow()) {
+        for (auto& child : *GetChildren()) {
+            auto surfaceNode = child->ReinterpretCastTo<RSSurfaceRenderNode>();
+            if (surfaceNode == nullptr) {
+                continue;
+            }
+            surfaceNode->GetHwcChildrenState(enabledType);
+        }
+    }
+}
+
+void RSSurfaceRenderNode::SetHardwareEnabledType()
+{
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    bool hardwareEnabledType = false;
+    GetHwcChildrenState(hardwareEnabledType);
+    RS_TRACE_NAME_FMT("SetHardwareEnabledType::name[%s] hardwareEnableType:%d", GetName().c_str(), hardwareEnabledType);
+    surfaceParams->SetHardwareEnabledType(hardwareEnabledType);
+    AddToPendingSyncList();
+}
+
 void RSSurfaceRenderNode::UpdateHardwareDisabledState(bool disabled)
 {
 #ifdef RS_ENABLE_GPU
