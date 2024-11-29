@@ -103,8 +103,8 @@ public:
     bool TakeSurfaceCapture(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
         RSSurfaceCaptureConfig captureConfig = {});
 
-    bool TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
-        std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX = 1.f, float scaleY = 1.f, bool isSync = false);
+    bool TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node, std::shared_ptr<SurfaceCaptureCallback> callback,
+        float scaleX = 1.f, float scaleY = 1.f, bool isSync = false, bool useDma = false);
 
     bool SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY, float positionZ,
         float positionW);

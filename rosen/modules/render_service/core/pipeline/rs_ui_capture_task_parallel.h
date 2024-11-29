@@ -42,7 +42,7 @@ public:
 #ifdef RS_ENABLE_UNI_RENDER
     static std::function<void()> CreateSurfaceSyncCopyTask(std::shared_ptr<Drawing::Surface> surface,
         std::unique_ptr<Media::PixelMap> pixelMap, NodeId id, sptr<RSISurfaceCaptureCallback> callback,
-        int32_t rotation = 0, bool useDma = false);
+        bool useDma = false);
 #endif
 
     static int32_t GetCaptureCount()
