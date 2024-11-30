@@ -152,7 +152,7 @@ void AsyncReclaimerPriorityTunner::OnAddSystemAbility(int32_t systemAbilityId, c
     const uint32_t RS_IPC_QOS_LEVEL = 7;
     std::unordered_map<std::string, std::string> mapPayload = { 
         { "bundleName", "render_service" },
-        { "pid", pid_ }, 
+        { "pid", pid_ },
         { tid_, std::to_string(RS_IPC_QOS_LEVEL) },
     };
     auto& schedClient = OHOS::ResourceSchedule::ResSchedClient::GetInstance();
