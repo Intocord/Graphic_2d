@@ -205,7 +205,7 @@ void RSUniRenderThread::InitGrContext()
                 RS_LOGE("%{public}s failed to get system ability manager client", __func__);
                 return;
             }
-            sptr<AsyncReclaimerPriorityTunner> listener = 
+            sptr<AsyncReclaimerPriorityTunner> listener =
                 new (std::nothrow) AsyncReclaimerPriorityTunner(std::to_string(getpid()), std::to_string(gettid()));
             int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, listener);
             if (ret != ERR_OK) {
