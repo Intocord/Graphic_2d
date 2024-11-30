@@ -160,7 +160,6 @@ void AsyncReclaimerPriorityTunner::OnAddSystemAbility(int32_t systemAbilityId, c
 }
 
 void AsyncReclaimerPriorityTunner::OnRemoveSystemAbility(int32_t systemAbilityId, const std::string& deviceId) {}
-
 #endif
 
 void RSUniRenderThread::InitGrContext()
