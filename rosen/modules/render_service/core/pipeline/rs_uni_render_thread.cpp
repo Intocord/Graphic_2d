@@ -50,10 +50,15 @@
 #include "surface.h"
 #include "sync_fence.h"
 #include "system/rs_system_parameters.h"
+
 #ifdef RES_SCHED_ENABLE
+#include <sched.h>
+#include <iservice_registry.h>
 #include "system_ability_definition.h"
 #include "if_system_ability_manager.h"
-#include <iservice_registry.h>
+#include "ressched_event_listener.h"
+#include "res_type.h"
+#include "res_sched_client.h"
 #endif
 
 #ifdef SOC_PERF_ENABLE
@@ -126,6 +131,38 @@ RSUniRenderThread::RSUniRenderThread()
 
 RSUniRenderThread::~RSUniRenderThread() noexcept {}
 
+#ifdef RES_SCHED_ENABLE
+class AsyncReclaimerPriorityTunner : public SystemAbilityStatusChangeStub {
+public:
+    AsyncReclaimerPriorityTunner(const std::string& pid, const std::string& tid) : pid_(pid), tid_(tid) {}
+    virtual ~AsyncReclaimerPriorityTunner() = default;
+    virtual void OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
+    virtual void OnRemoveSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
+
+private:
+    std::string pid_;
+    std::string tid_;
+};
+
+void AsyncReclaimerPriorityTunner::OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId)
+{
+    if (systemAbilityId != RES_SCHED_SYS_ABILITY_ID) {
+        return;
+    }
+    RS_LOGI("%{public}s: pid=%{public}s, tid=%{public}s.", __func__, pid_.c_str(), tid_.c_str());
+    const uint32_t RS_IPC_QOS_LEVEL = 7;
+    std::unordered_map<std::string, std::string> mapPayload = {
+        { "bundleName", "render_service" },
+        { "pid", pid_ },
+        { tid_, std::to_string(RS_IPC_QOS_LEVEL) },
+    };
+    auto& schedClient = OHOS::ResourceSchedule::ResSchedClient::GetInstance();
+    schedClient.ReportData(OHOS::ResourceSchedule::ResType::RES_TYPE_THREAD_QOS_CHANGE, 0, mapPayload);
+}
+#endif
+
+void AsyncReclaimerPriorityTunner::OnRemoveSystemAbility(int32_t systemAbilityId, const std::string& deviceId) {}
+
 void RSUniRenderThread::InitGrContext()
 {
     // uniRenderEngine must be inited on the same thread with requestFrame
@@ -156,10 +193,27 @@ void RSUniRenderThread::InitGrContext()
     if (!grContext) {
         return;
     }
-    MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
-        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled());
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
+    MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
+        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled(), ()[] {
+#ifdef RES_SCHED_ENABLE
+            RS_LOGD("%{public}s", __func__);
+            sptr<ISystemAbilityManager> systemAbilityManager =
+                SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+            if (!systemAbilityManager) {
+                RS_LOGE("%{public}s failed to get system ability manager client", __func__);
+                return;
+            }
+            sptr<AsyncReclaimerPriorityTunner> listener =
+                new (std::nothrow) AsyncReclaimerPriorityTunner(std::to_string(getpid()), std::to_string(gettid()));
+            int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, listener);
+            if (ret != ERR_OK) {
+                RS_LOGE("%{public}s subscribe system ability %{public}d failed.", __func__, RES_SCHED_SYS_ABILITY_ID);
+                listener = nullptr;
+            }
+#endif
+        });
 }
 
 void RSUniRenderThread::Inittcache()
