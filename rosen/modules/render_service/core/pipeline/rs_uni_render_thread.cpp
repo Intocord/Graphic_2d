@@ -205,7 +205,7 @@ void RSUniRenderThread::InitGrContext()
                 return;
             }
             sptr<AsyncReclaimerPriorityTunner> listener = 
-                new (std::nothrow)AsyncReclaimerPriorityTunner(std::string(getpid()), std:string(gettid()));
+                new (std::nothrow)AsyncReclaimerPriorityTunner(std::to_string(getpid()), std::to_string(gettid()));
             int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, listener);
             if (ret != ERR_OK) {
                 RS_LOGE("%{public}s subscribe system ability %{public}d failed.", __func__, RES_SCHED_SYS_ABILITY_ID);
