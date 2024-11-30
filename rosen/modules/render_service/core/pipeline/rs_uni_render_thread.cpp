@@ -196,7 +196,7 @@ void RSUniRenderThread::InitGrContext()
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
     MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
-        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled(), ()[] {
+        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled(), []() {
 #ifdef RES_SCHED_ENABLE
             RS_LOGD("%{public}s", __func__);
             sptr<ISystemAbilityManager> systemAbilityManager =
