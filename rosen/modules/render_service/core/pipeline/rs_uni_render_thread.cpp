@@ -133,6 +133,7 @@ RSUniRenderThread::~RSUniRenderThread() noexcept {}
 
 #ifdef RES_SCHED_ENABLE
 class AsyncReclaimerPriorityTunner : public SystemAbilityStatusChangeStub {
+public:
     AsyncReclaimerPriorityTunner(const std::string& pid, const std::string& tid) : pid_(pid), tid_(tid) {}
     virtual ~AsyncReclaimerPriorityTunner() = default;
     virtual void OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
@@ -205,12 +206,12 @@ void RSUniRenderThread::InitGrContext()
                 return;
             }
             sptr<AsyncReclaimerPriorityTunner> listener = 
-                new (std::nothrow)AsyncReclaimerPriorityTunner(std::to_string(getpid()), std::to_string(gettid()));
+                new (std::nothrow) AsyncReclaimerPriorityTunner(std::to_string(getpid()), std::to_string(gettid()));
             int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, listener);
             if (ret != ERR_OK) {
                 RS_LOGE("%{public}s subscribe system ability %{public}d failed.", __func__, RES_SCHED_SYS_ABILITY_ID);
                 listener = nullptr;
-            } 
+            }
 #endif
         });
 }
