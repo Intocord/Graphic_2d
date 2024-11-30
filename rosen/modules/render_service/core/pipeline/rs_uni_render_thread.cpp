@@ -52,6 +52,7 @@
 #include "system/rs_system_parameters.h"
 
 #ifdef RES_SCHED_ENABLE
+#include <sched.h>
 #include <iservice_registry.h>
 #include "if_system_ability_manager.h"
 #include "system_ability_definition.h"
@@ -63,7 +64,6 @@
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
-
 
 namespace OHOS {
 namespace Rosen {
