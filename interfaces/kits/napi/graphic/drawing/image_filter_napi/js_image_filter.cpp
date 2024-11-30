@@ -27,7 +27,10 @@ napi_value JsImageFilter::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createBlurImageFilter", JsImageFilter::CreateBlurImageFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createComposeImageFilter", JsImageFilter::CreateComposeImageFilter),
         DECLARE_NAPI_STATIC_FUNCTION("createFromColorFilter", JsImageFilter::CreateFromColorFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createOffsetImageFilter", JsImageFilter::CreateOffsetImageFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createShaderImageFilter", JsImageFilter::CreateShaderImageFilter),
     };
 
     napi_value constructor = nullptr;
@@ -126,6 +129,35 @@ napi_value JsImageFilter::CreateBlurImageFilter(napi_env env, napi_callback_info
     return JsImageFilter::Create(env, imgFilter);
 }
 
+napi_value JsImageFilter::CreateComposeImageFilter(napi_env env, napi_callback_info info)
+{
+    napi_value argv[ARGC_TWO] = { nullptr };
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
+
+    JsImageFilter* jsOuter = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsOuter);
+
+    JsImageFilter* jsInner = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, jsInner);
+
+    std::shared_ptr<ImageFilter> outer = jsOuter->GetImageFilter();
+    if (outer == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateComposeImageFilter: Outer image filter is nullptr.");
+        return nullptr;
+    }
+    std::shared_ptr<ImageFilter> inner = jsInner->GetImageFilter();
+    if (inner == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateComposeImageFilter: Inner image filter is nullptr.");
+        return nullptr;
+    }
+    std::shared_ptr<ImageFilter> imageFilter = ImageFilter::CreateComposeImageFilter(outer, inner);
+    if (imageFilter == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateComposeImageFilter: imageFilter is nullptr.");
+        return nullptr;
+    }
+    return JsImageFilter::Create(env, imageFilter);
+}
+
 napi_value JsImageFilter::CreateFromColorFilter(napi_env env, napi_callback_info info)
 {
     size_t argc = ARGC_TWO;
@@ -146,6 +178,117 @@ napi_value JsImageFilter::CreateFromColorFilter(napi_env env, napi_callback_info
 
     std::shared_ptr<ImageFilter> imgFilter = ImageFilter::CreateColorFilterImageFilter(*colorFilter, imageFilter);
     return JsImageFilter::Create(env, imgFilter);
+}
+
+napi_value JsImageFilter::CreateOffsetImageFilter(napi_env env, napi_callback_info info)
+{
+    size_t argc = ARGC_FOUR;
+    napi_value argv[ARGC_FOUR] = { nullptr };
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_TWO, ARGC_FOUR);
+
+    double dx = 0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, dx);
+    double dy = 0;
+    GET_DOUBLE_PARAM(ARGC_ONE, dy);
+
+    JsImageFilter* jsInput = nullptr;
+    std::shared_ptr<ImageFilter> input = nullptr;
+    Drawing::Rect cropRect;
+    std::shared_ptr<ImageFilter> imageFilter = nullptr;
+    bool hasCropRect = false;
+    if (argc == ARGC_TWO) {
+        imageFilter = ImageFilter::CreateOffsetImageFilter(dx, dy, input);
+    }
+    if (argc > ARGC_TWO) {
+        napi_valuetype valueType;
+        if (napi_typeof(env, argv[ARGC_TWO], &valueType) != napi_ok ||
+            (valueType != napi_null && valueType != napi_object)) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect parameter type for third argument. Must be null or an object.");
+        }
+        if (valueType == napi_object) {
+            GET_UNWRAP_PARAM(ARGC_TWO, jsInput);
+            if (jsInput->GetImageFilter() != nullptr) {
+                input = jsInput->GetImageFilter();
+            }
+        }
+    }
+
+    if (argc > ARGC_THREE) {
+        napi_valuetype valueType;
+        if (napi_typeof(env, argv[ARGC_THREE], &valueType) != napi_ok ||
+            (valueType != napi_null && valueType != napi_object)) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect parameter type for fourth argument. Must be null or an object.");
+        }
+        if (valueType == napi_object) {
+            double ltrb[ARGC_FOUR] = { 0 };
+            if (!ConvertFromJsRect(env, argv[ARGC_THREE], ltrb, ARGC_FOUR)) {
+                return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                    "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
+            }
+            cropRect = Drawing::Rect(ltrb[0], ltrb[1], ltrb[2], ltrb[3]);
+            hasCropRect = true;
+        }
+    }
+    if (hasCropRect) {
+        imageFilter = ImageFilter::CreateOffsetImageFilter(dx, dy, input, cropRect);
+    } else {
+        imageFilter = ImageFilter::CreateOffsetImageFilter(dx, dy, input);
+    }
+    if (imageFilter == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateOffsetImageFilter: imageFilter is nullptr.");
+        return nullptr;
+    }
+    return JsImageFilter::Create(env, imageFilter);
+}
+
+napi_value JsImageFilter::CreateShaderImageFilter(napi_env env, napi_callback_info info)
+{
+    size_t argc = ARGC_TWO;
+    napi_value argv[ARGC_TWO] = { nullptr };
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_TWO);
+
+    JsShaderEffect* jsShader = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsShader);
+    std::shared_ptr<ShaderEffect> shader = jsShader->GetShaderEffect();
+    if (shader == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateShaderImageFilter: shader is nullptr.");
+        return nullptr;
+    }
+    std::shared_ptr<ImageFilter> imageFilter = nullptr;
+    if (argc == ARGC_ONE) {
+        imageFilter = ImageFilter::CreateShaderImageFilter(shader);
+    }
+    Drawing::Rect cropRect;
+    bool hasCropRect = false;
+    if (argc > ARGC_ONE) {
+        napi_valuetype valueType;
+        if (napi_typeof(env, argv[ARGC_ONE], &valueType) != napi_ok ||
+            (valueType != napi_null && valueType != napi_object)) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect parameter type for fourth argument. Must be null or an object.");
+        }
+        if (valueType == napi_object) {
+            double ltrb[ARGC_FOUR] = { 0 };
+            if (!ConvertFromJsRect(env, argv[ARGC_ONE], ltrb, ARGC_FOUR)) {
+                return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                    "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
+            }
+            cropRect = Drawing::Rect(ltrb[0], ltrb[1], ltrb[2], ltrb[3]);
+            hasCropRect = true;
+        }
+    }
+    if (hasCropRect) {
+        imageFilter = ImageFilter::CreateShaderImageFilter(shader, cropRect);
+    } else {
+        imageFilter = ImageFilter::CreateShaderImageFilter(shader);
+    }
+    if (imageFilter == nullptr) {
+        ROSEN_LOGE("JsImageFilter::CreateShaderImageFilter: imageFilter is nullptr.");
+        return nullptr;
+    }
+    return JsImageFilter::Create(env, imageFilter);
 }
 
 napi_value JsImageFilter::Create(napi_env env, const std::shared_ptr<ImageFilter> imageFilter)
