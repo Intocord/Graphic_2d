@@ -164,12 +164,12 @@ void RSScreen::PhysicalScreenInit() noexcept
     } else {
         powerStatus_ = static_cast<ScreenPowerStatus>(status);
     }
+    ScreenCapabilityInit();
     if (capability_.type == GraphicInterfaceType::GRAPHIC_DISP_INTF_MIPI) {
         screenType_ = RSScreenType::BUILT_IN_TYPE_SCREEN;
     } else {
         screenType_ = RSScreenType::EXTERNAL_TYPE_SCREEN;
     }
-    ScreenCapabilityInit();
 
     std::vector<GraphicColorGamut> supportedColorGamuts;
     if (hdiScreen_->GetScreenSupportedColorGamuts(supportedColorGamuts) != GRAPHIC_DISPLAY_SUCCESS) {
