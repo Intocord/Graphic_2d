@@ -57,8 +57,8 @@
 #include "if_system_ability_manager.h"
 #include "system_ability_definition.h"
 #include "ressched_event_listener.h"
-#include "res_sched_client.h"
 #include "res_type.h"
+#include "res_sched_client.h"
 #endif
 
 #ifdef SOC_PERF_ENABLE
