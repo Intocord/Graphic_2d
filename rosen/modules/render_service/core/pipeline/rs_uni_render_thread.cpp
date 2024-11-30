@@ -150,7 +150,7 @@ void AsyncReclaimerPriorityTunner::OnAddSystemAbility(int32_t systemAbilityId, c
     }
     RS_LOGI("%{public}s: pid=%{public}s, tid=%{public}s.", __func__, pid_.c_str(), tid_.c_str());
     const uint32_t RS_IPC_QOS_LEVEL = 7;
-    std::unordered_map<std::string, std::string> mapPayload = { 
+    std::unordered_map<std::string, std::string> mapPayload = {
         { "bundleName", "render_service" },
         { "pid", pid_ },
         { tid_, std::to_string(RS_IPC_QOS_LEVEL) },
