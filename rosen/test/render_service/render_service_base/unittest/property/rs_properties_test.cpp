@@ -1328,6 +1328,70 @@ HWTEST_F(RSPropertiesTest, SetLinearGradientBlurPara001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetWaveGradientColorPara001
+ * @tc.desc: test results of SetWaveGradientColorPara
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, SetWaveGradientColorPara001, TestSize.Level1)
+{
+    RSProperties properties;
+    std::vector<std::pair<uint32, float>>colorFractionStops = {{0x000000, 1.f}};
+    GradientDirection direction = GradientDirection::LEFT;
+    auto para = std::make_shared<RSWaveGradientColorPara>(colorFractionStops, direction);
+    properties.SetWaveGradientColorPara(para);
+    EXPECT_NE(properties.waveGradientColorPara_, nullptr);
+    EXPECT_EQ(properties.GetWaveGradientColorPara, para);
+}
+
+/**
+ * @tc.name: SetWaveGradientColorRadius001
+ * @tc.desc: test results of SetWaveGradientColorRadius
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, SetWaveGradientColorRadius001, TestSize.Level1)
+{
+    RSProperties properties;
+    float radius = 1.f;
+    properties.SetWaveGradientColorRadius(radius);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
+    EXPECT_EQ(properties.GetWaveGradientColorRadius(), 1.f);
+}
+
+/**
+ * @tc.name: SetWaveGradientColorTranslateX001
+ * @tc.desc: test results of SetWaveGradientColorTranslateX
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, SetWaveGradientColorTranslateX001, TestSize.Level1)
+{
+    RSProperties properties;
+    float translateX = std::optional<float>(1.f);
+    properties.SetWaveGradientColorTranslateX(translateX);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
+    ASSERT_TRUE(properties.GetWaveGradientColorTranslateX().has_value());
+    EXPECT_EQ(properties.GetWaveGradientColorTranslateX().value(), translateX.value());
+}
+
+/**
+ * @tc.name: SetWaveGradientColorTranslateY001
+ * @tc.desc: test results of SetWaveGradientColorTranslateY
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, SetWaveGradientColorTranslateY001, TestSize.Level1)
+{
+    RSProperties properties;
+    float translateY = std::optional<float>(1.f);
+    properties.SetWaveGradientColorTranslateY(translateY);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
+    ASSERT_TRUE(properties.GetWaveGradientColorTranslateY().has_value());
+    EXPECT_EQ(properties.GetWaveGradientColorTranslateY().value(), translateY.value());
+}
+
+/**
  * @tc.name: SetDynamicLightUpRate001
  * @tc.desc: test results of SetDynamicLightUpRate
  * @tc.type:FUNC
@@ -2505,6 +2569,14 @@ HWTEST_F(RSPropertiesTest, GenerateForegroundFilter001, TestSize.Level1)
     RSProperties properties;
     properties.GenerateForegroundFilter();
     EXPECT_EQ(properties.backgroundBlurSaturation_, 1.f);
+    EXPECT_EQ(properties.filter_, nullptr);
+
+    std::vector<std::pair<uint32_t, float>> colorFractionStops;
+    GradientDirection direction;
+    properties.waveGradientColorPara_ = std::make_shared<RSWaveGradientColorPara>(colorFractionStops, direction);
+    properties.GenerateForegroundFilter();
+    EXPECT_NE(properties.filter_, nullptr);
+    EXPECT_EQ(properties.filter_->GetFilterType(), RSFilter::WAVE_GRADIENT_COLOR);
 
     properties.foregroundBlurRadiusX_ = 2.f;
     properties.GenerateForegroundFilter();

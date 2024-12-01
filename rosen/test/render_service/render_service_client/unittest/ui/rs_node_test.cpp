@@ -5479,6 +5479,64 @@ HWTEST_F(RSNodeTest, SetLinearGradientBlurPara, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetWaveGradientColorPara
+ * @tc.desc: test results of SetWaveGradientColorPara
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeTest, SetWaveGradientColorPara, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    std::vector<std::pair<uint32, float>>colorFractionStops = {{0x000000, 1.f}};
+    GradientDirection direction = GradientDirection::LEFT;
+    auto para = std::make_shared<RSWaveGradientColorPara>(colorFractionStops, direction);
+    rsNode->SetWaveGradientColorPara(para);
+    EXPECT_NE(colorFractionStops.empty(), false);
+}
+
+/**
+ * @tc.name: SetWaveGradientColorTranslateX
+ * @tc.desc: test results of SetWaveGradientColorTranslateX
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeTest, SetWaveGradientColorTranslateX, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    float translateX = 1.f;
+    rsNode->SetWaveGradientColorTranslateX(translateX);
+    EXPECT_EQ(translateX, 1.f);
+}
+
+/**
+ * @tc.name: SetWaveGradientColorTranslateY
+ * @tc.desc: test results of SetWaveGradientColorTranslateY
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeTest, SetWaveGradientColorTranslateY, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    float translateY = 1.f;
+    rsNode->SetWaveGradientColorTranslateY(translateY);
+    EXPECT_EQ(translateY, 1.f);
+}
+
+/**
+ * @tc.name: SetWaveGradientColorRadius
+ * @tc.desc: test results of SetWaveGradientColorRadius
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSNodeTest, SetWaveGradientColorRadius, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    float radius = 1.f;
+    rsNode->SetWaveGradientColorRadius(radius);
+    EXPECT_EQ(radius, 1.f);
+}
+
+/**
  * @tc.name: SetMotionBlurPara
  * @tc.desc: test results of SetMotionBlurPara
  * @tc.type: FUNC

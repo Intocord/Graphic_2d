@@ -143,6 +143,14 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawAndBeginForegroundFilterTest006, testi
     EXPECT_NE(rsFilterTest, nullptr);
     rsFilter = std::make_shared<RSDrawingFilter>(rsFilterTest);
     EXPECT_NE(rsFilter, nullptr);
+    std::vector<std::pair<uint32, float>>colorFractionStops = {{0x000000, 1.f}};
+    auto waveGradientColorPara = std::make_shared<RSWaveGradientColorPara>(colorFractionStops,
+        GradientDirection::LEFT);
+    auto rsWaveGradientColorShaderFilter = std::make_shared<RSWaveGradientColorShaderFilter>(1.f,
+        1.f, 1.f, waveGradientColorPara, 1.f, 1.f);
+    rsFilter->type_ = RSShaderFilter::WAVE_GRADIENT_COLOR;
+    rsFilter->InsertShaderFilter(rsWaveGradientColorShaderFilter);
+    EXPECT_NE(rsFilter->GetShaderFilterWithType(RSShaderFilter::WAVE_GRADIENT_COLOR), nullptr);
     rsFilter->type_ = RSFilter::BLUR;
     rsFilter->imageFilter_ = std::make_shared<Drawing::ImageFilter>();
     EXPECT_NE(rsFilter->imageFilter_, nullptr);

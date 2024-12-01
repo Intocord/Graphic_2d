@@ -358,6 +358,15 @@ HWTEST_F(RSPropertyDrawableTest, RSFilterDrawableTest010, TestSize.Level1)
     EXPECT_NE(drawable->filter_, nullptr);
     drawable->CreateDrawFunc()(&canvas, &rect);
     EXPECT_TRUE(true);
+    std::vector<std::pair<uint32, float>>colorFractionStops = {{0x000000, 1.f}};
+    auto waveGradientColorPara = std::make_shared<RSWaveGradientColorPara>(colorFractionStops,
+        GradientDirection::LEFT);
+    auto rsWaveGradientColorShaderFilter = std::make_shared<RSWaveGradientColorShaderFilter>(1.f,
+        1.f, 1.f, waveGradientColorPara, 1.f, 1.f);
+    drawable->filter_ = rsWaveGradientColorShaderFilter;
+    drawable->filter_->SetFilterType(RSFilter::WAVE_GRADIENT_COLOR);
+    EXPECT_NE(drawable->filter_, nullptr);
+    drawable->CreateDrawFunc()(&canvas, &rect);
     auto aiBarShaderFilter = std::make_shared<RSAIBarShaderFilter>();
     drawable->filter_ = std::make_shared<RSDrawingFilter>(aiBarShaderFilter);
     drawable->filter_->SetFilterType(RSFilter::LINEAR_GRADIENT_BLUR);

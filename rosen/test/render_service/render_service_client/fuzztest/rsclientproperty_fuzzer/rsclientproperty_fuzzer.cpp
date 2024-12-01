@@ -557,6 +557,17 @@ bool DoUpdateToRender002(const uint8_t* data, size_t size)
     auto rsLinearGradientBlurPara = std::make_shared<RSLinearGradientBlurPara>(valuefloat, fractionStops, direction);
     RSProperty rsPropertyRSLinearGradientBlurPara(rsLinearGradientBlurPara);
     rsPropertyRSLinearGradientBlurPara.UpdateToRender(rsLinearGradientBlurPara, EnumNumber);
+    uint32_t x1 = GetData<uint32_t>();
+    float x2 = GetData<float>();
+    uint32_t y1 = GetData<uint32_t>();
+    float y2 = GetData<float>();
+    std::vector<std::pair<uint32_t, float>> fractionStops = {
+        std::make_pair(x1, x2), std::make_pair(y1, y2)
+    };
+    GradientDirection direction = GetData<GradientDirection>();
+    auto rsWaveGradientColorPara = std::make_shared<RSWaveGradientColorPara>(colorFractionStops, direction);
+    RSProperty rsPropertyRSWaveGradientColorPara(rsWaveGradientColorPara);
+    rsPropertyRSWaveGradientColorPara.UpdateToRender(rsWaveGradientColorPara, EnumNumber);
     RSWaterRipplePara rsWaterRipplePara;
     RSProperty rsPropertyRSWaterRipplePara(rsWaterRipplePara);
     rsPropertyRSWaterRipplePara.UpdateToRender(rsWaterRipplePara, EnumNumber);

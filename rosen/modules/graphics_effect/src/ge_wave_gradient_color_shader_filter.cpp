@@ -112,19 +112,19 @@ void GEWaveGradientColorShaderFilter::TransformGradientColorDirection(uint8_t& d
                direction == static_cast<uint8_t>(GEGradientDirection::RIGHT_BOTTOM)) {
         direction -= 1; // 1 is used to transtorm diagnal direction.
     }
-    if (direction <= static_cast<uint8_t>(GEGradientDirection::BOTTOM)) {
-        if (direction < directionBias) {
-            direction += DIRECTION_NUM;
-        }
-        direction -= directionBias;
-    } else {
-        direction -= DIRECTION_NUM;
-        if (direction < directionBias) {
-            direction += DIRECTION_NUM;
-        }
-        direction -= directionBias;
-        direction += DIRECTION_NUM;
-    }
+    // if (direction <= static_cast<uint8_t>(GEGradientDirection::BOTTOM)) {
+    //     if (direction < directionBias) {
+    //         direction += DIRECTION_NUM;
+    //     }
+    //     direction -= directionBias;
+    // } else {
+    //     direction -= DIRECTION_NUM;
+    //     if (direction < directionBias) {
+    //         direction += DIRECTION_NUM;
+    //     }
+    //     direction -= directionBias;
+    //     direction += DIRECTION_NUM;
+    // }
     if (direction == static_cast<uint8_t>(GEGradientDirection::RIGHT_BOTTOM)) {
         direction -= 2; // 2 is used to restore diagnal direction.
     } else if (direction == static_cast<uint8_t>(GEGradientDirection::LEFT_BOTTOM) ||

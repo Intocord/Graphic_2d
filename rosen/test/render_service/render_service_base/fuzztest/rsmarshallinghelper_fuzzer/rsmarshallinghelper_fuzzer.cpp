@@ -32,6 +32,7 @@
 #include "render/rs_filter.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "transaction/rs_transaction_data.h"
+#include "common/rs_color.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -77,6 +78,7 @@ bool DoUnmarshalling(const uint8_t* data, size_t size)
 
     Parcel parcel;
     std::shared_ptr<RSLinearGradientBlurPara> val;
+    std::shared_ptr<RSWaveGradientColorPara> waveGradientColorPara
     std::shared_ptr<MotionBlurParam> motionBlurParam;
     std::shared_ptr<EmitterUpdater> emitterUpdater;
     std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdaters;
@@ -702,6 +704,26 @@ bool DoMarshallingHelper017(const uint8_t* data, size_t size)
     std::shared_ptr<RSMagnifierParams> mfp = std::make_shared<RSMagnifierParams>();
     RSMarshallingHelper::Marshalling(parcel4, mfp);
     RSMarshallingHelper::Unmarshalling(parcel4, mfp);
+
+    Parcel parcel5;
+    std::shared_ptr<RSWaveGradientColorPara> waveGradientColorPara1 = nullptr;
+    RSMarshallingHelper::Marshalling(parcel5, waveGradientColorPara1);
+    RSMarshallingHelper::Unmarshalling(parcel5, waveGradientColorPara1);
+    Parcel parcel6;
+    std::vector<std::pair<uint32_t, float>> colorFractionStops1 = {{GetData<uint32_t>(), GetData<float>()}};
+    std::vector<std::pair<Color, float>> colorFractionStops2 = {{GetData<Color>(), GetData<float>()}};
+
+    auto waveGradientColorPara2 = std::make_shared<RSLinearGradientBlurPara>(
+        colorFractionStops1, GetData<GradientDirection>);
+    RSMarshallingHelper::Marshalling(parcel6, waveGradientColorPara2);
+    RSMarshallingHelper::Unmarshalling(parcel6, waveGradientColorPara2);
+    
+    Parcel parcel7;
+    auto waveGradientColorPara3 = std::make_shared<RSLinearGradientBlurPara>(
+        colorFractionStops2, GetData<GradientDirection>);
+    RSMarshallingHelper::Marshalling(parcel7, waveGradientColorPara3);
+    RSMarshallingHelper::Unmarshalling(parcel7, waveGradientColorPara3);
+
     return true;
 }
 
