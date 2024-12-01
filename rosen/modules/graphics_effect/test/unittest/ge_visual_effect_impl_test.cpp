@@ -114,8 +114,8 @@ HWTEST_F(GEVisualEffectImplTest, SetParam001, TestSize.Level1)
     EXPECT_EQ(geVisualEffectImpl2.GetLinearGradientBlurParams()->mat, mat);
 
     // 0.1f, 0.1f is linear gradient blur params: FRACTION_STOPS
-    geVisualEffectImpl2.SetParam(Drawing::GE_FILTER_LINEAR_GRADIENT_BLUR_FRACTION_STOPS, {{0.1f, 0.1f}});
     std::vector<std::pair<float, float>> expectFraStops {{0.1f, 0.1f}};
+    geVisualEffectImpl2.SetParam(Drawing::GE_FILTER_LINEAR_GRADIENT_BLUR_FRACTION_STOPS, expectFraStops);
     EXPECT_EQ(geVisualEffectImpl2.GetLinearGradientBlurParams()->fractionStops, expectFraStops);
 }
 

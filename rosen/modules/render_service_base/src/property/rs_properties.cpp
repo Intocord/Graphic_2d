@@ -1304,40 +1304,36 @@ void RSProperties::SetWaveGradientColorPara(const std::shared_ptr<RSWaveGradient
     }
     filterNeedUpdate_ = true;
     SetDirty();
-    contentDirty_ = true; 
+    contentDirty_ = true;
 }
 
-void RSProperties::SetWaveGradientColorTranslateX(const std::optional<float>& translateX)
+void RSProperties::SetWaveGradientColorTranslateX(const float& translateX)
 {
     waveGradientColorTranslateX_ = translateX;
-    if (translateX.has_value()) {
-        isDrawn_ = true;
-    }
+    isDrawn_ = true;
     filterNeedUpdate_ = true;
     SetDirty();
-    contentDirty_ = true; 
+    contentDirty_ = true;
 }
 
-void RSProperties::SetWaveGradientColorTranslateY(const std::optional<float>& translateY)
+void RSProperties::SetWaveGradientColorTranslateY(const float& translateY)
 {
     waveGradientColorTranslateY_ = translateY;
-    if (translateY.has_value()) {
-        isDrawn_ = true;
-    }
+    isDrawn_ = true;
     filterNeedUpdate_ = true;
     SetDirty();
-    contentDirty_ = true; 
+    contentDirty_ = true;
 }
 
 void RSProperties::SetWaveGradientColorRadius(const float& radius)
 {
     waveGradientColorRadius_ = radius;
-    if (radius.has_value()) {
+    if (ROSEN_LE(radius, 0.f)) {
         isDrawn_ = true;
     }
     filterNeedUpdate_ = true;
     SetDirty();
-    contentDirty_ = true; 
+    contentDirty_ = true;
 }
 
 void RSProperties::SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para)
@@ -1830,17 +1826,17 @@ const std::shared_ptr<RSWaveGradientColorPara>& RSProperties::GetWaveGradientCol
     return waveGradientColorPara_;
 }
 
-const std::optional<float>& RSProperties::GetWaveGradientColorTranslateX() const
+float RSProperties::GetWaveGradientColorTranslateX() const
 {
     return waveGradientColorTranslateX_;
 }
 
-const std::optional<float>& RSProperties::GetWaveGradientColorTranslateY() const
+float RSProperties::GetWaveGradientColorTranslateY() const
 {
     return waveGradientColorTranslateY_;
 }
 
-const std::optional<float>& RSProperties::GetWaveGradientColorRadius() const
+float RSProperties::GetWaveGradientColorRadius() const
 {
     return waveGradientColorRadius_;
 }

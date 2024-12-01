@@ -25,6 +25,7 @@
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_mesa_blur_shader_filter.h"
+#include "render/rs_wave_gradient_color_shader_filter.h"
 
 namespace OHOS::Rosen {
 class RSPropertyDrawableUtilsTest : public testing::Test {
@@ -143,6 +144,14 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawAndBeginForegroundFilterTest006, testi
     EXPECT_NE(rsFilterTest, nullptr);
     rsFilter = std::make_shared<RSDrawingFilter>(rsFilterTest);
     EXPECT_NE(rsFilter, nullptr);
+    std::vector<std::pair<uint32_t, float>>colorFractionStops = {{0x000000, 1.f}};
+    auto waveGradientColorPara = std::make_shared<RSWaveGradientColorPara>(colorFractionStops,
+        GradientDirection::LEFT);
+    auto rsWaveGradientColorShaderFilter = std::make_shared<RSWaveGradientColorShaderFilter>(1.f,
+        1.f, 1.f, waveGradientColorPara, 1.f, 1.f);
+    rsWaveGradientColorShaderFilter->type_ = RSShaderFilter::WAVE_GRADIENT_COLOR;
+    rsFilter->InsertShaderFilter(rsWaveGradientColorShaderFilter);
+    EXPECT_NE(rsFilter->GetShaderFilterWithType(RSShaderFilter::WAVE_GRADIENT_COLOR), nullptr);
     rsFilter->type_ = RSFilter::BLUR;
     rsFilter->imageFilter_ = std::make_shared<Drawing::ImageFilter>();
     EXPECT_NE(rsFilter->imageFilter_, nullptr);

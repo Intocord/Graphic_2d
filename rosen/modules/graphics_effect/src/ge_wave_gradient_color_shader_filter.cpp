@@ -112,19 +112,19 @@ void GEWaveGradientColorShaderFilter::TransformGradientColorDirection(uint8_t& d
                direction == static_cast<uint8_t>(GEGradientDirection::RIGHT_BOTTOM)) {
         direction -= 1; // 1 is used to transtorm diagnal direction.
     }
-    if (direction <= static_cast<uint8_t>(GEGradientDirection::BOTTOM)) {
-        if (direction < directionBias) {
-            direction += DIRECTION_NUM;
-        }
-        direction -= directionBias;
-    } else {
-        direction -= DIRECTION_NUM;
-        if (direction < directionBias) {
-            direction += DIRECTION_NUM;
-        }
-        direction -= directionBias;
-        direction += DIRECTION_NUM;
-    }
+    // if (direction <= static_cast<uint8_t>(GEGradientDirection::BOTTOM)) {
+    //     if (direction < directionBias) {
+    //         direction += DIRECTION_NUM;
+    //     }
+    //     direction -= directionBias;
+    // } else {
+    //     direction -= DIRECTION_NUM;
+    //     if (direction < directionBias) {
+    //         direction += DIRECTION_NUM;
+    //     }
+    //     direction -= directionBias;
+    //     direction += DIRECTION_NUM;
+    // }
     if (direction == static_cast<uint8_t>(GEGradientDirection::RIGHT_BOTTOM)) {
         direction -= 2; // 2 is used to restore diagnal direction.
     } else if (direction == static_cast<uint8_t>(GEGradientDirection::LEFT_BOTTOM) ||
@@ -245,8 +245,9 @@ std::shared_ptr<Drawing::RuntimeShaderBuilder> GEWaveGradientColorShaderFilter::
                     srcImageShader.eval(coord).g, srcImageShader.eval(coord).b);
                 vec3 gradientColor = vec3(gradientShader.eval(coord).r,
                     gradientShader.eval(coord).g, gradientShader.eval(coord).b);
-                vec3 color = (1.0 - srcColor) * (gradientShader - 1.0);
-                return vec4(color, srcImageShader.eval(coord).a);
+                vec3 color = (1.0 - srcColor) * (gradientShader - 1.0) + 1.0;
+                vec3 color = gradientShader * srcImageShader.eval(coord).a;
+                return vec4(color, srcImageShader.eval(coord).a * gradientShader.eval(coord).a);
             }
         )";
         waveGradientColorShaderEffect_ = Drawing::RuntimeEffect::CreateForShader(prog);

@@ -1504,5 +1504,44 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest040, TestSize.Level1)
     std::string args = "1";
     EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, first, args));
 }
+
+/**
+ * @tc.name: MarshallingTest040
+ * @tc.desc: Verify function Marshalling
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, MarshallingTest040, TestSize.Level1)
+{
+    std::vector<std::pair<uint32_t, float>>colorFractionStops = {{0x000000, 1.f}};
+    auto waveGradientColorPara = std::make_shared<RSWaveGradientColorPara>(colorFractionStops,
+        GradientDirection::LEFT);
+    Parcel parcel1;
+    Parcel parcel2
+    std::shared_ptr<RSWaveGradientColorPara> val;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel1, nullptr));
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel1, val));
+    EXPECT_TRUE(val, nullptr);
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel2, waveGradientColorPara));
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel2, val));
+    EXPECT_FALSE(val, nullptr);
+}
+
+/**
+ * @tc.name: UnmarshallingTest041
+ * @tc.desc: Verify function Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest041, TestSize.Level1)
+{
+    Parcel parcel;
+    std::shared_ptr<RSLinearGradientBlurPara> val;
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val));
+    parcel.WriteInt32(1);
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val));
+    parcel.WriteInt32(RSMarshallingHelper::MAX_DATA_SIZE);
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val));
+}
 } // namespace Rosen
 } // namespace OHOS
