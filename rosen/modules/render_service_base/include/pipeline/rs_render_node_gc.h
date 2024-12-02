@@ -86,8 +86,18 @@ public:
     }
 
 private:
-    GCLevel JudgeGCLevel(uint32_t remainBucketSize);
-
+    GCLevel JudgeGCLevel(uint32_t remainBucketSize)
+    {
+        if (remainBucketSize < GC_LEVEL_THR_LOW) {
+            return GCLevel::IDLE;
+        } else if (remainBucketSize < GC_LEVEL_THR_HIGH) {
+            return GCLevel::LOW;
+        } else if (remainBucketSize < GC_LEVEL_THR_IMMEDIATE) {
+            return GCLevel::HIGH;
+        } else {
+            return GCLevel::IMMEDIATE;
+        }
+    }
     gcTask mainTask_ = nullptr;
     gcTask renderTask_ = nullptr;
 
@@ -103,8 +113,6 @@ private:
         DRAWABLE_BUCKET_THR_LOW, DRAWABLE_BUCKET_THR_HIGH);
     std::mutex nodeMutex_;
     std::mutex drawableMutex_;
-    GCLevel nodeGCLevel_ = GCLevel::IDLE;
-    GCLevel drawableGCLevel_ = GCLevel::IDLE;
 };
 } // namespace Rosen
 } // namespace OHOS
