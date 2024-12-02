@@ -516,6 +516,7 @@ public:
 
     bool IsParentScbScreen() const;
     void SetParentScbScreen();
+
     bool HasCachedTexture() const;
 
     void SetDrawRegion(const std::shared_ptr<RectF>& rect);
