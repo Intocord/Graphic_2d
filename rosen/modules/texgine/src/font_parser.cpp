@@ -47,7 +47,7 @@ FontParser::FontParser()
 {
     data_ = nullptr;
     length_ = 0;
-        fontSet_.clear();
+    fontSet_.clear();
     FontConfig fontConfig(FONT_CONFIG_FILE);
     auto fonts = fontConfig.GetFontSet();
     fontSet_.insert(fontSet_.end(), fonts.begin(), fonts.end());
@@ -183,7 +183,7 @@ int FontParser::ParseCmapTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        TEXT_LOGE("Get table data failed size: %{public}zu, ret: %{public}zu", size, retTableData);
+        TEXT_LOGE("Failed to get table data size: %{public}zu, ret: %{public}zu", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
@@ -214,7 +214,7 @@ int FontParser::ParseNameTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        TEXT_LOGE("Get table data failed size: %{public}zu, ret: %{public}zu", size, retTableData);
+        TEXT_LOGE("Failed to get table data size: %{public}zu, ret: %{public}zu", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
@@ -250,7 +250,7 @@ int FontParser::ParsePostTable(std::shared_ptr<Drawing::Typeface> typeface, Font
     tableData = std::make_unique<char[]>(size);
     auto retTableData = typeface->GetTableData(tag, 0, size, tableData.get());
     if (size != retTableData) {
-        TEXT_LOGE("Get table data failed size: %{public}zu, ret: %{public}zu", size, retTableData);
+        TEXT_LOGE("Failed to get table data size: %{public}zu, ret: %{public}zu", size, retTableData);
         return FAILED;
     }
     hb_blob_t* hblob = nullptr;
@@ -289,7 +289,7 @@ int FontParser::ParseTable(std::shared_ptr<Drawing::Typeface> typeface, FontPars
 
 int FontParser::SetFontDescriptor(const unsigned int languageId)
 {
-        visibilityFonts_.clear();
+    visibilityFonts_.clear();
     std::list<std::string> fontSetCache;
     for (unsigned int i = 0; i < fontSet_.size(); ++i) {
         FontParser::FontDescriptor fontDescriptor;
@@ -450,7 +450,7 @@ std::unique_ptr<FontParser::FontDescriptor> FontParser::ParseFontDescriptor(cons
         return nullptr;
     }
     std::string path = SYSTEM_FONT_PATH + (*fontFileMap)[fontName];
-        auto typeface = Drawing::Typeface::MakeFromFile(path.c_str());
+    auto typeface = Drawing::Typeface::MakeFromFile(path.c_str());
     if (typeface == nullptr) {
         path = SYS_PROD_FONT_PATH + (*fontFileMap)[fontName];
         typeface = Drawing::Typeface::MakeFromFile(path.c_str());
