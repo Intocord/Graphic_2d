@@ -18,6 +18,7 @@
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_command.h"
 #include "command/rs_command_factory.h"
+#include "ipc_security/rs_ipc_interface_code_access_verifier_base.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_profiler.h"
@@ -130,7 +131,11 @@ bool RSTransactionData::Marshalling(Parcel& parcel) const
             }
         }
         if (!success) {
-            ROSEN_LOGE("failed RSTransactionData::Marshalling type:%{public}s", command->PrintType().c_str());
+            if (command != nullptr) {
+                ROSEN_LOGE("failed RSTransactionData::Marshalling type:%{public}s", command->PrintType().c_str());
+            } else {
+                ROSEN_LOGE("failed RSTransactionData::Marshalling, pparcel write error");
+            }
             return false;
         }
         ++marshallingIndex_;
@@ -294,8 +299,7 @@ bool RSTransactionData::UnmarshallingCommand(Parcel& parcel)
         parcel.ReadUint64(index_) && parcel.ReadUint64(syncId_) && parcel.ReadInt32(parentPid_);
 }
 
-bool RSTransactionData::IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap, pid_t& conflictCommandPid,
-    std::string& commandMapDesc) const
+bool RSTransactionData::IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap) const
 {
     // Since GetCallingPid interface always returns 0 in asynchronous binder in Linux kernel system,
     // we temporarily add a white list to avoid abnormal functionality or abnormal display.
@@ -313,22 +317,25 @@ bool RSTransactionData::IsCallingPidValid(pid_t callingPid, const RSRenderNodeMa
         }
         const NodeId nodeId = command->GetNodeId();
         const pid_t commandPid = ExtractPid(nodeId);
-        if (callingPid == commandPid) {
-            continue;
-        }
-        if (nodeMap.IsUIExtensionSurfaceNode(nodeId)) {
-            continue;
+        if (command->GetAccessPermission() != RSCommandPermissionType::DISALLOW_NONSYSTEM_APP_CALLING) {
+            if (callingPid == commandPid) {
+                continue;
+            }
+            if (nodeMap.IsUIExtensionSurfaceNode(nodeId)) {
+                continue;
+            }
         }
         conflictPidToCommandMap[commandPid][nodeId].insert(command->GetUniqueType());
         command->SetCallingPidValid(false);
     }
     lock.unlock();
     for (const auto& [commandPid, commandTypeMap] : conflictPidToCommandMap) {
-        conflictCommandPid = commandPid;
-        commandMapDesc = PrintCommandMapDesc(commandTypeMap);
-        return false;
+        std::string commandMapDesc = PrintCommandMapDesc(commandTypeMap);
+        RS_LOGE("RSTransactionData::IsCallingPidValid non-system callingPid %{public}d is denied to access commandPid "
+                "%{public}d, commandMap = %{public}s", static_cast<int>(callingPid), static_cast<int>(commandPid),
+                commandMapDesc.c_str());
     }
-    return true;
+    return conflictPidToCommandMap.empty();
 }
 
 std::string RSTransactionData::PrintCommandMapDesc(

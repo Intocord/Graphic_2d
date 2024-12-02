@@ -191,43 +191,15 @@ void RSUifirstManager::ProcessForceUpdateNode()
     if (!mainThread_) {
         return;
     }
-    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
-        pendingForceUpdateNode_.clear();
-        return;
-    }
-    std::vector<std::shared_ptr<RSRenderNode>> toDirtyNodes;
-    for (auto id : pendingForceUpdateNode_) {
+    for (auto id : pendingForceUpdateCardNode_) {
         auto node = mainThread_->GetContext().GetNodeMap().GetRenderNode(id);
-        if (!node) {
-            continue;
-        }
-        toDirtyNodes.push_back(node);
-        if (!node->IsDirty() && !node->IsSubTreeDirty()) {
-            markForceUpdateByUifirst_.push_back(node);
-            node->SetForceUpdateByUifirst(true);
-        }
-        if (node->GetLastFrameUifirstFlag() == MultiThreadCacheType::ARKTS_CARD) {
-            continue;
-        }
-        for (auto& child : *node->GetChildren()) {
-            if (!child) {
-                continue;
-            }
-            auto surfaceNode = child->ReinterpretCastTo<RSSurfaceRenderNode>();
-            if (!surfaceNode || !surfaceNode->IsMainWindowType()) {
-                continue;
-            }
-            toDirtyNodes.push_back(child);
-            if (!child->IsDirty() && !child->IsSubTreeDirty()) {
-                markForceUpdateByUifirst_.push_back(child);
-                child->SetForceUpdateByUifirst(true);
-            }
+        if (node && !node->IsDirty() && !node->IsSubTreeDirty()) {
+            // card may not in dirty region, so we need to mark the node dirty to ensure the card will be refreshed.
+            // SetDirty method does not cause contentDirty, and we deliver task to sub-thread by contentDirty flag.
+            node->SetDirty(true);
         }
     }
-    for (auto& node : toDirtyNodes) {
-        node->SetDirty(true);
-    }
-    pendingForceUpdateNode_.clear();
+    pendingForceUpdateCardNode_.clear();
 }
 
 void RSUifirstManager::NotifyUIStartingWindow(NodeId id, bool wait)
@@ -270,7 +242,7 @@ void RSUifirstManager::ProcessDoneNodeInner()
             drawable->UpdateCompletedCacheSurface();
             RenderGroupUpdate(drawable);
             SetHasDoneNodeFlag(true);
-            pendingForceUpdateNode_.push_back(id);
+            AddPendingForceUpdateCardNode(id);
         }
         NotifyUIStartingWindow(id, false);
         subthreadProcessingNode_.erase(id);
@@ -334,15 +306,24 @@ void RSUifirstManager::ProcessDoneNode()
 
 void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable)
 {
+#ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
-    if (!surfaceParams || !surfaceParams->GetAncestorDisplayNode().lock()) {
+    if (!surfaceParams) {
         return;
     }
-    auto ancestor = surfaceParams->GetAncestorDisplayNode().lock()->ReinterpretCastTo<RSDisplayRenderNode>();
+    auto ancestorDisplayNodeMap = surfaceParams->GetAncestorDisplayNode();
+    if (ancestorDisplayNodeMap.empty()) {
+        return;
+    }
+    auto ancestor = ancestorDisplayNodeMap.begin()->second.lock();
     if (!ancestor) {
         return;
     }
-    auto displayParams = static_cast<RSDisplayRenderParams*>(ancestor->GetRenderParams().get());
+    auto ancestorDisplayNode = ancestor->ReinterpretCastTo<RSDisplayRenderNode>();
+    if (!ancestorDisplayNode) {
+        return;
+    }
+    auto displayParams = static_cast<RSDisplayRenderParams*>(ancestorDisplayNode->GetRenderParams().get());
     if (!displayParams) {
         return;
     }
@@ -362,6 +343,7 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     }
     RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, ratio:%{public}f", drawable->GetHDRPresent(),
         surfaceParams->GetBrightnessRatio());
+#endif
 }
 
 bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSurfaceRenderNode>& node)
@@ -440,10 +422,6 @@ void RSUifirstManager::PurgePendingPostNodes()
     RS_OPTIONAL_TRACE_NAME_FMT("PurgePendingPostNodes");
     DoPurgePendingPostNodes(pendingPostNodes_);
     DoPurgePendingPostNodes(pendingPostCardNodes_);
-    for (auto& node : markForceUpdateByUifirst_) {
-        node->SetForceUpdateByUifirst(false);
-    }
-    markForceUpdateByUifirst_.clear();
 }
 
 void RSUifirstManager::PostSubTask(NodeId id)
@@ -971,6 +949,17 @@ void RSUifirstManager::AddReuseNode(NodeId id)
     reuseNodes_.insert(id);
 }
 
+void RSUifirstManager::AddPendingForceUpdateCardNode(NodeId id)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto node = mainThread_->GetContext().GetNodeMap().GetRenderNode(id);
+    if (node && node->GetLastFrameUifirstFlag() == MultiThreadCacheType::ARKTS_CARD) {
+        pendingForceUpdateCardNode_.push_back(id);
+    }
+}
+
 void RSUifirstManager::OnProcessEventResponse(DataBaseRs& info)
 {
     RS_OPTIONAL_TRACE_NAME_FMT("uifirst uniqueId:%" PRId64", appPid:%" PRId32", sceneId:%s",
@@ -1150,19 +1139,6 @@ bool RSUifirstManager::CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node)
 
 bool RSUifirstManager::IsArkTsCardCache(RSSurfaceRenderNode& node, bool animation) // maybe canvas node ?
 {
-    auto baseNode = node.GetAncestorDisplayNode().lock();
-    if (!baseNode) {
-        RS_LOGE("surfaceNode GetAncestorDisplayNode().lock() return nullptr");
-        return false;
-    }
-    auto curDisplayNode = baseNode->ReinterpretCastTo<RSDisplayRenderNode>();
-    if (curDisplayNode == nullptr) {
-        RS_LOGE("surfaceNode GetAncestorDisplayNode().lock() return nullptr");
-        return false;
-    }
-    if (RSLuminanceControl::Get().IsHdrOn(curDisplayNode->GetScreenId())) {
-        return false;
-    }
     bool flag = ((RSUifirstManager::Instance().GetUiFirstMode() == UiFirstModeType::SINGLE_WINDOW_MODE) &&
         (node.GetSurfaceNodeType() == RSSurfaceNodeType::ABILITY_COMPONENT_NODE) &&
         RSUifirstManager::Instance().NodeIsInCardWhiteList(node) &&
@@ -1614,6 +1590,13 @@ bool RSUiFirstProcessStateCheckerHelper::IsCurFirstLevelMatch(const RSRenderPara
         return true;
     }
     return false;
+}
+
+bool RSUifirstManager::IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node)
+{
+    return RSUifirstManager::Instance().IsRecentTaskScene() &&
+        (node.IsFocusedNode(RSMainThread::Instance()->GetFocusLeashWindowId()) ||
+        node.IsFocusedNode(RSMainThread::Instance()->GetFocusNodeId()));
 }
 } // namespace Rosen
 } // namespace OHOS

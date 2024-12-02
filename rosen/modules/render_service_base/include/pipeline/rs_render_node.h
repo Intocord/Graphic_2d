@@ -161,10 +161,11 @@ public:
     // firstLevelNodeId: surfacenode for uiFirst to assign task; cacheNodeId: drawing cache rootnode attached to
     virtual void SetIsOnTheTree(bool flag, NodeId instanceRootNodeId = INVALID_NODEID,
         NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
-        NodeId uifirstRootNodeId = INVALID_NODEID);
+        NodeId uifirstRootNodeId = INVALID_NODEID, NodeId displayNodeId = INVALID_NODEID);
     void SetIsOntheTreeOnlyFlag(bool flag)
     {
-        SetIsOnTheTree(flag, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
+        SetIsOnTheTree(flag, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
+            uifirstRootNodeId_, displayNodeId_);
     }
     inline bool IsOnTheTree() const
     {
@@ -470,6 +471,7 @@ public:
         curFrameHasAnimation_ = b;
     }
 
+    float GetHDRBrightness() const;
     bool HasFilter() const;
     void SetHasFilter(bool hasFilter);
     bool GetCommandExecuted() const
@@ -537,8 +539,10 @@ public:
     virtual void UpdateFilterCacheWithSelfDirty();
     bool IsBackgroundInAppOrNodeSelfDirty() const;
     void PostPrepareForBlurFilterNode(RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync);
+#ifdef RS_ENABLE_GPU
     void CheckFilterCacheAndUpdateDirtySlots(
         std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable, RSDrawableSlot slot);
+#endif
     bool IsFilterCacheValid() const;
     bool IsAIBarFilterCacheValid() const;
     void MarkForceClearFilterCacheWithInvisible();
@@ -670,13 +674,13 @@ public:
     {
         return;
     }
-
+#ifdef RS_ENABLE_GPU
     std::unique_ptr<RSRenderParams>& GetStagingRenderParams();
 
     // Deprecated! Do not use this interface.
     // This interface has crash risks and will be deleted in later versions.
     const std::unique_ptr<RSRenderParams>& GetRenderParams() const;
-
+#endif
     void UpdatePointLightDirtySlot();
     void AccmulateDirtyInOcclusion(bool isOccluded);
     void RecordCurDirtyStatus();
@@ -689,16 +693,6 @@ public:
     void SetUifirstSkipPartialSync(bool skip)
     {
         uifirstSkipPartialSync_ = skip;
-    }
-
-    void SetForceUpdateByUifirst(bool b)
-    {
-        forceUpdateByUifirst_ = b;
-    }
-
-    bool GetForceUpdateByUifirst() const
-    {
-        return forceUpdateByUifirst_;
     }
 
     MultiThreadCacheType GetLastFrameUifirstFlag()
@@ -766,23 +760,31 @@ public:
 
     virtual RSSurfaceNodeAbilityState GetAbilityState() const { return RSSurfaceNodeAbilityState::FOREGROUND; }
 
-    int32_t GetCurDisplayOffsetX() const
+    int32_t GetPreparedDisplayOffsetX() const
     {
-        return curDisplayOffsetX_;
+        return preparedDisplayOffsetX_;
     }
-    void SetCurDisplayOffsetX(int32_t offsetX)
+    void SetPreparedDisplayOffsetX(int32_t offsetX)
     {
-        curDisplayOffsetX_ = offsetX;
+        preparedDisplayOffsetX_ = offsetX;
     }
-    int32_t GetCurDisplayOffsetY() const
+    int32_t GetPreparedDisplayOffsetY() const
     {
-        return curDisplayOffsetY_;
+        return preparedDisplayOffsetY_;
     }
-    void SetCurDisplayOffsetY(int32_t offsetY)
+    void SetPreparedDisplayOffsetY(int32_t offsetY)
     {
-        curDisplayOffsetY_ = offsetY;
+        preparedDisplayOffsetY_ = offsetY;
     }
-
+    bool IsFirstLevelCrossNode() const
+    {
+        return isFirstLevelCrossNode_;
+    }
+    void SetFirstLevelCrossNode(bool isFirstLevelCrossNode)
+    {
+        isFirstLevelCrossNode_ = isFirstLevelCrossNode;
+    }
+    void SetHdrNum(bool flag, NodeId instanceRootNodeId);
 
     void SetIsAccessibilityConfigChanged(bool isAccessibilityConfigChanged)
     {
@@ -792,6 +794,11 @@ public:
     bool IsAccessibilityConfigChanged() const
     {
         return isAccessibilityConfigChanged_;
+    }
+
+    NodeId GetDisplayNodeId() const
+    {
+        return displayNodeId_;
     }
 
     void ProcessBehindWindowOnTreeStateChanged();
@@ -864,12 +871,12 @@ protected:
     {
         renderContent_->DrawPropertyDrawableRange(begin, end, canvas);
     }
-
+#ifdef RS_ENABLE_GPU
     std::shared_ptr<DrawableV2::RSFilterDrawable> GetFilterDrawable(bool isForeground) const;
     virtual void MarkFilterCacheFlags(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable,
         RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync);
     bool IsForceClearOrUseFilterCache(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable);
-
+#endif
     void UpdateDirtySlotsAndPendingNodes(RSDrawableSlot slot);
     mutable bool isFullChildrenListValid_ = true;
     bool isOnTheTree_ = false;
@@ -895,8 +902,9 @@ private:
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;
-    int32_t curDisplayOffsetX_ = 0;
-    int32_t curDisplayOffsetY_ = 0;
+    int32_t preparedDisplayOffsetX_ = 0;
+    int32_t preparedDisplayOffsetY_ = 0;
+    bool isFirstLevelCrossNode_ = false;
     bool isChildrenSorted_ = true;
     bool childrenHasSharedTransition_ = false;
     uint8_t nodeGroupType_ = NodeGroupType::NONE;
@@ -1053,7 +1061,6 @@ private:
     // for blur cache
     RectI lastFilterRegion_;
     bool uifirstSkipPartialSync_ = false;
-    bool forceUpdateByUifirst_ = false;
     bool backgroundFilterRegionChanged_ = false;
     bool backgroundFilterInteractWithDirty_ = false;
     bool foregroundFilterRegionChanged_ = false;
@@ -1065,6 +1072,7 @@ private:
     const bool isPurgeable_;
     // for anco
     std::atomic<uint32_t> ancoFlags_ = 0;
+    NodeId displayNodeId_ = INVALID_NODEID;
     // for blur effct count
     static std::unordered_map<pid_t, size_t> blurEffectCounter_;
     void UpdateBlurEffectCounter(int deltaCount);
