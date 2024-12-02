@@ -70,6 +70,7 @@ RSCanvasDrawingRenderNodeDrawable::~RSCanvasDrawingRenderNodeDrawable()
 
 RSRenderNodeDrawable::Ptr RSCanvasDrawingRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
 {
+    # 测试
     return new RSCanvasDrawingRenderNodeDrawable(std::move(node));
 }
 
