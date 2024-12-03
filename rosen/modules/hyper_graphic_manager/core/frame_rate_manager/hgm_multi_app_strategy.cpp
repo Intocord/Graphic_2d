@@ -56,6 +56,10 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
         RS_TRACE_NAME_FMT("pkg update:%s", param.c_str());
         HGM_LOGI("pkg update:%{public}s", param.c_str());
         auto [pkgName, pid, appType] = AnalyzePkgParam(param);
+
+        // DISPLAY ENGINE
+        RsCommonHook::Instance().SetCurrentPkgName(pkgName);
+        
         pidAppTypeMap_[pkgName] = { pid, appType };
         if (pid > DEFAULT_PID) {
             foregroundPidAppMap_[pid] = { appType, pkgName };
@@ -450,7 +454,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
     rsCommonHook.SetIsWhiteListForSolidColorLayerFlag(false);
     std::unordered_map<std::string, std::string>& videoConfigFromHgm = configData->sourceTuningConfig_;
     std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm = configData->solidLayerConfig_;
-    if (videoConfigFromHgm.empty() || solidLayerConfigFromHgm.empty() || pkgs.size() > 1) {
+    if (videoConfigFromHgm.empty() || pkgs.size() > 1) {
         return;
     }
     for (auto &param: pkgs) {
@@ -463,7 +467,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
             rsCommonHook.SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(true);
             rsCommonHook.SetHardwareEnabledByBackgroundAlphaFlag(true);
         }
-        // 1 means enable dss by solid color layer
+        // 1 means enbale dss by solid color layer
         if (auto iter = solidLayerConfigFromHgm.find(pkgNameForCheck);
             iter != solidLayerConfigFromHgm.end() && iter->second == "1") {
             rsCommonHook.SetIsWhiteListForSolidColorLayerFlag(true);
