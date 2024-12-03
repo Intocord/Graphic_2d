@@ -467,7 +467,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
             rsCommonHook.SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(true);
             rsCommonHook.SetHardwareEnabledByBackgroundAlphaFlag(true);
         }
-        // 1 means enable dss by solid color layer
+        // 1 means enbale dss by solid color layer
         if (auto iter = solidLayerConfigFromHgm.find(pkgNameForCheck);
             iter != solidLayerConfigFromHgm.end() && iter->second == "1") {
             rsCommonHook.SetIsWhiteListForSolidColorLayerFlag(true);
