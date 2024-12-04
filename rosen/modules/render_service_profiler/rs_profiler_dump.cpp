@@ -170,9 +170,8 @@ void RSProfiler::DumpNodeSubClassNode(const RSRenderNode& node, JsonWriter& out)
                               surfaceNode.GetVisibleRegion().GetRegionInfo();
         subclass["Opaque"] = surfaceNode.GetOpaqueRegion().GetRegionInfo();
         subclass["OcclusionBg"] = std::to_string((surfaceNode.GetAbilityBgAlpha()));
-        subclass["SecurityLayer"] = surfaceNode.GetSecurityLayer();
-        subclass["skipLayer"] = surfaceNode.GetSkipLayer();
-        subclass["snapshotSkipLayer"] = surfaceNode.GetSnapshotSkipLayer();
+        const auto specialLayerManager = surfaceNode.GetSpecialLayerMgr();
+        subclass["SpecialLayer"] = std::to_string(specialLayerManager.GetAllSpecialLayerType());
     } else if (node.GetType() == RSRenderNodeType::ROOT_NODE) {
         auto& rootNode = static_cast<const RSRootRenderNode&>(node);
         subclass["Visible"] = rootNode.GetRenderProperties().GetVisible();

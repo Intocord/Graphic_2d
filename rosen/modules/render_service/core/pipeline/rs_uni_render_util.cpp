@@ -211,9 +211,10 @@ Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(
             RS_LOGI("RSUniRenderUtil::MergeVisibleDirtyRegion surface params is nullptr");
             continue;
         }
+        auto specialLayerManager = surfaceParams->GetMultableSpecialLayerMgr();
         if (!surfaceParams->IsAppWindow() || surfaceParams->GetDstRect().IsEmpty() ||
             surfaceParams->GetName().find(CAPTURE_WINDOW_NAME) != std::string::npos ||
-            surfaceParams->GetIsSkipLayer()) {
+            specialLayerManager.IsSpecialLayer(SpecialLayerType::SKIP)) {
             continue;
         }
         auto surfaceDirtyManager = surfaceNodeDrawable->GetSyncDirtyManager();
