@@ -47,7 +47,7 @@ ohos_unittest("RSBaseRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -93,7 +93,7 @@ ohos_unittest("RSCanvasDrawingRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -139,7 +139,7 @@ ohos_unittest("RSCanvasRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -185,7 +185,7 @@ ohos_unittest("RSContextTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -231,7 +231,7 @@ ohos_unittest("RSDirtyRegionManagerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -277,7 +277,7 @@ ohos_unittest("RSDisplayRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -323,7 +323,7 @@ ohos_unittest("RSDrawCmdListTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -369,7 +369,7 @@ ohos_unittest("RSDrawCmdTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -415,7 +415,7 @@ ohos_unittest("RSEffectRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -461,7 +461,7 @@ ohos_unittest("RSOcclusionConfigTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -507,7 +507,7 @@ ohos_unittest("RSPaintFilterCanvasTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -553,7 +553,7 @@ ohos_unittest("RSProxyRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -599,7 +599,7 @@ ohos_unittest("RSExtendRecordingCanvasTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -645,7 +645,7 @@ ohos_unittest("RSRenderContentTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -691,7 +691,7 @@ ohos_unittest("RSRenderDisplaySyncTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -737,7 +737,7 @@ ohos_unittest("RSRenderFrameRateLinkerMapTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -783,7 +783,7 @@ ohos_unittest("RSRenderFrameRateLinkerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -829,7 +829,7 @@ ohos_unittest("RSRenderNodeAutocacheTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -875,7 +875,7 @@ ohos_unittest("RSRenderNodeGCTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -921,7 +921,7 @@ ohos_unittest("RSRenderNodeMapTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -967,7 +967,7 @@ ohos_unittest("RSRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1013,7 +1013,7 @@ ohos_unittest("RSRenderNodeTest2") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1059,7 +1059,7 @@ ohos_unittest("RSRootRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1105,7 +1105,7 @@ ohos_unittest("RSSingleFrameComposerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1151,7 +1151,7 @@ ohos_unittest("RSSurfaceHandlerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1197,7 +1197,7 @@ ohos_unittest("RSSurfaceRenderNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1243,7 +1243,7 @@ ohos_unittest("RSSurfaceRenderNodeTwoTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1289,7 +1289,7 @@ ohos_unittest("RSSurfaceRenderNodeThreeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1335,7 +1335,7 @@ ohos_unittest("RSSurfaceRenderNodeFourTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1381,7 +1381,7 @@ ohos_unittest("RSTaskDispatcherTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1427,7 +1427,7 @@ ohos_unittest("RSUniRenderJudgementTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
@@ -1473,7 +1473,7 @@ ohos_unittest("SKResourceManagerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
