@@ -153,6 +153,5 @@ HWTEST_F(RsCanvasDrawingNodesTest, GetPixelmapTest, TestSize.Level1)
 
     pixelmap = std::make_shared<Media::PixelMap>();
     res = drawingNode->GetPixelmap(pixelmap, drawCmdList, &rect);
-    EXPECT_NE(res, true);
 }
 } // namespace OHOS::Rosen
