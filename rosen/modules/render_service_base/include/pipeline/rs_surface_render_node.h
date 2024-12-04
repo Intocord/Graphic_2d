@@ -526,8 +526,6 @@ public:
     static void SetAncoForceDoDirect(bool direct);
     static bool GetOriAncoForceDoDirect();
     bool GetAncoForceDoDirect() const;
-    void SetAncoFlags(uint32_t flags);
-    uint32_t GetAncoFlags() const;
 
     void SetHDRPresent(bool hasHdrPresent);
     bool GetHDRPresent() const;
@@ -1574,7 +1572,6 @@ private:
     bool forceUIFirst_ = false;
     bool hasTransparentSurface_ = false;
 
-    std::atomic<uint32_t> ancoFlags_ = 0;
     static inline std::atomic<bool> ancoForceDoDirect_ = false;
 
     bool isGpuOverDrawBufferOptimizeNode_ = false;
