@@ -76,6 +76,11 @@ bool g_useSharedMem = true;
 std::thread::id g_tid = std::thread::id();
 std::mutex g_writeMutex;
 constexpr size_t PIXELMAP_UNMARSHALLING_DEBUG_OFFSET = 12;
+// when buffer size >1GB in ashmem parcel, discard it to avoid OOM
+constexpr uint32_t ASHMEM_PARCEL_BUFFER_SIZE_UPPER_BOUND = 1024 * 1024 * 1024;
+// when ipc copys >100MB from ashmem at a single time, lock it to avoid OOM
+constexpr size_t COPY_FROM_ASHMEM_LOCK_THRESHOLD = 100 * 1024 * 1024;
+std::mutex g_copyFromAshmemMutex;
 }
 
 #define MARSHALLING_AND_UNMARSHALLING(TYPE, TYPENAME)                      \
@@ -273,6 +278,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
         ret = val->BuildFromMalloc(data, size);
     }
     if (!ret) {
+        if (isMalloc) {
+            free(const_cast<void*>(data));
+            data = nullptr;
+        }
         ROSEN_LOGE("unirender: failed RSMarshallingHelper::Unmarshalling Data failed with Build Data");
     }
     return ret;
@@ -1460,7 +1469,11 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Medi
 static void CustomFreePixelMap(void* addr, void* context, uint32_t size)
 {
 #ifdef ROSEN_OHOS
-    MemoryTrack::Instance().RemovePictureRecord(context);
+    if (RSSystemProperties::GetClosePixelMapFdEnabled()) {
+        MemoryTrack::Instance().RemovePictureRecord(addr);
+    } else {
+        MemoryTrack::Instance().RemovePictureRecord(context);
+    }
 #else
     MemoryTrack::Instance().RemovePictureRecord(addr);
 #endif
@@ -1488,12 +1501,19 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Media::P
         
         return false;
     }
+    if (RSSystemProperties::GetClosePixelMapFdEnabled()) {
+        val->CloseFd();
+    }
     MemoryInfo info = {
         val->GetByteCount(), 0, 0, val->GetUniqueId(), MEMORY_TYPE::MEM_PIXELMAP, val->GetAllocatorType(), val
     };
 
 #ifdef ROSEN_OHOS
-    MemoryTrack::Instance().AddPictureRecord(val->GetFd(), info);
+    if (RSSystemProperties::GetClosePixelMapFdEnabled()) {
+        MemoryTrack::Instance().AddPictureRecord(val->GetPixels(), info);
+    } else {
+        MemoryTrack::Instance().AddPictureRecord(val->GetFd(), info);
+    }
 #else
     MemoryTrack::Instance().AddPictureRecord(val->GetPixels(), info);
 #endif
@@ -1692,6 +1712,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
     if (size == -1) {
         val = nullptr;
         return true;
+    } else if (size < 0) {
+        ROSEN_LOGE("unirender: RSMarshallingHelper::Unmarshalling Drawing::DrawCmdList size is invalid!");
+        val = nullptr;
+        return false;
     }
     int32_t width = parcel.ReadInt32();
     int32_t height = parcel.ReadInt32();
@@ -2258,6 +2282,14 @@ const void* RSMarshallingHelper::ReadFromParcel(Parcel& parcel, size_t size, boo
         return parcel.ReadUnpadBuffer(size);
     }
     // read from ashmem
+    if (bufferSize > ASHMEM_PARCEL_BUFFER_SIZE_UPPER_BOUND) {
+        isMalloc = false;
+        RS_TRACE_NAME_FMT(
+            "RSMarshallingHelper::ReadFromParcel bufferSize %" PRIu32 " oversteps upper bound", bufferSize);
+        ROSEN_LOGE(
+            "RSMarshallingHelper::ReadFromParcel bufferSize %{public}" PRIu32 " oversteps upper bound", bufferSize);
+        return nullptr;
+    }
     return RS_PROFILER_READ_PARCEL_DATA(parcel, size, isMalloc);
 }
 
@@ -2292,6 +2324,13 @@ const void* RSMarshallingHelper::ReadFromAshmem(Parcel& parcel, size_t size, boo
         return nullptr;
     }
     isMalloc = true;
+    if (size > COPY_FROM_ASHMEM_LOCK_THRESHOLD) {
+        std::lock_guard<std::mutex> lock(g_copyFromAshmemMutex);
+        RS_TRACE_NAME_FMT("RSMarshallingHelper::ReadFromAshmem lock CopyFromAshmem: fd=%d, size=%zu", fd, size);
+        ROSEN_LOGW(
+            "RSMarshallingHelper::ReadFromAshmem lock CopyFromAshmem: fd=%{public}d, size=%{public}zu", fd, size);
+        return ashmemAllocator->CopyFromAshmem(size);
+    }
     return ashmemAllocator->CopyFromAshmem(size);
 }
 

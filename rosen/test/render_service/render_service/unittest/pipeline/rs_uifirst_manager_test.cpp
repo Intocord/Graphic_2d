@@ -64,7 +64,6 @@ void RSUifirstManagerTest::TearDownTestCase()
     renderNodeMap.uiExtensionSurfaceNodes_.clear();
 
     uifirstManager_.subthreadProcessDoneNode_.clear();
-    uifirstManager_.markForceUpdateByUifirst_.clear();
     uifirstManager_.pendingPostNodes_.clear();
     uifirstManager_.pendingPostCardNodes_.clear();
     uifirstManager_.pendingResetNodes_.clear();
@@ -258,7 +257,7 @@ HWTEST_F(RSUifirstManagerTest, RenderGroupUpdate003, TestSize.Level1)
 HWTEST_F(RSUifirstManagerTest, ProcessForceUpdateNode001, TestSize.Level1)
 {
     ASSERT_NE(mainThread_, nullptr);
-    uifirstManager_.pendingForceUpdateNode_.push_back(INVALID_NODEID);
+    uifirstManager_.pendingForceUpdateCardNode_.push_back(INVALID_NODEID);
     uifirstManager_.ProcessForceUpdateNode();
 }
 
@@ -278,7 +277,7 @@ HWTEST_F(RSUifirstManagerTest, ProcessForceUpdateNode002, TestSize.Level1)
     parentNode->AddChild(childNode);
     parentNode->GenerateFullChildrenList();
     mainThread_->context_->nodeMap.RegisterRenderNode(parentNode);
-    uifirstManager_.pendingForceUpdateNode_.push_back(parentNode->GetId());
+    uifirstManager_.pendingForceUpdateCardNode_.push_back(parentNode->GetId());
     uifirstManager_.ProcessForceUpdateNode();
 }
 
@@ -400,6 +399,21 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty003, TestSize.Level
     EXPECT_FALSE(res);
 }
 
+/**
+ * @tc.name: SyncHDRDisplayParam
+ * @tc.desc: Test SyncHDRDisplayParam
+ * @tc.type: FUNC
+ * @tc.require: #IB8HZA
+ */
+HWTEST_F(RSUifirstManagerTest, SyncHDRDisplayParam, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
+    ASSERT_NE(surfaceDrawable, nullptr);
+    uifirstManager_.SyncHDRDisplayParam(surfaceDrawable);
+}
 /**
  * @tc.name: ProcessTreeStateChange
  * @tc.desc: Test ProcessTreeStateChange, early return case
@@ -732,6 +746,12 @@ HWTEST_F(RSUifirstManagerTest, UpdateSkipSyncNode001, TestSize.Level1)
     EXPECT_FALSE(uifirstManager_.mainThread_);
     uifirstManager_.mainThread_ = mainThread_;
     EXPECT_TRUE(uifirstManager_.mainThread_);
+
+    NodeId nodeId = 1;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(nodeId);
+    auto pid = ExtractPid(nodeId);
+    mainThread_->GetContext().GetMutableNodeMap().renderNodeMap_[pid][nodeId] = surfaceNode;
+    uifirstManager_.UpdateSkipSyncNode();
 
     uifirstManager_.subthreadProcessingNode_.clear();
     uifirstManager_.UpdateSkipSyncNode();
@@ -1376,14 +1396,17 @@ HWTEST_F(RSUifirstManagerTest, DoPurgePendingPostNodes001, TestSize.Level1)
     std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>> pendingNode;
     NodeId nodeId = 1;
     auto surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(nodeId);
+    auto adapter = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceRenderNode));
     pendingNode.insert(std::make_pair(nodeId, surfaceRenderNode));
     uifirstManager_.subthreadProcessingNode_.clear();
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(nodeId, adapter));
     uifirstManager_.DoPurgePendingPostNodes(pendingNode);
     EXPECT_FALSE(pendingNode.empty());
 
     nodeId = 2;
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
-    auto adapter = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+    adapter = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
         DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node));
     surfaceRenderNode->lastFrameUifirstFlag_ = MultiThreadCacheType::ARKTS_CARD;
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(nodeId, adapter));
@@ -1491,5 +1514,48 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodes002, TestSize.Level1)
     surfaceNode->lastFrameUifirstFlag_ = MultiThreadCacheType::NONFOCUS_WINDOW;
     uifirstManager_.UpdateUifirstNodes(*surfaceNode, true);
     EXPECT_TRUE(param->GetUifirstNodeEnableParam() == MultiThreadCacheType::NONFOCUS_WINDOW);
+}
+
+/**
+ * @tc.name: AddPendingForceUpdateCardNode
+ * @tc.desc: Test AddPendingForceUpdateCardNode
+ * @tc.type: FUNC
+ * @tc.require: issueIB7405
+ */
+HWTEST_F(RSUifirstManagerTest, AddPendingForceUpdateCardNode, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    uifirstManager_.mainThread_ = nullptr;
+    uifirstManager_.AddPendingForceUpdateCardNode(0);
+
+    uifirstManager_.mainThread_ = mainThread_;
+    NodeId nodeId = surfaceNode->GetId();
+    pid_t pid = ExtractPid(nodeId);
+    mainThread_->GetContext().GetMutableNodeMap().renderNodeMap_[pid][nodeId] = surfaceNode;
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::LEASH_WINDOW);
+    uifirstManager_.AddPendingForceUpdateCardNode(nodeId);
+    ASSERT_EQ(uifirstManager_.pendingForceUpdateCardNode_.size(), 0);
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::ARKTS_CARD);
+    uifirstManager_.AddPendingForceUpdateCardNode(nodeId);
+    ASSERT_EQ(uifirstManager_.pendingForceUpdateCardNode_.size(), 1);
+}
+
+/**
+@tc.name: IsSubTreeNeedPrepareForSnapshot
+@tc.desc: Test IsSubTreeNeedPrepareForSnapshot in recents.
+@tc.type: FUNC
+@tc.require: #IB7WHH
+*/
+HWTEST_F(RSUifirstManagerTest, IsSubTreeNeedPrepareForSnapshot, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    uifirstManager_.OnProcessAnimateScene(SystemAnimatedScenes::ENTER_RECENTS);
+    bool isOccluded = uifirstManager_.IsSubTreeNeedPrepareForSnapshot(*surfaceNode);
+    ASSERT_EQ(isOccluded, false);
 }
 }

@@ -91,6 +91,10 @@ void RSUniRenderUtil::MergeDirtyHistoryForDrawable(DrawableV2::RSDisplayRenderNo
         if (surfaceParams == nullptr || !surfaceParams->IsAppWindow()) {
             continue;
         }
+        // for cross-display surface, only merge dirty history once.
+        if (surfaceParams->IsFirstLevelCrossNode() && !params.IsFirstVisitCrossNodeDisplay()) {
+            continue;
+        }
         auto surfaceDirtyManager = surfaceNodeDrawable->GetSyncDirtyManager();
         if (surfaceDirtyManager == nullptr) {
             continue;
@@ -130,6 +134,11 @@ Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegion(
             continue;
         }
         if (!surfaceParams->IsAppWindow() || surfaceParams->GetDstRect().IsEmpty()) {
+            continue;
+        }
+        // for cross-display surface, only consider the dirty region on the first display (use global dirty for others).
+        if (surfaceParams->IsFirstLevelCrossNode() &&
+            !RSUniRenderThread::Instance().GetRSRenderThreadParams()->IsFirstVisitCrossNodeDisplay()) {
             continue;
         }
         auto surfaceDirtyRect = surfaceDirtyManager->GetDirtyRegion();
@@ -1461,47 +1470,80 @@ void RSUniRenderUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const Scree
     const Gravity frameGravity = property.GetFrameGravity();
 
     CheckForceHardwareAndUpdateDstRect(node);
-    // we do not need to do additional works for Gravity::RESIZE and if frameSize == boundsSize.
-    if (frameGravity == Gravity::RESIZE
-        || (node.IsRosenWeb() && frameGravity == Gravity::TOP_LEFT)
-        || (ROSEN_EQ(frameWidth, boundsWidth) && ROSEN_EQ(frameHeight, boundsHeight))) {
+    // We don't have to do additional works when renderfit mode is Gravity::RESIZE or frameSize == boundsSize.
+    if (frameGravity == Gravity::RESIZE || (ROSEN_EQ(frameWidth, boundsWidth) && ROSEN_EQ(frameHeight, boundsHeight))) {
         return;
     }
-
-    // get current node's translate matrix and calculate gravity matrix.
-    auto translateMatrix = Drawing::Matrix();
-    translateMatrix.Translate(node.GetTotalMatrix().Get(Drawing::Matrix::Index::TRANS_X),
-        std::ceil(node.GetTotalMatrix().Get(Drawing::Matrix::Index::TRANS_Y)));
+    // When renderfit mode is not Gravity::RESIZE or Gravity::TOP_LEFT or Gravity::CENTER,
+    // we are suppose to disable hardware composer.
+    if (frameGravity != Gravity::RESIZE && frameGravity != Gravity::TOP_LEFT && frameGravity != Gravity::CENTER) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by frameGravity[%d]",
+            node.GetName().c_str(), node.GetId(), static_cast<int>(frameGravity));
+        node.SetHardwareForcedDisabledState(true);
+        return;
+    }
     Drawing::Matrix gravityMatrix;
     (void)RSPropertiesPainter::GetGravityMatrix(frameGravity,
         RectF {0.0f, 0.0f, boundsWidth, boundsHeight}, frameWidth, frameHeight, gravityMatrix);
-    // create a canvas to calculate new dstRect and new srcRect
+    // Create canvas to calculate aimed dstRect and corresponding srcRect
     int32_t screenWidth = screenInfo.phyWidth;
     int32_t screenHeight = screenInfo.phyHeight;
     const auto screenRotation = screenInfo.rotation;
     if (screenRotation == ScreenRotation::ROTATION_90 || screenRotation == ScreenRotation::ROTATION_270) {
         std::swap(screenWidth, screenHeight);
     }
-
-    auto canvas = std::make_unique<Drawing::Canvas>(screenWidth, screenHeight);
-    canvas->ConcatMatrix(translateMatrix);
+    auto canvas = std::make_unique<Drawing::Canvas>(fmax(boundsWidth, screenWidth), fmax(boundsHeight, screenHeight));
     canvas->ConcatMatrix(gravityMatrix);
-    Drawing::Rect clipRect;
-    gravityMatrix.MapRect(clipRect, Drawing::Rect(0, 0, frameWidth, frameHeight));
-    canvas->ClipRect(Drawing::Rect(0, 0, clipRect.GetWidth(), clipRect.GetHeight()), Drawing::ClipOp::INTERSECT);
-    Drawing::RectI newDstRect = canvas->GetDeviceClipBounds();
-    auto dstRect = node.GetDstRect();
-    // we make the newDstRect as the intersection of new and old dstRect,
-    // to deal with the situation that frameSize > boundsSize.
-    newDstRect.Intersect(Drawing::RectI(
-        dstRect.left_, dstRect.top_, dstRect.width_ + dstRect.left_, dstRect.height_ + dstRect.top_));
+    Drawing::Rect bounds = Drawing::Rect(0, 0, boundsWidth, boundsHeight);
+    Drawing::Rect absRect = Drawing::Rect(0, 0, 0, 0);
+    node.GetTotalMatrix().MapRect(absRect, bounds);
+    Drawing::Matrix gravityMatrixScalePart = Drawing::Matrix();
+    gravityMatrixScalePart.SetMatrix(
+        gravityMatrix.Get(Drawing::Matrix::Index::SCALE_X), 0.0f, 0.0f,
+        0.0f, gravityMatrix.Get(Drawing::Matrix::Index::SCALE_Y), 0.0f,
+        0.0f, 0.0f, 1.0f);
+    Drawing::Matrix gravityMatrixTranslatePart = Drawing::Matrix();
+    gravityMatrixTranslatePart.SetMatrix(
+        1.0f, 0.0f, gravityMatrix.Get(Drawing::Matrix::Index::TRANS_X),
+        0.0f, 1.0f, gravityMatrix.Get(Drawing::Matrix::Index::TRANS_Y),
+        0.0f, 0.0f, 1.0f);
+    RectI dstRect = node.GetDstRect();
+    Drawing::Rect newDstRect = Drawing::Rect(
+        absRect.left_, absRect.top_, absRect.left_ + frameWidth, absRect.top_ + frameHeight);
+    gravityMatrixScalePart.MapRect(newDstRect,
+        Drawing::Rect(absRect.left_, absRect.top_, absRect.left_ + frameWidth, absRect.top_ + frameHeight));
+    newDstRect = Drawing::Rect(
+        absRect.left_, absRect.top_,
+        absRect.left_ + newDstRect.right_ - newDstRect.left_,
+        absRect.top_ + newDstRect.bottom_ - newDstRect.top_);
+    gravityMatrixTranslatePart.MapRect(newDstRect, newDstRect);
+    newDstRect.Intersect(Drawing::Rect(absRect.left_, absRect.top_, absRect.right_, absRect.bottom_));
+    Drawing::Rect croppedNewDstRect = newDstRect;
+    croppedNewDstRect.Intersect(Drawing::RectI(
+        dstRect.left_, dstRect.top_, dstRect.left_ + dstRect.width_, dstRect.top_ + dstRect.height_));
+    const float offsetXLeft = (newDstRect.left_ - croppedNewDstRect.left_) < 0 ?
+        croppedNewDstRect.left_ - newDstRect.left_ : 0;
+    const float offsetXRight = (newDstRect.right_ - croppedNewDstRect.right_) > 0 ?
+        newDstRect.right_ - croppedNewDstRect.right_ : 0;
+    const float offsetYTop = (newDstRect.top_ - croppedNewDstRect.top_) < 0 ?
+        croppedNewDstRect.top_ - newDstRect.top_ : 0;
+    const float offsetYBottom = (newDstRect.bottom_ - croppedNewDstRect.bottom_) > 0 ?
+        newDstRect.bottom_ - croppedNewDstRect.bottom_ : 0;
+    Drawing::Rect clipRect = Drawing::Rect(0.0f, 0.0f, 0.0f, 0.0f);
+    gravityMatrix.MapRect(clipRect, Drawing::Rect(0.0f, 0.0f, frameWidth, frameHeight));
+    canvas->ClipRect(Drawing::Rect(
+        -clipRect.GetLeft() + offsetXLeft,
+        -clipRect.GetTop() + offsetYTop,
+        -clipRect.GetLeft() + std::min(absRect.right_ - absRect.left_, frameWidth) - offsetXRight,
+        -clipRect.GetTop() + std::min(absRect.bottom_ - absRect.top_, frameHeight) - offsetYBottom),
+        Drawing::ClipOp::INTERSECT);
     auto localRect = canvas->GetLocalClipBounds();
     int left = std::clamp<int>(localRect.GetLeft(), 0, frameWidth);
     int top = std::clamp<int>(localRect.GetTop(), 0, frameHeight);
     int width = std::clamp<int>(localRect.GetWidth(), 0, frameWidth - left);
     int height = std::clamp<int>(localRect.GetHeight(), 0, frameHeight - top);
-
-    node.SetDstRect({newDstRect.GetLeft(), newDstRect.GetTop(), newDstRect.GetWidth(), newDstRect.GetHeight()});
+    node.SetDstRect({croppedNewDstRect.GetLeft(), croppedNewDstRect.GetTop(),
+        croppedNewDstRect.GetWidth(), croppedNewDstRect.GetHeight()});
     node.SetSrcRect({left, top, width, height});
 }
 
@@ -1601,7 +1643,7 @@ void RSUniRenderUtil::LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo& scr
     node.SetSrcRect(srcRect);
 }
 
-void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node)
+void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
     const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
@@ -1614,6 +1656,31 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node)
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
         RSUniRenderUtil::LayerScaleDown(node);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
+        // For scale fit, when aspect ratios of buffer and bounds of node are "dramatically" different,
+        // moving node out of screen causes unexpected dstRect cropping problem. Disable HWC if this happens
+        float bufferAspectRatio = buffer->GetSurfaceBufferHeight() == 0 ? 0.f :
+            static_cast<float>(buffer->GetSurfaceBufferWidth()) / static_cast<float>(buffer->GetSurfaceBufferHeight());
+        float boundsAspectRatio = ROSEN_EQ(node.GetRenderProperties().GetBoundsHeight(), 0.f, 1e-6f) ? 0.f :
+            node.GetRenderProperties().GetBoundsWidth() / node.GetRenderProperties().GetBoundsHeight();
+        // Aspect ratios should be "dramatically" different
+        if (!ROSEN_EQ(bufferAspectRatio, boundsAspectRatio, 5e-3f)) {
+            Drawing::Rect bounds = Drawing::Rect(
+                0, 0, node.GetRenderProperties().GetBoundsWidth(), node.GetRenderProperties().GetBoundsHeight());
+            Drawing::Rect absBoundsRect;
+            node.GetTotalMatrix().MapRect(absBoundsRect, bounds);
+            // Detect if node is out of screen by testing bounds
+            if (absBoundsRect.GetLeft() < 0 || absBoundsRect.GetTop() < 0 ||
+                absBoundsRect.GetLeft() + absBoundsRect.GetWidth() > screenInfo.width ||
+                absBoundsRect.GetTop() + absBoundsRect.GetHeight() > screenInfo.height) {
+                node.SetHardwareForcedDisabledState(true);
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name %s id %llu disabled by scale fit bounds out of screen. "
+                    "bounds: %s, screenWidth: %u, screenHeight: %u bufferAspectRatio: %f, boundsAspectRatio: %f",
+                    node.GetName().c_str(), node.GetId(), absBoundsRect.ToString().c_str(), screenInfo.width,
+                    screenInfo.height, bufferAspectRatio, boundsAspectRatio);
+                return;
+            }
+        }
+
         int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(
             node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix());
         if (degree % RS_ROTATION_90 == 0) {
