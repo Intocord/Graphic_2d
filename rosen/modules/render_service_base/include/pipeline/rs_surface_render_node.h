@@ -140,6 +140,9 @@ public:
             IsLayerTop();
     }
 
+    void GetHwcChildrenState(bool& enableType);
+    void SetHardwareEnabledType();
+
     bool IsDynamicHardwareEnable() const
     {
         return dynamicHardwareEnable_;

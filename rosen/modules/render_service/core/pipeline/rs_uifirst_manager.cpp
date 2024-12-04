@@ -1211,14 +1211,14 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
     if (!node.GetForceUIFirst() && (needFilterSCB || node.IsSelfDrawingType())) {
         return false;
     }
-    if ((node.IsFocusedNode(RSMainThread::Instance()->GetFocusNodeId()) ||
-        node.IsFocusedNode(RSMainThread::Instance()->GetFocusLeashWindowId())) &&
-        (node.GetHasSharedTransitionNode() ||
-        RSUifirstManager::Instance().IsVMSurfaceName(surfaceName) ||
-        !animation)) {
-        RS_TRACE_NAME_FMT("IsNonFocusWindowCache: surfaceName[%s] is MainThread", surfaceName.c_str());
-        return false;
-    }
+    // if ((node.IsFocusedNode(RSMainThread::Instance()->GetFocusNodeId()) ||
+    //     node.IsFocusedNode(RSMainThread::Instance()->GetFocusLeashWindowId())) &&
+    //     (node.GetHasSharedTransitionNode() ||
+    //     RSUifirstManager::Instance().IsVMSurfaceName(surfaceName) ||
+    //     !animation)) {
+    //     RS_TRACE_NAME_FMT("IsNonFocusWindowCache: surfaceName[%s] is MainThread", surfaceName.c_str());
+    //     return false;
+    // }
     return node.QuerySubAssignable(isDisplayRotation);
 }
 

@@ -24,7 +24,7 @@
 #include "memory/rs_memory_manager.h"
 
 namespace OHOS::Rosen {
-static constexpr uint32_t SUB_THREAD_NUM = 3;
+static constexpr uint32_t SUB_THREAD_NUM = 2;
 static constexpr uint32_t WAIT_NODE_TASK_TIMEOUT = 5 * 1000; // 5s
 constexpr const char* RELEASE_RESOURCE = "releaseResource";
 constexpr const char* RELEASE_TEXTURE = "releaseTexture";
@@ -378,7 +378,7 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
 
     auto minDoingCacheProcessNum = threadList_[defaultThreadIndex_]->GetDoingCacheProcessNum();
     minLoadThreadIndex_ = defaultThreadIndex_;
-    for (unsigned int j = 0; j < SUB_THREAD_NUM; j++) {
+    for (unsigned int j = 1; j < SUB_THREAD_NUM; j++) {
         if (j == defaultThreadIndex_) {
             continue;
         }
@@ -393,8 +393,12 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
     } else {
         defaultThreadIndex_++;
         if (defaultThreadIndex_ >= SUB_THREAD_NUM) {
-            defaultThreadIndex_ = 0;
+            defaultThreadIndex_ = 1;
         }
+    }
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
+    if (surfaceParams->GetHardwareEnabledType()) {
+        nowIdx = 0;
     }
 
     auto subThread = threadList_[nowIdx];
