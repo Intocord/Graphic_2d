@@ -217,7 +217,7 @@ HWTEST_F(RSPropertyDrawableUtilsTest, RSPropertyDrawableUtilsTest008, testing::e
     std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtils = std::make_shared<RSPropertyDrawableUtils>();
     EXPECT_NE(rsPropertyDrawableUtils, nullptr);
     // GetAndResetBlurCnt test
-    rsPropertyDrawableUtils->g_blurCnt = 0;
+    rsPropertyDrawableUtils->g_blurCnt.store(0);
     EXPECT_EQ(rsPropertyDrawableUtils->GetAndResetBlurCnt(), 0);
     // DrawBackgroundEffect test
     Drawing::Canvas canvasTest1;
@@ -237,7 +237,7 @@ HWTEST_F(RSPropertyDrawableUtilsTest, RSPropertyDrawableUtilsTest008, testing::e
     rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
     paintFilterCanvas.SetDisableFilterCache(true);
     rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds);
-    int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt;
+    int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt.load();
     ASSERT_NE(lastBlurCnt, 0);
     rsPropertyDrawableUtils->DrawBackgroundEffect(nullptr, rsFilter, cacheManager, false, bounds);
     ASSERT_EQ(lastBlurCnt, lastBlurCnt);
@@ -695,7 +695,7 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawBackgroundEffectTest002, testing::ext:
     std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtils = std::make_shared<RSPropertyDrawableUtils>();
     EXPECT_NE(rsPropertyDrawableUtils, nullptr);
     // GetAndResetBlurCnt test
-    rsPropertyDrawableUtils->g_blurCnt = 0;
+    rsPropertyDrawableUtils->g_blurCnt.store(0);
     EXPECT_EQ(rsPropertyDrawableUtils->GetAndResetBlurCnt(), 0);
     // DrawBackgroundEffect test
     Drawing::Canvas canvasTest1;
@@ -715,7 +715,7 @@ HWTEST_F(RSPropertyDrawableUtilsTest, DrawBackgroundEffectTest002, testing::ext:
     rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
     paintFilterCanvas.SetDisableFilterCache(true);
     rsPropertyDrawableUtils->DrawBackgroundEffect(&paintFilterCanvas, rsFilter, cacheManager, false, bounds, true);
-    int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt;
+    int lastBlurCnt = rsPropertyDrawableUtils->g_blurCnt.load();
     ASSERT_NE(lastBlurCnt, 0);
     rsPropertyDrawableUtils->DrawBackgroundEffect(nullptr, rsFilter, cacheManager, false, bounds);
     ASSERT_EQ(lastBlurCnt, lastBlurCnt);
