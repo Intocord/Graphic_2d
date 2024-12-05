@@ -54,6 +54,7 @@
 #include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
 #include "info_collection/rs_layer_compose_collection.h"
 
+
 namespace OHOS {
 namespace Rosen {
 // normal callback functor for client users.
