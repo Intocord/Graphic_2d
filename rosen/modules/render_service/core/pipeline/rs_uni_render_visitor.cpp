@@ -838,11 +838,9 @@ void RSUniRenderVisitor::PrepareForSkippedCrossNode(RSSurfaceRenderNode& node)
     // 1. record this surface node and its position on second display, for global dirty region conversion.
     curDisplayNode_->RecordMainAndLeashSurfaces(node.shared_from_this());
     node.UpdateCrossNodeSkippedDisplayOffset(curDisplayNode_->GetId(), curOffsetX, curOffsetY);
-    RectI surfaceRect = node.GetOldDirty().Offset(
+    curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), node.GetOldDirty().Offset(
         node.GetPreparedDisplayOffsetX() - curOffsetX,
-        node.GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_);
-    curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), surfaceRect);
-    curDisplayNode_->AddSurfaceNodePosByDescZOrder(node.GetId(), surfaceRect);
+        node.GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_));
     // 2. record all children surface nodes and their position on second display, for global dirty region conversion.
     std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>> allSubSurfaceNodes;
     node.GetAllSubSurfaceNodes(allSubSurfaceNodes);
@@ -850,11 +848,9 @@ void RSUniRenderVisitor::PrepareForSkippedCrossNode(RSSurfaceRenderNode& node)
         if (auto childPtr = subSurfaceNode.lock()) {
             curDisplayNode_->RecordMainAndLeashSurfaces(childPtr);
             childPtr->UpdateCrossNodeSkippedDisplayOffset(curDisplayNode_->GetId(), curOffsetX, curOffsetY);
-            RectI childSurfaceRect = childPtr->GetOldDirty().Offset(
+            curDisplayNode_->UpdateSurfaceNodePos(childPtr->GetId(), childPtr->GetOldDirty().Offset(
                 childPtr->GetPreparedDisplayOffsetX() - curOffsetX,
-                childPtr->GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_);
-            curDisplayNode_->UpdateSurfaceNodePos(childPtr->GetId(), childSurfaceRect);
-            curDisplayNode_->AddSurfaceNodePosByDescZOrder(childPtr->GetId(), childSurfaceRect);
+                childPtr->GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_));
         }
     }
 }
@@ -1002,7 +998,6 @@ bool RSUniRenderVisitor::CheckSkipCrossNode(RSSurfaceRenderNode& node)
 void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
 {
     MultiThreadCacheType lastFlag = node.GetLastFrameUifirstFlag();
-    node.SetPreSubHighPriorityType();
     auto isSurface = CheckIfSurfaceForUIFirstDFX(node.GetName());
     if (isTargetUIFirstDfxEnabled_) {
         auto isTargetUIFirstDfxSurface = CheckIfSurfaceForUIFirstDFX(node.GetName());
@@ -2931,7 +2926,8 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSur
         }
         for (auto hwcNode : hwcNodes) {
             auto hwcNodePtr = hwcNode.lock();
-            if (!hwcNodePtr || hwcNodePtr->IsHardwareForcedDisabled()) {
+            if (!hwcNodePtr || hwcNodePtr->IsHardwareForcedDisabled() ||
+                hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
                 continue;
             }
             if (cleanFilterFound) {
@@ -2945,7 +2941,7 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSur
                 continue;
             }
             for (auto filter = dirtyFilter->second.begin(); filter != dirtyFilter->second.end(); ++filter) {
-                if (hwcNodePtr->GetDstRect().Intersect(filter->second)) {
+                if (hwcNodePtr->GetRenderProperties().GetBoundsGeometry()->GetAbsRect().Intersect(filter->second)) {
                     RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentDirtyFilter",
                         hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
                     hwcNodePtr->SetHardwareForcedDisabledState(true);
