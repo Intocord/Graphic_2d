@@ -2873,7 +2873,7 @@ void RSUniRenderVisitor::CalcHwcNodeEnableByFilterRect(
         return;
     }
     auto absBound = RectI();
-    if (auto geo = hwcNode->GetRenderProperties().GetBoundsGeometry()) {
+    if (auto geo = node->GetRenderProperties().GetBoundsGeometry()) {
         absBound = geo->GetAbsRect();
     } else {
         return;
