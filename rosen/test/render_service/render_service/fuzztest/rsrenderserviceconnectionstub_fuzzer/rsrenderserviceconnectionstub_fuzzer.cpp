@@ -23,6 +23,12 @@
 #include <fcntl.h>
 #include <fuzzer/FuzzedDataProvider.h>
 
+#include "access_token.h"
+#include "accesstoken_kit.h"
+#include "access_token_error.h"
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
+
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_service_connection.h"
 #include "platform/ohos/rs_irender_service.h"
@@ -61,6 +67,28 @@ T GetData()
     }
     g_pos += objectSize;
     return object;
+}
+
+void MockAccess()
+{
+    uint64_t tokenId;
+    static const char *perms[] = {
+        "ohos.permission.SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST",
+        "ohos.permission.SET_MIRROR_SCREEN_VISIBLE_RECT"
+    };
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 2, // permission size
+        .aclsNum = 0,
+        .dcaps = nullptr,
+        .perms = perms,
+        .acls = nullptr,
+        .processName = "RSConnectionStubTest",
+        .aplStr = "system_core",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
 }
 
 bool DoOnRemoteRequest(const uint8_t* data, size_t size)
@@ -1473,6 +1501,7 @@ bool DoSetScreenSkipFrameInterval()
 
 bool DoSetVirtualScreenSecurityExemptionList()
 {
+    MockAccess();
     uint64_t id = GetData<uint64_t>();
     std::vector<uint64_t> secExemptionListVector;
     uint16_t listSize = GetData<uint16_t>();
@@ -1513,6 +1542,7 @@ bool DoSetVirtualScreenSecurityExemptionList()
 
 bool DoSetVirtualScreenVisibleRect()
 {
+    MockAccess();
     uint64_t id = GetData<uint64_t>();
     Rect rect = {
         .x = GetData<int32_t>(),
