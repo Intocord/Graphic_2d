@@ -14,6 +14,7 @@
  */
 
 #include "rs_vsync_rate_reduce_manager.h"
+#include <cstdint>
 #include <parameters.h>
 #include <ratio>
 #include <thread>
@@ -22,6 +23,7 @@
 #include "common/rs_optional_trace.h"
 #include "pipeline/rs_main_thread.h"
 #include "platform/common/rs_log.h"
+#include "rs_main_thread.h"
 #include "rs_trace.h"
 
 namespace OHOS {
@@ -239,6 +241,8 @@ void RSVsyncRateReduceManager::NotifyVRates()
     if (vSyncRateMap_.empty() || !CheckNeedNotify()) {
         return;
     }
+    auto& frameRateLinkerMap = RSMainThread::Instance()->GetContext().GetMutableFrameRateLinkerMap();
+
     bool isVisibleChanged = lastVSyncRateMap_.size() != vSyncRateMap_.size();
     if (!isVisibleChanged) {
         auto iterCur = vSyncRateMap_.begin();
@@ -247,7 +251,20 @@ void RSVsyncRateReduceManager::NotifyVRates()
             if (iterCur->first == iterLast->first && iterCur->second == iterLast->second) {
                 continue;
             }
+            if (windowLinkerMap_.find(iterCur->first) == windowLinkerMap_.end()) {
+                continue;
+            }
+            uint64_t id = windowLinkerMap_[iterCur->first];
+            if (iterCur->second == 0) {
+                continue;
+            }
             isVisibleChanged = true;
+            // for ltpo
+            if (linkersRateMap_.find(id) == linkersRateMap_.end() || linkersRateMap_[id] != iterCur->second) {
+                needPostTask_.exchange(true);
+            }
+            linkersRateMap_.emplace(id, iterCur->second);
+            // for ltps
             appVSyncDistributor_->SetQosVSyncRate(iterCur->first, iterCur->second, isSystemAnimatedScenes_);
             RS_OPTIONAL_TRACE_NAME_FMT("NotifyVRates nodeId=%" PRIu64 " rate=%d isSysAnimate=%d", iterCur->first,
                 iterCur->second, isSystemAnimatedScenes_);
@@ -257,7 +274,18 @@ void RSVsyncRateReduceManager::NotifyVRates()
         }
     } else {
         lastVSyncRateMap_.clear();
+        linkersRateMap_.clear();
         for (const auto& [nodeId, rate]: vSyncRateMap_) {
+            uint64_t id = windowLinkerMap_[nodeId];
+            if (rate == 0) {
+                continue;
+            }
+            // for ltpo
+            if (linkersRateMap_.find(id) == linkersRateMap_.end() || linkersRateMap_[id] != rate) {
+                needPostTask_.exchange(true);
+            }
+            linkersRateMap_.emplace(id, rate);
+            // for ltps
             appVSyncDistributor_->SetQosVSyncRate(nodeId, rate, isSystemAnimatedScenes_);
             RS_OPTIONAL_TRACE_NAME_FMT("NotifyVRates nodeId=%" PRIu64 " rate=%d isSysAnimate=%d", nodeId, rate,
                 isSystemAnimatedScenes_);

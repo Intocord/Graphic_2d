@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
@@ -407,7 +408,8 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 }
 
 void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
-    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker, const FrameRateLinkerMap& appFrameRateLinkers)
+    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker, const FrameRateLinkerMap& appFrameRateLinkers,
+    const std::map<uint64_t, int>& vRatesMap)
 {
     RS_TRACE_FUNC();
     Reset();
@@ -415,6 +417,7 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     rsFrameRateLinker_ = rsFrameRateLinker;
     appFrameRateLinkers_ = appFrameRateLinkers;
 
+    vRatesMap_ = vRatesMap;
     auto& hgmCore = HgmCore::Instance();
     FrameRateRange finalRange;
     if (curRefreshRateMode_ == HGM_REFRESHRATE_MODE_AUTO) {
@@ -501,6 +504,41 @@ void HgmFrameRateManager::FrameRateReport()
     schedulePreferredFpsChange_ = false;
 }
 
+void HgmFrameRateManager::CollectVRateChange(uint64_t linkerId, int& appFrameRate)
+{
+    if (vRatesMap_.find(linkerId) == vRatesMap_.end()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange not find linkerId = %" PRIu64 " return", linkerId);
+        HGM_LOGD("CollectVRateChange return linkerId = %{public}" PRIu64 " return", linkerId);
+        return;
+    }
+    if (vRatesMap_[linkerId] == 1 || vRatesMap_[linkerId] == 0) {
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange linkerId = %" PRIu64 ", vrate = %d return",
+            linkerId, vRatesMap_[linkerId]);
+        HGM_LOGD("HgmFrameRateManager : CollectVRateChange linkerId = %{public}" PRIu64 ",vrate = %{public}d return",
+                linkerId, vRatesMap_[linkerId]);
+        return;
+    }
+    RS_OPTIONAL_TRACE_NAME_FMT(
+        "CollectVRateChange Before modification linkerIdS = %" PRIu64 ",appFrameRate = %d, vrate = %d",
+        linkerId, appFrameRate, vRatesMap_[linkerId]);
+    HGM_LOGD("HgmFrameRateManager: CollectVRateChange Before modification linkerId = %{public}" PRIu64 ","
+        "appFrameRate = %{public}d, vrate = %{public}d", linkerId, appFrameRate, vRatesMap_[linkerId]);
+    // appFrameRate initial value is 0  means that the appframerate will not be changed.
+    if (appFrameRate == 0) {
+        appFrameRate = static_cast<int>(controllerRate_ / vRatesMap_[linkerId]);
+    } else {
+        appFrameRate = static_cast<int>(appFrameRate / vRatesMap_[linkerId]);
+    }
+    // vrate is int::max means app need not refreshing
+    if (appFrameRate == 0) {
+        //appFrameRate value is 1  means that not refreshing.
+        appFrameRate = 1;
+    }
+    RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange linkerId = %" PRIu64 ", %d", linkerId, appFrameRate);
+    HGM_LOGD("HgmFrameRateManager: CollectVRateChange linkerId = %{public}" PRIu64 ", %{public}d",
+                linkerId, appFrameRate);
+}
+
 bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
                                                  std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
                                                  const FrameRateLinkerMap& appFrameRateLinkers)
@@ -529,7 +567,8 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
         if (linker.second == nullptr) {
             continue;
         }
-        const auto& expectedRange = linker.second->GetExpectedRange();
+        auto expectedRange = linker.second->GetExpectedRange();
+        CollectVRateChange(linker.first, expectedRange.preferred_);
         auto appFrameRate = GetDrawingFrameRate(currRefreshRate_, expectedRange);
         // The caculated drawing fps should be greater than or equal to preferred fps.
         // e.g. The preferred fps is 72, the refresh rate is 120, the drawing fps will be 120, not 60.
@@ -537,6 +576,8 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
             (appFrameRate * MULTIPLE_TWO <= currRefreshRate_)) {
             appFrameRate = appFrameRate * MULTIPLE_TWO;
         }
+
+
         if (touchManager_.GetState() != TouchState::IDLE_STATE) {
             appFrameRate = OLED_NULL_HZ;
         }
