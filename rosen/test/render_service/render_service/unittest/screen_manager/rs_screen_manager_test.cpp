@@ -2575,6 +2575,51 @@ HWTEST_F(RSScreenManagerTest, GetMirrorScreenVisibleRect002, TestSize.Level1)
 }
 
 /*
+ * @tc.name: IsZeroRect001
+ * @tc.desc: Test IsZeroRect with all zero.
+ * @tc.type: FUNC
+ * @tc.require: issueIB9E4C
+ */
+HWTEST_F(RSScreenManagerTest, IsZeroRect001, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    Rect rect = {0, 0, 0, 0};
+    bool ret = screenManagerImpl.IsZeroRect(rect);
+    EXPECT_EQ(ret, true);
+}
+
+/*
+ * @tc.name: IsZeroRect002
+ * @tc.desc: Test IsZeroRect with not all zero.
+ * @tc.type: FUNC
+ * @tc.require: issueIB9E4C
+ */
+HWTEST_F(RSScreenManagerTest, IsZeroRect002, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    Rect rect = {0, 1, 0, 0};
+    bool ret = screenManagerImpl.IsZeroRect(rect);
+    EXPECT_EQ(ret, false);
+    rect = {0, 0, 1, 0};
+    ret = screenManagerImpl.IsZeroRect(rect);
+    EXPECT_EQ(ret, false);
+    rect = {0, 0, 0, 1};
+    ret = screenManagerImpl.IsZeroRect(rect);
+    EXPECT_EQ(ret, false);
+    rect = {1, 0, 0, 0};
+    ret = screenManagerImpl.IsZeroRect(rect);
+    EXPECT_EQ(ret, false);
+}
+
+/*
  * @tc.name: SetCastScreenEnableSkipWindow001
  * @tc.desc: Test SetCastScreenEnableSkipWindow, input id not in keys of screens_
  * @tc.type: FUNC

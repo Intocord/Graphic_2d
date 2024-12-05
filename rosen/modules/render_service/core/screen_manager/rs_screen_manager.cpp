@@ -1165,6 +1165,14 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
     return virtualScreen->second->GetSecurityExemptionList();
 }
 
+bool RSScreenManager::IsZeroRect(const Rect& rect)
+{
+    if (rect.x == 0 && rect.y == 0 && rect.w == 0 && rect.h == 0) {
+        return true;
+    }
+    return false;
+}
+
 int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)
 {
     if (id == INVALID_SCREEN_ID) {
@@ -1182,7 +1190,8 @@ int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mai
         RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
         return SCREEN_NOT_FOUND;
     }
-    mirrorScreen->second->SetEnableVisibleRect(true);
+    // zero Rect means disable visible rect
+    mirrorScreen->second->SetEnableVisibleRect(!IsZeroRect(mainScreenRect));
     mirrorScreen->second->SetMainScreenVisibleRect(mainScreenRect);
     RS_LOGD("RSScreenManager %{public}s: mirror screen(id %{public}" PRIu64 "), "
         "visible rect[%{public}d, %{public}d, %{public}d, %{public}d].",
