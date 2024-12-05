@@ -2872,20 +2872,16 @@ void RSUniRenderVisitor::CalcHwcNodeEnableByFilterRect(
     if (!node) {
         return;
     }
-    auto absBound = RectI();
     if (auto geo = node->GetRenderProperties().GetBoundsGeometry()) {
-        absBound = geo->GetAbsRect();
-    } else {
-        return;
-    }
-    bool isIntersect = !absBound.IntersectRect(filterRect).IsEmpty();
-    if (isIntersect) {
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by filter rect",
-            node->GetName().c_str(), node->GetId());
-        node->SetHardwareForcedDisabledState(true);
-        node->SetHardWareDisabledByReverse(isReverseOrder);
-        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node->GetId(),
-            HwcDisabledReasons::DISABLED_BY_FLITER_RECT, node->GetName());
+        bool isIntersect = !geo->GetAbsRect().IntersectRect(filterRect).IsEmpty();
+        if (isIntersect) {
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by filter rect",
+                node->GetName().c_str(), node->GetId());
+            node->SetHardwareForcedDisabledState(true);
+            node->SetHardWareDisabledByReverse(isReverseOrder);
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node->GetId(),
+                HwcDisabledReasons::DISABLED_BY_FLITER_RECT, node->GetName());
+        }
     }
 }
 
@@ -2948,22 +2944,18 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSur
             }
             if (!dirtyFilterFound) {
                 continue;
-            }
-            for (auto filter = dirtyFilter->second.begin(); filter != dirtyFilter->second.end(); ++filter) {
-                auto absBound = RectI();
-                if (auto geo = hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
-                    absBound = geo->GetAbsRect();
-                } else {
-                    continue;
-                }
-                if (absBound.Intersect(filter->second)) {
-                    RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentDirtyFilter",
-                        hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
-                    hwcNodePtr->SetHardwareForcedDisabledState(true);
-                    ProcessAncoNode(hwcNodePtr);
-                    hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
-                        HwcDisabledReasons::DISABLED_BY_TRANSPARENT_DIRTY_FLITER, hwcNodePtr->GetName());
-                    break;
+            }      
+            if (auto geo = hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
+                for (auto filter = dirtyFilter->second.begin(); filter != dirtyFilter->second.end(); ++filter) {            
+                    if (geo->GetAbsRect().Intersect(filter->second)) {
+                        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentDirtyFilter",
+                            hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+                        hwcNodePtr->SetHardwareForcedDisabledState(true);
+                        ProcessAncoNode(hwcNodePtr);
+                        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
+                            HwcDisabledReasons::DISABLED_BY_TRANSPARENT_DIRTY_FLITER, hwcNodePtr->GetName());
+                        break;
+                    }
                 }
             }
         }
@@ -2974,33 +2966,30 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     const std::vector<std::pair<NodeId, RectI>>& cleanFilter, RSSurfaceRenderNode& hwcNodePtr)
 {
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
-    for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
-        auto absBound = RectI();
-        if (auto geo = hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
-            absBound = geo->GetAbsRect();
-        } else {
-            return;
-        }
-        if (!absBound.IntersectRect(filter->second).IsEmpty()) {
-            auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
-            if (rendernode == nullptr) {
-                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: rendernode is null");
-                continue;
-            }
+    if (auto geo = hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
+        for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
+            if (!geo->GetAbsRect().IntersectRect(filter->second).IsEmpty()) {
+                auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
+                if (rendernode == nullptr) {
+                    ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: rendernode is null");
+                    continue;
+                }
 
-            if (rendernode->IsAIBarFilterCacheValid()) {
-                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
-                continue;
+                if (rendernode->IsAIBarFilterCacheValid()) {
+                    ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
+                    continue;
+                }
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
+                    hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
+                hwcNodePtr.SetHardwareForcedDisabledState(true);
+                hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr.GetId(),
+                    HwcDisabledReasons::DISABLED_BY_TRANSPARENT_CLEAN_FLITER, hwcNodePtr.GetName());
+                break;
             }
-            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
-                hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
-            hwcNodePtr.SetHardwareForcedDisabledState(true);
-            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr.GetId(),
-                HwcDisabledReasons::DISABLED_BY_TRANSPARENT_CLEAN_FLITER, hwcNodePtr.GetName());
-            break;
         }
     }
 }
+
 
 inline static void ResetSubSurfaceNodesCalState(
     std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>>& subSurfaceNodes)
