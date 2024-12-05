@@ -593,7 +593,7 @@ void RSRenderNode::ClearChildren()
             ++pos;
             continue;
         }
-        // skip ANCO_SFV_NODE
+        // skip ANCO_SFV_NODE, actual clear though by RemoveChild interface
         if (child->GetAncoFlags() == static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE)) {
             ++pos;
             unclearChildren.emplace_back(childWeakPtr);
