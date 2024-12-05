@@ -20,6 +20,10 @@
 #include <securec.h>
 #include <sstream>
 #include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include <event_handler.h>
 #include <sys/types.h>
@@ -35,6 +39,8 @@ namespace OHOS {
         const uint8_t* g_data = nullptr;
         size_t g_size = 0;
         size_t g_pos;
+        constexpr size_t STR_LEN = 10;
+        void OnVSync(int64_t now, void* data) {}
     }
 
     /*
@@ -55,6 +61,20 @@ namespace OHOS {
         }
         g_pos += objectSize;
         return object;
+    }
+
+    /*
+    * get a string from g_data
+    */
+    std::string GetStringFromData(int strlen)
+    {
+        char cstr[strlen];
+        cstr[strlen - 1] = '\0';
+        for (int i = 0; i < strlen - 1; i++) {
+            cstr[i] = GetData<char>();
+        }
+        std::string str(cstr);
+        return str;
     }
 
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
@@ -93,6 +113,30 @@ namespace OHOS {
         vsyncReceiver->listener_->CalculateExpectedEndLocked(now);
         vsyncReceiver->listener_->SetFdClosedFlagLocked(fdClosed);
         vsyncReceiver->listener_->RegisterFdShutDownCallback(nullptr);
+
+        void* data1 = static_cast<void*>(GetStringFromData(STR_LEN).data());
+        Rosen::VSyncReceiver::FrameCallback fcb = {
+            .userData_ = data1,
+            .callback_ = OnVSync,
+        };
+        vsyncReceiver->RequestNextVSync(fcb);
+        vsyncReceiver->RequestNextVSyncWithMultiCallback(fcb);
+        int64_t period = GetData<int64_t>();
+        int64_t timestamp = GetData<int64_t>();
+        bool isThreadShared = GetData<bool>();
+        vsyncReceiver->GetVSyncPeriodAndLastTimeStamp(period, timestamp, isThreadShared);
+        vsyncReceiver->IsRequestedNextVSync();
+        bool dvsyncSwitch = GetData<bool>();
+        vsyncReceiver->SetUiDvsyncSwitch(dvsyncSwitch);
+        int32_t bufferCount = GetData<int32_t>();
+        vsyncReceiver->SetUiDvsyncConfig(bufferCount);
+        vsyncReceiver->SetNativeDVSyncSwitch(dvsyncSwitch);
+
+        vsyncReceiver->fd_ = open("fuzztest", O_RDWR | O_CREAT);
+        int64_t dataTmp[3];  // 3 : data size
+        write(vsyncReceiver->fd_, dataTmp, sizeof(int64_t) * 3);  // 3 : data size
+        vsyncReceiver->listener_->OnReadable(vsyncReceiver->fd_);
+
         return true;
     }
 }
