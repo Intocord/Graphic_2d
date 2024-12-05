@@ -87,6 +87,7 @@ namespace OHOS {
         bool isSystemAnimateScene = GetData<bool>();
         uint64_t id = GetData<uint64_t>();
         bool isRender = GetData<bool>();
+
         // test
         sptr<Rosen::VSyncGenerator> vsyncGenerator = Rosen::CreateVSyncGenerator();
         sptr<Rosen::VSyncController> vsyncController = new Rosen::VSyncController(vsyncGenerator, offset);
