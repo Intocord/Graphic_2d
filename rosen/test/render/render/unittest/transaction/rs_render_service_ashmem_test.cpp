@@ -155,7 +155,8 @@ static std::shared_ptr<Drawing::Image> CreateDrawingImage(int width, int height)
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color::COLOR_RED);
     canvas->AttachBrush(brush);
-    canvas->DrawRect(Drawing::Rect(width / 4, height / 4, width / 2, height / 2));
+    float l = width / 4, r = height / 4, t = width / 2, b = height / 2;
+    canvas->DrawRect(Drawing::Rect(l, r, t, b));
     canvas->DetachBrush();
     return surface->GetImageSnapshot();
 }
@@ -205,7 +206,8 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color::COLOR_RED);
     canvas->AttachBrush(brush);
-    canvas->DrawRect(Drawing::Rect(width / 4, height / 4, width / 2, height / 2));
+    float l = width / 4, r = height / 4, t = width / 2, b = height / 2;
+    canvas->DrawRect(Drawing::Rect(l, r, t, b));
     canvas->DetachBrush();
     return pixelmap;
 }
@@ -269,7 +271,7 @@ HWTEST_F(RSAshmemTest, RSParseFromAshmemParcel001, Function | MediumTest | Level
     MessageParcel ashmemParcel;
     ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel) == nullptr);
     ashmemParcel.WriteInt32(0);
-    ashmemParcel.WriteBool(true);   
+    ashmemParcel.WriteBool(true);
     size_t size = 1024;
     auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocator(size, PROT_READ | PROT_WRITE);
     int fd = ashmemAllocator->GetFd();
