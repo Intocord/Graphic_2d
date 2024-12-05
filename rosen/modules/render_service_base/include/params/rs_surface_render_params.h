@@ -339,6 +339,8 @@ public:
     bool GetHardwareEnabled() const override;
     void SetHardCursorStatus(bool status);
     bool GetHardCursorStatus() const override;
+    void SetPreSubHighPriorityType(bool enabledType);
+    bool GetPreSubHighPriorityType() const;
     void SetLastFrameHardwareEnabled(bool enabled);
     bool GetLastFrameHardwareEnabled() const override;
     void SetFixRotationByUser(bool flag);
@@ -549,6 +551,20 @@ public:
     {
         return crossNodeSkippedDisplayOffsets_;
     }
+
+    void SetApiCompatibleVersion(uint32_t apiCompatibleVersion)
+    {
+        if (ROSEN_EQ(apiCompatibleVersion_, apiCompatibleVersion)) {
+            return;
+        }
+        apiCompatibleVersion_ = apiCompatibleVersion;
+        needSync_ = true;
+    }
+    uint32_t GetApiCompatibleVersion() const
+    {
+        return apiCompatibleVersion_;
+    }
+
 protected:
 private:
     bool isMainWindowType_ = false;
@@ -606,6 +622,7 @@ private:
     bool isHardwareEnabled_ = false;
     bool isHardCursor_ = false;
     bool isLastFrameHardwareEnabled_ = false;
+    bool subHighPriorityType_ = false;
     bool isFixRotationByUser_ = false;
     bool isInFixedRotation_ = false;
     int32_t releaseInHardwareThreadTaskNum_ = 0;
@@ -650,6 +667,9 @@ private:
     std::unordered_set<NodeId> allSubSurfaceNodeIds_ = {};
     std::unordered_map<NodeId, Vector2<int32_t>> crossNodeSkippedDisplayOffsets_ = {};
     Vector2<int32_t> preparedDisplayOffset_ = { 0, 0 };
+
+    uint32_t apiCompatibleVersion_ = 0;
+
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;
     friend class RSUniRenderThread;
