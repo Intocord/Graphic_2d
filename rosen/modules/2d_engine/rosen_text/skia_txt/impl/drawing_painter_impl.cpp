@@ -118,6 +118,7 @@ void RSCanvasParagraphPainter::DrawSymbolSkiaTxt(RSTextBlob* blob, const RSPoint
     } else {
         Drawing::Brush brush;
         brush.SetColor(pr.color);
+        brush.SetAntiAlias(true);
         canvas_->AttachBrush(brush);
         hmSymbolRun.DrawSymbol(canvas_, blob, offset, pr.symbol);
         canvas_->DetachBrush();
