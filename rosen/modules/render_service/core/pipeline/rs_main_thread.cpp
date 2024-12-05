@@ -1874,8 +1874,9 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
         frameRateMgr_->UniProcessDataForLtps(idleTimerExpiredFlag_);
     } else {
         auto appFrameLinkers = GetContext().GetFrameRateLinkerMap().Get();
+        auto linkers = rsVsyncRateReduceManager_.GetVrateMap()
         frameRateMgr_->UniProcessDataForLtpo(timestamp, rsFrameRateLinker_, appFrameLinkers,
-            idleTimerExpiredFlag_, info);
+            idleTimerExpiredFlag_, info, linkers);
     }
 }
 
