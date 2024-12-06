@@ -16,15 +16,124 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import(
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/config.gni")
 
-config("export_config") {
-  include_dirs = [
-    "include",
-    "${graphic_2d_root}/utils/log",
-  ]
+config("render_service_base_public_config") {
   cflags_cc = [ "-std=c++17" ]
 
   defines = rs_common_define
   defines += gpu_defines
+  defines += [ "MODULE_RSB" ]
+  defines += [ "ROSEN_OHOS" ]
+
+  if (enable_export_macro) {
+    defines += [ "ENABLE_EXPORT_MACRO" ]
+  }
+
+  if (current_os == "ohos") {
+    defines += [ "IS_OHOS" ]
+  }
+
+  if (use_video_processing_engine) {
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+  }
+
+  if (rosen_is_ohos && defined(enable_ipc_security_access_counter) &&
+      enable_ipc_security_access_counter) {
+    defines += [ "ENABLE_IPC_SECURITY_ACCESS_COUNTER" ]
+  }
+
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+    if (rs_enable_gpu) {
+      defines += [ "RS_ENABLE_GPU" ]
+    }
+  }
+  if (rosen_is_win) {
+    defines += [ "_USE_MATH_DEFINES" ]
+  }
+
+  if (defined(ddgr_ext_configs)) {
+    libs = ddgr_ext_configs.ddgr_libs
+    defines += ddgr_ext_configs.ddgr_defines
+  }
+
+  #profiler
+  if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
+      player_framework_enable) {
+    defines += [ "RS_PROFILER_ENABLED" ]
+    if (defined(global_parts_info) &&
+        defined(global_parts_info.open_source_libyuv)) {
+      defines += [ "RS_PROFILER_SUPPORTS_PIXELMAP_YUV_EXT" ]
+    }
+  }
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    defines += [ "RES_BASE_SCHED_ENABLE" ]
+  }
+
+  include_dirs = [
+    "include",
+    "$graphic_2d_root/rosen/modules/utils",
+    "$graphic_2d_root/interfaces/inner_api/common",
+    "$graphic_2d_root/rosen/modules/graphics_effect/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/utils/color_manager/export",
+    "$graphic_2d_root/utils/log",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/prebuilts/librarys/gpu/include",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/modules/render_service_base/include/common",
+  ]
+  include_dirs += [
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$graphic_2d_root/utils/color_manager/export",
+    "$rosen_root/modules/texgine/texgine_drawing/src",
+    "$rosen_root/modules/2d_engine/rosen_text/export",
+    "$rosen_root/../interfaces/kits/napi/graphic/drawing/common_napi",
+  ]
+
+  include_dirs += [
+    "$graphic_2d_root/interfaces/inner_api/composer",
+    "$graphic_2d_root/rosen/include/common",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$graphic_2d_root/utils/sandbox",
+    "$graphic_2d_root/utils/socketpair/export",
+  ]
+
+  if (graphic_2d_feature_enable_dvsync) {
+    include_dirs += [ "$graphic_2d_ext_root/dvsync/include" ]
+  }
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    include_dirs += [ "$graphic_2d_root/rosen/modules/ressched/include" ]
+  }
+
+  if (rs_enable_gpu) {
+    include_dirs += [ "$graphic_2d_root/interfaces/inner_api/common" ]
+  }
+
+  if (is_arkui_x) {
+    include_dirs += [
+      "$graphic_2d_root/utils/color_manager/export",
+      "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+      "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
+    ]
+  }
+
+  if (use_video_processing_engine) {
+    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+  }
+
+  if (defined(ddgr_ext_configs)) {
+    include_dirs += ddgr_ext_configs.libddgr_ext_adaptor_include_dirs
+  }
+  include_dirs += [ "$graphic_2d_root/rosen/modules/render_service_profiler" ]
 }
 
 if (!is_mingw && !is_mac && !is_cross_platform) {
@@ -59,24 +168,48 @@ if (!is_mingw && !is_mac && !is_cross_platform) {
   }
 }
 
-ohos_source_set("render_service_base_src") {
+config("render_service_base_link_config") {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+    ldflags = [
+      "-Wl,--lto-O2",
+      "-Wl,-mllvm",
+      "-Wl,-wholeprogramdevirt-check=fallback",
+      "-Wl,-Bsymbolic",
+    ]
+
+    if (graphic_2d_feature_enable_pgo && enable_enhanced_opt) {
+      ldflags += [ "-Wl,--aarch64-inline-plt" ]
+    }
+  }
+}
+
+ohos_shared_library("librender_service_base") {
+  #11
   branch_protector_ret = "pac_ret"
-  sanitize = {
-    cfi = false
-    cfi_cross_dso = false
-    debug = false
-    blocklist = "./rs_base_blocklist.txt"
-    if (rosen_is_ohos) {
-      boundary_sanitize = true
-      integer_overflow = false
-      ubsan = true
+  if (!is_mingw && !is_win && !is_linux) {
+    sanitize = {
+      cfi = false
+      cfi_cross_dso = false
+      debug = false
+      blocklist = "./rs_base_blocklist.txt"
+      if (rosen_is_ohos) {
+        boundary_sanitize = true
+        integer_overflow = false
+        ubsan = true
+      }
     }
   }
   defines = []
-  defines += gpu_defines
-  defines += [ "MODULE_RSB" ]
+  if (rs_enable_gpu) {
+    defines += [
+      "GL_GLEXT_PROTOTYPES",
+      "EGL_EGLEXT_PROTOTYPES",
+    ]
+  }
 
-  sources = [
+  #22
+  sources = []
+  sources += [
     #animation
     "src/animation/rs_animation_fraction.cpp",
     "src/animation/rs_animation_manager.cpp",
@@ -136,6 +269,7 @@ ohos_source_set("render_service_base_src") {
     "src/common/rs_background_thread.cpp",
     "src/common/rs_color.cpp",
     "src/common/rs_common_def.cpp",
+    "src/common/rs_common_hook.cpp",
     "src/common/rs_common_tools.cpp",
     "src/common/rs_obj_abs_geometry.cpp",
     "src/common/rs_occlusion_region.cpp",
@@ -319,7 +453,6 @@ ohos_source_set("render_service_base_src") {
       "src/ipc_callbacks/pointer_render/pointer_luminance_callback_stub.cpp",
     ]
   }
-
   if (rosen_is_ohos) {
     sources += [
       #luminance
@@ -331,7 +464,6 @@ ohos_source_set("render_service_base_src") {
       "src/luminance/mingw/rs_luminance_control.cpp",
     ]
   }
-
   if (is_cross_platform) {
     sources -= [
       #command
@@ -385,6 +517,7 @@ ohos_source_set("render_service_base_src") {
     ]
   }
 
+  #33
   cflags = [
     "-Wall",
     "-Wno-pointer-arith",
@@ -394,7 +527,6 @@ ohos_source_set("render_service_base_src") {
     "-fvisibility=hidden",
     "-DIMAGE_COLORSPACE_FLAG",
   ]
-
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
@@ -425,53 +557,58 @@ ohos_source_set("render_service_base_src") {
     "-fvisibility-inlines-hidden",
   ]
 
-  public_configs = [ ":export_config" ]
-  public_deps = [ "src/platform:platform" ]
+  #44
+  public_configs = [ ":render_service_base_public_config" ]
 
-  if (enable_export_macro) {
-    defines += [ "ENABLE_EXPORT_MACRO" ]
+  if (enhanced_opt) {
+    configs = [ ":render_service_base_link_config" ]
   }
 
-  if (rs_enable_gpu) {
-    defines += [
-      "GL_GLEXT_PROTOTYPES",
-      "EGL_EGLEXT_PROTOTYPES",
-    ]
-  }
-
-  if (current_os == "ohos") {
-    defines += [ "IS_OHOS" ]
-  }
-
-  include_dirs = [
-    "$graphic_2d_root/rosen/modules/utils",
-    "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/graphics_effect/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/utils/color_manager/export",
-    "$graphic_2d_root/utils/log",
-  ]
-
-  if (is_arkui_x) {
-    include_dirs += [
-      "$graphic_2d_root/utils/color_manager/export",
-      "//foundation/multimedia/image_framework/interfaces/innerkits/include",
-      "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
-    ]
-  }
-
+  #55
   deps = [
     "$graphic_2d_root/utils/sandbox:sandbox_utils",
     "$rosen_root/modules/graphics_effect:libgraphics_effect",
+    "$rosen_root/modules/platform:eventhandler",
     "$rosen_root/modules/platform:hilog",
     "$rosen_root/modules/platform:ipc_core",
+    "src/platform:platform",
+  ]
+
+  deps += [
+    "$graphic_2d_root/utils:rs_frame_report_ext",
+    "$graphic_2d_root/utils:sandbox_utils",
+  ]
+  deps += [
+    "$graphic_2d_root/utils:scoped_bytrace",
+    "$graphic_2d_root/utils:socketpair",
   ]
 
   external_deps = [
     "graphic_surface:surface_headers",
     "hilog:libhilog",
   ]
+
+  public_external_deps = [
+    "egl:libEGL",
+    "jsoncpp:jsoncpp",
+    "opengles:libGLES",
+  ]
+
+  if (rosen_is_ohos) {
+    public_external_deps += [
+      "graphic_surface:sync_fence",
+      "image_framework:image_native",
+    ]
+  }
+
+  if (rs_enable_gpu) {
+    public_external_deps += [ "openssl:libcrypto_shared" ]
+    deps += [
+      "$graphic_2d_root:libvulkan",
+      "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+      "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+    ]
+  }
 
   if (rosen_is_ohos) {
     external_deps += [
@@ -480,6 +617,8 @@ ohos_source_set("render_service_base_src") {
       "image_framework:image_native",
     ]
   }
+
+  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include/platform/common" ]
 
   if (!is_mingw && !is_mac && !is_cross_platform) {
     defines += [ "ENABLE_RUST" ]
@@ -496,8 +635,6 @@ ohos_source_set("render_service_base_src") {
   }
 
   if (use_video_processing_engine) {
-    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
     sources += [ "src/render/rs_colorspace_convert.cpp" ]
   }
@@ -511,17 +648,7 @@ ohos_source_set("render_service_base_src") {
     ]
   }
 
-  if (rosen_is_ohos && defined(enable_ipc_security_access_counter) &&
-      enable_ipc_security_access_counter) {
-    defines += [ "ENABLE_IPC_SECURITY_ACCESS_COUNTER" ]
-  }
-
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-    if (rs_enable_gpu) {
-      defines += [ "RS_ENABLE_GPU" ]
-    }
-
     deps += [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
   }
 
@@ -537,21 +664,15 @@ ohos_source_set("render_service_base_src") {
     ]
   }
 
-  if (rosen_is_win) {
-    defines += [ "_USE_MATH_DEFINES" ]
-  }
-
   if (defined(ddgr_ext_configs)) {
     libs = ddgr_ext_configs.ddgr_libs
     defines += ddgr_ext_configs.ddgr_defines
     sources += ddgr_ext_configs.libddgr_ext_adaptor_base_sources
-    include_dirs += ddgr_ext_configs.libddgr_ext_adaptor_include_dirs
   }
 
   #profiler
   if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
       player_framework_enable) {
-    defines += [ "RS_PROFILER_ENABLED" ]
     sources += [
       "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_archive.cpp",
       "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_base.cpp",
@@ -567,76 +688,11 @@ ohos_source_set("render_service_base_src") {
       defines += [ "RS_PROFILER_SUPPORTS_PIXELMAP_YUV_EXT" ]
     }
   }
-  include_dirs += [ "$graphic_2d_root/rosen/modules/render_service_profiler" ]
 
   if (defined(global_parts_info) &&
       defined(global_parts_info.resourceschedule_resource_schedule_service)) {
     external_deps += [ "resource_schedule_service:ressched_client" ]
-    defines += [ "RES_BASE_SCHED_ENABLE" ]
     external_deps += [ "qos_manager:qos" ]
-  }
-
-  part_name = "graphic_2d"
-  subsystem_name = "graphic"
-}
-
-config("render_service_base_all_deps_config") {
-  include_dirs = [ "include" ]
-}
-
-config("render_service_base_link_config") {
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
-    ldflags = [
-      "-Wl,--lto-O2",
-      "-Wl,-mllvm",
-      "-Wl,-wholeprogramdevirt-check=fallback",
-      "-Wl,-Bsymbolic",
-    ]
-
-    if (graphic_2d_feature_enable_pgo && enable_enhanced_opt) {
-      ldflags += [ "-Wl,--aarch64-inline-plt" ]
-    }
-  }
-}
-
-ohos_shared_library("librender_service_base") {
-  branch_protector_ret = "pac_ret"
-  if (!is_mingw && !is_win && !is_linux) {
-    sanitize = {
-      cfi = false
-      cfi_cross_dso = false
-      debug = false
-      blocklist = "./rs_base_blocklist.txt"
-    }
-  }
-
-  sources = [ "src/common/rs_common_hook.cpp" ]
-
-  public_configs = [ ":render_service_base_all_deps_config" ]
-
-  if (enhanced_opt) {
-    configs = [ ":render_service_base_link_config" ]
-  }
-
-  deps = [
-    "$rosen_root/modules/platform:eventhandler",
-    "src/platform:platform",
-  ]
-
-  public_deps = [ ":render_service_base_src" ]
-
-  external_deps = [ "hilog:libhilog" ]
-
-  public_external_deps = []
-  if (rosen_is_ohos) {
-    public_external_deps += [
-      "graphic_surface:sync_fence",
-      "image_framework:image_native",
-    ]
-  }
-
-  if (rs_enable_gpu) {
-    public_external_deps += [ "openssl:libcrypto_shared" ]
   }
 
   part_name = "graphic_2d"
@@ -651,17 +707,15 @@ ohos_source_set("librender_service_base_static") {
     debug = false
     blocklist = "./rs_base_blocklist.txt"
   }
-  all_dependent_configs = [ ":render_service_base_all_deps_config" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
+  public_configs = [ ":render_service_base_public_config" ]
 
   if (is_arkui_x) {
     sources = [ "src/common/rs_common_hook.cpp" ]
   }
 
-  deps = [ "$rosen_root/modules/platform:eventhandler" ]
-  public_deps = [
-    ":render_service_base_src",
+  deps = [
+    "$rosen_root/modules/platform:eventhandler",
     "src/platform:platform",
   ]
 
@@ -675,7 +729,7 @@ ohos_source_set("librender_service_base_static") {
 
   if (rs_enable_gpu) {
     if (is_arkui_x) {
-      public_deps += [ "//third_party/openssl:libcrypto_static" ]
+      public_deps = [ "//third_party/openssl:libcrypto_static" ]
     } else {
       public_external_deps += [ "openssl:libcrypto_shared" ]
     }
