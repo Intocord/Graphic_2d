@@ -121,6 +121,7 @@ private:
     int64_t intervalTimePoints_ = 0;
     bool isLastAdaptive_ = false;
     int64_t lastPrintTime_ = 0;
+    std::string GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers);
 
     friend class RSUniRenderThread;
     friend class RSUifirstManager;

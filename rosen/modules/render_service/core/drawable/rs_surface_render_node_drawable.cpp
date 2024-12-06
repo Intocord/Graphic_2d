@@ -557,6 +557,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RS_LOGE_LIMIT(__func__, __line__,
                   "RSSurfaceRenderNodeDrawable::OnDraw name:%{public}s, the number of total processedNodes: %{public}d",
                   name_.c_str(), RSRenderNodeDrawable::GetTotalProcessedNodeCount());
+
     if (needOffscreen && canvasBackup_) {
         Drawing::AutoCanvasRestore acrBackUp(*canvasBackup_, true);
         if (isInRotationFixed_) {

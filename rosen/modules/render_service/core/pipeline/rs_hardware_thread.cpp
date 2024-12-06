@@ -197,21 +197,13 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
         currentRate = currentRate, hasGameScene = hasGameScene]() {
         int64_t startTime = GetCurTimeCount();
-        std::string surfaceName = "SurfaceName:";
-        for (const auto& layer : layers) {
-            if (layer == nullptr) {
-                continue;
-            }
-            surfaceName += " ";
-            surfaceName += layer->GetSurface()->GetName();
-        }
+        std::string surfaceName = GetSurfaceNameInLayers(layers);
         if (output == nullptr || hdiBackend_ == nullptr) {
             RS_LOGI("RSHardwareThread::CommitAndReleaseLayers %{public}s", surfaceName.c_str());
             return;
         }
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
-
         RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d, %{public}s",
                    hasGameScene, surfaceName.c_str());
         if (hasGameScene) {
@@ -293,6 +285,25 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         RS_LOGI("RSHardwareThread::CommitAndReleaseLayers finished");
         lastPrintTime_ = currTime;
     }
+}
+
+std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers)
+{
+    std::string surfaceName = "SurfaceName: [";
+    bool isFirst = true;
+    for (const auto& layer : layers) {
+        if (layer == nullptr) {
+            continue;
+        }
+        if (isFirst) {
+            surfaceName += layer->GetSurface()->GetName();
+            isFirst = false;
+            continue;
+        }
+        surfaceName = ", " + layer->GetSurface()->GetName();
+    }
+    surfaceName += "]";
+    return surfaceName;
 }
 
 bool RSHardwareThread::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,

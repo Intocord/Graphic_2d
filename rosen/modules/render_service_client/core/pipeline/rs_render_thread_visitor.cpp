@@ -911,6 +911,7 @@ void RSRenderThreadVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
     RS_LOGE_LIMIT(__func__, __line__,
                   "RSRenderThreadVisitor::ProcessSurfaceRenderNode the number of children: %{public}u",
                   node.GetChildrenCount());
+
     // 4. if children changed, sync children to RenderService
     if (childSurfaceNodeIds_ != node.childSurfaceNodeIds_) {
         auto thisSurfaceNodeId = node.GetId();
