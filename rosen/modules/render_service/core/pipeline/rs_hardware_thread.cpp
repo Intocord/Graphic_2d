@@ -76,6 +76,7 @@ constexpr int64_t COMMIT_DELTA_TIME = 2; // 2ms
 constexpr int64_t MAX_DELAY_TIME = 100; // 100ms
 constexpr int64_t NS_MS_UNIT_CONVERSION = 1000000;
 constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = 3300000; // 3.3ms
+constexpr int64_t PRINT_LOG_INTERVAL_TIME = 20000000000; // 20s
 }
 
 static int64_t SystemTime()
@@ -196,12 +197,23 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
         currentRate = currentRate, hasGameScene = hasGameScene]() {
         int64_t startTime = GetCurTimeCount();
+        std::string surfaceName = "SurfaceName:";
+        for (const auto& layer : layers) {
+            if (layer == nullptr) {
+                continue;
+            }
+            surfaceName += " ";
+            surfaceName += layer->GetSurface()->GetName();
+        }
         if (output == nullptr || hdiBackend_ == nullptr) {
+            RS_LOGI("RSHardwareThread::CommitAndReleaseLayers %{public}s", surfaceName.c_str());
             return;
         }
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
-        RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d", hasGameScene);
+
+        RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d, %{public}s",
+                   hasGameScene, surfaceName.c_str());
         if (hasGameScene) {
             startTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -209,8 +221,8 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         RS_TRACE_NAME_FMT("RSHardwareThread::CommitAndReleaseLayers rate: %u, now: %" PRIu64 ", " \
             "vsyncId: %" PRIu64 ", size: %zu", currentRate, param.frameTimestamp, param.vsyncId, layers.size());
         RS_LOGD("RSHardwareThread::CommitAndReleaseLayers rate:%{public}u, " \
-            "now:%{public}" PRIu64 ", vsyncId:%{public}" PRIu64 ", size:%{public}zu ",
-            currentRate, param.frameTimestamp, param.vsyncId, layers.size());
+            "now:%{public}" PRIu64 ", vsyncId:%{public}" PRIu64 ", size:%{public}zu, %{public}s",
+            currentRate, param.frameTimestamp, param.vsyncId, layers.size(), surfaceName.c_str());
         ExecuteSwitchRefreshRate(output, param.rate);
         PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
         AddRefreshRateCount(output);
@@ -229,7 +241,8 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 
         unExecuteTaskNum_--;
         RS_LOGD("RSHardwareThread::CommitAndReleaseData unExecuteTaskNum_:%{public}d,"
-            " HARDWARE_THREAD_TASK_NUM:%{public}d", unExecuteTaskNum_.load(), HARDWARE_THREAD_TASK_NUM);
+                " HARDWARE_THREAD_TASK_NUM:%{public}d, %{public}s",
+                unExecuteTaskNum_.load(), HARDWARE_THREAD_TASK_NUM, surfaceName.c_str());
         if (unExecuteTaskNum_ <= HARDWARE_THREAD_TASK_NUM) {
             RSMainThread::Instance()->NotifyHardwareThreadCanExecuteTask();
         }
@@ -240,8 +253,8 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         if (missedFrames >= HARD_JANK_TWO_TIME &&
             endTime - intervalTimePoints_ > REPORT_LOAD_WARNING_INTERVAL_TIME) {
             RS_LOGI("RSHardwareThread::CommitAndReleaseLayers report load event frameTime: %{public}" PRIu64
-                " missedFrame: %{public}" PRIu32 " frameRate:%{public}" PRIu16 "",
-                frameTime, missedFrames, frameRate);
+                " missedFrame: %{public}" PRIu32 " frameRate:%{public}" PRIu16 " %{public}s",
+                frameTime, missedFrames, frameRate, surfaceName.c_str());
             intervalTimePoints_ = endTime;
             HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "RS_HARDWARE_THREAD_LOAD_WARNING",
                 OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "FRAME_RATE", frameRate, "MISSED_FRAMES",
@@ -276,6 +289,10 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     }
     lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
     PostDelayTask(task, delayTime_);
+    if (currTime - lastPrintTime_ >= PRINT_LOG_INTERVAL_TIME) {
+        RS_LOGI("RSHardwareThread::CommitAndReleaseLayers finished");
+        lastPrintTime_ = currTime;
+    }
 }
 
 bool RSHardwareThread::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,

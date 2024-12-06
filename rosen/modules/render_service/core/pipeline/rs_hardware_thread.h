@@ -120,6 +120,7 @@ private:
     int64_t lastCommitTime_ = 0;
     int64_t intervalTimePoints_ = 0;
     bool isLastAdaptive_ = false;
+    int64_t lastPrintTime_ = 0;
 
     friend class RSUniRenderThread;
     friend class RSUifirstManager;
