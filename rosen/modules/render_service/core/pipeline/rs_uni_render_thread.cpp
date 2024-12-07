@@ -127,7 +127,7 @@ RSUniRenderThread& RSUniRenderThread::Instance()
 
 RSUniRenderThread::RSUniRenderThread()
     :postImageReleaseTaskFlag_(Rosen::RSSystemProperties::GetImageReleaseUsingPostTask()),
-     vmaOptEnable(!Rosen::RSSystemProperties::IsFoldScreenFlag() && Rosen::RSSystemProperties::GetVmaOptimizeEnabled())
+     vmaOptEnable_(!Rosen::RSSystemProperties::IsFoldScreenFlag() && Rosen::RSSystemProperties::GetVmaOptimizeEnabled())
 {}
 
 RSUniRenderThread::~RSUniRenderThread() noexcept {}
@@ -335,7 +335,7 @@ void RSUniRenderThread::Render()
             Drawing::StaticFactory::SetVmaCacheStatus(false);
         }
     }
-    if (vmaOptEnable) {
+    if (vmaOptEnable_) {
         Drawing::StaticFactory::SetVmaCacheStatus(true);
     }
     Drawing::Canvas canvas;

@@ -256,7 +256,7 @@ private:
 
     // vma cache
     bool vmaOptimizeFlag_ = false; // enable/disable vma cache, global flag
-    bool vmaOptEnable = false;     // enable/disable sys.graphic.vma.opt
+    bool vmaOptEnable_ = false;     // enable/disable sys.graphic.vma.opt
     uint32_t vmaCacheCount_ = 0;
     std::mutex vmaCacheCountMutex_;
 
