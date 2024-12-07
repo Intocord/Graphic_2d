@@ -794,6 +794,22 @@ HWTEST_F(NativeFontTest, NativeFontTest_FontGetTextPath006, TestSize.Level1)
     }
     OH_Drawing_FontDestroy(font);
 }
+
+/*
+ * @tc.name: NativeFontTest_FontThemeFont001
+ * @tc.desc: test for theme font.
+ * @tc.type: FUNC
+ * @tc.require: IAKP0I
+ */
+HWTEST_F(NativeFontTest, NativeFontTest_FontThemeFont001, TestSize.Level1)
+{
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    EXPECT_NE(font, nullptr);
+    EXPECT_EQ(OH_Drawing_FontIsThemeFontFollowed(), false);
+    OH_Drawing_FontSetThemeFontFollowed(font, true);
+    EXPECT_EQ(OH_Drawing_FontIsThemeFontFollowed(), true);
+    FontDestroy(font);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
