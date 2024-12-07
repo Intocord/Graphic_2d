@@ -287,7 +287,7 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     RS_OPTIONAL_TRACE_NAME("DrawFilter " + rsFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "DrawFilter, filterType: %d, %s, bounds: %s",
         rsFilter->GetFilterType(), rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
-    g_blurCnt++;
+    g_blurCnt.fetch_add(1);
 
     auto surface = canvas->GetSurface();
     if (surface == nullptr) {
@@ -322,7 +322,7 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     // Optional use cacheManager to draw filter
     if (!paintFilterCanvas->GetDisableFilterCache() && cacheManager != nullptr && RSProperties::FilterCacheEnabled) {
         if (cacheManager->GetCachedType() == FilterCacheType::FILTERED_SNAPSHOT) {
-            g_blurCnt--;
+            g_blurCnt.fetch_sub(1);
         }
         std::shared_ptr<RSShaderFilter> rsShaderFilter =
             filter->GetShaderFilterWithType(RSShaderFilter::LINEAR_GRADIENT_BLUR);
@@ -426,8 +426,8 @@ void RSPropertyDrawableUtils::DrawForegroundFilter(RSPaintFilterCanvas& canvas,
 
 int RSPropertyDrawableUtils::GetAndResetBlurCnt()
 {
-    auto blurCnt = g_blurCnt;
-    g_blurCnt = 0;
+    auto blurCnt = g_blurCnt.load();
+    g_blurCnt.store(0);
     return blurCnt;
 }
 
@@ -449,7 +449,7 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawBackgroundEffect surface null");
         return;
     }
-    g_blurCnt++;
+    g_blurCnt.fetch_add(1);
     auto clipIBounds = bounds;
     auto filter = std::static_pointer_cast<RSDrawingFilter>(rsFilter);
     RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::DrawBackgroundEffect " + rsFilter->GetDescription());
@@ -459,7 +459,7 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
     // Optional use cacheManager to draw filter
     if (RSProperties::FilterCacheEnabled && cacheManager != nullptr && !canvas->GetDisableFilterCache()) {
         if (cacheManager->GetCachedType() == FilterCacheType::FILTERED_SNAPSHOT) {
-            g_blurCnt--;
+            g_blurCnt.fetch_sub(1);
         }
         auto&& data = cacheManager->GeneratedCachedEffectData(*canvas, filter, clipIBounds, clipIBounds);
         cacheManager->CompactFilterCache(shouldClearFilteredCache); // flag for clear witch cache after drawing

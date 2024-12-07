@@ -586,7 +586,7 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
     RS_OPTIONAL_TRACE_NAME("DrawFilter " + RSFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "DrawFilter, filterType: %d, %s, bounds: %s", filterType,
         RSFilter->GetDetailedDescription().c_str(), properties.GetBoundsGeometry()->GetAbsRect().ToString().c_str());
-    g_blurCnt++;
+    g_blurCnt.fetch_add(1);
     Drawing::AutoCanvasRestore acr(canvas, true);
 
     auto filter = std::static_pointer_cast<RSDrawingFilter>(RSFilter);
@@ -732,7 +732,7 @@ void RSPropertiesPainter::DrawBackgroundEffect(const RSProperties& properties, R
     if (RSFilter == nullptr) {
         return;
     }
-    g_blurCnt++;
+    g_blurCnt.fetch_add(1);
     RS_TRACE_NAME("DrawBackgroundEffect " + RSFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "EffectComponent, %s, bounds: %s",
         RSFilter->GetDetailedDescription().c_str(), properties.GetBoundsGeometry()->GetAbsRect().ToString().c_str());
@@ -1050,8 +1050,8 @@ Drawing::ColorQuad RSPropertiesPainter::CalcAverageColor(std::shared_ptr<Drawing
 
 int RSPropertiesPainter::GetAndResetBlurCnt()
 {
-    auto blurCnt = g_blurCnt;
-    g_blurCnt = 0;
+    auto blurCnt = g_blurCnt.load();
+    g_blurCnt.store(0);
     return blurCnt;
 }
 

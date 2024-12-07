@@ -139,7 +139,7 @@ private:
     static std::shared_ptr<Drawing::RuntimeEffect> dynamicBrightnessBlenderEffect_;
     static std::shared_ptr<Drawing::RuntimeEffect> dynamicLightUpBlenderEffect_;
     static std::shared_ptr<Drawing::RuntimeEffect> dynamicDimShaderEffect_;
-    inline static int g_blurCnt = 0;
+    inline static std::atomic<int> g_blurCnt = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
