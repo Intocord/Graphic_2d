@@ -175,6 +175,11 @@ public:
         if (preBuffer_.buffer == nullptr) {
             return;
         }
+        Rect crop{0, 0, 0, 0};
+        Rect preCrop{0, 0, 0, 0};
+        buffer->GetCropMetadata(crop);
+        preBuffer_.buffer->GetCropMetadata(preCrop);
+        bufferCropChanged_ = crop != preCrop;
         bufferSizeChanged_ = buffer->GetWidth() != preBuffer_.buffer->GetWidth() ||
                              buffer->GetHeight() != preBuffer_.buffer->GetHeight();
     }
@@ -259,6 +264,12 @@ public:
         return bufferSizeChanged_;
     }
 
+    bool GetBufferCropChanged() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return bufferCropChanged_;
+    }
+
     bool GetBufferTransformTypeChanged() const
     {
         return bufferTransformTypeChanged_;
@@ -316,6 +327,7 @@ private:
     SurfaceBufferEntry preBuffer_;
     float globalZOrder_ = 0.0f;
     std::atomic<int> bufferAvailableCount_ = 0;
+    bool bufferCropChanged_ = false;
     bool bufferSizeChanged_ = false;
     bool bufferTransformTypeChanged_ = false;
     std::shared_ptr<SurfaceBufferEntry> holdBuffer_ = nullptr;
