@@ -2801,7 +2801,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodeEnableByFilterRect001, TestSize.Le
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
     rsUniRenderVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode1, rect);
-    ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
+    ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
 /*
