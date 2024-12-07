@@ -1215,7 +1215,7 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     return ConvertToInt(num, 0);
 }
 
-bool bool RSSystemProperties::GetVmaOptimizeEnabled()
+bool RSSystemProperties::GetVmaOptimizeEnabled()
 {
     static bool enabled = system::GetParameter("sys.graphic.vma.opt", false);
     return enabled;
