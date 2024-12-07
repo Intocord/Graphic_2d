@@ -1217,7 +1217,7 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 
 bool RSSystemProperties::GetVmaOptimizeEnabled()
 {
-    static bool enabled = system::GetParameter("sys.graphic.vma.opt", false);
+    static bool enabled = system::GetBoolParameter("sys.graphic.vma.opt", false);
     return enabled;
 }
 } // namespace Rosen
