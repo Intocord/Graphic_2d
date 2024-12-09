@@ -20,6 +20,7 @@ config("skia_libtxt_config") {
   include_dirs = [
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export",
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export/skia_txt",
+    "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/skia_txt",
   ]
 
   cflags_cc = [
@@ -107,14 +108,11 @@ template("skia_libtxt") {
     }
 
     defines += [ "OHOS_STANDARD_SYSTEM" ]
-    deps = [
-      ":skia_paragraph",
-      ":skia_shaper",
-      ":skia_unicode",
-    ]
+    deps = []
 
     if (is_arkui_x) {
       deps += [
+        ":skia_paragraph",
         "//third_party/bounds_checking_function:libsec_static",
         "//third_party/skia:skia_$platform",
       ]
@@ -123,6 +121,7 @@ template("skia_libtxt") {
         "bounds_checking_function:libsec_shared",
         "hilog:libhilog",
         "skia:skia_canvaskit",
+        "skia:skia_paragraph_ohos",
       ]
     }
 
@@ -318,4 +317,64 @@ ohos_source_set("skia_shaper") {
       "skia:skia_canvaskit",
     ]
   }
+}
+
+ohos_shared_library("font_asset") {
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+
+  public_configs = [ ":skia_libtxt_config" ]
+  defines = []
+  external_deps = [
+    "bounds_checking_function:libsec_static",
+    "cJSON:cjson_static",
+    "hilog:libhilog",
+    "skia:skia_canvaskit",
+  ]
+
+  include_dirs = [
+    "$rosen_root/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+    "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/adapter/skia_txt",
+    "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/skia_txt",
+    "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/skia_txt/txt",
+    "$graphic_2d_root/rosen/modules/texgine/src",
+    "$graphic_2d_root/rosen/modules/texgine/export",
+  ]
+
+  if (current_os == "ohos" || current_os == "ohos_ng") {
+    external_deps += [
+      "init:libbegetutil",
+      "ipc:ipc_core",
+    ]
+    defines += [
+      "HM_SYMBOL_TXT_ENABLE",
+      "BUILD_NON_SDK_VER",
+      "OHOS_TEXT_ENABLE",
+    ]
+  } else {
+    defines += [ "MODULE_FONT" ]
+  }
+
+  sources = [
+    "$graphic_2d_root/rosen/modules/texgine/src/font_config.cpp",
+    "$txt_root/txt/asset_font_manager.cpp",
+    "$txt_root/txt/font_asset_provider.cpp",
+    "$txt_root/txt/typeface_font_asset_provider.cpp",
+  ]
+
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [
+      "USE_ROSEN_DRAWING",
+      "USE_SKIA_TXT",
+    ]
+    if (ace_enable_gpu) {
+      defines += [ "ACE_ENABLE_GPU" ]
+    }
+  }
+
+  defines += [ "OHOS_STANDARD_SYSTEM" ]
 }
