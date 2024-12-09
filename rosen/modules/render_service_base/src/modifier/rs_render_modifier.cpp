@@ -238,9 +238,6 @@ bool RSCustomClipToFrameRenderModifier::Marshalling(Parcel& parcel)
 
 void RSCustomClipToFrameRenderModifier::Apply(RSModifierContext& context) const
 {
-    if (!context.canvas_) {
-        return;
-    }
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(property_);
     const auto& rect4f = renderProperty->Get();
     Drawing::Rect customClipRect(rect4f.x_, rect4f.y_, rect4f.z_, rect4f.w_);
