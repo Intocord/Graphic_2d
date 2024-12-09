@@ -45,6 +45,9 @@
 #define RS_PROFILER_PATCH_TIME(time) time = RSProfiler::PatchTime(time)
 #define RS_PROFILER_PATCH_TRANSACTION_TIME(parcel, time) time = RSProfiler::PatchTransactionTime(parcel, time)
 #define RS_PROFILER_PATCH_COMMAND(parcel, command) RSProfiler::PatchCommand(parcel, command)
+#define RS_PROFILER_PUSH_OFFSET(commandOffsets, offset) RSProfiler::PushOffset(commandOffsets, offset)
+#define RS_PROFILER_PUSH_OFFSETS(parcel, parcelNumber, commandOffsets) \
+    RSProfiler::PushOffsets(parcel, parcelNumber, commandOffsets)
 #define RS_PROFILER_EXECUTE_COMMAND(command) RSProfiler::ExecuteCommand(command)
 #define RS_PROFILER_MARSHAL_PIXELMAP(parcel, map) RSProfiler::MarshalPixelMap(parcel, map)
 #define RS_PROFILER_UNMARSHAL_PIXELMAP(parcel) RSProfiler::UnmarshalPixelMap(parcel)
@@ -71,7 +74,7 @@
 #define RS_PROFILER_ON_RENDER_END()
 #define RS_PROFILER_ON_PROCESS_COMMAND()
 #define RS_PROFILER_ON_CREATE_CONNECTION(pid)
-#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option)
+#define RS_PROFILER_ON_REMOTE_REQUEST(connection, code, data, reply, option) 0
 #define RS_PROFILER_ON_PARCEL_RECEIVE(parcel, data)
 #define RS_PROFILER_COPY_PARCEL(parcel) std::make_shared<MessageParcel>()
 #define RS_PROFILER_PATCH_NODE_ID(parcel, id)
@@ -80,6 +83,8 @@
 #define RS_PROFILER_PATCH_TIME(time)
 #define RS_PROFILER_PATCH_TRANSACTION_TIME(parcel, time)
 #define RS_PROFILER_PATCH_COMMAND(parcel, command)
+#define RS_PROFILER_PUSH_OFFSET(commandOffsets, offset)
+#define RS_PROFILER_PUSH_OFFSETS(parcel, parcelNumber, commandOffsets)
 #define RS_PROFILER_EXECUTE_COMMAND(command)
 #define RS_PROFILER_MARSHAL_PIXELMAP(parcel, map) (map)->Marshalling(parcel)
 #define RS_PROFILER_UNMARSHAL_PIXELMAP(parcel) Media::PixelMap::Unmarshalling(parcel)
@@ -153,7 +158,7 @@ public:
     static void OnCreateConnection(pid_t pid);
 
     // see RenderServiceConnection::OnRemoteRequest
-    static void OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
+    static uint64_t OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
         MessageParcel& reply, MessageOption& option);
 
     // see UnmarshalThread::RecvParcel
@@ -179,6 +184,9 @@ public:
 
     RSB_EXPORT static bool ProcessAddChild(RSRenderNode* parent, RSRenderNode::SharedPtr child, int index);
     RSB_EXPORT static void PatchCommand(const Parcel& parcel, RSCommand* command);
+    RSB_EXPORT static void PushOffset(std::vector<uint32_t>& commandOffsets, uint32_t offset);
+    RSB_EXPORT static void PushOffsets(
+        const Parcel& parcel, uint32_t parcelNumber, std::vector<uint32_t>& commandOffsets);
     RSB_EXPORT static void ExecuteCommand(const RSCommand* command);
     RSB_EXPORT static bool MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::PixelMap>& map);
     RSB_EXPORT static Media::PixelMap* UnmarshalPixelMap(Parcel& parcel);
@@ -240,7 +248,7 @@ private:
 
     RSB_EXPORT static uint32_t GetCommandCount();
     RSB_EXPORT static uint32_t GetCommandExecuteCount();
-    RSB_EXPORT static std::string GetCommandParcelList(double recordStartTime);
+    RSB_EXPORT static std::string GetParcelCommandList();
 
     RSB_EXPORT static const std::vector<pid_t>& GetPids();
     RSB_EXPORT static NodeId GetParentNode();

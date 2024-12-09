@@ -1392,7 +1392,8 @@ bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffe
 
 pid_t RSBaseRenderUtil::lastSendingPid_ = 0;
 
-std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(MessageParcel& parcel)
+std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(
+    MessageParcel& parcel, uint32_t parcelNumber)
 {
     RS_TRACE_NAME("UnMarsh RSTransactionData: data size:" + std::to_string(parcel.GetDataSize()));
     auto transactionData = parcel.ReadParcelable<RSTransactionData>();
@@ -1402,6 +1403,7 @@ std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(Messag
         return nullptr;
     }
     lastSendingPid_ = transactionData->GetSendingPid();
+    transactionData->ProfilerPushOffsets(parcel, parcelNumber);
     RS_TRACE_NAME("UnMarsh RSTransactionData: recv data from " + std::to_string(lastSendingPid_));
     std::unique_ptr<RSTransactionData> transData(transactionData);
     return transData;
