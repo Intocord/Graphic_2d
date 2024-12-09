@@ -24,6 +24,7 @@
 #include "system/rs_system_parameters.h"
 
 #include "common/rs_common_def.h"
+#include "common/rs_occlusion_region.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
 #include "drawable/rs_surface_render_node_drawable.h"
@@ -54,6 +55,8 @@
 #include "property/rs_point_light_manager.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "static_factory.h"
+
+#include "rs_profiler_capture_recorder.h"
 // dfx
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
 #include "drawable/dfx/rs_skp_capture_dfx.h"
@@ -735,6 +738,13 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     RSDirtyRectsDfx rsDirtyRectsDfx(*this);
     std::vector<RectI> damageRegionrects;
+
+    RSSkpCaptureDfx capture;
+    if (capture.CheckIfFullFrame()) {
+        syncDirtyManager_->ResetDirtyAsSurfaceSize();
+        syncDirtyManager_->UpdateDirty(true);
+    }
+
     Drawing::Region clipRegion;
     if (uniParam->IsPartialRenderEnabled() &&
         (RSMainThread::Instance()->GetDeviceType() != DeviceType::PC || paramScreenId == 0)) {
@@ -776,7 +786,6 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     // canvas draw
     {
         {
-            RSSkpCaptureDfx capture(curCanvas_);
             Drawing::AutoCanvasRestore acr(*curCanvas_, true);
 
             bool isOpDropped = uniParam->IsOpDropped();
@@ -799,10 +808,16 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
             }
 
+            // sets the target canvas for capturing
+            capture.SetCanvas(curCanvas_);
+
             if (needOffscreen) {
                 PrepareOffscreenRender(*this, true);
                 curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
             }
+
+            // adds actual recording canvas
+            capture.TryCapture();
 
             if (!params->GetNeedOffscreen()) {
                 curCanvas_->ConcatMatrix(params->GetMatrix());

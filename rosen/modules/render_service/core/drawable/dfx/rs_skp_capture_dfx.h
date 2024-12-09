@@ -26,17 +26,19 @@ namespace OHOS::Rosen {
 
 class RSSkpCaptureDfx {
 public:
-    RSSkpCaptureDfx(std::shared_ptr<RSPaintFilterCanvas>& curCanvas) : curCanvas_(curCanvas)
-    {
-        TryCapture();
-    }
+    RSSkpCaptureDfx() = default;
+
     ~RSSkpCaptureDfx()
     {
         EndCapture();
     }
 
-private:
     void TryCapture() const;
+    bool CheckIfFullFrame() const;
+
+    void SetCanvas(std::shared_ptr<RSPaintFilterCanvas>& curCanvas);
+
+private:
     void EndCapture() const;
 
     mutable std::shared_ptr<RSPaintFilterCanvas> curCanvas_;

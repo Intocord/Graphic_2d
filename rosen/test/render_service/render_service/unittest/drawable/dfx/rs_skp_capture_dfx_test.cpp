@@ -68,12 +68,14 @@ HWTEST_F(RSSkpCaptureDFXTest, captureTest001, TestSize.Level1)
     ASSERT_NE(canvas, nullptr);
     {
         rtThread.uniRenderEngine_->renderContext_ = nullptr;
-        RSSkpCaptureDfx capture(canvas);
+        RSSkpCaptureDfx capture;
+        capture.SetCanvas(canvas);
         ASSERT_EQ(capture.recordingCanvas_, nullptr);
     }
     {
         rtThread.uniRenderEngine_->renderContext_ = std::shared_ptr<RenderContext>();
-        RSSkpCaptureDfx capture(canvas);
+        RSSkpCaptureDfx capture;
+        capture.SetCanvas(canvas);
         ASSERT_EQ(capture.recordingCanvas_, nullptr);
     }
 }
