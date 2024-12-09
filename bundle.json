@@ -453,6 +453,12 @@
               ],
               "header_base": "//foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager"
             }
+          },
+          {
+            "name": "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:render_service_base_src"
+          },
+          {
+            "name": "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_src"
           }
         ],
         "test": [
