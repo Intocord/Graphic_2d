@@ -219,7 +219,7 @@ if (!is_arkui_x) {
     public_external_deps = [ "skia:skia_canvaskit" ]
 
     if (platform == "ohos") {
-      version_script = "$drawing_root/2d_graphics.versionscript"
+      version_script = "$rosen_root/modules/graphic_drawing/drawing.versionscript"
       symlink_target_name = [ "libnative_drawing.so" ]
       innerapi_tags = [ "platformsdk_indirect" ]
     }
