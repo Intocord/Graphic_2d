@@ -1463,23 +1463,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
             }
             if (isUniRender_ && surfaceHandler->IsCurrentFrameBufferConsumed()) {
 #ifdef RS_ENABLE_GPU
-                auto buffer = surfaceHandler->GetBuffer();
-                auto preBuffer = surfaceHandler->GetPreBuffer();
-                surfaceNode->UpdateBufferInfo(buffer,
-                    surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
-                if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
-                    surfaceNode->SetContentDirty();
-                    doDirectComposition_ = false;
-                    surfaceHandler->SetBufferTransformTypeChanged(false);
-                    RS_OPTIONAL_TRACE_NAME_FMT("rs debug: name %s, id %" PRIu64", surfaceNode buffer size changed",
-                        surfaceNode->GetName().c_str(), surfaceNode->GetId());
-                    RS_LOGD("ConsumeAndUpdateAllNodes name:%{public}s id:%{public}" PRIu64" buffer size changed, "
-                        "buffer:[%{public}d, %{public}d], preBuffer:[%{public}d, %{public}d]",
-                        surfaceNode->GetName().c_str(), surfaceNode->GetId(),
-                        buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
-                        preBuffer ? preBuffer->GetSurfaceBufferWidth() : 0,
-                        preBuffer ? preBuffer->GetSurfaceBufferHeight() : 0);
-                }
+                HandleBufferUpdate(surfaceHandler, surfaceNode);
 #endif
             }
             if (deviceType_ == DeviceType::PC && isUiFirstOn_ && surfaceHandler->IsCurrentFrameBufferConsumed()
@@ -1536,6 +1520,59 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         RequestNextVSync();
     }
     RS_OPTIONAL_TRACE_END();
+}
+
+void RSMainThread::HandleBufferUpdate(const std::shared_ptr<RSSurfaceHandler>& surfaceHandler,
+    const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)
+{
+    auto buffer = surfaceHandler->GetBuffer();
+    auto preBuffer = surfaceHandler->GetPreBuffer();
+    surfaceNode->UpdateBufferInfo(buffer,
+        surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
+
+    if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
+        surfaceNode->SetContentDirty();
+        doDirectComposition_ = false;
+        surfaceHandler->SetBufferTransformTypeChanged(false);
+        
+        RS_OPTIONAL_TRACE_NAME_FMT("rs debug: name %s, id %" PRIu64", surfaceNode buffer size changed",
+            surfaceNode->GetName().c_str(), surfaceNode->GetId());
+        RS_LOGD("ConsumeAndUpdateAllNodes name:%{public}s id:%{public}" PRIu64" buffer size changed, "
+            "buffer:[%{public}d, %{public}d], preBuffer:[%{public}d, %{public}d]",
+            surfaceNode->GetName().c_str(), surfaceNode->GetId(),
+            buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
+            preBuffer ? preBuffer->GetSurfaceBufferWidth() : 0, preBuffer ? preBuffer->GetSurfaceBufferHeight() : 0);
+    }
+
+    if (surfaceHandler->GetBufferCropChanged()) {
+        doDirectComposition_ = false;
+        const bool hasBuffer = (buffer != nullptr);
+        const bool hasPreBuffer = (preBuffer != nullptr);
+        
+        Rect crop{0, 0, 0, 0};
+        Rect preCrop{0, 0, 0, 0};
+        if (hasBuffer) {
+            buffer->GetCropMetadata(crop);
+        }
+        if (hasPreBuffer) {
+            preBuffer->GetCropMetadata(preCrop);
+        }
+
+        const auto bufferWidth = hasBuffer ? buffer->GetSurfaceBufferWidth() : 0;
+        const auto bufferHeight = hasBuffer ? buffer->GetSurfaceBufferHeight() : 0;
+
+        RS_OPTIONAL_TRACE_NAME_FMT("rs debug: name %s, id %" PRIu64 ", surfaceNode buffer crop changed, "
+            "crop:[x:%d, y:%d, w:%d, h:%d]",
+            surfaceNode->GetName().c_str(), surfaceNode->GetId(),
+            crop.x, crop.y, crop.w, crop.h);
+        RS_LOGD("ConsumeAndUpdateAllNodes name:%{public}s id:%{public}" PRIu64 " buffer crop changed, "
+            "buffer:[%{public}d, %{public}d], crop:[x:%{public}d, y:%{public}d, w:%{public}d, h:%{public}d], "
+            "preCrop:[x:%{public}d, y:%{public}d, w:%{public}d, h:%{public}d]",
+            surfaceNode->GetName().c_str(), surfaceNode->GetId(),
+            bufferWidth, bufferHeight,
+            crop.x, crop.y, crop.w, crop.h,
+            preCrop.x, preCrop.y, preCrop.w, preCrop.h);
+    }
 }
 
 bool RSMainThread::CheckSubThreadNodeStatusIsDoing(NodeId appNodeId) const

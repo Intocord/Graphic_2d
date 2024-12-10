@@ -1423,8 +1423,10 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
     }
     auto srcRect = SrcRectRotateTransform(node, transformType);
     const auto& property = node.GetRenderProperties();
-    const auto bufferWidth = buffer->GetSurfaceBufferWidth();
-    const auto bufferHeight = buffer->GetSurfaceBufferHeight();
+    Rect crop{0, 0, 0, 0};
+    bool ret = buffer->GetCropMetadata(crop);
+    const auto bufferWidth = ret ? crop.w : buffer->GetSurfaceBufferWidth();
+    const auto bufferHeight = ret ? crop.h : buffer->GetSurfaceBufferHeight();
     auto boundsWidth = property.GetBoundsWidth();
     auto boundsHeight = property.GetBoundsHeight();
     if (transformType == GraphicTransformType::GRAPHIC_ROTATE_270 ||
@@ -1460,7 +1462,7 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
             }
         }
     }
-    RectI bufferRect(0, 0, bufferWidth, bufferHeight);
+    RectI bufferRect(crop.x, crop.y, bufferWidth, bufferHeight);
     RectI newSrcRect = srcRect.IntersectRect(bufferRect);
     node.SetSrcRect(newSrcRect);
 }

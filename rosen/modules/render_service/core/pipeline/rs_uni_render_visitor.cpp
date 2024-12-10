@@ -1636,8 +1636,12 @@ void RSUniRenderVisitor::UpdateDstRect(RSSurfaceRenderNode& node, const RectI& a
     dstRect.top_ = static_cast<int>(std::round(dstRect.top_ * screenInfo_.GetRogHeightRatio()));
     dstRect.width_ = static_cast<int>(std::round(dstRect.width_ * screenInfo_.GetRogWidthRatio()));
     dstRect.height_ = static_cast<int>(std::round(dstRect.height_ * screenInfo_.GetRogHeightRatio()));
-    // Set the destination rectangle of the node
-    node.SetDstRect(dstRect);
+    // For H266 video decoding, we need to get crop metadata from buffer to handle display region correctly.
+    // If getting crop metadata fails (non-H266 case), fall back to use destination rectangle of the node directly.
+    if (const auto& handler = node.GetRSSurfaceHandler(); 
+        !(handler && handler->GetBuffer() && handler->GetBuffer()->GetCropMetadata(Rect{}))) {
+        node.SetDstRect(dstRect);
+    }
 }
 
 void RSUniRenderVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node)
