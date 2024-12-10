@@ -25,6 +25,7 @@
 #include "surface_type.h"
 
 #include "common/rs_macros.h"
+#include "common/rs_special_layer_manager.h"
 #include "common/rs_occlusion_region.h"
 #include "common/rs_vector4.h"
 #include "ipc_callbacks/buffer_available_callback.h"
@@ -278,7 +279,7 @@ public:
     {
         // a protected node not on the tree need to release buffer when producer produce buffers
         // release buffer in ReleaseSelfDrawingNodeBuffer function
-        if (isProtectedLayer_ && IsOnTheTree()) {
+        if (specialLayerManager_.Find(SpecialLayerType::PROTECTED) && IsOnTheTree()) {
             constexpr float DRM_MIN_ALPHA = 0.1f;
             return GetGlobalAlpha() < DRM_MIN_ALPHA; // if alpha less than 0.1, drm layer display black background.
         }
@@ -469,10 +470,6 @@ public:
     void SetProtectedLayer(bool isProtectedLayer);
 
     // get whether it is a security/skip layer itself
-    bool GetSecurityLayer() const;
-    bool GetSkipLayer() const;
-    bool GetSnapshotSkipLayer() const;
-    bool GetProtectedLayer() const;
     LeashPersistentId GetLeashPersistentId() const;
 
     // set ability state that surfaceNode belongs to as foreground or background
@@ -480,10 +477,6 @@ public:
     RSSurfaceNodeAbilityState GetAbilityState() const override;
 
     // get whether it and it's subtree contain security layer
-    bool GetHasSecurityLayer() const;
-    bool GetHasSkipLayer() const;
-    bool GetHasSnapshotSkipLayer() const;
-    bool GetHasProtectedLayer() const;
     bool GetHasPrivacyContentLayer() const;
 
     void ResetSpecialLayerChangedFlag()
@@ -496,11 +489,8 @@ public:
         return specialLayerChanged_;
     }
 
-    void SyncSecurityInfoToFirstLevelNode();
-    void SyncSkipInfoToFirstLevelNode();
-    void SyncOnTheTreeInfoToFirstLevelNode();
-    void SyncSnapshotSkipInfoToFirstLevelNode();
-    void SyncProtectedInfoToFirstLevelNode();
+    void UpdateSpecialLayerInfoByTypeChange(uint32_t type, bool isSpecialLayer);
+    void UpdateSpecialLayerInfoByOnTreeStateChange();
     void SyncPrivacyContentInfoToFirstLevelNode();
 
     void SetFingerprint(bool hasFingerprint);
@@ -1279,6 +1269,16 @@ public:
         subThreadAssignable_ = subThreadAssignable;
     }
 
+    RSSpecialLayerManager& GetMultableSpecialLayerMgr()
+    {
+        return specialLayerManager_;
+    }
+
+    const RSSpecialLayerManager& GetSpecialLayerMgr() const
+    {
+        return specialLayerManager_;
+    }
+    
     bool NeedUpdateDrawableBehindWindow();
     void SetOldNeedDrawBehindWindow(bool val);
     bool NeedDrawBehindWindow() const override;
@@ -1344,14 +1344,7 @@ private:
     std::optional<Drawing::Matrix> contextMatrix_;
     std::optional<Drawing::Rect> contextClipRect_;
 
-    bool isSecurityLayer_ = false;
-    bool isSkipLayer_ = false;
-    bool isSnapshotSkipLayer_ = false;
-    bool isProtectedLayer_ = false;
-    std::set<NodeId> skipLayerIds_= {};
-    std::set<NodeId> snapshotSkipLayerIds_= {};
-    std::set<NodeId> securityLayerIds_= {};
-    std::set<NodeId> protectedLayerIds_= {};
+    RSSpecialLayerManager specialLayerManager_;
     std::set<NodeId> privacyContentLayerIds_ = {};
     bool specialLayerChanged_ = false;
     bool isGlobalPositionEnabled_ = false;

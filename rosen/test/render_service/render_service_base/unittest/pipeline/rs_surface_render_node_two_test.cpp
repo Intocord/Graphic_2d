@@ -131,84 +131,65 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, CollectSurfaceTest003, TestSize.Level1)
 }
 
 /**
- * @tc.name: SyncSecurityInfoToFirstLevelNodeTest
+ * @tc.name: UpdateSpecialLayerInfoByTypeChangeTest
  * @tc.desc: function test
  * @tc.type:FUNC
- * @tc.require: issueIA4VTS
+ * @tc.require: issueIB9LWV
  */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SyncSecurityInfoToFirstLevelNode001, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeTwoTest, UpdateSpecialLayerInfoByTypeChangeTest, TestSize.Level1)
+{
+    id = 1;
+    auto rsContext = std::make_shared<RSContext>();
+    auto renderNode = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    rsContext->GetMutableNodeMap().renderNodeMap_.clear();
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, true);
+    ASSERT_EQ(renderNode->GetFirstLevelNode(), nullptr);
+    rsContext->GetMutableNodeMap().renderNodeMap_[ExtractPid(id)][id] = renderNode;
+    renderNode->firstLevelNodeId_ = id;
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, true);
+    ASSERT_NE(renderNode->GetFirstLevelNode(), nullptr);
+    ASSERT_FALSE(renderNode->GetFirstLevelNodeId() != renderNode->GetId());
+    auto nodeTwo = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
+    rsContext->GetMutableNodeMap().renderNodeMap_[ExtractPid(id + 1)][id + 1] = nodeTwo;
+    renderNode->firstLevelNodeId_ = id + 1;
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, true);
+    ASSERT_NE(renderNode->GetFirstLevelNode(), nullptr);
+    ASSERT_TRUE(renderNode->GetFirstLevelNodeId() != renderNode->GetId());
+    ASSERT_TRUE(renderNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY));
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, true);
+    ASSERT_NE(renderNode->GetFirstLevelNode(), nullptr);
+    renderNode->isOnTheTree_ = true;
+    ASSERT_FALSE(renderNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY));
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, true);
+    ASSERT_NE(renderNode->GetFirstLevelNode(), nullptr);
+    renderNode->isOnTheTree_ = true;
+    ASSERT_TRUE(renderNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY));
+
+    renderNode->SetProtectedLayer(true);
+    renderNode->UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::PROTECTED, true);
+    ASSERT_TRUE(renderNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED));
+}
+/**
+ * @tc.name: UpdateSpecialLayerInfoByOnTreeStateChangeTest
+ * @tc.desc: function test
+ * @tc.type:FUNC
+ * @tc.require: issueIB9LWV
+ */
+HWTEST_F(RSSurfaceRenderNodeTwoTest, UpdateSpecialLayerInfoByOnTreeStateChange001, TestSize.Level1)
 {
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    renderNode->SetSecurityLayer(true);
-    renderNode->SyncSecurityInfoToFirstLevelNode();
-    EXPECT_TRUE(renderNode->securityLayerIds_.size() > 0);
-    EXPECT_TRUE(renderNode->isSecurityLayer_);
-    renderNode->SetSecurityLayer(false);
-    renderNode->SyncSecurityInfoToFirstLevelNode();
-    EXPECT_TRUE(!renderNode->isSecurityLayer_);
-    EXPECT_TRUE(renderNode->securityLayerIds_.size() == 0);
-}
-
-/**
- * @tc.name: SyncSkipInfoToFirstLevelNodeTest
- * @tc.desc: function test
- * @tc.type:FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SyncSkipInfoToFirstLevelNode001, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(1);
     renderNode->SetProtectedLayer(true);
-    renderNode->SyncSkipInfoToFirstLevelNode();
-    EXPECT_TRUE(renderNode->GetId() != 0);
-    EXPECT_TRUE(renderNode->GetFirstLevelNodeId() == 0);
+    renderNode->UpdateSpecialLayerInfoByOnTreeStateChange();
+    ASSERT_TRUE(renderNode->GetId() == renderNode->GetFirstLevelNodeId());
     renderNode->SetProtectedLayer(false);
-    renderNode->SyncSkipInfoToFirstLevelNode();
-    auto renderNodeSecond = std::make_shared<RSSurfaceRenderNode>(0);
-    EXPECT_TRUE(renderNodeSecond->GetId() == 0);
-    EXPECT_TRUE(renderNodeSecond->GetFirstLevelNodeId() == 0);
-    renderNodeSecond->SyncSkipInfoToFirstLevelNode();
-    EXPECT_TRUE(renderNodeSecond->skipLayerIds_.size() == 0);
+    renderNode->UpdateSpecialLayerInfoByOnTreeStateChange();
+    ASSERTT_FALSE(renderNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED));
+    auto renderNodeSecond = std::make_shared<RSSurfaceRenderNode>(1);
+    ASSERT_TRUE(renderNodeSecond->GetId() != renderNodeSecond->GetFirstLevelNodeId());
+    renderNodeSecond->GetSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
+    renderNodeSecond->UpdateSpecialLayerInfoByOnTreeStateChange();
+    EXPECT_TRUE(renderNodeSecond->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED));
 }
-
-/**
- * @tc.name: SyncSnapshotSkipInfoToFirstLevelNodeTest
- * @tc.desc: function test
- * @tc.type:FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SyncSnapshotSkipInfoToFirstLevelNode001, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(1);
-    renderNode->SetProtectedLayer(true);
-    renderNode->SyncSnapshotSkipInfoToFirstLevelNode();
-    EXPECT_TRUE(renderNode->GetId() != 0);
-    EXPECT_TRUE(renderNode->GetFirstLevelNodeId() == 0);
-    renderNode->SetProtectedLayer(false);
-    renderNode->SyncSnapshotSkipInfoToFirstLevelNode();
-    auto renderNodeSecond = std::make_shared<RSSurfaceRenderNode>(0);
-    EXPECT_TRUE(renderNodeSecond->GetId() == 0);
-    EXPECT_TRUE(renderNodeSecond->GetFirstLevelNodeId() == 0);
-    renderNodeSecond->SyncSnapshotSkipInfoToFirstLevelNode();
-    EXPECT_TRUE(renderNodeSecond->snapshotSkipLayerIds_.size() == 0);
-}
-
-/**
- * @tc.name: SyncProtectedInfoToFirstLevelNodeTest
- * @tc.desc: function test
- * @tc.type:FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SyncProtectedInfoToFirstLevelNode001, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(1);
-    renderNode->SetProtectedLayer(true);
-    EXPECT_TRUE(renderNode->GetProtectedLayer());
-    EXPECT_TRUE(renderNode->GetId() == 1);
-    EXPECT_TRUE(renderNode->GetFirstLevelNodeId() == 0);
-    renderNode->SyncProtectedInfoToFirstLevelNode();
-}
-
 /**
  * @tc.name: UpdateSrcRectTest
  * @tc.desc: test results of UpdateSrcRect
@@ -506,24 +487,6 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, SetForceHardwareTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: SyncSecurityInfoToFirstLevelNodeTest
- * @tc.desc: test results of SyncSecurityInfoToFirstLevelNode
- * @tc.type: FUNC
- * @tc.require: issueIA4VTS
- */
-HWTEST_F(RSSurfaceRenderNodeTwoTest, SyncSecurityInfoToFirstLevelNodeTest, TestSize.Level1)
-{
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    renderNode->SyncSecurityInfoToFirstLevelNode();
-    EXPECT_FALSE(renderNode->isSecurityLayer_);
-    std::shared_ptr<RSContext> sharedContext = std::make_shared<RSContext>();
-    renderNode->context_ = sharedContext;
-    renderNode->firstLevelNodeId_ = 0;
-    renderNode->SyncSecurityInfoToFirstLevelNode();
-    EXPECT_TRUE(sharedContext != nullptr);
-}
-
-/**
  * @tc.name: SetForceUIFirstTest
  * @tc.desc: test results of SetForceUIFirst
  * @tc.type: FUNC
@@ -730,7 +693,7 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, SetHwcChildrenDisabledState, TestSize.Level
     std::weak_ptr<RSSurfaceRenderNode> rssNode1 = rssNode;
     std::weak_ptr<RSSurfaceRenderNode> rssNode2 = std::make_shared<RSSurfaceRenderNode>(0);
     auto node3 = std::make_shared<RSSurfaceRenderNode>(id + 1);
-    node3->isProtectedLayer_ = true;
+    node->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED);
     std::weak_ptr<RSSurfaceRenderNode> rssNode3 = node3;
     node->childHardwareEnabledNodes_.emplace_back(rssNode1);
     node->childHardwareEnabledNodes_.emplace_back(rssNode2);

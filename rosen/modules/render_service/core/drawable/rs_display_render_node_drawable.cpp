@@ -26,6 +26,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
+#include "common/rs_special_layer_manager.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "hgm_core.h"
 #include "memory/rs_tag_tracker.h"
@@ -957,18 +958,20 @@ void RSDisplayRenderNodeDrawable::UpdateDisplayDirtyManager(int32_t bufferage, b
 int32_t RSDisplayRenderNodeDrawable::GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisibleRect)
 {
     auto& uniRenderThread = RSUniRenderThread::Instance();
-    auto hasGeneralSpecialLayer = (params.HasSecurityLayer() && isSecLayerInVisibleRect) || params.HasSkipLayer() ||
-        params.HasProtectedLayer() || params.GetHDRPresent() || uniRenderThread.IsColorFilterModeOn();
-    RS_LOGD("RSDisplayRenderNodeDrawable::GetSpecialLayerType, SecurityLayer:%{public}d, SkipLayer:%{public}d,"
-        "ProtectedLayer:%{public}d, CurtainScreen:%{public}d, HDRPresent:%{public}d, ColorFilter:%{public}d",
-        params.HasSecurityLayer(), params.HasSkipLayer(), params.HasProtectedLayer(),
+    auto specialLayerManager = params.GetSpecialLayerMgr();
+    auto hasGeneralSpecialLayer = (specialLayerManager.Find(SpecialLayerType::SECURITY) && isSecLayerInVisibleRect) ||
+        specialLayerManager.Find(SpecialLayerType::SKIP) || specialLayerManager.Find(SpecialLayerType::PROTECTED) ||
+        params.GetHDRPresent() || uniRenderThread.IsColorFilterModeOn();
+    RS_LOGD("RSDisplayRenderNodeDrawable::GetAll:%{public}" PRIu32 ", CurtainScreen:%{public}d, "
+        "HDRPresent:%{public}d, ColorFilter:%{public}d", specialLayerManager.Get(),
         uniRenderThread.IsCurtainScreenOn(), params.GetHDRPresent(), uniRenderThread.IsColorFilterModeOn());
     if (RSUniRenderThread::GetCaptureParam().isSnapshot_) {
-        hasGeneralSpecialLayer |= (params.HasSnapshotSkipLayer() || uniRenderThread.IsCurtainScreenOn());
-        return hasGeneralSpecialLayer ? HAS_SPECIAL_LAYER :
-            (params.HasCaptureWindow() ? CAPTURE_WINDOW : NO_SPECIAL_LAYER);
-    }
-    if (hasGeneralSpecialLayer || !uniRenderThread.GetWhiteList().empty() || !currentBlackList_.empty()) {
+        hasGeneralSpecialLayer |= (specialLayerManager.Find(SNAPSHOT_HAS_SPECIAL) || uniRenderThread.IsCurtainScreenOn());
+    } else {
+        hasGeneralSpecialLayer |= specialLayerManager.Find(VIRTUALSCREEN_HAS_SPECIAL) ||
+            (!uniRenderThread.GetWhiteList().empty() || !currentBlackList_.empty());
+     }
+    if (hasGeneralSpecialLayer) {
         return HAS_SPECIAL_LAYER;
     } else if (params.HasCaptureWindow()) {
         return CAPTURE_WINDOW;
@@ -1052,9 +1055,8 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     // for HDR
     curCanvas_->SetCapture(true);
     curCanvas_->SetDisableFilterCache(true);
-    auto mirroedDisplayParams = static_cast<RSDisplayRenderParams*>(mirroredParams.get());
-    auto hasSecSurface = mirroedDisplayParams->GetDisplayHasSecSurface();
-    if (hasSecSurface[mirroredParams->GetScreenId()] && !uniParam.GetSecExemption()) {
+    auto hasSecSurface = static_cast<RSDisplayRenderParams*>(mirroredParams.get())->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
+    if (hasSecSurface && !uniParam.GetSecExemption()) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
         SetCanvasBlack(*virtualProcesser);
