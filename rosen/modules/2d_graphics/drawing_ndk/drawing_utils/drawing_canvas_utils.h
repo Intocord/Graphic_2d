@@ -17,6 +17,8 @@
 #define DRAWING_CANVAS_H
 #include "draw/canvas.h"
 #include "drawing_error_code.h"
+#include "rosen_text/font_collection.h"
+#include "text/font_mgr.h"
 #include "utils/rect.h"
 #include "utils/sampling_options.h"
 
@@ -46,6 +48,8 @@ inline std::shared_ptr<OHOS::Rosen::Drawing::Typeface> g_LoadZhCnTypeface()
     }
     return typeface;
 }
+
+std::shared_ptr<OHOS::Rosen::Drawing::Font> GetThemeFont(const OHOS::Rosen::Drawing::Font* font);
 
 extern OH_Drawing_ErrorCode g_drawingErrorCode;
 #endif // DRAWING_CANVAS_H
