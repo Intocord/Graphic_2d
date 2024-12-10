@@ -55,3 +55,54 @@ export class ColorFilterCreateMatrix extends TestBase {
     canvas.detachBrush();
   }
 }
+
+export class FunctionColorFilterCreateLightingColorFilter extends TestBase {
+  mulColor: common2D.Color = { alpha: 0, red: 0, green: 0, blue: 20 };
+  addColor: common2D.Color = { alpha: 0, red: 0, green: 0, blue: 125 };
+
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let brush = new drawing.Brush();
+    let colorFilter = drawing.ColorFilter.createLightingColorFilter(this.mulColor, this.addColor);
+    let color: common2D.Color = { alpha: 255, red: 0, green: 0, blue: 1 };
+    let rect1: common2D.Rect = { left: 50, top: 100, right: 200, bottom: 400 };
+    let rect2: common2D.Rect = { left: 250, top: 100, right: 400, bottom: 400 };
+
+    brush.setColor(color);
+    canvas.attachBrush(brush);
+    canvas.drawRect(rect1);
+
+    canvas.detachBrush();
+    brush.setColorFilter(colorFilter);
+    canvas.attachBrush(brush);
+    canvas.drawRect(rect2);
+    canvas.detachBrush();
+  }
+}
+
+export class FunctionColorFilterCreateLightingColorFilter1 extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let brush = new drawing.Brush();
+    let colorFilter = drawing.ColorFilter.createLightingColorFilter(0xFF0000FF, 0xFF0000FF);
+    let color: common2D.Color = { alpha: 255, red: 0, green: 0, blue: 1 };
+    let rect1: common2D.Rect = { left: 50, top: 100, right: 200, bottom: 400 };
+    let rect2: common2D.Rect = { left: 250, top: 100, right: 400, bottom: 400 };
+
+    brush.setColor(color);
+    canvas.attachBrush(brush);
+    canvas.drawRect(rect1);
+
+    canvas.detachBrush();
+    brush.setColorFilter(colorFilter);
+    canvas.attachBrush(brush);
+    canvas.drawRect(rect2);
+    canvas.detachBrush();
+  }
+}
