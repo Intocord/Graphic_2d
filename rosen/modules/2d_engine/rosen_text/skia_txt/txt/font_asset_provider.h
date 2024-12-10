@@ -18,10 +18,11 @@
 
 #include <string>
 
+#include "utils.h"
 #include "include/core/SkFontMgr.h"
 
 namespace txt {
-class FontAssetProvider {
+class FONT_API FontAssetProvider {
 public:
     virtual ~FontAssetProvider() = default;
 
