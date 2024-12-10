@@ -42,3 +42,58 @@ export class PerformancePathEffectCreateCornerPathEffect extends TestBase {
     }
   }
 }
+
+export class PerformancePathEffectCreateDiscretePathEffect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    for (let i = 0; i < this.testCount_; i++) {
+      drawing.PathEffect.createDiscretePathEffect(1.0, 1.0, 1);
+    }
+  }
+}
+
+export class PerformancePathEffectCreateComposePathEffect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let intervals = [10, 5];
+    let patheffect1: drawing.PathEffect = drawing.PathEffect.createDashPathEffect(intervals, 5);
+    let patheffect2: drawing.PathEffect = drawing.PathEffect.createDashPathEffect(intervals, 5);
+    for (let i = 0; i < this.testCount_; i++) {
+      drawing.PathEffect.createComposePathEffect(patheffect1, patheffect2);
+    }
+  }
+}
+
+export class PerformancePathEffectCreatePathDashEffect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let path = new drawing.Path();
+    for (let i = 0; i < this.testCount_; i++) {
+      drawing.PathEffect.createPathDashEffect(path, 10.0, 10.0, drawing.PathDashStyle.MORPH);
+    }
+  }
+}
+
+export class PerformancePathEffectCreateSumPathEffect extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+    super();
+    this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let intervals = [10, 5];
+    let patheffect1: drawing.PathEffect = drawing.PathEffect.createDashPathEffect(intervals, 5);
+    let patheffect2: drawing.PathEffect = drawing.PathEffect.createDashPathEffect(intervals, 5);
+    for (let i = 0; i < this.testCount_; i++) {
+      drawing.PathEffect.createSumPathEffect(patheffect1, patheffect2);
+    }
+  }
+}

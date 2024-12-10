@@ -15,6 +15,8 @@
 
 import drawing from "@ohos.graphics.drawing";
 import {TestBase, StyleType} from '../../pages/testbase';
+const MAX_VALUE = 256;
+const MATH_FOUR = 4;
 
 export class PerformanceTypeFaceCreateBlurMaskFilter extends TestBase {
   public constructor(styleType: number = StyleType.DRAW_STYLE_NONE){
@@ -27,4 +29,46 @@ export class PerformanceTypeFaceCreateBlurMaskFilter extends TestBase {
       drawing.MaskFilter.createBlurMaskFilter(drawing.BlurType.OUTER, 10);
     }
   }
+}
+
+export class PerformanceMaskFilterCreateTableMaskFilter extends TestBase {
+    public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+        super();
+        this.styleType_ = styleType;
+    }
+    public OnTestPerformance(canvas: drawing.Canvas) {
+        const uint8Array = new Uint8Array(MAX_VALUE);
+        for (let i = 0; i < MAX_VALUE; i++) {
+            let rand = Math.floor(Math.random() * MAX_VALUE);
+            uint8Array[i] = rand;
+            console.log("lkk array " + i + ":" + uint8Array[i]);
+        }
+        for (let i = 0; i < this.testCount_; i++) {
+            drawing.MaskFilter.createTableMaskFilter(Array.from(uint8Array));
+        }
+    }
+}
+
+export class PerformanceMaskFilterCreateClipTableMaskFilter extends TestBase {
+    public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+        super();
+        this.styleType_ = styleType;
+    }
+    public OnTestPerformance(canvas: drawing.Canvas) {
+        for (let i = 0; i < this.testCount_; i++) {
+            drawing.MaskFilter.createClipTableMaskFilter(100, 140); // min : 100 , max : 140
+        }
+    }
+}
+
+export class PerformanceMaskFilterCreateGammaTableMaskFilter extends TestBase {
+    public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+        super();
+        this.styleType_ = styleType;
+    }
+    public OnTestPerformance(canvas: drawing.Canvas) {
+        for (let i = 0; i < this.testCount_; i++) {
+            drawing.MaskFilter.createGammaTableMaskFilter(MATH_FOUR);
+        }
+    }
 }

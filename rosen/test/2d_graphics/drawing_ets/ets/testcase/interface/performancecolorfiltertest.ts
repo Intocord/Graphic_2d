@@ -106,3 +106,29 @@ export class PerformanceColorFilterCreateMatrixColorFilter extends TestBase {
   }
 }
 
+export class PerformanceColorFiltercreateLightingColorFilter extends TestBase {
+  mulColor: common2D.Color = { alpha: 0, red: 0, green: 0, blue: 20 };
+  addColor: common2D.Color = { alpha: 0, red: 0, green: 0, blue: 125 };
+
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+      super();
+      this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+      for (let i = 0; i < this.testCount_; i++) {
+          drawing.ColorFilter.createLightingColorFilter(this.mulColor, this.addColor);
+      }
+  }
+}
+
+export class PerformanceColorFiltercreateLightingColorFilter1 extends TestBase {
+  public constructor(styleType: number = StyleType.DRAW_STYLE_NONE) {
+      super();
+      this.styleType_ = styleType;
+  }
+  public OnTestPerformance(canvas: drawing.Canvas) {
+      for (let i = 0; i < this.testCount_; i++) {
+          drawing.ColorFilter.createLightingColorFilter(0xFF0000FF, 0xFF0000FF);
+      }
+  }
+}
