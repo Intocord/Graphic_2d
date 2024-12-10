@@ -141,7 +141,7 @@ public:
     template<typename T>
     static bool MarshallingVec(Parcel& parcel, const std::vector<T>& val)
     {
-        int size = val.size();
+        int size = static_cast<int>(val.size());
         Marshalling(parcel, size);
         for (int i = 0; i < size; i++) {
             if (!Marshalling(parcel, val[i])) {
@@ -174,7 +174,7 @@ public:
     template<typename T>
     static bool MarshallingVec2(Parcel& parcel, const std::vector<std::vector<T>>& val)
     {
-        int size = val.size();
+        int size = static_cast<int>(val.size());
         Marshalling(parcel, size);
         for (int i = 0; i < size; i++) {
             if (!MarshallingVec(parcel, val[i])) {
@@ -419,6 +419,9 @@ public:
     static void EndNoSharedMem();
     static bool GetUseSharedMem(std::thread::id tid);
     static bool CheckReadPosition(Parcel& parcel);
+
+    static void SetCallingPid(pid_t callingPid);
+
 private:
     static bool WriteToParcel(Parcel& parcel, const void* data, size_t size);
     static const void* ReadFromParcel(Parcel& parcel, size_t size, bool& isMalloc);

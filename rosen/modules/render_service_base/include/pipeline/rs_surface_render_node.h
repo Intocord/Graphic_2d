@@ -134,7 +134,8 @@ public:
     // indicate if this node type can enable hardware composer
     bool IsHardwareEnabledType() const
     {
-        if (IsRosenWeb() && !(RSSystemProperties::IsPhoneType() || RSSystemProperties::IsTabletType())) {
+        if (IsRosenWeb() && !(RSSystemProperties::IsPhoneType() || RSSystemProperties::IsTabletType() ||
+            RSSystemProperties::IsPcType())) {
             return false;
         }
         return (nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_) ||
@@ -1284,6 +1285,7 @@ public:
     bool NeedDrawBehindWindow() const override;
     void AddChildBlurBehindWindow(NodeId id) override;
     void RemoveChildBlurBehindWindow(NodeId id) override;
+    void SetUifirstStartingFlag(bool flag);
     void UpdateCrossNodeSkippedDisplayOffset(NodeId displayId, int32_t offsetX, int32_t offsetY)
     {
         crossNodeSkippedDisplayOffsets_[displayId] = { offsetX, offsetY };
@@ -1291,6 +1293,15 @@ public:
     void ClearCrossNodeSkippedDisplayOffset()
     {
         crossNodeSkippedDisplayOffsets_.clear();
+    }
+    bool GetHdrVideo() const
+    {
+        return hasHdrVideoSurface_;
+    }
+
+    void SetHdrVideo(bool hasHdrVideoSurface)
+    {
+        hasHdrVideoSurface_ = hasHdrVideoSurface;
     }
 
     void SetApiCompatibleVersion(uint32_t apiCompatibleVersion);
@@ -1350,8 +1361,10 @@ private:
     bool isGlobalPositionEnabled_ = false;
 
     bool hasFingerprint_ = false;
-    bool hasHdrPresent_ = false;
+    // Count the number of hdr pictures. If hdrNum_ > 0, it means there are hdr pictures
     int hdrNum_ = 0;
+    // hdr video
+    bool hasHdrVideoSurface_ = false;
     RectI srcRect_;
     Drawing::Matrix totalMatrix_;
     std::vector<RectI> intersectedRoundCornerAABBs_;
