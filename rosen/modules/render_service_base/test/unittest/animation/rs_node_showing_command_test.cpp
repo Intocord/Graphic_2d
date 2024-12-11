@@ -81,4 +81,89 @@ HWTEST_F(RSShowingNodeCommandTest, RSShowingNodeCommandTest002, TestSize.Level1)
     EXPECT_TRUE(result != nullptr);
     GTEST_LOG_(INFO) << "RSShowingNodeCommandTest RSShowingNodeCommandTest002 end";
 }
+
+/**
+ * @tc.name: IsCallingPidValidTest001
+ * @tc.desc: IsCallingPidValidTest test.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSShowingNodeCommandTest, IsCallingPidValidTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest001 start";
+    NodeId id = 13834089661960;
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+
+    auto task = std::make_shared<RSNodeGetShowingPropertyAndCancelAnimation>(id, property);
+    EXPECT_TRUE(task != nullptr);
+    EXPECT_TRUE(task->targetId_ == id);
+
+    pid_t callPid = 3221;
+    RSRenderNodeMap nodeMap;
+    bool result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == true);
+
+    callPid = 3220;
+    result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == false);
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest001 end";
+}
+
+/**
+ * @tc.name: IsCallingPidValidTest002
+ * @tc.desc: IsCallingPidValidTest test.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSShowingNodeCommandTest, IsCallingPidValidTest002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest002 start";
+    NodeId nodeId = 13834089661960;
+    PropertyId propertyId = 0;
+    AnimationId animationId = 0;
+    uint64_t timeoutNS = 0;
+    auto renderProperty = std::make_shared<RSRenderPropertyBase>();
+    std::vector<AnimationId> animationIds = { animationId };
+    std::pair<std::pair<NodeId, PropertyId>, std::pair<std::shared_ptr<RSRenderPropertyBase>,
+        std::vector<AnimationId>>>
+        newEntry(std::make_pair(nodeId, propertyId), std::make_pair(renderProperty, animationIds));
+    auto task = std::make_shared<RSNodeGetShowingPropertiesAndCancelAnimation>(timeoutNS);
+    task->propertiesMap_.insert(newEntry);
+    EXPECT_TRUE(task != nullptr);
+
+    pid_t callPid = 3221;
+    RSRenderNodeMap nodeMap;
+    bool result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == true);
+
+    callPid = 3220;
+    result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == false);
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest002 end";
+}
+
+/**
+ * @tc.name: IsCallingPidValidTest003
+ * @tc.desc: IsCallingPidValidTest test.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSShowingNodeCommandTest, IsCallingPidValidTest003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest003 start";
+    uint64_t timeoutNS = 0;
+    NodeId id = 13834089661960;
+    AnimationId animationId = 0;
+
+    auto task = std::make_shared<RSNodeGetAnimationsValueFraction>(timeoutNS, id, animationId);
+    EXPECT_TRUE(task != nullptr);
+    EXPECT_TRUE(task->nodeId_ == id);
+
+    pid_t callPid = 3221;
+    RSRenderNodeMap nodeMap;
+    bool result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == true);
+
+    callPid = 3220;
+    result = task->IsCallingPidValid(callPid, nodeMap);
+    EXPECT_TRUE(result == false);
+    GTEST_LOG_(INFO) << "RSShowingNodeCommandTest IsCallingPidValidTest003 end";
+}
 } // namespace OHOS::Rosen
