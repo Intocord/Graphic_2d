@@ -945,6 +945,36 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             TakeSurfaceCapture(id, cb, captureConfig, permissions);
             break;
         }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WINDOW_FREEZE_IMMEDIATELY): {
+            NodeId id = data.ReadUint64();
+            RS_PROFILER_PATCH_NODE_ID(data, id);
+            bool isFreeze = data.ReadBool();
+            sptr<RSISurfaceCaptureCallback> cb;
+            RSSurfaceCaptureConfig captureConfig;
+            if (isFreeze) {
+                auto remoteObject = data.ReadRemoteObject();
+                if (remoteObject == nullptr) {
+                    ret = ERR_NULL_OBJECT;
+                    RS_LOGE("RSRenderServiceConnectionStub::TakeSurfaceCapture remoteObject is nullptr");
+                    break;
+                }
+                cb = iface_cast<RSISurfaceCaptureCallback>(remoteObject);
+                if (cb == nullptr) {
+                    ret = ERR_NULL_OBJECT;
+                    RS_LOGE("RSRenderServiceConnectionStub::TakeSurfaceCapture cb is nullptr");
+                    break;
+                }
+                RSSurfaceCaptureConfig captureConfig;
+                captureConfig.scaleX = data.ReadFloat();
+                captureConfig.scaleY = data.ReadFloat();
+                captureConfig.useDma = data.ReadBool();
+                captureConfig.useCurWindow = data.ReadBool();
+                captureConfig.captureType = static_cast<SurfaceCaptureType>(data.ReadUint8());
+                captureConfig.isSync = data.ReadBool();
+            }
+            SetWindowFreezeImmediately(id, isFreeze, cb, captureConfig);
+            break;
+        }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_POSITION): {
             NodeId id = data.ReadUint64();
             RS_PROFILER_PATCH_NODE_ID(data, id);
