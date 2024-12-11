@@ -328,9 +328,10 @@ public:
 
     virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
 
+    virtual void SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
+
     virtual void SetFreeMultiWindowStatus(bool enable) = 0;
 
-    virtual void SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
 #ifdef TP_FEATURE_ENABLE
     virtual void SetTpFeatureConfig(int32_t feature, const char* config, TpFeatureConfigType tpFeatureConfigType) = 0;
 #endif

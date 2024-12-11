@@ -22,7 +22,6 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "pipeline/rs_render_node.h"
 #include "property/rs_properties.h"
-#include "screen_manager/screen_types.h"
 #include "utils/matrix.h"
 #include "utils/region.h"
 
@@ -333,7 +332,7 @@ public:
     virtual DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetMirrorSourceDrawable();
     virtual bool GetSecurityDisplay() const { return true; }
     // canvas drawing node
-    virtual bool IsNeedProcess() const { return true; }
+    virtual bool IsNeedProcess() const { return false; }
     virtual void SetNeedProcess(bool isNeedProcess) {}
     virtual bool IsFirstLevelCrossNode() const { return isFirstLevelCrossNode_; }
     virtual void SetFirstLevelCrossNode(bool firstLevelCrossNode) { isFirstLevelCrossNode_ = firstLevelCrossNode; }

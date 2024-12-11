@@ -72,10 +72,10 @@ public:
 
     int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect);
 
-    int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable);
-
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface);
 #endif
+
+    int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable);
 
     void RemoveVirtualScreen(ScreenId id);
 
@@ -110,6 +110,7 @@ public:
         float positionW);
 
     bool RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface);
+
     bool UnRegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface);
 #ifndef ROSEN_ARKUI_X
     void SetScreenActiveMode(ScreenId id, uint32_t modeId);
@@ -313,11 +314,9 @@ public:
 
     int32_t RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback);
 
-    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus);
-
     bool SetAncoForceDoDirect(bool direct);
 
-    void SetFreeMultiWindowStatus(bool enable);
+    bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus);
 
     bool RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
         std::shared_ptr<SurfaceBufferCallback> callback);
@@ -326,6 +325,8 @@ public:
 
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
+
+    void SetFreeMultiWindowStatus(bool enable);
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;
