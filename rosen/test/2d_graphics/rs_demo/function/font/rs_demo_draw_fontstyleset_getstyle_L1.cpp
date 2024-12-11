@@ -32,7 +32,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 1)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -40,7 +40,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 1)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -54,7 +54,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 1)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3002
@@ -64,7 +64,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 2)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(-1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(-1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -72,7 +72,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 2)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -86,7 +86,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 2)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3003
@@ -97,7 +97,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 3)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(0,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(0, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -105,7 +105,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 3)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -119,7 +119,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 3)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3004
@@ -130,7 +130,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 4)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(-1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(-1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -138,7 +138,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 4)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -152,7 +152,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 4)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3005
@@ -162,7 +162,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 5)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(50,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(50, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -170,7 +170,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 5)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -184,7 +184,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 5)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3006
@@ -194,7 +194,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 6)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -202,7 +202,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 6)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -216,7 +216,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 6)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3007
@@ -227,7 +227,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 7)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(-1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(-1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -235,7 +235,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 7)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -249,7 +249,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 7)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3008
@@ -259,7 +259,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 8)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(0,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(0, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -267,7 +267,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 8)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -281,7 +281,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 8)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3009
@@ -292,7 +292,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 9)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -300,7 +300,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 9)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -314,7 +314,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 9)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3010
@@ -324,7 +324,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 10)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(0,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(0, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -332,7 +332,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 10)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -346,7 +346,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 10)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3011
@@ -357,7 +357,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 11)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(50,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(50, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -365,7 +365,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 11)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -379,7 +379,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 11)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3012
@@ -390,7 +390,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 12)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(0,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(0, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -398,7 +398,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 12)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -412,7 +412,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 12)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3013
@@ -423,7 +423,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 13)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(50,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(50, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -431,7 +431,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 13)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -445,7 +445,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 13)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3014
@@ -455,7 +455,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 14)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(50,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(50, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -463,7 +463,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 14)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -477,7 +477,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 14)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3015
@@ -487,7 +487,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 15)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(-1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(-1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -495,7 +495,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 15)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -509,7 +509,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 15)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontStyleSet_GetStyle_3016
@@ -520,7 +520,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 16)
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->MatchFamily(name.c_str()));
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
-    fontStyleSet->GetStyle(1,&fontStyle,&styleName);
+    fontStyleSet->GetStyle(1, &fontStyle, &styleName);
 
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -528,7 +528,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 16)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string text4 = "styleName = " + styleName;
-    std::string texts[] = {text1,text2,text3,text4};
+    std::string texts[] = {text1, text2, text3, text4};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -542,7 +542,7 @@ DEF_RSDEMO(fontstyleset_getstyle, TestLevel::L1, 16)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 }

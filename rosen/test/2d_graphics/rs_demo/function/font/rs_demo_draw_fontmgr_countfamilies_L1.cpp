@@ -57,7 +57,7 @@ DEF_RSDEMO(fontstyleset_countfamilies, TestLevel::L1, 1)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_CountFamilies_3002
@@ -91,7 +91,7 @@ DEF_RSDEMO(fontstyleset_countfamilies, TestLevel::L1, 2)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 }
