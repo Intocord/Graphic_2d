@@ -26,7 +26,7 @@
 #include "txt/typeface_font_asset_provider.h"
 
 namespace txt {
-class AssetFontManager : public SkFontMgr {
+class FONT_API AssetFontManager : public SkFontMgr {
 public:
     explicit AssetFontManager(std::unique_ptr<FontAssetProvider> fontProvider);
 
@@ -62,7 +62,7 @@ private:
     DISALLOW_COPY_AND_ASSIGN(AssetFontManager);
 };
 
-class DynamicFontManager : public AssetFontManager {
+class FONT_API DynamicFontManager : public AssetFontManager {
 public:
     DynamicFontManager() : AssetFontManager(
         std::make_unique<TypefaceFontAssetProvider>()) {}
