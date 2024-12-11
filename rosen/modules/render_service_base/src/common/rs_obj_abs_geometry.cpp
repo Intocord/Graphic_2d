@@ -243,7 +243,7 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
         Drawing::Matrix matrix3D;
         Drawing::Camera3D camera;
         // Z Position
-        camera.Translate(0, 0, z_ + trans_->translateZ_);
+        camera.Translate(0, 0, trans_->translateZ_);
 
         // Set camera distance
         if (trans_->cameraDistance_ == 0) {
@@ -275,11 +275,13 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
         matrix3D.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_);
 
         // Translate
-        matrix3D.PostTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_);
+        matrix3D.PostTranslate(trans_->translateX_, trans_->translateY_);
         // PostPersp
         ApplyPerspToMatrix(trans_.value(), matrix3D, true);
         // Pivot
         matrix3D.PostTranslate(trans_->pivotX_ * width_, trans_->pivotY_ * height_);
+        // Translate
+        matrix3D.PostTranslate(x_, y_);
 
         // Concatenate the 3D matrix with the 2D matrix
         matrix_.PreConcat(matrix3D);
