@@ -653,7 +653,7 @@ void RSRenderNode::ClearChildren()
 
 void RSRenderNode::SetParent(WeakPtr parent)
 {
-    UpdateSubSurfaceCnt(parent.lock(), parent_.lock());
+    AddSubSurfaceUpdateInfo(parent.lock(), parent_.lock());
     parent_ = parent;
     if (isSubSurfaceEnabled_) {
         AddSubSurfaceNode(parent.lock());
@@ -672,7 +672,7 @@ void RSRenderNode::ResetParent()
         }
         parentNode->hasRemovedChild_ = true;
         parentNode->SetContentDirty();
-        UpdateSubSurfaceCnt(nullptr, parentNode);
+        AddSubSurfaceUpdateInfo(nullptr, parentNode);
     }
     SetIsOnTheTree(false);
     parent_.reset();
@@ -4093,25 +4093,60 @@ const std::unordered_set<NodeId>& RSRenderNode::GetVisitedCacheRootIds() const
 {
     return visitedCacheRoots_;
 }
-void RSRenderNode::UpdateSubSurfaceCnt(SharedPtr curParent, SharedPtr preParent)
+void RSRenderNode::AddSubSurfaceUpdateInfo(SharedPtr curParent, SharedPtr preParent)
 {
-    uint32_t subSurfaceCnt = subSurfaceCnt_;
-    if (GetType() == RSRenderNodeType::SURFACE_NODE) {
+    if (!selfAddForSubSurfaceCnt_ && GetType() == RSRenderNodeType::SURFACE_NODE) {
         auto surfaceNode = ReinterpretCastTo<RSSurfaceRenderNode>();
-        subSurfaceCnt = (surfaceNode && (surfaceNode->IsLeashWindow() || surfaceNode->IsAppWindow())) ?
-            subSurfaceCnt_ + 1 : subSurfaceCnt;
+        subSurfaceCnt_ = (surfaceNode && (surfaceNode->IsLeashWindow() || surfaceNode->IsAppWindow())) ?
+            subSurfaceCnt_ + 1 : subSurfaceCnt_;
+        selfAddForSubSurfaceCnt_ = true;
     }
-    if (subSurfaceCnt == 0) {
+    if (subSurfaceCnt_ == 0) {
         return;
     }
-    if (curParent) {
-        curParent->subSurfaceCnt_ += subSurfaceCnt;
-        UpdateSubSurfaceCnt(curParent->GetParent().lock(), nullptr);
+    if (auto context = context_.lock()) {
+        context->AddSubSurfaceCntUpdateInfo({0, subSurfaceCnt_, // 0: preSubSurfaceCnt is 0
+            preParent == nullptr ? INVALID_NODEID : preParent->GetId(),
+            curParent == nullptr ? INVALID_NODEID : curParent->GetId()});
     }
-    if (preParent) {
-        preParent->subSurfaceCnt_ -= subSurfaceCnt;
-        UpdateSubSurfaceCnt(nullptr, preParent->GetParent().lock());
+}
+void RSRenderNode::UpdateSubSurfaceCnt(SubSurfaceCntUpdateInfo info)
+{
+    if (visited_) {
+        return;
     }
+    visited_ = true;
+    if (info.curSubSurfaceCnt_ == 0 && info.preSubSurfaceCnt_ == 0) {
+        visited_ = false;
+        return;
+    }
+    auto context = context_.lock();
+    if (context == nullptr) {
+        visited_ = false;
+        return;
+    }
+    const auto& nodeMap = context->GetNodeMap();
+    if (info.curParentId_ != INVALID_NODEID) {
+        if (auto curParent = nodeMap.GetRenderNode(info.curParentId_)) {
+            curParent->preSubSurfaceCnt_ = curParent->subSurfaceCnt_;
+            int cnt = curParent->subSurfaceCnt_ - info.preSubSurfaceCnt_ + info.curSubSurfaceCnt_;
+            curParent->subSurfaceCnt_ = cnt < 0 ? 0 : cnt;
+            auto parent = curParent->GetParent().lock();
+            curParent->UpdateSubSurfaceCnt({curParent->preSubSurfaceCnt_, curParent->subSurfaceCnt_,
+                INVALID_NODEID, parent == nullptr ? INVALID_NODEID : parent->GetId()});
+        }
+    }
+    if (info.preParentId_ != INVALID_NODEID) {
+        if (auto preParent = nodeMap.GetRenderNode(info.preParentId_)) {
+            preParent->preSubSurfaceCnt_ = preParent->subSurfaceCnt_;
+            int cnt = preParent->subSurfaceCnt_ - info.preSubSurfaceCnt_ + info.curSubSurfaceCnt_;
+            preParent->subSurfaceCnt_ = cnt < 0 ? 0 : cnt;
+            auto parent = preParent->GetParent().lock();
+            preParent->UpdateSubSurfaceCnt({preParent->preSubSurfaceCnt_, preParent->subSurfaceCnt_,
+                parent == nullptr ? INVALID_NODEID : parent->GetId(), INVALID_NODEID});
+        }
+    }
+    visited_ = false;
 }
 bool RSRenderNode::HasSubSurface() const
 {

@@ -461,6 +461,7 @@ void RSMainThread::Init()
         ClearNeedDropframePidList();
         WaitUntilUnmarshallingTaskFinished();
         ProcessCommand();
+        UpdateSubSurfaceCnt();
         Animate(timestamp_);
         DvsyncCheckRequestNextVsync();
         CollectInfoForHardwareComposer();
@@ -929,6 +930,36 @@ void RSMainThread::ProcessCommand()
     context_->purgeType_ = RSContext::PurgeType::NONE;
     if (RsFrameReport::GetInstance().GetEnable()) {
         RsFrameReport::GetInstance().AnimateStart();
+    }
+}
+
+void RSMainThread::UpdateSubSurfaceCnt()
+{
+    if (!context_->subSurfaceCntUpdateInfo_.empty()) {
+        const auto& nodeMap = context_->GetNodeMap();
+        for (auto& iter : context_->subSurfaceCntUpdateInfo_) {
+            if (iter.curParentId_ != INVALID_NODEID) {
+                if (auto curParent = nodeMap.GetRenderNode(iter.curParentId_)) {
+                    curParent->SetPreSubSurfaceCnt(curParent->GetSubSurfaceCnt());
+                    int cnt = curParent->GetSubSurfaceCnt() + iter.curSubSurfaceCnt_;
+                    curParent->SetSubSurfaceCnt(cnt < 0 ? 0 : cnt);
+                    auto parent = curParent->GetParent().lock();
+                    curParent->UpdateSubSurfaceCnt({curParent->GetPreSubSurfaceCnt(), curParent->GetSubSurfaceCnt(),
+                        INVALID_NODEID, parent == nullptr ? INVALID_NODEID : parent->GetId()});
+                }
+            }
+            if (iter.preParentId_ != INVALID_NODEID) {
+                if (auto preParent = nodeMap.GetRenderNode(iter.preParentId_)) {
+                    preParent->SetPreSubSurfaceCnt(preParent->GetSubSurfaceCnt());
+                    int cnt = preParent->GetSubSurfaceCnt() - iter.curSubSurfaceCnt_;
+                    preParent->SetSubSurfaceCnt(cnt < 0 ? 0 : cnt);
+                    auto parent = preParent->GetParent().lock();
+                    preParent->UpdateSubSurfaceCnt({preParent->GetPreSubSurfaceCnt(), preParent->GetSubSurfaceCnt(),
+                        parent == nullptr ? INVALID_NODEID : parent->GetId(), INVALID_NODEID});
+                }
+            }
+        }
+        context_->subSurfaceCntUpdateInfo_.clear();
     }
 }
 
