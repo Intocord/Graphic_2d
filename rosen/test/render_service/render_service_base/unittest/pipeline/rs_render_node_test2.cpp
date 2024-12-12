@@ -2249,6 +2249,5 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags08, TestSize.Level1)
     ASSERT_TRUE(true);
 }
 
-
 } // namespace Rosen
 } // namespace OHOS
