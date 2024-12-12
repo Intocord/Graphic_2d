@@ -429,7 +429,11 @@ Media::PixelMap* RSProfiler::UnmarshalPixelMap(Parcel& parcel)
         return PixelMap::Unmarshalling(parcel);
     }
 
-    const uint64_t id = parcel.ReadUint64();
+    uint64_t id = 0;
+    if (!parcel.ReadUint64(id)) {
+        HRPE("UnmarshalPixelMap: Unable to read id");
+        return nullptr;
+    }
 
     if (IsRecordAbortRequested()) {
         return PixelMap::Unmarshalling(parcel);

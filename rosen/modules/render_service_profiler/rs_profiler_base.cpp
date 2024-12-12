@@ -1200,7 +1200,12 @@ const void* RSProfiler::ReadParcelData(Parcel& parcel, size_t size, bool& isMall
         return RSMarshallingHelper::ReadFromAshmem(parcel, size, isMalloc);
     }
 
-    const uint64_t id = parcel.ReadUint64();
+    uint64_t id = 0;
+    if (!parcel.ReadUint64(id)) {
+        HRPE("Unable to read parcel_data_id");
+        return nullptr;
+    }
+
     if (auto data = GetCachedAshmemData(id)) {
         constexpr uint32_t skipBytes = 24u;
         parcel.SkipBytes(skipBytes);
@@ -1223,7 +1228,10 @@ bool RSProfiler::SkipParcelData(Parcel& parcel, size_t size)
         return false;
     }
 
-    [[maybe_unused]] const uint64_t id = parcel.ReadUint64();
+    uint64_t id = 0;
+    if (!parcel.ReadUint64(id)) {
+        return false;
+    }
 
     if (IsReadMode()) {
         constexpr uint32_t skipBytes = 24u;
