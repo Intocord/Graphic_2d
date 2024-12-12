@@ -141,6 +141,7 @@ private:
     // DISPLAY ENGINE
     bool CheckIfDoArsrPre(const LayerInfoPtr &layerInfo);
     bool CheckIfDoArsrPreForVm(const LayerInfoPtr &layerInfo);
+    bool CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo);
     bool CheckSupportArsrPreMetadata();
 
     void ClearBufferCache();
