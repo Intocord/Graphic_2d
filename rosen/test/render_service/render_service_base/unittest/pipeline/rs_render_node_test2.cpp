@@ -1874,5 +1874,198 @@ HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest03, TestSize.Level2)
     EXPECT_TRUE(nodeTest->GetDrawingCacheChanged());
 }
 
+/**
+ * @tc.name: SetGeoUpdateDelay
+ * @tc.desc: test SetGeoUpdateDelay once
+ * @tc.type: FUNC
+ * @tc.require: issueI8JMN8
+ */
+HWTEST_F(RSRenderNodeTest,  SetGeoUpdateDelay, TestSize.Level2)
+{
+    RSRenderNode node(id, context);
+    // test default value
+    ASSERT_EQ(node.GetGeoUpdateDelay(), false);
+
+    node.SetGeoUpdateDelay(true);
+    ASSERT_EQ(node.GetGeoUpdateDelay(), true);
+    node.SetGeoUpdateDelay(false);
+    ASSERT_EQ(node.GetGeoUpdateDelay(), false);
+    node.ResetGeoUpdateDelay();
+    ASSERT_EQ(node.GetGeoUpdateDelay(), false);
+}
+
+/**
+ * @tc.name: UpdateDirtyRegionTest02
+ * @tc.desc: check dirty region add successfully
+ * @tc.type: FUNC
+ * @tc.require: issueI97LXT
+ */
+HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionTest02, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
+    rsDirtyManager->SetSurfaceSize(1000, 1000);
+    RectI clipRect{0, 0, 1000, 1000};
+    node.SetDirty();
+    node.shouldPaint_ = false;
+    RectI absRect = RectI{0, 0, 100, 100};
+    auto& properties = node.GetMutableRenderProperties();
+    properties.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    properties.boundsGeo_->absRect_ = absRect;
+    properties.clipToBounds_ = true;
+    bool geoDirty = false;
+    node.UpdateDirtyRegion(*rsDirtyManager, geoDirty, clipRect);
+    bool isDirtyRectCorrect = (rsDirtyManager->GetCurrentFrameDirtyRegion() == absRect);
+    ASSERT_EQ(isDirtyRectCorrect, true);
+}
+
+/**
+ * @tc.name: GenerateFullChildrenListTest02
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest02, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    node->GenerateFullChildrenList();
+
+    // children_ isn't empty
+    std::weak_ptr<RSRenderNode> wNode1;
+    node->children_.emplace_back(wNode1); // wNode1 is nullptr
+    node->GenerateFullChildrenList();
+    EXPECT_TRUE(node->children_.empty());
+    std::shared_ptr<RSRenderNode> sNode1 = std::make_shared<RSRenderNode>(id, context);
+    sNode1->isBootAnimation_ = false;
+    wNode1 = sNode1;
+    node->children_.emplace_back(wNode1); // wNode1 isn't nullptr
+
+    node->isContainBootAnimation_ = false;
+    node->GenerateFullChildrenList();
+
+    node->isContainBootAnimation_ = true;
+    node->GenerateFullChildrenList();
+
+    // disappearingChildren_ isn't empty
+    node->disappearingChildren_.emplace_back(sNode1, id);
+    node->GenerateFullChildrenList();
+
+    node->isContainBootAnimation_ = false;
+    node->GenerateFullChildrenList();
+}
+
+/**
+ * @tc.name: StoreMustRenewedInfoTest02
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest02, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    node->hasHardwareNode_ = true;
+    EXPECT_FALSE(node->mustRenewedInfo_);
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = true;
+    node->hasHardwareNode_ = false;
+    node->childHasVisibleFilter_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = true;
+    node->childHasVisibleFilter_ = false;
+    node->childHasVisibleEffect_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+}
+
+/**
+ * @tc.name: StoreMustRenewedInfoTest03
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest03, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    node->hasHardwareNode_ = true;
+    EXPECT_FALSE(node->mustRenewedInfo_);
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = false;
+    node->hasHardwareNode_ = true;
+    node->childHasVisibleFilter_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = true;
+    node->childHasVisibleFilter_ = false;
+    node->childHasVisibleEffect_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+}
+
+/**
+ * @tc.name: StoreMustRenewedInfoTest04
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest04, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    node->hasHardwareNode_ = true;
+    EXPECT_FALSE(node->mustRenewedInfo_);
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = false;
+    node->hasHardwareNode_ = false;
+    node->childHasVisibleFilter_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+
+    node->mustRenewedInfo_ = false;
+    node->childHasVisibleFilter_ = true;
+    node->childHasVisibleEffect_ = true;
+    node->StoreMustRenewedInfo();
+    EXPECT_TRUE(node->mustRenewedInfo_);
+}
+
+/**
+ * @tc.name: UpdatePointLightDirtySlotTest02
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, UpdatePointLightDirtySlotTest02, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    EXPECT_TRUE(node.dirtySlots_.empty());
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::TRANSITION);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::ENV_FOREGROUND_COLOR);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::SHADOW);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_COLOR);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_SHADER);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_IMAGE);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_FILTER);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+}
+
 } // namespace Rosen
 } // namespace OHOS
