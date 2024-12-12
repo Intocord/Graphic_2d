@@ -43,7 +43,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 45)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -79,7 +79,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 46)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -114,7 +114,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 47)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -149,7 +149,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 48)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -183,7 +183,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 49)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -217,7 +217,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 50)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -252,7 +252,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 51)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -287,7 +287,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 52)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -322,7 +322,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 53)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -358,7 +358,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 54)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -393,7 +393,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 55)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -428,7 +428,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 56)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -464,7 +464,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 57)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -498,7 +498,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 58)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -534,7 +534,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 59)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -570,7 +570,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 60)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -606,7 +606,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 61)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -641,7 +641,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 62)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -675,7 +675,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 63)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -709,7 +709,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 64)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -744,7 +744,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 65)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -780,7 +780,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 66)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -814,7 +814,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 67)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -849,7 +849,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 68)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -884,7 +884,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 69)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -919,7 +919,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 70)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -953,7 +953,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 71)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -989,7 +989,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 72)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1023,7 +1023,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 73)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1058,7 +1058,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 74)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1093,7 +1093,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 75)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1127,7 +1127,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 76)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1162,7 +1162,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 77)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1198,7 +1198,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 78)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1233,7 +1233,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 79)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1268,7 +1268,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 80)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1302,7 +1302,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 81)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1336,7 +1336,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 82)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1371,7 +1371,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 83)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1407,7 +1407,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 84)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1443,7 +1443,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 85)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1477,7 +1477,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 86)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1512,7 +1512,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 87)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1546,7 +1546,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 88)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1580,7 +1580,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 89)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1616,7 +1616,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 90)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1651,7 +1651,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 91)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1686,7 +1686,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 92)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1720,7 +1720,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 93)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1756,7 +1756,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 94)
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-    std::string texts[] = {text1,text2,text3};
+    std::string texts[] = {text1, text2, text3};
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
@@ -1772,7 +1772,6 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 94)
         playbackCanvas_->DetachPen();
     }
 }
-
 
 }
 }
