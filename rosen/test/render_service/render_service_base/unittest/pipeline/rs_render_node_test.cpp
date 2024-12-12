@@ -620,6 +620,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionTest07, TestSize.Level1)
     canvasNode->InitRenderParams();
     std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
     rsDirtyManager->SetSurfaceSize(1000, 1000);
+    rsDirtyManager->MarkAsTargetForDfx();
     RectI clipRect{0, 0, 1000, 1000};
     canvasNode->SetDirty();
     canvasNode->shouldPaint_ = true;
@@ -647,6 +648,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionTest08, TestSize.Level1)
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, context);
     std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
     rsDirtyManager->SetSurfaceSize(1000, 1000);
+    rsDirtyManager->MarkAsTargetForDfx();
     RectI clipRect{0, 0, 1000, 1000};
     surfaceNode->SetDirty();
     surfaceNode->shouldPaint_ = true;
