@@ -286,7 +286,7 @@ rs_rcd::RoundCornerHardware RoundCornerDisplayManager::GetHardwareInfo(NodeId id
 
 bool RoundCornerDisplayManager::GetRcdEnable() const
 {
-    return RSSystemProperties::GetRSScreenRoundCornerEnable();
+    return RSSystemProperties::GetRSScreenRoundCornerEnable() && !RSSystemProperties::IsFactoryMode();
 }
 
 bool RoundCornerDisplayManager::IsNotchNeedUpdate(NodeId id, bool notchStatus)

@@ -1026,5 +1026,16 @@ HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
     ASSERT_EQ(RSSystemProperties::GetSubTreePrepareCheckType(), SubTreePrepareCheckType::ENABLED);
     EXPECT_TRUE(RSSystemProperties::GetBlurEffectTerminateLimit() > 0);
 }
+
+/**
+ * @tc.name: IsFactoryMode
+ * @tc.desc: IsFactoryMode Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, IsFactoryMode, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::IsFactoryMode());
+}
 } // namespace Rosen
 } // namespace OHOS

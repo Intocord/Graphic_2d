@@ -1214,5 +1214,10 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(num, 0);
 }
+
+bool RSSystemProperties::IsFactoryMode()
+{
+    return system::GetParameter("const.runmode", "") == "factory";
+}
 } // namespace Rosen
 } // namespace OHOS
