@@ -1578,7 +1578,6 @@ HWTEST_F(RSRenderNodeTest2, ForceMergeSubTreeDirtyRegionTest02, TestSize.Level1)
     nodeTest->SubTreeSkipPrepare(dirtyManagerTest3, false, true, clipRectTest3);
 }
 
-
 /**
  * @tc.name: IsSubTreeNeedPrepareTest02
  * @tc.desc: Prepare QuickPrepare IsSubTreeNeedPrepare IsUifirstArkTsCardNode test
@@ -1672,6 +1671,208 @@ HWTEST_F(RSRenderNodeTest2, AddSubSurfaceNodeTest02, TestSize.Level1)
     nodeTest->AddSubSurfaceNode(parent);
 }
 
+/**
+ * @tc.name: RSRenderNodeDumpTest02
+ * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, RSRenderNodeDumpTest02, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+
+    std::string outTest = "";
+    std::shared_ptr<RSRenderNode> inNode = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(inNode, nullptr);
+    std::shared_ptr<RSRenderNode> outNode = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(outNode, nullptr);
+    nodeTest->sharedTransitionParam_ = std::make_shared<SharedTransitionParam>(inNode, outNode);
+    EXPECT_NE(nodeTest->sharedTransitionParam_, nullptr);
+    nodeTest->nodeGroupType_ = RSRenderNode::GROUPED_BY_ANIM;
+    nodeTest->uifirstRootNodeId_ = 1;
+    nodeTest->SetBootAnimation(false);
+    nodeTest->SetContainBootAnimation(false);
+    nodeTest->dirtyStatus_ = RSRenderNode::NodeDirty::DIRTY;
+    nodeTest->renderContent_->renderProperties_.isDirty_ = false;
+    nodeTest->isSubTreeDirty_ = false;
+    nodeTest->renderContent_->renderProperties_.isDrawn_ = false;
+    nodeTest->renderContent_->renderProperties_.alphaNeedApply_ = false;
+    nodeTest->renderContent_->drawCmdModifiers_.clear();
+    nodeTest->isFullChildrenListValid_ = false;
+    nodeTest->disappearingChildren_.emplace_back(std::make_shared<RSRenderNode>(0), 0);
+    nodeTest->DumpTree(257, outTest2);
+    EXPECT_EQ(outTest, "===== WARNING: exceed max depth for dumping render node tree =====\n");
+}
+
+/**
+ * @tc.name: ForceMergeSubTreeDirtyRegionTest03
+ * @tc.desc: ForceMergeSubTreeDirtyRegion SubTreeSkipPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueIA61E9
+ */
+HWTEST_F(RSRenderNodeTest2, ForceMergeSubTreeDirtyRegionTest03, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> nodeTest = std::make_shared<RSSurfaceRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+
+    RSDirtyRegionManager dirtyManagerTest1;
+    RectI clipRectTest1 = RectI { 0, 0, 1, 1 };
+    nodeTest->lastFrameSubTreeSkipped_ = true;
+    nodeTest->geoUpdateDelay_ = false;
+    nodeTest->ForceMergeSubTreeDirtyRegion(dirtyManagerTest1, clipRectTest1);
+    EXPECT_FALSE(nodeTest->lastFrameSubTreeSkipped_);
+
+    RSDirtyRegionManager dirtyManagerTest2;
+    RectI clipRectTest2 = RectI { 0, 0, 1, 1 };
+    nodeTest->lastFrameHasChildrenOutOfRect_ = true;
+    nodeTest->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    EXPECT_NE(nodeTest->renderContent_->renderProperties_.boundsGeo_, nullptr);
+    nodeTest->hasChildrenOutOfRect_ = true;
+    nodeTest->SubTreeSkipPrepare(dirtyManagerTest2, true, true, clipRectTest2);
+
+    RSDirtyRegionManager dirtyManagerTest3;
+    RectI clipRectTest3 = RectI { 0, 0, 1, 1 };
+    nodeTest->srcOrClipedAbsDrawRectChangeFlag_ = true;
+    nodeTest->hasChildrenOutOfRect_ = false;
+    nodeTest->lastFrameHasChildrenOutOfRect_ = false;
+    nodeTest->renderContent_->renderProperties_.boundsGeo_ = nullptr;
+    nodeTest->SubTreeSkipPrepare(dirtyManagerTest3, false, true, clipRectTest3);
+}
+
+/**
+ * @tc.name: ForceMergeSubTreeDirtyRegionTest04
+ * @tc.desc: ForceMergeSubTreeDirtyRegion SubTreeSkipPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueIA61E9
+ */
+HWTEST_F(RSRenderNodeTest2, ForceMergeSubTreeDirtyRegionTest04, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> nodeTest4 = std::make_shared<RSSurfaceRenderNode>(0);
+    EXPECT_NE(nodeTest4, nullptr);
+
+    RSDirtyRegionManager dirtyManagerTest1;
+    RectI clipRectTest1 = RectI { 0, 0, 1, 1 };
+    nodeTest4->lastFrameSubTreeSkipped_ = true;
+    nodeTest4->geoUpdateDelay_ = false;
+    nodeTest4->ForceMergeSubTreeDirtyRegion(dirtyManagerTest1, clipRectTest1);
+    EXPECT_FALSE(nodeTest4->lastFrameSubTreeSkipped_);
+
+    RSDirtyRegionManager dirtyManagerTest2;
+    RectI clipRectTest2 = RectI { 0, 0, 1, 1 };
+    nodeTest4->lastFrameHasChildrenOutOfRect_ = false;
+    nodeTest4->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    EXPECT_NE(nodeTest4->renderContent_->renderProperties_.boundsGeo_, nullptr);
+    nodeTest4->hasChildrenOutOfRect_ = true;
+    nodeTest4->SubTreeSkipPrepare(dirtyManagerTest2, false, false, clipRectTest2);
+
+    RSDirtyRegionManager dirtyManagerTest3;
+    RectI clipRectTest3 = RectI { 0, 0, 1, 1 };
+    nodeTest4->srcOrClipedAbsDrawRectChangeFlag_ = true;
+    nodeTest4->hasChildrenOutOfRect_ = true;
+    nodeTest4->lastFrameHasChildrenOutOfRect_ = true;
+    nodeTest4->renderContent_->renderProperties_.boundsGeo_ = nullptr;
+    nodeTest4->SubTreeSkipPrepare(dirtyManagerTest3, false, true, clipRectTest3);
+}
+
+/**
+ * @tc.name: PostPrepareForBlurFilterNode03
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: issueIB0UQV
+ */
+HWTEST_F(RSRenderNodeTest2, PostPrepareForBlurFilterNode03, TestSize.Level1)
+{
+    ASSERT_TRUE(RSProperties::FilterCacheEnabled);
+    RSRenderNode node(id, context);
+    bool needRequestNextVsync = true;
+    std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
+    auto& properties = node.GetMutableRenderProperties();
+    properties.needDrawBehindWindow_ = false;
+    node.PostPrepareForBlurFilterNode(*rsDirtyManager, needRequestNextVsync);
+    RSDrawableSlot slot = RSDrawableSlot::BACKGROUND_FILTER;
+    node.drawableVec_[static_cast<uint32_t>(slot)] = std::make_shared<DrawableV2::RSFilterDrawable>();
+    node.PostPrepareForBlurFilterNode(*rsDirtyManager, needRequestNextVsync);
+    ASSERT_NE(node.GetFilterDrawable(false), nullptr);
+}
+
+/**
+ * @tc.name: ManageDrawingCacheTest02
+ * @tc.desc: SetDrawingCacheChanged and ResetDrawingCacheNeedUpdate test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest02, TestSize.Level2)
+{
+    // SetDrawingCacheChanged test
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    nodeTest->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = true;
+    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+
+    nodeTest->SetDrawingCacheChanged(false);
+    EXPECT_FALSE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = false;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    // ResetDrawingCacheNeedUpdate test
+    nodeTest->drawingCacheNeedUpdate_ = true;
+    nodeTest->ResetDrawingCacheNeedUpdate();
+    EXPECT_FALSE(nodeTest->drawingCacheNeedUpdate_);
+
+    // GetDrawingCacheChanged test
+    EXPECT_TRUE(nodeTest->GetDrawingCacheChanged());
+}
+
+/**
+ * @tc.name: ManageDrawingCacheTest03
+ * @tc.desc: SetDrawingCacheChanged and ResetDrawingCacheNeedUpdate test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest03, TestSize.Level2)
+{
+    // SetDrawingCacheChanged test
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    nodeTest->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    nodeTest->lastFrameSynced_ = true;
+    nodeTest->stagingRenderParams_->needSync_ = false;
+    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+
+    nodeTest->SetDrawingCacheChanged(false);
+    EXPECT_FALSE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = true;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    // ResetDrawingCacheNeedUpdate test
+    nodeTest->drawingCacheNeedUpdate_ = false;
+    nodeTest->ResetDrawingCacheNeedUpdate();
+    EXPECT_FALSE(nodeTest->drawingCacheNeedUpdate_);
+
+    // GetDrawingCacheChanged test
+    EXPECT_TRUE(nodeTest->GetDrawingCacheChanged());
+}
 
 } // namespace Rosen
 } // namespace OHOS
