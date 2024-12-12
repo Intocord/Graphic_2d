@@ -71,13 +71,19 @@ GSError HdiOutput::ClearFrameBuffer()
     currFrameBuffer_ = nullptr;
     lastFrameBuffer_ = nullptr;
     ClearBufferCache();
-    fbSurface_->ClearFrameBuffer();HdiOutput::
+    fbSurface_->ClearFrameBuffer();
+    sptr<Surface> pFrameSurface = GetFrameBufferSurface();
+    if (pFrameSurface != nullptr) {
+        ret = pFrameSurface->CleanCache();
     }
     return ret;
 }
 
 RosenError HdiOutput::Init()
-{HdiOutput::
+{
+    if (fbSurface_ != nullptr) {
+        return ROSEN_ERROR_OK;
+    }
 
     fbSurface_ = HdiFramebufferSurface::CreateFramebufferSurface();
     if (fbSurface_ == nullptr) {
@@ -87,7 +93,12 @@ RosenError HdiOutput::Init()
 
     if (device_ != nullptr) {
         return ROSEN_ERROR_OK;
-    }HdiOutput::
+    }
+
+    device_ = HdiDevice::GetInstance();
+    CHECK_DEVICE_NULL(device_);
+
+    bufferCacheCountMax_ = fbSurface_->GetBufferQueueSize();
     int32_t ret = device_->SetScreenClientBufferCacheCount(screenId_, bufferCacheCountMax_);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
         HLOGE("Set screen client buffer cache count failed, ret is %{public}d", ret);
@@ -113,7 +124,12 @@ RosenError HdiOutput::SetHdiOutputDevice(HdiDevice* device)
     }
     device_ = device;
     return ROSEN_ERROR_OK;
-}HdiOutput::
+}
+
+void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (auto &layerInfo : layerInfos) {
         if (layerInfo == nullptr) {
             HLOGE("current layerInfo is null");
             continue;
@@ -228,7 +244,10 @@ void HdiOutput::SetOutputDamages(const std::vector<GraphicIRect> &outputDamages)
 
 const std::vector<GraphicIRect>& HdiOutput::GetOutputDamages()
 {
-    return outputDamages_;HdiOutput::rs)
+    return outputDamages_;
+}
+
+void HdiOutput::GetComposeClientLayers(std::vector<LayerPtr>& clientLayers)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     for (const auto &[first, layer] : layerIdMap_) {
@@ -412,17 +431,17 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
 
 bool HdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
 {
-    if (arsrPreWhitelist_.empty()) {
+    if (arsrPreWhiteList_.empty()) {
         return false;
     }
 
-    std::string appName = RsCommonHook::Instance().GetCurrentpkgName();
+    std::string appName = RsCommonHook::Instance().GetCurrentPkgName();
     if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr || layerInfo->GetBuffer() == nullptr ||
         appName.empty()) {
         return false;
     }
 
-    if (arsrPreWhitelist_.count(appName + '_' + layerInfo->GetSurface()->GetName()) > 0) {
+    if (arsrPreWhiteList_.count(appName + '_' + layerInfo->GetSurface()->GetName()) > 0) {
         return layerInfo->GetLayerArsr();
     }
 
