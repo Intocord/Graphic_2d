@@ -1503,7 +1503,7 @@ HWTEST_F(RSRenderNodeTest2, SetHdrNum, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9US6V
  */
-HWTEST_F(RSRenderNodeTest, RSRenderNodeDumpTest, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, RSRenderNodeDumpTest, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
@@ -1623,7 +1623,7 @@ HWTEST_F(RSRenderNodeTest2, IsSubTreeNeedPrepareTest02, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSRenderNodeTest, UpdateRenderStatus02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, UpdateRenderStatus02, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> nodeTest = std::make_shared<RSSurfaceRenderNode>(0);
     ASSERT_TRUE(nodeTest->IsNodeDirty());
@@ -1677,7 +1677,7 @@ HWTEST_F(RSRenderNodeTest2, AddSubSurfaceNodeTest02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9US6V
  */
-HWTEST_F(RSRenderNodeTest, RSRenderNodeDumpTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, RSRenderNodeDumpTest02, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
@@ -1802,7 +1802,7 @@ HWTEST_F(RSRenderNodeTest2, PostPrepareForBlurFilterNode03, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9US6V
  */
-HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest02, TestSize.Level2)
+HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest02, TestSize.Level2)
 {
     // SetDrawingCacheChanged test
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
@@ -1841,7 +1841,7 @@ HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest02, TestSize.Level2)
  * @tc.type: FUNC
  * @tc.require: issueI9US6V
  */
-HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest03, TestSize.Level2)
+HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest03, TestSize.Level2)
 {
     // SetDrawingCacheChanged test
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
@@ -1880,7 +1880,7 @@ HWTEST_F(RSRenderNodeTest, ManageDrawingCacheTest03, TestSize.Level2)
  * @tc.type: FUNC
  * @tc.require: issueI8JMN8
  */
-HWTEST_F(RSRenderNodeTest,  SetGeoUpdateDelay, TestSize.Level2)
+HWTEST_F(RSRenderNodeTest2,  SetGeoUpdateDelay, TestSize.Level2)
 {
     RSRenderNode node(id, context);
     // test default value
@@ -1900,7 +1900,7 @@ HWTEST_F(RSRenderNodeTest,  SetGeoUpdateDelay, TestSize.Level2)
  * @tc.type: FUNC
  * @tc.require: issueI97LXT
  */
-HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, UpdateDirtyRegionTest02, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
@@ -1925,7 +1925,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDirtyRegionTest02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, GenerateFullChildrenListTest02, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->GenerateFullChildrenList();
@@ -1960,7 +1960,7 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, StoreMustRenewedInfoTest02, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->hasHardwareNode_ = true;
@@ -1987,7 +1987,7 @@ HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest03, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, StoreMustRenewedInfoTest03, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->hasHardwareNode_ = true;
@@ -2014,7 +2014,7 @@ HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest03, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest04, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, StoreMustRenewedInfoTest04, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->hasHardwareNode_ = true;
@@ -2041,7 +2041,7 @@ HWTEST_F(RSRenderNodeTest, StoreMustRenewedInfoTest04, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, UpdatePointLightDirtySlotTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, UpdatePointLightDirtySlotTest02, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     EXPECT_TRUE(node.dirtySlots_.empty());
