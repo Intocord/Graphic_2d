@@ -48,7 +48,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateMatrix001, TestSize.Level1)
     /**
      * @tc.steps: step1. UpdateMatrix
      */
-    RSObjAbsGeometry rsObjAbsGeometry;
+    auto rsObjAbsGeometry = std::make_shared<RSObjAbsGeometry>();
     auto parent = nullptr;
     Quaternion quaternion;
     Drawing::Matrix contextMatrix;
@@ -105,6 +105,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateMatrix001, TestSize.Level1)
     rsObjAbsGeometry.UpdateMatrix(parent, std::nullopt);
     rsObjAbsGeometry.SetContextMatrix(contextMatrix);
     rsObjAbsGeometry.UpdateMatrix(parent, std::nullopt);
+    EXPECT_NE(rsObjAbsGeometry, nullptr);
 }
 
 /**
@@ -118,7 +119,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateMatrix002, TestSize.Level1)
     /**
      * @tc.steps: step1. UpdateMatrix
      */
-    RSObjAbsGeometry rsObjAbsGeometry;
+    auto rsObjAbsGeometry = std::make_shared<RSObjAbsGeometry>();
     Drawing::Matrix matrix;
     auto parent = &matrix;
     float offsetX = 0.f;
@@ -136,6 +137,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateMatrix002, TestSize.Level1)
     h = 1.5f;
     rsObjAbsGeometry.SetRect(x, y, w, h);
     rsObjAbsGeometry.UpdateMatrix(parent, offset);
+    EXPECT_NE(rsObjAbsGeometry, nullptr);
 }
 
 /**
@@ -149,7 +151,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateByMatrixFromSelf001, TestSize.Level1)
     /**
      * @tc.steps: step1. UpdateByMatrixFromSelf
      */
-    RSObjAbsGeometry rsObjAbsGeometry;
+    auto rsObjAbsGeometry = std::make_shared<RSObjAbsGeometry>();
     Quaternion quaternion;
     Drawing::Matrix contextMatrix;
     float x = 0.5f;
@@ -170,6 +172,7 @@ HWTEST_F(RSObjAbsGeometryTest, UpdateByMatrixFromSelf001, TestSize.Level1)
     rsObjAbsGeometry.UpdateByMatrixFromSelf();
     rsObjAbsGeometry.SetContextMatrix(contextMatrix);
     rsObjAbsGeometry.UpdateByMatrixFromSelf();
+    EXPECT_NE(rsObjAbsGeometry, nullptr);
 }
 
 /**

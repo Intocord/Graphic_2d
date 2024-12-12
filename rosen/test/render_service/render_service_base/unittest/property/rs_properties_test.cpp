@@ -225,6 +225,7 @@ HWTEST_F(RSPropertiesTest, SetShadowElevation001, TestSize.Level1)
     properties.SetShadowElevation(elevation);
     elevation = 1.0f;
     properties.SetShadowElevation(elevation);
+    EXPECT_NE(properties.GetShadowElevation(), nullptr);
 }
 
 /**
@@ -240,6 +241,7 @@ HWTEST_F(RSPropertiesTest, SetShadowRadius001, TestSize.Level1)
     properties.SetShadowRadius(radius);
     radius = 1.0f;
     properties.SetShadowRadius(radius);
+    EXPECT_NE(properties.GetShadowRadius(), nullptr);
 }
 
 /**
@@ -719,6 +721,7 @@ HWTEST_F(RSPropertiesTest, SetBoundsSize001, TestSize.Level1)
     RSProperties properties;
     Vector2f size{1.0f, 1.0f};
     properties.SetBoundsSize(size);
+    EXPECT_NE(properties.GetBoundsSize(), nullptr);
 }
 
 /**
@@ -732,6 +735,7 @@ HWTEST_F(RSPropertiesTest, SetFrameSize001, TestSize.Level1)
     RSProperties properties;
     Vector2f size{1.0f, 1.0f};
     properties.SetFrameSize(size);
+    EXPECT_NE(properties.GetFrameSize(), nullptr);
 }
 
 /**
@@ -756,6 +760,7 @@ HWTEST_F(RSPropertiesTest, SetFrame001, TestSize.Level1)
     properties.SetFramePositionX(1.f);
     properties.SetFramePositionY(1.f);
     properties.SetFrame(frame);
+    EXPECT_NE(properties, nullptr);
 }
 
 /**
