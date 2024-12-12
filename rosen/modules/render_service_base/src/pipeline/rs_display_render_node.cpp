@@ -83,11 +83,11 @@ void RSDisplayRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 }
 
 void RSDisplayRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId)
+    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
     // if node is marked as cacheRoot, update subtree status when update surface
     // in case prepare stage upper cacheRoot cannot specify dirty subnode
-    RSRenderNode::SetIsOnTheTree(flag, GetId(), firstLevelNodeId, cacheNodeId, uifirstRootNodeId);
+    RSRenderNode::SetIsOnTheTree(flag, GetId(), firstLevelNodeId, cacheNodeId, uifirstRootNodeId, GetId());
 }
 
 RSDisplayRenderNode::CompositeType RSDisplayRenderNode::GetCompositeType() const
@@ -466,6 +466,50 @@ void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
 #endif
 }
 
+void RSDisplayRenderNode::SetPixelFormat(const GraphicPixelFormat& pixelFormat)
+{
+    if (pixelFormat_ == pixelFormat) {
+        return;
+    }
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (!displayParams) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
+    displayParams->SetNewPixelFormat(pixelFormat);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+    pixelFormat_ = pixelFormat;
+}
+
+GraphicPixelFormat RSDisplayRenderNode::GetPixelFormat() const
+{
+    return pixelFormat_;
+}
+
+void RSDisplayRenderNode::SetColorSpace(const GraphicColorGamut& colorSpace)
+{
+    if (colorSpace_ == colorSpace) {
+        return;
+    }
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
+    displayParams->SetNewColorSpace(colorSpace);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+    colorSpace_ = colorSpace;
+}
+
+GraphicColorGamut RSDisplayRenderNode::GetColorSpace() const
+{
+    return colorSpace_;
+}
+
 RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() const
 {
     int32_t currentScbPid = GetCurrentScbPid();
@@ -484,7 +528,7 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
             }
         }
     }
-    if (isNeedWaitNewScbPid_) {
+    if (isNeedWaitNewScbPid_ && lastScbPid_ < 0) {
         return fullChildrenList;
     }
     std::vector<int32_t> oldScbPids = GetOldScbPids();
@@ -495,7 +539,8 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
         }
         auto childPid = ExtractPid(child->GetId());
         auto pidIter = std::find(oldScbPids.begin(), oldScbPids.end(), childPid);
-        if (pidIter != oldScbPids.end()) {
+        // only when isNeedWaitNewScbPid_ is ture, put lastScb's child to currentChildrenList_
+        if (pidIter != oldScbPids.end() && (!isNeedWaitNewScbPid_ || childPid != lastScbPid_)) {
             child->SetIsOntheTreeOnlyFlag(false);
             continue;
         } else if (childPid == currentScbPid) {

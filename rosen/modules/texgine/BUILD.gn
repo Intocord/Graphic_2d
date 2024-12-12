@@ -72,8 +72,6 @@ ohos_source_set("libtexgine_source") {
       "src/opentype_parser/opentype_basic_type.cpp",
       "src/opentype_parser/post_table_parser.cpp",
       "src/opentype_parser/ranges.cpp",
-      "src/utils/exlog.cpp",
-      "src/utils/logger.cpp",
     ]
 
     configs = [
@@ -133,7 +131,6 @@ ohos_source_set("libtexgine_source") {
         "c_utils:utils",
         "hilog:libhilog",
         "hitrace:hitrace_meter",
-        "init:libbegetutil",
       ]
 
       public_deps +=
