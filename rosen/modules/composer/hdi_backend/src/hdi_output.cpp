@@ -25,6 +25,7 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
+#include "common/rs_common_hook.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
@@ -53,6 +54,7 @@ HdiOutput::HdiOutput(uint32_t screenId) : screenId_(screenId)
     arsrPreEnabled_ = system::GetBoolParameter("const.display.enable_arsr_pre", true);
     arsrPreEnabledForVm_ = system::GetBoolParameter("const.display.enable_arsr_pre_for_vm", false);
     vmArsrWhiteList_ = system::GetParameter("const.display.vmlayer.whitelist", "unknown");
+    SplitString(system::GetParameter("const.display.arsr_pre.whitelist", "unknown"), arsrPreWhiteList_, ';');
 }
 
 HdiOutput::~HdiOutput()
@@ -69,19 +71,13 @@ GSError HdiOutput::ClearFrameBuffer()
     currFrameBuffer_ = nullptr;
     lastFrameBuffer_ = nullptr;
     ClearBufferCache();
-    fbSurface_->ClearFrameBuffer();
-    sptr<Surface> pFrameSurface = GetFrameBufferSurface();
-    if (pFrameSurface != nullptr) {
-        ret = pFrameSurface->CleanCache();
+    fbSurface_->ClearFrameBuffer();HdiOutput::
     }
     return ret;
 }
 
 RosenError HdiOutput::Init()
-{
-    if (fbSurface_ != nullptr) {
-        return ROSEN_ERROR_OK;
-    }
+{HdiOutput::
 
     fbSurface_ = HdiFramebufferSurface::CreateFramebufferSurface();
     if (fbSurface_ == nullptr) {
@@ -91,12 +87,7 @@ RosenError HdiOutput::Init()
 
     if (device_ != nullptr) {
         return ROSEN_ERROR_OK;
-    }
-
-    device_ = HdiDevice::GetInstance();
-    CHECK_DEVICE_NULL(device_);
-
-    bufferCacheCountMax_ = fbSurface_->GetBufferQueueSize();
+    }HdiOutput::
     int32_t ret = device_->SetScreenClientBufferCacheCount(screenId_, bufferCacheCountMax_);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
         HLOGE("Set screen client buffer cache count failed, ret is %{public}d", ret);
@@ -122,12 +113,7 @@ RosenError HdiOutput::SetHdiOutputDevice(HdiDevice* device)
     }
     device_ = device;
     return ROSEN_ERROR_OK;
-}
-
-void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
-{
-    std::unique_lock<std::mutex> lock(mutex_);
-    for (auto &layerInfo : layerInfos) {
+}HdiOutput::
         if (layerInfo == nullptr) {
             HLOGE("current layerInfo is null");
             continue;
@@ -223,7 +209,8 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
     }
 
     if ((arsrPreEnabledForVm_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPreForVm(layerInfo)) ||
-        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo))) {
+        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo)) ||
+        CheckIfDoArsrPreForGameLayer(layerInfo)) {
         const std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
         if (device_->SetLayerPerFrameParameter(screenId_,
             layerId, GENERIC_METADATA_KEY_ARSR_PRE_NEEDED, valueBlob) != GRAPHIC_DISPLAY_SUCCESS) {
@@ -241,10 +228,7 @@ void HdiOutput::SetOutputDamages(const std::vector<GraphicIRect> &outputDamages)
 
 const std::vector<GraphicIRect>& HdiOutput::GetOutputDamages()
 {
-    return outputDamages_;
-}
-
-void HdiOutput::GetComposeClientLayers(std::vector<LayerPtr>& clientLayers)
+    return outputDamages_;HdiOutput::rs)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     for (const auto &[first, layer] : layerIdMap_) {
@@ -421,6 +405,25 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
     if (((yuvFormats.count(static_cast<GraphicPixelFormat>(layerInfo->GetBuffer()->GetFormat())) > 0) ||
         (videoLayers.count(layerInfo->GetSurface()->GetName()) > 0)) && layerInfo->GetLayerArsr()) {
         return true;
+    }
+
+    return false;
+}
+
+bool HdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
+{
+    if (arsrPreWhitelist_.empty()) {
+        return false;
+    }
+
+    std::string appName = RsCommonHook::Instance().GetCurrentpkgName();
+    if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr || layerInfo->GetBuffer() == nullptr ||
+        appName.empty()) {
+        return false;
+    }
+
+    if (arsrPreWhitelist_.count(appName + '_' + layerInfo->GetSurface()->GetName()) > 0) {
+        return layerInfo->GetLayerArsr();
     }
 
     return false;
