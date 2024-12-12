@@ -326,7 +326,7 @@ private:
     uint32_t transactionDataIndex_ = 0;
     OnRemoteDiedCallback OnRemoteDiedCallback_;
 };
-} // namespace Rosenr
+} // namespace Rosen
 } // namespace OHOS
 
 #endif // ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_RENDER_SERVICE_CONNECTION_PROXY_H
