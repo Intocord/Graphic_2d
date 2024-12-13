@@ -21,6 +21,7 @@
 
 #include "drawing_matrix.h"
 #include "drawing_path.h"
+#include "drawing_path_iterator.h"
 #include "drawing_rect.h"
 #include "drawing_round_rect.h"
 #include "drawing_types.h"
@@ -35,6 +36,7 @@ constexpr size_t PATH_FILL_TYPE_ENUM_SIZE = 4;
 constexpr size_t PATH_OP_MODE_ENUM_SIZE = 5;
 constexpr size_t PATH_MATRIX_FLAGS_ENUM_SIZE = 3;
 constexpr uint32_t MAX_ARRAY_SIZE = 5000;
+constexpr uint32_t MIN_ARRAY_SIZE = 4;
 } // namespace
 
 namespace Drawing {
@@ -456,6 +458,28 @@ void NativeDrawingPathTest009(const uint8_t* data, size_t size)
     OH_Drawing_PathDestroy(pathGetMatrix);
     OH_Drawing_MatrixDestroy(matrix);
 }
+
+void NativeDrawingPathTest010(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathIterator* iter = OH_Drawing_PathIteratorCreate();
+    OH_Drawing_PathGetPathIterator(path, iter);
+    uint32_t count = GetObject<uint32_t>() % MIN_ARRAY_SIZE + MIN_ARRAY_SIZE;
+    OH_Drawing_Point2D points[count];
+    OH_Drawing_PathIteratorVerb verb;
+    OH_Drawing_PathIteratorNext(iter, points, count, &verb);
+    OH_Drawing_PathIteratorVerb verb2;
+    OH_Drawing_PathIteratorPeek(iter, &verb2);
+    OH_Drawing_PathIteratorDestroy(iter);
+    OH_Drawing_PathDestroy(path);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -473,5 +497,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeDrawingPathTest007(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPathTest008(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPathTest009(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingPathTest010(data, size);
     return 0;
 }
