@@ -2433,11 +2433,13 @@ HWTEST_F(RSRenderNodeTest2, DrawCacheSurfaceTest02, TestSize.Level1)
     canvasTest1.gpuContext_ = gpuContextTest1;
     RSPaintFilterCanvas paintFilterCanvasTest1(&canvasTest1);
 
+    //set bounds width 5
     node->boundsWidth_ = 5.0f;
     node->DrawCacheSurface(paintFilterCanvasTest1, 0, true);
+    //set bounds width 15
     node->boundsWidth_ = 15.0f;
     node->DrawCacheSurface(paintFilterCanvasTest1, 0, false);
-
+    //set bounds 15*15
     node->boundsWidth_ = 15.0f;
     node->boundsHeight_ = 15.0f;
     node->cacheCompletedBackendTexture_.isValid_ = false;
