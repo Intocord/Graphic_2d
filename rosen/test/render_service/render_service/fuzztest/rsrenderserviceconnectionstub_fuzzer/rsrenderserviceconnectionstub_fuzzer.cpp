@@ -2271,6 +2271,72 @@ bool DoReportEventJankFrame()
     return true;
 }
 
+bool DoRegisterSurfaceOcclusionChangeCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    MessageParcel dataP;
+    MessageParcel reply;
+    MessageOption option;
+    if (!dataP.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    auto pid = GetData<int32_t>();
+    auto uid = GetData<uint64_t>();
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    dataP.WriteInt32(pid);
+    dataP.WriteUint64(uid);
+    dataP.WriteRemoteObject(remoteObject);
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::REGISTER_SURFACE_OCCLUSION_CHANGE_CALLBACK);
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
+    return true;
+}
+
+bool DoUnRegisterSurfaceOcclusionChangeCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    MessageParcel dataP;
+    MessageParcel reply;
+    MessageOption option;
+    if (!dataP.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    auto pid = GetData<int32_t>();
+    auto uid = GetData<uint64_t>();
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    dataP.WriteInt32(pid);
+    dataP.WriteUint64(uid);
+    dataP.WriteRemoteObject(remoteObject);
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::DoUnRegisterSurfaceOcclusionChangeCallback);
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
+    return true;
+}
+
 bool DoRegisterSurfaceBufferCallback(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -2413,6 +2479,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoReportEventResponse();
     OHOS::Rosen::DoReportEventComplete();
     OHOS::Rosen::DoReportEventJankFrame();
+    OHOS::Rosen::DoRegisterSurfaceOcclusionChangeCallback(data, size);
+    OHOS::Rosen::DoUnRegisterSurfaceOcclusionChangeCallback(data, size);
     OHOS::Rosen::DoRegisterSurfaceBufferCallback(data, size);
     OHOS::Rosen::DoUnregisterSurfaceBufferCallback(data, size);
 
