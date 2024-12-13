@@ -1874,6 +1874,84 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest03, TestSize.Level2)
 }
 
 /**
+ * @tc.name: ManageDrawingCacheTest04
+ * @tc.desc: SetDrawingCacheChanged and ResetDrawingCacheNeedUpdate test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest04, TestSize.Level2)
+{
+    // SetDrawingCacheChanged test
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    nodeTest->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = false;
+    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = false;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+
+    nodeTest->SetDrawingCacheChanged(false);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = false;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    // ResetDrawingCacheNeedUpdate test
+    nodeTest->drawingCacheNeedUpdate_ = true;
+    nodeTest->ResetDrawingCacheNeedUpdate();
+    EXPECT_FALSE(nodeTest->drawingCacheNeedUpdate_);
+
+    // GetDrawingCacheChanged test
+    EXPECT_TRUE(nodeTest->GetDrawingCacheChanged());
+}
+
+/**
+ * @tc.name: ManageDrawingCacheTest05
+ * @tc.desc: SetDrawingCacheChanged and ResetDrawingCacheNeedUpdate test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest05, TestSize.Level2)
+{
+    // SetDrawingCacheChanged test
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    nodeTest->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    nodeTest->lastFrameSynced_ = true;
+    nodeTest->stagingRenderParams_->needSync_ = true;
+    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_FALSE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    nodeTest->lastFrameSynced_ = false;
+    nodeTest->stagingRenderParams_->needSync_ = true;
+    nodeTest->SetDrawingCacheChanged(true);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+
+    // ResetDrawingCacheNeedUpdate test
+    nodeTest->drawingCacheNeedUpdate_ = false;
+    nodeTest->ResetDrawingCacheNeedUpdate();
+    EXPECT_FALSE(nodeTest->drawingCacheNeedUpdate_);
+
+    // GetDrawingCacheChanged test
+    EXPECT_TRUE(nodeTest->GetDrawingCacheChanged());
+}
+
+/**
  * @tc.name: SetGeoUpdateDelay
  * @tc.desc: test SetGeoUpdateDelay once
  * @tc.type: FUNC
