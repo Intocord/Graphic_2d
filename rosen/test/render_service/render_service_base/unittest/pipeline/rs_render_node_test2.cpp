@@ -2386,6 +2386,42 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
     EXPECT_NE(paintFilterCanvasTest2.canvas_, nullptr);
 }
 
+/**
+ * @tc.name: ResortChildrenTest02
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest, ResortChildrenTest02, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(id, context);
+    auto node1 = std::make_shared<RSRenderNode>(id + 1, context);
+    auto node2 = std::make_shared<RSRenderNode>(id + 2, context);
+    auto node3 = std::make_shared<RSRenderNode>(id + 3, context);
+    auto node4 = std::make_shared<RSRenderNode>(id + 4, context);
+    auto node5 = std::make_shared<RSRenderNode>(id + 5, context);
+    auto node6 = std::make_shared<RSRenderNode>(id + 6, context);
+    auto node7 = std::make_shared<RSRenderNode>(id + 7, context);
+    auto node8 = std::make_shared<RSRenderNode>(id + 8, context);
+    auto node7 = std::make_shared<RSRenderNode>(id + 9, context);
+    auto node8 = std::make_shared<RSRenderNode>(id + 10, context);
+    auto fullChildrenList = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>();
+    fullChildrenList->emplace_back(std::move(node1));
+    fullChildrenList->emplace_back(std::move(node2));
+    fullChildrenList->emplace_back(std::move(node3));
+    fullChildrenList->emplace_back(std::move(node4));
+    fullChildrenList->emplace_back(std::move(node5));
+    fullChildrenList->emplace_back(std::move(node6));
+    fullChildrenList->emplace_back(std::move(node7));
+    fullChildrenList->emplace_back(std::move(node8));
+    fullChildrenList->emplace_back(std::move(node9));
+    fullChildrenList->emplace_back(std::move(node10));
+    node->fullChildrenList_ = fullChildrenList;
+    node->isChildrenSorted_ = false;
+    EXPECT_TRUE(!node->fullChildrenList_->empty());
+    node->ResortChildren();
+    EXPECT_TRUE(node->isChildrenSorted_);
+}
 
 } // namespace Rosen
 } // namespace OHOS
