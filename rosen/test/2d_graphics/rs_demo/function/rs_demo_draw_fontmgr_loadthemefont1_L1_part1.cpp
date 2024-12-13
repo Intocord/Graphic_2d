@@ -106,7 +106,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 2)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3003
@@ -188,7 +188,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 4)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3005
@@ -231,7 +231,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 5)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3006
@@ -273,7 +273,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 6)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3007
@@ -314,7 +314,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 7)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3008
@@ -357,7 +357,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 8)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3009
@@ -399,7 +399,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 9)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3010
@@ -442,7 +442,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 10)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3011
@@ -483,7 +483,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 11)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3012
@@ -526,7 +526,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 12)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3013
@@ -568,7 +568,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 13)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3014
@@ -610,7 +610,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 14)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3015
@@ -652,7 +652,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 15)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3016
@@ -693,7 +693,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 16)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3017
@@ -734,7 +734,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 17)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3018
@@ -775,7 +775,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 18)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3019
@@ -817,7 +817,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 19)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3020
@@ -860,7 +860,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 20)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3021
@@ -901,7 +901,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 21)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3022
@@ -944,7 +944,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 22)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3023
@@ -986,7 +986,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 23)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3024
@@ -1027,7 +1027,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 24)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3025
@@ -1069,7 +1069,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 25)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3026
@@ -1111,7 +1111,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 26)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3027
@@ -1154,7 +1154,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 27)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3028
@@ -1196,7 +1196,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 28)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3029
@@ -1239,7 +1239,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 29)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3030
@@ -1282,7 +1282,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 30)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3031
@@ -1324,7 +1324,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 31)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3032
@@ -1366,7 +1366,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 32)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3033
@@ -1408,7 +1408,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 33)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3034
@@ -1449,7 +1449,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 34)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3035
@@ -1491,7 +1491,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 35)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3036
@@ -1532,7 +1532,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 36)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3037
@@ -1574,7 +1574,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 37)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3038
@@ -1616,7 +1616,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 38)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3039
@@ -1658,7 +1658,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 39)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3040
@@ -1699,7 +1699,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 40)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3041
@@ -1741,7 +1741,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 41)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3042
@@ -1783,7 +1783,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 42)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3043
@@ -1825,7 +1825,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 43)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }   
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3044
@@ -1866,7 +1866,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 44)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3045
@@ -1908,7 +1908,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 45)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3046
@@ -1949,7 +1949,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 46)
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
         playbackCanvas_->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_LoadThemeFont1_3047
@@ -1990,7 +1990,7 @@ DEF_RSDEMO(fontstyleset_loadthemefont1, TestLevel::L1, 47)
         playbackCanvas_->AttachPen(pen);
         playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
         line += 200;
-        playbackCanvas_->DetachPen();       
+        playbackCanvas_->DetachPen();
     }
 }
 
