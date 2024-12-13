@@ -1934,7 +1934,7 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest05, TestSize.Level2)
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
 
     nodeTest->SetDrawingCacheChanged(true);
-    EXPECT_FALSE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = true;
@@ -2365,7 +2365,7 @@ HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags08, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9V3BK
  */
-HWTEST_F(RSRenderNodeTest, InitCacheSurfaceTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, InitCacheSurfaceTest02, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
@@ -2417,12 +2417,12 @@ HWTEST_F(RSRenderNodeTest, InitCacheSurfaceTest02, TestSize.Level1)
 }
 
 /**
- * @tc.name: DrawCacheSurfaceTest025
+ * @tc.name: DrawCacheSurfaceTest02
  * @tc.desc: DrawCacheSurface test
  * @tc.type: FUNC
  * @tc.require: issueIA61E9
  */
-HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, DrawCacheSurfaceTest02, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(node, nullptr);
@@ -2470,7 +2470,7 @@ HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, ResortChildrenTest02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, ResortChildrenTest02, TestSize.Level1)
 {
     auto node = std::make_shared<RSRenderNode>(id, context);
     auto node1 = std::make_shared<RSRenderNode>(id + 1, context);
@@ -2481,8 +2481,8 @@ HWTEST_F(RSRenderNodeTest, ResortChildrenTest02, TestSize.Level1)
     auto node6 = std::make_shared<RSRenderNode>(id + 6, context);
     auto node7 = std::make_shared<RSRenderNode>(id + 7, context);
     auto node8 = std::make_shared<RSRenderNode>(id + 8, context);
-    auto node7 = std::make_shared<RSRenderNode>(id + 9, context);
-    auto node8 = std::make_shared<RSRenderNode>(id + 10, context);
+    auto node9 = std::make_shared<RSRenderNode>(id + 9, context);
+    auto node0 = std::make_shared<RSRenderNode>(id + 10, context);
     auto fullChildrenList = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>();
     fullChildrenList->emplace_back(std::move(node1));
     fullChildrenList->emplace_back(std::move(node2));
@@ -2493,7 +2493,7 @@ HWTEST_F(RSRenderNodeTest, ResortChildrenTest02, TestSize.Level1)
     fullChildrenList->emplace_back(std::move(node7));
     fullChildrenList->emplace_back(std::move(node8));
     fullChildrenList->emplace_back(std::move(node9));
-    fullChildrenList->emplace_back(std::move(node10));
+    fullChildrenList->emplace_back(std::move(node0));
     node->fullChildrenList_ = fullChildrenList;
     node->isChildrenSorted_ = false;
     EXPECT_TRUE(!node->fullChildrenList_->empty());

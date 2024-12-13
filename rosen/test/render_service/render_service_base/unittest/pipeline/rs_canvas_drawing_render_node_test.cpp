@@ -677,7 +677,6 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ContentStyleSlotUpdateTest, TestSize.Lev
     node->waitSync_ = false;
     node->isOnTheTree_ = false;
     node->isNeverOnTree_ = false;
-    node->stagingRenderParams = nullptr;
     node->isTextureExportNode_ = true;
     node->ContentStyleSlotUpdate();
 }
