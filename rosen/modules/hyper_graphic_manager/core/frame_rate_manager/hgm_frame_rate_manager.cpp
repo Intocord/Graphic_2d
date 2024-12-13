@@ -49,6 +49,7 @@ namespace {
 
     constexpr uint32_t FIRST_FRAME_TIME_OUT = 100; // 100ms
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
+    constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
     constexpr int32_t RS_IDLE_TIMEOUT_MS = 600; // ms
     constexpr uint64_t BUFFER_IDLE_TIME_OUT = 200000000; // 200ms
     const static std::string UP_TIME_OUT_TASK_ID = "UP_TIME_OUT_TASK_ID";
@@ -787,6 +788,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
             scenePid = sceneStack_.erase(scenePid);
         }
     }
+    MarkVoteChange("VOTER_SCENE");
     UpdateAppSupportedState();
 }
 
@@ -1407,6 +1409,7 @@ void HgmFrameRateManager::UpdateVoteRule()
     if (sceneStack_.empty()) {
         // no active scene
         DeliverRefreshRateVote({"VOTER_SCENE"}, REMOVE_VOTE);
+        multiAppStrategy_.SetSafeVoteDisableValue(false);
         return;
     }
     auto configData = HgmCore::Instance().GetPolicyConfigData();
@@ -1435,6 +1438,7 @@ void HgmFrameRateManager::UpdateVoteRule()
     if (scenePos == sceneStack_.rend()) {
         // no valid scene
         DeliverRefreshRateVote({"VOTER_SCENE"}, REMOVE_VOTE);
+        multiAppStrategy_.SetSafeVoteDisableValue(false);
         return;
     }
     auto curSceneConfig = curScreenSceneList[lastScene];
@@ -1456,7 +1460,18 @@ void HgmFrameRateManager::UpdateVoteRule()
         voters_.erase(srcPos);
         auto dstPos = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
         voters_.insert(dstPos, "VOTER_SCENE");
+    } else if (curScenePriority == VOTER_LTPO_PRIORITY_BEFORE_PACKAGES) {
+        auto srcPos = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+        voters_.erase(srcPos);
+        auto dstPos = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+        voters_.insert(dstPos, "VOTER_SCENE");
+        auto ltpoPos = find(voters_.begin(), voters_.end(), "VOTER_LTPO");
+        voters_.erase(ltpoPos);
+        auto setPos = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+        voters_.insert(setPos, "VOTER_LTPO");
     }
+
+    multiAppStrategy_.SetSafeVoteDisableValue(curSceneConfig.safeVoteDisable);
 }
 
 void HgmFrameRateManager::CleanVote(pid_t pid)
