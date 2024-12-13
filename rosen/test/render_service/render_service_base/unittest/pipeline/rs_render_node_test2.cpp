@@ -2066,6 +2066,38 @@ HWTEST_F(RSRenderNodeTest2, UpdatePointLightDirtySlotTest02, TestSize.Level1)
     EXPECT_FALSE(node.dirtySlots_.empty());
 }
 
+/**
+ * @tc.name: UpdatePointLightDirtySlotTest03
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: issueI9T3XY
+ */
+HWTEST_F(RSRenderNodeTest2, UpdatePointLightDirtySlotTest03, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    EXPECT_TRUE(node.dirtySlots_.empty());
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::TRANSITION);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::ENV_FOREGROUND_COLOR);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::SHADOW);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_COLOR);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_SHADER);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_IMAGE);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+
+    node.UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_FILTER);
+    EXPECT_FALSE(node.dirtySlots_.empty());
+}
+
 
 /**
  * @tc.name: MarkFilterCacheFlags01
@@ -2073,7 +2105,7 @@ HWTEST_F(RSRenderNodeTest2, UpdatePointLightDirtySlotTest02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags01, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags01, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = true;
@@ -2095,7 +2127,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags01, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags02, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags02, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = false;
@@ -2118,7 +2150,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags02, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags03, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags03, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = true;
@@ -2140,7 +2172,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags03, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags04, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags04, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = false;
@@ -2163,7 +2195,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags04, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags05, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags05, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = false;
@@ -2186,7 +2218,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags05, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags06, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags06, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = false;
@@ -2209,7 +2241,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags06, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags07, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags07, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = true;
@@ -2232,7 +2264,7 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags07, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI9T3XY
  */
-HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags08, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags08, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     bool needRequestNextVsync = true;
@@ -2248,6 +2280,112 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags08, TestSize.Level1)
     node.MarkFilterCacheFlags(filterDrawable, *rsDirtyManager, needRequestNextVsync);
     ASSERT_TRUE(true);
 }
+
+/**
+ * @tc.name: InitCacheSurfaceTest02
+ * @tc.desc: InitCacheSurface test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest, InitCacheSurfaceTest02, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    nodeTest->boundsModifier_ = nullptr;
+    nodeTest->frameModifier_ = nullptr;
+
+    RSRenderNode::ClearCacheSurfaceFunc funcTest1 = nullptr;
+    Drawing::GPUContext gpuContextTest1;
+    nodeTest->cacheType_ = CacheType::ANIMATE_PROPERTY;
+    RSShadow rsShadow;
+    std::optional<RSShadow> shadow(rsShadow);
+    nodeTest->renderContent_->renderProperties_.shadow_ = shadow;
+    nodeTest->renderContent_->renderProperties_.shadow_->radius_ = 1.0f;
+    nodeTest->renderContent_->renderProperties_.isSpherizeValid_ = true;
+    nodeTest->renderContent_->renderProperties_.isAttractionValid_ = true;
+    nodeTest->cacheSurface_ = nullptr;
+    nodeTest->InitCacheSurface(&gpuContextTest1, funcTest1, 1);
+    EXPECT_EQ(nodeTest->cacheSurface_, nullptr);
+
+    nodeTest->cacheSurface_ = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(nodeTest->cacheSurface_, nullptr);
+    nodeTest->cacheSurfaceThreadIndex_ = 1;
+    nodeTest->completedSurfaceThreadIndex_ = 1;
+    Drawing::GPUContext gpuContextTest2;
+    nodeTest->cacheType_ = CacheType::CONTENT;
+    std::shared_ptr<Drawing::Surface> surfaceTest1 = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(surfaceTest1, nullptr);
+    std::shared_ptr<Drawing::Surface> surfaceTest2 = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(surfaceTest2, nullptr);
+    RSRenderNode::ClearCacheSurfaceFunc funcTest2 = [surfaceTest1, surfaceTest2](std::shared_ptr<Drawing::Surface>&& s1,
+                                                        std::shared_ptr<Drawing::Surface>&& s2, uint32_t w,
+                                                        uint32_t h) {};
+    nodeTest->InitCacheSurface(&gpuContextTest2, funcTest2, 1);
+    EXPECT_EQ(nodeTest->cacheSurface_, nullptr);
+
+    Drawing::GPUContext* gpuContextTest3 = nullptr;
+    std::shared_ptr<Drawing::Surface> surfaceTest3 = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(surfaceTest3, nullptr);
+    std::shared_ptr<Drawing::Surface> surfaceTest4 = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(surfaceTest4, nullptr);
+    RSRenderNode::ClearCacheSurfaceFunc funcTest3 = [surfaceTest3, surfaceTest4](std::shared_ptr<Drawing::Surface>&& s1,
+                                                        std::shared_ptr<Drawing::Surface>&& s2, uint32_t w,
+                                                        uint32_t h) {};
+    nodeTest->clearCacheSurfaceFunc_ = nullptr;
+    nodeTest->cacheSurfaceThreadIndex_ = 1;
+    nodeTest->completedSurfaceThreadIndex_ = 1;
+    nodeTest->InitCacheSurface(gpuContextTest3, funcTest3, 1);
+    EXPECT_EQ(nodeTest->cacheSurface_, nullptr);
+}
+
+/**
+ * @tc.name: DrawCacheSurfaceTest025
+ * @tc.desc: DrawCacheSurface test
+ * @tc.type: FUNC
+ * @tc.require: issueIA61E9
+ */
+HWTEST_F(RSRenderNodeTest, DrawCacheSurfaceTest025, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(node, nullptr);
+    node->boundsModifier_ = nullptr;
+    node->frameModifier_ = nullptr;
+    Drawing::Canvas canvasTest1;
+    std::shared_ptr<Drawing::GPUContext> gpuContextTest1 = std::make_shared<Drawing::GPUContext>();
+    canvasTest1.gpuContext_ = gpuContextTest1;
+    RSPaintFilterCanvas paintFilterCanvasTest1(&canvasTest1);
+
+    node->boundsWidth_ = 5.0f;
+    node->DrawCacheSurface(paintFilterCanvasTest1, 0, true);
+    node->boundsWidth_ = 15.0f;
+    node->DrawCacheSurface(paintFilterCanvasTest1, 0, false);
+
+    node->boundsWidth_ = 15.0f;
+    node->boundsHeight_ = 15.0f;
+    node->cacheCompletedBackendTexture_.isValid_ = false;
+    paintFilterCanvasTest1.canvas_->paintBrush_.hasFilter_ = true;
+    node->DrawCacheSurface(paintFilterCanvasTest1, 0, true);
+    EXPECT_TRUE(paintFilterCanvasTest1.canvas_->paintBrush_.hasFilter_);
+
+    // RSSystemPrperties:GetRecordongEnabled() is false
+    node->cacheCompletedBackendTexture_.isValid_ = true;
+    RSShadow rsShadow;
+    std::optional <RSShadow>shadow(rsShadow);
+    node->renderContent_->renderProperties_.shadow_ = shadow;
+    node->renderContent_->renderProperties_.shadow_->radius_ = 1.0f;
+    node->cacheType_ = CacheType::ANIMATE_PROPERTY;
+    Drawing::Canvas canvasTest2;
+    std::shared_ptr<Drawing::GPUContext> gpuContextTest2 = std::make_shared<Drawing::GPUContext>();
+    canvasTest2.gpuContext_ = gpuContextTest2;
+    RSPaintFilterCanvas paintFilterCanvasTest2(&canvasTest2);
+    std::shared_ptr<Drawing::SkiaCanvas> implTest1 = std::make_shared<Drawing::SkiaCanvas>();
+    implTest1->skCanvas_ = nullptr;
+    paintFilterCanvasTest2.canvas_->impl_ = implTest1;
+    paintFilterCanvasTest2.canvas_->paintBrush_.hasFilter_ = true;
+    node->DrawCacheSurface(paintFilterCanvasTest2, 0, true);
+    EXPECT_NE(paintFilterCanvasTest2.canvas_, nullptr);
+}
+
 
 } // namespace Rosen
 } // namespace OHOS
