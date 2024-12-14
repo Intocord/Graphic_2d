@@ -31,6 +31,8 @@ bool JsDrawingTestUtils::closeDrawingTest_ = true;
 #endif
 
 namespace Drawing {
+const char* const JSCOLOR[4] = {"alpha", "red", "green", "blue"};
+
 void BindNativeFunction(napi_env env, napi_value object, const char* name, const char* moduleName, napi_callback func)
 {
     std::string fullName;
@@ -100,6 +102,28 @@ bool ConvertFromJsColor(napi_env env, napi_value jsValue, int32_t* argb, size_t 
             *curChannel < 0 || *curChannel > Color::RGB_MAX) {
             return false;
         }
+    }
+    return true;
+}
+
+bool ConvertFromAdaptHexJsColor(napi_env env, napi_value jsValue, Drawing::ColorQuad& jsColor)
+{
+    bool isJsColor = false;
+    napi_has_named_property(env, jsValue, JSCOLOR[0], &isJsColor);
+    if (isJsColor) {
+        int32_t argb[ARGC_FOUR] = {0};
+        if (!ConvertFromJsColor(env, jsValue, argb, ARGC_FOUR)) {
+            return false;
+        }
+        jsColor = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+    } else {
+        uint32_t hexNumber = 0;
+        napi_get_value_uint32(env, jsValue, &hexNumber);
+        uint32_t alpha = (hexNumber >> A_SHIFT) & CHANNEL_MASK;
+        uint32_t red = (hexNumber >> R_SHIFT) & CHANNEL_MASK;
+        uint32_t green = (hexNumber >> G_SHIFT) & CHANNEL_MASK;
+        uint32_t blue = (hexNumber >> B_SHIFT) & CHANNEL_MASK;
+        jsColor = Color::ColorQuadSetARGB(alpha, red, green, blue);
     }
     return true;
 }

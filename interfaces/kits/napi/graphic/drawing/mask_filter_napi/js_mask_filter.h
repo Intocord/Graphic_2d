@@ -33,6 +33,9 @@ public:
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
 
     static napi_value CreateBlurMaskFilter(napi_env env, napi_callback_info info);
+    static napi_value CreateTableMaskFilter(napi_env env, napi_callback_info info);
+    static napi_value CreateClipTableMaskFilter(napi_env env, napi_callback_info info);
+    static napi_value CreateGammaTableMaskFilter(napi_env env, napi_callback_info info);
     std::shared_ptr<MaskFilter> GetMaskFilter();
 
 private:

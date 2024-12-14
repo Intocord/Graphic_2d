@@ -23,6 +23,7 @@
 #include "drawing_error_code.h"
 #include "drawing_filter.h"
 #include "drawing_font.h"
+#include "drawing_helper.h"
 #include "drawing_image.h"
 #include "drawing_image_filter.h"
 #include "drawing_mask_filter.h"
@@ -655,11 +656,19 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_ColorFilterCreateBlend
     EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
     OH_Drawing_FilterSetColorFilter(filter, nullptr);
     OH_Drawing_FilterGetColorFilter(filter, colorFilterTmp);
-    EXPECT_EQ(reinterpret_cast<ColorFilter*>(colorFilterTmp)->GetType(), ColorFilter::FilterType::NO_TYPE);
+    NativeHandle<ColorFilter>* colorFilterHandle = Helper::CastTo<OH_Drawing_ColorFilter*,
+        NativeHandle<ColorFilter>*>(colorFilterTmp);
+    EXPECT_NE(colorFilterHandle, nullptr);
+    EXPECT_NE(colorFilterHandle->value, nullptr);
+    EXPECT_EQ(colorFilterHandle->value->GetType(), ColorFilter::FilterType::NO_TYPE);
 
     OH_Drawing_FilterSetColorFilter(filter, colorFilter);
     OH_Drawing_FilterGetColorFilter(filter, colorFilterTmp);
-    EXPECT_EQ(reinterpret_cast<ColorFilter*>(colorFilterTmp)->GetType(), ColorFilter::FilterType::BLEND_MODE);
+    NativeHandle<ColorFilter>* colorFilterHandleT = Helper::CastTo<OH_Drawing_ColorFilter*,
+        NativeHandle<ColorFilter>*>(colorFilterTmp);
+    EXPECT_NE(colorFilterHandleT, nullptr);
+    EXPECT_NE(colorFilterHandleT->value, nullptr);
+    EXPECT_EQ(colorFilterHandleT->value->GetType(), ColorFilter::FilterType::BLEND_MODE);
 
     OH_Drawing_BrushSetFilter(brush_, nullptr);
     OH_Drawing_BrushSetFilter(brush_, filter);
@@ -1712,6 +1721,109 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawRecordCmd001
     code = OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
     EXPECT_EQ(code, OH_DRAWING_SUCCESS);
     OH_Drawing_CanvasDestroy(recordCanvas);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_MaskFilterCreateTable001
+ * @tc.desc: test for table maskfilter
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_MaskFilterCreateTable001, TestSize.Level1)
+{
+    uint8_t table[256] = {0};
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateTable(table);
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_FilterSetMaskFilter(nullptr, maskFilter);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
+    OH_Drawing_BrushSetFilter(brush_, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(200, 500, 300, 600);
+    OH_Drawing_CanvasDrawRect(canvas_, rect);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+    OH_Drawing_FilterDestroy(filter);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_MaskFilterCreateClipTable001
+ * @tc.desc: test for clip table maskfilter
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_MaskFilterCreateClipTable001, TestSize.Level1)
+{
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateClipTable(20, 200);
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_FilterSetMaskFilter(nullptr, maskFilter);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
+    OH_Drawing_BrushSetFilter(brush_, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(200, 500, 300, 600);
+    OH_Drawing_CanvasDrawRect(canvas_, rect);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+    OH_Drawing_FilterDestroy(filter);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest__MaskFilterCreateGammaTable001
+ * @tc.desc: test for gamma table maskfilter
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest__MaskFilterCreateGammaTable001, TestSize.Level1)
+{
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateGammaTable(0.2);
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    OH_Drawing_FilterSetMaskFilter(nullptr, maskFilter);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_FilterSetMaskFilter(filter, maskFilter);
+    OH_Drawing_BrushSetFilter(brush_, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(200, 500, 300, 600);
+    OH_Drawing_CanvasDrawRect(canvas_, rect);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+    OH_Drawing_FilterDestroy(filter);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_ColorFilterCreateLighting001
+ * @tc.desc: test for colorfilter create lighting.
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_ColorFilterCreateLighting001, TestSize.Level1)
+{
+    OH_Drawing_ColorFilter* colorFilter = OH_Drawing_ColorFilterCreateLighting(0xff0000ff, 0xff000001);
+    EXPECT_NE(colorFilter, nullptr);
+    OH_Drawing_ColorFilter* colorFilterTmp = OH_Drawing_ColorFilterCreateLinearToSrgbGamma();
+    EXPECT_NE(colorFilterTmp, nullptr);
+    OH_Drawing_Filter* filter = OH_Drawing_FilterCreate();
+    EXPECT_NE(filter, nullptr);
+
+    OH_Drawing_FilterSetColorFilter(nullptr, colorFilter);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_FilterSetColorFilter(filter, nullptr);
+    OH_Drawing_FilterGetColorFilter(filter, colorFilterTmp);
+    NativeHandle<ColorFilter>* colorFilterHandle = Helper::CastTo<OH_Drawing_ColorFilter*,
+        NativeHandle<ColorFilter>*>(colorFilterTmp);
+    EXPECT_NE(colorFilterHandle, nullptr);
+    EXPECT_NE(colorFilterHandle->value, nullptr);
+    EXPECT_EQ(colorFilterHandle->value->GetType(), ColorFilter::FilterType::NO_TYPE);
+
+    OH_Drawing_FilterSetColorFilter(filter, colorFilter);
+    OH_Drawing_FilterGetColorFilter(filter, colorFilterTmp);
+    NativeHandle<ColorFilter>* colorFilterHandleT = Helper::CastTo<OH_Drawing_ColorFilter*,
+        NativeHandle<ColorFilter>*>(colorFilterTmp);
+    EXPECT_NE(colorFilterHandleT, nullptr);
+    EXPECT_NE(colorFilterHandleT->value, nullptr);
+    EXPECT_EQ(colorFilterHandleT->value->GetType(), ColorFilter::FilterType::LIGHTING);
+
+    OH_Drawing_BrushSetFilter(brush_, nullptr);
+    OH_Drawing_BrushSetFilter(brush_, filter);
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(0, 0, 100, 100);
+    OH_Drawing_CanvasDrawRect(canvas_, rect);
 }
 } // namespace Drawing
 } // namespace Rosen
