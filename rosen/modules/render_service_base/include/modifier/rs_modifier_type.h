@@ -32,6 +32,7 @@ enum class RSModifierType : int16_t {
     BOUNDS,
     FRAME,
     POSITION_Z,
+    POSITION_Z_APPLICABLE_CAMERA3D,
     PIVOT,
     PIVOT_Z,
     QUATERNION,
@@ -170,6 +171,7 @@ enum class RSModifierType : int16_t {
     GEOMETRYTRANS,
     CUSTOM_CLIP_TO_FRAME,
     HDR_BRIGHTNESS,
+    BEHIND_WINDOW_FILTER_ENABLED,
     BEHIND_WINDOW_FILTER_RADIUS,
     BEHIND_WINDOW_FILTER_SATURATION,
     BEHIND_WINDOW_FILTER_BRIGHTNESS,
@@ -221,6 +223,7 @@ public:
             case RSModifierType::BOUNDS: return "Bounds";
             case RSModifierType::FRAME: return "Frame";
             case RSModifierType::POSITION_Z: return "PositionZ";
+            case RSModifierType::POSITION_Z_APPLICABLE_CAMERA3D: return "PositionZApplicableCamera3D";
             case RSModifierType::PIVOT: return "Pivot";
             case RSModifierType::PIVOT_Z: return "PivotZ";
             case RSModifierType::QUATERNION: return "Quaternion";
@@ -352,6 +355,7 @@ public:
             case RSModifierType::GEOMETRYTRANS: return "Geometrytrans";
             case RSModifierType::CUSTOM_CLIP_TO_FRAME: return "CustomClipToFrame";
             case RSModifierType::HDR_BRIGHTNESS: return "HDRBrightness";
+            case RSModifierType::BEHIND_WINDOW_FILTER_ENABLED: return "BehindWindowFilterEnabled";
             case RSModifierType::BEHIND_WINDOW_FILTER_RADIUS: return "BehindWindowFilterRadius";
             case RSModifierType::BEHIND_WINDOW_FILTER_SATURATION: return "BehindWindowFilterSaturation";
             case RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS: return "BehindWindowFilterBrightness";

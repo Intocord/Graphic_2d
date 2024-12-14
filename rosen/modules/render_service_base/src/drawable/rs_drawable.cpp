@@ -36,6 +36,7 @@ static constexpr std::array<RSDrawableSlot, DIRTY_LUT_SIZE> g_propertyToDrawable
     RSDrawableSlot::CLIP_TO_BOUNDS,                // BOUNDS
     RSDrawableSlot::FRAME_OFFSET,                  // FRAME
     RSDrawableSlot::INVALID,                       // POSITION_Z
+    RSDrawableSlot::INVALID,                       // POSITION_Z_APPLICABLE_CAMERA3D
     RSDrawableSlot::INVALID,                       // PIVOT
     RSDrawableSlot::INVALID,                       // PIVOT_Z
     RSDrawableSlot::INVALID,                       // QUATERNION
@@ -174,6 +175,7 @@ static constexpr std::array<RSDrawableSlot, DIRTY_LUT_SIZE> g_propertyToDrawable
     RSDrawableSlot::INVALID,                       // GEOMETRYTRANS
     RSDrawableSlot::CUSTOM_CLIP_TO_FRAME,          // CUSTOM_CLIP_TO_FRAME,
     RSDrawableSlot::INVALID,                       // HDR_BRIGHTNESS
+    RSDrawableSlot::BACKGROUND_FILTER,             // BEHIND_WINDOW_FILTER_ENABLED
     RSDrawableSlot::BACKGROUND_FILTER,             // BEHIND_WINDOW_FILTER_RADIUS
     RSDrawableSlot::BACKGROUND_FILTER,             // BEHIND_WINDOW_FILTER_SATURATION
     RSDrawableSlot::BACKGROUND_FILTER,             // BEHIND_WINDOW_FILTER_BRIGHTNESS

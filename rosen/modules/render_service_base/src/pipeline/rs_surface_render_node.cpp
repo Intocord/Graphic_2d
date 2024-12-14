@@ -1123,7 +1123,11 @@ bool RSSurfaceRenderNode::GetForceUIFirst() const
 
 void RSSurfaceRenderNode::SetHDRPresent(bool hasHdrPresent)
 {
-    hasHdrPresent_ = hasHdrPresent;
+    auto surfaceParam = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParam) {
+        surfaceParam->SetHDRPresent(hasHdrPresent);
+        AddToPendingSyncList();
+    }
 }
 
 bool RSSurfaceRenderNode::GetHDRPresent() const
@@ -1737,6 +1741,7 @@ void RSSurfaceRenderNode::GetHwcChildrenState(bool& enabledType)
 
 void RSSurfaceRenderNode::SetPreSubHighPriorityType()
 {
+#ifdef RS_ENABLE_GPU
     if (!RSSystemProperties::IsPcType()) {
         return;
     }
@@ -1746,6 +1751,7 @@ void RSSurfaceRenderNode::SetPreSubHighPriorityType()
     RS_OPTIONAL_TRACE_NAME_FMT("SetPreSubHighPriorityType::name:[%s] preSub:%d", GetName().c_str(), preSubHighPriority);
     surfaceParams->SetPreSubHighPriorityType(preSubHighPriority);
     AddToPendingSyncList();
+#endif
 }
 
 void RSSurfaceRenderNode::UpdateHardwareDisabledState(bool disabled)
@@ -1880,8 +1886,10 @@ void RSSurfaceRenderNode::UpdateSurfaceCacheContentStaticFlag()
 {
 #ifdef RS_ENABLE_GPU
     auto contentStatic = false;
-    if (IsLeashWindow() || IsAbilityComponent()) {
-        contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !IsContentDirty() && !HasRemovedChild();
+    if (IsLeashWindow()) {
+        contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !HasRemovedChild();
+    } else if (IsAbilityComponent()) {
+        contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !IsContentDirty();
     } else {
         contentStatic = surfaceCacheContentStatic_;
     }
@@ -2127,9 +2135,13 @@ RSSurfaceRenderNode::ContainerConfig RSSurfaceRenderNode::GetAbsContainerConfig(
     RSSurfaceRenderNode::ContainerConfig config;
     if (geoPtr) {
         auto& matrix = geoPtr->GetAbsMatrix();
-        float scale = std::min(matrix.Get(Drawing::Matrix::SCALE_X), matrix.Get(Drawing::Matrix::SCALE_Y));
-        config.inR_ = static_cast<int>(std::round(containerConfig_.inR_ * scale));
-        config.outR_ = static_cast<int>(std::round(containerConfig_.outR_ * scale));
+        Drawing::Rect innerRadiusRect(0, 0, containerConfig_.inR_, containerConfig_.inR_);
+        matrix.MapRect(innerRadiusRect, innerRadiusRect);
+        Drawing::Rect outerRadiusRect(0, 0, containerConfig_.outR_, containerConfig_.outR_);
+        matrix.MapRect(outerRadiusRect, outerRadiusRect);
+        config.inR_ = static_cast<int>(std::round(std::max(innerRadiusRect.GetWidth(), innerRadiusRect.GetHeight())));
+        config.outR_ = static_cast<int>(
+            std::round(std::max(outerRadiusRect.GetWidth(), outerRadiusRect.GetHeight())));
         RectF r = {
             containerConfig_.innerRect_.left_,
             containerConfig_.innerRect_.top_,
@@ -3022,6 +3034,17 @@ void RSSurfaceRenderNode::SetUifirstNodeEnableParam(MultiThreadCacheType b)
 #endif
 }
 
+void RSSurfaceRenderNode::SetUifirstStartingFlag(bool flag)
+{
+#ifdef RS_ENABLE_GPU
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams) {
+        stagingSurfaceParams->SetUifirstStartingFlag(flag);
+        AddToPendingSyncList();
+    }
+#endif
+}
+
 void RSSurfaceRenderNode::SetIsParentUifirstNodeEnableParam(bool b)
 {
 #ifdef RS_ENABLE_GPU
@@ -3178,7 +3201,7 @@ void RSSurfaceRenderNode::SetNeedCacheSurface(bool needCacheSurface)
 
 bool RSSurfaceRenderNode::NeedUpdateDrawableBehindWindow()
 {
-    bool needDrawBehindWindow = !childrenBlurBehindWindow_.empty();
+    bool needDrawBehindWindow = NeedDrawBehindWindow();
     GetMutableRenderProperties().SetNeedDrawBehindWindow(needDrawBehindWindow);
     return needDrawBehindWindow != oldNeedDrawBehindWindow_;
 }
@@ -3190,7 +3213,20 @@ void RSSurfaceRenderNode::SetOldNeedDrawBehindWindow(bool val)
 
 bool RSSurfaceRenderNode::NeedDrawBehindWindow() const
 {
-    return !childrenBlurBehindWindow_.empty();
+    return GetBehindWindowFilterEnabled() && !childrenBlurBehindWindow_.empty();
+}
+
+bool RSSurfaceRenderNode::GetBehindWindowFilterEnabled() const
+{
+    auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(GetDrawCmdModifiers());
+    auto itr = drawCmdModifiers.find(RSModifierType::BEHIND_WINDOW_FILTER_ENABLED);
+    if (itr == drawCmdModifiers.end() || itr->second.empty()) {
+        RS_LOGD("RSSurfaceRenderNode::GetBehindWindowFilterEnabled drawCmdModifiers find failed");
+        return true; // default value
+    }
+    const auto& modifier = itr->second.back();
+    auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(modifier->GetProperty());
+    return renderProperty->GetRef();
 }
 
 void RSSurfaceRenderNode::AddChildBlurBehindWindow(NodeId id)

@@ -288,6 +288,11 @@ enum class UiFirstModeType : uint8_t {
     MULTI_WINDOW_MODE,
 };
 
+enum class RSUIFirstSwitch {
+    NONE,               // follow RS rules
+    MODAL_WINDOW_CLOSE, // open app with modal window animation, close uifirst
+};
+
 enum class SelfDrawingNodeType : uint8_t {
     DEFAULT,
     VIDEO,
@@ -336,6 +341,12 @@ struct RSDisplayNodeConfig {
 enum class RSSurfaceNodeAbilityState : uint8_t {
     BACKGROUND,
     FOREGROUND,
+};
+
+struct SubSurfaceCntUpdateInfo {
+    int updateCnt_ = 0;
+    NodeId preParentId_ = INVALID_NODEID;
+    NodeId curParentId_ = INVALID_NODEID;
 };
 
 constexpr int64_t NS_TO_S = 1000000000;

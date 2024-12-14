@@ -459,6 +459,10 @@ void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
 {
 #ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
     displayParams->SetBrightnessRatio(brightnessRatio);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
@@ -468,6 +472,7 @@ void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
 
 void RSDisplayRenderNode::SetPixelFormat(const GraphicPixelFormat& pixelFormat)
 {
+#ifdef RS_ENABLE_GPU
     if (pixelFormat_ == pixelFormat) {
         return;
     }
@@ -481,6 +486,7 @@ void RSDisplayRenderNode::SetPixelFormat(const GraphicPixelFormat& pixelFormat)
         AddToPendingSyncList();
     }
     pixelFormat_ = pixelFormat;
+#endif
 }
 
 GraphicPixelFormat RSDisplayRenderNode::GetPixelFormat() const
@@ -490,6 +496,7 @@ GraphicPixelFormat RSDisplayRenderNode::GetPixelFormat() const
 
 void RSDisplayRenderNode::SetColorSpace(const GraphicColorGamut& colorSpace)
 {
+#ifdef RS_ENABLE_GPU
     if (colorSpace_ == colorSpace) {
         return;
     }
@@ -503,6 +510,7 @@ void RSDisplayRenderNode::SetColorSpace(const GraphicColorGamut& colorSpace)
         AddToPendingSyncList();
     }
     colorSpace_ = colorSpace;
+#endif
 }
 
 GraphicColorGamut RSDisplayRenderNode::GetColorSpace() const

@@ -461,6 +461,7 @@ void RSMainThread::Init()
         ClearNeedDropframePidList();
         WaitUntilUnmarshallingTaskFinished();
         ProcessCommand();
+        UpdateSubSurfaceCnt();
         Animate(timestamp_);
         DvsyncCheckRequestNextVsync();
         CollectInfoForHardwareComposer();
@@ -930,6 +931,29 @@ void RSMainThread::ProcessCommand()
     if (RsFrameReport::GetInstance().GetEnable()) {
         RsFrameReport::GetInstance().AnimateStart();
     }
+}
+
+void RSMainThread::UpdateSubSurfaceCnt()
+{
+    auto& updateInfo = context_->subSurfaceCntUpdateInfo_;
+    if (updateInfo.empty()) {
+        return;
+    }
+    RS_TRACE_NAME_FMT("UpdateSubSurfaceCnt size: %zu", updateInfo.size());
+    const auto& nodeMap = context_->GetNodeMap();
+    for (auto& iter : updateInfo) {
+        if (iter.curParentId_ != INVALID_NODEID) {
+            if (auto curParent = nodeMap.GetRenderNode(iter.curParentId_)) {
+                curParent->UpdateSubSurfaceCnt(iter.updateCnt_);
+            }
+        }
+        if (iter.preParentId_ != INVALID_NODEID) {
+            if (auto preParent = nodeMap.GetRenderNode(iter.preParentId_)) {
+                preParent->UpdateSubSurfaceCnt(-iter.updateCnt_);
+            }
+        }
+    }
+    context_->subSurfaceCntUpdateInfo_.clear();
 }
 
 void RSMainThread::PrintCurrentStatus()
@@ -1509,26 +1533,18 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         if (surfaceHandler->GetAvailableBufferCount() > 0) {
             needRequestNextVsync = true;
         }
+        bool isHdrSurface = CheckIsHdrSurface(*surfaceNode);
         if (!hasHdrVideo) {
-            hasHdrVideo = CheckIsHdrSurface(*surfaceNode);
+            hasHdrVideo = isHdrSurface;
             hdrType = CheckIsAihdrSurface(*surfaceNode) ? HDR_TYPE::AIHDR_VIDEO : hdrType;
         }
+        surfaceNode->SetHdrVideo(isHdrSurface);
         if ((*surfaceNode).GetRSSurfaceHandler() == nullptr) {
             RS_LOGE("surfaceNode.GetRSSurfaceHandler is NULL");
             return;
         }
         UpdateSurfaceNodeNit((*surfaceNode).GetRSSurfaceHandler()->GetBuffer(),
-            *surfaceNode, CheckIsHdrSurface(*surfaceNode));
-        bool isDimmingOn = RSLuminanceControl::Get().IsDimmingOn(0);
-        if (isDimmingOn) {
-            bool hasHdrPresent = surfaceNode->GetHDRPresent();
-            bool isHdrSurface = CheckIsHdrSurface(*surfaceNode);
-            RS_LOGD("HDRDiming IsDimmingOn: %{public}d, GetHDRPresent: %{public}d, CheckIsHdrSurface: %{public}d",
-                isDimmingOn, hasHdrPresent, isHdrSurface);
-            if (hasHdrPresent || isHdrSurface) {
-                surfaceNode->SetContentDirty(); // HDR content is dirty on Dimming status.
-            }
-        }
+            *surfaceNode, isHdrSurface);
     });
     RSLuminanceControl::Get().SetHdrStatus(0, hasHdrVideo, hdrType);
     if (needRequestNextVsync) {
@@ -1963,9 +1979,10 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
         RS_TRACE_NAME_FMT("rsCurrRange = (%d, %d, %d)", rsCurrRange.min_, rsCurrRange.max_, rsCurrRange.preferred_);
     }
 
+    bool needRefresh = frameRateMgr->UpdateUIFrameworkDirtyNodes(GetContext().GetUiFrameworkDirtyNodes(), timestamp_);
     if (!HgmCore::Instance().SetHgmTaskFlag(false) &&
         HgmCore::Instance().GetPendingScreenRefreshRate() == frameRateMgr->GetCurrRefreshRate() &&
-        !frameRateMgr->UpdateUIFrameworkDirtyNodes(GetContext().GetUiFrameworkDirtyNodes(), timestamp_)) {
+        !needRefresh) {
         return;
     }
 

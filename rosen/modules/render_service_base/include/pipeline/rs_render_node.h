@@ -738,6 +738,9 @@ public:
     void MarkUifirstNode(bool isForceFlag, bool isUifirstEnable);
     bool GetUifirstNodeForceFlag() const;
 
+    void SetUIFirstSwitch(RSUIFirstSwitch uiFirstSwitch);
+    RSUIFirstSwitch GetUIFirstSwitch() const;
+
     void SetOccludedStatus(bool occluded);
     const RectI GetFilterCachedRegion() const;
     virtual bool EffectNodeShouldPaint() const { return true; };
@@ -812,6 +815,9 @@ public:
         return displayNodeId_;
     }
 
+    // recursive update subSurfaceCnt
+    void UpdateSubSurfaceCnt(int updateCnt);
+
     void ProcessBehindWindowOnTreeStateChanged();
     void ProcessBehindWindowAfterApplyModifiers();
     virtual bool NeedDrawBehindWindow() const { return false; }
@@ -839,8 +845,7 @@ protected:
     void DumpModifiers(std::string& out) const;
 
     virtual void OnTreeStateChanged();
-    // recursive update subSurfaceCnt
-    void UpdateSubSurfaceCnt(SharedPtr curParent, SharedPtr preParent);
+    void AddSubSurfaceUpdateInfo(SharedPtr curParent, SharedPtr preParent);
 
     static void SendCommandFromRT(std::unique_ptr<RSCommand>& command, NodeId nodeId);
     void AddGeometryModifier(const std::shared_ptr<RSRenderModifier>& modifier);
@@ -893,6 +898,7 @@ protected:
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;
     bool isUifirstEnable_ = false;
+    RSUIFirstSwitch uiFirstSwitch_ = RSUIFirstSwitch::NONE;
     NodeDirty dirtyStatus_ = NodeDirty::CLEAN;
     NodeDirty curDirtyStatus_ = NodeDirty::CLEAN;
     ModifierDirtyTypes dirtyTypes_;
@@ -1033,7 +1039,9 @@ private:
     bool drawingCacheNeedUpdate_ = false;
     std::atomic<bool> commandExecuted_ = false;
     // collect subtree's surfaceNode including itself
-    uint32_t subSurfaceCnt_ = 0;
+    int subSurfaceCnt_ = 0;
+    bool selfAddForSubSurfaceCnt_ = false;
+    bool visited_ = false;
     std::unordered_set<NodeId> curCacheFilterRects_ = {};
     std::unordered_set<NodeId> visitedCacheRoots_ = {};
     mutable std::recursive_mutex surfaceMutex_;
