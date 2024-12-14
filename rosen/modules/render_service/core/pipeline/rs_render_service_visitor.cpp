@@ -192,6 +192,9 @@ void RSRenderServiceVisitor::PrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
     node.SetOffset(offsetX_, offsetY_);
     node.PrepareRenderBeforeChildren(*canvas_);
     PrepareChildren(node);
+    RS_LOGE_LIMIT(__func__, __line__,
+                  "RSRenderServiceVisitor::PrepareSurfaceRenderNode the number of children: %{public}u",
+                  node.GetChildrenCount());
     node.PrepareRenderAfterChildren(*canvas_);
     
     if (curDisplayNode_) {
@@ -212,8 +215,7 @@ void RSRenderServiceVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
     }
 
     if (!node.ShouldPaint()) {
-        RS_LOGD("RSRenderServiceVisitor::ProcessSurfaceRenderNode node : %{public}" PRIu64 " is invisible",
-            node.GetId());
+        RS_LOGD("RSRenderServiceVisitor::ProcessSurfaceRenderNode node : %{public}" PRIu64 " invisible", node.GetId());
         return;
     }
     if (!node.GetOcclusionVisible() && !doAnimate_ && RSSystemProperties::GetOcclusionEnabled()) {
@@ -228,6 +230,8 @@ void RSRenderServiceVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
         node.ParallelVisitLock();
     }
     ProcessChildren(node);
+    RS_LOGE_LIMIT(__func__, __line__,
+        "RSRenderServiceVisitor::ProcessSurfaceRenderNode the number of children: %{public}u", node.GetChildrenCount());
     auto func = [nodePtr = node.ReinterpretCastTo<RSSurfaceRenderNode>(), this]() {
         nodePtr->GetMutableRSSurfaceHandler()->SetGlobalZOrder(globalZOrder_);
         globalZOrder_ = globalZOrder_ + 1;
