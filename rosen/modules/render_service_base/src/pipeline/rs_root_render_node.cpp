@@ -92,6 +92,7 @@ void RSRootRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visito
     if (!visitor) {
         return;
     }
+    PreparedChildrenCountIncByRootNode();
     ApplyModifiers();
     visitor->PrepareRootRenderNode(*this);
 }

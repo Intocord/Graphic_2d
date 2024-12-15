@@ -60,6 +60,7 @@ void RSEffectRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visi
     if (!visitor) {
         return;
     }
+    PreparedChildrenCountIncByRootNode();
     ApplyModifiers();
     visitor->QuickPrepareEffectRenderNode(*this);
 }

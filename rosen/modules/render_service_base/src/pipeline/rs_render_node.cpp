@@ -1106,6 +1106,35 @@ void RSRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     AddToPendingSyncList();
 }
 
+int RSRenderNode::GetPreparedChildrenCount() const
+{
+    return preparedChildrenCount_;
+}
+
+void RSRenderNode::PreparedChildrenCountInc()
+{
+    ++preparedChildrenCount_;
+}
+
+void RSRenderNode::ClearPreparedChildrenCount()
+{
+    preparedChildrenCount_ = 0;
+}
+
+void RSRenderNode::PreparedChildrenCountIncByRootNode()
+{
+    auto context = GetContext().lock();
+    if (!context) {
+        ROSEN_LOGE("RSRenderNode::PreparedChildrenCountIncByRootNode: Invalid context");
+        return;
+    }
+    auto& nodeMap = context->GetNodeMap();
+    auto node = nodeMap.GetRenderNode(GetInstanceRootNodeId());
+    if (node != nullptr) {
+        node->PreparedChildrenCountInc();
+    }
+}
+
 bool RSRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
 {
     auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();
