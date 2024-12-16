@@ -62,6 +62,10 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
+#include "simpleperformance/simple_performance_canvas_test.h"
+#include "simpleperformance/simple_performance_point_test.h"
+#include "simpleperformance/simple_performance_rect_test.h"
+#include "simpleperformance/simple_performance_typeface_test.h"
 
 #include "common/log_common.h"
 
@@ -523,6 +527,75 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    //canvas
+    { "simple_performance_canvas_isOpaque",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasIsOpaque>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_quickRejectByPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasQuickRejectByPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_quickRejectByRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasQuickRejectByRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "simple_performance_canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_COMPLEX); } },
+    
+    //typeface
+    { "simple_performance_typeface_isEqual",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTypefaceIsEqual>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    // point
+    { "simple_performance_point_equals",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointEquals>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_offset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointOffset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_length",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointLength>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_negate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointNegate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // rect
+    { "simple_performance_rect_isEmpty",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectIsEmpty>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_round",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectRound>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_roundOut",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectRoundOut>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_offset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectOffSet>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_sort",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectSort>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_equals",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectEquals>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
