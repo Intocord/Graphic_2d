@@ -27,7 +27,7 @@ namespace OHOS {
 namespace Rosen {
 
 //对应用例 FontMgr_CountFamilies_3001
-DEF_RSDEMO(fontstyleset_countfamilies, TestLevel::L1, 1)
+DEF_RSDEMO(fontmgr_countfamilies, TestLevel::L1, 1)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -61,7 +61,7 @@ DEF_RSDEMO(fontstyleset_countfamilies, TestLevel::L1, 1)
 }
 
 //对应用例 FontMgr_CountFamilies_3002
-DEF_RSDEMO(fontstyleset_countfamilies, TestLevel::L1, 2)
+DEF_RSDEMO(fontmgr_countfamilies, TestLevel::L1, 2)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
