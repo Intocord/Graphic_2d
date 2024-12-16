@@ -352,7 +352,12 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheSurface(RSPaintFilterCanvas& canvas, 
     }
     Drawing::Brush brush;
     canvas.AttachBrush(brush);
-    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
+    Drawing::MipmapMode mipmapMode = Drawing::MipmapMode::NONE;
+    // do not use linear on pc to avoid effecting the load and memory.
+    if (RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) {
+        mipmapMode = Drawing::MipmapMode::LINEAR;
+    }
+    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, mipmapMode);
     auto gravityTranslate = GetGravityTranslate(cacheImage->GetWidth(), cacheImage->GetHeight());
     canvas.DrawImage(*cacheImage, gravityTranslate.x_, gravityTranslate.y_, samplingOptions);
     canvas.DetachBrush();
