@@ -523,6 +523,95 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0100
+    {"canvas_draw_points_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPointsPerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_points_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPointsPerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_points_performance_brush",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPointsPerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
+    // 200段绘制1000次
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0200
+    {"canvas_draw_broken_line_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBrokenLinePerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_broken_line_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBrokenLinePerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_broken_line_performance_brush",
+     []() -> std::
+              shared_ptr<TestBase> {
+                  return std::make_shared<CanvasDrawBrokenLinePerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX);
+              }},
+    // Draw 20 segments 20 times
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0300
+    {"canvas_draw_curve_line_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawCurveLinePerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_curve_line_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawCurveLinePerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_curve_line_performance_brush",
+     []()
+         -> std::shared_ptr<
+             TestBase> { return std::make_shared<CanvasDrawCurveLinePerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
+    // Draw 1000 rectangles 1000 times
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0400
+    {"canvas_draw_region_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawRegionPerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_region_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawRegionPerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_region_performance_brush",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawRegionPerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
+    // Draw 0 draws 10 times
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0500
+    {"canvas_draw_bit_map_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBitMapPerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_bit_map_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBitMapPerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_bit_map_performance_brush",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBitMapPerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0600
+    {"canvas_draw_bit_map_rect_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBitMapRectPerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_bit_map_rect_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawBitMapRectPerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_bit_map_rect_performance_brush",
+     []() -> std::
+              shared_ptr<TestBase> {
+                  return std::make_shared<CanvasDrawBitMapRectPerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX);
+              }},
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0700
+    {"canvas_draw_image_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawImagePerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_image_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawImagePerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_image_performance_brush",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawImagePerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
+    // SUB_BASIC_GRAPHICS_SPECIAL_PERFORMANCE_C_PROPERTY_0800
+    {"canvas_draw_piexl_map_performance",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPiexlMapPerformance>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_piexl_map_performance_pen",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPiexlMapPerformancePen>(TestBase::DRAW_STYLE_COMPLEX); }},
+    {"canvas_draw_piexl_map_performance_brush",
+     []() -> std::shared_ptr<
+              TestBase> { return std::make_shared<CanvasDrawPiexlMapPerformanceBrush>(TestBase::DRAW_STYLE_COMPLEX); }},
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
