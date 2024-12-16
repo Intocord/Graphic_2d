@@ -342,6 +342,7 @@ void SkiaCanvas::DrawNestedRoundRect(const RoundRect& outer, const RoundRect& in
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawDRRect(outerRRect, innerRRect, skPaint_);
 }
 
@@ -355,6 +356,19 @@ void SkiaCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle,
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
     skCanvas_->drawArc(*arcRect, startAngle, sweepAngle, false, skPaint_);
+}
+
+void SkiaCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter, const Paint& paint)
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return;
+    }
+    const SkRect* arcRect = reinterpret_cast<const SkRect*>(&oval);
+    skPaint_ = defaultPaint_;
+    SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    skCanvas_->drawArc(*arcRect, startAngle, sweepAngle, useCenter, skPaint_);
 }
 
 void SkiaCanvas::DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint)
@@ -997,6 +1011,17 @@ bool SkiaCanvas::IsClipRect()
     return skCanvas_->isClipRect();
 }
 
+bool SkiaCanvas::QuickReject(const Path& path)
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+    const SkPath& clipPath = path.GetImpl<SkiaPath>()->GetPath();
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skCanvas_->quickReject(clipPath);
+}
+
 bool SkiaCanvas::QuickReject(const Rect& rect)
 {
     if (!skCanvas_) {
@@ -1004,6 +1029,7 @@ bool SkiaCanvas::QuickReject(const Rect& rect)
         return false;
     }
     const SkRect* clipRect = reinterpret_cast<const SkRect*>(&rect);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skCanvas_->quickReject(*clipRect);
 }
 

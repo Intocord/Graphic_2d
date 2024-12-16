@@ -46,6 +46,7 @@ add_library(entry SHARED
     dm/newsurface.cpp
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
+    function/canvas_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
@@ -61,6 +62,7 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_canvas_test.cpp
 )
 
 add_library(myxnode SHARED
@@ -101,6 +103,7 @@ add_library(myxnode SHARED
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
     interface/canvas_test.cpp
+    function/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
     interface/bitmap_test.cpp
@@ -115,6 +118,7 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_canvas_test.cpp
 )
 
 find_library(

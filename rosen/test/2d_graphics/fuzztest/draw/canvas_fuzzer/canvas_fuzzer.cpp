@@ -51,6 +51,11 @@ bool CanvasFuzzTest(const uint8_t* data, size_t size)
     noDrawCanvas.GetDrawingType();
     bool doSave = GetObject<bool>();
     AutoCanvasRestore(canvas, doSave);
+    Canvas coreCanvas;
+    Path path = GetObject<Path>();
+    Rect rect = GetObject<Rect>();
+    coreCanvas.QuickReject(path);
+    coreCanvas.QuickReject(rect);
     return true;
 }
 

@@ -19,7 +19,7 @@ import { CanvasDrawRect, CanvasDrawLine, CanvasDrawPath, CanvasDrawPoint, Canvas
   FontIsSubpixel, FontIsLinearMetrics, FontIsEmbolden, FontGetSkewX, FontGetScaleX, FontGetHinting, FontGetEdging,
   BrushGetColorFilter, BrushSetImageFilter, PenGetColorFilter, PenSetImageFilter,
   CreateBlurImageFilter, CreateColorImageFilter, CanvasDrawImageRect, CanvasDrawImageRectWithSrc, CanvasClipRegion,
-  CanvasDrawShadow,CanvasCreateLattice} from '../testcase/interface/canvastest';
+  CanvasDrawShadow,CanvasCreateLattice, FunctionCanvasQuickRejectPath, FunctionCanvasQuickRejectRect, FunctionCanvasDrawArcWithCenter} from '../testcase/interface/canvastest';
 import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor } from '../testcase/interface/pathtest';
 import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
@@ -31,6 +31,7 @@ import {PerformanceCanvasDrawRect, PerformanceCanvasDrawCircle, PerformanceCanva
   PerformanceCanvasClipPath, PerformanceCanvasClipRegion, PerformanceCanvasClipRect, PerformanceCanvasClipRoundRect, PerformanceCanvasDrawNestedRoundRect, PerformanceCanvasDrawRegion, PerformanceCanvasDrawRoundRect,
   PerformanceCanvasDrawBackground, PerformanceCanvasGetLocalClipBounds, PerformanceCanvasGetTotalMatrix, PerformanceCanvasIsClipEmpty, PerformanceCanvasDrawShadow,
   PerformanceSamplingOptionsConstructor, PerformanceCanvasDrawRectT, PerformanceCanvasDrawColorT, PerformanceCanvasDrawColorThree,
+  PerformanceCanvasQuickRejectPath, PerformanceCanvasQuickRejectRect, PerformanceCanvasDrawArcWithCenter,
   PerformanceCanvasPoint} from '../testcase/interface/performancetest';
 import { RoundRectSetCornerTest, RoundRectGetCornerTest, RoundRectOffsetTest } from '../testcase/interface/roundrecttest';
 import { PenGetFillPath } from '../testcase/interface/pentest'
@@ -52,7 +53,7 @@ import { PerformanceFontCountText, PerformanceFontEnableEmbolden, PerformanceFon
 import { PerformanceTypeFaceCreateBlurMaskFilter } from '../testcase/interface/performancemaskfiltertest';
 import { PerformancePathEffectCreateCornerPathEffect, PerformancePathEffectCreateDashPathEffect } from '../testcase/interface/performancepatheffecttest';
 import { PerformanceTextBlobMakeFromRunBuffer, PerformanceTextBlobMakeFromString } from '../testcase/interface/performancetextblobtest';
-import { PerformanceTypeFaceGetFamilyName, PerformanceTypeFaceMakeFromFile } from '../testcase/interface/performancetypefacetest';
+import { PerformanceTypeFaceGetFamilyName, PerformanceTypeFaceIsEqual, PerformanceTypeFaceMakeFromFile } from '../testcase/interface/performancetypefacetest';
 import { PerformanceRegionIsPointContained, PerformanceRegionIsRegionContained,
   PerformanceRegionOp, PerformanceRegionQuickReject, PerformanceRegionSetPath,
   PerformanceRegionSetRect } from '../testcase/interface/performanceregiontest';
@@ -66,6 +67,10 @@ import { PerformancePenGetAlpha, PerformancePenGetCapStyle, PerformancePenGetCol
   PerformancePenSetPathEffect, PerformancePenSetShaderEffect, PerformancePenSetShadowLayer,
   PerformancePenSetStrokeWidth } from '../testcase/interface/performancepentest';
 import { PerformanceShadowLayerCreate } from '../testcase/interface/performanceshadowlayertest';
+import { PerformanceRectUtilsGetHeight, PerformanceRectUtilsGetWidth, PerformanceRectUtilsIntersect,
+  PerformanceRectUtilsIsEmpty, PerformanceRectUtilsJoin, PerformanceRectUtilsOffSet, PerformanceRectUtilsRound, 
+  PerformanceRectUtilsRoundOut, PerformanceRectUtilsSort, PerformanceRectUtilsTestCreateRect,
+  PerformanceRectTestIsEquals } from '../testcase/interface/performancerectutilstest';
 import { PerformancePathAddArc, PerformancePathAddCircle, PerformancePathAddOval, PerformancePathAddPath, PerformancePathAddPolygon, PerformancePathAddRect, PerformancePathAddRoundRect, PerformancePathConstructor,
   PerformancePathArcTo, PerformancePathBuildFromSvgString, PerformancePathClose, PerformancePathConicTo, PerformancePathContains, PerformancePathCubicTo, PerformancePathGetBounds, PerformancePathGetLength,
   PerformancePathGetMatrix, PerformancePathGetPositionAndTangent, PerformancePathIsClosed, PerformancePathLineTo, PerformancePathMoveTo, PerformancePathOffset, PerformancePathOp, PerformancePathQuadTo,
@@ -146,6 +151,9 @@ export class CaseFactory {
       ['canvasresetmatrix', () => { return new CanvasResetMatrix(); }],
       ['canvasisclipempty', () => { return new CanvasIsClipEmpty(); }],
       ['canvasclipregion', () => { return new CanvasClipRegion(); }],
+      ['function_canvas_quickRejectPath', () => { return new FunctionCanvasQuickRejectPath(); }],
+      ['function_canvas_quickRejectRect', () => { return new FunctionCanvasQuickRejectRect(); }],
+      ['function_canvas_drawArcWithCenter', () => { return new FunctionCanvasDrawArcWithCenter(); }],
       ['textblob_createfrom_string', () => { return new MakeFromString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['brushgetcolorfilter', () => { return new BrushGetColorFilter(); }],
       ['brushsetimagefilter', () => { return new BrushSetImageFilter(); }],
@@ -304,6 +312,9 @@ export class CaseFactory {
       ['performance_canvas_drawBackground', () => { return new PerformanceCanvasDrawBackground(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_canvas_getLocalClipBounds', () => { return new PerformanceCanvasGetLocalClipBounds(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_canvas_getTotalMatrix', () => { return new PerformanceCanvasGetTotalMatrix(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
+      ['performance_canvas_quickRejectPath', () => { return new PerformanceCanvasQuickRejectPath(); }],
+      ['performance_canvas_quickRejectRect', () => { return new PerformanceCanvasQuickRejectRect(); }],
+      ['performance_canvas_drawArcWithCenter', () => { return new PerformanceCanvasDrawArcWithCenter(); }],
       ['performance_canvas_isClipEmpty', () => { return new PerformanceCanvasIsClipEmpty(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       ['performance_canvas_drawShadow', () => { return new PerformanceCanvasDrawShadow(StyleType.DRAW_STYLE_PERFORMANCE_TEST); }],
       // SamplingOptions

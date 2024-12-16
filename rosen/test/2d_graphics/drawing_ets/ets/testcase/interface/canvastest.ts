@@ -1897,3 +1897,42 @@ export class CanvasClipRegion extends TestBase {
     printResults(canvas, true);
   }
 }
+
+export class FunctionCanvasQuickRejectPath extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    const path = new drawing.Path();
+    canvas.quickRejectPath(path);
+  }
+}
+
+export class FunctionCanvasQuickRejectRect extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let rect: common2D.Rect = { left: 10, top: 20, right: 30, bottom: 60 };
+    canvas.quickRejectRect(rect);
+  }
+}
+
+export class FunctionCanvasDrawArcWithCenter extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setAntiAlias(true);
+    let pen_color: common2D.Color = { alpha: 255, red: 0, green: 0, blue: 255};
+    pen.setColor(pen_color);
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    let rect: common2D.Rect = {left: 20, top: 20, right: 120, bottom: 120};
+    canvas.drawArcWithCenter(rect, 0, 180, false);
+  }
+}
