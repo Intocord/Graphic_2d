@@ -16,6 +16,7 @@
 #include <native_drawing/drawing_bitmap.h>
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_rect.h>
+#include <random>
 #include "common/log_common.h"
 
 union drawFloatIntUnion {
@@ -87,6 +88,15 @@ float_t TestRend::nextRangeF(float_t min, float_t max)
 uint32_t TestRend::nextBits(unsigned bitCount)
 {
     return this->nextU() >> (32 - bitCount); // 32 : size
+}
+
+uint32_t CreateRandomNum(uint32_t min, uint32_t max)
+{
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::uniform_int_distribution<> dis(min, max);
+    uint32_t randomNumber = dis(gen);
+    return randomNumber;
 }
 
 uint32_t color_to_565(uint32_t color)
