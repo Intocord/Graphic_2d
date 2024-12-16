@@ -26,7 +26,7 @@ namespace OHOS {
 namespace Rosen {
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3001
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 1)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 1)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -60,7 +60,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 1)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3002
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 2)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 2)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -94,7 +94,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 2)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3003
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 3)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 3)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -129,7 +129,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 3)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3004
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 4)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 4)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -164,7 +164,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 4)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3005
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 5)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 5)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -199,7 +199,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 5)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3006
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 6)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 6)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -233,7 +233,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 6)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3007
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 7)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 7)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -268,7 +268,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 7)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3008
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 8)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 8)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -303,7 +303,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 8)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3009
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 9)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 9)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -339,7 +339,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 9)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3010
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 10)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 10)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -374,7 +374,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 10)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3011
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 11)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 11)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -409,7 +409,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 11)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3012
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 12)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 12)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -444,7 +444,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 12)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3013
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 13)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 13)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -480,7 +480,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 13)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3014
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 14)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 14)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -514,7 +514,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 14)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3015
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 15)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 15)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -548,7 +548,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 15)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3016
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 16)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 16)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -583,7 +583,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 16)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3017
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 17)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 17)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -618,7 +618,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 17)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3018
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 18)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 18)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -653,7 +653,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 18)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3019
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 19)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 19)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -689,7 +689,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 19)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3020
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 20)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 20)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -724,7 +724,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 20)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3021
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 21)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 21)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -759,7 +759,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 21)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3022
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 22)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 22)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -794,7 +794,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 22)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3023
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 23)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 23)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -828,7 +828,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 23)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3024
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 24)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 24)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -863,7 +863,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 24)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3025
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 25)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 25)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -897,7 +897,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 25)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3026
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 26)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 26)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -933,7 +933,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 26)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3027
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 27)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 27)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -968,7 +968,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 27)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3028
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 28)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 28)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1004,7 +1004,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 28)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3029
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 29)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 29)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1039,7 +1039,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 29)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3030
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 30)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 30)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1074,7 +1074,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 30)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3031
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 31)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 31)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1110,7 +1110,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 31)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3032
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 32)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 32)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1144,7 +1144,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 32)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3033
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 33)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 33)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1178,7 +1178,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 33)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3034
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 34)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 34)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1213,7 +1213,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 34)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3035
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 35)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 35)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1247,7 +1247,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 35)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3036
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 36)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 36)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1282,7 +1282,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 36)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3037
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 37)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 37)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1318,7 +1318,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 37)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3038
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 38)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 38)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1354,7 +1354,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 38)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3039
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 39)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 39)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1390,7 +1390,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 39)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3040
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 40)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 40)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1425,7 +1425,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 40)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3041
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 41)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 41)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1461,7 +1461,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 41)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3042
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 42)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 42)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1495,7 +1495,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 42)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3043
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 43)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 43)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
@@ -1529,7 +1529,7 @@ DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 43)
 }
 
 //对应用例 FontMgr_MatchFamilyStyleCharacter_3044
-DEF_RSDEMO(fontstyleset_matchfamilystylecharater, TestLevel::L1, 44)
+DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 44)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
