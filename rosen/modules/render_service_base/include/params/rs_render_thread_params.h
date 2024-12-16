@@ -197,7 +197,7 @@ public:
     {
         return hardCursorDrawables_;
     }
-    
+
     void SetPendingScreenRefreshRate(uint32_t rate)
     {
         pendingScreenRefreshRate_ = rate;

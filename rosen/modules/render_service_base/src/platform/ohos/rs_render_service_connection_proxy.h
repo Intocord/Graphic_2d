@@ -305,13 +305,12 @@ public:
 
     bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) override;
 
-    void SetFreeMultiWindowStatus(bool enable) override;
-
     void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
         sptr<RSISurfaceBufferCallback> callback) override;
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
+    void SetFreeMultiWindowStatus(bool enable) override;
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
@@ -320,7 +319,7 @@ private:
 
     void ReportGameStateDataRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, GameStateData info);
 
-    int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
+    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
     bool SetAncoForceDoDirect(bool direct) override;
 
