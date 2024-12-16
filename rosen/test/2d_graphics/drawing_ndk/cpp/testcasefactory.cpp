@@ -47,6 +47,11 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/color_filter_test.h"
+#include "function/image_filter_test.h"
+#include "function/mask_filter_test.h"
+#include "function/path_effect_test.h"
+#include "function/shader_effect_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -139,6 +144,63 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // shader_effect
+    { "function_shader_effectCreateBlendShader",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionShaderEffectCreateBlendShader>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // patheffect
+    { "function_path_effect_createComposePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateComposePathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_path_effect_createSumPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateSumPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // clolrfilter
+    { "function_colorFilter_createLighting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionColorFilterCreateLighting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // maskfilter
+    { "function_maskFilter_createTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMaskFilterCreateTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_maskFilter_createClipTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMaskFilterCreateClipTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_maskFilter_createGammaTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMaskFilterCreateGammaTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // imagefilter
+    { "function_image_filter_createComposeImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateComposeImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_image_filter_createOffsetImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateOffsetImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_image_filter_createShaderImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateShaderImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_image_filter_createFromBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateFromBitmap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_image_filter_createFromBitmapWithRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateFromBitmapWithRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_image_filter_createFromBlend",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionImageFilterCreateFromBlend>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {

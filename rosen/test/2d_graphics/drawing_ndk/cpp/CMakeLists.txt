@@ -46,6 +46,11 @@ add_library(entry SHARED
     dm/newsurface.cpp
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
+    function/color_filter_test.cpp
+    function/mask_filter_test.cpp
+    function/path_effect_test.cpp
+    function/shader_effect_test.cpp
+    function/image_filter_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
@@ -100,6 +105,11 @@ add_library(myxnode SHARED
     dm/newsurface.cpp
     dm/drawbitmaprect.cpp
     dm/anisotropic.cpp
+    function/color_filter_test.cpp
+    function/mask_filter_test.cpp
+    function/path_effect_test.cpp
+    function/shader_effect_test.cpp
+    function/image_filter_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
