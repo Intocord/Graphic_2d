@@ -62,6 +62,11 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
+#include "simpleperformance/simple_performance_color_test.h"
+#include "simpleperformance/simple_performance_image_filter_test.h"
+#include "simpleperformance/simple_performance_mask_filter_test.h"
+#include "simpleperformance/simple_performance_path_effect_test.h"
+#include "simpleperformance/simple_performance_shader_effect_test.h"
 
 #include "common/log_common.h"
 
@@ -523,6 +528,76 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+    
+    { "simple_performance_shader_effectCreateBlendShader",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateBlendShader>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    
+    { "simple_performance_image_filter_createComposeImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateComposeImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_filter_createOffsetImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateOffsetImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_filter_createShaderImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateShaderImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    {"simple_performance_image_filter_createFromBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateFromBitmap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    {"simple_performance_image_filter_createFromBitmapWithRect",
+         []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateFromBitmapWithRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    {"simple_performance_image_filter_createFromBlend",
+         []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateFromBlend>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    // patheffect
+    { "simple_performance_path_effect_createDiscretePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreateDiscretePathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_effect_createCornerPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreateCornerPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_effect_createComposePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreateComposePathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_effect_createPathDashEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreatePathDashEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_effect_createSumPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreateSumPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    // colorfilter
+    { "simple_perfrmance_colorfilter_createLighting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateLighting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_maskfilter_createTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMaskFilterCreateTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_maskfilter_createClipTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMaskFilterCreateClipTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_maskfilter_createGammaTable",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMaskFilterCreateGammaTable>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {

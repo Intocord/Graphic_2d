@@ -61,6 +61,11 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_color_test.cpp
+    simpleperformance/simple_performance_image_filter_test.cpp
+    simpleperformance/simple_performance_mask_filter_test.cpp
+    simpleperformance/simple_performance_path_effect_test.cpp
+    simpleperformance/simple_performance_shader_effect_test.cpp
 )
 
 add_library(myxnode SHARED
@@ -115,6 +120,13 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_color_test.cpp
+    simpleperformance/simple_performance_image_filter_test.cpp
+    simpleperformance/simple_performance_mask_filter_test.cpp
+    simpleperformance/simple_performance_path_effect_test.cpp
+    simpleperformance/simple_performance_path_iterator_test.cpp
+    simpleperformance/simple_performance_path_test.cpp
+    simpleperformance/simple_performance_shader_effect_test.cpp
 )
 
 find_library(
