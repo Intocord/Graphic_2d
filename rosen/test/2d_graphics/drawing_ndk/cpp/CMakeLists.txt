@@ -61,6 +61,31 @@ add_library(entry SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_bitmap_test.cpp
+    simpleperformance/simple_performance_brush_test.cpp
+    simpleperformance/simple_performance_canvas_test.cpp
+    simpleperformance/simple_performance_color_test.cpp
+    simpleperformance/simple_performance_filter_test.cpp
+    simpleperformance/simple_performance_font_mgr_test.cpp
+    simpleperformance/simple_performance_font_test.cpp
+    simpleperformance/simple_performance_image_filter_test.cpp
+    simpleperformance/simple_performance_image_test.cpp
+    simpleperformance/simple_performance_mask_filter_test.cpp
+    simpleperformance/simple_performance_matrix_test.cpp
+    simpleperformance/simple_performance_memory_stream_test.cpp
+    simpleperformance/simple_performance_path_effect_test.cpp
+    simpleperformance/simple_performance_path_test.cpp
+    simpleperformance/simple_performance_pen_test.cpp
+    simpleperformance/simple_performance_pixel_map_test.cpp
+    simpleperformance/simple_performance_point_test.cpp
+    simpleperformance/simple_performance_rect_test.cpp
+    simpleperformance/simple_performance_region_test.cpp
+    simpleperformance/simple_performance_round_rect_test.cpp
+    simpleperformance/simple_performance_sample_option_test.cpp
+    simpleperformance/simple_performance_shader_effect_test.cpp
+    simpleperformance/simple_performance_shadow_layer_test.cpp
+    simpleperformance/simple_performance_text_blob_test.cpp
+    simpleperformance/simple_performance_typeface_test.cpp
 )
 
 add_library(myxnode SHARED
@@ -115,6 +140,31 @@ add_library(myxnode SHARED
     interface/memory_stream_test.cpp
     interface/sample_option_test.cpp
     interface/surface_test.cpp    
+    simpleperformance/simple_performance_bitmap_test.cpp
+    simpleperformance/simple_performance_brush_test.cpp
+    simpleperformance/simple_performance_canvas_test.cpp
+    simpleperformance/simple_performance_color_test.cpp
+    simpleperformance/simple_performance_filter_test.cpp
+    simpleperformance/simple_performance_font_mgr_test.cpp
+    simpleperformance/simple_performance_font_test.cpp
+    simpleperformance/simple_performance_image_filter_test.cpp
+    simpleperformance/simple_performance_image_test.cpp
+    simpleperformance/simple_performance_mask_filter_test.cpp
+    simpleperformance/simple_performance_matrix_test.cpp
+    simpleperformance/simple_performance_memory_stream_test.cpp
+    simpleperformance/simple_performance_path_effect_test.cpp
+    simpleperformance/simple_performance_path_test.cpp
+    simpleperformance/simple_performance_pen_test.cpp
+    simpleperformance/simple_performance_pixel_map_test.cpp
+    simpleperformance/simple_performance_point_test.cpp
+    simpleperformance/simple_performance_rect_test.cpp
+    simpleperformance/simple_performance_region_test.cpp
+    simpleperformance/simple_performance_round_rect_test.cpp
+    simpleperformance/simple_performance_sample_option_test.cpp
+    simpleperformance/simple_performance_shader_effect_test.cpp
+    simpleperformance/simple_performance_shadow_layer_test.cpp
+    simpleperformance/simple_performance_text_blob_test.cpp
+    simpleperformance/simple_performance_typeface_test.cpp
 )
 
 find_library(

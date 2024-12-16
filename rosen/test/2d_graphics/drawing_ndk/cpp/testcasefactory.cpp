@@ -62,6 +62,31 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
+#include "simpleperformance/simple_performance_bitmap_test.h"
+#include "simpleperformance/simple_performance_brush_test.h"
+#include "simpleperformance/simple_performance_canvas_test.h"
+#include "simpleperformance/simple_performance_color_test.h"
+#include "simpleperformance/simple_performance_filter_test.h"
+#include "simpleperformance/simple_performance_font_mgr_test.h"
+#include "simpleperformance/simple_performance_font_test.h"
+#include "simpleperformance/simple_performance_image_filter_test.h"
+#include "simpleperformance/simple_performance_image_test.h"
+#include "simpleperformance/simple_performance_mask_filter_test.h"
+#include "simpleperformance/simple_performance_matrix_test.h"
+#include "simpleperformance/simple_performance_memory_stream_test.h"
+#include "simpleperformance/simple_performance_path_effect_test.h"
+#include "simpleperformance/simple_performance_path_test.h"
+#include "simpleperformance/simple_performance_pen_test.h"
+#include "simpleperformance/simple_performance_pixel_map_test.h"
+#include "simpleperformance/simple_performance_point_test.h"
+#include "simpleperformance/simple_performance_rect_test.h"
+#include "simpleperformance/simple_performance_region_test.h"
+#include "simpleperformance/simple_performance_round_rect_test.h"
+#include "simpleperformance/simple_performance_sample_option_test.h"
+#include "simpleperformance/simple_performance_shader_effect_test.h"
+#include "simpleperformance/simple_performance_shadow_layer_test.h"
+#include "simpleperformance/simple_performance_text_blob_test.h"
+#include "simpleperformance/simple_performance_typeface_test.h"
 
 #include "common/log_common.h"
 
@@ -523,6 +548,1148 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+    // performance test
+    { "simple_performance_bitmap_readPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapReadPixels>(
+                TestBase::DRAW_STYLE_COMPLEX, COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE);
+        } },
+    { "simple_performance_bitmap_build",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapBuild>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_createFromPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapCreateFromPixels>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getHeight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetHeight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetPixels>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getColorFormat",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetColorFormat>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getAlphaFormat",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetAlphaFormat>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_bitmap_getImageInfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBitmapGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_copy",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushCopy>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_getAlpha",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushGetAlpha>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setAlpha",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetAlpha>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setBlendMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetBlendMode>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_isAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushIsAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_getColor",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushGetColor>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setColor",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetColor>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setShaderEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetShaderEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_setShadowLayer",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushSetShadowLayer>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_getFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushGetFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_brush_reset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceBrushReset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_rotate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasRotate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawImageRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawImageRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_translate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_scale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_clear",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasClear>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_setMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasSetMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_resetMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasResetMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_readPixels",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasReadPixels>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_readPixelsToBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasReadPixelsToBitmap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawImageRectWithSrc",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawImageRectWithSrc>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawShadow",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawShadow>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_skew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawVertices",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawVertices>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawBitmapRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawBitmapRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawCircle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawCircle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawOval",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawOval>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawArc",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawArc>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawRoundRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawTextBlob",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawTextBlob>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_clipRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasClipRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_clipRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasClipRoundRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_clipPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasClipPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawBitmap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawLayer",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawLayer>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawPoints",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawPoints>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawLine",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawLine>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawBackground",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawBackground>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawRegion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_restoreToCount",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasRestoreToCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_save",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasSave>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawPixelMapRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawPixelMapRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } }, // OH_PixelMap_CreatePixelMap传入参数napi_env env无法获取，无法实现
+    { "simple_performance_canvas_getTotalMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetTotalMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_concatMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasConcatMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_restore",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasRestore>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_getLocalClipBounds",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetLocalClipBounds>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_getSaveCount",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetSaveCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_getHeight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetHeight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_getWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_destroy",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDestroy>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_attachPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasAttachPen>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_detachPen",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDetachPen>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_attachBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasAttachBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_detachBrush",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDetachBrush>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawPoint",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawPoint>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawColor",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawColor>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_drawSingleCharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasDrawSingleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_clipRegion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasClipRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_isClipEmpty",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasIsClipEmpty>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_canvas_getImageInfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceCanvasGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createBlendMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateBlendMode>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createCompose",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateCompose>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createLinearToSrgbGamma",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateLinearToSrgbGamma>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createSrgbGammaToLinear",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateSrgbGammaToLinear>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_filter_createLuma",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorFilterCreateLuma>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_space_createSrgb",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorSpaceCreateSrgb>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_space_createSrgbLinear",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorSpaceCreateSrgbLinear>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_color_setArgb",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceColorSetArgb>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_filter_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFilterCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_filter_setMaskFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFilterSetMaskFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_filter_setImageFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFilterSetImageFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_filter_setColorFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFilterSetColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_filter_getColorFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFilterGetColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_getFamilyCount",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrGetFamilyCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_matchFamilyStyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrMatchFamilyStyle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_matchFamilyStyleCharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrMatchFamilyStyleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_matchFamily",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrMatchFamily>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_getFamilyName",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrGetFamilyName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_createFontStyleSet",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrCreateFontStyleSet>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_mgr_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMgrCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    { "simple_performance_font_styleSet_createTypeface",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontStyleSetCreateTypeface>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_styleSet_getStyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontStyleSetFreeStyleName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_styleSet_freeStyleName",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontStyleSetFreeStyleName>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_styleSet_matchStyle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontStyleSetMatchStyle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_styleSet_count",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontStyleSetCount>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_countText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontCountText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setBaselineSnap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetBaselineSnap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isBaselineSnap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsBaselineSnap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isSubpixel",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsSubpixel>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setForceAutoHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetForceAutoHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isForceAutoHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsForceAutoHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getTextSize",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetTextSize>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isLinearText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsLinearText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getTextSkewX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetTextSkewX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isFakeBoldText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsFakeBoldText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setSubpixel",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetSubpixel>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setScaleX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetScaleX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getScaleX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetScaleX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getHinting",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetHinting>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setEmbeddedBitmaps",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetEmbeddedBitmaps>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_isEmbeddedBitmaps",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontIsEmbeddedBitmaps>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setEdging",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetEdging>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getEdging",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetEdging>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setFakeBoldText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetFakeBoldText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setLinearText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetLinearText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setTextSize",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetTextSize>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setTextSkewX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetTextSkewX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_setTypeface",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontSetTypeface>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getMetrics",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetMetrics>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getTypeface",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetTypeface>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_getWidths",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontGetWidths>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_textToGlyphs",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontTextToGlyphs>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_measureText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMeasureText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_font_measureSingleCharacter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceFontMeasureSingleCharacter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_filter_createBlur",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateBlur>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_filter_createFromColorFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageFilterCreateFromColorFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_buildFromBitmap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageBuildFromBitmap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    { "simple_performance_image_getWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageGetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_getHeight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageGetHeight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_image_getImageInfo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceImageGetImageInfo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_mask_filter_createBlur",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMaskFilterCreateBlur>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_reset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixReset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_concat",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixConcat>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_invert",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixInvert>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_setPolyToPoly",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixSetPolyToPoly>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_preRotate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPreRotate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_postScale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPostScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_postTranslate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPostTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_is_equal",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixIsEqual>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_createRotation",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixCreateRotation>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_createScale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixCreateScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_createTranslation",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixCreateTranslation>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_setMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixSetMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_getValue",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixGetValue>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_rotate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixRotate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_translate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_scale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_isIdentity",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixIsIdentity>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_setRectToRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixSetRectToRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_preScale",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPreScale>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_preTranslate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPreTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_postRotate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixPostRotate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_mapPoints",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixMapPoints>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_mapRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixMapRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_matrix_getAll",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMatrixGetAll>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    { "simple_performance_path_effect_createDashPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathEffectCreateDashPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_lineTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathLineTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_arcTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathArcTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_quadTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathQuadTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_copy",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathCopy>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+
+    { "simple_performance_path_addOvalWithInitialPoint",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddOvalWithInitialPoint>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addArc",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddArc>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addPathWithMatrixAndMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddPathWithMatrixAndMode>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_conicTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathConicTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_transformWithClip",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathTransformWithPerspectiveClip>(
+                TestBase::DRAW_STYLE_COMPLEX, false);
+        } },
+    { "simple_performance_path_setFillType",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathSetFillType>(
+                TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathFillType::PATH_FILL_TYPE_WINDING);
+        } },
+    { "simple_performance_path_getLength",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathGetLength>(TestBase::DRAW_STYLE_COMPLEX, true);
+        } },
+    { "simple_performance_path_close",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathClose>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_offset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathOffset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_reset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathReset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_transform",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathTransform>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addOval",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddOval>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_contain",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathContains>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_cubicTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathCubicTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_rMoveTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathRMoveTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_rLineto",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathRLineTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_rQuadTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathRQuadTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_rConicTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathRConicTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_rCubicTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathRCubicTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addRectWithInitialCorner",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddRectWithInitialCorner>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddRoundRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addPathWithMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddPathWithMode>(
+                TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
+        } },
+    { "simple_performance_path_addPathWithOffsetAndMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddPathWithOffsetAndMode>(
+                TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
+        } },
+    { "simple_performance_path_moveTo",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathMoveTo>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addCircle",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddCircle>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_addPolygon",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathAddPolygon>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_getBounds",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathGetBounds>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_isClosed",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathIsClosed>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_getPositionTangent",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathGetPositionTangent>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_op",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathOp>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_getMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathGetMatrix>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_path_buildFromSvgString",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePathBuildFromSvgString>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_copy",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenCopy>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getAlpha",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetAlpha>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setAlpha",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetAlpha>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setBlendMode",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetBlendMode>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_isAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenIsAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setAntiAlias",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetAntiAlias>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getColor",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetColor>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setColor",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetColor>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getMiterLimit",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetMiterLimit>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setMiterLimit",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetMiterLimit>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getCap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetCap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setCap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetCap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getJoin",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetJoin>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setJoin",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetJoin>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getFilter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetFilter>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setShaderEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetShaderEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetPathEffect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_setShadowLayer",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenSetShadowLayer>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_getFillPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenGetFillPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pen_reset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePenReset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pixel_map_getFromNativePixelMap",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePixelMapGetFromNativePixelMap>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pixel_map_getFromOhPixelMapNative",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePixelMapGetFromOhPixelMapNative>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_pixel_map_dissolve",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePixelMapDissolve>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_getX",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointGetX>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_getY",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointGetY>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_point_set",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformancePointSet>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_intersect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectIntersect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_join",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectJoin>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_setLeft",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectSetLeft>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_setTop",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectSetTop>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_setRight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectSetRight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_setBottom",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectSetBottom>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getLeft",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetLeft>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getTop",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetTop>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getRight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetRight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getBottom",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetBottom>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getHeight",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetHeight>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_getWidth",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectGetWidth>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_rect_copy",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRectCopy>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_setRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionSetRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_contains",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionContains>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_op",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionOp>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_region_setPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRegionSetPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_round_rect_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRoundRectCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_round_rect_setCorner",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRoundRectSetCorner>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_round_rect_getCorner",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRoundRectGetCorner>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_round_rect_offset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceRoundRectOffset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_sampling_options_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceSamplingOptionsCreate>(TestBase::DRAW_STYLE_COMPLEX,
+                OH_Drawing_FilterMode::FILTER_MODE_LINEAR, OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
+        } },
+    { "simple_performance_shader_effect_createLinearGradient",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateLinearGradient>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createRadialGradient",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateRadialGradient>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createImageShader",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateImageShader>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createSweepGradient",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateSweepGradient>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createLinearGradientWithLocalMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateLinearGradientWithLocalMatrix>(
+                TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createRadialGradientWithLocalMatrix",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateRadialGradientWithLocalMatrix>(
+                TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createColorShader",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateColorShader>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shader_effect_createTwoPointConicalGradient",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShaderEffectCreateTwoPointConicalGradient>(
+                TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_shadow_layer_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceShadowLayerCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_builderCreate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobBuilderCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_createFromText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobCreateFromText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_createFromPosText",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobCreateFromPosText>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_createFromString",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobCreateFromString>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_getBounds",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobGetBounds>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_builderAllocRunPos",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobBuilderAllocRunPos>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_uniqueID",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobUniqueID>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_text_blob_builderMake",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTextBlobBuilderMake>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_typeface_createDefault",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTypefaceCreateDefault>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_typeface_createFromFile",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTypefaceCreateFromFile>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_typeface_createFromStream",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceTypefaceCreateFromStream>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "simple_performance_memory_stream_create",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<SimplePerformanceMemoryStreamCreate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
