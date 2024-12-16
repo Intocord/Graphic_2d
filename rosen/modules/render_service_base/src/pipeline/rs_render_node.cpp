@@ -1135,6 +1135,25 @@ void RSRenderNode::PreparedChildrenCountIncByRootNode()
     }
 }
 
+std::string RSRenderNode::GetAllPreparedChildrenCount()
+{
+    auto context = GetContext().lock();
+    if (!context) {
+        ROSEN_LOGE("RSRenderNode::PreparedChildrenCountIncByRootNode: Invalid context");
+        return "";
+    }
+    auto& nodeMap = context->GetNodeMap();
+    std::ostringstream oss;
+    oss << "[ ";
+    nodeMap.TraversalNodes([&oss](const std::shared_ptr<RSBaseRenderNode>& node) {
+        if (node->GetType() == RSRenderNodeType::SURFACE_NODE) {
+            auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>();
+            oss << "[" << surfaceNode->GetName() << ":" << surfaceNode->GetPreparedChildrenCount() << "] ";
+        }});
+    oss << "]";
+    return oss.str();
+}
+
 bool RSRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
 {
     auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();

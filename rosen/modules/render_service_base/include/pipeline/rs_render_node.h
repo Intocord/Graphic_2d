@@ -914,6 +914,7 @@ protected:
     void PreparedChildrenCountInc();
     void ClearPreparedChildrenCount();
     void PreparedChildrenCountIncByRootNode();
+    std::string GetAllPreparedChildrenCount();
 private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;

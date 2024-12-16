@@ -943,8 +943,8 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
     RS_LOGI_LIMIT(
         __func__, __line__, PRINT_LOG_INTERVAL_TIME,
-        "RSUniRenderVisitor::QuickPrepareSurfaceRenderNode name: %{public}s, children count: %{public}d",
-        node.GetName().c_str(), node.GetPreparedChildrenCount());
+        "RSUniRenderVisitor::QuickPrepareSurfaceRenderNode all prepared children count: %{public}s",
+        node.GetAllPreparedChildrenCount().c_str());
     if (!node.IsFirstLevelCrossNode()) {
         curSurfaceDirtyManager_->ClipDirtyRectWithinSurface();
     }
