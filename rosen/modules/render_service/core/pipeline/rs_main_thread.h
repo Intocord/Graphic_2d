@@ -364,6 +364,7 @@ public:
         return isOverDrawEnabledOfCurFrame_ != isOverDrawEnabledOfLastFrame_;
     }
 
+    bool IsNeedScRGBForP3(GraphicColorGamut currentGamut);
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -717,6 +718,9 @@ private:
     bool isFirstFrameOfPartialRender_ = false;
     bool isPartialRenderEnabledOfLastFrame_ = false;
     bool isRegionDebugEnabledOfLastFrame_ = false;
+
+    // for P3-scRGB control
+    bool isSupportScRGBForP3_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

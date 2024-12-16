@@ -431,6 +431,7 @@ void RSMainThread::Init()
             // fill the params, and sync to render thread later
             renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
         }
+        isSupportScRGBForP3_ = system::GetBoolParameter("const.display.rsrender_use_scrgb", false);
         RenderFrameStart(timestamp_);
         RSRenderNodeGC::Instance().SetGCTaskEnable(true);
 #if defined(RS_ENABLE_UNI_RENDER)
@@ -4259,6 +4260,11 @@ bool RSMainThread::CheckUIExtensionCallbackDataChanged() const
 void RSMainThread::SetHardwareTaskNum(uint32_t num)
 {
     rsVSyncDistributor_->SetHardwareTaskNum(num);
+}
+
+bool RSMainThread::IsNeedScRGBForP3(GraphicColorGamut currentGamut)
+{
+    return isSupportScRGBForP3_ && isUiFirstOn_ && (currentGamut != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
 }
 } // namespace Rosen
 } // namespace OHOS
