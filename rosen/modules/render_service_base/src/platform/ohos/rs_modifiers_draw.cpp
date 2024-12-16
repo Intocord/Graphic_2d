@@ -16,7 +16,7 @@
 #include "command/rs_command.h"
 #include "command/rs_node_command.h"
 #include "platform/ohos/rs_modifiers_draw.h"
-
+#include "command/rs_canvas_node_command.h"
 #include "render_context/memory_handler.h"
 
 namespace OHOS {
@@ -156,7 +156,7 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
         tmpCanvas->DetachPen();
     }
     drawingSurface->FlushAndSubmit();
-    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
+
     std::shared_ptr<Drawing::DrawCmdList> pixelMapDrawCmdList = nullptr;
     if (makeNewDrawCmdList) {
         pixelMapDrawCmdList =
@@ -171,9 +171,33 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
     Drawing::PaintHandle paintHandle;
     paintHandle.isAntiAlias = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
+    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
     pixelMapDrawCmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(
         objectHandle, sampling, paintHandle);
     return pixelMapDrawCmdList;
+}
+
+static bool targetCommad(const std::unique_ptr<RSCommand>& cmd) {
+    if (cmd == nullptr) {
+        return false;
+    }
+
+    bool targetCmd = false;
+    switch (cmd->GetType()) {
+        case RSCommandType::RS_NODE:
+            if (cmd->GetSubType() == OHOS::Rosen::RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST) {
+                targetCmd = true;
+            }
+            break;
+        case RSCommandType::CANVAS_NODE:
+            if (cmd->GetSubType() == OHOS::Rosen::RSCanvasNodeCommandType::CANVAS_NODE_UPDATE_RECORDING) {
+                targetCmd = true;
+            }
+            break;
+        default:
+            break;
+    }
+    return targetCmd;
 }
 
 std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
@@ -184,18 +208,15 @@ std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
     }
 
     for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
-        if (command == nullptr || command->GetType() != RSCommandType::RS_NODE) {
+        if (!targetCommad(command)) {
             continue;
         }
-        if (command->GetSubType() == RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
-            command->GetSubType() == RSNodeCommandType::ADD_MODIFIER) {
-            auto drawCmdList = command->GetDrawCmdList();
-            if (drawCmdList == nullptr || drawCmdList->IsEmpty() || !drawCmdList->GetHybirdRender()) {
+        auto drawCmdList = command->GetDrawCmdList();
+        if (drawCmdList == nullptr || !drawCmdList->GetHybirdRender() || drawCmdList->IsEmpty()) {
                 continue;
-            }
-
-            MakePixelMapDrawCmdList(drawCmdList, nodeId, cacheDir, false);
         }
+
+        MakePixelMapDrawCmdList(drawCmdList, nodeId, cacheDir, false);
     }
 
     return transactionData;
