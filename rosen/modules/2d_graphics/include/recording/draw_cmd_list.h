@@ -191,13 +191,13 @@ public:
 
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
+#ifdef RS_ENABLE_HYBIRD_RENDER
     bool GetHybirdRender() const;
 
     void SetHybirdRender(bool hybirdRender);
+#endif
 
     void UpdateNodeIdToPicture(NodeId nodeId);
-
-    size_t CountTextBlobNum();
 
     void Dump(std::string& out);
 
@@ -224,7 +224,9 @@ private:
     bool isCached_ = false;
     bool cachedHighContrast_ = false;
     uint32_t performanceCaculateOpType_ = 0;
+#ifdef RS_ENABLE_HYBIRD_RENDER
     bool hybirdRender_ = false;
+#endif
 };
 
 using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
