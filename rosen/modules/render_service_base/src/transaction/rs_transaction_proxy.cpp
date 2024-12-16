@@ -153,7 +153,7 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
             auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
                 if (renderServiceClient_ != nullptr) {
                     renderServiceClient_->CommitTransaction(RSModifersDraw::ConvertTransaction(
-                        transactionData, RSModifiersDrawThread::Instance().GetCacheDir()));
+                        transactionData, shaderCachePath_));
                     transactionDataIndex_ = transactionData->GetIndex();
                 }
             };
@@ -335,6 +335,18 @@ void RSTransactionProxy::AddRemoteCommand(std::unique_ptr<RSCommand>& command, N
     }
     implicitRemoteTransactionData_->AddCommand(command, nodeId, followType);
 }
+
+#ifdef RS_ENABLE_HYBIRD_RENDER
+std::string RSTransactionProxy::getShaderCachePath() const 
+{
+    return shaderCachePath_;
+}
+
+void RSTransactionProxy::setShaderCachePath(std::string& path)
+{
+    shaderCachePath_ = path;
+}
+#endif
 
 } // namespace Rosen
 } // namespace OHOS

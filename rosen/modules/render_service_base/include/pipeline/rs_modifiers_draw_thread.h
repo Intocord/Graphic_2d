@@ -58,18 +58,6 @@ public:
     static RSModifiersDrawThread& Instance();
 
     typedef std::function<void(std::shared_ptr<Drawing::DrawCmdList>)> DrawCallback;
-    void DrawAsync(std::shared_ptr<Drawing::DrawCmdList>& recording, DrawCallback drawCallback, NodeId id);
-    std::shared_ptr<Drawing::DrawCmdList> DrawSync(std::shared_ptr<Drawing::DrawCmdList>& recording, NodeId id);
-
-    void DrawAsync(
-        std::shared_ptr<Drawing::DrawCmdList>& recording, NodeId nodeId, RSModifierType type, bool isRenderServiceNode);
-
-    void SetCacheDir(std::string path);
-
-    const std::string& GetCacheDir()
-    {
-        return shaderCacheDir_;
-    }
 
 private:
     RSModifiersDrawThread();
@@ -79,7 +67,6 @@ private:
     RSModifiersDrawThread(const RSModifiersDrawThread&&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
-    std::string shaderCacheDir_;
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
