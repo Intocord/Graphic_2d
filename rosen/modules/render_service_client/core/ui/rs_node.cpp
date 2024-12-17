@@ -2347,20 +2347,6 @@ void RSNode::MarkUifirstNode(bool isUifirstNode)
     }
 }
 
-void RSNode::MarkUifirstNode(bool isForceFlag, bool isUifirstEnable)
-{
-    if  (isForceFlag == isForceFlag_ && isUifirstEnable_ == isUifirstEnable) {
-        return;
-    }
-    isForceFlag_ = isForceFlag;
-    isUifirstEnable_ = isUifirstEnable;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSMarkUifirstNode>(GetId(), isForceFlag, isUifirstEnable);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, IsRenderServiceNode());
-    }
-}
-
 void RSNode::SetGrayScale(float grayScale)
 {
     SetProperty<RSGrayScaleModifier, RSAnimatableProperty<float>>(RSModifierType::GRAY_SCALE, grayScale);
