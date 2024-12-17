@@ -19,11 +19,15 @@
 #include <memory>
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
+
+#ifdef ROSEN_OHOS
 #include "resource_manager.h"
+#endif
 
 namespace OHOS::Rosen {
 namespace Drawing {
 
+#ifdef ROSEN_OHOS
 struct ResourceInfo {
     int32_t resId = 0;
     int32_t type = 0;
@@ -36,6 +40,7 @@ enum class ResourceType {
     INTEGER = 10007,
     RAWFILE = 30000,
 };
+#endif
 
 class JsTool final {
 public:
@@ -46,6 +51,9 @@ public:
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void* nativeObject, void* finalize);
 
+    static napi_value makeColorFromResourceColor(napi_env env, napi_callback_info info);
+
+#ifdef ROSEN_OHOS
     static size_t GetParamLen(napi_env env, napi_value param);
     static std::shared_ptr<Global::Resource::ResourceManager> GetResourceManager();
     static bool GetResourceInfo(napi_env env, napi_value value, ResourceInfo& info);
@@ -53,7 +61,6 @@ public:
     static bool GetResourceRawFileDataBuffer(std::unique_ptr<uint8_t[]>&& buffer,
         size_t& len, ResourceInfo& info);
 
-    static napi_value makeColorFromResourceColor(napi_env env, napi_callback_info info);
     static unsigned int HandleIncorrectColor(const std::string& newColorStr);
     static bool GetResourceColor(napi_env env, napi_value res, Color& result);
     static unsigned int GetColorNumberResult(unsigned int origin);
@@ -68,6 +75,7 @@ public:
     static bool HandleRGBValue(int value, int& result);
     static bool IsOpacityValid(double value);
     static bool GetColorObjectResult(napi_env env, napi_value value, unsigned int& result);
+#endif
 
 private:
     static thread_local napi_ref constructor_;

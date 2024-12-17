@@ -13,16 +13,20 @@
  * limitations under the License.
  */
 
+#ifdef ROSEN_OHOS
 #include <regex>
+#include "ability.h"
+#endif
 
 #include "js_drawing_utils.h"
 #include "js_tool.h"
-#include "ability.h"
+
 
 namespace OHOS::Rosen {
 namespace Drawing {
 thread_local napi_ref JsTool::constructor_ = nullptr;
 const std::string CLASS_NAME = "Tool";
+#ifdef ROSEN_OHOS
 const int32_t GLOBAL_ERROR = 10000;
 constexpr uint32_t RGB_SUB_MATCH_SIZE = 4;
 constexpr uint32_t RGBA_SUB_MATCH_SIZE = 5;
@@ -37,6 +41,7 @@ const std::vector<size_t> EXPECT_MAGIC_COLOR_LENGTHS = {7, 9};
 const std::vector<size_t> EXPECT_MAGIC_MINI_COLOR_LENGTHS = {4, 5};
 const std::regex COLOR_WITH_RGB(R"(rgb\(([+]?[0-9]+)\,([+]?[0-9]+)\,([+]?[0-9]+)\))", std::regex::icase);
 const std::regex COLOR_WITH_RGBA(R"(rgba\(([+]?[0-9]+)\,([+]?[0-9]+)\,([+]?[0-9]+)\,(\d+\.?\d*)\))", std::regex::icase);
+#endif
 napi_value JsTool::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
@@ -104,6 +109,25 @@ JsTool::JsTool() {}
 
 JsTool::~JsTool() {}
 
+napi_value JsTool::makeColorFromResourceColor(napi_env env, napi_callback_info info)
+{
+#ifdef ROSEN_OHOS
+    size_t argc = ARGC_ONE;
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_ONE);
+
+    Drawing::Color color;
+    if (!GetResourceColor(env, argv[ARGC_ZERO], color)) {
+        ROSEN_LOGE("JsTool::makeColorFromResourceColor failed to make color!");
+        return nullptr;
+    }
+    return GetColorAndConvertToJsValue(env, color);
+#else
+    return nullptr;
+#endif
+}
+
+#ifdef ROSEN_OHOS
 size_t JsTool::GetParamLen(napi_env env, napi_value param)
 {
     size_t buffSize = 0;
@@ -499,19 +523,6 @@ bool JsTool::GetResourceColor(napi_env env, napi_value res, Color& result)
     }
     return true;
 }
-
-napi_value JsTool::makeColorFromResourceColor(napi_env env, napi_callback_info info)
-{
-    size_t argc = ARGC_ONE;
-    napi_value argv[ARGC_ONE] = {nullptr};
-    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_ONE);
-
-    Drawing::Color color;
-    if (!GetResourceColor(env, argv[ARGC_ZERO], color)) {
-        ROSEN_LOGE("JsTool::makeColorFromResourceColor failed to make color!");
-        return nullptr;
-    }
-    return GetColorAndConvertToJsValue(env, color);
-}
+#endif
 } // namespace Drawing
 } // namespace OHOS::Rosen
