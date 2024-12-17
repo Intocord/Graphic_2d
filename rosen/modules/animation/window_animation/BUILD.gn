@@ -35,12 +35,19 @@ ohos_shared_library("window_animation") {
   cflags_cc = [ "-std=c++17" ]
 
   deps = [ "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client" ]
+  deps += [
+    "$graphic_2d_root/rosen/modules/platform:image_native",
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
 
   external_deps = [
     "c_utils:utils",
     "eventhandler:libeventhandler",
     "hilog:libhilog",
     "ipc:ipc_core",
+    "opengles:libGLES",
+    "egl:libEGL",
   ]
 
   part_name = "graphic_2d"

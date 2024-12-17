@@ -32,6 +32,10 @@ ohos_shared_library("windowanimationmanager_napi") {
     "$graphic_2d_root/rosen/modules/platform:eventhandler",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
+  deps += [
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
 
   external_deps = [
     "ability_runtime:ability_manager",
@@ -48,6 +52,8 @@ ohos_shared_library("windowanimationmanager_napi") {
     "window_manager:libwmutil",
     "window_manager:libwmutil_base",
     "window_manager:sms",
+    "opengles:libGLES",
+    "egl:libEGL",
   ]
 
   public_external_deps = [ "window_manager:libwm" ]

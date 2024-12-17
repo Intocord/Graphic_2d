@@ -74,15 +74,22 @@ ohos_executable("bootanimation") {
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
+  deps += [
+    "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
+    "$graphic_2d_root/rosen/modules/platform:image_native",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
 
   external_deps = [
     "cJSON:cjson_static",
     "c_utils:utils",
     "config_policy:configpolicy_util",
+    "egl:libEGL",
     "eventhandler:libeventhandler",
     "hilog:libhilog",
     "hitrace:hitrace_meter",
     "ipc:ipc_core",
+    "opengles:libGLES",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
     "zlib:libz",
