@@ -60,6 +60,7 @@ public:
     static napi_value ClipRect(napi_env env, napi_callback_info info);
     static napi_value ConcatMatrix(napi_env env, napi_callback_info info);
     static napi_value DrawArc(napi_env env, napi_callback_info info);
+    static napi_value DrawArcWithCenter(napi_env env, napi_callback_info info);
     static napi_value ClipRoundRect(napi_env env, napi_callback_info info);
     static napi_value DrawCircle(napi_env env, napi_callback_info info);
     static napi_value DrawColor(napi_env env, napi_callback_info info);
@@ -112,6 +113,7 @@ private:
     napi_value OnClipRect(napi_env env, napi_callback_info info);
     napi_value OnConcatMatrix(napi_env env, napi_callback_info info);
     napi_value OnDrawArc(napi_env env, napi_callback_info info);
+    napi_value OnDrawArcWithCenter(napi_env env, napi_callback_info info);
     napi_value OnClipRoundRect(napi_env env, napi_callback_info info);
     napi_value OnDrawCircle(napi_env env, napi_callback_info info);
     napi_value OnDrawColor(napi_env env, napi_callback_info info);

@@ -270,6 +270,7 @@ const std::string CLASS_NAME = "Canvas";
 static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("clear", JsCanvas::Clear),
     DECLARE_NAPI_FUNCTION("drawArc", JsCanvas::DrawArc),
+    DECLARE_NAPI_FUNCTION("drawArcWithCenter", JsCanvas::DrawArcWithCenter),
     DECLARE_NAPI_FUNCTION("drawRect", JsCanvas::DrawRect),
     DECLARE_NAPI_FUNCTION("drawCircle", JsCanvas::DrawCircle),
     DECLARE_NAPI_FUNCTION("drawImage", JsCanvas::DrawImage),
@@ -591,6 +592,42 @@ napi_value JsCanvas::OnDrawArc(napi_env env, napi_callback_info info)
         mPixelMap_->MarkDirty();
     }
 #endif
+    return nullptr;
+}
+
+napi_value JsCanvas::DrawArcWithCenter(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawArcWithCenter(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawArcWithCenter(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawArcWithCenter canvas is null");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FOUR] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
+
+    double ltrb[ARGC_FOUR] = {0};
+    if (!ConvertFromJsRect(env, argv[ARGC_ZERO], ltrb, ARGC_FOUR)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
+    }
+    Drawing::Rect drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
+
+    double startAngle = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, startAngle);
+    double sweepAngle = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, sweepAngle);
+    bool jsUseCenter = false;
+    GET_BOOLEAN_PARAM(ARGC_THREE, jsUseCenter);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(m_canvas->DrawArc(drawingRect, startAngle, sweepAngle, jsUseCenter));
     return nullptr;
 }
 

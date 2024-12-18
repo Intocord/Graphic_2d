@@ -578,6 +578,40 @@ void CanvasFuzzTest011(const uint8_t* data, size_t size)
     }
     OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
 }
+
+void CanvasFuzzTest012(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(GetObject<float>(), GetObject<float>(), GetObject<float>(),
+        GetObject<float>());
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(GetObject<float>(), GetObject<float>(), GetObject<float>(),
+        GetObject<float>());
+    OH_Drawing_RoundRect* outer = OH_Drawing_RoundRectCreate(rect, GetObject<float>(), GetObject<float>());
+    OH_Drawing_RoundRect* inner = OH_Drawing_RoundRectCreate(rect1, GetObject<float>(), GetObject<float>());
+
+    OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, GetObject<float>(), GetObject<float>(), false);
+    OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, GetObject<float>(), GetObject<float>(), true);
+    OH_Drawing_CanvasDrawArcWithCenter(nullptr, rect, GetObject<float>(), GetObject<float>(), false);
+    OH_Drawing_CanvasDrawArcWithCenter(canvas, nullptr, GetObject<float>(), GetObject<float>(), false);
+
+    OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, inner);
+    OH_Drawing_CanvasDrawNestedRoundRect(nullptr, outer, inner);
+    OH_Drawing_CanvasDrawNestedRoundRect(canvas, nullptr, inner);
+    OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, nullptr);
+
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RoundRectDestroy(outer);
+    OH_Drawing_RoundRectDestroy(inner);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -597,5 +631,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::CanvasFuzzTest009(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest010(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest011(data, size);
+    OHOS::Rosen::Drawing::CanvasFuzzTest012(data, size);
     return 0;
 }
