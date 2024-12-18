@@ -330,7 +330,7 @@ private:
     RSB_EXPORT static uint32_t PerfTreeFlatten(
         std::shared_ptr<RSRenderNode> node, std::vector<std::pair<NodeId, uint32_t>>& nodeSet,
         std::unordered_map<NodeId, uint32_t>& mapNode2Count, uint32_t depth);
-    RSB_EXPORT static uint32_t CalcNodeCmdListCount(RSRenderNode& node);
+    RSB_EXPORT static uint32_t CalcNodeCmdListCount(const RSRenderNode& node);
     RSB_EXPORT static void CalcPerfNodePrepare(NodeId nodeId, uint32_t timeCount, bool excludeDown);
     RSB_EXPORT static void CalcPerfNodePrepareLo(const std::shared_ptr<RSRenderNode>& node, bool forceExcludeNode);
     static void PrintNodeCacheLo(const std::shared_ptr<RSRenderNode>& node);

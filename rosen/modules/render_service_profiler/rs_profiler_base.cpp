@@ -1069,7 +1069,6 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 
     constexpr uint32_t depthToAnalyze = 10;
     uint32_t drawCmdListCount = CalcNodeCmdListCount(*node);
-    uint32_t valuableChildrenCount = 0;
     if (node->GetSortedChildren()) {
         for (auto& child : *node->GetSortedChildren()) {
             if (child && child->GetType() != RSRenderNodeType::EFFECT_NODE && depth < depthToAnalyze) {
@@ -1079,7 +1078,6 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
         for (auto& child : *node->GetSortedChildren()) {
             if (child) {
                 drawCmdListCount += PerfTreeFlatten(child, nodeSet, mapNode2Count, depth + 1);
-                valuableChildrenCount++;
             }
         }
     }
@@ -1090,7 +1088,7 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
     return drawCmdListCount;
 }
 
-uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
+uint32_t RSProfiler::CalcNodeCmdListCount(const RSRenderNode& node)
 {
     if (!node.renderContent_) {
         return 0;
