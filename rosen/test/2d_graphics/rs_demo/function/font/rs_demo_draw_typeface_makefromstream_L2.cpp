@@ -62,7 +62,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 109)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::stringtext4 = "GetFamilyName=" + typeface->GetFamilyName();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -81,7 +81,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 110)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -101,7 +101,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 111)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -123,7 +123,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 112)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -145,7 +145,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 113)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "011c50";
@@ -172,7 +172,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 114)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "015e7260";
@@ -199,7 +199,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 115)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::stringtext4 = "GetItalic=" + typeface->GetItalic();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -218,7 +218,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 116)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::stringtext4 = "GetUniqueID=" + typeface->GetUniqueID();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -237,7 +237,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 117)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::stringtext4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -256,7 +256,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 118)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::stringtext4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -275,7 +275,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 119)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::stringtext4 = "GetHash=" + typeface->GetHash();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -296,7 +296,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 120)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -317,7 +317,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 121)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::stringtext4 = "GetFamilyName=" + typeface->GetFamilyName();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -337,7 +337,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 122)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -358,7 +358,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 123)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -381,7 +381,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 124)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -404,7 +404,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 125)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "011c50";
@@ -432,7 +432,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 126)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "015e7260";
@@ -460,7 +460,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 127)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::stringtext4 = "GetItalic=" + typeface->GetItalic();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -480,7 +480,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 128)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::stringtext4 = "GetUniqueID=" + typeface->GetUniqueID();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -500,7 +500,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 129)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::stringtext4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -520,7 +520,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 130)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::stringtext4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -540,7 +540,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 131)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::stringtext4 = "GetHash=" + typeface->GetHash();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -562,7 +562,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 132)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -585,7 +585,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 133)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::stringtext4 = "GetFamilyName=" + typeface->GetFamilyName();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -607,7 +607,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 134)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -630,7 +630,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 135)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -655,7 +655,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 136)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -680,7 +680,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 137)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "011c50";
@@ -710,7 +710,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 138)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "015e7260";
@@ -740,7 +740,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 139)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::stringtext4 = "GetItalic=" + typeface->GetItalic();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -762,7 +762,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 140)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::stringtext4 = "GetUniqueID=" + typeface->GetUniqueID();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -784,7 +784,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 141)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::stringtext4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -806,7 +806,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 142)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::stringtext4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -828,7 +828,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 143)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::stringtext4 = "GetHash=" + typeface->GetHash();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -852,7 +852,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 144)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -872,7 +872,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 145)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::stringtext4 = "GetFamilyName=" + typeface->GetFamilyName();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -891,7 +891,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 146)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -911,7 +911,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 147)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -933,7 +933,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 148)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -955,7 +955,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 149)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "011c50";
@@ -982,7 +982,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 150)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "015e7260";
@@ -1009,7 +1009,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 151)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::stringtext4 = "GetItalic=" + typeface->GetItalic();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1028,7 +1028,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 152)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::stringtext4 = "GetUniqueID=" + typeface->GetUniqueID();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1047,7 +1047,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 153)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::stringtext4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1066,7 +1066,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 154)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::stringtext4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1085,7 +1085,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 155)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::stringtext4 = "GetHash=" + typeface->GetHash();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1106,7 +1106,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 156)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -1126,7 +1126,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 157)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::stringtext4 = "GetFamilyName=" + typeface->GetFamilyName();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1145,7 +1145,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 158)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
@@ -1165,7 +1165,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 159)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -1187,7 +1187,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 160)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
@@ -1209,7 +1209,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 161)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "DSIG";
+    std::stringstr = "DSIG";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "011c50";
@@ -1236,7 +1236,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 162)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string str = "CPAL";
+    std::stringstr = "CPAL";
     reverse(str.begin(), str.end());
     uint32_t tagid = *(uint32_t*)(str.c_str());
     std::string s = "015e7260";
@@ -1263,7 +1263,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 163)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::stringtext4 = "GetItalic=" + typeface->GetItalic();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1282,7 +1282,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 164)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::stringtext4 = "GetUniqueID=" + typeface->GetUniqueID();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1301,7 +1301,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 165)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::stringtext4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1320,7 +1320,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 166)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::stringtext4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1339,7 +1339,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 167)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::stringtext4 = "GetHash=" + typeface->GetHash();
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1360,7 +1360,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 168)
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
-	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
     std::vector<std::string> texts = {text1, text2, text3, text4, text5};
 
