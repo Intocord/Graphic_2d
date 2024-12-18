@@ -61,6 +61,7 @@ ohos_shared_library("libhyper_graphic_manager") {
   public_configs = [ ":libhyper_graphic_manager_config" ]
 
   sources = [
+    "$graphic_2d_root/rosen/modules/render_service_base/src/common/rs_common_hook.cpp",
     "core/config/hgm_config_callback_manager.cpp",
     "core/config/xml_parser.cpp",
     "core/frame_rate_manager/hgm_energy_consumption_policy.cpp",
@@ -91,6 +92,7 @@ ohos_shared_library("libhyper_graphic_manager") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
     "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
   ]
