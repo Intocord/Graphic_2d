@@ -1083,7 +1083,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 217)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1104,7 +1104,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 218)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1126,7 +1126,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 219)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1150,7 +1150,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 220)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1174,7 +1174,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 221)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1203,7 +1203,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 222)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1232,7 +1232,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 223)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1253,7 +1253,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 224)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1274,7 +1274,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 225)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1295,7 +1295,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 226)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1316,7 +1316,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 227)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
@@ -1337,7 +1337,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 228)
 {
     std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
         {
-            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT,
             Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
             Drawing::FontStyle::UPRIGHT_SLANT
         });
