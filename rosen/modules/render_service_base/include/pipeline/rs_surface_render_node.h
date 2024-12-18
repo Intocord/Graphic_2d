@@ -1198,6 +1198,16 @@ public:
         return doDirectComposition_;
     }
 
+    void SetIntersectWithAIBar(bool flag)
+    {
+        intersectWithAIBar_ = flag;
+    }
+
+    bool GetIntersectWithAIBar() const
+    {
+        return intersectWithAIBar_;
+    }
+
     void SetHardWareDisabledByReverse(bool isHardWareDisabledByReverse)
     {
         isHardWareDisabledByReverse_ = isHardWareDisabledByReverse;
@@ -1614,6 +1624,7 @@ private:
     bool isNodeToBeCaptured_ = false;
 
     bool doDirectComposition_ = true;
+    bool intersectWithAIBar_ = false;
     bool isSkipDraw_ = false;
     bool needHidePrivacyContent_ = false;
 
