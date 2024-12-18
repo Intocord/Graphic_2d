@@ -768,5 +768,604 @@ DEF_RSDEMO(typeface, TestLevel::L2, 140)
     DrawTexts(texts, font, playbackCanvas_);
 }
 
+//对应用例 TypeFace_3141
+DEF_RSDEMO(typeface, TestLevel::L2, 141)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    std::string text0 = "Serialize(TextBlob)";
+    std::shared_ptr<Drawing::TextBlob> textBlob =
+        Drawing::TextBlob::MakeFromText(text0.c_str(), text0.size(), Drawing::Font(typeface0, 50.f, 1.0f, 0.f));
+    auto data = textBlob->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream));
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3142
+DEF_RSDEMO(typeface, TestLevel::L2, 142)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    std::string text0 = "Serialize(TextBlob)";
+    std::shared_ptr<Drawing::TextBlob> textBlob =
+        Drawing::TextBlob::MakeFromText(text0.c_str(), text0.size(), Drawing::Font(typeface0, 50.f, 1.0f, 0.f));
+    auto data = textBlob->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream));
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3143
+DEF_RSDEMO(typeface, TestLevel::L2, 143)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    std::string text0 = "Serialize(TextBlob)";
+    std::shared_ptr<Drawing::TextBlob> textBlob =
+        Drawing::TextBlob::MakeFromText(text0.c_str(), text0.size(), Drawing::Font(typeface0, 50.f, 1.0f, 0.f));
+    auto data = textBlob->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream));
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3144
+DEF_RSDEMO(typeface, TestLevel::L2, 144)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    std::string text0 = "Serialize(TextBlob)";
+    std::shared_ptr<Drawing::TextBlob> textBlob =
+        Drawing::TextBlob::MakeFromText(text0.c_str(), text0.size(), Drawing::Font(typeface0, 50.f, 1.0f, 0.f));
+    auto data = textBlob->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream));
+    auto data = typeface->Serialize();
+    auto typeface0 = data->Deserialize();
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
+    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3145
+DEF_RSDEMO(typeface, TestLevel::L2, 145)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3146
+DEF_RSDEMO(typeface, TestLevel::L2, 146)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
+    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3147
+DEF_RSDEMO(typeface, TestLevel::L2, 147)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "DSIG";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3148
+DEF_RSDEMO(typeface, TestLevel::L2, 148)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "CPAL";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3149
+DEF_RSDEMO(typeface, TestLevel::L2, 149)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "DSIG";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    std::string s = "011c50";
+    int a;
+    std::stringstream ss;
+    ss<<std::hex<<s;
+    ss>>a;
+    text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3150
+DEF_RSDEMO(typeface, TestLevel::L2, 150)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "CPAL";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    std::string s = "015e7260";
+    int a;
+    std::stringstream ss;
+    ss<<std::hex<<s;
+    ss>>a;
+    text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3151
+DEF_RSDEMO(typeface, TestLevel::L2, 151)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3152
+DEF_RSDEMO(typeface, TestLevel::L2, 152)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3153
+DEF_RSDEMO(typeface, TestLevel::L2, 153)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3154
+DEF_RSDEMO(typeface, TestLevel::L2, 154)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3155
+DEF_RSDEMO(typeface, TestLevel::L2, 155)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3156
+DEF_RSDEMO(typeface, TestLevel::L2, 156)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), 100);
+    auto data = typeface->Serialize();
+    auto typeface0 = data->Deserialize();
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
+    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3157
+DEF_RSDEMO(typeface, TestLevel::L2, 157)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3158
+DEF_RSDEMO(typeface, TestLevel::L2, 158)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
+    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3159
+DEF_RSDEMO(typeface, TestLevel::L2, 159)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "DSIG";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3160
+DEF_RSDEMO(typeface, TestLevel::L2, 160)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "CPAL";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3161
+DEF_RSDEMO(typeface, TestLevel::L2, 161)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "DSIG";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    std::string s = "011c50";
+    int a;
+    std::stringstream ss;
+    ss<<std::hex<<s;
+    ss>>a;
+    text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3162
+DEF_RSDEMO(typeface, TestLevel::L2, 162)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string str = "CPAL";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    std::string s = "015e7260";
+    int a;
+    std::stringstream ss;
+    ss<<std::hex<<s;
+    ss>>a;
+    text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3163
+DEF_RSDEMO(typeface, TestLevel::L2, 163)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetItalic=" + typeface->GetItalic();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3164
+DEF_RSDEMO(typeface, TestLevel::L2, 164)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3165
+DEF_RSDEMO(typeface, TestLevel::L2, 165)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3166
+DEF_RSDEMO(typeface, TestLevel::L2, 166)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3167
+DEF_RSDEMO(typeface, TestLevel::L2, 167)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + typeface->GetHash();
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
+//对应用例 TypeFace_3168
+DEF_RSDEMO(typeface, TestLevel::L2, 168)
+{
+    std::shared_ptr<Drawing::Typeface> typeface0 = Drawing::Typeface::MakeDefault();
+    auto data = typeface0->Serialize();
+    atuo stream = std::make_unique<Drawing::MemoryStream>(data->GetData(), data->GetSize());
+    auto typeface = Drawing::Typeface::MakeFromStream(std::move(stream), -5);
+    auto data = typeface->Serialize();
+    auto typeface0 = data->Deserialize();
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+
+    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+
+	std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
+    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
+    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+
+    DrawTexts(texts, font, playbackCanvas_);
+}
+
 }
 }
