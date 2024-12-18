@@ -359,9 +359,10 @@ void RSScreen::SetRogResolution(uint32_t width, uint32_t height)
     }
     width_ = width;
     height_ = height;
-    RS_LOGI("RSScreen %{public}s: RSScreen(id %{public}" PRIu64 "), width: %{public}d,"
+    RS_LOGI_IF(DEBUG_SCREEN,
+        "RSScreen %{public}s: RSScreen(id %{public}" PRIu64 "), width: %{public}d,"
         " height: %{public}d, phywidth: %{public}d, phyHeight: %{public}d.",
-	    __func__, id_, width_, height_, phyWidth_, phyHeight_);
+        __func__, id_, width_, height_, phyWidth_, phyHeight_);
 }
 
 
