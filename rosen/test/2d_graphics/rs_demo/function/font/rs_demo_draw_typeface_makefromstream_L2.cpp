@@ -33,18 +33,19 @@ namespace Rosen {
 void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, TestPlaybackCanvas* playbackCanvas)
 {
     int line = 200;
+    int interval = 200;
 
     for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         Drawing::Brush brush;
         playbackCanvas->AttachBrush(brush);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
         playbackCanvas->DetachBrush();
         Drawing::Pen pen;
         playbackCanvas->AttachPen(pen);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
         playbackCanvas->DetachPen();
     }
 }

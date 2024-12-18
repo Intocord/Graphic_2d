@@ -66,22 +66,24 @@ DEF_RSDEMO(typeface, TestLevel::L2, 1)
 }
 
 //对应用例 TypeFace_3002
-DEF_RSDEMO(typeface, TestLevel::L2, 2)
+void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, TestPlaybackCanvas* playbackCanvas)
 {
-    std::shared_ptr<Drawing::Typeface> typeface = Drawing::Typeface::MakeDefault();
-    std::shared_ptr<Drawing::Typeface> typeface0 =
-        Drawing::Typeface::MakeFromName(typeface->GetFamilyName.c_str(), typeface->GetFontStyle());
-    auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
+    int line = 200;
+    int interval = 200;
 
-    std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
-    std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
-    std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-
-    std::stringtext4 = "GetHash=" + std::to_string(typeface0->GetHash());
-    std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
-    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
-
-    DrawTexts(texts, font, playbackCanvas_);
+    for (auto text : texts) {
+        std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
+        Drawing::Brush brush;
+        playbackCanvas->AttachBrush(brush);
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
+        playbackCanvas->DetachBrush();
+        Drawing::Pen pen;
+        playbackCanvas->AttachPen(pen);
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
+        playbackCanvas->DetachPen();
+    }
 }
 
 //对应用例 TypeFace_3003

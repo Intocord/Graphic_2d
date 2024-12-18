@@ -33,18 +33,19 @@ namespace Rosen {
 void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, TestPlaybackCanvas* playbackCanvas)
 {
     int line = 200;
+    int interval = 200;
 
     for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         Drawing::Brush brush;
         playbackCanvas->AttachBrush(brush);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
         playbackCanvas->DetachBrush();
         Drawing::Pen pen;
         playbackCanvas->AttachPen(pen);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
+        line += interval;
         playbackCanvas->DetachPen();
     }
 }
@@ -802,7 +803,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 204)
 //对应用例 TypeFace_3205
 DEF_RSDEMO(typeface, TestLevel::L2, 205)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -818,7 +824,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 205)
 //对应用例 TypeFace_3206
 DEF_RSDEMO(typeface, TestLevel::L2, 206)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -835,7 +846,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 206)
 //对应用例 TypeFace_3207
 DEF_RSDEMO(typeface, TestLevel::L2, 207)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -854,7 +870,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 207)
 //对应用例 TypeFace_3208
 DEF_RSDEMO(typeface, TestLevel::L2, 208)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -873,7 +894,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 208)
 //对应用例 TypeFace_3209
 DEF_RSDEMO(typeface, TestLevel::L2, 209)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -897,7 +923,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 209)
 //对应用例 TypeFace_3210
 DEF_RSDEMO(typeface, TestLevel::L2, 210)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -921,7 +952,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 210)
 //对应用例 TypeFace_3211
 DEF_RSDEMO(typeface, TestLevel::L2, 211)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -937,7 +973,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 211)
 //对应用例 TypeFace_3212
 DEF_RSDEMO(typeface, TestLevel::L2, 212)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -953,7 +994,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 212)
 //对应用例 TypeFace_3213
 DEF_RSDEMO(typeface, TestLevel::L2, 213)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -969,7 +1015,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 213)
 //对应用例 TypeFace_3214
 DEF_RSDEMO(typeface, TestLevel::L2, 214)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -985,7 +1036,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 214)
 //对应用例 TypeFace_3215
 DEF_RSDEMO(typeface, TestLevel::L2, 215)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1001,7 +1057,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 215)
 //对应用例 TypeFace_3216
 DEF_RSDEMO(typeface, TestLevel::L2, 216)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name", {Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH, Drawing::FontStyle::ITALIC_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("family_name",
+        {
+            Drawing::FontStyle::BOLD_WEIGHT,
+            Drawing::FontStyle::NORMAL_WIDTH,
+            Drawing::FontStyle::ITALIC_SLANT
+        });
     auto data = typeface->Serialize();
     auto typeface0 = data->Deserialize();
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
@@ -1020,7 +1081,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 216)
 //对应用例 TypeFace_3217
 DEF_RSDEMO(typeface, TestLevel::L2, 217)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1036,7 +1102,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 217)
 //对应用例 TypeFace_3218
 DEF_RSDEMO(typeface, TestLevel::L2, 218)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1053,7 +1124,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 218)
 //对应用例 TypeFace_3219
 DEF_RSDEMO(typeface, TestLevel::L2, 219)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1072,7 +1148,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 219)
 //对应用例 TypeFace_3220
 DEF_RSDEMO(typeface, TestLevel::L2, 220)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1091,7 +1172,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 220)
 //对应用例 TypeFace_3221
 DEF_RSDEMO(typeface, TestLevel::L2, 221)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1115,7 +1201,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 221)
 //对应用例 TypeFace_3222
 DEF_RSDEMO(typeface, TestLevel::L2, 222)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1139,7 +1230,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 222)
 //对应用例 TypeFace_3223
 DEF_RSDEMO(typeface, TestLevel::L2, 223)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1155,7 +1251,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 223)
 //对应用例 TypeFace_3224
 DEF_RSDEMO(typeface, TestLevel::L2, 224)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1171,7 +1272,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 224)
 //对应用例 TypeFace_3225
 DEF_RSDEMO(typeface, TestLevel::L2, 225)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1187,7 +1293,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 225)
 //对应用例 TypeFace_3226
 DEF_RSDEMO(typeface, TestLevel::L2, 226)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1203,7 +1314,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 226)
 //对应用例 TypeFace_3227
 DEF_RSDEMO(typeface, TestLevel::L2, 227)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -1219,7 +1335,12 @@ DEF_RSDEMO(typeface, TestLevel::L2, 227)
 //对应用例 TypeFace_3228
 DEF_RSDEMO(typeface, TestLevel::L2, 228)
 {
-    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC", {Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH, Drawing::FontStyle::UPRIGHT_SLANT});
+    std::shared_ptr<Drawing::Typeface> typefaceFromName = Drawing::Typeface::MakeFromName("HarmonyOS Sans SC",
+        {
+            Drawing::FontStyle::EXTRA_BLACK_WEIGHT, 
+            Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+            Drawing::FontStyle::UPRIGHT_SLANT
+        });
     auto data = typeface->Serialize();
     auto typeface0 = data->Deserialize();
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
