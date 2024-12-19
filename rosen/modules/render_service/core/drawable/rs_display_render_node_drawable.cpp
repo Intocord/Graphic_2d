@@ -694,6 +694,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             uniParam->SetOpDropped(isOpDropped);
         }
+        DrawCurtainScreen();
         processor->PostProcess();
         SetDrawSkipType(DrawSkipType::MIRROR_DRAWABLE_SKIP);
         return;
@@ -1257,7 +1258,6 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
         curCanvas_->ConcatMatrix(mirrorParams->GetMatrix());
         RSRenderParams::SetParentSurfaceMatrix(curCanvas_->GetTotalMatrix());
         mirroredDrawable.RSRenderNodeDrawable::OnDraw(*curCanvas_);
-        DrawCurtainScreen();
         DrawWatermarkIfNeed(*mirrorParams, *curCanvas_);
         SwitchColorFilter(*curCanvas_, 1.f); // 1.f: wired screen not use hdr, use default value 1.f
         RSUniRenderThread::ResetCaptureParam();
