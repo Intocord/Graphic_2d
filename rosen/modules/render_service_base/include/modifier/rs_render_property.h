@@ -405,6 +405,8 @@ RSB_EXPORT void RSRenderProperty<Drawing::Matrix>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::Dump(std::string& out) const;
 template<>
+RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSWaveGradientColorPara>>::Dump(std::string& out) const;
+template<>
 RSB_EXPORT void RSRenderProperty<std::shared_ptr<MotionBlurParam>>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSMagnifierParams>>::Dump(std::string& out) const;
@@ -468,6 +470,7 @@ extern template class RSRenderProperty<std::shared_ptr<RSPath>>;
 extern template class RSRenderProperty<Gravity>;
 extern template class RSRenderProperty<Drawing::Matrix>;
 extern template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
+extern template class RSRenderProperty<std::shared_ptr<RSWaveGradientColorPara>>;
 extern template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
 extern template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
 extern template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;

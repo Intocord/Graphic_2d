@@ -54,6 +54,12 @@ std::map<const std::string, std::function<void(GEVisualEffectImpl*)>> GEVisualEf
             impl->MakeLinearGradientBlurParams();
         }
     },
+    { GE_FILTER_WAVE_GRADIENT_COLOR,
+        [](GEVisualEffectImpl* impl) {
+            impl->SetFilterType(GEVisualEffectImpl::FilterType::WAVE_GRADIENT_COLOR);
+            impl->MakeWaveGradientColorParams();
+        }
+    },
     { GE_FILTER_MAGNIFIER,
         [](GEVisualEffectImpl* impl) {
             impl->SetFilterType(GEVisualEffectImpl::FilterType::MAGNIFIER);
@@ -114,6 +120,16 @@ void GEVisualEffectImpl::SetParam(const std::string& tag, int32_t param)
             }
             break;
         }
+        case FilterType::WAVE_GRADIENT_COLOR: {
+            if (waveGradientColorParams_ == nullptr) {
+                return;
+            }
+
+            if (tag == GE_FILTER_WAVE_GRADIENT_COLOR_DIRECTION) {
+                waveGradientColorParams_->direction = param;
+            }
+            break;
+        }
         case FilterType::MAGNIFIER: {
             if (magnifierParams_ == nullptr) {
                 return;
@@ -142,6 +158,16 @@ void GEVisualEffectImpl::SetParam(const std::string& tag, bool param)
             }
             break;
         }
+        case FilterType::WAVE_GRADIENT_COLOR: {
+            if (waveGradientColorParams_ == nullptr) {
+                return;
+            }
+
+            if (tag == GE_FILTER_WAVE_GRADIENT_COLOR_IS_OFF_SCREEN) {
+                waveGradientColorParams_->isOffscreenCanvas = param;
+            }
+            break;
+        }
         default:
             break;
     }
@@ -167,6 +193,10 @@ void GEVisualEffectImpl::SetParam(const std::string& tag, float param)
 
         case FilterType::LINEAR_GRADIENT_BLUR: {
             SetLinearGradientBlurParams(tag, param);
+            break;
+        }
+        case FilterType::WAVE_GRADIENT_COLOR: {
+            SetWaveGradientColorParams(tag, param);
             break;
         }
         case FilterType::MAGNIFIER: {
@@ -203,6 +233,16 @@ void GEVisualEffectImpl::SetParam(const std::string& tag, const Drawing::Matrix 
             }
             break;
         }
+        case FilterType::WAVE_GRADIENT_COLOR: {
+            if (waveGradientColorParams_ == nullptr) {
+                return;
+            }
+
+            if (tag == GE_FILTER_WAVE_GRADIENT_COLOR_CANVAS_MAT) {
+                waveGradientColorParams_->mat = param;
+            }
+            break;
+        }
         default:
             break;
     }
@@ -217,6 +257,24 @@ void GEVisualEffectImpl::SetParam(const std::string& tag, const std::vector<std:
             }
             if (tag == GE_FILTER_LINEAR_GRADIENT_BLUR_FRACTION_STOPS) {
                 linearGradientBlurParams_->fractionStops = param;
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+void GEVisualEffectImpl::SetParam(const std::string& tag, const std::vector<std::pair<uint32_t, float>> param)
+{
+    switch (filterType_) {
+        case FilterType::WAVE_GRADIENT_COLOR: {
+            if (waveGradientColorParams_ == nullptr) {
+                return;
+            }
+
+            if (tag == GE_FILTER_WAVE_GRADIENT_COLOR_FRACTION_STOPS) {
+                waveGradientColorParams_->colorFractionStops = param;
             }
             break;
         }
@@ -338,6 +396,35 @@ void GEVisualEffectImpl::SetLinearGradientBlurParams(const std::string& tag, flo
             [](GEVisualEffectImpl* obj, float p) { obj->linearGradientBlurParams_->tranX      = p; } },
         { GE_FILTER_LINEAR_GRADIENT_BLUR_TRAN_Y,
             [](GEVisualEffectImpl* obj, float p) { obj->linearGradientBlurParams_->tranY      = p; } }
+    };
+
+    auto it = actions.find(tag);
+    if (it != actions.end()) {
+        it->second(this, param);
+    }
+}
+
+void GEVisualEffectImpl::SetWaveGradientColorParams(const std::string& tag, float param)
+{
+    if (waveGradientColorParams_ == nullptr) {
+        return;
+    }
+
+    static std::unordered_map<std::string, std::function<void(GEVisualEffectImpl*, float)>> actions = {
+        { GE_FILTER_WAVE_GRADIENT_COLOR_RADIUS,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->radius      = p; } },
+        { GE_FILTER_WAVE_GRADIENT_COLOR_CENTER_TRAN_X,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->centerTranX = p; } }, 
+        { GE_FILTER_WAVE_GRADIENT_COLOR_CENTER_TRAN_Y,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->centerTranY = p; } },            
+        { GE_FILTER_WAVE_GRADIENT_COLOR_GEO_WIDTH,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->geoWidth    = p; } },
+        { GE_FILTER_WAVE_GRADIENT_COLOR_GEO_HEIGHT,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->geoHeight   = p; } },
+        { GE_FILTER_WAVE_GRADIENT_COLOR_TRAN_X,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->tranX       = p; } },
+        { GE_FILTER_WAVE_GRADIENT_COLOR_TRAN_Y,
+            [](GEVisualEffectImpl* obj, float p) { obj->waveGradientColorParams_->tranY       = p; } }
     };
 
     auto it = actions.find(tag);

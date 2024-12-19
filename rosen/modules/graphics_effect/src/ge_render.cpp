@@ -19,6 +19,7 @@
 #include "ge_kawase_blur_shader_filter.h"
 #include "ge_mesa_blur_shader_filter.h"
 #include "ge_linear_gradient_blur_shader_filter.h"
+#include "ge_wave_gradient_color_shader_filter.h"
 #include "ge_log.h"
 #include "ge_magnifier_shader_filter.h"
 #include "ge_visual_effect_impl.h"
@@ -101,6 +102,11 @@ std::vector<std::shared_ptr<GEShaderFilter>> GERender::GenerateShaderFilter(
             case Drawing::GEVisualEffectImpl::FilterType::LINEAR_GRADIENT_BLUR: {
                 const auto& linearGradientBlurParams = ve->GetLinearGradientBlurParams();
                 shaderFilter = std::make_shared<GELinearGradientBlurShaderFilter>(*linearGradientBlurParams);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::WAVE_GRADIENT_COLOR: {
+                const auto& waveGradientColorParams = ve->GetWaveGradientColorParams();
+                shaderFilter = std::make_shared<GEWaveGradientColorShaderFilter>(*waveGradientColorParams);
                 break;
             }
             case Drawing::GEVisualEffectImpl::FilterType::MAGNIFIER: {

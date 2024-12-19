@@ -39,6 +39,7 @@ public:
         GREY,
         AIBAR,
         LINEAR_GRADIENT_BLUR,
+        WAVE_GRADIENT_COLOR,
         MASK_COLOR,
         MAGNIFIER,
         WATER_RIPPLE,

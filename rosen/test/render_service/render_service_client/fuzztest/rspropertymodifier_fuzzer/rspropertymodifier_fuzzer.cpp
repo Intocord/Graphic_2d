@@ -371,6 +371,9 @@ bool DoModifier007(const uint8_t* data, size_t size)
     auto linearGradientBlurParamodifier = std::make_shared<RSLinearGradientBlurParaModifier>(property);
     linearGradientBlurParamodifier->GetModifierType();
     linearGradientBlurParamodifier->CreateRenderModifier();
+    auto waveGradientColorParamodifier = std::make_shared<RSWaveGradientColorParaModifier>(property);
+    waveGradientColorParamodifier->GetModifierType();
+    waveGradientColorParamodifier->CreateRenderModifier();
     auto motionBlurParamodifier = std::make_shared<RSMotionBlurParaModifier>(property);
     motionBlurParamodifier->GetModifierType();
     motionBlurParamodifier->CreateRenderModifier();

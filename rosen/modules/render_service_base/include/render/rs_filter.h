@@ -59,6 +59,7 @@ public:
         LIGHT_UP_EFFECT,
         AIBAR,
         LINEAR_GRADIENT_BLUR,
+        WAVE_GRADIENT_COLOR,
         FOREGROUND_EFFECT,
         MOTION_BLUR,
         SPHERIZE_EFFECT,

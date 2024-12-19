@@ -20,6 +20,7 @@
 #include <utility>
 
 #include "utils/matrix.h"
+#include "common/rs_color.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -104,6 +105,33 @@ constexpr char GE_FILTER_LINEAR_GRADIENT_BLUR_TRAN_Y[] = "TRANY";
 struct GELinearGradientBlurShaderFilterParams {
     float blurRadius;
     std::vector<std::pair<float, float>> fractionStops;
+    int direction;
+    float geoWidth;
+    float geoHeight;
+    Drawing::Matrix mat;
+    float tranX;
+    float tranY;
+    bool isOffscreenCanvas;
+};
+
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR[] = "WAVE_GRADIENT_COLOR";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_DIRECTION[] = "DIRECTION";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_IS_OFF_SCREEN[] = "ISOFFSCREEN";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_CANVAS_MAT[] = "CANVASMAT";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_FRACTION_STOPS[] = "COLORFRACTIONSTOPS";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_RADIUS[] = "RADIUS";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_CENTER_TRAN_X[] = "CENTERTRANX";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_CENTER_TRAN_Y[] = "CENTERTRANY";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_GEO_WIDTH[] = "GEOWIDTH";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_GEO_HEIGHT[] = "GEOHEIGHT";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_TRAN_X[] = "TRANX";
+constexpr char GE_FILTER_WAVE_GRADIENT_COLOR_TRAN_Y[] = "TRANY";
+
+struct GEWaveGradientColorShaderFilterParams {
+    float radius;
+    float centerTranX;
+    float centerTranY;
+    std::vector<std::pair<uint32_t, float>> colorFractionStops;
     int direction;
     float geoWidth;
     float geoHeight;

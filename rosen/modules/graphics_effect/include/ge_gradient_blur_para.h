@@ -69,6 +69,22 @@ public:
     bool useMaskAlgorithm_;
 };
 
+class GEWaveGradientColorPara {
+public:
+    explicit GEWaveGradientColorPara(const float radius, const float translateX, const float translateY,
+        const std::vector<std::pair<uint32_t, float>> colorFractionStops, const GEGradientDirection direction)
+        : radius_(radius), centerTranX_(translateX), centerTranY_(translateY),
+        colorFractionStops_(colorFractionStops), direction_(direction) {}
+
+    ~GEWaveGradientColorPara() = default;
+
+    float radius_;
+    float centerTranX_;
+    float centerTranY_;
+    // Each pair in colorFractionStops_ represents <color, position scale>
+    std::vector<std::pair<uint32_t, float>> colorFractionStops_;
+    GEGradientDirection direction_;
+};
 } // namespace Rosen
 } // namespace OHOS
 

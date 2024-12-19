@@ -784,6 +784,42 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSWaveGradientColorParaModifier : public RSForegroundModifier {
+public:
+    explicit RSWaveGradientColorParaModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSWaveGradientColorParaModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSWaveGradientColorTranslateXModifier : public RSForegroundModifier {
+public:
+    explicit RSWaveGradientColorTranslateXModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSWaveGradientColorTranslateXModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSWaveGradientColorTranslateYModifier : public RSForegroundModifier {
+public:
+    explicit RSWaveGradientColorTranslateYModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSWaveGradientColorTranslateYModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSWaveGradientColorRadiusModifier : public RSForegroundModifier {
+public:
+    explicit RSWaveGradientColorRadiusModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSWaveGradientColorRadiusModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSMotionBlurParaModifier : public RSForegroundModifier {
 public:
     explicit RSMotionBlurParaModifier(const std::shared_ptr<RSPropertyBase>& property);

@@ -23,6 +23,7 @@
 #include "render/rs_kawase_blur_shader_filter.h"
 #include "render/rs_mesa_blur_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "render/rs_wave_gradient_color_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_material_filter.h"
 #include "render/rs_color_picker.h"
@@ -343,6 +344,14 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
         auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
         tmpFilter->IsOffscreenCanvas(true);
         filter->SetSnapshotOutset(false);
+    }
+
+    std::shared_ptr<RSShaderFilter> rsWaveGradientColorShaderFilter =
+        filter->GetShaderFilterWithType(RSShaderFilter::WAVE_GRADIENT_COLOR);
+    if (rsWaveGradientColorShaderFilter != nullptr) {
+        auto tmpWaveGradientColorFilter =
+            std::static_pointer_cast<RSWaveGradientColorShaderFilter>(rsWaveGradientColorShaderFilter);
+        tmpWaveGradientColorFilter->IsOffscreenCanvas(true);
     }
 
     if (imageClipIBounds.IsEmpty()) {
