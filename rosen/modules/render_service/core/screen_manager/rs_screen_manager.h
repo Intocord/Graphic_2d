@@ -529,6 +529,7 @@ private:
     int32_t SetScreenColorSpaceLocked(ScreenId id, GraphicCM_ColorSpaceType colorSpace);
     ScreenInfo QueryScreenInfoLocked(ScreenId id) const;
     bool GetCastScreenEnableSkipWindow(ScreenId id) const;
+    bool IsZeroRect(const Rect& rect);
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     void RegisterSensorCallback();
