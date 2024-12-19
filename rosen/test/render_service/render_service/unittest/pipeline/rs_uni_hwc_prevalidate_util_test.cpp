@@ -201,12 +201,11 @@ HWTEST_F(RSUniPrevalidateUtilTest, IsPrevalidateEnable001, TestSize.Level1)
 {
     auto& uniHwcPrevalidateUtil = RSUniHwcPrevalidateUtil::GetInstance();
     uniHwcPrevalidateUtil.loadSuccess_ = false;
-    ScreenId screenId = 1;
-    bool ret = uniHwcPrevalidateUtil.IsPrevalidateEnable(screenId);
+    bool ret = uniHwcPrevalidateUtil.IsPrevalidateEnable();
     EXPECT_EQ(ret, false);
     uniHwcPrevalidateUtil.loadSuccess_ = true;
-    ret = uniHwcPrevalidateUtil.IsPrevalidateEnable(screenId);
-    EXPECT_EQ(ret, false);
+    ret = uniHwcPrevalidateUtil.IsPrevalidateEnable();
+    EXPECT_EQ(ret, true);
 }
 
 /**
