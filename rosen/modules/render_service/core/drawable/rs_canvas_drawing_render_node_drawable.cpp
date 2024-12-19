@@ -676,6 +676,137 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceForGL(int width, int height,
     return true;
 }
 
+bool RSCanvasDrawingRenderNodeDrawable::GetCurrentContext(std::shared_ptr<Drawing::GPUContext>& grContext)
+{
+    auto realTid = gettid();
+    if (realTid == RSUniRenderThread::Instance().GetTid()) {
+        grContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
+        if (!grContext) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetCurrentContext UniRenderThread get grGrContext failed");
+            return false;
+        }
+    } else {
+        grContext = RSSubThreadManager::Instance()->GetGrContextFromSubThread(realTid);
+        if (!grContext) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetCurrentContext SubThread get grGrContext failed");
+            return false;
+        }
+    }
+    return true;
+}
+
+bool RSCanvasDrawingRenderNodeDrawable::GpuContextResetGL(
+    int width, int height, std::shared_ptr<Drawing::GPUContext>& gpuContext)
+{
+    Drawing::ImageInfo info =
+        Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    surface_ = Drawing::Surface::MakeRenderTarget(gpuContext.get(), false, info);
+    if (!surface_) {
+        isGpuSurface_ = false;
+        surface_ = Drawing::Surface::MakeRaster(info);
+        if (!surface_) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GL Reset surface is nullptr");
+            return false;
+        }
+        recordingCanvas_ = std::make_shared<ExtendRecordingCanvas>(width, height, false);
+        canvas_ = std::make_unique<RSPaintFilterCanvas>(recordingCanvas_.get());
+        return true;
+    }
+#else
+    surface_ = Drawing::Surface::MakeRaster(info);
+#endif
+    return true;
+}
+
+bool RSCanvasDrawingRenderNodeDrawable::GpuContextResetVK(
+    int width, int height, std::shared_ptr<Drawing::GPUContext>& gpuContext)
+{
+    Drawing::ImageInfo info =
+        Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+
+    bool isNewCreate = false;
+#if defined(RS_ENABLE_VK)
+    if (!ReleaseSurfaceVK(width, height)) {
+        return false;
+    }
+    auto vkTextureInfo = backendTexture_.GetTextureInfo().GetVKTextureInfo();
+    if (vulkanCleanupHelper_ == nullptr) {
+        vulkanCleanupHelper_ = new NativeBufferUtils::VulkanCleanupHelper(
+            RsVulkanContext::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
+        isNewCreate = true;
+    }
+    surface_ = Drawing::Surface::MakeFromBackendTexture(gpuContext.get(), backendTexture_.GetTextureInfo(),
+        Drawing::TextureOrigin::BOTTOM_LEFT, 1, Drawing::ColorType::COLORTYPE_RGBA_8888, nullptr,
+        NativeBufferUtils::DeleteVkImage, isNewCreate ? vulkanCleanupHelper_ : vulkanCleanupHelper_->Ref());
+    if (!surface_) {
+        isGpuSurface_ = false;
+        surface_ = Drawing::Surface::MakeRaster(info);
+        if (!surface_) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::VK Reset surface is nullptr, nodeId[%{public}" PRIu64 "]",
+                GetId());
+            return false;
+        }
+        recordingCanvas_ = std::make_shared<ExtendRecordingCanvas>(width, height, false);
+        canvas_ = std::make_unique<RSPaintFilterCanvas>(recordingCanvas_.get());
+        return true;
+    }
+    return true;
+#else
+    surface_ = Drawing::Surface::MakeRaster(info);
+#endif
+    return true;
+}
+
+bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback(int width, int height)
+{
+    Drawing::ImageInfo info =
+        Drawing::ImageInfo { width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    RS_LOGI("RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback NodeId[%{public}" PRIu64 "]", GetId());
+    std::shared_ptr<Drawing::GPUContext> gpuContext;
+    if (canvas_ == nullptr) {
+        if (!GetCurrentContext(gpuContext)) {
+            RS_LOGE("ResetSurfaceforPlayback canvas null, getContext Failed");
+            return false;
+        }
+    } else {
+        gpuContext = canvas_->GetGPUContext();
+    }
+
+    isGpuSurface_ = true;
+    if (gpuContext == nullptr) {
+        isGpuSurface_ = false;
+        surface_ = Drawing::Surface::MakeRaster(info);
+    } else {
+        if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+            if (!GpuContextResetGL(width, height, gpuContext)) {
+                return false;
+            }
+            if (canvas_) {
+                return true;
+            }
+        }
+        if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+            if (!GpuContextResetVK(width, height, gpuContext)) {
+                return false;
+            }
+            if (canvas_) {
+                return true;
+            }
+        }
+    }
+
+    if (!surface_) {
+        RS_LOGE("RSCanvasDrawingRenderNodeDrawable::ResetSurfaceforPlayback surface is nullptr");
+        return false;
+    }
+    recordingCanvas_ = nullptr;
+    canvas_ = std::make_shared<RSPaintFilterCanvas>(surface_.get());
+    canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    return true;
+}
+
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 inline void RSCanvasDrawingRenderNodeDrawable::ClearPreSurface(std::shared_ptr<Drawing::Surface>& preSurface)
 {
