@@ -101,6 +101,7 @@ public:
     static napi_value GetLocalClipBounds(napi_env env, napi_callback_info info);
     static napi_value QuickRejectPath(napi_env env, napi_callback_info info);
     static napi_value QuickRejectRect(napi_env env, napi_callback_info info);
+    static napi_value drawImageNine(napi_env env, napi_callback_info info);
 
     Canvas* GetCanvas();
     DRAWING_API void ResetCanvas();
@@ -154,6 +155,7 @@ private:
     napi_value OnGetTotalMatrix(napi_env env, napi_callback_info info);
     napi_value OnQuickRejectPath(napi_env env, napi_callback_info info);
     napi_value OnQuickRejectRect(napi_env env, napi_callback_info info);
+    napi_value OnDrawImageNine(napi_env env, napi_callback_info info);
 
     static bool CreateConstructor(napi_env env);
     static thread_local napi_ref constructor_;

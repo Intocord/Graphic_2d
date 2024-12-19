@@ -956,3 +956,17 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectRect(OH_Drawing_Canvas* cCanvas
     *quickReject = canvas->QuickReject(CastToRect(*cRect));
     return OH_DRAWING_SUCCESS;
 }
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas* cCanvas, const OH_Drawing_PixelMap* pixelMap,
+    OH_Drawing_Rect* center, OH_Drawing_Rect* dst, OH_Drawing_FilterMode*)
+{
+    if (pixelMap == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    // *quickReject = canvas->QuickReject(CastToRect(*cRect));
+    return OH_DRAWING_SUCCESS;
+}

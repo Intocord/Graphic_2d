@@ -908,6 +908,23 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectPath(OH_Drawing_Canvas* canvas,
  */
 OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectRect(OH_Drawing_Canvas* canvas, const OH_Drawing_Rect* rect,
     bool* quickReject);
+
+/**
+ * @brief Divides the pixelmap into a grid with nine sections: four sides, four corners, and the center.
+ * Draws the specified section of the pixelmap onto the canvas, corners are unmodified or scaled down if they exceed
+ * the destination rectangle, center and four sides are scaled to fit remaining space.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param OH_Drawing_Canvas Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
+ * @param OH_Drawing_PixelMap Indicates the pointer to an <b>OH_Drawing_PixelMap</b> object.
+ * @param center Divides the pixelmap into nine sections: four sides, four corners, and the center.
+ * @param dst The area of destination canvas.
+ * @param OH_Drawing_FilterMode Indicates the pointer to an <b>OH_Drawing_FilterMode</b> object.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas*, const OH_Drawing_PixelMap*,
+    OH_Drawing_Rect* center, OH_Drawing_Rect* dst, OH_Drawing_FilterMode*);
 #ifdef __cplusplus
 }
 #endif

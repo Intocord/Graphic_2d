@@ -2372,5 +2372,32 @@ napi_value JsCanvas::OnQuickRejectRect(napi_env env, napi_callback_info info)
     return CreateJsValue(env, m_canvas->QuickReject(drawingRect));
 }
 
+napi_value JsCanvas::drawImageNine(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawImageNine(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawImageNine(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnQuickRejectRect canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    size_t argc = ARGC_FOUR;
+    napi_value argv[ARGC_FOUR] = {nullptr};
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_FOUR);
+    double left = 0.0;
+    double top = 0.0;
+    double right = 0.0;
+    double bottom = 0.0;
+    Drawing::Rect drawingRect = Drawing::Rect(left, top, right, bottom);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_canvas->QuickReject(drawingRect));
+}
+
 } // namespace Drawing
 } // namespace OHOS::Rosen

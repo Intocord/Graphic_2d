@@ -53,7 +53,7 @@ import { PerformanceFontCountText, PerformanceFontEnableEmbolden, PerformanceFon
 import { PerformanceTypeFaceCreateBlurMaskFilter } from '../testcase/interface/performancemaskfiltertest';
 import { PerformancePathEffectCreateCornerPathEffect, PerformancePathEffectCreateDashPathEffect } from '../testcase/interface/performancepatheffecttest';
 import { PerformanceTextBlobMakeFromRunBuffer, PerformanceTextBlobMakeFromString } from '../testcase/interface/performancetextblobtest';
-import { PerformanceTypeFaceGetFamilyName, PerformanceTypeFaceIsEqual, PerformanceTypeFaceMakeFromFile } from '../testcase/interface/performancetypefacetest';
+import { PerformanceTypeFaceGetFamilyName, PerformanceTypeFaceMakeFromFile } from '../testcase/interface/performancetypefacetest';
 import { PerformanceRegionIsPointContained, PerformanceRegionIsRegionContained,
   PerformanceRegionOp, PerformanceRegionQuickReject, PerformanceRegionSetPath,
   PerformanceRegionSetRect } from '../testcase/interface/performanceregiontest';

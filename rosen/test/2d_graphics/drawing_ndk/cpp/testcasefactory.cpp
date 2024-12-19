@@ -63,7 +63,6 @@
 #include "interface/surface_test.h"
 #include "interface/text_blob_test.h"
 #include "interface/typeface_test.h"
-#include "simpleperformance/simple_performance_canvas_test.h"
 
 #include "common/log_common.h"
 
@@ -536,20 +535,20 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
 
     //canvas
-    { "simple_performance_canvas_quickRejectPath",
+    { "performance_canvas_quickRejectPath",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<SimplePerformanceCanvasQuickRejectPath>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasQuickRejectPath>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    { "simple_performance_canvas_quickRejectRect",
+    { "performance_canvas_quickRejectRect",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<SimplePerformanceCanvasQuickRejectRect>(TestBase::DRAW_STYLE_COMPLEX);
+            return std::make_shared<PerformanceCanvasQuickRejectRect>(TestBase::DRAW_STYLE_COMPLEX);
         } },
-    { "simple_performance_canvas_drawArcWithCenter",
+    { "performance_canvas_drawArcWithCenter",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<SimplePerformanceCanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_COMPLEX); } },
-    { "simple_performance_canvas_drawNestedRoundRect",
+            return std::make_shared<PerformanceCanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "performance_canvas_drawNestedRoundRect",
         []() -> std::shared_ptr<TestBase> {
-            return std::make_shared<SimplePerformanceCanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_COMPLEX); } },
+            return std::make_shared<PerformanceCanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_COMPLEX); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
