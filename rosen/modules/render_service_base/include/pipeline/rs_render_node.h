@@ -911,9 +911,9 @@ protected:
     bool childHasSharedTransition_ = false;
     bool flagIntersectWithDRM_ = false;
     int GetPreparedChildrenCount() const;
-    void PreparedChildrenCountInc();
+    void IncPreparedChildrenCount();
     void ClearPreparedChildrenCount();
-    void PreparedChildrenCountIncByRootNode();
+    void IncPreparedChildrenCountByRootNode();
     std::string GetAllPreparedChildrenCount();
 private:
     // mark cross node in physical extended screen model

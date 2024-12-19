@@ -1111,7 +1111,7 @@ int RSRenderNode::GetPreparedChildrenCount() const
     return preparedChildrenCount_;
 }
 
-void RSRenderNode::PreparedChildrenCountInc()
+void RSRenderNode::IncPreparedChildrenCount()
 {
     ++preparedChildrenCount_;
 }
@@ -1121,17 +1121,17 @@ void RSRenderNode::ClearPreparedChildrenCount()
     preparedChildrenCount_ = 0;
 }
 
-void RSRenderNode::PreparedChildrenCountIncByRootNode()
+void RSRenderNode::IncPreparedChildrenCountByRootNode()
 {
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::PreparedChildrenCountIncByRootNode: Invalid context");
+        ROSEN_LOGE("RSRenderNode::IncPreparedChildrenCountByRootNode: Invalid context");
         return;
     }
     auto& nodeMap = context->GetNodeMap();
     auto node = nodeMap.GetRenderNode(GetInstanceRootNodeId());
     if (node != nullptr) {
-        node->PreparedChildrenCountInc();
+        node->IncPreparedChildrenCount();
     }
 }
 
@@ -1139,7 +1139,7 @@ std::string RSRenderNode::GetAllPreparedChildrenCount()
 {
     auto context = GetContext().lock();
     if (!context) {
-        ROSEN_LOGE("RSRenderNode::PreparedChildrenCountIncByRootNode: Invalid context");
+        ROSEN_LOGE("RSRenderNode::IncPreparedChildrenCountByRootNode: Invalid context");
         return "";
     }
     auto& nodeMap = context->GetNodeMap();
