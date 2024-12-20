@@ -19,12 +19,12 @@
 #include <memory>
 #include <string>
 #include <sys/stat.h>
-#include "hmfs_data.h"
-#include "hmfs_define.h"
+#include "hmfs_fs.h"
+#include "hmfs_utils.h"
 #include "hmfs_command.h"
 
-namespace OHOS::Hmfs {
-
+namespace OHOS {
+namespace Hmfs {
 /*
  * For directory operations
  */
@@ -50,13 +50,15 @@ namespace OHOS::Hmfs {
 /*
  * Copied from include/linux/kernel.h
  */
-#define ROUND_MASK(x, y)    ((__typeof__(x))((y)-1))
+#define ROUND_MASK(x, y)    ((__typeof__(x))((y) - 1))
 #define ROUND_DOWN(x, y)      ((x) & ~ROUND_MASK(x, y))
 #define ROUND_UP(x, y)        (((x) + (y) - 1) / (y))
 
+const uint8_t CRC_SHIFT = 32;
+
 class HmfsCommon {
 public:
-    HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
+    explicit HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
 
     static HmfsCommon& GetInstance();
     static void CreateInstance(CmdConfig &cfgPara);
@@ -80,15 +82,13 @@ public:
     unsigned int GetMaxFileOffset(HmfsInode *inode);
 
     uint32_t CalculateCrc32(uint32_t crc, void *buf, int len);
-    int CheckCrcValid(uint32_t blk_crc, void *buf, int len);
+    int CheckCrcValid(uint32_t blkCrc, void *buf, int len);
     uint32_t GetInodeChksum(NodeData *node, uint32_t crcSeed);
     uint32_t GetCheckpointChksum(CheckPointData *chkPoint);
     int WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed);
 
-    int DevIsUmounted(char *path);
     void GetKernelVersion(uint8_t *version);
-    void GetKernelUnameVersion(uint8_t *version);
-    int32_t GetKernelVersion(char *buf, size_t len);    // 替换掉上面两个函数以及HmfsIo::DevReadVersion
+    int32_t ReadKernelVersion(char *buf, size_t len);
     bool KernelVersionOver(uint32_t minMajor, uint32_t minMinor);
     bool HasExtraIsize(struct HmfsInode *inode);
     int GetInlineXattrAddrs(struct HmfsInode *inode);
@@ -100,7 +100,7 @@ public:
         uint64_t cpVersion = GetLeValue(cp->cpVersion);
         size_t crcOffset = GetLeValue(cp->checksumOffset);
         uint32_t crc = LE32_TO_NATIVE(*(uint32_t *)((unsigned char *)cp + crcOffset));
-        cpVersion |= ((uint64_t)crc << 32);
+        cpVersion |= ((uint64_t)crc << CRC_SHIFT);
         return NATIVE_TO_LE64(cpVersion);
     }
     int GetExtraIsize(HmfsInode *inode);
@@ -115,13 +115,8 @@ private:
     static uint64_t FindFirstSet(uint8_t word);
     static uint64_t FindNextBitLeFunc(const uint8_t *addr, uint64_t size, uint64_t start, char invert);
 
-    std::unique_ptr<char[]> GetRootDevice();
-#ifdef HAVE_SETMNTENT
-    static int IsMounted(const char *mpt, const char *device);
-#endif
-
-    int32_t ReadKernelVersion(const std::string& path, char* buf, size_t len);
-
+    int32_t ReadKernelVersionFromDev(const std::string& path, char* buf, size_t len);
 };
-} // namespace OHOS::Hmfs
+} // namespace Hmfs
+} // namespace OHOS
 #endif

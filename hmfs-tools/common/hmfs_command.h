@@ -77,7 +77,7 @@ enum class ArgParseResult {
 
 class CmdParser {
 public:
-    CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara) {}
+    explicit CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara) {}
     ~CmdParser() = default;
     int32_t ParseOption(int32_t argc, char* argv[]);
     virtual void ShowCmdUsage() = 0;

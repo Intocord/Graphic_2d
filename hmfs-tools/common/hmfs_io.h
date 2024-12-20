@@ -18,13 +18,13 @@
 
 #include <memory>
 #include "hmfs_command.h"
-#include "hmfs_define.h"
 
 #ifndef HAVE_LSEEK64
 typedef off_t off64_t;
 #endif
 
-namespace OHOS::Hmfs {
+namespace OHOS {
+namespace Hmfs {
 struct DevCacheConfig {
     /* Value 0 means no cache, minimum 1024 */
     long numCacheEntry;
@@ -88,7 +88,6 @@ public:
     int DevFillBlock(void *buf, uint64_t blockAddr);
     int DevReadBlock(void *buf, uint64_t blockAddr);
     int DevReadaBlock(uint64_t blockAddr);
-    //int DevReadVersion(void *buf, uint64_t offset, size_t len);
 
 #ifdef HAVE_SPARSE_SPARSE_H
     int SparseReadBlk(uint64_t block, int count, void *buf);
@@ -118,9 +117,9 @@ private:
     char **blocks_ = nullptr;
     char *zeroedBlock_ = nullptr;
     struct sparse_file *sparseFile_ = nullptr;
-    uint64_t blocksCount_;
+    uint64_t blocksCount_ = 0;
 #endif
 };
-}
-
+} // namespace Hmfs
+} // namespace OHOS
 #endif

@@ -13,15 +13,14 @@
  * limitations under the License.
  */
 
-#ifndef HMFS_DATA_H
-#define HMFS_DATA_H
+#ifndef HMFS_FS_H
+#define HMFS_FS_H
 #include <string>
 #include <sys/types.h>
 #include "hmfs_quota.h"
 
 namespace OHOS {
 namespace Hmfs {
-namespace {
 template <typename T, typename S>
 inline T AlignUpCount(T value, S alignSize)
 {
@@ -44,26 +43,27 @@ constexpr uint32_t HMFS_FEATURE_CASEFOLD              = 0x1000;
 constexpr uint32_t HMFS_FEATURE_COMPRESSION           = 0x2000;
 constexpr uint32_t HMFS_FEATURE_RO                    = 0x4000;
 
-constexpr uint32_t MAX_DEVICE_PATH_LEN = 64;
+constexpr uint32_t DEVICE_PATH_MAX_LEN = 64;
 constexpr uint32_t MAX_DEVICE_COUNT = 8;
-
-constexpr uint64_t HMFS_MAX_DISK_SIZE = 16ULL * 1024 * 1024 * 1024 * 1024;
 
 constexpr uint32_t HMFS_META_SEGMENTS = 6;
 constexpr uint32_t HMFS_META_SEGMENTS_RO = 2;
 
-constexpr uint8_t HMFS_MAX_QUOTAS = 3;
+constexpr uint16_t VOLUME_NAME_MAX_LEN = 512;
+constexpr uint8_t HMFS_ENC_UTF8_12_1 = 1;
 
-}
+constexpr uint8_t HMFS_MIN_SEGMENT_COUNT = 9; // SuerBlock + (CP + SIT + NAT) * 2 + SSA + MAIN
+
+constexpr uint32_t HMFS_BLOCK_SIZE = 4096;
+constexpr uint32_t BLOCKS_PER_SEGMENT = 512;
+constexpr uint64_t HMFS_MAX_DISK_SIZE = 16ULL * 1024 * 1024 * 1024 * 1024; // 16T
+constexpr uint32_t HMFS_MAX_SEGMENT = (16 * 1024 * 1024) / 2;   // 16T / 2M
 
 #define BITS_PER_BYTE               8
 #define PERCENT_TIMES               100
 
 #define EXTENSION_LEN_MAX           8
 #define EXTENSION_COUNT_MAX         64
-
-#define HMFS_BLOCK_SIZE             4096
-#define BLOCKS_PER_SEGMENT          512
 
 #define DEFAULT_SECTOR_SIZE         512
 #define DEFAULT_SECTORS_PER_BLOCK   8
@@ -73,9 +73,6 @@ constexpr uint8_t HMFS_MAX_QUOTAS = 3;
 
 
 #define DEFAULT_DIR_LEVEL           0
-
-#define HMFS_MAX_SEGMENT            (HMFS_MAX_DISK_SIZE / (HMFS_BLOCK_SIZE * BLOCKS_PER_SEGMENT))
-#define HMFS_MIN_SEGMENT_COUNT      9 /* SuerBlock + (CP + SIT + NAT) * 2 + SSA + MAIN */
 
 #define HMFS_BLKSIZE_BITS           12
 #define HMFS_BYTES_TO_BLK(bytes)    ((bytes) >> HMFS_BLKSIZE_BITS)
@@ -87,10 +84,7 @@ constexpr uint8_t HMFS_MAX_QUOTAS = 3;
 #define VERSION_TIMESTAMP_LEN       4
 #define VERSION_STRING_LEN          (VERSION_TOTAL_LEN - VERSION_TIMESTAMP_LEN)
 
-#define VOLUME_NAME_MAX_LEN         512
 #define HMFS_MAX_ERRORS             16
-#define DEVICE_PATH_MAX_LEN         64
-#define MAX_DEVICE_COUNT            8
 
 #define HMFS_MAX_ACTIVE_LOGS        16
 #define HMFS_MAX_ACTIVE_NODE_LOGS   8
@@ -126,10 +120,11 @@ enum {
 /*
  * super block area, data is writed in little-ending
  */
-struct hmfs_device {
+struct HmfsDevice {
     char path[DEVICE_PATH_MAX_LEN];
     uint32_t segmentCount;
 }__attribute__((packed));
+
 struct SuperBlockData {
     uint32_t magicNo;           /* Magic Number */
     uint16_t majorVersion;        /* Major Version */
@@ -168,7 +163,7 @@ struct SuperBlockData {
     uint32_t features;            /* defined features */
     uint8_t encryptionLevel;        /* versioning level for encryption */
     uint8_t encryptPwSalt[16];    /* Salt used for string2key algorithm */
-    struct hmfs_device devices[MAX_DEVICE_COUNT];    /* device list */
+    struct HmfsDevice devices[MAX_DEVICE_COUNT];    /* device list */
     uint32_t qfInodeId[MAXQUOTAS];    /* quota inode numbers */
     uint8_t hotExtensionCount;        /* # of hot file extension */
     uint16_t encoding;        /* Filename charset encoding */
@@ -189,7 +184,7 @@ struct SuperBlockData {
  * SIT
  */
 #define SIT_BITMAP_SIZE     (BLOCKS_PER_SEGMENT / BITS_PER_BYTE)
-struct sitEntry {
+struct SitEntry {
     /* [15:10] : allocation type such as CURSEG_TYPE_XXXX
      * [9:0] : valid block count
      */
@@ -204,37 +199,39 @@ struct sitEntry {
 #define GET_SIT_TYPE(raw_sit)       \
     ((LE16_TO_NATIVE((raw_sit)->usedBlocks) & ~SIT_VBLOCKS_MASK) >> SIT_USER_BLOCK_COUNT_SHIFT)
 
-#define SIT_ENTRIES_PER_BLOCK     (HMFS_BLOCK_SIZE / sizeof(struct sitEntry))
-struct sitBlockData {
-    struct sitEntry entries[SIT_ENTRIES_PER_BLOCK];
+#define SIT_VBLOCK_MAP_SIZE         64
+#define SIT_ENTRIES_PER_BLOCK       (HMFS_BLOCK_SIZE / sizeof(struct SitEntry))
+struct SitBlockData {
+    struct SitEntry entries[SIT_ENTRIES_PER_BLOCK];
 };
 
-#define HMFS_SIT_COUNT          2
-#define SIT_MAX_BITMAP_SIZE     (AlignUpCount(AlignUpCount(HMFS_MAX_SEGMENT, SIT_ENTRIES_PER_BLOCK), HMFS_BLOCK_SIZE) \
-                                * HMFS_BLOCK_SIZE / 8)
-
+#define HMFS_SIT_COUNT              2
+#define SIT_MAX_BITMAP_SIZE \
+    (AlignUpCount(AlignUpCount(HMFS_MAX_SEGMENT, SIT_ENTRIES_PER_BLOCK), BLOCKS_PER_SEGMENT) * BLOCKS_PER_SEGMENT / 8)
+#define MAX_CP_PAYLOAD  \
+    (AlignUpCount(AlignUpCount(UINT32_MAX, NAT_ENTRY_PER_BLOCK), BLOCKS_PER_SEGMENT) * DEFAULT_NAT_ENTRY_RATIO / 100 * \
+    BLOCKS_PER_SEGMENT / 8 + SIT_MAX_BITMAP_SIZE - CP_MAX_BITMAP_SIZE)
 
 
 /*
  * NAT
  */
-struct natEntry {
+struct NatEntry {
     uint8_t version;    /* latest version of cached nat entry */
     uint32_t inodeNo;   /* inode number */
     uint32_t blockId;   /* block id */
 } __attribute__((packed));
 
-#define NAT_ENTRIES_PER_BLOCK     (HMFS_BLOCK_SIZE / sizeof(struct natEntry))
-struct natBlockData {
-    struct natEntry entries[NAT_ENTRIES_PER_BLOCK];
+#define NAT_ENTRIES_PER_BLOCK     (HMFS_BLOCK_SIZE / sizeof(struct NatEntry))
+struct NatBlockData {
+    struct NatEntry entries[NAT_ENTRIES_PER_BLOCK];
 };
 
 #define HMFS_NAT_COUNT          2
-#define NAT_ENTRY_PER_BLOCK (HMFS_BLOCK_SIZE / sizeof(struct natEntry))
+#define NAT_ENTRY_PER_BLOCK (HMFS_BLOCK_SIZE / sizeof(struct NatEntry))
 #define NAT_BLOCK_OFFSET(start_nid) (start_nid / NAT_ENTRY_PER_BLOCK)
 #define DEFAULT_NAT_ENTRY_RATIO        20
 
-// #define NAT_BLOCK_OFFSET(startNodeId)   ((startNodeId) / NAT_ENTRIES_PER_BLOCK)
 
 /*
  * CP
@@ -306,7 +303,7 @@ struct SummaryEntry {
 
 struct NatJournalEntry {
     uint32_t nid;
-    struct natEntry ne;
+    struct NatEntry ne;
 } __attribute__((packed));
 
 struct SummaryFooter {
@@ -329,7 +326,7 @@ struct NatJournal {
 
 struct SitJournalEntry {
     uint32_t segno;
-    struct sitEntry se;
+    struct SitEntry se;
 } __attribute__((packed));
 
 struct SatJournal {
@@ -471,10 +468,10 @@ struct DirEntry {
 #define DENTRY_COUNT_IN_BLOCK    214
 
 /* One directory entry slot covers 8bytes-long file name */
-#define HMFS_SLOT_LEN        8
+#define HMFS_SLOT_LEN       8
 
-#define DENTRY_BITMAP_SIZE    ((DENTRY_COUNT_IN_BLOCK + BITS_PER_BYTE - 1) / BITS_PER_BYTE)
-#define RESERVED_SIZE        (HMFS_BLOCK_SIZE - ((sizeof(struct DirEntry) + HMFS_SLOT_LEN) * DENTRY_COUNT_IN_BLOCK + DENTRY_BITMAP_SIZE))
+#define DENTRY_BITMAP_SIZE  ((DENTRY_COUNT_IN_BLOCK + BITS_PER_BYTE - 1) / BITS_PER_BYTE)
+#define RESERVED_SIZE (HMFS_BLOCK_SIZE - ((sizeof(DirEntry) + HMFS_SLOT_LEN) * DENTRY_COUNT_IN_BLOCK + DENTRY_BITMAP_SIZE))
 
 struct DentryBlock {
     /* validity bitmap for directory entries in each block */
@@ -501,13 +498,20 @@ enum HMFS_FILE_TYPE {
     HMFS_FT_LAST_FILE_TYPE = HMFS_FT_XATTR,
 };
 
+enum HmfsExtType {
+    HMFS_INLINE_XATTR = 0x01,
+    HMFS_INLINE_DATA = 0x02,
+    HMFS_INLINE_DENTRY = 0x04,
+    HMFS_DATA_EXIST = 0x08,
+    HMFS_INLINE_DOTS = 0x10,
+    HMFS_EXTRA_ATTR = 0x20,
+    HMFS_PIN_FILE = 0x40,
+    HMFS_COMPRESS_RELEASED = 0x80,
+};
+
 #define LPF_STRING "lost+found"
 
-
 #define NULL_SEGNO    ((unsigned int)~0)
-
-
-
 } // namespace Hmfs
 } // namespace OHOS
 #endif

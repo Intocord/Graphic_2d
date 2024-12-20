@@ -21,7 +21,7 @@
 #include <string>
 
 #include "hmfs_utils.h"
-#include "hmfs_data.h"
+#include "hmfs_fs.h"
 #include "hmfs_common.h"
 #include "hmfs_encoding.h"
 

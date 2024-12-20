@@ -15,14 +15,17 @@
 
 #include "hmfs_encoding.h"
 
+#include <codecvt>
+#include <locale>
+#include <memory>
+#include <sstream>
 #include <unicode/casemap.h>
 #include <unicode/uchar.h>
 #include <unicode/unistr.h>
 #include <unicode/utf8.h>
 #include <unordered_map>
-#include <sstream>
-#include <memory>
-#include "hmfs_data.h"
+
+#include "hmfs_fs.h"
 
 namespace OHOS {
 namespace Hmfs {
@@ -36,202 +39,19 @@ static const std::unordered_map<std::string, uint16_t> g_encodingFlagsMap = {
     {"strict", 1}
 };
 
-const char *Utf8ToWchar(const char *input, wchar_t *wc, size_t inputSize)
+std::u16string Utf8ToUtf16(const std::string &utf8Str)
 {
-    if (input == nullptr || wc == nullptr) {
-        return nullptr;
-    }
-    if ((input[0] & 0x80) == 0 && inputSize >= 1) {
-        *wc = static_cast<wchar_t>(input[0]);
-        return input + 1;
-    }
-    if ((input[0] & 0xe0) == 0xc0 && inputSize >= 2) {
-        *wc = ((static_cast<wchar_t>(input[0]) & 0x1f) << 6) | (static_cast<wchar_t>(input[1]) & 0x3f);
-        return input + 2;
-    }
-    if ((input[0] & 0xf0) == 0xe0 && inputSize >= 3) {
-        *wc = ((static_cast<wchar_t>(input[0]) & 0x0f) << 12) |
-            ((static_cast<wchar_t>(input[1]) & 0x3f) << 6) |
-            (static_cast<wchar_t>(input[2]) & 0x3f);
-        return input + 3;
-    }
-    if ((input[0] & 0xf8) == 0xf0 && inputSize >= 4) {
-        *wc = ((static_cast<wchar_t>(input[0]) & 0x07) << 18) |
-            ((static_cast<wchar_t>(input[1]) & 0x3f) << 12) |
-            ((static_cast<wchar_t>(input[2]) & 0x3f) << 6) |
-            (static_cast<wchar_t>(input[3]) & 0x3f);
-        return input + 4;
-    }
-    if ((input[0] & 0xfc) == 0xf8 && inputSize >= 5) {
-        *wc = ((static_cast<wchar_t>(input[0]) & 0x03) << 24) |
-            ((static_cast<wchar_t>(input[1]) & 0x3f) << 18) |
-            ((static_cast<wchar_t>(input[2]) & 0x3f) << 12) |
-            ((static_cast<wchar_t>(input[3]) & 0x3f) << 6) |
-            (static_cast<wchar_t>(input[4]) & 0x3f);
-        return input + 5;
-    }
-    if ((input[0] & 0xfe) == 0xfc && inputSize >= 6) {
-        *wc = ((static_cast<wchar_t>(input[0]) & 0x01) << 30) |
-            ((static_cast<wchar_t>(input[1]) & 0x3f) << 24) |
-            ((static_cast<wchar_t>(input[2]) & 0x3f) << 18) |
-            ((static_cast<wchar_t>(input[3]) & 0x3f) << 12) |
-            ((static_cast<wchar_t>(input[4]) & 0x3f) << 6) |
-            (static_cast<wchar_t>(input[5]) & 0x3f);
-        return input + 6;
-    }
-    return nullptr;
+    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> convert;
+    return convert.from_bytes(utf8Str);
 }
 
-uint16_t *WcharToUtf16(uint16_t *output, wchar_t wc, size_t outputSize)
+std::string Utf16ToUtf8(const std::u16string &utf16Str)
 {
-    if (output == nullptr) {
-        return nullptr;
-    }
-    if (wc <= 0xffff) {
-        if (outputSize == 0) {
-            return nullptr;
-        }
-        output[0] = NATIVE_TO_LE16(wc);
-        return output + 1;
-    }
-    if (outputSize < 2) {
-        return nullptr;
-    }
-    wc -= 0x10000;
-    output[0] = NATIVE_TO_LE16(0xd800 | ((wc >> 10) & 0x3ff));
-    output[1] = NATIVE_TO_LE16(0xdc00 | (wc & 0x3ff));
-    return output + 2;
+    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> convert;
+    return convert.to_bytes(utf16Str);
 }
 
-int Utf8ToUtf16(uint16_t *output, const char *input, size_t outputSize, size_t inputSize)
-{
-    if (output == nullptr || input == nullptr) {
-        HMFS_ERROR("converting from UTF-8 to UTF-16, the input pointer is a nullptr\n");
-        return -EPERM;
-    }
-    const char *inputCursor = input;
-    uint16_t *outputCursor = output;
-    wchar_t wc;
-
-    while ((size_t)(inputCursor - input) < inputSize && *inputCursor) {
-        inputCursor = Utf8ToWchar(inputCursor, &wc, inputSize - (inputCursor - input));
-        if (inputCursor == nullptr) {
-            HMFS_ERROR("illegal UTF-8 sequence\n");
-            return -EILSEQ;
-        }
-        outputCursor = WcharToUtf16(outputCursor, wc, outputSize - (outputCursor - output));
-        if (outputCursor == nullptr) {
-            HMFS_ERROR("name is too long\n");
-            return -ENAMETOOLONG;
-        }
-    }
-    *outputCursor = NATIVE_TO_LE16(0);
-    return 0;
-}
-
-const uint16_t *Utf16ToWchar(const uint16_t *input, wchar_t *wc, size_t inputSize)
-{
-    if (input == nullptr || wc == nullptr) {
-        return nullptr;
-    }
-    if ((LE16_TO_NATIVE(input[0]) & 0xfc00) == 0xd800) {
-        if (inputSize < 2 || (LE16_TO_NATIVE(input[1]) & 0xfc00) != 0xdc00) {
-            return nullptr;
-        }
-        *wc = (static_cast<wchar_t>((LE16_TO_NATIVE(input[0]) & 0x3ff)) << 10);
-        *wc |= (LE16_TO_NATIVE(input[1]) & 0x3ff);
-        *wc += 0x10000;
-        return input + 2;
-    } else {
-        *wc = LE16_TO_NATIVE(*input);
-        return input + 1;
-    }
-}
-
-char *WcharToUtf8(char *output, wchar_t wc, size_t outputSize)
-{
-    if (output == nullptr) {
-        return nullptr;
-    }
-    if (wc <= 0x7f) {
-        if (outputSize < 1) {
-            return nullptr;
-        }
-        *output++ = (char) wc;
-    } else if (wc <= 0x7ff) {
-        if (outputSize < 2) {
-            return nullptr;
-        }
-        *output++ = 0xc0 | (wc >> 6);
-        *output++ = 0x80 | (wc & 0x3f);
-    } else if (wc <= 0xffff) {
-        if (outputSize < 3) {
-            return nullptr;
-        }
-        *output++ = 0xe0 | (wc >> 12);
-        *output++ = 0x80 | ((wc >> 6) & 0x3f);
-        *output++ = 0x80 | (wc & 0x3f);
-    } else if (wc <= 0x1fffff) {
-        if (outputSize < 4) {
-            return nullptr;
-        }
-        *output++ = 0xf0 | (wc >> 18);
-        *output++ = 0x80 | ((wc >> 12) & 0x3f);
-        *output++ = 0x80 | ((wc >> 6) & 0x3f);
-        *output++ = 0x80 | (wc & 0x3f);
-    } else if (wc <= 0x3ffffff) {
-        if (outputSize < 5) {
-            return nullptr;
-        }
-        *output++ = 0xf8 | (wc >> 24);
-        *output++ = 0x80 | ((wc >> 18) & 0x3f);
-        *output++ = 0x80 | ((wc >> 12) & 0x3f);
-        *output++ = 0x80 | ((wc >> 6) & 0x3f);
-        *output++ = 0x80 | (wc & 0x3f);
-    } else if (wc <= 0x7fffffff) {
-        if (outputSize < 6) {
-            return nullptr;
-        }
-        *output++ = 0xfc | (wc >> 30);
-        *output++ = 0x80 | ((wc >> 24) & 0x3f);
-        *output++ = 0x80 | ((wc >> 18) & 0x3f);
-        *output++ = 0x80 | ((wc >> 12) & 0x3f);
-        *output++ = 0x80 | ((wc >> 6) & 0x3f);
-        *output++ = 0x80 | (wc & 0x3f);
-    } else {
-        return nullptr;
-    }
-
-    return output;
-}
-
-int Utf16ToUtf8(char *output, const uint16_t *input, size_t outputSize, size_t inputSize)
-{
-    if (output == nullptr || input == nullptr) {
-        HMFS_ERROR("converting from UTF-16 to UTF-8, the input pointer is a nullptr\n");
-        return -EPERM;
-    }
-    const uint16_t *inputCursor = input;
-    char *outputCursor = output;
-    wchar_t wc;
-
-    while ((size_t)(inputCursor - input) < inputSize && LE16_TO_NATIVE(*inputCursor)) {
-        inputCursor = Utf16ToWchar(inputCursor, &wc, inputSize - (inputCursor - input));
-        if (inputCursor == nullptr) {
-            HMFS_DEBUG("illegal UTF-16 sequence\n");
-            return -EILSEQ;
-        }
-        outputCursor = WcharToUtf8(outputCursor, wc, outputSize - (outputCursor - output));
-        if (outputCursor == nullptr) {
-            HMFS_DEBUG("name is too long\n");
-            return -ENAMETOOLONG;
-        }
-    }
-    *outputCursor = '\0';
-    return 0;
-}
-
-int32_t EncodingStrToValue(std::string& encodingString, uint16_t& value)
+int32_t EncodingStrToValue(std::string &encodingString, uint16_t &value)
 {
     for (uint32_t i = 0 ; i < HMFS_ARRAY_SIZE(g_hmfsEncodingMap); i++) {
         if (encodingString == g_hmfsEncodingMap[i].encodingName) {
@@ -263,7 +83,7 @@ uint16_t GetDefaultEncodingFlag(uint16_t encoding)
     return 0;
 }
 
-int32_t EncodingFlagStrToValue(std::string& flagsStr, uint16_t& flags)
+int32_t EncodingFlagStrToValue(std::string &flagsStr, uint16_t &flags)
 {
     std::stringstream flagList(flagsStr);
     std::string flagStr;
@@ -312,7 +132,7 @@ int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size
     int32_t resultLength = icu::CaseMap::fold(U_FOLD_CASE_DEFAULT, input.getBuffer(), input.length(),
         buffer.data(), buffer.size(), nullptr, errorCode);
     if (U_FAILURE(errorCode)) {
-        HMFS_ERROR("Error case folding string: %s", u_errorName(errorCode));
+        HMFS_ERROR("Failed to case fold string: %s", u_errorName(errorCode));
         return -EINVAL;
     }
 
@@ -329,7 +149,5 @@ int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size
     std::copy(utf8Result.begin(), utf8Result.end(), dest);
     return utf8Result.size();
 }
-
-
 } // namespace Hmfs
 } // namespace OHOS

@@ -16,10 +16,10 @@
 #ifndef HMFS_ENCODING_H
 #define HMFS_ENCODING_H
 
-#include <string>
 #include <functional>
 #include <memory>
-#include "hmfs_define.h"
+#include <string>
+
 #include "hmfs_utils.h"
 
 namespace OHOS {
@@ -31,19 +31,15 @@ struct EncodingInfo {
     uint16_t initialFlags;
 };
 
+std::string Utf16ToUtf8(const std::u16string &utf16Str);
+std::u16string Utf8ToUtf16(const std::string &utf8Str);
 bool IsNeedEncoding(int32_t encoding);
 int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size_t dlen);
 
-const char *Utf8ToWchar(const char *input, wchar_t *wc, size_t inputSize);
-const uint16_t *Utf16ToWchar(const uint16_t *input, wchar_t *wc, size_t inputSize);
-uint16_t *WcharToUtf16(uint16_t *output, wchar_t wc, size_t outputSize);
-int Utf8ToUtf16(uint16_t *output, const char *input, size_t outputSize, size_t inputSize);
-char *WcharToUtf8(char *output, wchar_t wc, size_t outputSize);
-int Utf16ToUtf8(char *output, const uint16_t *input, size_t outputSize, size_t inputSize);
-int32_t EncodingStrToValue(std::string& encodingString, uint16_t& value);
-int32_t EncodingValueToStr(const uint16_t encodingVal, std::string& str);
+int32_t EncodingStrToValue(std::string &encodingString, uint16_t &value);
+int32_t EncodingValueToStr(const uint16_t encodingVal, std::string &str);
 uint16_t GetDefaultEncodingFlag(uint16_t encoding);
-int32_t EncodingFlagStrToValue(std::string& flagsStr, uint16_t& flags);
+int32_t EncodingFlagStrToValue(std::string &flagsStr, uint16_t &flags);
 
 } // namespace Hmfs
 } // namespace OHOS

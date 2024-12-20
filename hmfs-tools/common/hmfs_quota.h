@@ -17,9 +17,9 @@
 #define __HMFS_QUOTA_H__
 
 #include <memory>
-// #include "hmfs_define.h"
 
-namespace OHOS::Hmfs {
+namespace OHOS {
+namespace Hmfs {
 
 namespace {
 /*
@@ -30,13 +30,9 @@ constexpr std::array<uint32_t, 3> INIT_QUOTA_MAGICS = {
     0xd9c01927, /* GRPQUOTA */
     0xd9c03f14  /* PRJQUOTA */
 };
-
-
-
 }
 
-
-enum quota_type {
+enum QuotaType {
     USRQUOTA = 0,
     GRPQUOTA = 1,
     PRJQUOTA = 2,
@@ -86,7 +82,6 @@ struct DiskQuotaBlock {
     uint64_t dqbBtime;       /* time limit for excessive disk use */
     uint64_t dqbItime;       /* time limit for excessive inode use */
 };
-
-
-} // namespace OHOS::Hmfs
+} // namespace Hmfs
+} // namespace OHOS
 #endif

@@ -16,36 +16,20 @@
 #include "hmfs_common.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <errno.h>
 #include <fcntl.h>
 #include <fstream>
 #include <libgen.h>
-#ifdef HAVE_MNTENT_H
 #include <mntent.h>
-#endif
-#include <time.h>
-#if defined(__APPLE__)
-#include <sys/disk.h>
-#endif
 #include <sstream>
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/stat.h>
-#ifdef HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
-#endif
-#ifdef HAVE_SYS_SYSMACROS_H
 #include <sys/sysmacros.h>
-#endif
-#ifdef HAVE_SYS_UTSNAME_H
 #include <sys/utsname.h>
-#endif
-#ifdef HAVE_LINUX_HDREG_H
-#include <linux/hdreg.h>
-#endif
-#ifdef HAVE_LINUX_LIMITS_H
 #include <linux/limits.h>
-#endif
 #include <unistd.h>
 #include <unordered_map>
 
@@ -55,22 +39,14 @@
 #endif
 
 #include "securec.h"
-#include "hmfs_data.h"
-#include "hmfs_io.h"
 #include "hmfs_encoding.h"
+#include "hmfs_fs.h"
+#include "hmfs_io.h"
 #include "hmfs_zoned.h"
 #include "hmfs_utils.h"
 
-namespace OHOS::Hmfs {
-#ifndef _LARGEFILE64_SOURCE
-#define _LARGEFILE64_SOURCE
-#endif
-
-#if defined(__APPLE__)
-#define BLKGETSIZE    DKIOCGETBLOCKCOUNT
-#define BLKSSZGET    DKIOCGETBLOCKCOUNT
-#endif /* APPLE_DARWIN */
-
+namespace OHOS {
+namespace Hmfs {
 
 #if defined(__linux__) && defined(_IO) && !defined(BLKGETSIZE)
 #define BLKGETSIZE    _IO(0x12, 96)
@@ -96,8 +72,6 @@ namespace OHOS::Hmfs {
 #define HAVE_GET_FILE_SIZE_EX 1
 #endif
 #endif
-
-#define _FILE_OFFSET_BITS 64
 
 /* Copied from linux/lib/find_bit.c */
 #define BITMAP_FIRST_BYTE_MASK(start) (0xff << ((start) & (BITS_PER_BYTE - 1)))
@@ -349,6 +323,7 @@ unsigned int HmfsCommon::GetMaxFileOffset(HmfsInode *inode)
     return ALIGN_UP(LE64_TO_NATIVE(inode->iSize), 1 << inode->iLogClusterSize);
 }
 
+const uint8_t CRC_BITS = 8;
 uint32_t HmfsCommon::CalculateCrc32(uint32_t crc, void *buf, int len)
 {
     if (buf == nullptr) {
@@ -357,7 +332,7 @@ uint32_t HmfsCommon::CalculateCrc32(uint32_t crc, void *buf, int len)
     unsigned char *pos = static_cast<unsigned char*>(buf);
     while (len--) {
         crc ^= *pos++;
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < CRC_BITS; i++) {
             crc = (crc >> 1) ^ ((crc & 1) ? CRCPOLY_LE : 0);
         }
     }
@@ -489,167 +464,7 @@ int HmfsCommon::WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed)
     return HmfsIo::GetInstance().DevWriteBlock(inode, blkaddr);
 }
 
-/*
- * try to identify the root device
- */
-std::unique_ptr<char[]> HmfsCommon::GetRootDevice()
-{
-#if defined(_WIN32) || defined(WITH_ANDROID)
-    return nullptr;
-#else
-    struct stat sb;
-    char buf[PATH_MAX + 1];
-
-    if (stat("/", &sb) == -1) {
-        return nullptr;
-    }
-
-    if (snprintf_s(buf, sizeof(buf), sizeof(buf) - 1, "/sys/dev/block/%u:%u/uevent",
-        major(sb.st_dev), minor(sb.st_dev)) < 0) {
-        return nullptr;
-    }
-
-    std::ifstream file(buf, std::ios::ate | std::ios::binary);
-    if (!file.is_open()) {
-        return nullptr;
-    }
-
-    file.seekg(0, std::ios::end);
-    size_t fileSize = file.tellg();
-    file.seekg(0, std::ios::beg);
-
-    auto ueventPtr = std::make_unique<char[]>(fileSize + 1);
-    char *uevent = ueventPtr.get();
-    if (uevent == nullptr) {
-        return nullptr;
-    }
-
-    file.read(uevent, fileSize);
-    uevent[fileSize] = '\0';
-
-    char *ptr = strstr(uevent, "DEVNAME");
-    if (ptr == nullptr) {
-        return nullptr;
-    }
-
-    int ret = sscanf_s(ptr, "DEVNAME=%s\n", buf);
-    if (ret <= 0 || strlen(buf) == 0) {
-        return nullptr;
-    }
-
-    fileSize = strlen(buf) + 5;
-    auto rootDevice = std::make_unique<char[]>(fileSize + 1);
-    char *rootDevPtr = rootDevice.get();
-    if (!rootDevice) {
-        return nullptr;
-    }
-    rootDevPtr[fileSize] = '\0';
-
-    if (snprintf_s(rootDevPtr, fileSize + 1, fileSize, "/dev/%s", buf) < 0) {
-        return nullptr;
-    }
-    return rootDevice;
-#endif
-}
-
-
-#ifdef HAVE_SETMNTENT
-int HmfsCommon::IsMounted(const char *mpt, const char *device)
-{
-    if (mpt == nullptr || device == nullptr) {
-        return -1;
-    }
-    FILE *file = nullptr;
-    struct mntent *mnt = nullptr;
-
-    file = setmntent(mpt, "r");
-    if (file == nullptr) {
-        return 0;
-    }
-
-    while ((mnt = getmntent(file)) != nullptr) {
-        if (strcmp(device, mnt->mnt_fsname) == 0) {
-            break;
-        }
-    }
-    endmntent(file);
-    return mnt ? 1 : 0;
-}
-#endif
-
-int HmfsCommon::DevIsUmounted(char *path)
-{
-#ifdef _WIN32
-    return 0;
-#else
-    int isRootdev = 0;
-    int ret = 0;
-    auto rootDevName = GetRootDevice();
-    if (rootDevName) {
-        if (strcmp(path, rootDevName.get()) == 0) {
-            isRootdev = 1;
-        }
-    }
-
-    /*
-    * try with /proc/mounts fist to detect RDONLY.
-    * f2fs_stop_checkpoint makes RO in /proc/mounts while RW in /etc/mtab.
-    */
-#ifdef __linux__
-    ret = IsMounted("/proc/mounts", path);
-    if (ret) {
-        HMFS_ERROR("Info: Mounted device!\n");
-        return -1;
-    }
-#endif
-#if defined(MOUNTED) || defined(_PATH_MOUNTED)
-#ifndef MOUNTED
-#define MOUNTED _PATH_MOUNTED
-#endif
-    ret = IsMounted(MOUNTED, path);
-    if (ret) {
-        HMFS_INFO("Info: Mounted device!\n");
-        return -1;
-    }
-#endif
-    /*
-    * If we are supposed to operate on the root device, then
-    * also check the mounts for '/dev/root', which sometimes
-    * functions as an alias for the root device.
-    */
-    if (isRootdev) {
-#ifdef __linux__
-        ret = IsMounted("/proc/mounts", "/dev/root");
-        if (ret) {
-            HMFS_INFO("Info: Mounted device!\n");
-            return -1;
-        }
-#endif
-    }
-    /*
-    * If f2fs is umounted with -l, the process can still use
-    * the file system. In this case, we should not format.
-    */
-    auto statBuffPtr = std::unique_ptr<struct stat>();
-    struct stat *statBuff = statBuffPtr.get();
-    if (!statBuffPtr) {
-        return -1;
-    }
-
-    if (stat(path, statBuff) == 0 && S_ISBLK(statBuff->st_mode)) {
-        int fd = open(path, O_RDONLY | O_EXCL);
-        if (fd >= 0) {
-            close(fd);
-        } else if (errno == EBUSY) {
-            HMFS_ERROR("\tError: In use by the system!\n");
-            return -1;
-        }
-    }
-    return ret;
-#endif
-}
-
-int32_t HmfsCommon::ReadKernelVersion(const std::string& path, char* buf, size_t len)
+int32_t HmfsCommon::ReadKernelVersionFromDev(const std::string& path, char* buf, size_t len)
 {
     if (cfgPara_.sparseMode) {
         return 0;
@@ -672,30 +487,23 @@ int32_t HmfsCommon::ReadKernelVersion(const std::string& path, char* buf, size_t
     return 0;
 }
 
-int32_t HmfsCommon::GetKernelVersion(char *version, size_t len)
+int32_t HmfsCommon::ReadKernelVersion(char *version, size_t len)
 {
     if (version == nullptr || len <= VERSION_TIMESTAMP_LEN) {
         return -1;
     }
     size_t copyLen = len - VERSION_TIMESTAMP_LEN;
 
-    if (ReadKernelVersion("/proc/version", version, len) == 0) {
+    if (ReadKernelVersionFromDev("/proc/version", version, len) == 0) {
         return 0;
     }
 
-#ifdef HAVE_SYS_UTSNAME_H
     struct utsname buf;
     if (uname(&buf)) {
         HMFS_ERROR("Failed to get uname.");
         return -1;
     }
-#if defined(WITH_KERNEL_VERSION)
-    int32_t ret = snprintf_s(version, len, copyLen, "%s %s", buf.release, buf.version);
-#else
-    int32_t ret = snprintf_s(version, len, copyLen, "%s", buf.release);
-#endif
-#endif
-    return ret;
+    return snprintf_s(version, len, copyLen, "%s", buf.release);
 }
 
 void HmfsCommon::GetKernelVersion(uint8_t *version)
@@ -711,44 +519,12 @@ void HmfsCommon::GetKernelVersion(uint8_t *version)
     }
 }
 
-void HmfsCommon::GetKernelUnameVersion(uint8_t *version)
-{
-    if (version == nullptr) {
-        return;
-    }
-#ifdef HAVE_SYS_UTSNAME_H
-    struct utsname buf;
-    if (memset_s(version, VERSION_TOTAL_LEN, 0, VERSION_TOTAL_LEN) != EOK) {
-        return;
-    }
-    if (uname(&buf)) {
-        return;
-    }
-#if defined(WITH_KERNEL_VERSION)
-    if (snprintf_s(reinterpret_cast<char*>(version), VERSION_STRING_LEN, VERSION_STRING_LEN - 1,
-        "%s %s", buf.release, buf.version) < 0) {
-        return;
-    }
-#else
-    if (snprintf_s(reinterpret_cast<char*>(version), VERSION_STRING_LEN, VERSION_STRING_LEN - 1,
-        "%s", buf.release) < 0) {
-        return;
-    }
-#endif
-#else
-    if (memset_s(version, VERSION_TOTAL_LEN, 0, VERSION_TOTAL_LEN) != EOK) {
-        return;
-    }
-#endif
-}
-
 bool HmfsCommon::KernelVersionOver(uint32_t minMajor, uint32_t minMinor)
 {
-#ifdef HAVE_SYS_UTSNAME_H
     uint32_t major, minor;
     struct utsname uts;
 
-    if ((uname(&uts) != 0) || (sscanf(uts.release, "%u.%u", &major, &minor) != 2)) {
+    if ((uname(&uts) != 0) || (sscanf_s(uts.release, "%u.%u", &major, &minor) != 2)) {
         return false;
     }
 
@@ -759,7 +535,6 @@ bool HmfsCommon::KernelVersionOver(uint32_t minMajor, uint32_t minMinor)
     if (major == minMajor && minor >= minMinor) {
         return true;
     }
-#endif
     return false;
 }
 
@@ -786,6 +561,14 @@ std::vector<std::string> HmfsCommon::SplitStringList(const std::string &srcStrin
     return list;
 }
 
+const double CASE1_CANDIDATE = 10;
+const double CASE1_END = 95;
+const double CASE1_DIFF = 5;
+
+const double CASE2_CANDIDATE = 0.01;
+const double CASE2_END = 10;
+const double CASE2_DIFF = 0.01;
+
 double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
 {
     double reserved;
@@ -799,13 +582,13 @@ double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
     uint32_t usableSegs = HmfsZoned::GetInstance().HmfsGetUsableSegments(superBlock);
 
     if (GetLeValue(superBlock->segmentCountInMain) < 256) {
-        candidate = 10;
-        end = 95;
-        diff = 5;
+        candidate = CASE1_CANDIDATE;
+        end = CASE1_END;
+        diff = CASE1_DIFF;
     } else {
-        candidate = 0.01;
-        end = 10;
-        diff = 0.01;
+        candidate = CASE2_CANDIDATE;
+        end = CASE2_END;
+        diff = CASE2_DIFF;
     }
 
     for (; candidate <= end; candidate += diff) {
@@ -847,6 +630,7 @@ static void TeaTransform(unsigned int buf[4], unsigned int const in[])
     buf[1] += b1;
 }
 
+const int NUM_COEFFICIENT = 4;
 static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, int num)
 {
     if (msg == nullptr || buf == nullptr) {
@@ -856,16 +640,16 @@ static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, in
     pad |= pad << 16;
 
     unsigned val = pad;
-    if (len > num * 4) {
-        len = num * 4;
+    if (len > num * NUM_COEFFICIENT) {
+        len = num * NUM_COEFFICIENT;
     }
 
     for (int i = 0; i < len; i++) {
-        if ((i % 4) == 0) {
+        if ((i % NUM_COEFFICIENT) == 0) {
             val = pad;
         }
         val = msg[i] + (val << 8);
-        if ((i % 4) == 3) {
+        if ((i % NUM_COEFFICIENT) == 3) {
             *buf++ = val;
             val = pad;
             num--;
@@ -878,6 +662,8 @@ static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, in
         *buf++ = pad;
     }
 }
+
+const uint8_t POS_STEP = 16;
 
 static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
 {
@@ -903,11 +689,11 @@ static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
     while (1) {
         Str2Hashbuf(pos, len, in, 4);
         TeaTransform(buf, in);
-        pos += 16;
-        if (len <= 16) {
+        pos += POS_STEP;
+        if (len <= POS_STEP) {
             break;
         }
-        len -= 16;
+        len -= POS_STEP;
     }
     hash = buf[0];
 
@@ -936,4 +722,5 @@ uint32_t HmfsCommon::ExecDentryHash(int encoding, int casefolded, const unsigned
     return ExecDentryHashFunc(name, len);
 }
 
-}
+} // namespace Hmfs
+} // namespace OHOS

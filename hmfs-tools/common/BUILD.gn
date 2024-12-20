@@ -14,18 +14,8 @@
 import("//build/ohos.gni")
 import("//third_party/hmfs-tools/hmfs.gni")
 
-config("hmfs-defaults") {
-  cflags = [
-    #"-Wall",
-    #"-Werror",
-    "-Wno-incompatible-pointer-types",
-    "-Wno-unused-function",
-    "-Wno-unused-parameter",
-    "-Wno-format",
-  ]
-}
-
-ohos_shared_library("libhmfs") {
+ohos_static_library("libhmfs") {
+#ohos_shared_library("libhmfs") {
   # TODO
   # sources = [ "${hmfs_tools_path}/common/hmfs_mount.cpp" ]
   sources = [
@@ -37,21 +27,18 @@ ohos_shared_library("libhmfs") {
     "hmfs_zoned.cpp",
   ]
 
-  include_dirs = [
-    ".",
-    "${hmfs_tools_path}/common/",
-  ]
-
-  configs = [ ":hmfs-defaults" ]
-
+  include_dirs = [ "${hmfs_tools_path}/common" ]
+  configs = [ "${hmfs_path}:hmfs_config" ]
   external_deps = [
     "bounds_checking_function:libsec_shared",
-    "hilog:libhilog",
     "icu:shared_icui18n",
     "icu:shared_icuuc",
   ]
-
-  defines = [ "HAVE_CONFIG_H" ]
+  defines = []
+  if (print_to_hilog) {
+    external_deps += [ "hilog:libhilog" ]
+    defines += [ "PRINT_TO_HILOG" ]
+  }
   subsystem_name = "thirdparty"
   part_name = "hmfs-tools"
 }

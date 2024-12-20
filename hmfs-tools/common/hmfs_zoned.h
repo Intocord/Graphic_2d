@@ -17,7 +17,6 @@
 #define __HMFS_ZONED_H__
 
 #include <memory>
-#include "hmfs_define.h"
 #include "device_manager.h"
 
 #if defined(HAVE_LINUX_BLKZONED_H)
@@ -26,7 +25,8 @@
 #include <kernel/uapi/linux/blkzoned.h>
 #endif
 
-namespace OHOS::Hmfs {
+namespace OHOS {
+namespace Hmfs {
 #define HMFS_ZONED_NONE        0
 #define HMFS_ZONED_HA          1
 #define HMFS_ZONED_HM          2
@@ -73,9 +73,9 @@ struct BlockZoneReport {
 #define BLK_ZONE_SECTOR(z)      (z)->start
 #define BLK_ZONE_LENGTH(z)      (z)->len
 #define BLK_ZONE_WP_SECTOR(z)   (z)->wp
-#define BLK_ZONE_NEED_RESET(z)  (int)(z)->reset
-#define BLK_ZONE_NON_SEQ(z)     (int)(z)->nonSeq
-#define BLK_ZONE_CAPACITY(z, f) ((f & BLK_ZONE_REP_CAPACITY) ? (z)->capacity : (z)->len)
+#define BLK_ZONE_NEED_RESET(z)  static_cast<int>((z)->reset)
+#define BLK_ZONE_NON_SEQ(z)     static_cast<int>((z)->nonSeq)
+#define BLK_ZONE_CAPACITY(z, f) (((f) & BLK_ZONE_REP_CAPACITY) ? (z)->capacity : (z)->len)
 
 struct OneZoneReport {
     BlockZoneReport rep;
@@ -88,9 +88,11 @@ class HmfsZoned {
 public:
     static HmfsZoned& GetInstance();
 #ifdef HAVE_LINUX_BLKZONED_H
-    int GetSysFsPath(std::string& devPath, const std::string& attr, std::string& filePath);
+    int GetSysFsPath(std::string &devPath, const std::string &attr, std::string &filePath);
     uint32_t HmfsGetZoneChunkSectors(DeviceInfo *deviceInfo);
 #endif
+    int HmfsResetZonesPart(DeviceInfo *deviceInfo, BlockZoneReport* zoneReport,
+        uint64_t &sector, uint64_t sectorCount);
     int HmfsResetZones(DeviceInfo *deviceInfo);
     int HmfsGetZonedModel(DeviceInfo *deviceInfo);
     int HmfsGetZoneBlocks(DeviceInfo *deviceInfo);
@@ -100,13 +102,14 @@ public:
 private:
     HmfsZoned() = default;
 #ifdef HAVE_LINUX_BLKZONED_H
-    void HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *report, 
-        BlockZone *blockZone, unsigned int n);
+    void HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *report,
+        BlockZone *blockZone, unsigned int n, int &lastIsConv);
     int HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *report,
         uint64_t &sector, uint64_t &totalSectors, unsigned int &n);
     const char *BlkZoneTypeStr(BlockZone *blockZone);
     const char *BlkZoneCondStr(BlockZone *blockZone);
 #endif
 };
-} // namespace OHOS::Hmfs
+} // namespace Hmfs
+} // namespace OHOS
 #endif

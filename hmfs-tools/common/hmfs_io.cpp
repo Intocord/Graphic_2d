@@ -15,31 +15,19 @@
 #include "hmfs_io.h"
 
 #include <algorithm>
-#include <assert.h>
-#include <errno.h>
+#include <cassert>
+#include <cerrno>
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fcntl.h>
-#ifdef HAVE_MNTENT_H
 #include <mntent.h>
-#endif
-#include <inttypes.h>
 #include <securec.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdbool.h>
 #include <time.h>
-#ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>
-#endif
-#ifdef HAVE_SYS_MOUNT_H
 #include <sys/mount.h>
-#endif
-#ifdef HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
-#endif
-#ifdef HAVE_LINUX_HDREG_H
-#include <linux/hdreg.h>
-#endif
 #ifdef HAVE_SPARSE_SPARSE_H
 #include <sparse/sparse.h>
 #endif
@@ -48,11 +36,8 @@
 #include "hmfs_utils.h"
 #include "device_manager.h"
 
-#ifndef _LARGEFILE64_SOURCE
-#define _LARGEFILE64_SOURCE
-#endif
-
-namespace OHOS::Hmfs {
+namespace OHOS {
+namespace Hmfs {
 #define MIN_NUM_CACHE_ENTRY  1024L
 #define MAX_MAX_HASH_COLLISION  16
 
@@ -72,7 +57,7 @@ static int GetDeviceFd(uint64_t *offset)
     for (uint32_t i = 0; i < DeviceManager::GetInstance().GetDeviceCount(); i++) {
         DeviceInfo *deviceInfo = DeviceManager::GetInstance().GetDeviceInfo(i);
         if (deviceInfo == nullptr) {
-            HMFS_DEBUG("failed to get device info by id %zu", i);
+            HMFS_DEBUG("failed to get device info by id %u", i);
             continue;
         }
 
@@ -90,33 +75,6 @@ Dcache& Dcache::GetInstance()
     static Dcache instance;
     return instance;
 }
-
-// void Dcache::DcachePrintStatistics(void)
-// {
-//     long useCnt = 0;
-//     for (long i = 0; i < dcacheConfig_.numCacheEntry; i++) {
-//         if (dcacheValid_[i]) {
-//             ++useCnt;
-//         }
-//     }
-
-//     /*
-//     *  c: number of cache entries
-//     *  u: used entries
-//     *  RA: number of read access blocks
-//     *  CH: cache hit
-//     *  CM: cache miss
-//     *  Repl: read cache replaced
-//     */
-//     HMFS_INFO("\nc, u, RA, CH, CM, Repl=\n");
-//     HMFS_INFO("%ld %ld %" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 "\n",
-//             dcacheConfig_.numCacheEntry,
-//             useCnt,
-//             dcacheReadAccess_,
-//             dcacheReadHit_,
-//             dcacheReadMiss_,
-//             dcacheReadReplace_);
-// }
 
 void Dcache::DcacheRelease()
 {
@@ -382,9 +340,9 @@ int HmfsIo::DevRead(void *buf, uint64_t offset, size_t len)
 int HmfsIo::DevReadAhead(uint64_t offset)
 {
     int fd = GetDeviceFd(&offset);
-    if (fd < 0)
+    if (fd < 0) {
         return fd;
-
+    }
     return 0;
 }
 
@@ -665,7 +623,7 @@ void HmfsIo::HmfsFinalizeDeviceSparse(int &ret)
     if (cmdPara_.func != CmdFunc::MKFS) {
         sparse_file_destroy(sparseFile_);
         ret = ftruncate(device->fd, 0);
-        CHECK_RETUREN(ret);
+        HMFS_CHECK_ONLY_EXPER(ret, return);
         lseek(device->fd, 0, SEEK_SET);
         sparseFile_ = sparse_file_new(HMFS_BLOCK_SIZE, cmdPara_.deviceSize);
     }
@@ -674,7 +632,7 @@ void HmfsIo::HmfsFinalizeDeviceSparse(int &ret)
         if (chunkStart != -1) {
             if (j - chunkStart >= MAX_CHUNK_COUNT) {
                 ret = SparseMergeBlocks(chunkStart, j - chunkStart, 0);
-                CHECK_RETUREN(ret);
+                HMFS_CHECK_ONLY_EXPER(ret, return);
                 chunkStart = -1;
             }
         }
@@ -686,7 +644,7 @@ void HmfsIo::HmfsFinalizeDeviceSparse(int &ret)
 
             if (blocks_[j] == zeroedBlock) {
                 ret = SparseMergeBlocks(j, 1, 1);
-                CHECK_RETUREN(ret);
+                HMFS_CHECK_ONLY_EXPER(ret, return);
             } else {
                 chunkStart = j;
             }
@@ -696,21 +654,21 @@ void HmfsIo::HmfsFinalizeDeviceSparse(int &ret)
             }
 
             ret = SparseMergeBlocks(chunkStart, j - chunkStart, 0);
-            CHECK_RETUREN(ret);
+            HMFS_CHECK_ONLY_EXPER(ret, return);
 
             if (blocks_[j] == zeroedBlock) {
                 ret = SparseMergeBlocks(j, 1, 1);
-                CHECK_RETUREN(ret);
+                HMFS_CHECK_ONLY_EXPER(ret, return);
             }
             chunkStart = -1;
         }
     }
     if (chunkStart != -1) {
         ret = SparseMergeBlocks(chunkStart, blocksCount_ - chunkStart, 0);
-        CHECK_RETUREN(ret);
+        HMFS_CHECK_ONLY_EXPER(ret, return);
     }
 
-    sparse_file_write(sparseFile_, device->fd, /*gzip*/0, /*sparse*/1, /*crc*/0);
+    sparse_file_write(sparseFile_, device->fd, 0, 1, 0);
     HmfsReleaseSparseResource();
 #endif
 }
@@ -742,4 +700,5 @@ int HmfsIo::HmfsFinalizeDevice()
 
     return ret;
 }
-} // namespace HMFS
+} // namespace Hmfs
+} // namespace OHOS

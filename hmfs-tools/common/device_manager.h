@@ -20,9 +20,8 @@
 #include <string>
 #include <sys/types.h>
 
-#include "hmfs_data.h"
+#include "hmfs_fs.h"
 #include "hmfs_command.h"
-#include "config.h"
 
 namespace OHOS {
 namespace Hmfs {
@@ -48,7 +47,7 @@ struct DeviceInfo {
 class DeviceManager {
 public:
     ~DeviceManager() = default;
-    DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara){};
+    explicit DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara){};
 
     static void CreateInstance(CmdConfig& cmdPara);
     static DeviceManager& GetInstance();
@@ -60,9 +59,6 @@ public:
     uint64_t GetTotalSectors();
 
 private:
-#ifdef HAVE_LIBBLKID
-    bool IsFileSystemExist(DeviceInfo* deviceInfo);
-#endif
     int32_t TrimDevice(DeviceInfo* deviceInfo);
 
     static std::unique_ptr<DeviceManager> instance_;

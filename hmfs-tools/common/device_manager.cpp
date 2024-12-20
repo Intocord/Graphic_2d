@@ -24,10 +24,6 @@
 #include <unistd.h>
 #include <stdio.h>
 
-#ifdef HAVE_LIBBLKID
-#include <blkid/blkid.h>
-#endif
-
 #ifndef _WIN32
 #define O_BINARY 0
 #endif
@@ -73,7 +69,7 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
     }
 
     if (cmdPara_.sparseMode) {
-        device->fd = open(path.c_str(), O_RDWR | O_CREAT | O_BINARY, 0644);
+        device->fd = open(path.c_str(), O_RDWR | O_CREAT | O_BINARY, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
         if (device->fd < 0) {
             HMFS_ERROR("Failed to open a sparse file. errno: %d", errno);
             return -1;
@@ -121,14 +117,7 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
         device->sectorCount /= device->sectorSize;
 
         //     if (isMetaDevice) {
-        // #ifdef HDIO_GETGIO
-        //         if (ioctl(device->fd, HDIO_GETGEO, &geom) < 0)
-        //             c.startSector = 0;
-        //         else
-        //             c.startSector = geom.start;
-        // #else
         //         c.startSector = 0;
-        // #endif
         //     }
     } else {
         HMFS_ERROR("Volume type is not supported");
@@ -202,55 +191,8 @@ uint64_t DeviceManager::GetTotalSectors()
 
 bool DeviceManager::CheckDeviceFormated()
 {
-#ifdef HAVE_LIBBLKID
-    for (auto& device : devices_) {
-        if (IsFileSystemExist(device.get())) {
-            return true;
-        }
-    }
-#endif
     return false;
 }
-
-#ifdef HAVE_LIBBLKID
-bool DeviceManager::IsFileSystemExist(DeviceInfo* deviceInfo)
-{
-    blkid_probe probe = blkid_new_probe_from_filename(deviceInfo->path.c_str());
-    if (probe == nullptr) {
-        HMFS_INFO("failed to probe device %s, cannot detect existing filesystem.", deviceInfo->path.c_str());
-        return true;
-    }
-
-    int32_t ret = blkid_probe_enable_partitions(probe, 1);
-    if (ret < 0) {
-        blkid_free_probe(probe);
-        HMFS_INFO("failed to probe device %s, cannot detect existing filesystem.", deviceInfo->path.c_str());
-        return true;
-    }
-
-    ret = blkid_do_fullprobe(probe);
-    if (ret < 0) {
-        blkid_free_probe(probe);
-        HMFS_INFO("failed to probe device %s, cannot detect existing filesystem.", deviceInfo->path.c_str());
-        return true;
-    } else if (ret > 0) {
-        blkid_free_probe(probe);
-        return false;
-    }
-
-    const char* type;
-    if (!blkid_probe_lookup_value(probe, "TYPE", &type, NULL)) {
-        HMFS_INFO("%s appears to contain an existing filesystem (%s).", deviceInfo->path.c_str(), type);
-    } else if (!blkid_probe_lookup_value(probe, "PTTYPE", &type, NULL)) {
-        HMFS_INFO("%s appears to contain an partition table (%s).", deviceInfo->path.c_str(), type);
-    } else {
-        HMFS_INFO("%s appears to contain something weird according to blkid.", deviceInfo->path.c_str());
-    }
-
-    blkid_free_probe(probe);
-    return true;
-}
-#endif
 
 int32_t DeviceManager::TrimDevices()
 {
@@ -268,8 +210,8 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
 {
     int32_t fd = deviceInfo->fd;
     struct stat statInfo;
-    if (fstat(fd, &statInfo) < 0) {
-        HMFS_ERROR("Failed to get the device stat.");
+    if (fstat(fd, &statInfo) < 0) { 
+        HMFS_ERROR("Failed to get the device stat");
         return -1;
     }
 
@@ -279,7 +221,7 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
     HMFS_INFO("[%s] Discarding device", deviceInfo->path.c_str());
     if (S_ISREG(statInfo.st_mode)) {
 #if defined(HAVE_FALLOCATE) && defined(FALLOC_FL_PUNCH_HOLE)
-        HMFS_INFO("range[1] = %d", range[1]);
+        HMFS_INFO("range[1] = %" PRIu64 "", range[1]);
         if (fallocate(fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, range[0], range[1]) < 0) {
             HMFS_INFO("fallocate(PUNCH_HOLE|KEEP_SIZE) is failed");
         }
@@ -293,7 +235,7 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
         if (ioctl(fd, BLKSECDISCARD, &range) < 0) {
             HMFS_INFO("This device doesn't support BLKSECDISCARD");
         } else {
-            HMFS_INFO("Secure Discarded %lu MB", HMFS_BYTES_TO_MB(statInfo.st_size));
+            HMFS_INFO("Secure Discarded %" PRIu64 " MB", HMFS_BYTES_TO_MB(statInfo.st_size));
             return 0;
         }
 #endif
