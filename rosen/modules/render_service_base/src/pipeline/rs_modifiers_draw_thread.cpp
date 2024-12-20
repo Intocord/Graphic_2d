@@ -47,9 +47,14 @@ RSModifiersDrawThread& RSModifiersDrawThread::Instance()
     return instance;
 }
 
-void RSModifiersDrawThread::SetCacheDir(std::string path)
+void RSModifiersDrawThread::SetCacheDir(std::string& path)
 {
     shaderCacheDir_ = path;
+}
+
+std::string RSModifiersDrawThread::GetCacheDir() 
+{
+    return shaderCacheDir_;
 }
 
 void RSModifiersDrawThread::Start()
@@ -74,23 +79,6 @@ void RSModifiersDrawThread::PostTask(const std::function<void()>&& task)
     }
 }
 
-void RSModifiersDrawThread::DrawAsync(
-    std::shared_ptr<Drawing::DrawCmdList>& recording, DrawCallback drawCallback, uint64_t nodeId)
-{
-#if 1
-    auto future = RSModifiersDrawThread::Instance().ScheduleTask(
-        [=, &recording]() { return RSModifersDraw::MakePixelMapDrawCmdList(recording, nodeId, shaderCacheDir_); });
-    drawCallback(future.get());
-//    drawCallback(std::move(future.get()));
-#endif
-}
 
-std::shared_ptr<Drawing::DrawCmdList> RSModifiersDrawThread::DrawSync(
-    std::shared_ptr<Drawing::DrawCmdList>& recording, uint64_t nodeId)
-{
-    auto future = RSModifiersDrawThread::Instance().ScheduleTask(
-        [=, &recording]() { return RSModifersDraw::MakePixelMapDrawCmdList(recording, nodeId, shaderCacheDir_); });
-    return future.get();
-}
 } // namespace Rosen
 } // namespace OHOS

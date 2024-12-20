@@ -53,23 +53,15 @@ private:
 };
 } // namespace Detail
 
-class RSModifiersDrawThread final {
+class RSB_EXPORT RSModifiersDrawThread final {
 public:
     static RSModifiersDrawThread& Instance();
 
     typedef std::function<void(std::shared_ptr<Drawing::DrawCmdList>)> DrawCallback;
-    void DrawAsync(std::shared_ptr<Drawing::DrawCmdList>& recording, DrawCallback drawCallback, NodeId id);
-    std::shared_ptr<Drawing::DrawCmdList> DrawSync(std::shared_ptr<Drawing::DrawCmdList>& recording, NodeId id);
 
-    void DrawAsync(
-        std::shared_ptr<Drawing::DrawCmdList>& recording, NodeId nodeId, RSModifierType type, bool isRenderServiceNode);
+    void SetCacheDir(std::string& path);
 
-    void SetCacheDir(std::string path);
-
-    const std::string& GetCacheDir()
-    {
-        return shaderCacheDir_;
-    }
+    std::string& GetCacheDir();
 
 private:
     RSModifiersDrawThread();

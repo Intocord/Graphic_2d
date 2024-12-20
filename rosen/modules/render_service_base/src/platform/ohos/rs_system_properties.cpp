@@ -1181,19 +1181,19 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     return ConvertToInt(num, 0);
 }
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
-bool RSSystemProperties::GetHybirdRenderEnabled()
+#ifdef RS_ENABLE_HYBRID_RENDER
+bool RSSystemProperties::GetHybridRenderEnabled()
 {
-    static bool hybirdRenderEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
-        system::GetBoolParameter("persist.sys.graphic.hybird_render", true);
-    return hybirdRenderEnabled;
+    static bool hybridRenderEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render", true);
+    return hybridRenderEnabled;
 }
 
-bool RSSystemProperties::GetHybirdRenderDfxEnabled()
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
 {
-    static bool hybirdRenderEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
-        system::GetBoolParameter("persist.sys.graphic.hybird_render_dfx", false);
-    return hybirdRenderEnabled;
+    static bool hybridRenderDfxEnabled = (RSSystemProperties::systemGpuApiType_ == GpuApiType::VULKAN) &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render.dfx_enabled", false);
+    return hybridRenderDfxEnabled;
 }
 
 

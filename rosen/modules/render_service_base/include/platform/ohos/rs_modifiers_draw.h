@@ -37,7 +37,7 @@ namespace Rosen {
 
 class MemoryHandler;
 
-class RSModifersDraw {
+class RSModifiersDraw {
 public:
     static std::shared_ptr<Drawing::DrawCmdList> MakePixelMapDrawCmdList(
         std::shared_ptr<Drawing::DrawCmdList>& recording, const uint64_t nodeId, const std::string& cacheDir,

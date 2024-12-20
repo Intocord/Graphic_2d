@@ -191,10 +191,10 @@ public:
 
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
-    bool GetHybirdRender() const;
+#ifdef RS_ENABLE_HYBRID_RENDER
+    bool GetHybridRender() const;
 
-    void SetHybirdRender(bool hybirdRender);
+    void SetHybridRender(bool hybridRender);
 #endif
 
     void UpdateNodeIdToPicture(NodeId nodeId);
@@ -224,8 +224,8 @@ private:
     bool isCached_ = false;
     bool cachedHighContrast_ = false;
     uint32_t performanceCaculateOpType_ = 0;
-#ifdef RS_ENABLE_HYBIRD_RENDER
-    bool hybirdRender_ = false;
+#ifdef RS_ENABLE_HYBRID_RENDER
+    bool hybridRender_ = false;
 #endif
 };
 

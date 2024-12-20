@@ -27,12 +27,12 @@ static sptr<SurfaceBuffer> DmaMemAlloc(
     const int32_t& width, const int32_t& height, const std::unique_ptr<Media::PixelMap>& pixelMap)
 {
 #if defined(_WIN32) || defined(_APPLE) || defined(A_PLATFORM) || defined(IOS_PLATFORM)
-    RS_LOGE("RSModifersDraw::DmaMemAlloc::Unsupport dma mem alloc");
+    RS_LOGE("RSModifiersDraw::DmaMemAlloc::Unsupport dma mem alloc");
     return nullptr;
 #else
     sptr<SurfaceBuffer> surfaceBuffer = SurfaceBuffer::Create();
     if (!surfaceBuffer) {
-        RS_LOGE("RSModifersDraw::DmaMemAlloc::SurfaceBuffer SurfaceBuffer::Create failed!");
+        RS_LOGE("RSModifiersDraw::DmaMemAlloc::SurfaceBuffer SurfaceBuffer::Create failed!");
         return nullptr;
     }
     BufferRequestConfig requestConfig = {
@@ -47,7 +47,7 @@ static sptr<SurfaceBuffer> DmaMemAlloc(
     };
     GSError ret = surfaceBuffer->Alloc(requestConfig);
     if (ret != GSERROR_OK) {
-        RS_LOGE("RSModifersDraw::DmaMemAlloc::SurfaceBuffer Alloc failed, %{public}s", GSErrorStr(ret).c_str());
+        RS_LOGE("RSModifiersDraw::DmaMemAlloc::SurfaceBuffer Alloc failed, %{public}s", GSErrorStr(ret).c_str());
         return nullptr;
     }
     void* nativeBuffer = surfaceBuffer.GetRefPtr();
@@ -65,13 +65,13 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Med
 {
     sptr<SurfaceBuffer> surfaceBufferTmp = DmaMemAlloc(width, height, pixelMap);
     if (!surfaceBufferTmp) {
-        RS_LOGE("RSModifersDraw::CreateSurface::DmaMemAlloc fail.");
+        RS_LOGE("RSModifiersDraw::CreateSurface::DmaMemAlloc fail.");
         return nullptr;
     }
 
     OHNativeWindowBuffer* nativeWindowBufferTmp = CreateNativeWindowBufferFromSurfaceBuffer(&surfaceBufferTmp);
     if (!nativeWindowBufferTmp) {
-        RS_LOGE("RSModifersDraw::CreateSurface::CreateNativeWindowBufferFromSurfaceBuffer fail");
+        RS_LOGE("RSModifiersDraw::CreateSurface::CreateNativeWindowBufferFromSurfaceBuffer fail");
         return nullptr;
     }
 
@@ -79,7 +79,7 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Med
         nativeWindowBufferTmp, surfaceBufferTmp->GetWidth(), surfaceBufferTmp->GetHeight());
     if (!backendTextureTmp.IsValid()) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
-        RS_LOGE("RSModifersDraw::CreateSurface::MakeBackendTextureFromNativeBuffer fail");
+        RS_LOGE("RSModifiersDraw::CreateSurface::MakeBackendTextureFromNativeBuffer fail");
         return nullptr;
     }
 
@@ -89,7 +89,7 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Med
         RsVulkanContext::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
     if (!cleanUpHelper) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
-        RS_LOGE("RSModifersDraw::CreateSurface::construct VulkanCleanupHelper fail.");
+        RS_LOGE("RSModifiersDraw::CreateSurface::construct VulkanCleanupHelper fail.");
         return nullptr;
     }
     auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
@@ -100,7 +100,7 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Med
     handler->ConfigureContext(&options, vulkanVersion.c_str(), size, cacheDir, false);
 
     if (!gpuContext) {
-        RS_LOGE("RSModifersDraw::CreateSurface::CreateDrawingContext fail.");
+        RS_LOGE("RSModifiersDraw::CreateSurface::CreateDrawingContext fail.");
         delete cleanUpHelper;
         cleanUpHelper = nullptr;
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
@@ -112,13 +112,13 @@ static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Med
     if (!drawingSurface) {
         delete cleanUpHelper;
         cleanUpHelper = nullptr;
-        RS_LOGE("RSModifersDraw::CreateSurface::MakeFromBackendTexture fail.");
+        RS_LOGE("RSModifiersDraw::CreateSurface::MakeFromBackendTexture fail.");
     }
     DestroyNativeWindowBuffer(nativeWindowBufferTmp);
     return drawingSurface;
 }
 
-std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
+std::shared_ptr<Drawing::DrawCmdList> RSModifiersDraw::MakePixelMapDrawCmdList(
     std::shared_ptr<Drawing::DrawCmdList>& recording, const uint64_t nodeId, const std::string& cacheDir,
     const bool makeNewDrawCmdList)
 {
@@ -145,7 +145,7 @@ std::shared_ptr<Drawing::DrawCmdList> RSModifersDraw::MakePixelMapDrawCmdList(
     }
     auto tmpCanvas = drawingSurface->GetCanvas();
     recording->Playback(*tmpCanvas, nullptr);
-    if(RSSystemProperties::GetHybirdRenderDfxEnabled()) {
+    if(RSSystemProperties::GetHybridRenderDfxEnabled()) {
         // Enable blue rect border to indicate which is processed by Hybrid rendering.
         Drawing::Pen pen;
         pen.SetWidth(10);
@@ -200,7 +200,7 @@ static bool targetCommad(const std::unique_ptr<RSCommand>& cmd) {
     return targetCmd;
 }
 
-std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
+std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
     std::unique_ptr<RSTransactionData>& transactionData, const std::string& cacheDir)
 {
     if (transactionData == nullptr) {
@@ -212,7 +212,7 @@ std::unique_ptr<RSTransactionData>& RSModifersDraw::ConvertTransaction(
             continue;
         }
         auto drawCmdList = command->GetDrawCmdList();
-        if (drawCmdList == nullptr || !drawCmdList->GetHybirdRender() || drawCmdList->IsEmpty()) {
+        if (drawCmdList == nullptr || !drawCmdList->GetHybridRender() || drawCmdList->IsEmpty()) {
                 continue;
         }
 

@@ -18,7 +18,7 @@
 
 #include "platform/common/rs_log.h"
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
+#ifdef RS_ENABLE_HYBRID_RENDER
 #include "platform/ohos/rs_modifiers_draw.h"
 #include "pipeline/rs_modifiers_draw_thread.h"
 #endif
@@ -148,11 +148,11 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
 
     if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
         implicitRemoteTransactionData_->timestamp_ = timestamp_;
-#ifdef RS_ENABLE_HYBIRD_RENDER
-        if (RSSystemProperties::GetHybirdRenderEnabled()) {
+#ifdef RS_ENABLE_HYBRID_RENDER
+        if (RSSystemProperties::GetHybridRenderEnabled()) {
             auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
                 if (renderServiceClient_ != nullptr) {
-                    renderServiceClient_->CommitTransaction(RSModifersDraw::ConvertTransaction(
+                    renderServiceClient_->CommitTransaction(RSModifiersDraw::ConvertTransaction(
                         transactionData, RSModifiersDrawThread::Instance().GetCacheDir()));
                     transactionDataIndex_ = transactionData->GetIndex();
                 }

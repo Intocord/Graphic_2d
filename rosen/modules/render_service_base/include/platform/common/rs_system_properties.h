@@ -286,9 +286,9 @@ public:
     static std::string GetVersionType();
     static bool GetHwcDirtyRegionEnabled();
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
-    static bool GetHybirdRenderEnabled();
-    static bool GetHybirdRenderDfxEnabled();
+#ifdef RS_ENABLE_HYBRID_RENDER
+    static bool GetHybridRenderEnabled();
+    static bool GetHybridRenderDfxEnabled();
 #endif
 
 private:
