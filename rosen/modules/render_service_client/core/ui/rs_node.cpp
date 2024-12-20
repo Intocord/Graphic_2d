@@ -2948,6 +2948,15 @@ std::string RSNode::DumpNode(int depth) const
     return ss.str();
 }
 
+void RSNode::SetOcclusionScene(int occlusionScene)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetOcclusionScene>(GetId(), occlusionScene);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode());
+    }
+}
+
 bool RSNode::IsInstanceOf(RSUINodeType type) const
 {
     auto targetType = static_cast<uint32_t>(type);

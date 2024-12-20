@@ -42,12 +42,18 @@ public:
     void SetRenderThreadParams(std::unique_ptr<RSRenderThreadParams>& stagingRenderThreadParams);
     void PostAndWait();
     void PostDirectCompositionJankStats(const JankDurationParams& rsParams);
-
+    static int frame_count;
 private:
     void RenderFrame();
     void UnblockMainThread();
     void Sync();
+    std::shared_ptr<RSRenderNode> FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node, const std::vector<NodeOCInfo>& Vec1);
+    void SyncOccluderNode();
     void Render();
+    
+    static bool compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b);
+    // void WriteUINodes(const std::string& outFile, const std::vector<NodeOCInfo>& uiNodes);
+    void UpdateOccluderNode();
     void ReleaseSelfDrawingNodeBuffer();
     void JankStatsRenderFrameStart();
     bool IsUniRenderAndOnVsync() const;

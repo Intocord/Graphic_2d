@@ -1,0 +1,1405 @@
+diff --git a/rosen/modules/render_service/core/drawable/rs_canvas_drawing_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_canvas_drawing_render_node_drawable.cpp
+index b8425b0af..8ff4400bd 100644
+--- a/rosen/modules/render_service/core/drawable/rs_canvas_drawing_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_canvas_drawing_render_node_drawable.cpp
+@@ -75,6 +75,14 @@ RSRenderNodeDrawable::Ptr RSCanvasDrawingRenderNodeDrawable::OnGenerate(std::sha
+ 
+ void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        const auto & cur_node = GetRenderNode();
++        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry() && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
++            CollectNodeOnDraw(cur_node);
++        }        
++    }
++
+     SetDrawSkipType(DrawSkipType::NONE);
+     std::unique_lock<std::recursive_mutex> lock(drawableMutex_);
+     if (!ShouldPaint()) {
+diff --git a/rosen/modules/render_service/core/drawable/rs_canvas_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_canvas_render_node_drawable.cpp
+index b8966eb33..30e18e6dc 100644
+--- a/rosen/modules/render_service/core/drawable/rs_canvas_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_canvas_render_node_drawable.cpp
+@@ -17,6 +17,7 @@
+ 
+ #include "rs_trace.h"
+ 
++#include "common/rs_obj_abs_geometry.h"
+ #include "common/rs_optional_trace.h"
+ #include "pipeline/rs_canvas_render_node.h"
+ #include "pipeline/rs_paint_filter_canvas.h"
+@@ -24,6 +25,7 @@
+ #include "platform/common/rs_log.h"
+ #include "utils/rect.h"
+ #include "utils/region.h"
++#include "pipeline/rs_main_thread.h"
+ 
+ namespace OHOS::Rosen::DrawableV2 {
+ RSCanvasRenderNodeDrawable::Registrar RSCanvasRenderNodeDrawable::instance_;
+@@ -42,6 +44,16 @@ RSRenderNodeDrawable::Ptr RSCanvasRenderNodeDrawable::OnGenerate(std::shared_ptr
+  */
+ void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    RS_TRACE_BEGIN("chenh collect 1 node");
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        const auto & cur_node = GetRenderNode();
++        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry() && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
++            CollectNodeOnDraw(cur_node);
++        }
++    }
++    RS_TRACE_END();
++
+     SetDrawSkipType(DrawSkipType::NONE);
+     if (!ShouldPaint()) {
+         SetDrawSkipType(DrawSkipType::SHOULD_NOT_PAINT);
+diff --git a/rosen/modules/render_service/core/drawable/rs_display_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_display_render_node_drawable.cpp
+index c0853762e..0fd942e5e 100755
+--- a/rosen/modules/render_service/core/drawable/rs_display_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_display_render_node_drawable.cpp
+@@ -543,6 +543,7 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
+ 
+ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    RS_TRACE_NAME_FMT("chenh Display::OnDraw with nodeid[%llu]", nodeId_);
+     SetDrawSkipType(DrawSkipType::NONE);
+     // canvas will generate in every request frame
+     (void)canvas;
+@@ -879,6 +880,15 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
+         RS_LOGI("Drawing Performance Flush start %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
+     }
++
++    // DrawableV2::RSRenderNodeDrawable::pass_sub_draw = false;
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        // RS_TRACE_NAME_FMT("chenh clear map2 vec3, addr: %llu", nodeId_);
++        // 清空Map2，以待下一帧的主线程收集
++        RSNodeOccluder::Instance()->nodeMap2.clear();
++    }
++
+     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable Flush");
+     renderFrame->Flush();
+     RS_TRACE_END();
+diff --git a/rosen/modules/render_service/core/drawable/rs_effect_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_effect_render_node_drawable.cpp
+index 1f7afb3f9..b2dafcba0 100644
+--- a/rosen/modules/render_service/core/drawable/rs_effect_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_effect_render_node_drawable.cpp
+@@ -18,6 +18,8 @@
+ #include "params/rs_effect_render_params.h"
+ #include "pipeline/rs_uni_render_thread.h"
+ #include "platform/common/rs_log.h"
++#include "common/rs_obj_abs_geometry.h"
++#include "pipeline/rs_main_thread.h"
+ 
+ namespace OHOS::Rosen::DrawableV2 {
+ RSEffectRenderNodeDrawable::Registrar RSEffectRenderNodeDrawable::instance_;
+@@ -33,6 +35,14 @@ RSRenderNodeDrawable::Ptr RSEffectRenderNodeDrawable::OnGenerate(std::shared_ptr
+ 
+ void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        const auto & cur_node = GetRenderNode();
++        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry() && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
++            CollectNodeOnDraw(cur_node);
++        }
++    }
++
+     SetDrawSkipType(DrawSkipType::NONE);
+     if (!ShouldPaint()) {
+         SetDrawSkipType(DrawSkipType::SHOULD_NOT_PAINT);
+diff --git a/rosen/modules/render_service/core/drawable/rs_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_render_node_drawable.cpp
+index fc085d267..2d75d9d65 100644
+--- a/rosen/modules/render_service/core/drawable/rs_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_render_node_drawable.cpp
+@@ -24,6 +24,7 @@
+ #include "pipeline/rs_uni_render_util.h"
+ #include "platform/common/rs_log.h"
+ #include "rs_trace.h"
++#include "pipeline/rs_main_thread.h"
+ #include "system/rs_system_parameters.h"
+ #include "pipeline/rs_main_thread.h"
+ 
+@@ -38,6 +39,7 @@ RSRenderNodeDrawable::Registrar RSRenderNodeDrawable::instance_;
+ thread_local bool RSRenderNodeDrawable::drawBlurForCache_ = false;
+ thread_local bool RSRenderNodeDrawable::isOpDropped_ = true;
+ thread_local bool RSRenderNodeDrawable::isOffScreenWithClipHole_ = false;
++// bool RSRenderNodeDrawable::pass_sub_draw = false;
+ 
+ namespace {
+ constexpr int32_t DRAWING_CACHE_MAX_UPDATE_TIME = 3;
+@@ -76,6 +78,8 @@ void RSRenderNodeDrawable::Draw(Drawing::Canvas& canvas)
+  */
+ void RSRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    // RS_TRACE_NAME_FMT("chenh OnDraw with nodeid: %llu", nodeId_);
++
+     RSRenderNodeDrawable::TotalProcessedNodeCountInc();
+     Drawing::Rect bounds = GetRenderParams() ? GetRenderParams()->GetFrameRect() : Drawing::Rect(0, 0, 0, 0);
+ 
+@@ -753,9 +757,44 @@ bool RSRenderNodeDrawable::CheckIfNeedUpdateCache(RSRenderParams& params, int32_
+     }
+     return false;
+ }
++void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList) {
++    for (const auto& child : childrenList) {
++        if (!child) {
++            continue;
++        }
++
++        uint64_t nodeId = child->GetId();
++
++        auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId);
++        if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
++            it->second.cached = true;
++            // RS_TRACE_NAME_FMT("wj find cache node id:%llu, it->second.cached = true", nodeId);
++        }
++        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childChildrenListPtr = child->GetSortedChildren();
++        if (childChildrenListPtr) {
++            UpdateCachedStatus(*childChildrenListPtr);
++        }
++        
++    }
++}
+ 
+ void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params)
+ {
++
++    auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId_);
++    if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
++        it->second.cached = true; // 修改cached属性
++        // RS_TRACE_NAME_FMT("wj find cache node id:%llu, it->second.cached = true", nodeId_);
++    }
++    const auto& node = GetRenderNode();
++    if (node) {
++        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childrenListPtr = node->GetSortedChildren();
++        if (childrenListPtr) {
++            UpdateCachedStatus(*childrenListPtr);  // 通过解引用获得 vector
++        }
++    }
++    
++
+     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+     pid_t threadId = gettid();
+     bool isHdrOn = curCanvas->GetHdrOn();
+@@ -869,4 +908,103 @@ void RSRenderNodeDrawable::ClearProcessedNodeCount()
+ {
+     processedNodeCount_ = 0;
+ }
++
++// collect node
++void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& cur_node)
++{
++    NodeOCInfo nodeOCInfo;
++    auto& renderProperties = cur_node->GetRenderProperties();
++    nodeOCInfo.id = nodeId_;
++    // 判断vecmap1中是否存在
++    auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
++    if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
++        // 已经收集过的节点，用以前的属性
++        nodeOCInfo = collectedNode->second;
++    } else {
++        // 新收集节点，GetRenderProperties()收集基础属性
++        nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
++        nodeOCInfo.PBoundsPositionY = renderProperties.GetBoundsPositionY();
++        nodeOCInfo.PBoundsWidth = renderProperties.GetBoundsWidth();
++        nodeOCInfo.PBoundsHeight = renderProperties.GetBoundsHeight();
++        nodeOCInfo.PScaleX = renderProperties.GetScaleX();
++        nodeOCInfo.PScaleY = renderProperties.GetScaleY();
++        nodeOCInfo.PTranslateX = renderProperties.GetTranslateX();
++        nodeOCInfo.PTranslateY = renderProperties.GetTranslateY();
++        nodeOCInfo.PClipRRectLeft = renderProperties.GetClipRRect().rect_.GetLeft();
++        nodeOCInfo.PClipRRectTop = renderProperties.GetClipRRect().rect_.GetTop();
++        nodeOCInfo.PClipToBounds = renderProperties.GetClipToBounds();
++    }
++    nodeOCInfo.fx = nodeOCInfo.PBoundsPositionX;
++    nodeOCInfo.fy = nodeOCInfo.PBoundsPositionY;
++    nodeOCInfo.fw = nodeOCInfo.PBoundsWidth;
++    nodeOCInfo.fh = nodeOCInfo.PBoundsHeight;
++    nodeOCInfo.scaleX = nodeOCInfo.PScaleX;
++    nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
++    nodeOCInfo.fx *= nodeOCInfo.scaleX;
++    nodeOCInfo.fy *= nodeOCInfo.scaleY;
++
++    if (nodeOCInfo.parentId == 0) {
++        auto parent = cur_node->GetParent().lock();
++        if (parent) {
++            nodeOCInfo.parentId = parent->GetId();
++        }
++    }
++    auto findParent = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.parentId);
++    if (findParent != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
++        const NodeOCInfo& parentInfo = findParent->second;
++        nodeOCInfo.fx *= parentInfo.scaleX;
++        nodeOCInfo.fy *= parentInfo.scaleY;
++        if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
++            nodeOCInfo.fx += 0;
++        } else {
++            nodeOCInfo.fx += parentInfo.fx;
++            
++        }
++        if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
++            nodeOCInfo.fy += 0;
++        } else {
++            nodeOCInfo.fy += parentInfo.fy;
++        }
++        nodeOCInfo.scaleX *= parentInfo.scaleX;
++        nodeOCInfo.scaleY *= parentInfo.scaleY;
++        nodeOCInfo.clipx = parentInfo.clipx;
++        nodeOCInfo.clipy = parentInfo.clipy;
++        nodeOCInfo.clipw = parentInfo.clipw;
++        nodeOCInfo.cliph = parentInfo.cliph;
++    }
++
++    nodeOCInfo.fx += nodeOCInfo.PTranslateX;
++    nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
++    nodeOCInfo.fy += nodeOCInfo.PTranslateY;
++    nodeOCInfo.fy += nodeOCInfo.PClipRRectTop;
++    nodeOCInfo.fw *= nodeOCInfo.scaleX;
++    nodeOCInfo.fh *= nodeOCInfo.scaleY;
++    nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
++    nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
++    nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + 1;
++    if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end() && !nodeOCInfo.opaque) {
++        nodeOCInfo.opaque = false;
++    } else {
++        // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
++        bool notOpaque = ROSEN_EQ(renderProperties.GetAlpha(), 1.0f);
++        bool backgroundNotOpaque = static_cast<uint8_t>(renderProperties.GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !renderProperties.IsBgBrightnessValid();
++        bool withEffect = renderProperties.NeedFilter(); // || cur_node->HasInterpolatingSpringAnimation();  // cur_node->HasFilter()
++        bool withClipBound = cur_node->IsClipBound();
++        bool isLeafNode = cur_node->GetSortedChildren()->empty();
++        if (cur_node->IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
++            || cur_node->GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
++            nodeOCInfo.opaque = false;
++        } else {
++            nodeOCInfo.opaque = true;
++        }
++    }
++    // 遇到弹窗节点后的节点，该surface下之后的节点不再收集
++    // 仿微信场景transy不为0的node，opaque=0，其子节点opaque=1，且无prepare
++    // if ((renderProperties.GetTranslateY() != 0 || cur_node->GetParent().lock()->GetRenderProperties().GetTranslateY() != 0) && nodeOCInfo.opaque == true) {  
++    //     RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
++    // }
++    nodeOCInfo.FloatToUint();
++    RSNodeOccluder::Instance()->nodeVec1.push_back(nodeOCInfo);
++    RSNodeOccluder::Instance()->nodeVecMap1[nodeOCInfo.id] = nodeOCInfo;
++}
+ } // namespace OHOS::Rosen::DrawableV2
+diff --git a/rosen/modules/render_service/core/drawable/rs_render_node_drawable.h b/rosen/modules/render_service/core/drawable/rs_render_node_drawable.h
+index 157889cc9..3d806f21c 100644
+--- a/rosen/modules/render_service/core/drawable/rs_render_node_drawable.h
++++ b/rosen/modules/render_service/core/drawable/rs_render_node_drawable.h
+@@ -45,7 +45,10 @@ public:
+     ~RSRenderNodeDrawable() override;
+ 
+     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
+-
++    // collect node
++    static void seachNode(std::shared_ptr<RSBaseRenderNode> rootNode);
++    // collect node
++    void CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& node);
+     void Draw(Drawing::Canvas& canvas) override;
+     virtual void OnDraw(Drawing::Canvas& canvas);
+     virtual void OnCapture(Drawing::Canvas& canvas);
+@@ -118,7 +121,7 @@ public:
+     // dfx
+     static void InitDfxForCacheInfo();
+     static void DrawDfxForCacheInfo(RSPaintFilterCanvas& canvas);
+-
++    // static bool pass_sub_draw;
+ protected:
+     explicit RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
+     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::RS_NODE, OnGenerate>;
+@@ -165,6 +168,7 @@ protected:
+     void ClearCachedSurface();
+ 
+     bool CheckIfNeedUpdateCache(RSRenderParams& params, int32_t& updateTimes);
++    void UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList);
+     void UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params);
+     void TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas& canvas, const RSRenderParams& params);
+ 
+diff --git a/rosen/modules/render_service/core/drawable/rs_surface_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_surface_render_node_drawable.cpp
+index a0487e086..1df7e06e4 100644
+--- a/rosen/modules/render_service/core/drawable/rs_surface_render_node_drawable.cpp
++++ b/rosen/modules/render_service/core/drawable/rs_surface_render_node_drawable.cpp
+@@ -354,6 +354,44 @@ bool RSSurfaceRenderNodeDrawable::IsHardwareEnabledTopSurface() const
+ 
+ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+ {
++    auto focus_id = RSMainThread::Instance()->GetFocusNodeId();
++    RS_TRACE_NAME_FMT("chenh Surface::OnDraw with nodeid: %llu and focusid: %llu, name: %s",
++                    nodeId_, focus_id, name_.c_str());
++
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        // if (GetRenderNode() && GetRenderNode()->GetInstanceRootNode()->GetOcclusionScene()) {
++        const auto & cur_node = GetRenderNode();
++        if (cur_node) {
++            auto focusid = RSMainThread::Instance()->GetFocusNodeId();
++            auto insrootid = cur_node->GetInstanceRootNodeId();
++            if (focusid == insrootid) {
++                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
++            } else {
++                // bool foundFocus = false;
++                // auto parentNode = cur_node->GetParent().lock();
++                // if (parentNode && parentNode->GetType() == RSRenderNodeType::SURFACE_NODE) {
++                //     auto childrenList = parentNode->GetSortedChildren();
++                //     for (auto& child : *childrenList) {
++                //         if (child && child->GetType() == RSRenderNodeType::SURFACE_NODE && child->GetInstanceRootNodeId() == focusid)
++                //             RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
++                //             foundFocus = true;
++                //             break;
++                //         }
++                //     }
++                // }
++                // if (!foundFocus) {
++                //     RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
++                // }
++                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
++            }
++            // collect node
++            if (cur_node->GetRenderProperties().GetBoundsGeometry() && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
++                CollectNodeOnDraw(cur_node);
++            }
++        }
++    }
++
+     SetDrawSkipType(DrawSkipType::NONE);
+     if (!ShouldPaint()) {
+         SetDrawSkipType(DrawSkipType::SHOULD_NOT_PAINT);
+diff --git a/rosen/modules/render_service/core/pipeline/rs_draw_frame.cpp b/rosen/modules/render_service/core/pipeline/rs_draw_frame.cpp
+index b670edeb7..ad9d17580 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_draw_frame.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_draw_frame.cpp
+@@ -27,7 +27,6 @@
+ #include "pipeline/rs_uni_render_thread.h"
+ #include "property/rs_filter_cache_manager.h"
+ #include "rs_frame_report.h"
+-
+ #include "rs_profiler.h"
+ 
+ namespace OHOS {
+@@ -48,8 +47,8 @@ bool RSDrawFrame::debugTraceEnabled_ =
+ 
+ void RSDrawFrame::RenderFrame()
+ {
++    RS_TRACE_NAME("chenh RSDrawFrame::RenderFrame");
+     HitracePerfScoped perfTrace(RSDrawFrame::debugTraceEnabled_, HITRACE_TAG_GRAPHIC_AGP, "OnRenderFramePerfCount");
+-    RS_TRACE_NAME_FMT("RenderFrame");
+     if (RsFrameReport::GetInstance().GetEnable()) {
+         RsFrameReport::GetInstance().RSRenderStart();
+     }
+@@ -62,6 +61,11 @@ void RSDrawFrame::RenderFrame()
+     RSMainThread::Instance()->ProcessUiCaptureTasks();
+     RSUifirstManager::Instance().PostUifistSubTasks();
+     UnblockMainThread();
++
++    if (RSNodeOccluder::Instance()->isHDOpened) {        
++        UpdateOccluderNode();
++    }
++    
+     Render();
+     if (RsFrameReport::GetInstance().GetEnable()) {
+         RsFrameReport::GetInstance().RSRenderEnd();
+@@ -80,6 +84,7 @@ void RSDrawFrame::RenderFrame()
+ 
+ void RSDrawFrame::NotifyClearGpuCache()
+ {
++    // RS_TRACE_NAME_FMT("wj NotifyClearGpuCache");
+     if (RSFilterCacheManager::GetFilterInvalid()) {
+         unirenderInstance_.ClearMemoryCache(ClearMemoryMoment::FILTER_INVALID, true);
+         RSFilterCacheManager::SetFilterInvalid(false);
+@@ -88,12 +93,13 @@ void RSDrawFrame::NotifyClearGpuCache()
+ 
+ void RSDrawFrame::ReleaseSelfDrawingNodeBuffer()
+ {
++    // RS_TRACE_NAME_FMT("wj ReleaseSelfDrawingNodeBuffer");
+     unirenderInstance_.ReleaseSelfDrawingNodeBuffer();
+ }
+ 
+ void RSDrawFrame::PostAndWait()
+ {
+-    RS_TRACE_NAME_FMT("PostAndWait, parallel type %d", static_cast<int>(rsParallelType_));
++    RS_TRACE_NAME_FMT("chenh PostAndWait, parallel type %d", static_cast<int>(rsParallelType_));
+     RsFrameReport& fr = RsFrameReport::GetInstance();
+     if (fr.GetEnable()) {
+         fr.SendCommandsStart();
+@@ -155,7 +161,7 @@ void RSDrawFrame::PostDirectCompositionJankStats(const JankDurationParams& rsPar
+ 
+ void RSDrawFrame::Sync()
+ {
+-    RS_TRACE_NAME_FMT("Sync");
++    RS_TRACE_NAME_FMT("chenh Sync");
+     RSMainThread::Instance()->GetContext().GetGlobalRootRenderNode()->Sync();
+ 
+     auto& pendingSyncNodes = RSMainThread::Instance()->GetContext().pendingSyncNodes_;
+@@ -168,6 +174,11 @@ void RSDrawFrame::Sync()
+             }
+         }
+     }
++    // 同步prepare节点缓存到onDraw节点缓存，为遮挡剔除提供数据源
++    if (RSNodeOccluder::Instance()->isHDOpened) {
++        SyncOccluderNode();
++    }
++
+     pendingSyncNodes.clear();
+ 
+     unirenderInstance_.Sync(std::move(stagingRenderThreadParams_));
+@@ -175,13 +186,156 @@ void RSDrawFrame::Sync()
+ 
+ void RSDrawFrame::UnblockMainThread()
+ {
+-    RS_TRACE_NAME_FMT("UnlockMainThread");
++    RS_TRACE_NAME_FMT("chenh UnlockMainThread");
+     std::unique_lock<std::mutex> frameLock(frameMutex_);
+     if (!canUnblockMainThread) {
+         canUnblockMainThread = true;
+         frameCV_.notify_all();
+     }
+ }
++// 2024.11.25 递归函数，用于找到子节点链中最后一个没有子节点，且在Vec1中存在的节点
++std::shared_ptr<RSRenderNode> RSDrawFrame::FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node, const std::vector<NodeOCInfo>& Vec1)
++{
++    auto childrenList = node->GetSortedChildren();
++    // 如果没有子节点，返回当前节点
++    if (childrenList->empty()) {
++        return node;
++    }
++
++    // 反向遍历 childrenList，找到第一个在 Vec1 中的节点
++    for (auto it = childrenList->rbegin(); it != childrenList->rend(); ++it) {
++        auto childNode = *it;
++        if (!childNode) {
++            continue;
++        }
++
++        auto childId = childNode->GetId();
++        auto findChild = std::find_if(Vec1.begin(), Vec1.end(),
++            [childId](const NodeOCInfo& nodeInfo) {
++                return nodeInfo.id == childId;
++            });
++
++        if (findChild != Vec1.end()) {
++            // 递归调用，继续查找子节点链中的最后一个叶子节点
++            return FindLastLeafNode(childNode, Vec1);
++        }
++    }
++
++    // 如果没有找到符合条件的子节点，返回当前节点
++    return node;
++}
++
++void RSDrawFrame::SyncOccluderNode()
++{
++    RS_TRACE_NAME("chenh SyncOccluderNode2");
++    int sizeVec0 = RSNodeOccluder::Instance()->nodeVec0.size();
++    int sizeVec1 = RSNodeOccluder::Instance()->nodeVec1.size();
++
++    // sizeVec1>0启用sync，sizeVec1==0直接赋值nodeVec0和nodeVecMap0给nodeVec1和nodeVecMap1
++    if (sizeVec1 > 0) {
++        std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
++        for (auto& nodeTemp : RSNodeOccluder::Instance()->nodeVec0) {
++            RSNodeOccluder::Instance()->nodeVecMap1[nodeTemp.id] = nodeTemp;  // vecmap0更新vecmap1
++            nodeTemp.inVec0 = true;   // 标记vec0中的节点
++            auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(nodeTemp.id);
++            if (node && node->GetParent().lock()) {
++                // 找自己的节点位置
++                auto nodeParentTemp = node->GetParent().lock();
++                auto childrenList = node->GetParent().lock()->GetSortedChildren();
++                auto findChild = std::find_if(childrenList->begin(), childrenList->end(),
++                    [&nodeTemp](const std::shared_ptr<RSRenderNode>& ptr) {
++                        return ptr && ptr->GetId() == nodeTemp.id;
++                    });
++                // 找到兄弟节点且递归查找最后一个叶子节点，也就是要找到自己的前一个节点
++                // 如果是第一个孩子节点
++                std::shared_ptr<OHOS::Rosen::RSRenderNode> lastNode = nullptr;
++                if (findChild == childrenList->begin()){
++                    lastNode = nodeParentTemp;
++                } else if (findChild != childrenList->begin() && findChild != childrenList->end()) {
++                    // 找到node且node不是第一个节点，返回前一个兄弟节点
++                    auto previousSibling = std::prev(findChild);
++
++                    // 确保 previousSibling 是一个有效的迭代器
++                    if (previousSibling != childrenList->end()) {
++                        // 递归查找前一个兄弟节点子树中的最后一个叶子节点
++                        lastNode = FindLastLeafNode(*previousSibling, Vec1);
++                    }
++                }
++                // 执行插入/更新操作
++                auto lastNodeId = lastNode->GetId();
++                auto findLastNode = find_if(Vec1.begin(), Vec1.end(), [lastNodeId](const NodeOCInfo& nodeInfo) {
++                    return nodeInfo.id == lastNodeId;
++                });
++                // 在Vec1中插入Vec0的元素
++                if (findLastNode != Vec1.end()) {
++                    Vec1.insert(findLastNode + 1, nodeTemp);
++                    auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
++                        return nodeInfo.id == nodeTemp.id && !nodeInfo.inVec0;
++                    });
++                    if (it != Vec1.end()) {
++                        Vec1.erase(it);
++                    }
++                } else {
++                    auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
++                        return nodeInfo.id == nodeTemp.id;
++                    });
++                    if (it != Vec1.end()) {
++                        // 找到了，原地修改属性
++                        it->x = nodeTemp.x;
++                        it->y = nodeTemp.y;
++                        it->w = nodeTemp.w;
++                        it->h = nodeTemp.h;
++                        it->opaque = nodeTemp.opaque;
++                    } else {
++                        // 如果都没有找到，直接插入到 Vec1 的末尾
++                        Vec1.push_back(nodeTemp);
++                    }
++                }
++            }
++        }
++
++    } else {
++        RSNodeOccluder::Instance()->nodeVec1 = RSNodeOccluder::Instance()->nodeVec0;
++        RSNodeOccluder::Instance()->nodeVecMap1 = RSNodeOccluder::Instance()->nodeVecMap0;
++    }
++
++    RSNodeOccluder::Instance()->nodeVec0.clear();
++}
++
++bool RSDrawFrame::compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b) {
++    return a.myZ < b.myZ;
++}
++
++// 遮挡剔除
++void RSDrawFrame::UpdateOccluderNode()
++{
++    RS_TRACE_NAME("chenh RSDrawFrame::UpdateOccluderNode");
++
++    // 删除Vec1中当前不在树上的节点
++    std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
++    auto vec1OldSize = Vec1.size();
++    for (auto it = Vec1.begin(); it != Vec1.end(); ) {
++        auto popUpChildNode = RSNodeOccluder::Instance()->nodeMap1.find(it->id);  // 删除不在树上的节点、和弹窗上的节点
++        if (popUpChildNode != RSNodeOccluder::Instance()->nodeMap1.end()) {
++            it = Vec1.erase(it);  // 删除 Vec1 中对应的 node
++        } else {
++            ++it;  // 当没有删除时增加迭代器
++        }
++    }
++
++    {
++        RS_TRACE_NAME("chenh RSDrawFrame::UpdateOccluderNode algorithm overhead");
++        // 使用算法找出被遮挡的节点
++        RSNodeOccluder::HiddenDetectSweep(RSNodeOccluder::Instance()->nodeVec1, RSNodeOccluder::Instance()->nodeMap2);
++        RS_TRACE_NAME_FMT("chenh Finish Calculation, the size of nodeVec1_old is %d , nodeVec1_new is %d ,nodeMap2 is %d",
++            vec1OldSize,
++            RSNodeOccluder::Instance()->nodeVec1.size(),
++            RSNodeOccluder::Instance()->nodeMap2.size());
++    }
++
++    RSNodeOccluder::Instance()->nodeVec1.clear();
++    RSNodeOccluder::Instance()->nodeMap1.clear();
++}
+ 
+ void RSDrawFrame::Render()
+ {
+diff --git a/rosen/modules/render_service/core/pipeline/rs_draw_frame.h b/rosen/modules/render_service/core/pipeline/rs_draw_frame.h
+index bdd933c3d..63b96b80c 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_draw_frame.h
++++ b/rosen/modules/render_service/core/pipeline/rs_draw_frame.h
+@@ -41,12 +41,18 @@ public:
+     void SetRenderThreadParams(std::unique_ptr<RSRenderThreadParams>& stagingRenderThreadParams);
+     void PostAndWait();
+     void PostDirectCompositionJankStats(const JankDurationParams& rsParams);
+-
++    static int frame_count;
+ private:
+     void RenderFrame();
+     void UnblockMainThread();
+     void Sync();
++    std::shared_ptr<RSRenderNode> FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node, const std::vector<NodeOCInfo>& Vec1);
++    void SyncOccluderNode();
+     void Render();
++    
++    static bool compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b);
++    // void WriteUINodes(const std::string& outFile, const std::vector<NodeOCInfo>& uiNodes);
++    void UpdateOccluderNode();
+     void ReleaseSelfDrawingNodeBuffer();
+     void JankStatsRenderFrameStart();
+     bool IsUniRenderAndOnVsync() const;
+diff --git a/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp b/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
+index 2f8fe5a4c..005efb6fb 100755
+--- a/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
+@@ -439,6 +439,23 @@ void RSMainThread::TraverseCanvasDrawingNodesNotOnTree()
+ void RSMainThread::Init()
+ {
+     mainLoop_ = [&]() {
++        RS_TRACE_NAME("chenh RSMainThread::Init: mainLoop_");
++        RSNodeOccluder::Instance()->isCullingBackground  = RSSystemProperties::IsCullingBG();
++        // {
++        //     //人为开关，仅供测试适用
++        //     bool debugEnabled = RSSystemProperties::IsOCEnabled();
++        //     if (debugEnabled) {
++        //         RSNodeOccluder::Instance()->isHDOpened = true;
++        //     } else {
++        //         RSNodeOccluder::Instance()->isHDOpened = false;
++        //         RSNodeOccluder::Instance()->nodeVecMap1.clear();
++        //         RSNodeOccluder::Instance()->nodeVecMap0.clear();
++        //         RSNodeOccluder::Instance()->nodeMap1.clear();
++        //         RSNodeOccluder::Instance()->nodeVec1.clear();
++        //         RSNodeOccluder::Instance()->nodeVec0.clear();
++        //     }
++        // }
++
+         RS_PROFILER_ON_FRAME_BEGIN();
+         if (isUniRender_ && !renderThreadParams_) {
+             // fill the params, and sync to render thread later
+@@ -1397,7 +1414,6 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
+         if (surfaceNode == nullptr) {
+             return;
+         }
+-
+         surfaceNode->ResetAnimateState();
+         surfaceNode->ResetRotateState();
+         surfaceNode->ResetSpecialLayerChangedFlag();
+@@ -2000,6 +2016,7 @@ void RSMainThread::ProcessUiCaptureTasks()
+ 
+ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
+ {
++    RS_TRACE_NAME("chenh RSMainThread::UniRender" + std::to_string(curTime_));
+     // anco displayNode use hebc
+     RSAncoManager::Instance()->SetAncoHebcStatus(AncoHebcStatus::INITIAL);
+ 
+@@ -2193,7 +2210,9 @@ pid_t RSMainThread::GetDesktopPidForRotationScene() const
+ }
+ 
+ void RSMainThread::Render()
+-{
++{   
++    RS_TRACE_NAME("chenh RSMainThread::Render" + std::to_string(curTime_));
++
+     if (RSSystemParameters::GetRenderStop()) {
+         return;
+     }
+@@ -2270,7 +2289,9 @@ void RSMainThread::Render()
+ }
+ 
+ void RSMainThread::OnUniRenderDraw()
+-{
++{    
++    RS_TRACE_NAME("chenh RSMainThread::OnUniRenderDraw");
++    
+     if (!isUniRender_) {
+         return;
+     }
+diff --git a/rosen/modules/render_service/core/pipeline/rs_main_thread.h b/rosen/modules/render_service/core/pipeline/rs_main_thread.h
+index 7e222adf5..070e30d8f 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_main_thread.h
++++ b/rosen/modules/render_service/core/pipeline/rs_main_thread.h
+@@ -42,6 +42,7 @@
+ #include "memory/rs_app_state_listener.h"
+ #include "memory/rs_memory_graphic.h"
+ #include "params/rs_render_thread_params.h"
++#include "pipeline/rs_node_occluder.h"
+ #include "pipeline/rs_context.h"
+ #include "pipeline/rs_draw_frame.h"
+ #include "pipeline/rs_uni_render_judgement.h"
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uifirst_manager.cpp b/rosen/modules/render_service/core/pipeline/rs_uifirst_manager.cpp
+index 01a6f5cba..34462be0b 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uifirst_manager.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_uifirst_manager.cpp
+@@ -1363,6 +1363,17 @@ void RSUifirstManager::UifirstStateChange(RSSurfaceRenderNode& node, MultiThread
+             }
+             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
+             RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch disable -> enable %" PRIu64"", node.GetId());
++            
++            {
++                RSNodeOccluder::Instance()->isHDOpened = false;
++                RSNodeOccluder::Instance()->nodeVec0.clear();
++                RSNodeOccluder::Instance()->nodeVec1.clear();
++                RSNodeOccluder::Instance()->nodeVecMap0.clear();
++                RSNodeOccluder::Instance()->nodeVecMap1.clear();
++                RSNodeOccluder::Instance()->nodeMap1.clear();
++                RSNodeOccluder::Instance()->nodeMap2.clear();
++            }
++
+             SetUifirstNodeEnableParam(node, currentFrameCacheType);
+             if (currentFrameCacheType == MultiThreadCacheType::ARKTS_CARD) { // now only update ArkTSCardNode
+                 node.UpdateTreeUifirstRootNodeId(node.GetId());
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.cpp b/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.cpp
+index a4509598b..6e7bf8784 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.cpp
+@@ -369,6 +369,7 @@ void RSUniRenderThread::Sync(std::unique_ptr<RSRenderThreadParams>&& stagingRend
+ 
+ void RSUniRenderThread::Render()
+ {
++    RS_TRACE_NAME("chenh RSUniRenderThread::Render");
+     if (!rootNodeDrawable_) {
+         RS_LOGE("rootNodeDrawable is nullptr");
+     }
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.h b/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.h
+index 7242b14cf..cf108c0b9 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.h
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_thread.h
+@@ -24,6 +24,7 @@
+ #include "common/rs_thread_looper.h"
+ #include "pipeline/rs_base_render_engine.h"
+ #include "pipeline/rs_context.h"
++#include "pipeline/rs_node_occluder.h"
+ #include "params/rs_render_thread_params.h"
+ #ifdef RES_SCHED_ENABLE
+ #include "vsync_system_ability_listener.h"
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
+index 3094477bb..18210ab0f 100755
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
+@@ -848,6 +848,35 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
+         ExtractPid(node.GetId()), static_cast<int>(node.GetSurfaceNodeType()), node.IsSubTreeDirty(),
+         node.IsFirstLevelCrossNode());
+ 
++    // 收集节点
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        auto focusid = RSMainThread::Instance()->GetFocusNodeId();
++        auto insrootid = node.GetInstanceRootNodeId();
++        if (focusid == insrootid) {
++            RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
++        } else {
++            bool foundFocus = false;
++            auto parentNode = node.GetParent().lock();
++            if (parentNode && parentNode->GetType() == RSRenderNodeType::SURFACE_NODE) {
++                auto childrenList = parentNode->GetSortedChildren();
++                for (auto& child : *childrenList) {
++                    if (child && child->GetType() == RSRenderNodeType::SURFACE_NODE && child->GetInstanceRootNodeId() == focusid) {
++                        RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
++                        foundFocus = true;
++                        break;
++                    }
++                }
++            }
++            if (!foundFocus) {
++                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
++            }
++        }
++        if (RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
++            CollectNodePrepare(node);
++        }
++    }
++
+     // avoid cross node subtree visited twice or more
+     UpdateSecuritySkipAndProtectedLayersRecord(node);
+     if (CheckSkipCrossNode(node)) {
+@@ -1135,6 +1164,12 @@ RSVisibleLevel RSUniRenderVisitor::GetRegionVisibleLevel(const Occlusion::Region
+ 
+ void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
+ {
++    // 收集节点
++    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
++    {
++        CollectNodePrepare(node);
++    }
++
+     // 0. check current node need to tranverse
+     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+     if (!dirtyManager) {
+@@ -1169,6 +1204,12 @@ void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
+ 
+ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
+ {
++    // 收集节点
++    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
++    {
++        CollectNodePrepare(node);
++    }
++
+     // 0. check current node need to traverse
+     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+     auto dirtyFlag = dirtyFlag_;
+@@ -1282,6 +1323,7 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
+ 
+ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
+ {
++    // RS_TRACE_NAME_FMT("chenh QuickPrepareChildren: id[%llu] ", node.GetId());
+     MergeRemovedChildDirtyRegion(node, true);
+     if (node.LastFrameSubTreeSkipped() && curSurfaceDirtyManager_) {
+         node.ForceMergeSubTreeDirtyRegion(*curSurfaceDirtyManager_, prepareClipRect_);
+@@ -3116,6 +3158,11 @@ void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
+ {
+     RS_TRACE_NAME_FMT("RSUniRender::PrepareRootRenderNode:node[%" PRIu64 "] pid[%d] subTreeDirty[%d]",
+         node.GetId(), ExtractPid(node.GetId()), node.IsSubTreeDirty());
++    // 收集节点
++    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
++    {
++        CollectNodePrepare(node);
++    }
+     bool dirtyFlag = dirtyFlag_;
+     auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
+     auto prepareClipRect = prepareClipRect_;
+@@ -3367,6 +3414,89 @@ void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNod
+ 
+     node.SetGpuOverDrawBufferOptimizeNode(false);
+ }
++// collect node prepare
++void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
++{
++    NodeOCInfo nodeOCInfo;
++    // RectI absRect = (node.GetRenderProperties().GetBoundsGeometry())->GetAbsRect();
++    auto& renderProperties = node.GetRenderProperties();
++    nodeOCInfo.id = node.GetId();
++    // GetRenderProperties()收集基础属性
++    nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
++    nodeOCInfo.PBoundsPositionY = renderProperties.GetBoundsPositionY();
++    nodeOCInfo.PBoundsWidth = renderProperties.GetBoundsWidth();
++    nodeOCInfo.PBoundsHeight = renderProperties.GetBoundsHeight();
++    nodeOCInfo.PScaleX = renderProperties.GetScaleX();
++    nodeOCInfo.PScaleY = renderProperties.GetScaleY();
++    nodeOCInfo.PTranslateX = renderProperties.GetTranslateX();
++    nodeOCInfo.PTranslateY = renderProperties.GetTranslateY();
++    nodeOCInfo.PClipRRectLeft = renderProperties.GetClipRRect().rect_.GetLeft();
++    nodeOCInfo.PClipRRectTop = renderProperties.GetClipRRect().rect_.GetTop();
++    nodeOCInfo.PClipToBounds = renderProperties.GetClipToBounds();
++    nodeOCInfo.fx = nodeOCInfo.PBoundsPositionX;
++    nodeOCInfo.fy = nodeOCInfo.PBoundsPositionY;
++    nodeOCInfo.fw = nodeOCInfo.PBoundsWidth;
++    nodeOCInfo.fh = nodeOCInfo.PBoundsHeight;
++    nodeOCInfo.scaleX = nodeOCInfo.PScaleX;
++    nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
++    nodeOCInfo.fx *= nodeOCInfo.scaleX;
++    nodeOCInfo.fy *= nodeOCInfo.scaleY;
++    if (node.GetParent().lock()) {
++        auto parentId = node.GetParent().lock()->GetId();
++        nodeOCInfo.parentId = parentId;
++        auto findParent = RSNodeOccluder::Instance()->nodeVecMap0.find(parentId);
++        if (findParent != RSNodeOccluder::Instance()->nodeVecMap0.end()) {
++            const NodeOCInfo& parentInfo = findParent->second;
++            nodeOCInfo.fx *= parentInfo.scaleX;
++            nodeOCInfo.fy *= parentInfo.scaleY;
++            if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
++                nodeOCInfo.fx += 0;
++            } else {
++                nodeOCInfo.fx += parentInfo.fx;
++            }
++            if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
++                nodeOCInfo.fy += 0;
++            } else {
++                nodeOCInfo.fy += parentInfo.fy;
++            }
++            nodeOCInfo.scaleX *= parentInfo.scaleX;
++            nodeOCInfo.scaleY *= parentInfo.scaleY;
++            nodeOCInfo.clipx = parentInfo.clipx;
++            nodeOCInfo.clipy = parentInfo.clipy;
++            nodeOCInfo.clipw = parentInfo.clipw;
++            nodeOCInfo.cliph = parentInfo.cliph;
++        }
++    }
++    nodeOCInfo.fx += nodeOCInfo.PTranslateX;
++    nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
++    nodeOCInfo.fy += nodeOCInfo.PTranslateY;
++    nodeOCInfo.fy += nodeOCInfo.PClipRRectTop;
++    nodeOCInfo.fw *= nodeOCInfo.scaleX;
++    nodeOCInfo.fh *= nodeOCInfo.scaleY;
++    nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
++    nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
++    nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + RSNodeOccluder::Instance()->nodeVec0.size() + 1;
++    // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
++    bool notOpaque = ROSEN_EQ(node.GetRenderProperties().GetAlpha(), 1.0f);
++    bool backgroundNotOpaque = static_cast<uint8_t>(node.GetRenderProperties().GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !node.GetRenderProperties().IsBgBrightnessValid();
++    bool withEffect = node.GetRenderProperties().NeedFilter(); // || node.HasInterpolatingSpringAnimation();  // node.HasFilter()
++    bool withClipBound = node.IsClipBound();
++    bool isLeafNode = node.GetSortedChildren()->empty();
++    if (node.IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
++        || node.GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
++        nodeOCInfo.opaque = false;
++    } else {
++        nodeOCInfo.opaque = true;
++    }
++    // 遇到弹窗节点后的节点，该surface下之后的节点不再收集
++    // 仿微信场景transy不为0的node，opaque=0，其子节点opaque=1，且无prepare
++    // if ((renderProperties.GetTranslateY() != 0 || node.GetParent().lock()->GetRenderProperties().GetTranslateY() != 0) && nodeOCInfo.opaque == true) { 
++    //     RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
++    // }
++    nodeOCInfo.FloatToUint();
++    RSNodeOccluder::Instance()->nodeVec0.push_back(nodeOCInfo);
++    RSNodeOccluder::Instance()->nodeVecMap0[nodeOCInfo.id] = nodeOCInfo;
++}
+ 
+ } // namespace Rosen
+-} // namespace OHOS
++} // namespace OHOS
+\ No newline at end of file
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
+index 5d06cab14..1a4dffee4 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
+@@ -147,6 +147,8 @@ public:
+ 
+     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
+ private:
++    // collect node prepare
++    void CollectNodePrepare(RSRenderNode& node);
+     const std::unordered_set<NodeId> GetCurrentBlackList() const;
+     /* Prepare relevant calculation */
+     // considering occlusion info for app surface as well as widget
+diff --git a/rosen/modules/render_service_base/BUILD.gn b/rosen/modules/render_service_base/BUILD.gn
+index 8f173e520..0744a9686 100644
+--- a/rosen/modules/render_service_base/BUILD.gn
++++ b/rosen/modules/render_service_base/BUILD.gn
+@@ -191,6 +191,7 @@ ohos_source_set("render_service_base_src") {
+     "src/pipeline/rs_canvas_drawing_render_node.cpp",
+     "src/pipeline/rs_canvas_render_node.cpp",
+     "src/pipeline/rs_context.cpp",
++    "src/pipeline/rs_node_occluder.cpp",
+     "src/pipeline/rs_dirty_region_manager.cpp",
+     "src/pipeline/rs_display_render_node.cpp",
+     "src/pipeline/rs_draw_cmd.cpp",
+@@ -399,6 +400,7 @@ ohos_source_set("render_service_base_src") {
+   external_deps = [
+     "graphic_surface:surface_headers",
+     "hilog:libhilog",
++    "init:libbegetutil",
+   ]
+ 
+   if (rosen_is_ohos) {
+diff --git a/rosen/modules/render_service_base/include/command/rs_node_command.h b/rosen/modules/render_service_base/include/command/rs_node_command.h
+index 5421e5115..accdfdcf6 100644
+--- a/rosen/modules/render_service_base/include/command/rs_node_command.h
++++ b/rosen/modules/render_service_base/include/command/rs_node_command.h
+@@ -75,6 +75,7 @@ enum RSNodeCommandType : uint16_t {
+     UPDATE_MODIFIER_WATER_RIPPLE,
+     UPDATE_MODIFIER_FLY_OUT,
+     REMOVE_ALL_MODIFIERS,
++    SET_OCCLUSION_SCENE_ENABLE,
+ 
+     DUMP_CLIENT_NODE_TREE,
+     COMMIT_DUMP_CLIENT_NODE_TREE,
+@@ -149,6 +150,7 @@ public:
+ 
+     static void RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
+     static void UnregisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
++    static void SetOcclusionScene(RSContext& context, NodeId nodeId, int occlusionScene);
+ 
+     using DumpNodeTreeProcessor = std::function<void(NodeId, pid_t, uint32_t)>;
+     static void DumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId);
+@@ -304,6 +306,9 @@ ADD_COMMAND(RSRegisterGeometryTransitionNodePair,
+ ADD_COMMAND(RSUnregisterGeometryTransitionNodePair,
+     ARG(PERMISSION_APP, RS_NODE, UNREGISTER_GEOMETRY_TRANSITION,
+         RSNodeCommandHelper::UnregisterGeometryTransitionPair, NodeId, NodeId))
++ADD_COMMAND(RSSetOcclusionScene,
++    ARG(PERMISSION_APP, RS_NODE, SET_OCCLUSION_SCENE_ENABLE, RSNodeCommandHelper::SetOcclusionScene, NodeId, int))
++    
+ ADD_COMMAND(RSRemoveAllModifiers,
+     ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS,
+         RSNodeCommandHelper::RemoveAllModifiers, NodeId))
+diff --git a/rosen/modules/render_service_base/include/drawable/rs_render_node_drawable_adapter.h b/rosen/modules/render_service_base/include/drawable/rs_render_node_drawable_adapter.h
+index 2d8f98450..0a6adad93 100644
+--- a/rosen/modules/render_service_base/include/drawable/rs_render_node_drawable_adapter.h
++++ b/rosen/modules/render_service_base/include/drawable/rs_render_node_drawable_adapter.h
+@@ -28,7 +28,7 @@
+ #include "recording/recording_canvas.h"
+ #include "pipeline/rs_render_content.h"
+ #include "utils/rect.h"
+-
++#include "pipeline/rs_node_occluder.h"
+ #ifndef ROSEN_CROSS_PLATFORM
+ #include <iconsumer_surface.h>
+ #endif
+diff --git a/rosen/modules/render_service_base/include/pipeline/rs_render_node.h b/rosen/modules/render_service_base/include/pipeline/rs_render_node.h
+index c78b36450..91b8148be 100644
+--- a/rosen/modules/render_service_base/include/pipeline/rs_render_node.h
++++ b/rosen/modules/render_service_base/include/pipeline/rs_render_node.h
+@@ -206,6 +206,10 @@ public:
+     bool GetTunnelHandleChange() const;
+ 
+     void SetChildHasSharedTransition(bool val);
++    const std::list<WeakPtr> GetMyChildren() {
++        return children_;
++    }
++
+     bool ChildHasSharedTransition() const;
+ 
+     // type-safe reinterpret_cast
+@@ -766,6 +770,12 @@ public:
+         return renderDrawable_;
+     }
+     void MarkBlurIntersectWithDRM(bool intersectWithDRM, bool isDark);
++    void SetParentOcclusionScene(int occlusionScene);
++
++    void SetOcclusionScene(int occlusionScene);
++
++    int GetOcclusionScene();
++
+     virtual RSSurfaceNodeAbilityState GetAbilityState() const { return RSSurfaceNodeAbilityState::FOREGROUND; }
+     bool GetIsFullChildrenListValid() const
+     {
+@@ -1076,6 +1086,7 @@ private:
+     bool foregroundFilterRegionChanged_ = false;
+     bool foregroundFilterInteractWithDirty_ = false;
+     bool isOccluded_ = false;
++    int occlusionScene_ = 0; // 0代表关闭 1代表转场 2代表弹窗
+     // for UIExtension info collection
+     bool childrenHasUIExtension_ = false;
+     bool isAccessibilityConfigChanged_ = false;
+diff --git a/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h b/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
+index a61f5ed6c..2adb6df37 100755
+--- a/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
++++ b/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
+@@ -125,6 +125,9 @@ public:
+     ~RSSystemProperties() = default;
+ 
+     // used by clients
++    static bool IsProductEnable();
++    static bool IsCullingBG();
++      
+     static std::string GetRecordingFile();
+     static bool IsSceneBoardEnabled();
+     static int GetDumpFrameNum();
+diff --git a/rosen/modules/render_service_base/src/animation/rs_render_interpolating_spring_animation.cpp b/rosen/modules/render_service_base/src/animation/rs_render_interpolating_spring_animation.cpp
+index 13b999161..58585aa0d 100644
+--- a/rosen/modules/render_service_base/src/animation/rs_render_interpolating_spring_animation.cpp
++++ b/rosen/modules/render_service_base/src/animation/rs_render_interpolating_spring_animation.cpp
+@@ -21,7 +21,6 @@
+ #include "command/rs_message_processor.h"
+ #include "pipeline/rs_render_node.h"
+ #include "platform/common/rs_log.h"
+-
+ namespace OHOS {
+ namespace Rosen {
+ namespace {
+diff --git a/rosen/modules/render_service_base/src/command/rs_node_command.cpp b/rosen/modules/render_service_base/src/command/rs_node_command.cpp
+index 6fbb7cbfb..5e9582716 100644
+--- a/rosen/modules/render_service_base/src/command/rs_node_command.cpp
++++ b/rosen/modules/render_service_base/src/command/rs_node_command.cpp
+@@ -196,5 +196,14 @@ void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProce
+ {
+     gCommitDumpNodeTreeProcessor = processor;
+ }
++void RSNodeCommandHelper::SetOcclusionScene(RSContext& context, NodeId nodeId,
++                                            int occlusionScene)
++{
++    auto& nodeMap = context.GetNodeMap();
++    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
++        node->SetOcclusionScene(occlusionScene);
++    }
++}
++
+ } // namespace Rosen
+ } // namespace OHOS
+diff --git a/rosen/modules/render_service_base/src/drawable/rs_render_node_drawable_adapter.cpp b/rosen/modules/render_service_base/src/drawable/rs_render_node_drawable_adapter.cpp
+index e0d9205ce..22cf7fc80 100644
+--- a/rosen/modules/render_service_base/src/drawable/rs_render_node_drawable_adapter.cpp
++++ b/rosen/modules/render_service_base/src/drawable/rs_render_node_drawable_adapter.cpp
+@@ -32,7 +32,8 @@
+ #include "pipeline/rs_render_node.h"
+ #include "pipeline/rs_render_node_gc.h"
+ #include "platform/common/rs_log.h"
+-
++#include "rs_trace.h"
++#include <parameters.h>
+ #ifdef ROSEN_OHOS
+ #include "hisysevent.h"
+ #endif
+@@ -197,6 +198,7 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerateSh
+ void RSRenderNodeDrawableAdapter::DrawRangeImpl(
+     Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const
+ {
++    // RS_TRACE_NAME_FMT("chenh DrawRangeImpl node:%llu", nodeId_);
+     if (drawCmdList_.empty() || start < 0 || end < 0 || start > end) {
+         return;
+     }
+@@ -250,11 +252,13 @@ void RSRenderNodeDrawableAdapter::DrawImpl(Drawing::Canvas& canvas, const Drawin
+ 
+ void RSRenderNodeDrawableAdapter::DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+ {
++    // RS_TRACE_NAME_FMT("chenh DrawBackground node:%llu", nodeId_);
+     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
+ }
+ 
+ void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+ {
++    // RS_TRACE_NAME_FMT("chenh DrawContent node:%llu", nodeId_);
+     if (drawCmdList_.empty()) {
+         return;
+     }
+@@ -268,6 +272,9 @@ void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Dra
+ 
+ void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+ {
++    //本函数调用下个子节点OnDraw()
++    // RS_TRACE_NAME_FMT("chenh DrawChildren node:%llu", nodeId_);
++
+     if (drawCmdList_.empty()) {
+         return;
+     }
+@@ -305,11 +312,37 @@ void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& ca
+ 
+ void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+ {
++    // RS_TRACE_NAME_FMT("chenh DrawForeground node:%llu", nodeId_);
+     DrawRangeImpl(canvas, rect, drawCmdIndex_.foregroundBeginIndex_, drawCmdIndex_.endIndex_);
+ }
+ 
+ void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+ {
++    // RS_TRACE_NAME("wj RSRenderNodeDrawableAdapter::DrawAll");
++
++    if (RSNodeOccluder::Instance()->isHDOpened)
++    {
++        bool isExist = false;
++        auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId_);
++        if (it != RSNodeOccluder::Instance()->nodeMap2.end() && !it->second.cached) {
++            isExist = true;
++        }
++        if (isExist && !RSNodeOccluder::Instance()->isCullingBackground) {
++            DrawBackground(canvas, rect);
++            // DrawContent(canvas, rect);
++            // DrawForeground(canvas, rect);
++            DrawChildren(canvas, rect);
++            return;
++        } else if (isExist && RSNodeOccluder::Instance()->isCullingBackground) {
++            // DrawBackground(canvas, rect);
++            // DrawContent(canvas, rect);
++            // DrawForeground(canvas, rect);
++            DrawChildren(canvas, rect);
++            return;
++        }
++    }
++    
++    // 这句是原本的代码
+     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.endIndex_);
+ }
+ 
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp
+index 9b61dabaf..0c586f9ce 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp
+@@ -30,7 +30,7 @@
+ #include "platform/common/rs_log.h"
+ #include "visitor/rs_node_visitor.h"
+ #include "property/rs_property_drawable.h"
+-
++#include "rs_trace.h"
+ namespace OHOS {
+ namespace Rosen {
+ namespace {
+@@ -70,6 +70,7 @@ void RSCanvasRenderNode::ClearRecording()
+ 
+ void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    // RS_TRACE_NAME("chenh RSCanvasRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_display_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_display_render_node.cpp
+index bc3121e1f..baa7011c2 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_display_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_display_render_node.cpp
+@@ -24,6 +24,7 @@
+ #include "screen_manager/screen_types.h"
+ #include "visitor/rs_node_visitor.h"
+ #include "transaction/rs_render_service_client.h"
++#include "rs_trace.h"
+ namespace OHOS {
+ namespace Rosen {
+ constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
+@@ -57,6 +58,7 @@ void RSDisplayRenderNode::CollectSurface(
+ 
+ void RSDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    RS_TRACE_NAME("chenh RSDisplayRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_effect_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_effect_render_node.cpp
+index 39b043c15..18eb6c16a 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_effect_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_effect_render_node.cpp
+@@ -23,7 +23,7 @@
+ #include "platform/common/rs_system_properties.h"
+ #include "property/rs_properties_painter.h"
+ #include "visitor/rs_node_visitor.h"
+-
++#include "rs_trace.h"
+ namespace OHOS {
+ namespace Rosen {
+ 
+@@ -53,6 +53,7 @@ void RSEffectRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ 
+ void RSEffectRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    RS_TRACE_NAME("chenh RSEffectRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp
+index bf920cd1f..080566001 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp
+@@ -376,6 +376,18 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
+         firstLevelNodeId_ = firstLevelNodeId;
+         OnTreeStateChanged();
+     } else {
++        if (RSNodeOccluder::Instance()->isHDOpened) {
++            // RS_TRACE_NAME_FMT("wj RSRenderNode::SetIsOnTheTree isOnTheTree_=false id: %llu", GetId());
++            RSNodeOccluder::Instance()->nodeMap1[GetId()] = GetId();
++            auto isCollectedNode1 = RSNodeOccluder::Instance()->nodeVecMap1.find(GetId());
++            if (isCollectedNode1 != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
++                RSNodeOccluder::Instance()->nodeVecMap1.erase(isCollectedNode1);
++            }
++            auto isCollectedNode0 = RSNodeOccluder::Instance()->nodeVecMap0.find(GetId());
++            if (isCollectedNode0 != RSNodeOccluder::Instance()->nodeVecMap0.end()) {
++                RSNodeOccluder::Instance()->nodeVecMap0.erase(isCollectedNode0);
++            }
++        }
+         OnTreeStateChanged();
+         instanceRootNodeId_ = instanceRootNodeId;
+         if (firstLevelNodeId_ != INVALID_NODEID) {
+@@ -1020,6 +1032,7 @@ void RSRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ 
+ void RSRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    RS_TRACE_NAME("chenh RSRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+@@ -4517,11 +4530,44 @@ bool SharedTransitionParam::UpdateHierarchyAndReturnIsLower(const NodeId nodeId)
+     // applications will be traversed by reverse order. If visitingInNode matches crossApplication_, inNode is above
+     // outNode. Otherwise, inNode is below outNode.
+     relation_ = (visitingInNode == crossApplication_) ? NodeHierarchyRelation::IN_NODE_ABOVE_OUT_NODE
+-                                                      : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
++                                                        : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
+     // If crossApplication_ is true, first visited node (this node) has higher hierarchy. and vice versa.
+     return !crossApplication_;
+ }
+ 
++void RSRenderNode::SetParentOcclusionScene(int occlusionScene)
++{
++    RS_TRACE_NAME_FMT("SetParentOcclusionScene node id %lld, occlusionScene:%d",
++        GetId(), occlusionScene);
++    occlusionScene_ = occlusionScene;
++}
++
++void RSRenderNode::SetOcclusionScene(int occlusionScene)
++{
++    RS_TRACE_NAME_FMT("SetOcclusionScene node id %lld, occlusionScene:%d",
++        GetId(), occlusionScene);
++    auto renderNode = GetParent().lock();
++    if (renderNode) {
++        renderNode->SetParentOcclusionScene(occlusionScene);
++    }
++
++    // 动画结束清空vec1map和vec2map
++    if (occlusionScene == 0) {
++        RSNodeOccluder::Instance()->nodeVecMap1.clear();
++        RSNodeOccluder::Instance()->nodeVecMap0.clear();
++        RSNodeOccluder::Instance()->nodeMap1.clear();
++        RSNodeOccluder::Instance()->isHDOpened = false;
++    } else {
++        // 这里如果场景对应上了则取获取对应的产品化开关是否打开
++        // 默认如果没有配置则是开启的，配置了则取产品化开关
++        RSNodeOccluder::Instance()->isHDOpened = RSSystemProperties::IsProductEnable();
++    }
++}
++
++int RSRenderNode::GetOcclusionScene(){
++    return occlusionScene_;
++}
++
+ std::string SharedTransitionParam::Dump() const
+ {
+     return ", SharedTransitionParam: [" + std::to_string(inNodeId_) + " -> " + std::to_string(outNodeId_) + "]";
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_root_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_root_render_node.cpp
+index ebee0755c..2ec9093ea 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_root_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_root_render_node.cpp
+@@ -21,7 +21,7 @@
+ #ifndef ROSEN_CROSS_PLATFORM
+ #include <surface.h>
+ #endif
+-
++#include "rs_trace.h"
+ namespace OHOS {
+ namespace Rosen {
+ RSRootRenderNode::RSRootRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
+@@ -85,6 +85,7 @@ void RSRootRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ 
+ void RSRootRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    RS_TRACE_NAME("chenh RSRootRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+diff --git a/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp
+index c5d797a73..c267ea5f8 100644
+--- a/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp
++++ b/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp
+@@ -533,6 +533,7 @@ void RSSurfaceRenderNode::SetIsNotifyUIBufferAvailable(bool available)
+ 
+ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+ {
++    RS_TRACE_NAME("chenh RSSurfaceRenderNode::QuickPrepare");
+     if (!visitor) {
+         return;
+     }
+diff --git a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
+index 9c8dc8b25..90994c58b 100644
+--- a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
++++ b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
+@@ -67,6 +67,19 @@ static void ParseDfxSurfaceNamesString(const std::string& paramsStr,
+     }
+ }
+ 
++// 是否开启产品化开关
++bool RSSystemProperties::IsProductEnable()
++{
++    // 默认如果没有配置产品化开关是开启的，配置了则取产品化开关
++    return (system::GetParameter("persist.sys.graphic.Hidden_Rect_Dectect", "0") != "0");
++}
++
++// 是否剔除节点背景，否则剔除节点Content、Foreground
++bool RSSystemProperties::IsCullingBG()
++{
++    return (system::GetParameter("debug.CullingBGEnabled", "0") != "0");
++}
++
+ bool RSSystemProperties::IsSceneBoardEnabled()
+ {
+     static bool isSCBEnabled =  SceneBoardJudgement::IsSceneBoardEnabled();
+diff --git a/rosen/modules/render_service_client/core/ui/rs_node.cpp b/rosen/modules/render_service_client/core/ui/rs_node.cpp
+index 5f6da3626..b3a5040f3 100755
+--- a/rosen/modules/render_service_client/core/ui/rs_node.cpp
++++ b/rosen/modules/render_service_client/core/ui/rs_node.cpp
+@@ -2941,6 +2941,15 @@ std::string RSNode::DumpNode(int depth) const
+     return ss.str();
+ }
+ 
++void RSNode::SetOcclusionScene(int occlusionScene)
++{
++    std::unique_ptr<RSCommand> command = std::make_unique<RSSetOcclusionScene>(GetId(), occlusionScene);
++    auto transactionProxy = RSTransactionProxy::GetInstance();
++    if (transactionProxy != nullptr) {
++        transactionProxy->AddCommand(command, IsRenderServiceNode());
++    }
++}
++
+ bool RSNode::IsInstanceOf(RSUINodeType type) const
+ {
+     auto targetType = static_cast<uint32_t>(type);
+diff --git a/rosen/modules/render_service_client/core/ui/rs_node.h b/rosen/modules/render_service_client/core/ui/rs_node.h
+index e26d93f12..73253cc47 100755
+--- a/rosen/modules/render_service_client/core/ui/rs_node.h
++++ b/rosen/modules/render_service_client/core/ui/rs_node.h
+@@ -502,6 +502,9 @@ public:
+     {
+         return nodeName_;
+     }
++
++    void SetOcclusionScene(int occlusionScene);
++
+ protected:
+     explicit RSNode(bool isRenderServiceNode, bool isTextureExportNode = false);
+     explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false);

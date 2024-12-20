@@ -944,6 +944,35 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         ExtractPid(node.GetId()), static_cast<int>(node.GetSurfaceNodeType()), node.IsSubTreeDirty(),
         node.IsFirstLevelCrossNode());
 
+    // 收集节点
+    if (RSNodeOccluder::Instance()->isHDOpened)
+    {
+        auto focusid = RSMainThread::Instance()->GetFocusNodeId();
+        auto insrootid = node.GetInstanceRootNodeId();
+        if (focusid == insrootid) {
+            RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
+        } else {
+            bool foundFocus = false;
+            auto parentNode = node.GetParent().lock();
+            if (parentNode && parentNode->GetType() == RSRenderNodeType::SURFACE_NODE) {
+                auto childrenList = parentNode->GetSortedChildren();
+                for (auto& child : *childrenList) {
+                    if (child && child->GetType() == RSRenderNodeType::SURFACE_NODE && child->GetInstanceRootNodeId() == focusid) {
+                        RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
+                        foundFocus = true;
+                        break;
+                    }
+                }
+            }
+            if (!foundFocus) {
+                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
+            }
+        }
+        if (RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
+            CollectNodePrepare(node);
+        }
+    }
+
     // avoid cross node subtree visited twice or more
     UpdateSecuritySkipAndProtectedLayersRecord(node);
     if (CheckSkipCrossNode(node)) {
@@ -1234,6 +1263,12 @@ RSVisibleLevel RSUniRenderVisitor::GetRegionVisibleLevel(const Occlusion::Region
 
 void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
 {
+    // 收集节点
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
+    {
+        CollectNodePrepare(node);
+    }
+
     // 0. check current node need to tranverse
     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
     if (!dirtyManager) {
@@ -1268,6 +1303,12 @@ void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
 
 void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
 {
+    // 收集节点
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
+    {
+        CollectNodePrepare(node);
+    }
+
     // 0. check current node need to traverse
     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
     auto dirtyFlag = dirtyFlag_;
@@ -1381,6 +1422,7 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
 
 void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
 {
+    // RS_TRACE_NAME_FMT("chenh QuickPrepareChildren: id[%llu] ", node.GetId());
     MergeRemovedChildDirtyRegion(node, true);
     if (node.LastFrameSubTreeSkipped() && curSurfaceDirtyManager_) {
         node.ForceMergeSubTreeDirtyRegion(*curSurfaceDirtyManager_, prepareClipRect_);
@@ -3373,6 +3415,11 @@ void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
 {
     RS_TRACE_NAME_FMT("RSUniRender::PrepareRootRenderNode:node[%" PRIu64 "] pid[%d] subTreeDirty[%d]",
         node.GetId(), ExtractPid(node.GetId()), node.IsSubTreeDirty());
+    // 收集节点
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
+    {
+        CollectNodePrepare(node);
+    }
     bool dirtyFlag = dirtyFlag_;
     auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
     auto prepareClipRect = prepareClipRect_;
@@ -3627,6 +3674,89 @@ void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNod
     }
 
     node.SetGpuOverDrawBufferOptimizeNode(false);
+}
+// collect node prepare
+void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
+{
+    NodeOCInfo nodeOCInfo;
+    // RectI absRect = (node.GetRenderProperties().GetBoundsGeometry())->GetAbsRect();
+    auto& renderProperties = node.GetRenderProperties();
+    nodeOCInfo.id = node.GetId();
+    // GetRenderProperties()收集基础属性
+    nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
+    nodeOCInfo.PBoundsPositionY = renderProperties.GetBoundsPositionY();
+    nodeOCInfo.PBoundsWidth = renderProperties.GetBoundsWidth();
+    nodeOCInfo.PBoundsHeight = renderProperties.GetBoundsHeight();
+    nodeOCInfo.PScaleX = renderProperties.GetScaleX();
+    nodeOCInfo.PScaleY = renderProperties.GetScaleY();
+    nodeOCInfo.PTranslateX = renderProperties.GetTranslateX();
+    nodeOCInfo.PTranslateY = renderProperties.GetTranslateY();
+    nodeOCInfo.PClipRRectLeft = renderProperties.GetClipRRect().rect_.GetLeft();
+    nodeOCInfo.PClipRRectTop = renderProperties.GetClipRRect().rect_.GetTop();
+    nodeOCInfo.PClipToBounds = renderProperties.GetClipToBounds();
+    nodeOCInfo.fx = nodeOCInfo.PBoundsPositionX;
+    nodeOCInfo.fy = nodeOCInfo.PBoundsPositionY;
+    nodeOCInfo.fw = nodeOCInfo.PBoundsWidth;
+    nodeOCInfo.fh = nodeOCInfo.PBoundsHeight;
+    nodeOCInfo.scaleX = nodeOCInfo.PScaleX;
+    nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
+    nodeOCInfo.fx *= nodeOCInfo.scaleX;
+    nodeOCInfo.fy *= nodeOCInfo.scaleY;
+    if (node.GetParent().lock()) {
+        auto parentId = node.GetParent().lock()->GetId();
+        nodeOCInfo.parentId = parentId;
+        auto findParent = RSNodeOccluder::Instance()->nodeVecMap0.find(parentId);
+        if (findParent != RSNodeOccluder::Instance()->nodeVecMap0.end()) {
+            const NodeOCInfo& parentInfo = findParent->second;
+            nodeOCInfo.fx *= parentInfo.scaleX;
+            nodeOCInfo.fy *= parentInfo.scaleY;
+            if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
+                nodeOCInfo.fx += 0;
+            } else {
+                nodeOCInfo.fx += parentInfo.fx;
+            }
+            if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
+                nodeOCInfo.fy += 0;
+            } else {
+                nodeOCInfo.fy += parentInfo.fy;
+            }
+            nodeOCInfo.scaleX *= parentInfo.scaleX;
+            nodeOCInfo.scaleY *= parentInfo.scaleY;
+            nodeOCInfo.clipx = parentInfo.clipx;
+            nodeOCInfo.clipy = parentInfo.clipy;
+            nodeOCInfo.clipw = parentInfo.clipw;
+            nodeOCInfo.cliph = parentInfo.cliph;
+        }
+    }
+    nodeOCInfo.fx += nodeOCInfo.PTranslateX;
+    nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
+    nodeOCInfo.fy += nodeOCInfo.PTranslateY;
+    nodeOCInfo.fy += nodeOCInfo.PClipRRectTop;
+    nodeOCInfo.fw *= nodeOCInfo.scaleX;
+    nodeOCInfo.fh *= nodeOCInfo.scaleY;
+    nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
+    nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
+    nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + RSNodeOccluder::Instance()->nodeVec0.size() + 1;
+    // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
+    bool notOpaque = ROSEN_EQ(node.GetRenderProperties().GetAlpha(), 1.0f);
+    bool backgroundNotOpaque = static_cast<uint8_t>(node.GetRenderProperties().GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !node.GetRenderProperties().IsBgBrightnessValid();
+    bool withEffect = node.GetRenderProperties().NeedFilter(); // || node.HasInterpolatingSpringAnimation();  // node.HasFilter()
+    bool withClipBound = node.IsClipBound();
+    bool isLeafNode = node.GetSortedChildren()->empty();
+    if (node.IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
+        || node.GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
+        nodeOCInfo.opaque = false;
+    } else {
+        nodeOCInfo.opaque = true;
+    }
+    // 遇到弹窗节点后的节点，该surface下之后的节点不再收集
+    // 仿微信场景transy不为0的node，opaque=0，其子节点opaque=1，且无prepare
+    // if ((renderProperties.GetTranslateY() != 0 || node.GetParent().lock()->GetRenderProperties().GetTranslateY() != 0) && nodeOCInfo.opaque == true) { 
+    //     RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
+    // }
+    nodeOCInfo.FloatToUint();
+    RSNodeOccluder::Instance()->nodeVec0.push_back(nodeOCInfo);
+    RSNodeOccluder::Instance()->nodeVecMap0[nodeOCInfo.id] = nodeOCInfo;
 }
 
 } // namespace Rosen
