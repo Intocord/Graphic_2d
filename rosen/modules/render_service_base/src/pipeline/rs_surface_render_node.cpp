@@ -1815,43 +1815,43 @@ void RSSurfaceRenderNode::SetVisibleRegionRecursive(const Occlusion::Region& reg
     }
 }
 
-void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
+void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo)
 {
-    Occlusion::Rect absRectR { absRect };
     Occlusion::Region oldOpaqueRegion { opaqueRegion_ };
-
     // The transparent region of surfaceNode should include shadow area
-    Occlusion::Rect dirtyRect { GetOldDirty() };
-    transparentRegion_ = Occlusion::Region{ dirtyRect };
+    transparentRegion_ = Occlusion::Region{ Occlusion::Rect{ GetOldDirty() } };
 
     if (IsTransparent()) {
         opaqueRegion_ = Occlusion::Region();
     } else {
-        auto maxRadius = std::max({ cornerRadius.x_, cornerRadius.y_, cornerRadius.z_, cornerRadius.w_ });
+        DealWithRoundCornerRegion(opaqueRegionInfo);
+    }
+    Occlusion::Region screenRegion{ Occlusion::Rect{ opaqueRegionInfo.screenRect_ } };
+    transparentRegion_.AndSelf(screenRegion);
+    opaqueRegion_.AndSelf(screenRegion);
+    opaqueRegionChanged_ = !oldOpaqueRegion.Xor(opaqueRegion_).IsEmpty();
+    ResetSurfaceContainerRegion(opaqueRegionInfo);
+}
+void RSSurfaceRenderNode::DealWithRoundCornerRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo)
+{
+    const auto& cornerRadius = opaqueRegionInfo.cornerRadius_;
+    auto maxRadius = std::max({ cornerRadius.x_, cornerRadius.y_, cornerRadius.z_, cornerRadius.w_ });
         if (IsAppWindow() && HasContainerWindow()) {
             containerConfig_.outR_ = maxRadius;
-            opaqueRegion_ = ResetOpaqueRegion(absRect, screenRotation, isFocusWindow);
+            opaqueRegion_ = ResetOpaqueRegion(opaqueRegionInfo);
         } else {
             if (!cornerRadius.IsZero()) {
                 Vector4<int> dstCornerRadius((cornerRadius.x_ > 0 ? maxRadius : 0),
                                              (cornerRadius.y_ > 0 ? maxRadius : 0),
                                              (cornerRadius.z_ > 0 ? maxRadius : 0),
                                              (cornerRadius.w_ > 0 ? maxRadius : 0));
-                SetCornerRadiusOpaqueRegion(absRect, dstCornerRadius);
+                SetCornerRadiusOpaqueRegion(opaqueRegionInfo.absRect_, dstCornerRadius);
             } else {
-                opaqueRegion_ = Occlusion::Region{absRectR};
+                opaqueRegion_ = Occlusion::Region{ Occlusion::Rect { opaqueRegionInfo.absRect_ } };
                 roundedCornerRegion_ = Occlusion::Region();
             }
         }
-        transparentRegion_.SubSelf(opaqueRegion_);
-    }
-    Occlusion::Rect screen{screeninfo};
-    Occlusion::Region screenRegion{screen};
-    transparentRegion_.AndSelf(screenRegion);
-    opaqueRegion_.AndSelf(screenRegion);
-    opaqueRegionChanged_ = !oldOpaqueRegion.Xor(opaqueRegion_).IsEmpty();
-    ResetSurfaceContainerRegion(screeninfo, absRect, screenRotation);
+    transparentRegion_.SubSelf(opaqueRegion_);
 }
 
 void RSSurfaceRenderNode::CalcFilterCacheValidForOcclusion()
@@ -2003,7 +2003,7 @@ void RSSurfaceRenderNode::UpdateFilterCacheStatusIfNodeStatic(const RectI& clipR
     CalcFilterCacheValidForOcclusion();
 }
 
-Vector4f RSSurfaceRenderNode::GetWindowCornerRadius()
+Vector4f RSSurfaceRenderNode::GetWindowCornerRadius() const
 {
     if (!GetRenderProperties().GetCornerRadius().IsZero()) {
         return GetRenderProperties().GetCornerRadius();
@@ -2015,13 +2015,12 @@ Vector4f RSSurfaceRenderNode::GetWindowCornerRadius()
     return Vector4f();
 }
 
-Occlusion::Region RSSurfaceRenderNode::ResetOpaqueRegion(const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow) const
+Occlusion::Region RSSurfaceRenderNode::ResetOpaqueRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo) const
 {
-    if (isFocusWindow) {
-        return SetFocusedWindowOpaqueRegion(absRect, screenRotation);
+    if (opaqueRegionInfo.isFocusWindow_) {
+        return SetFocusedWindowOpaqueRegion(opaqueRegionInfo.absRect_, opaqueRegionInfo.screenRotation_);
     } else {
-        return SetUnfocusedWindowOpaqueRegion(absRect, screenRotation);
+        return SetUnfocusedWindowOpaqueRegion(opaqueRegionInfo.absRect_, opaqueRegionInfo.screenRotation_);
     }
 }
 
@@ -2128,15 +2127,15 @@ void RSSurfaceRenderNode::SetCornerRadiusOpaqueRegion(
     opaqueRegion_ = r0.Sub(r1).Sub(r2).Sub(r3).Sub(r4);
 }
 
-void RSSurfaceRenderNode::ResetSurfaceContainerRegion(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation)
+void RSSurfaceRenderNode::ResetSurfaceContainerRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo)
 {
     if (!HasContainerWindow()) {
         containerRegion_ = Occlusion::Region{};
         return;
     }
-    Occlusion::Region absRegion{Occlusion::Rect{absRect}};
-    Occlusion::Region innerRectRegion = SetFocusedWindowOpaqueRegion(absRect, screenRotation);
+    Occlusion::Region absRegion{ Occlusion::Rect {opaqueRegionInfo.absRect_ } };
+    Occlusion::Region innerRectRegion =
+        SetFocusedWindowOpaqueRegion(opaqueRegionInfo.absRect_, opaqueRegionInfo.screenRotation_);
     containerRegion_ = absRegion.Sub(innerRectRegion);
 }
 
@@ -2255,7 +2254,30 @@ void RSSurfaceRenderNode::RotateCorner(int rotationDegree, Vector4<int>& cornerR
 void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
     const bool isFocusWindow)
 {
-    auto absRect = GetDstRect().IntersectRect(GetOldDirtyInSurface());
+    OpaqueRegionBaseInfo opaqueRegionInfo;
+    opaqueRegionInfo.screenRect_ = screeninfo;
+    opaqueRegionInfo.absRect_ = GetDstRect().IntersectRect(GetOldDirtyInSurface());
+    opaqueRegionInfo.oldDirty_ = GetOldDirty();
+    opaqueRegionInfo.screenRotation_ = screenRotation;
+    opaqueRegionInfo.isFocusWindow_ = isFocusWindow;
+    opaqueRegionInfo.isTransparent_ = IsTransparent();
+    opaqueRegionInfo.hasContainerWindow_ = HasContainerWindow();
+    opaqueRegionInfo.cornerRadius_ = CalculateCornerRadiusForOpaqueRegion();
+    opaqueRegionInfo.containerConfig_ = containerConfig_;
+
+    if (!CheckOpaqueRegionBaseInfo(opaqueRegionInfo)) {
+        if (opaqueRegionInfo.absRect_.IsEmpty()) {
+            RS_LOGD("%{public}s absRect is empty, dst rect: %{public}s, old dirty in surface: %{public}s",
+                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
+            RS_TRACE_NAME_FMT("%s absRect is empty, dst rect: %s, old dirty in surface: %s",
+                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
+        }
+        ResetSurfaceOpaqueRegion(opaqueRegionInfo);
+        SetOpaqueRegionBaseInfo(opaqueRegionInfo);
+    }
+}
+Vector4<int> RSSurfaceRenderNode::CalculateCornerRadiusForOpaqueRegion() const
+{
     Vector4f tmpCornerRadius;
     Vector4f::Max(GetWindowCornerRadius(), GetGlobalCornerRadius(), tmpCornerRadius);
     Vector4<int> cornerRadius(static_cast<int>(std::round(tmpCornerRadius.x_)),
@@ -2272,52 +2294,7 @@ void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, co
         }
         RotateCorner(rotationDegree, cornerRadius);
     }
-
-    bool ret = opaqueRegionBaseInfo_.screenRect_ == screeninfo &&
-        opaqueRegionBaseInfo_.absRect_ == absRect &&
-        opaqueRegionBaseInfo_.oldDirty_ == GetOldDirty() &&
-        opaqueRegionBaseInfo_.screenRotation_ == screenRotation &&
-        opaqueRegionBaseInfo_.isFocusWindow_ == isFocusWindow &&
-        opaqueRegionBaseInfo_.cornerRadius_ == cornerRadius &&
-        opaqueRegionBaseInfo_.isTransparent_ == IsTransparent() &&
-        opaqueRegionBaseInfo_.hasContainerWindow_ == HasContainerWindow() &&
-        opaqueRegionBaseInfo_.containerConfig_ == containerConfig_;
-    if (!ret) {
-        if (absRect.IsEmpty()) {
-            RS_LOGD("%{public}s absRect is empty, dst rect: %{public}s, old dirty in surface: %{public}s",
-                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
-            RS_TRACE_NAME_FMT("%s absRect is empty, dst rect: %s, old dirty in surface: %s",
-                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
-        }
-        ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
-        SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
-    }
-}
-
-bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
-{
-    return opaqueRegionBaseInfo_.screenRect_ == screeninfo &&
-        opaqueRegionBaseInfo_.absRect_ == absRect &&
-        opaqueRegionBaseInfo_.screenRotation_ == screenRotation &&
-        opaqueRegionBaseInfo_.isFocusWindow_ == isFocusWindow &&
-        opaqueRegionBaseInfo_.cornerRadius_ == cornerRadius &&
-        opaqueRegionBaseInfo_.isTransparent_ == IsTransparent() &&
-        opaqueRegionBaseInfo_.hasContainerWindow_ == HasContainerWindow();
-}
-
-void RSSurfaceRenderNode::SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
-{
-    opaqueRegionBaseInfo_.screenRect_ = screeninfo;
-    opaqueRegionBaseInfo_.absRect_ = absRect;
-    opaqueRegionBaseInfo_.oldDirty_ = GetOldDirty();
-    opaqueRegionBaseInfo_.screenRotation_ = screenRotation;
-    opaqueRegionBaseInfo_.isFocusWindow_ = isFocusWindow;
-    opaqueRegionBaseInfo_.cornerRadius_ = cornerRadius;
-    opaqueRegionBaseInfo_.isTransparent_ = IsTransparent();
-    opaqueRegionBaseInfo_.hasContainerWindow_ = HasContainerWindow();
-    opaqueRegionBaseInfo_.containerConfig_ = containerConfig_;
+    return cornerRadius;
 }
 
 // [planning] Remove this after skia is upgraded, the clipRegion is supported

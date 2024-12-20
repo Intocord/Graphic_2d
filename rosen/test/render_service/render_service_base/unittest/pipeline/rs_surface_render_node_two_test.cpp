@@ -66,8 +66,9 @@ void RSSurfaceRenderNodeTwoTest::TearDown() {}
 HWTEST_F(RSSurfaceRenderNodeTwoTest, ResetSurfaceOpaqueRegion03, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
-    RectI screenRect { 0, 0, 2560, 1600 };
-    RectI absRect { 0, 100, 400, 500 };
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI { 0, 0, 2560, 1600 };
+    regionInfo.absRect_ = RectI { 0, 100, 400, 500 };
     surfaceRenderNode.SetAbilityBGAlpha(255);
     ASSERT_EQ(surfaceRenderNode.GetAbilityBgAlpha(), 255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
@@ -79,14 +80,19 @@ HWTEST_F(RSSurfaceRenderNodeTwoTest, ResetSurfaceOpaqueRegion03, TestSize.Level1
     Vector4<int> dstCornerRadius(static_cast<int>(std::ceil(cornerRadius.x_)),
         static_cast<int>(std::ceil(cornerRadius.y_)), static_cast<int>(std::ceil(cornerRadius.z_)),
         static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
     Vector4<int> dstCornerRadiusT(static_cast<int>(std::ceil(1)), static_cast<int>(std::ceil(1)),
         static_cast<int>(std::ceil(1)), static_cast<int>(std::ceil(1)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadiusT);
+    regionInfo.cornerRadius_ = dstCornerRadiusT;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
     surfaceRenderNode.SetContainerWindow(true, rrect);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(screenRect, absRect, ScreenRotation::ROTATION_0, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**

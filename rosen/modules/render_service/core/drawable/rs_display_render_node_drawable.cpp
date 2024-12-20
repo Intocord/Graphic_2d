@@ -1043,7 +1043,7 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirty(
     if (!extraDirty.IsEmpty()) {
         mappedDamageRegionRects.emplace_back(extraDirty);
     }
-    if (!uniParam->IsVirtualDirtyDfxEnabled()) {
+    if (!uniParam->IsVirtualDirtyDfxEnabled() && !uniParam->IsRegionDebugEnabled()) {
         virtualProcesser->SetDirtyInfo(mappedDamageRegionRects);
         RS_TRACE_NAME_FMT("SetDamageRegion damageRegionrects num: %zu, info: %s",
             mappedDamageRegionRects.size(), RectVectorToString(mappedDamageRegionRects).c_str());

@@ -876,22 +876,10 @@ public:
         return GetId() == focusedNodeId;
     }
 
+    // entry for opaque/transparent region calculation.
     void CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
         const bool isFocusWindow);
 
-    void ResetSurfaceOpaqueRegion(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
-        const bool isFocusWindow, const Vector4<int>& cornerRadius);
-    Occlusion::Region ResetOpaqueRegion(
-        const RectI& absRect, const ScreenRotation screenRotation, const bool isFocusWindow) const;
-    Occlusion::Region SetUnfocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
-    Occlusion::Region SetFocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
-    void SetCornerRadiusOpaqueRegion(const RectI& absRect, const Vector4<int>& cornerRadius);
-    void ResetSurfaceContainerRegion(const RectI& screeninfo, const RectI& absRect,
-        const ScreenRotation screenRotation);
-    bool CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
-        const bool isFocusWindow, const Vector4<int>& cornerRadius);
-    void SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
-        const bool isFocusWindow, const Vector4<int>& cornerRadius);
     bool IsStartAnimationFinished() const;
     void SetStartAnimationFinished();
     // if surfacenode's buffer has been consumed, it should be set dirty
@@ -1342,7 +1330,7 @@ private:
     explicit RSSurfaceRenderNode(const RSSurfaceRenderNodeConfig& config, const std::weak_ptr<RSContext>& context = {});
     void OnResetParent() override;
     void ClearChildrenCache();
-    Vector4f GetWindowCornerRadius();
+    Vector4f GetWindowCornerRadius() const;
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> GetLeashWindowNestedSurfaces();
     bool IsHistoryOccludedDirtyRegionNeedSubmit();
     void ClearHistoryUnSubmittedDirtyInfo();
@@ -1360,6 +1348,24 @@ private:
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
     bool IsCurFrameSwitchToPaint();
 
+    struct OpaqueRegionBaseInfo;
+    void ResetSurfaceOpaqueRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo);
+    Occlusion::Region ResetOpaqueRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo) const;
+    void DealWithRoundCornerRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo);
+    void DealWithSideBarPartialTransparent(const OpaqueRegionBaseInfo& opaqueRegionInfo);
+    Vector4<int> CalculateCornerRadiusForOpaqueRegion() const;
+    Occlusion::Region SetUnfocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
+    Occlusion::Region SetFocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
+    void SetCornerRadiusOpaqueRegion(const RectI& absRect, const Vector4<int>& cornerRadius);
+    void ResetSurfaceContainerRegion(const OpaqueRegionBaseInfo& opaqueRegionInfo);
+    inline bool CheckOpaqueRegionBaseInfo(const OpaqueRegionBaseInfo& opaqueRegionInfo) const
+    {
+        return opaqueRegionBaseInfo_ == opaqueRegionInfo;
+    }
+    inline void SetOpaqueRegionBaseInfo(const OpaqueRegionBaseInfo& opaqueRegionInfo)
+    {
+        opaqueRegionBaseInfo_ = opaqueRegionInfo;
+    }
     std::mutex mutexRT_;
     std::mutex mutexUI_;
     std::mutex mutexClear_;
@@ -1496,7 +1502,7 @@ private:
         // rrect means content region, including padding to left and top, inner radius;
         void Update(bool hasContainer, RRect rrect);
 
-        bool operator==(const ContainerConfig& config)
+        inline bool operator==(const ContainerConfig& config) const
         {
             return hasContainerWindow_ == config.hasContainerWindow_ &&
                 outR_ == config.outR_ &&
@@ -1530,6 +1536,28 @@ private:
         bool hasContainerWindow_ = false;
         Vector4<int> cornerRadius_;
         ContainerConfig containerConfig_;
+    
+        inline bool operator==(const OpaqueRegionBaseInfo& opaqueInfo) const
+        {
+            return screenRect_ == opaqueInfo.screenRect_ && absRect_ == opaqueInfo.absRect_ &&
+                oldDirty_ == opaqueInfo.oldDirty_ && screenRotation_ == opaqueInfo.screenRotation_ &&
+                isFocusWindow_ == opaqueInfo.isFocusWindow_ && isTransparent_ == opaqueInfo.isTransparent_ &&
+                hasContainerWindow_ == opaqueInfo.hasContainerWindow_ && cornerRadius_ == opaqueInfo.cornerRadius_ &&
+                containerConfig_ == opaqueInfo.containerConfig_;
+        }
+        inline OpaqueRegionBaseInfo& operator=(const OpaqueRegionBaseInfo& opaqueInfo)
+        {
+            screenRect_ = opaqueInfo.screenRect_;
+            absRect_ = opaqueInfo.absRect_;
+            oldDirty_ = opaqueInfo.oldDirty_;
+            screenRotation_ = opaqueInfo.screenRotation_;
+            isFocusWindow_ = opaqueInfo.isFocusWindow_;
+            isTransparent_ = opaqueInfo.isTransparent_;
+            hasContainerWindow_ = opaqueInfo.hasContainerWindow_;
+            cornerRadius_ = opaqueInfo.cornerRadius_;
+            containerConfig_ = opaqueInfo.containerConfig_;
+            return *this;
+        }
     };
 
     //<screenRect, absRect, screenRotation, isFocusWindow, isTransparent, hasContainerWindow>

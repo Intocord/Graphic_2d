@@ -605,7 +605,7 @@ public:
     float GetGlobalAlpha() const;
     virtual void OnAlphaChanged() {}
 
-    inline const Vector4f& GetGlobalCornerRadius() noexcept
+    inline const Vector4f& GetGlobalCornerRadius() const noexcept
     {
         return globalCornerRadius_;
     }

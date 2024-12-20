@@ -215,8 +215,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion02, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
     surfaceRenderNode.SetAbilityBGAlpha(0);
     Vector4f cornerRadius;
     Vector4f::Max(
@@ -225,10 +227,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion02, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -241,8 +244,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion03, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
     surfaceRenderNode.SetAbilityBGAlpha(255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
     surfaceRenderNode.SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
@@ -254,10 +259,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion03, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -270,8 +276,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion04, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
     surfaceRenderNode.SetAbilityBGAlpha(255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
     surfaceRenderNode.GetMutableRenderProperties().SetCornerRadius(Vector4f(15.0f));
@@ -282,10 +290,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion04, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_0, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -298,8 +307,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion05, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_90;
     surfaceRenderNode.SetAbilityBGAlpha(255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
     surfaceRenderNode.SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
@@ -311,10 +322,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion05, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_90, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_90, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -327,8 +339,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion06, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_180;
     surfaceRenderNode.SetAbilityBGAlpha(255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
     surfaceRenderNode.SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
@@ -340,10 +354,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion06, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_180, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_180, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -356,8 +371,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion07, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
     ASSERT_EQ(surfaceRenderNode.GetId(), 0);
-    RectI screenRect {0, 0, 2560, 1600};
-    RectI absRect {0, 100, 400, 500};
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI {0, 0, 2560, 1600};
+    regionInfo.absRect_ = RectI {0, 100, 400, 500};
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_270;
     surfaceRenderNode.SetAbilityBGAlpha(255);
     surfaceRenderNode.SetGlobalAlpha(1.0f);
     surfaceRenderNode.SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
@@ -369,10 +386,11 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceOpaqueRegion07, TestSize.Level1)
                                  static_cast<int>(std::ceil(cornerRadius.y_)),
                                  static_cast<int>(std::ceil(cornerRadius.z_)),
                                  static_cast<int>(std::ceil(cornerRadius.w_)));
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_270, false, dstCornerRadius);
-    surfaceRenderNode.ResetSurfaceOpaqueRegion(
-        screenRect, absRect, ScreenRotation::ROTATION_270, true, dstCornerRadius);
+    regionInfo.cornerRadius_ = dstCornerRadius;
+    regionInfo.isFocusWindow_ = false;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
+    regionInfo.isFocusWindow_ = true;
+    surfaceRenderNode.ResetSurfaceOpaqueRegion(regionInfo);
 }
 
 /**
@@ -1982,13 +2000,14 @@ HWTEST_F(RSSurfaceRenderNodeTest, UpdateFilterCacheStatusIfNodeStatic, TestSize.
 HWTEST_F(RSSurfaceRenderNodeTest, ResetOpaqueRegion, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id);
-    RectI absRect { 0, 0, 100, 100 };
-    ScreenRotation screenRotation = ScreenRotation::ROTATION_0;
-    bool isFocusWindow = true;
-    Occlusion::Region res = testNode->ResetOpaqueRegion(absRect, screenRotation, isFocusWindow);
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.absRect_ = RectI { 0, 0, 100, 100 };
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
+    regionInfo.isFocusWindow_ = true;
+    Occlusion::Region res = testNode->ResetOpaqueRegion(regionInfo);
     EXPECT_EQ(res.rects_.size(), 0);
-    isFocusWindow = false;
-    res = testNode->ResetOpaqueRegion(absRect, screenRotation, isFocusWindow);
+    regionInfo.isFocusWindow_ = false;
+    res = testNode->ResetOpaqueRegion(regionInfo);
     EXPECT_NE(res.rects_.size(), 0);
 }
 
@@ -2037,14 +2056,17 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetFocusedWindowOpaqueRegion, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceContainerRegion, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> renderNode = std::make_shared<RSSurfaceRenderNode>(id);
-    RectI screeninfo { 0, 0, 100, 100 };
-    RectI absRect { 0, 0, 50, 50 };
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRect_ = RectI { 0, 0, 100, 100 };
+    regionInfo.absRect_ = RectI { 0, 0, 50, 50 };
     ScreenRotation rotationCases[] = { ScreenRotation::ROTATION_0, ScreenRotation::ROTATION_90,
     ScreenRotation::ROTATION_180, ScreenRotation::ROTATION_270, ScreenRotation::INVALID_SCREEN_ROTATION };
-    renderNode->ResetSurfaceContainerRegion(screeninfo, absRect, rotationCases[0]);
+    regionInfo.screenRotation_ = rotationCases[0];
+    renderNode->ResetSurfaceContainerRegion(regionInfo);
     renderNode->containerConfig_.hasContainerWindow_ = true;
     for (ScreenRotation rotation : rotationCases) {
-        renderNode->ResetSurfaceContainerRegion(screeninfo, absRect, rotation);
+        regionInfo.screenRotation_ = rotation;
+        renderNode->ResetSurfaceContainerRegion(regionInfo);
         EXPECT_FALSE(renderNode->containerRegion_.IsEmpty());
     }
 }
@@ -2260,12 +2282,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetOriAncoForceDoDirect, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderNodeTest, CheckUpdateHwcNodeLayerInfo, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
-    RectI screeninfo;
-    RectI absRect;
-    ScreenRotation screenRotation = ScreenRotation::ROTATION_0;
-    bool isFocusWindow = true;
-    Vector4<int> cornerRadius;
-    ASSERT_FALSE(node->CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius));
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
+    regionInfo.isFocusWindow_ = true;
+    ASSERT_FALSE(node->CheckOpaqueRegionBaseInfo(regionInfo));
     bool hasContainer = true;
     node->containerConfig_.Update(hasContainer, rrect);
 

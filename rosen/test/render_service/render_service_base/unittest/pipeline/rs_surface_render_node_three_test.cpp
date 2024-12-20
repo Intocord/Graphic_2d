@@ -489,12 +489,10 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, CheckOpaqueRegionBaseInfo, TestSize.Level
 {
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
     node->InitRenderParams();
-    RectI screeninfo;
-    RectI absRect;
-    ScreenRotation screenRotation = ScreenRotation::ROTATION_0;
-    bool isFocusWindow = true;
-    Vector4<int> cornerRadius;
-    ASSERT_FALSE(node->CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius));
+    RSSurfaceRenderNode::OpaqueRegionBaseInfo regionInfo;
+    regionInfo.screenRotation_ = ScreenRotation::ROTATION_0;
+    regionInfo.isFocusWindow_ = true;
+    ASSERT_FALSE(node->CheckOpaqueRegionBaseInfo(regionInfo));
     bool hasContainer = true;
     node->containerConfig_.Update(hasContainer, rrect);
     node->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
