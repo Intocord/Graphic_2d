@@ -1382,6 +1382,17 @@ void RSUifirstManager::UifirstStateChange(RSSurfaceRenderNode& node, MultiThread
             }
             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
             RS_OPTIONAL_TRACE_NAME_FMT("UIFirst_switch disable -> enable %" PRIu64"", node.GetId());
+            
+            {
+                RSNodeOccluder::Instance()->isHDOpened = false;
+                RSNodeOccluder::Instance()->nodeVec0.clear();
+                RSNodeOccluder::Instance()->nodeVec1.clear();
+                RSNodeOccluder::Instance()->nodeVecMap0.clear();
+                RSNodeOccluder::Instance()->nodeVecMap1.clear();
+                RSNodeOccluder::Instance()->nodeMap1.clear();
+                RSNodeOccluder::Instance()->nodeMap2.clear();
+            }
+
             SetUifirstNodeEnableParam(node, currentFrameCacheType);
             if (currentFrameCacheType == MultiThreadCacheType::ARKTS_CARD) { // now only update ArkTSCardNode
                 node.UpdateTreeUifirstRootNodeId(node.GetId());
