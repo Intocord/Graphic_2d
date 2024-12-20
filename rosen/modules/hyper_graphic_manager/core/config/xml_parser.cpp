@@ -14,10 +14,15 @@
  */
 #include "xml_parser.h"
 #include <algorithm>
+#include <sstream>
+#include <regex>
 
 #include "config_policy_utils.h"
 
 namespace OHOS::Rosen {
+namespace {
+constexpr uint32_t XML_STRING_MAX_LENGTH = 8;
+}
 int32_t XMLParser::LoadConfiguration(const char* fileDir)
 {
     HGM_LOGI("XMLParser opening xml file");
@@ -324,6 +329,14 @@ int32_t XMLParser::ParseScreenConfig(xmlNode &node)
         if (currNode->type != XML_ELEMENT_NODE) {
             continue;
         }
+        auto name = ExtractPropertyValue("name", *currNode);
+        if (name == "supported_mode") {
+            std::vector<uint32_t> supportedModeVector;
+            auto value = ExtractPropertyValue("value", *currNode);
+            supportedModeVector = StringToVector(value);
+            mParsedData_->supportedModeConfigs_[type] = supportedModeVector;
+            continue;
+        }
         PolicyConfigData::ScreenSetting screenSetting;
         auto id = ExtractPropertyValue("id", *currNode);
         screenSetting.strategy = ExtractPropertyValue("strategy", *currNode);
@@ -489,10 +502,13 @@ int32_t XMLParser::ParseSceneList(xmlNode &node, PolicyConfigData::SceneConfigMa
         sceneConfig.strategy = ExtractPropertyValue("strategy", *currNode);
         sceneConfig.priority = ExtractPropertyValue("priority", *currNode);
         sceneConfig.doNotAutoClear = ExtractPropertyValue("doNotAutoClear", *currNode) == "1";
-
+        sceneConfig.disableSafeVote = ExtractPropertyValue("disableSafeVote", *currNode) == "1";
         sceneList[name] = sceneConfig;
-        HGM_LOGI("HgmXMLParser ParseSceneList name=%{public}s strategy=%{public}s priority=%{public}s",
-                 name.c_str(), sceneList[name].strategy.c_str(), sceneList[name].priority.c_str());
+        HGM_LOGI("HgmXMLParser ParseSceneList name=%{public}s strategy=%{public}s priority=%{public}s \
+                 doNotAutoClear=%{public}s disableSafeVote=%{public}s", name.c_str(),
+                 sceneList[name].strategy.c_str(), sceneList[name].priority.c_str(),
+                 sceneList[name].doNotAutoClear ? "true" : "false",
+                 sceneList[name].disableSafeVote ? "true" : "false");
     }
 
     return EXEC_SUCCESS;
@@ -564,13 +580,31 @@ std::string XMLParser::ExtractPropertyValue(const std::string &propName, xmlNode
 
 bool XMLParser::IsNumber(const std::string& str)
 {
-    if (str.length() == 0) {
+    if (str.length() == 0 || str.length() > XML_STRING_MAX_LENGTH) {
         return false;
     }
     auto number = static_cast<uint32_t>(std::count_if(str.begin(), str.end(), [](unsigned char c) {
         return std::isdigit(c);
     }));
     return number == str.length() || (str.compare(0, 1, "-") == 0 && number == str.length() - 1);
+}
+
+std::vector<uint32_t> XMLParser::StringToVector(const std::string &str)
+{
+    // valid format: string consisting of only numbers and spaces
+    if (!std::regex_match(str, std::regex("^\\s*(\\d+(\\s+\\d+)*)\\s*$"))) {
+        HGM_LOGD("Input invalid format.");
+        return {};
+    }
+
+    std::istringstream isstr(str);
+    std::vector<uint32_t> vec;
+    uint32_t num;
+    while (isstr >> num) {
+        vec.push_back(num);
+    }
+
+    return vec;
 }
 
 } // namespace OHOS::Rosen

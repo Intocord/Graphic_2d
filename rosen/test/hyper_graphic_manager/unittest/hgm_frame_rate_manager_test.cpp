@@ -331,6 +331,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
 {
     int64_t offset = 0;
     int32_t testThreadNum = 100;
+    int32_t touchCnt = 1;
     std::string pkg0 = "com.pkg.other:0:-1";
     std::string pkg1 = "com.ss.hm.ugc.aweme:1001:10067";
     std::string pkg2 = "com.wedobest.fivechess.harm:1002:10110";
@@ -340,7 +341,10 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
     sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset);
     sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset);
     frameRateMgr.Init(rsController, appController, vsyncGenerator);
-    
+
+    ASSERT_NE(vsyncGenerator, nullptr);
+    ASSERT_NE(rsController, nullptr);
+    ASSERT_NE(appController, nullptr);
     for (int i = 0; i < testThreadNum; i++) {
         // HandleLightFactorStatus
         frameRateMgr.HandleLightFactorStatus(i, true);
@@ -348,17 +352,20 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
 
         // HandlePackageEvent
         frameRateMgr.HandlePackageEvent(i, {pkg0});
+        ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({pkg0}), EXEC_SUCCESS);
         frameRateMgr.HandlePackageEvent(i, {pkg1});
+        ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({pkg1}), EXEC_SUCCESS);
         frameRateMgr.HandlePackageEvent(i, {pkg2});
+        ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({pkg2}), EXEC_SUCCESS);
         frameRateMgr.HandlePackageEvent(i, {pkg0, pkg1});
+        ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({pkg0, pkg1}), EXEC_SUCCESS);
 
         // HandleRefreshRateEvent
         frameRateMgr.HandleRefreshRateEvent(i, {});
 
         // HandleTouchEvent
-        // param 1: touchCnt
-        frameRateMgr.HandleTouchEvent(i, TouchStatus::TOUCH_DOWN, 1);
-        frameRateMgr.HandleTouchEvent(i, TouchStatus::TOUCH_UP, 1);
+        frameRateMgr.HandleTouchEvent(i, TouchStatus::TOUCH_DOWN, touchCnt);
+        frameRateMgr.HandleTouchEvent(i, TouchStatus::TOUCH_UP, touchCnt);
 
         // HandleRefreshRateMode
         // param -1、0、1、2、3：refresh rate mode
@@ -564,7 +571,11 @@ HWTEST_F(HgmFrameRateMgrTest, SetAceAnimatorVoteTest, Function | SmallTest | Lev
  */
 HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest, Function | SmallTest | Level2)
 {
-    auto timer = HgmOneShotTimer("HgmOneShotTimer", std::chrono::milliseconds(20), nullptr, nullptr);
+    auto timer = HgmOneShotTimer("HgmOneShotTimer", std::chrono::milliseconds(delay_60Ms), nullptr, nullptr);
+    ASSERT_EQ(timer.name_, "HgmOneShotTimer");
+    ASSERT_EQ(timer.interval_, std::chrono::milliseconds(delay_60Ms));
+    ASSERT_EQ(timer.resetCallback_, nullptr);
+    ASSERT_EQ(timer.expiredCallback_, nullptr);
     timer.Start();
     timer.Reset();
     timer.Stop();
@@ -579,7 +590,11 @@ HWTEST_F(HgmFrameRateMgrTest, HgmOneShotTimerTest, Function | SmallTest | Level2
  */
 HWTEST_F(HgmFrameRateMgrTest, HgmSimpleTimerTest, Function | SmallTest | Level2)
 {
-    auto timer = HgmSimpleTimer("HgmSimpleTimer", std::chrono::milliseconds(20), nullptr, nullptr);
+    auto timer = HgmSimpleTimer("HgmSimpleTimer", std::chrono::milliseconds(delay_60Ms), nullptr, nullptr);
+    ASSERT_EQ(timer.name_, "HgmSimpleTimer");
+    ASSERT_EQ(timer.interval_, std::chrono::milliseconds(delay_60Ms));
+    ASSERT_EQ(timer.startCallback_, nullptr);
+    ASSERT_EQ(timer.expiredCallback_, nullptr);
     timer.Start();
     timer.Reset();
     timer.Stop();
@@ -667,6 +682,37 @@ HWTEST_F(HgmFrameRateMgrTest, HandleFrameRateChangeForLTPO, Function | SmallTest
     frameRateMgr->forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
     frameRateMgr->HandleFrameRateChangeForLTPO(0, false);
     EXPECT_EQ(frameRateMgr->GetPreferredFps("translate", errorVelocity), 0);
+}
+
+/**
+ * @tc.name: GetLowBrightVec
+ * @tc.desc: Verify the result of GetLowBrightVec
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, GetLowBrightVec, Function | SmallTest | Level2)
+{
+    HgmFrameRateManager mgr;
+    std::shared_ptr<PolicyConfigData> configData = std::make_shared<PolicyConfigData>();
+
+    std::vector<std::string> screenConfigs = {"LTPO-DEFAULT", "LTPO-internal", "LTPO-external"};
+    for (const auto& screenConfig : screenConfigs) {
+        auto iter = configData->supportedModeConfigs_.find(screenConfig);
+        if (iter != configData-> supportedModeConfigs_.end()) {
+            auto& supportedModeConfig = iter->second;
+
+            supportedModeConfig.clear();
+            mgr.GetLowBrightVec(configData);
+            ASSERT_EQ(mgr.isAmbientEffect_, false);
+            ASSERT_TRUE(mgr.lowBrightVec_.empty());
+
+            std::vector<uint32_t> expectedLowBrightVec = {30, 60, 90};
+            supportedModeConfig = expectedLowBrightVec;
+            mgr.GetLowBrightVec(configData);
+            ASSERT_EQ(mgr.isAmbientEffect_, true);
+            ASSERT_EQ(mgr.lowBrightVec_, expectedLowBrightVec);
+        }
+    }
 }
 
 /**
@@ -801,5 +847,42 @@ HWTEST_F(HgmFrameRateMgrTest, HandlePackageEvent, Function | SmallTest | Level1)
     frameRateMgr->HandlePackageEvent(DEFAULT_PID, {pkgName1});
     checkFunc(false, true, false, false);
 }
-} // namespace Rosen
-} // namespace OHOS
+
+/**
+ * @tc.name: ChangePriority
+ * @tc.desc: Verify the result of ChangePriority
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, ChangePriority, Function | SmallTest | Level1)
+{
+    constexpr uint32_t DEFAULT_PRIORITY = 0;
+    constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
+    constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
+    auto &hgmCore = HgmCore::Instance();
+    auto frameRateMgr = hgmCore.GetFrameRateMgr();
+    if (frameRateMgr == nullptr) {
+        return;
+    }
+    
+    frameRateMgr->ChangePriority(DEFAULT_PRIORITY);
+    auto packagesPos = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_LTPO");
+    auto scenePos = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_SCENE");
+    ASSERT_LT(packagesPos, ltpoPos);
+    ASSERT_LT(ltpoPos, scenePos);
+    frameRateMgr->ChangePriority(VOTER_SCENE_PRIORITY_BEFORE_PACKAGES);
+    auto packagesPos1 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos1 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_LTPO");
+    auto scenePos1 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_SCENE");
+    ASSERT_LT(scenePos1, packagesPos1);
+    ASSERT_LT(packagesPos1, ltpoPos1);
+    frameRateMgr->ChangePriority(VOTER_LTPO_PRIORITY_BEFORE_PACKAGES);
+    auto packagesPos2 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos2 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_LTPO");
+    auto scenePos2 = find(frameRateMgr->voters_.begin(), frameRateMgr->voters_.end(), "VOTER_SCENE");
+    ASSERT_LT(scenePos2, ltpoPos2);
+    ASSERT_LT(ltpoPos2, packagesPos2);
+}
+} // namesace Rosen
+} // namesppace OHOS
