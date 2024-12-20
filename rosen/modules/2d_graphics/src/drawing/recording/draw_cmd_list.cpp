@@ -395,15 +395,15 @@ void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> repla
     replacedOpListForBuffer_ = replacedOpList;
 }
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
-bool DrawCmdList::GetHybirdRender() const
+#ifdef RS_ENABLE_HYBRID_RENDER
+bool DrawCmdList::GetHybridRender() const
 {
-    return hybirdRender_;
+    return hybridRender_;
 }
 
-void DrawCmdList::SetHybirdRender(bool hybirdRender)
+void DrawCmdList::SetHybridRender(bool hybridRender)
 {
-    hybirdRender_ = hybirdRender;
+    hybridRender_ = hybridRender;
 }
 #endif
 

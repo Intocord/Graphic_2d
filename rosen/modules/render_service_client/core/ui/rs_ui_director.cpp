@@ -37,7 +37,7 @@
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
+#ifdef RS_ENABLE_HYBRID_RENDER
 #include "pipeline/rs_modifiers_draw_thread.h"
 #endif
 
@@ -97,12 +97,9 @@ void RSUIDirector::Init(bool shouldCreateRenderThread)
     } else {
         // force fallback animaiions send to RS if no render thread
         RSNodeMap::Instance().GetAnimationFallbackNode()->isRenderServiceNode_ = true;
-#ifdef RS_ENABLE_HYBIRD_RENDER
-        if(RSSystemProperties::GetHybirdRenderEnabled() && !cacheDir_.empty()) {
-            auto transactionProxy = RSTransactionProxy::GetInstance();
-            if (transactionProxy != nullptr) {
-                transactionProxy->setShaderCachePath(cacheDir_);
-            } 
+#ifdef RS_ENABLE_HYBRID_RENDER
+        if (RSSystemProperties.GetHybridRenderEnabled() && !cacheDir_.empty()) {
+            RSModifiersDrawThread::Instance().SetCacheDir(cacheDir_);
         }
 #endif
     }

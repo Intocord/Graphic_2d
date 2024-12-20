@@ -53,11 +53,15 @@ private:
 };
 } // namespace Detail
 
-class RSModifiersDrawThread final {
+class RSB_EXPORT RSModifiersDrawThread final {
 public:
     static RSModifiersDrawThread& Instance();
 
     typedef std::function<void(std::shared_ptr<Drawing::DrawCmdList>)> DrawCallback;
+
+    void SetCacheDir(std::string& path);
+
+    std::string& GetCacheDir();
 
 private:
     RSModifiersDrawThread();
@@ -67,6 +71,7 @@ private:
     RSModifiersDrawThread(const RSModifiersDrawThread&&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
+    std::string shaderCacheDir_;
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;

@@ -72,11 +72,6 @@ public:
 
     bool IsEmpty() const;
 
-#ifdef RS_ENABLE_HYBIRD_RENDER
-    std::string getShaderCachePath() const;
-    void setShaderCachePath(std::string& path);
-#endif
-
 private:
     RSTransactionProxy();
     virtual ~RSTransactionProxy();
@@ -112,7 +107,6 @@ private:
     uint64_t syncId_ { 0 };
     FlushEmptyCallback flushEmptyCallback_ = nullptr;
     uint32_t transactionDataIndex_ = 0;
-    std::string shaderCachePath_;
 };
 } // namespace Rosen
 } // namespace OHOS
