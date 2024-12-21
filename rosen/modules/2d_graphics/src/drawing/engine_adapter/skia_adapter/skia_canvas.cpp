@@ -357,6 +357,18 @@ void SkiaCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle,
     skCanvas_->drawArc(*arcRect, startAngle, sweepAngle, false, skPaint_);
 }
 
+void SkiaCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter, const Paint& paint)
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return;
+    }
+    const SkRect* arcRect = reinterpret_cast<const SkRect*>(&oval);
+    skPaint_ = defaultPaint_;
+    SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    skCanvas_->drawArc(*arcRect, startAngle, sweepAngle, useCenter, skPaint_);
+}
+
 void SkiaCanvas::DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle, const Paint& paint)
 {
     if (!skCanvas_) {
