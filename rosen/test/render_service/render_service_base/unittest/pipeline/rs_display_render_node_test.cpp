@@ -777,4 +777,68 @@ HWTEST_F(RSDisplayRenderNodeTest, HdrVideoTest, TestSize.Level1)
     EXPECT_EQ(displayNode->GetHdrVideo(), false);
     EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
 }
+
+/**
+ * @tc.name: GetEnableSecurityMask001
+ * @tc.desc: test results of GetEnableSecurityMask
+ * @tc.type:FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetEnableSecurityMask001, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    EXPECT_EQ(displayNode->GetEnableSecurityMask(), false);
+}
+
+/**
+ * @tc.name: SetEnableSecurityMask001
+ * @tc.desc: test results of SetEnableSecurityMask
+ * @tc.type:FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetEnableSecurityMask001, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    displayNode->SetEnableSecurityMask(true);
+    EXPECT_EQ(displayNode->GetEnableSecurityMask(), true);
+}
+
+/**
+ * @tc.name: GetSecurityMaskResource001
+ * @tc.desc: test results of GetSecurityMaskResource
+ * @tc.type:FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetSecurityMaskResource001, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    EXPECT_TRUE(displayNode->GetSecurityMaskResource() == nullptr);
+}
+
+/**
+ * @tc.name: SetEnableSecurityMask001
+ * @tc.desc: test results of SetEnableSecurityMask
+ * @tc.type:FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetEnableSecurityMask001, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    const uint32_t color[1] = { 0x6f0000ff };
+    uint32_t colorLength = sizeof(color) / sizeof(color[0]);
+    Media::InitializationOptions opts;
+    opts.size.width = 1;
+    opts.size.height = 1;
+    opts.pixelFormat = Media::PixelFormat::RGBA_8888;
+    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_OPAQUE;
+    std::unique_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(color, colorLength, opts);
+    int32_t ret = rsInterfaces->SetVirtualScreenSecurityMaskResource(virtualScreenId, true, std::move(pixelMap));
+
+    displayNode->SetEnableSecurityMask(std::move(PixelMap));
+    EXPECT_FALSE(displayNode->GetSecurityMaskResource() == nullptr);
+}
 } // namespace OHOS::Rosen
