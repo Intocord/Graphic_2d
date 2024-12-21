@@ -1443,4 +1443,17 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawWiredMirrorOnDraw, TestSize.Level2
     RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
     displayDrawable_->DrawWiredMirrorOnDraw(*mirroredDisplayDrawable_, *params);
 }
+
+/**
+ * @tc.name: DrawSecurityMaskTest
+ * @tc.desc: Test DrawSecurityMask
+ * @tc.type: FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawSecurityMaskTest, TestSize.Level2)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+    displayDrawable_->DrawSecurityMask(*virtualProcesser);
+}
 }

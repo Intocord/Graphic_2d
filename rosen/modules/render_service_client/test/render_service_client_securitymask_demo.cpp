@@ -22,32 +22,51 @@ using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
-constexpr uint32_t SIZE_WIDTH = 1;
-constexpr uint32_t SIZE_HEIGHT = 1;
+shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& AllocaterType)
+{
+    uint32_t errCode = 0;
+    unique_ptr<Media::ImageSource> = imageSource = 
+        Media::ImageSource::CreateImageSource(pathName, Media::SourceOptions(), errCode);
+    if (imageSource == nullptr || errCode != 0) {
+        cout << "imageSource : " << (imageSource != nullptr) << ", err:" << errCode << endl;
+        return nullptr;
+    }
 
-// Switch of watermark.
+    Media::DecodeOptions decodeOpt;
+    decodeOpt.allocatorType = allocatorType;
+    shared_ptr<Media::PixelMap> pixelmap = imageSource->CreatePixelMap(decodeOpt, errCode);
+    if (pixelmap == nullptr || errCode != 0) {
+        cout << "pixelmap == nullptr, err:" << errCode << endl;
+        return nullptr;
+    }
+    return pixelmap;
+}
 int main()
 {
-    const uint32_t color[1] = { 0x6f0000ff };
-    uint32_t colorLength = sizeof(color) / sizeof(color[0]);
-    const int32_t offset = 0;
-    Media::InitializationOptions opts;
-    opts.size.width = SIZE_WIDTH;
-    opts.size.height = SIZE_HEIGHT;
-    opts.pixelFormat = Media::PixelFormat::RGBA_8888;
-    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_OPAQUE;
-    int32_t stride = opts.size.width;
-    std::unique_ptr<Media::PixelMap> pixelMap1 = Media::PixelMap::Create(color, colorLength, offset, stride, opts);
-
-    cout << "ShowWatermark interface. Open: 1 Close: 0" << endl;
-    cout << "Enter: ";
+    auto allocatorType = Media::AllocatorType::SHARE_MEM_ALLOC;
+    shared_ptr<Media::PixelMap> bgpixelmap = DecodePixelMap("/data/bgPic.jpg", allocatorType);
+    ScreenId virtualScreenId;
     int open;
-    cin >> open;
+    int32_t = ret;
 
-    if (open) {
-        RSInterfaces::GetInstance().ShowWatermark(std::move(pixelMap1), true);
+    cout << "SecurityMask interface." << endl;
+    cout << "Enter: ";
+    cin >> open;
+    cout << "ScreenId: ";
+    cin >> virtualScreenId;
+
+    if (open == 1) {
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, bgpixelmap);
+    } else  if (open == 2) {
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, bgpixelmap);
+    } else if (open == 3) {
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, nullptr);
     } else {
-        RSInterfaces::GetInstance().ShowWatermark(nullptr, false);
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, nullptr);
+    }
+
+    if(ret) {
+        cout << "SetSecurityMask Success."<< endl;
     }
     return 0;
 }
