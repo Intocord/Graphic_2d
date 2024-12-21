@@ -1294,13 +1294,14 @@ void RSUifirstManager::UifirstFirstFrameCacheState(RSSurfaceRenderNode& node)
 void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancestorNodeHasAnimation)
 {
     RS_TRACE_NAME_FMT("UpdateUifirstNodes: Id[%llu] name[%s] FLId[%llu] Ani[%d] Support[%d], isUiFirstOn[%d],"
-        " isForceFlag:[%d], isSingleDisplay[%d], HDRPresent[%d], HdrVideo[%d]", node.GetId(), node.GetName().c_str(),
-        node.GetFirstLevelNodeId(), ancestorNodeHasAnimation, node.GetUifirstSupportFlag(), isUiFirstOn_,
-        node.isForceFlag_, RSMainThread::Instance()->IsSingleDisplay(), node.GetHDRPresent(), node.GetHdrVideo());
+        " isForceFlag:[%d],hasProtectedLayer:[%d], isSingleDisplay[%d], HDRPresent[%d], HdrVideo[%d]", node.GetId(),
+        node.GetName().c_str(), node.GetFirstLevelNodeId(), ancestorNodeHasAnimation, node.GetUifirstSupportFlag(),
+        isUiFirstOn_, node.isForceFlag_, node.GetHasProtectedLayer(), RSMainThread::Instance()->IsSingleDisplay(),
+        node.GetHDRPresent(), node.GetHdrVideo());
     if (ForceUpdateUifirstNodes(node)) {
         return;
     }
-    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag()) {
+    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag() || node.GetHasProtectedLayer()) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
         if (GetUiFirstMode() == UiFirstModeType::MULTI_WINDOW_MODE) {
             if (ancestorNodeHasAnimation && !node.isUifirstNode_) {
@@ -1335,7 +1336,6 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
             UifirstStateChange(node, MultiThreadCacheType::NONE);   // mark as draw win in RT thread
             node.SetSubThreadAssignable(true);                      // mark as assignable to uifirst next frame
             node.SetNeedCacheSurface(true);                         // mark as that needs cache win in RT
-
             // disable HWC, to prevent the rect of self-drawing nodes in cache from becoming transparent
             node.SetHwcChildrenDisabledState();
         } else {

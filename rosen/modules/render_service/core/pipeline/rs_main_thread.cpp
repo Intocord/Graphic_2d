@@ -3743,6 +3743,7 @@ void RSMainThread::PerfAfterAnim(bool needRequestNextVsync)
 
 void RSMainThread::ForceRefreshForUni()
 {
+    RS_LOGI("RSMainThread::ForceRefreshForUni call");
     if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
         PostTask([=]() {
@@ -4183,11 +4184,7 @@ void RSMainThread::UpdateUIFirstSwitch()
         RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
         return;
     }
-    if (hasProtectedLayer_) {
-        isUiFirstOn_ = false;
-    } else {
-        isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
-    }
+    isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
     RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
 #endif
 }
