@@ -37,6 +37,7 @@
 #include "utils/matrix.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -71,6 +72,7 @@ void SkiaShaderEffect::InitWithBlend(const ShaderEffect& s1, const ShaderEffect&
 void SkiaShaderEffect::InitWithImage(
     const Image& image, TileMode tileX, TileMode tileY, const SamplingOptions& sampling, const Matrix& matrix)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     SkTileMode modeX = static_cast<SkTileMode>(tileX);
     SkTileMode modeY = static_cast<SkTileMode>(tileY);
 

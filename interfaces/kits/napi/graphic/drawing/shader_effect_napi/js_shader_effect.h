@@ -34,6 +34,7 @@ public:
     static void Finalizer(napi_env env, void* data, void* hint);
 
     static napi_value CreateColorShader(napi_env env, napi_callback_info info);
+    static napi_value CreateImageShader(napi_env env, napi_callback_info info);
     static napi_value CreateLinearGradient(napi_env env, napi_callback_info info);
     static napi_value CreateRadialGradient(napi_env env, napi_callback_info info);
     static napi_value CreateSweepGradient(napi_env env, napi_callback_info info);
