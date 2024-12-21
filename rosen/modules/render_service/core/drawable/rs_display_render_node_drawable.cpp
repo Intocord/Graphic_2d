@@ -1425,19 +1425,19 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
         return;
     }
     auto imagePtr = params->GetSecurityMaskResource();
-    auto image = RSPixelMapUtil::ExtractDrawingImage(watermark);
+    auto image = RSPixelMapUtil::ExtractDrawingImage(imagePtr);
     if (!image || image->GetWidth() == 0 || image->GetHeight() == 0) {
         return;
     }
     if (auto screenManager = CreateOrGetScreenManager()) {
         RS_TRACE_FUNC();
-        auto screenInfo = screenManager->QueryScreenInfo(params.GetScreenId());
+        auto screenInfo = screenManager->QueryScreenInfo(params->GetScreenId());
         auto mainWidth = static_cast<float>(screenInfo.width);
         auto mainHeight = static_cast<float>(screenInfo.height);
         auto curCanvasRect = curCanvas_->GetDeviceClipBounds();
 
         // in certain cases (such as fold screen), the width and height must be swapped to fix the screen rotation.
-        int angle = RSUniRenderUtil::GetRotationFromMatrix(canvas.GetTotalMatrix());
+        int angle = RSUniRenderUtil::GetRotationFromMatrix(curCanvas_->GetTotalMatrix());
         if (angle == RS_ROTATION_90 || angle == RS_ROTATION_270) {
             std::swap(mainWidth, mainHeight);
         }
@@ -1456,6 +1456,7 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
         RS_LOGI("RSDisplayRenderNodeDrawable::SetSecurityMask, this interface is invoked"
             "when the security layer is used and mask resources are set.");
         curCanvas_->SetDisableFilterCache(false);
+    }
 }
 
 void RSDisplayRenderNodeDrawable::RotateMirrorCanvas(ScreenRotation& rotation, float mainWidth, float mainHeight)

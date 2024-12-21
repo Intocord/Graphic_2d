@@ -1169,7 +1169,7 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
     return virtualScreen->second->GetSecurityExemptionList();
 }
 
-bool GetVirtualScreenSecurityMask(ScreenId id) const
+bool RSScreenManager::GetVirtualScreenSecurityMask(ScreenId id) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     auto virtualScreen = screens_.find(id);
@@ -1178,7 +1178,7 @@ bool GetVirtualScreenSecurityMask(ScreenId id) const
         return false;
     } else {
         if (virtualScreen->second != nullptr) {
-            return virtualScreen->second->GetSecurityExemptionList();
+            return virtualScreen->second->GetEnableSecurityMask();
         } else {
             RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
             return false;
@@ -1186,7 +1186,7 @@ bool GetVirtualScreenSecurityMask(ScreenId id) const
     }    
 }
 
-int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+int32_t RSScreenManager::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     if (id == INVALID_SCREEN_ID) {
@@ -1194,13 +1194,13 @@ int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
         return INVALID_ARGUMENTS;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    auto mirrorScreen = screens_.find(id);
-    if (mirrorScreen == screens_.end()) {
+    auto virtualScreen = screens_.find(id);
+    if (virtualScreen == screens_.end()) {
         RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
         return SCREEN_NOT_FOUND;
     }
 
-    if (mirrorScreen->second == nullptr) {
+    if (virtualScreen->second == nullptr) {
         RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
         return SCREEN_NOT_FOUND;
     }
@@ -1213,7 +1213,7 @@ int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
     return SUCCESS;
 }
 
-const std::shared_ptr<Media::PixelMap> GetVirtualScreenSecurityMaskResource(ScreenId id)
+const std::shared_ptr<Media::PixelMap> RSScreenManager::GetVirtualScreenSecurityMaskResource(ScreenId id) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     auto virtualScreen = screens_.find(id);

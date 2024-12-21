@@ -625,7 +625,7 @@ int32_t RSRenderServiceConnection::SetVirtualScreenSecurityExemptionList(
     return screenManager_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
-int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+int32_t RSRenderServiceConnection::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
     const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     std::lock_guard<std::mutex> lock(mutex_);

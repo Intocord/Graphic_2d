@@ -22,13 +22,13 @@ using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
-shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& AllocaterType)
+shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& allocaterType)
 {
     uint32_t errCode = 0;
-    unique_ptr<Media::ImageSource> = imageSource = 
+    unique_ptr<Media::ImageSource> imageSource = 
         Media::ImageSource::CreateImageSource(pathName, Media::SourceOptions(), errCode);
     if (imageSource == nullptr || errCode != 0) {
-        cout << "imageSource : " << (imageSource != nullptr) << ", err:" << errCode << endl;
+        cout << "imageSource : " << (imageSource != nullptr) << ", err:" << errCode << endl; 
         return nullptr;
     }
 
@@ -47,7 +47,7 @@ int main()
     shared_ptr<Media::PixelMap> bgpixelmap = DecodePixelMap("/data/bgPic.jpg", allocatorType);
     ScreenId virtualScreenId;
     int open;
-    int32_t = ret;
+    int32_t ret;
 
     cout << "SecurityMask interface." << endl;
     cout << "Enter: ";

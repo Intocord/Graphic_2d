@@ -819,12 +819,12 @@ HWTEST_F(RSDisplayRenderNodeTest, GetSecurityMaskResource001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetEnableSecurityMask001
- * @tc.desc: test results of SetEnableSecurityMask
+ * @tc.name: SetSecurityMaskResource001
+ * @tc.desc: test results of SecurityMaskResource
  * @tc.type:FUNC
  * @tc.require: issueIBCH1W
  */
-HWTEST_F(RSDisplayRenderNodeTest, SetEnableSecurityMask001, TestSize.Level1)
+HWTEST_F(RSDisplayRenderNodeTest, SetSecurityMaskResource001, TestSize.Level1)
 {
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
     ASSERT_NE(displayNode, nullptr);
@@ -836,9 +836,8 @@ HWTEST_F(RSDisplayRenderNodeTest, SetEnableSecurityMask001, TestSize.Level1)
     opts.pixelFormat = Media::PixelFormat::RGBA_8888;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_OPAQUE;
     std::unique_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(color, colorLength, opts);
-    int32_t ret = rsInterfaces->SetVirtualScreenSecurityMaskResource(virtualScreenId, true, std::move(pixelMap));
 
-    displayNode->SetEnableSecurityMask(std::move(PixelMap));
+    displayNode->SetSecurityMaskResource(std::move(pixelMap));
     EXPECT_FALSE(displayNode->GetSecurityMaskResource() == nullptr);
 }
 } // namespace OHOS::Rosen

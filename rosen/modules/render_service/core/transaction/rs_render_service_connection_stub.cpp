@@ -634,10 +634,6 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool enable = data.ReadBool();
             std::shared_ptr<Media::PixelMap> securityMaskImg =
                 std::shared_ptr<Media::PixelMap>(data.ReadParcelable<Media::PixelMap>());
-            if (!data.ReadUint64(id) || !data.ReadBool(enable) || !data.ReadParcelabler(&securityMaskImg)) {
-                ret = ERR_INVALID_DATA;
-                break;
-            }
             int32_t result = SetVirtualScreenSecurityMaskResource(id, enable, securityMaskImg);
             if (!reply.WriteInt32(result)) {
                 ret = ERR_INVALID_REPLY;
