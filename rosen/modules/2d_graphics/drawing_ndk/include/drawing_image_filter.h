@@ -37,6 +37,7 @@
  * @version 1.0
  */
 
+#include "drawing_error_code.h"
 #include "drawing_shader_effect.h"
 
 #ifdef __cplusplus
@@ -69,6 +70,45 @@ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sig
  * @version 1.0
  */
 OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromColorFilter(OH_Drawing_ColorFilter*, OH_Drawing_ImageFilter*);
+
+/**
+ * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that applies the bitmap to the input.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cBitmap Indicates the pointer to an <b>OH_Drawing_Bitmap</b> object.
+ * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBitmap(const OH_Drawing_Bitmap* cBitmap);
+
+/**
+ * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that applies the bitmap with rect to the input.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cBitmap Indicates the pointer to an <b>OH_Drawing_Bitmap</b> object.
+ * @param cSrcRect Indicates the pointer to a src rect object.
+ * @param cDstRect Indicates the pointer to a dst rect object.
+ * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBitmapWithRect(
+    const OH_Drawing_Bitmap* cBitmap, const OH_Drawing_Rect* cSrcRect, const OH_Drawing_Rect* cDstRect);
+
+/**
+ * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that applies the blend to the input.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cBlendMode Indicates the pointer to an <b>OH_Drawing_BlendMode</b> object.
+ * @param cBackground Indicates the background filter.
+ * @param cForeground Indicates the foreground filter.
+ * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromBlend(
+    OH_Drawing_BlendMode cBlendMode, OH_Drawing_ImageFilter* cBackground, OH_Drawing_ImageFilter* cForeground);
 
 /**
  * @brief Destroys an <b>OH_Drawing_ImageFilter</b> object and reclaims the memory occupied by the object.
