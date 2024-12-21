@@ -723,7 +723,6 @@ void RSUniRenderVisitor::UpdateVirtualScreenInfo(RSDisplayRenderNode& node)
 
     UpdateVirtualScreenSecurityExemption(node, *mirrorNode);
     UpdateVirtualScreenVisibleRectSecurity(node, *mirrorNode);
-    SetSecurityMask(node);
 }
 
 void RSUniRenderVisitor::UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node,
@@ -759,14 +758,6 @@ void RSUniRenderVisitor::UpdateVirtualScreenSecurityExemption(RSDisplayRenderNod
     RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ", isSecurityExemption:%{public}d",
         node.GetId(), isSecurityExemption);
     node.SetSecurityExemption(isSecurityExemption);
-}
-
-void RSUniRenderVisitor::SetSecurityMask(RSDisplayRenderNode& node)
-{
-    auto enable = screenManager_->GetVirtualScreenSecurityMask(node.GetScreenId());
-    auto securityMaskImg = screenManager_->GetVirtualScreenSecurityMaskResource(node.GetScreenId());
-    node.SetEnableSecurityMask(enabled);
-    node.SetSecurityMaskResource(securityMaskImg);
 }
 
 void RSUniRenderVisitor::UpdateVirtualScreenVisibleRectSecurity(RSDisplayRenderNode& node,
