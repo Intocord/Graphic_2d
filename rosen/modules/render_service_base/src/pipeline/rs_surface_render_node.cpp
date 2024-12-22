@@ -561,6 +561,7 @@ void RSSurfaceRenderNode::SetIsNotifyUIBufferAvailable(bool available)
 
 void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
+    RS_TRACE_NAME("chenh RSSurfaceRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }

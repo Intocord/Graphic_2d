@@ -30,7 +30,7 @@
 #include "platform/common/rs_log.h"
 #include "visitor/rs_node_visitor.h"
 #include "property/rs_property_drawable.h"
-
+#include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -74,6 +74,7 @@ void RSCanvasRenderNode::ClearRecording()
 
 void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
+    // RS_TRACE_NAME("chenh RSCanvasRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }

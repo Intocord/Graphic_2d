@@ -18,6 +18,8 @@
 #include "pipeline/rs_uni_render_thread.h"
 #include "platform/common/rs_log.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
+#include "common/rs_obj_abs_geometry.h"
+#include "pipeline/rs_main_thread.h"
 
 namespace OHOS::Rosen::DrawableV2 {
 RSEffectRenderNodeDrawable::Registrar RSEffectRenderNodeDrawable::instance_;
@@ -33,6 +35,14 @@ RSRenderNodeDrawable::Ptr RSEffectRenderNodeDrawable::OnGenerate(std::shared_ptr
 
 void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
+    if (RSNodeOccluder::Instance()->isHDOpened)
+    {
+        const auto & cur_node = GetRenderNode();
+        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry() && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
+            CollectNodeOnDraw(cur_node);
+        }
+    }
+
 #ifdef RS_ENABLE_GPU
     SetDrawSkipType(DrawSkipType::NONE);
     if (!ShouldPaint()) {
