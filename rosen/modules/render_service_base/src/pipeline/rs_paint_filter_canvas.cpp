@@ -958,19 +958,12 @@ std::array<int, 2> RSPaintFilterCanvasBase::CalcHpsBluredImageDimension(const Dr
 
 bool RSPaintFilterCanvasBase::IsClipRect()
 {
-    bool result = false;
-#ifdef SKP_RECORDING_ENABLED
-    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
-        if ((*iter) != nullptr) {
-            result = result || (*iter)->IsClipRect();
-        }
-    }
+#ifdef ENABLE_RECORDING_DCL
+    return std::any_of(
+        pCanvasList_.begin(), pCanvasList_.end(), [](const auto& ptr) { return ptr != nullptr && ptr->IsClipRect(); });
 #else
-    if (canvas_ != nullptr) {
-        result = canvas_->IsClipRect();
-    }
+    return (canvas_ != nullptr) ? canvas_->IsClipRect() : false;
 #endif
-    return result;
 }
 
 RSPaintFilterCanvas::RSPaintFilterCanvas(Drawing::Canvas* canvas, float alpha)
