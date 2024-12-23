@@ -1180,16 +1180,6 @@ bool RSSurfaceRenderNode::GetAncoForceDoDirect() const
     return (ancoForceDoDirect_.load() && (GetAncoFlags() & static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE)));
 }
 
-void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
-{
-    ancoFlags_.store(flags);
-}
-
-uint32_t RSSurfaceRenderNode::GetAncoFlags() const
-{
-    return ancoFlags_.load();
-}
-
 void RSSurfaceRenderNode::RegisterTreeStateChangeCallback(TreeStateChangeCallback callback)
 {
     treeStateChangeCallback_ = callback;
