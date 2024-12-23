@@ -26,7 +26,7 @@
 #include "utils.h"
 
 namespace txt {
-class TypefaceFontStyleSet : public SkFontStyleSet {
+class FONT_API TypefaceFontStyleSet : public SkFontStyleSet {
 public:
     TypefaceFontStyleSet();
 
@@ -50,7 +50,7 @@ private:
     DISALLOW_COPY_AND_ASSIGN(TypefaceFontStyleSet);
 };
 
-class TypefaceFontAssetProvider : public FontAssetProvider {
+class FONT_API TypefaceFontAssetProvider : public FontAssetProvider {
 public:
     TypefaceFontAssetProvider();
     ~TypefaceFontAssetProvider() override;
