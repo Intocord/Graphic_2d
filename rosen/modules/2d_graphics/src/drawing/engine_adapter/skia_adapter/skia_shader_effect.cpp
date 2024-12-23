@@ -37,6 +37,7 @@
 #include "utils/matrix.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -64,6 +65,7 @@ void SkiaShaderEffect::InitWithBlend(const ShaderEffect& s1, const ShaderEffect&
     auto dst = s1.GetImpl<SkiaShaderEffect>();
     auto src = s2.GetImpl<SkiaShaderEffect>();
     if (dst != nullptr && src != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         shader_ = SkShaders::Blend(static_cast<SkBlendMode>(mode), dst->GetShader(), src->GetShader());
     }
 }

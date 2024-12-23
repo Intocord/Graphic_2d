@@ -19,6 +19,7 @@
 #include <cstdint>
 #include "js_drawing_utils.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -32,6 +33,7 @@ napi_value JsShaderEffect::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_STATIC_FUNCTION("createRadialGradient", JsShaderEffect::CreateRadialGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createSweepGradient", JsShaderEffect::CreateSweepGradient),
         DECLARE_NAPI_STATIC_FUNCTION("createConicalGradient", JsShaderEffect::CreateConicalGradient),
+        DECLARE_NAPI_STATIC_FUNCTION("createBlendShader", JsShaderEffect::CreateBlendShader),
     };
     napi_value constructor = nullptr;
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
@@ -442,6 +444,45 @@ napi_value JsShaderEffect::CreateConicalGradient(napi_env env, napi_callback_inf
         drawingStartPoint, startRadius, drawingEndPoint, endRadius, colors, pos,
         static_cast<TileMode>(jsTileMode), drawingMatrixPtr);
     return JsShaderEffect::Create(env, twoPointConicalGradient);
+}
+
+napi_value JsShaderEffect::CreateBlendShader(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    napi_value argv[ARGC_THREE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_THREE);
+
+    napi_valuetype valueType = napi_undefined;
+    if (napi_typeof(env, argv[ARGC_ZERO], &valueType) != napi_ok || valueType != napi_object) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "JsShaderEffect::CreateBlendShader Argv[ZERO] is invalid.");
+    }
+    JsShaderEffect* dstJsShaderEffect = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, dstJsShaderEffect);
+    if (dstJsShaderEffect->GetShaderEffect() == nullptr) {
+        ROSEN_LOGE("JsShaderEffect::CreateBlendShader destination ShaderEffect is nullptr");
+        return nullptr;
+    }
+
+    if (napi_typeof(env, argv[ARGC_ONE], &valueType) != napi_ok || valueType != napi_object) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "JsShaderEffect::CreateBlendShader Argv[ONE] is invalid.");
+    }
+    JsShaderEffect* srcJsShaderEffect = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, srcJsShaderEffect);
+    if (srcJsShaderEffect->GetShaderEffect() == nullptr) {
+        ROSEN_LOGE("JsShaderEffect::CreateBlendShader source ShaderEffect is nullptr");
+        return nullptr;
+    }
+
+    int32_t jsBlendMode = 0;
+    GET_ENUM_PARAM(ARGC_TWO, jsBlendMode, static_cast<int32_t>(BlendMode::CLEAR),
+                   static_cast<int32_t>(BlendMode::LUMINOSITY));
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    std::shared_ptr<ShaderEffect> effectShader = ShaderEffect::CreateBlendShader(*dstJsShaderEffect->GetShaderEffect(),
+        *srcJsShaderEffect->GetShaderEffect(), static_cast<BlendMode>(jsBlendMode));
+    return JsShaderEffect::Create(env, effectShader);
 }
 
 napi_value JsShaderEffect::Create(napi_env env, const std::shared_ptr<ShaderEffect> gradient)
