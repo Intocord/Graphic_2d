@@ -105,12 +105,14 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     int32_t y = GetData<int32_t>();
     int32_t w = GetData<int32_t>();
     int32_t h = GetData<int32_t>();
+    int32_t expectedFps = GetData<int32_t>();
     Rect activeRect {
         .x = x,
         .y = y,
         .w = w,
         .h = h
     };
+    uint32_t code = GetData<uint32_t>();
     Drawing::Bitmap bitmap;
     RSScreenHDRCapability screenHdrCapability;
     GraphicCM_ColorSpaceType colorSpace = GraphicCM_ColorSpaceType::GRAPHIC_CM_SRGB_FULL;
@@ -127,6 +129,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     sptr<RSISurfaceCaptureCallback> callback1;
     sptr<RSIBufferAvailableCallback> callback2;
     sptr<RSIBufferClearCallback> callback3;
+    sptr<FrameRateLinkerExpectedFpsUpdateCallback> callback4;
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIOcclusionChangeCallback> rsIOcclusionChangeCallback = iface_cast<RSIOcclusionChangeCallback>(remoteObject);
@@ -140,6 +143,8 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     std::vector<std::string> packageList;
     OnRemoteDiedCallback onRemoteDiedCallback = []() {};
     callback = iface_cast<RSIScreenChangeCallback>(remoteObject);
+    std::shared_ptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callbackPtr =
+        std::make_shared<RSIFrameRateLinkerExpectedFpsUpdateCallback>();
     std::shared_ptr<Media::PixelMap> pixelmap = std::make_shared<Media::PixelMap>();
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
     std::shared_ptr<Drawing::Typeface> typeface = Drawing::Typeface::MakeDefault();
@@ -152,6 +157,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     GameStateData gameStateDataInfo;
     MessageParcel messageParcel;
     MessageParcel reply;
+    MessageParcel data;
     RSRenderServiceConnectionProxy rsRenderServiceConnectionProxy(remoteObject);
     rsRenderServiceConnectionProxy.CommitTransaction(transactionData);
     rsRenderServiceConnectionProxy.ExecuteSynchronousTask(task);
@@ -221,6 +227,8 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.RegisterHgmConfigChangeCallback(rsIHgmConfigChangeCallback);
     rsRenderServiceConnectionProxy.RegisterHgmRefreshRateModeChangeCallback(rsIHgmConfigChangeCallback);
     rsRenderServiceConnectionProxy.RegisterHgmRefreshRateUpdateCallback(rsIHgmConfigChangeCallback);
+    rsRenderServiceConnectionProxy.RegisterFrameRateLinkerExpectedFpsUpdateCallback(pid, callback4);
+    rsRenderServiceConnectionProxy.RegisterFrameRateLinkerExpectedFpsUpdateCallback(pid, callbackPtr);
     rsRenderServiceConnectionProxy.SetAppWindowNum(width);
     rsRenderServiceConnectionProxy.SetSystemAnimatedScenes(systemAnimatedScenes);
     rsRenderServiceConnectionProxy.ShowWatermark(watermarkImg, true);
@@ -254,6 +262,8 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.ReportGameStateDataRs(messageParcel, reply, option, gameStateDataInfo);
     rsRenderServiceConnectionProxy.SetFreeMultiWindowStatus(true);
     rsRenderServiceConnectionProxy.SetFreeMultiWindowStatus(false);
+    callbackPtr->OnFrameRateLinkerExpectedFpsUpdate(pid, expectedFps);
+    callbackPtr->OnRemoteRequest(code, data, reply, option);
     return true;
 }
 
