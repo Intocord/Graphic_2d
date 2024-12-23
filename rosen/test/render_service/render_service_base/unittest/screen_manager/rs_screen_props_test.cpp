@@ -60,6 +60,8 @@ HWTEST_F(RSScreenPropsTest, Unmarshalling001, TestSize.Level1)
     RSScreenProps screenProps;
     Parcel parcel;
     std::shared_ptr<RSScreenProps>(screenProps.Unmarshalling(parcel));
+    bool result = (std::shared_ptr<RSScreenProps>(screenProps.Unmarshalling(parcel)) != nullptr);
+    ASSERT_TRUE(result);
 }
 
 /**

@@ -60,6 +60,8 @@ HWTEST_F(RSScreenCapabilityTest, Unmarshalling001, TestSize.Level1)
     RSScreenCapability capability;
     Parcel parcel;
     std::shared_ptr<RSScreenCapability>(capability.Unmarshalling(parcel));
+    bool result = (std::shared_ptr<RSScreenCapability>(capability.Unmarshalling(parcel)) != nullptr);
+    ASSERT_TRUE(result);
 }
 
 /**
