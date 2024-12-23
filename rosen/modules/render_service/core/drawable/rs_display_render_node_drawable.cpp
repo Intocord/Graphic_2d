@@ -1079,7 +1079,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     if (hasSecSurface[mirroredParams->GetScreenId()] && !uniParam.GetSecExemption()) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
-        if(!params.GetEnableSecurityMask()) {
+        if (!params.GetEnableSecurityMask()) {
             SetCanvasBlack(*virtualProcesser);
         } else {
             SetSecurityMask(*virtualProcesser);
@@ -1421,7 +1421,7 @@ void RSDisplayRenderNodeDrawable::SetCanvasBlack(RSProcessor& processor)
 void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
 {
     auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
-    if(!params->GetEnableSecurityMask()) {
+    if (!params->GetEnableSecurityMask()) {
         return;
     }
     auto imagePtr = params->GetSecurityMaskResource();

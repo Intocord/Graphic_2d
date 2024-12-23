@@ -2095,15 +2095,15 @@ HWTEST_F(RSInterfacesTest, SetLayerTop_002, Function | SmallTest | Level2)
 HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityMaskResource_001, Function | SmallTest | Level2)
 {
     ASSERT_NE(rsInterfaces, nullptr);
-    constexpr uint32_t SIZE_WIDTH = 720;
-    constexpr uint32_t SIZE_HEIGHT = 1280;
+    constexpr uint32_t sizeWidth = 720;
+    constexpr uint32_t sizeHeight = 1280;
     auto csurface = IConsumerSurface::Create();
     EXPECT_NE(csurface, nullptr);
     auto producer = csurface->GetProducer();
     auto psurface = Surface::CreateSurfaceAsProducer(producer);
     EXPECT_NE(psurface, nullptr);
     ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
-        "VirtualScreenStatus0", SIZE_WIDTH, SIZE_HEIGHT, psurface, INVALID_SCREEN_ID, -1);
+        "VirtualScreenStatus0", sizeWidth, sizeHeight, psurface, INVALID_SCREEN_ID, -1);
     EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
 
     const uint32_t color[1] = { 0x6f0000ff };
@@ -2127,15 +2127,15 @@ HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityMaskResource_001, Function | 
 HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityMaskResource_002, Function | SmallTest | Level2)
 {
     ASSERT_NE(rsInterfaces, nullptr);
-    constexpr uint32_t SIZE_WIDTH = 720;
-    constexpr uint32_t SIZE_HEIGHT = 1280;
+    constexpr uint32_t sizeWidth = 720;
+    constexpr uint32_t sizeHeight = 1280;
     auto csurface = IConsumerSurface::Create();
     EXPECT_NE(csurface, nullptr);
     auto producer = csurface->GetProducer();
     auto psurface = Surface::CreateSurfaceAsProducer(producer);
     EXPECT_NE(psurface, nullptr);
     ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
-        "VirtualScreenStatus0", SIZE_WIDTH, SIZE_HEIGHT, psurface, INVALID_SCREEN_ID, -1);
+        "VirtualScreenStatus0", sizeWidth, sizeHeight, psurface, INVALID_SCREEN_ID, -1);
     EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
 
     int32_t ret = rsInterfaces->SetVirtualScreenSecurityMaskResource(virtualScreenId, true, nullptr);
@@ -2151,15 +2151,15 @@ HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityMaskResource_002, Function | 
 HWTEST_F(RSInterfacesTest, SetVirtualScreenSecurityMaskResource_003, Function | SmallTest | Level2)
 {
     ASSERT_NE(rsInterfaces, nullptr);
-    constexpr uint32_t SIZE_WIDTH = 720;
-    constexpr uint32_t SIZE_HEIGHT = 1280;
+    constexpr uint32_t sizeWidth = 720;
+    constexpr uint32_t sizeHeight = 1280;
     auto csurface = IConsumerSurface::Create();
     EXPECT_NE(csurface, nullptr);
     auto producer = csurface->GetProducer();
     auto psurface = Surface::CreateSurfaceAsProducer(producer);
     EXPECT_NE(psurface, nullptr);
     ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
-        "VirtualScreenStatus0", SIZE_WIDTH, SIZE_HEIGHT, psurface, INVALID_SCREEN_ID, -1);
+        "VirtualScreenStatus0", sizeWidth, sizeHeight, psurface, INVALID_SCREEN_ID, -1);
     EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
 
     const uint32_t color[1] = { 0x6f0000ff };

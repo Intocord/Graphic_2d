@@ -454,8 +454,8 @@ int32_t RSRenderServiceClient::SetVirtualScreenSecurityExemptionList(
     return {};
 }
 
-int32_t RSRenderServiceClient::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,  
-        const std::shared_ptr<Media::PixelMap>& securityMaskImg)
+int32_t RSRenderServiceClient::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+    const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     return {};
 }

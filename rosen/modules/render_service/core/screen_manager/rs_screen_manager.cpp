@@ -1163,13 +1163,13 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
     }
 
     if (virtualScreen->second == nullptr) {
-        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id); 
         return {};
     }
     return virtualScreen->second->GetSecurityExemptionList();
 }
 
-bool RSScreenManager::GetVirtualScreenSecurityMask(ScreenId id) const
+bool RSScreenManager::GetVirtualScreenEnableSecurityMask(ScreenId id) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     auto virtualScreen = screens_.find(id);
@@ -1183,11 +1183,11 @@ bool RSScreenManager::GetVirtualScreenSecurityMask(ScreenId id) const
             RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
             return false;
         }
-    }    
+    }
 }
 
 int32_t RSScreenManager::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
-        const std::shared_ptr<Media::PixelMap>& securityMaskImg)
+    const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     if (id == INVALID_SCREEN_ID) {
         RS_LOGD("RSScreenManager %{public}s: INVALID_SCREEN_ID.", __func__);
@@ -1222,7 +1222,7 @@ const std::shared_ptr<Media::PixelMap> RSScreenManager::GetVirtualScreenSecurity
         return nullptr;
     }
 
-    if (virtualScreen->second == nullptr) {    
+    if (virtualScreen->second == nullptr) {
         RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
         return nullptr;
     }

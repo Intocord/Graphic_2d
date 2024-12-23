@@ -772,7 +772,7 @@ void RSUniRenderVisitor::UpdateVirtualScreenSecurityExemption(RSDisplayRenderNod
 
 void RSUniRenderVisitor::SetSecurityMask(RSDisplayRenderNode& node)
 {
-    auto enable = screenManager_->GetVirtualScreenSecurityMask(node.GetScreenId());
+    auto enable = screenManager_->GetVirtualScreenEnableSecurityMask(node.GetScreenId());
     auto securityMaskImg = screenManager_->GetVirtualScreenSecurityMaskResource(node.GetScreenId());
     node.SetEnableSecurityMask(enable);
     node.SetSecurityMaskResource(securityMaskImg);

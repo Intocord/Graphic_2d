@@ -83,7 +83,7 @@ public:
 
     virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
 
-    virtual bool GetVirtualScreenSecurityMask(ScreenId id) const = 0;
+    virtual bool GetVirtualScreenEnableSecurityMask(ScreenId id) const = 0;
 
     virtual int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg) = 0;
@@ -311,7 +311,7 @@ public:
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
 
-    bool GetVirtualScreenSecurityMask(ScreenId id) const override;
+    bool GetVirtualScreenEnableSecurityMask(ScreenId id) const override;
 
     int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg) override;

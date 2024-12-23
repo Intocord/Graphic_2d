@@ -22,13 +22,19 @@ using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
+enum class SecurityMask : uint32_t {
+    SATIFIALL = 0,
+    ENABLE_UNSATIFY,
+    IMG_UNSATIFY
+}
+
 shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& allocaterType)
 {
     uint32_t errCode = 0;
-    unique_ptr<Media::ImageSource> imageSource = 
+    unique_ptr<Media::ImageSource> imageSource =
         Media::ImageSource::CreateImageSource(pathName, Media::SourceOptions(), errCode);
     if (imageSource == nullptr || errCode != 0) {
-        cout << "imageSource : " << (imageSource != nullptr) << ", err:" << errCode << endl; 
+        cout << "imageSource : " << (imageSource != nullptr) << ", err:" << errCode << endl;
         return nullptr;
     }
 
@@ -46,26 +52,26 @@ int main()
     auto allocatorType = Media::AllocatorType::SHARE_MEM_ALLOC;
     shared_ptr<Media::PixelMap> bgpixelmap = DecodePixelMap("/data/bgPic.jpg", allocatorType);
     ScreenId virtualScreenId;
-    int open;
+    uint32_t open;
     int32_t ret;
 
     cout << "SecurityMask interface." << endl;
-    cout << "Enter: ";
+    cout << "Enter: ";   
     cin >> open;
     cout << "ScreenId: ";
     cin >> virtualScreenId;
 
-    if (open == 1) {
+    if (open == static_cast<uint32_t>(SecurityMask::SATIFIALL)) {
         ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, bgpixelmap);
-    } else  if (open == 2) {
+    } else if (open == static_cast<uint32_t>(SecurityMask::ENABLE_UNSATIFY)) {
         ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, bgpixelmap);
-    } else if (open == 3) {
+    } else if (open == static_cast<uint32_t>(SecurityMask::IMG_UNSATIFY)) {
         ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, nullptr);
     } else {
         ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, nullptr);
     }
 
-    if(ret) {
+    if (ret) {
         cout << "SetSecurityMask Success."<< endl;
     }
     return 0;

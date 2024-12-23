@@ -630,7 +630,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(
             RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_MASK_RESOURCE): {
             // read the parcel data.
-            ScreenId id{INVALID_SCREEN_ID};
+            ScreenId id = data.ReadUint64();
             bool enable = data.ReadBool();
             std::shared_ptr<Media::PixelMap> securityMaskImg =
                 std::shared_ptr<Media::PixelMap>(data.ReadParcelable<Media::PixelMap>());

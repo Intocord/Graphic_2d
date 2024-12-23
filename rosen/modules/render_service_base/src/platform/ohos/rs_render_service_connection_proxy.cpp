@@ -663,8 +663,8 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList(
     return status;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,  
-        const std::shared_ptr<Media::PixelMap>& securityMaskImg)
+int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+    const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     if (securityMaskImg == nullptr) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource: securityMaskImg is nullptr.");
@@ -677,7 +677,7 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource(Scr
         return WRITE_PARCEL_ERR;
     }
 
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         return WRITE_PARCEL_ERR;
     }
@@ -689,7 +689,7 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource(Scr
     }
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_MASK_RESOURCE);
-    int32_t err = SendRequest(code, data, reply, option);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMaskResource: Send Request err.");
         return RS_CONNECTION_ERROR;
