@@ -87,6 +87,9 @@ HWTEST_F(RSScreenTest, SetResolution_001, testing::ext::TestSize.Level1)
     uint32_t height = 100;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
     virtualScreen->SetResolution(width, height);
+    if (virtualScreen->IsVirtual()) {
+        ASSERT_EQ(virtualScreen->Width(), width);
+    }
 }
 
 /*
