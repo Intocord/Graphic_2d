@@ -63,10 +63,53 @@ HWTEST_F(MaskFilterTest, CreateBlurMaskFilter002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CreateTableMaskFilter001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, CreateTableMaskFilter001, TestSize.Level1)
+{
+    uint8_t table[256] = {0};
+    auto maskFilter = MaskFilter::CreateTableMaskFilter(table);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
+ * @tc.name: CreateClipTableMaskFilter001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, CreateClipTableMaskFilter001, TestSize.Level1)
+{
+    uint8_t min = 0;
+    uint8_t max = 255;
+    auto maskFilter = MaskFilter::CreateClipTableMaskFilter(min, max);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
+ * @tc.name: CreateGammaTableMaskFilter001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, CreateGammaTableMaskFilter001, TestSize.Level1)
+{
+    float gamma = 0.25f;
+    auto maskFilter = MaskFilter::CreateGammaTableMaskFilter(gamma);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
  * @tc.name: NoAgrsConstructor001
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: AR000GGNV3
+ * @tc.require: IB0BMX
  * @tc.author:
  */
 HWTEST_F(MaskFilterTest, NoAgrsConstructor001, TestSize.Level1)
@@ -79,7 +122,7 @@ HWTEST_F(MaskFilterTest, NoAgrsConstructor001, TestSize.Level1)
  * @tc.name: NoAgrsConstructor002
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: AR000GGNV3
+ * @tc.require: IB0BMX
  * @tc.author:
  */
 HWTEST_F(MaskFilterTest, NoAgrsConstructor002, TestSize.Level1)
@@ -89,10 +132,70 @@ HWTEST_F(MaskFilterTest, NoAgrsConstructor002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: NoAgrsConstructor003
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, NoAgrsConstructor003, TestSize.Level1)
+{
+    uint8_t table[256] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60,
+    60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60,
+    60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60,
+    60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225, 225,
+    };
+    auto maskFilter = std::make_unique<MaskFilter>(MaskFilter::FilterType::TABLE, table);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
+ * @tc.name: NoAgrsConstructor004
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, NoAgrsConstructor004, TestSize.Level1)
+{
+    uint8_t min = 0;
+    uint8_t max = 255;
+    auto maskFilter = std::make_unique<MaskFilter>(MaskFilter::FilterType::TABLE, min, max);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
+ * @tc.name: NoAgrsConstructor005
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, NoAgrsConstructor005, TestSize.Level1)
+{
+    float gamma = 0.4f;
+    auto maskFilter = std::make_unique<MaskFilter>(MaskFilter::FilterType::TABLE, gamma);
+    EXPECT_TRUE(maskFilter != nullptr);
+}
+
+/**
  * @tc.name: AgrsConstructor001
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: AR000GGNV3
+ * @tc.require: IB0BMX
  * @tc.author:
  */
 HWTEST_F(MaskFilterTest, AgrsConstructor001, TestSize.Level1)
@@ -107,13 +210,59 @@ HWTEST_F(MaskFilterTest, AgrsConstructor001, TestSize.Level1)
  * @tc.name: AgrsConstructor002
  * @tc.desc:
  * @tc.type: FUNC
- * @tc.require: AR000GGNV3
+ * @tc.require: IB0BMX
  * @tc.author:
  */
 HWTEST_F(MaskFilterTest, AgrsConstructor002, TestSize.Level1)
 {
     MaskFilter::FilterType filterType = MaskFilter::FilterType::BLUR;
     auto maskFilter = std::make_unique<MaskFilter>(filterType, BlurType::OUTER, 15.5f);
+    ASSERT_TRUE(maskFilter != nullptr);
+    EXPECT_EQ(filterType, maskFilter->GetType());
+}
+
+/**
+ * @tc.name: AgrsConstructor003
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, AgrsConstructor003, TestSize.Level1)
+{
+    MaskFilter::FilterType filterType = MaskFilter::FilterType::TABLE;
+    uint8_t table[256] = {0};
+    auto maskFilter = std::make_unique<MaskFilter>(filterType, table);
+    ASSERT_TRUE(maskFilter != nullptr);
+    EXPECT_EQ(filterType, maskFilter->GetType());
+}
+
+/**
+ * @tc.name: AgrsConstructor004
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, AgrsConstructor004, TestSize.Level1)
+{
+    MaskFilter::FilterType filterType = MaskFilter::FilterType::TABLE;
+    auto maskFilter = std::make_unique<MaskFilter>(filterType, 100, 200);
+    ASSERT_TRUE(maskFilter != nullptr);
+    EXPECT_EQ(filterType, maskFilter->GetType());
+}
+
+/**
+ * @tc.name: AgrsConstructor005
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: IB0BMX
+ * @tc.author:
+ */
+HWTEST_F(MaskFilterTest, AgrsConstructor005, TestSize.Level1)
+{
+    MaskFilter::FilterType filterType = MaskFilter::FilterType::TABLE;
+    auto maskFilter = std::make_unique<MaskFilter>(filterType, 2.0f);
     ASSERT_TRUE(maskFilter != nullptr);
     EXPECT_EQ(filterType, maskFilter->GetType());
 }
