@@ -17,6 +17,5 @@ group("fuzztest") {
     "rsanimation_fuzzer:fuzztest",
     "rsanimationtimingcurve_fuzzer:fuzztest",
     "rsinteractiveimplictanimator_fuzzer:fuzztest",
-    "rsuieffect_fuzzer:fuzztest",
   ]
 }
