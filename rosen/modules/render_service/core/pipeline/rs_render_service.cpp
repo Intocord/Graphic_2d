@@ -700,6 +700,7 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
     std::u16string arg22(u"vktextureLimit");
 #endif
     std::u16string arg23(u"gles");
+    std::u16string arg24(u"buffer");
     if (argSets.count(arg9) || argSets.count(arg1) != 0) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
@@ -803,6 +804,10 @@ void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::s
             [this, &dumpString]() { DumpVkTextureLimit(dumpString); }).wait();
     }
 #endif
+    if (argSets.count(arg24)) {
+        mainThread_->ScheduleTask(
+            [this, &dumpString]() { return screenManager_->DumpCurrentFrameLayers(dumpString); }).wait();
+    }
 }
 } // namespace Rosen
 } // namespace OHOS
