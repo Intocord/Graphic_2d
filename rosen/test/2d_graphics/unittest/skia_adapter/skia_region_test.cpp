@@ -122,6 +122,119 @@ HWTEST_F(SkiaRegionTest, Contains001, TestSize.Level1)
     ret = skiaRegion->Contains(50, 150); // 50, 100 is point
     EXPECT_TRUE(ret);
 }
+
+/**
+ * @tc.name: Equals001
+ * @tc.desc: Test Equals
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, Equals001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    Region region;
+    Region region2 = region;
+    EXPECT_TRUE(skiaRegion->Equals(region, region2));
+}
+
+/**
+ * @tc.name: GetBounds001
+ * @tc.desc: Test GetBounds
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, GetBounds001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    RectI rect(0, 100, 100, 200);
+    skiaRegion->SetRect(rect);
+    EXPECT_TRUE(rect == skiaRegion->GetBounds());
+}
+
+/**
+ * @tc.name: Op001
+ * @tc.desc: Test Op
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, Op001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    RectI rect(0, 100, 100, 200);
+    skiaRegion->SetRect(rect);
+    Region other;
+    RectI otherRectI(0, 400, 500, 600);
+    other.SetRect(otherRectI);
+    EXPECT_TRUE(skiaRegion->Op(rect, other, RegionOp::REPLACE));
+}
+
+/**
+ * @tc.name: QuickReject001
+ * @tc.desc: Test QuickReject
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, QuickReject001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    RectI rect(0, 100, 100, 200);
+    skiaRegion->SetRect(rect);
+    Region region;
+    region.SetRect(rect);
+    EXPECT_FALSE(skiaRegion->QuickReject(region));
+}
+
+/**
+ * @tc.name: QuickContains001
+ * @tc.desc: Test QuickContains
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, QuickContains001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    RectI rect(0, 100, 100, 200);
+    skiaRegion->SetRect(rect);
+    EXPECT_TRUE(skiaRegion->QuickContains(rect));
+}
+
+/**
+ * @tc.name: TranslateTest001
+ * @tc.desc: Test Translate
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, TranslateTest001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    RectI rect(0, 0, 256, 256);
+    skiaRegion->SetRect(rect);
+    Region other;
+    skiaRegion->Translate(100, 100, other);
+    RectI otherRectI(100, 100, 356, 356);
+    EXPECT_TRUE(otherRectI == other.GetBounds());
+}
+
+/**
+ * @tc.name: SetRegion001
+ * @tc.desc: Test SetRegion
+ * @tc.type: FUNC
+ * @tc.require: IAWAKC
+ */
+HWTEST_F(SkiaRegionTest, SetRegion001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaRegion> skiaRegion = std::make_shared<SkiaRegion>();
+    Region regionCopy;
+    auto ret = skiaRegion->SetRegion(regionCopy);
+    EXPECT_FALSE(ret);
+    RectI rect(100, 100, 300, 300);
+    regionCopy.SetRect(rect);
+    ret = skiaRegion->SetRegion(regionCopy);
+    EXPECT_TRUE(ret);
+    skiaRegion->SetRegion(regionCopy);
+    ret = skiaRegion->Contains(150, 150); // 150, 150 is point
+    EXPECT_TRUE(ret);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
