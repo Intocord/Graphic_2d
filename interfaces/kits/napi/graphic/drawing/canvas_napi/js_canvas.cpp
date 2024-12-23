@@ -466,6 +466,7 @@ JsCanvas::~JsCanvas()
 
 napi_value JsCanvas::Clear(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnClear(env, info) : nullptr;
 }
@@ -488,6 +489,7 @@ napi_value JsCanvas::OnClear(napi_env env, napi_callback_info info)
     }
     auto color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->Clear(color));
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -499,6 +501,7 @@ napi_value JsCanvas::OnClear(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawShadow(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawShadow(env, info) : nullptr;
 }
@@ -547,6 +550,7 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
         ambientColor[ARGC_TWO], ambientColor[ARGC_THREE]);
     auto spotColorPara = Color::ColorQuadSetARGB(spotColor[ARGC_ZERO], spotColor[ARGC_ONE],
         spotColor[ARGC_TWO], spotColor[ARGC_THREE]);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawShadow(*jsPath->GetPath(), offset, lightPos, lightRadius, ambientColorPara, spotColorPara,
         static_cast<ShadowFlags>(shadowFlag));
 #ifdef ROSEN_OHOS
@@ -559,6 +563,7 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawArc(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawArc(env, info) : nullptr;
 }
@@ -585,6 +590,7 @@ napi_value JsCanvas::OnDrawArc(napi_env env, napi_callback_info info)
     double sweepAngle = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, sweepAngle);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->DrawArc(drawingRect, startAngle, sweepAngle));
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -821,6 +827,7 @@ napi_value JsCanvas::OnDrawColor(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawOval(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawOval(env, info) : nullptr;
 }
@@ -841,6 +848,7 @@ napi_value JsCanvas::OnDrawOval(napi_env env, napi_callback_info info)
     }
     Drawing::Rect drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->DrawOval(drawingRect));
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -904,6 +912,7 @@ static bool OnMakePoints(napi_env& env, Point* point, uint32_t size, napi_value&
 
 napi_value JsCanvas::DrawPoints(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawPoints(env, info) : nullptr;
 }
@@ -932,6 +941,7 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
             ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
             return nullptr;
         }
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(PointMode::POINTS_POINTMODE, size, points));
 #ifdef ROSEN_OHOS
         if (mPixelMap_ != nullptr) {
@@ -953,6 +963,7 @@ napi_value JsCanvas::OnDrawPoints(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnDrawPoints Argv[ARGC_ZERO] is invalid");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->DrawPoints(static_cast<PointMode>(pointMode), size, points));
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1122,6 +1133,7 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
             "Parameter verification failed. Input parameter0 should be single character.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawSingleCharacter(unicode, *font, x, y);
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1133,6 +1145,7 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
 
 napi_value JsCanvas::DrawPixelMapMesh(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawPixelMapMesh(env, info) : nullptr;
 }
@@ -1255,6 +1268,7 @@ napi_value JsCanvas::OnDrawPixelMapMesh(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawRegion(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawRegion(env, info) : nullptr;
 }
@@ -1274,6 +1288,7 @@ napi_value JsCanvas::OnDrawRegion(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnDrawRegion region is nullptr");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->DrawRegion(*jsRegion->GetRegion()));
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1285,6 +1300,7 @@ napi_value JsCanvas::OnDrawRegion(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawBackground(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawBackground(env, info) : nullptr;
 }
@@ -1306,6 +1322,7 @@ napi_value JsCanvas::OnDrawBackground(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawBackground(*jsBrush->GetBrush());
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1317,6 +1334,7 @@ napi_value JsCanvas::OnDrawBackground(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawRoundRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawRoundRect(env, info) : nullptr;
 }
@@ -1334,6 +1352,7 @@ napi_value JsCanvas::OnDrawRoundRect(napi_env env, napi_callback_info info)
     JsRoundRect* jsRoundRect = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, jsRoundRect);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawRoundRect(jsRoundRect->GetRoundRect());
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1345,6 +1364,7 @@ napi_value JsCanvas::OnDrawRoundRect(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawNestedRoundRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawNestedRoundRect(env, info) : nullptr;
 }
@@ -1365,6 +1385,7 @@ napi_value JsCanvas::OnDrawNestedRoundRect(napi_env env, napi_callback_info info
     JsRoundRect* jsInner = nullptr;
     GET_UNWRAP_PARAM(ARGC_ONE, jsInner);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->DrawNestedRoundRect(jsOuter->GetRoundRect(), jsInner->GetRoundRect());
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
@@ -1376,6 +1397,7 @@ napi_value JsCanvas::OnDrawNestedRoundRect(napi_env env, napi_callback_info info
 
 napi_value JsCanvas::GetTotalMatrix(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnGetTotalMatrix(env, info) : nullptr;
 }
@@ -1387,6 +1409,7 @@ napi_value JsCanvas::OnGetTotalMatrix(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     Matrix matrix = m_canvas->GetTotalMatrix();
     std::shared_ptr<Matrix> matrixPtr = std::make_shared<Matrix>(matrix);
 
@@ -1485,6 +1508,7 @@ napi_value JsCanvas::DetachBrush(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::Skew(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnSkew(env, info) : nullptr;
 }
@@ -1504,12 +1528,14 @@ napi_value JsCanvas::OnSkew(napi_env env, napi_callback_info info)
     double sy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, sy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->Shear(sx, sy);
     return nullptr;
 }
 
 napi_value JsCanvas::Rotate(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnRotate(env, info) : nullptr;
 }
@@ -1531,12 +1557,14 @@ napi_value JsCanvas::OnRotate(napi_env env, napi_callback_info info)
     double sy = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, sy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->Rotate(degree, sx, sy);
     return nullptr;
 }
 
 napi_value JsCanvas::GetSaveCount(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnGetSaveCount(env, info) : nullptr;
 }
@@ -1547,11 +1575,13 @@ napi_value JsCanvas::OnGetSaveCount(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnGetSaveCount canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsNumber(env, m_canvas->GetSaveCount());
 }
 
 napi_value JsCanvas::GetWidth(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnGetWidth(env, info) : nullptr;
 }
@@ -1562,11 +1592,13 @@ napi_value JsCanvas::OnGetWidth(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnGetWidth canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsNumber(env, m_canvas->GetWidth());
 }
 
 napi_value JsCanvas::GetHeight(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnGetHeight(env, info) : nullptr;
 }
@@ -1577,11 +1609,13 @@ napi_value JsCanvas::OnGetHeight(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnGetHeight canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsNumber(env, m_canvas->GetHeight());
 }
 
 napi_value JsCanvas::ClipPath(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnClipPath(env, info) : nullptr;
 }
@@ -1605,6 +1639,7 @@ napi_value JsCanvas::OnClipPath(napi_env env, napi_callback_info info)
         return nullptr;
     }
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipPath(*path);
         return nullptr;
     }
@@ -1613,6 +1648,7 @@ napi_value JsCanvas::OnClipPath(napi_env env, napi_callback_info info)
     GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, jsClipOp);
 
     if (argc == ARGC_TWO) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipPath(*path, static_cast<ClipOp>(jsClipOp));
         return nullptr;
     }
@@ -1620,12 +1656,14 @@ napi_value JsCanvas::OnClipPath(napi_env env, napi_callback_info info)
     bool jsDoAntiAlias = false;
     GET_BOOLEAN_PARAM(ARGC_TWO, jsDoAntiAlias);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->ClipPath(*path, static_cast<ClipOp>(jsClipOp), jsDoAntiAlias);
     return nullptr;
 }
 
 napi_value JsCanvas::ClipRegion(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnClipRegion(env, info) : nullptr;
 }
@@ -1649,6 +1687,7 @@ napi_value JsCanvas::OnClipRegion(napi_env env, napi_callback_info info)
         return nullptr;
     }
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipRegion(*region);
         return nullptr;
     }
@@ -1656,12 +1695,14 @@ napi_value JsCanvas::OnClipRegion(napi_env env, napi_callback_info info)
     int32_t jsClipOp = 0;
     GET_ENUM_PARAM(ARGC_ONE, jsClipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->ClipRegion(*region, static_cast<ClipOp>(jsClipOp));
     return nullptr;
 }
 
 napi_value JsCanvas::Translate(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnTranslate(env, info) : nullptr;
 }
@@ -1681,12 +1722,14 @@ napi_value JsCanvas::OnTranslate(napi_env env, napi_callback_info info)
     double dy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, dy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->Translate(dx, dy);
     return nullptr;
 }
 
 napi_value JsCanvas::Save(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnSave(env, info) : nullptr;
 }
@@ -1697,11 +1740,13 @@ napi_value JsCanvas::OnSave(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnSave canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsNumber(env, m_canvas->Save());
 }
 
 napi_value JsCanvas::SaveLayer(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnSaveLayer(env, info) : nullptr;
 }
@@ -1719,6 +1764,7 @@ napi_value JsCanvas::OnSaveLayer(napi_env env, napi_callback_info info)
     uint32_t ret = 0;
     if (argc == ARGC_ZERO) {
         ret = m_canvas->GetSaveCount();
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->SaveLayer(SaveLayerOps());
         return CreateJsNumber(env, ret);
     }
@@ -1740,6 +1786,7 @@ napi_value JsCanvas::OnSaveLayer(napi_env env, napi_callback_info info)
 
     if (argc == ARGC_ONE) {
         ret = m_canvas->GetSaveCount();
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->SaveLayer(SaveLayerOps(drawingRectPtr, nullptr));
         if (drawingRectPtr != nullptr) {
             delete drawingRectPtr;
@@ -1769,6 +1816,7 @@ napi_value JsCanvas::OnSaveLayer(napi_env env, napi_callback_info info)
     }
     ret = m_canvas->GetSaveCount();
     SaveLayerOps saveLayerOps = SaveLayerOps(drawingRectPtr, drawingBrushPtr);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->SaveLayer(saveLayerOps);
     if (drawingRectPtr != nullptr) {
         delete drawingRectPtr;
@@ -1778,6 +1826,7 @@ napi_value JsCanvas::OnSaveLayer(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::RestoreToCount(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnRestoreToCount(env, info) : nullptr;
 }
@@ -1795,12 +1844,14 @@ napi_value JsCanvas::OnRestoreToCount(napi_env env, napi_callback_info info)
     int32_t count = 0;
     GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ZERO, count);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->RestoreToCount(count);
     return nullptr;
 }
 
 napi_value JsCanvas::Restore(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnRestore(env, info) : nullptr;
 }
@@ -1811,12 +1862,14 @@ napi_value JsCanvas::OnRestore(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnRestore m_canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->Restore();
     return nullptr;
 }
 
 napi_value JsCanvas::ClipRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnClipRect(env, info) : nullptr;
 }
@@ -1839,6 +1892,7 @@ napi_value JsCanvas::OnClipRect(napi_env env, napi_callback_info info)
     Drawing::Rect drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
 
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipRect(drawingRect);
         return nullptr;
     }
@@ -1847,6 +1901,7 @@ napi_value JsCanvas::OnClipRect(napi_env env, napi_callback_info info)
     GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, clipOpInt);
 
     if (argc == ARGC_TWO) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipRect(drawingRect, static_cast<ClipOp>(clipOpInt));
         return nullptr;
     }
@@ -1854,12 +1909,14 @@ napi_value JsCanvas::OnClipRect(napi_env env, napi_callback_info info)
     bool doAntiAlias = false;
     GET_BOOLEAN_PARAM(ARGC_TWO, doAntiAlias);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->ClipRect(drawingRect, static_cast<ClipOp>(clipOpInt), doAntiAlias);
     return nullptr;
 }
 
 napi_value JsCanvas::ClipRoundRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnClipRoundRect(env, info) : nullptr;
 }
@@ -1883,6 +1940,7 @@ napi_value JsCanvas::OnClipRoundRect(napi_env env, napi_callback_info info)
     }
 
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipRoundRect(jsRoundRect->GetRoundRect());
         return nullptr;
     }
@@ -1891,6 +1949,7 @@ napi_value JsCanvas::OnClipRoundRect(napi_env env, napi_callback_info info)
     GET_ENUM_PARAM(ARGC_ONE, clipOpInt, 0, static_cast<int32_t>(ClipOp::INTERSECT));
 
     if (argc == ARGC_TWO) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         m_canvas->ClipRoundRect(jsRoundRect->GetRoundRect(), static_cast<ClipOp>(clipOpInt));
         return nullptr;
     }
@@ -1898,12 +1957,14 @@ napi_value JsCanvas::OnClipRoundRect(napi_env env, napi_callback_info info)
     bool doAntiAlias = false;
     GET_BOOLEAN_PARAM(ARGC_TWO, doAntiAlias);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->ClipRoundRect(jsRoundRect->GetRoundRect(), static_cast<ClipOp>(clipOpInt), doAntiAlias);
     return nullptr;
 }
 
 napi_value JsCanvas::SetMatrix(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnSetMatrix(env, info) : nullptr;
 }
@@ -1926,12 +1987,14 @@ napi_value JsCanvas::OnSetMatrix(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->SetMatrix(*jsMatrix->GetMatrix()));
     return nullptr;
 }
 
 napi_value JsCanvas::Scale(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnScale(env, info) : nullptr;
 }
@@ -1951,12 +2014,14 @@ napi_value JsCanvas::OnScale(napi_env env, napi_callback_info info)
     double sy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, sy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->Scale(sx, sy);
     return nullptr;
 }
 
 napi_value JsCanvas::ConcatMatrix(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnConcatMatrix(env, info) : nullptr;
 }
@@ -1979,12 +2044,14 @@ napi_value JsCanvas::OnConcatMatrix(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_canvas->ConcatMatrix(*jsMatrix->GetMatrix()));
     return nullptr;
 }
 
 napi_value JsCanvas::IsClipEmpty(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnIsClipEmpty(env, info) : nullptr;
 }
@@ -1996,11 +2063,13 @@ napi_value JsCanvas::OnIsClipEmpty(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_canvas->IsClipEmpty());
 }
 
 napi_value JsCanvas::GetLocalClipBounds(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnGetLocalClipBounds(env, info) : nullptr;
 }
@@ -2012,6 +2081,7 @@ napi_value JsCanvas::OnGetLocalClipBounds(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     Rect rect = m_canvas->GetLocalClipBounds();
     std::shared_ptr<Rect> rectPtr = std::make_shared<Rect>(rect.GetLeft(),
         rect.GetTop(), rect.GetRight(), rect.GetBottom());
@@ -2053,6 +2123,7 @@ void JsCanvas::RestoreCanvas()
 
 napi_value JsCanvas::DrawImageRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawImageRect(env, info) : nullptr;
 }
@@ -2131,6 +2202,7 @@ napi_value JsCanvas::OnDrawImageRect(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::DrawImageRectWithSrc(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnDrawImageRectWithSrc(env, info) : nullptr;
 }
@@ -2250,6 +2322,7 @@ napi_value JsCanvas::OnDrawImageRectWithSrc(napi_env env, napi_callback_info inf
 
 napi_value JsCanvas::ResetMatrix(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
     return (me != nullptr) ? me->OnResetMatrix(env, info) : nullptr;
 }
@@ -2260,6 +2333,7 @@ napi_value JsCanvas::OnResetMatrix(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsCanvas::OnResetMatrix m_canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_canvas->ResetMatrix();
     return nullptr;
 }

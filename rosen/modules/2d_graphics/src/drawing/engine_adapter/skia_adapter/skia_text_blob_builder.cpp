@@ -19,12 +19,14 @@
 #include "skia_adapter/skia_font.h"
 #include "skia_adapter/skia_text_blob.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 std::shared_ptr<TextBlob> SkiaTextBlobBuilder::Make()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     sk_sp<SkTextBlob> skTextBlob = skTextBlobBuilder_.make();
     if (!skTextBlob) {
         return nullptr;
@@ -41,6 +43,7 @@ const TextBlobBuilder::RunBuffer& SkiaTextBlobBuilder::AllocRunPos(const Font& f
         return drawingRunBuffer_;
     }
     if (!bounds) {
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(drawingRunBuffer_);
         const SkTextBlobBuilder::RunBuffer& skRunBuffer =
             skTextBlobBuilder_.allocRunPos(skiaFont->GetFont(), count, nullptr);
         SkiaConvertUtils::SkRunBufferCastToDrawingRunBuffer(skRunBuffer, drawingRunBuffer_);
@@ -48,6 +51,7 @@ const TextBlobBuilder::RunBuffer& SkiaTextBlobBuilder::AllocRunPos(const Font& f
     }
     SkRect skRect;
     SkiaConvertUtils::DrawingRectCastToSkRect(*bounds, skRect);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(drawingRunBuffer_);
     const SkTextBlobBuilder::RunBuffer& skRunBuffer =
         skTextBlobBuilder_.allocRunPos(skiaFont->GetFont(), count, &skRect);
     SkiaConvertUtils::SkRunBufferCastToDrawingRunBuffer(skRunBuffer, drawingRunBuffer_);

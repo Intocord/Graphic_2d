@@ -19,6 +19,7 @@
 
 #include "js_drawing_utils.h"
 #include "font_napi/js_font.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -102,6 +103,7 @@ void JsTextBlob::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value JsTextBlob::MakeFromRunBuffer(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     size_t argc = ARGC_THREE;
     napi_value argv[ARGC_THREE] = {nullptr};
     CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_TWO, ARGC_THREE);
@@ -128,6 +130,7 @@ napi_value JsTextBlob::MakeFromRunBuffer(napi_env env, napi_callback_info info)
     TextBlobBuilder::RunBuffer runBuffer;
     std::shared_ptr<TextBlobBuilder> textBlobBuilder = std::make_shared<TextBlobBuilder>();
     if (argc == ARGC_TWO) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         runBuffer = textBlobBuilder->AllocRunPos(*font, size);
     } else {
         Rect drawingRect;
@@ -136,6 +139,7 @@ napi_value JsTextBlob::MakeFromRunBuffer(napi_env env, napi_callback_info info)
             ROSEN_LOGE("JsTextBlob::MakeFromRunBuffer Argv[2] is invalid");
             return nullptr;
         }
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         runBuffer = textBlobBuilder->AllocRunPos(*font, size, isRectNullptr == napi_null ? nullptr : &drawingRect);
     }
     if (!OnMakeRunBuffer(env, runBuffer, size, array)) {
@@ -197,6 +201,7 @@ bool JsTextBlob::OnMakeRunBuffer(napi_env& env, TextBlobBuilder::RunBuffer& runB
 
 napi_value JsTextBlob::MakeFromString(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     size_t argc = ARGC_THREE;
     napi_value argv[ARGC_THREE] = {nullptr};
     CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_TWO, ARGC_THREE);
@@ -223,6 +228,7 @@ napi_value JsTextBlob::MakeFromString(napi_env env, napi_callback_info info)
     if (napi_get_value_string_utf16(env, argv[ARGC_ZERO], buffer, len + 1, &len) != napi_ok) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<TextBlob> textBlob = TextBlob::MakeFromText(buffer, CHAR16_SIZE * len, *font, TextEncoding::UTF16);
 
     if (textBlob == nullptr) {
@@ -301,6 +307,7 @@ static napi_value getJsTextBlob(const char* buffer, size_t bufferLen, const Poin
 
 napi_value JsTextBlob::MakeFromPosText(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_FOUR] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
 
@@ -367,6 +374,7 @@ napi_value JsTextBlob::MakeFromPosText(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsTextBlob::MakeFromPosText: Argv[2] is invalid");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return getJsTextBlob(buffer, bufferLen, points, font, env);
 }
 

@@ -22,6 +22,7 @@
 #include "roundRect_napi/js_roundrect.h"
 
 #include "matrix_napi/js_matrix.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -172,186 +173,217 @@ JsPath::~JsPath()
 
 napi_value JsPath::MoveTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnMoveTo(env, info) : nullptr;
 }
 
 napi_value JsPath::LineTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnLineTo(env, info) : nullptr;
 }
 
 napi_value JsPath::ArcTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnArcTo(env, info) : nullptr;
 }
 
 napi_value JsPath::QuadTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnQuadTo(env, info) : nullptr;
 }
 
 napi_value JsPath::ConicTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnConicTo(env, info) : nullptr;
 }
 
 napi_value JsPath::CubicTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnCubicTo(env, info) : nullptr;
 }
 
 napi_value JsPath::RMoveTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnRMoveTo(env, info) : nullptr;
 }
 
 napi_value JsPath::RLineTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnRLineTo(env, info) : nullptr;
 }
 
 napi_value JsPath::RQuadTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnRQuadTo(env, info) : nullptr;
 }
 
 napi_value JsPath::RConicTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnRConicTo(env, info) : nullptr;
 }
 
 napi_value JsPath::RCubicTo(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnRCubicTo(env, info) : nullptr;
 }
 
 napi_value JsPath::AddPolygon(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddPolygon(env, info) : nullptr;
 }
 
 napi_value JsPath::AddOval(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddOval(env, info) : nullptr;
 }
 
 napi_value JsPath::AddCircle(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddCircle(env, info) : nullptr;
 }
 
 napi_value JsPath::AddArc(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddArc(env, info) : nullptr;
 }
 
 napi_value JsPath::AddRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddRect(env, info) : nullptr;
 }
 
 napi_value JsPath::AddRoundRect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddRoundRect(env, info) : nullptr;
 }
 
 napi_value JsPath::AddPath(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnAddPath(env, info) : nullptr;
 }
 
 napi_value JsPath::Transform(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnTransform(env, info) : nullptr;
 }
 
 napi_value JsPath::Contains(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnContains(env, info) : nullptr;
 }
 
 napi_value JsPath::SetFillType(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnSetFillType(env, info) : nullptr;
 }
 
 napi_value JsPath::GetBounds(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnGetBounds(env, info) : nullptr;
 }
 
 napi_value JsPath::Close(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnClose(env, info) : nullptr;
 }
 
 napi_value JsPath::Offset(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnOffset(env, info) : nullptr;
 }
 
 napi_value JsPath::Reset(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnReset(env, info) : nullptr;
 }
 
 napi_value JsPath::GetLength(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnGetLength(env, info) : nullptr;
 }
 
 napi_value JsPath::GetPositionAndTangent(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnGetPositionAndTangent(env, info) : nullptr;
 }
 
 napi_value JsPath::GetMatrix(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnGetMatrix(env, info) : nullptr;
 }
 
 napi_value JsPath::BuildFromSvgString(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnBuildFromSvgString(env, info) : nullptr;
 }
 
 napi_value JsPath::IsClosed(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnIsClosed(env, info) : nullptr;
 }
 
 napi_value JsPath::Op(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPath* me = CheckParamsAndGetThis<JsPath>(env, info);
     return (me != nullptr) ? me->OnOp(env, info) : nullptr;
 }
@@ -371,6 +403,7 @@ napi_value JsPath::OnMoveTo(napi_env env, napi_callback_info info)
     double y = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, y);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->MoveTo(x, y));
     return nullptr;
 }
@@ -390,6 +423,7 @@ napi_value JsPath::OnLineTo(napi_env env, napi_callback_info info)
     double y = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, y);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->LineTo(x, y));
     return nullptr;
 }
@@ -417,6 +451,7 @@ napi_value JsPath::OnArcTo(napi_env env, napi_callback_info info)
     double sweepDeg = 0.0;
     GET_DOUBLE_PARAM(ARGC_FIVE, sweepDeg);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->ArcTo(x1, y1, x2, y2, startDeg, sweepDeg));
     return nullptr;
 }
@@ -440,6 +475,7 @@ napi_value JsPath::OnQuadTo(napi_env env, napi_callback_info info)
     double endPtY = 0.0;
     GET_DOUBLE_PARAM(ARGC_THREE, endPtY);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->QuadTo(ctrlPtX, ctrlPtY, endPtX, endPtY));
     return nullptr;
 }
@@ -465,6 +501,7 @@ napi_value JsPath::OnConicTo(napi_env env, napi_callback_info info)
     double weight = 0.0;
     GET_DOUBLE_PARAM(ARGC_FOUR, weight);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->ConicTo(ctrlPtX, ctrlPtY, endPtX, endPtY, weight);
     return nullptr;
 }
@@ -492,6 +529,7 @@ napi_value JsPath::OnCubicTo(napi_env env, napi_callback_info info)
     double py3 = 0.0;
     GET_DOUBLE_PARAM(ARGC_FIVE, py3);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->CubicTo(Point(px1, py1), Point(px2, py2), Point(px3, py3)));
     return nullptr;
 }
@@ -511,6 +549,7 @@ napi_value JsPath::OnRMoveTo(napi_env env, napi_callback_info info)
     double dy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, dy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->RMoveTo(dx, dy);
     return nullptr;
 }
@@ -530,6 +569,7 @@ napi_value JsPath::OnRLineTo(napi_env env, napi_callback_info info)
     double dy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, dy);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->RLineTo(dx, dy);
     return nullptr;
 }
@@ -553,6 +593,7 @@ napi_value JsPath::OnRQuadTo(napi_env env, napi_callback_info info)
     double dy2 = 0.0;
     GET_DOUBLE_PARAM(ARGC_THREE, dy2);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->RQuadTo(dx1, dy1, dx2, dy2);
     return nullptr;
 }
@@ -578,6 +619,7 @@ napi_value JsPath::OnRConicTo(napi_env env, napi_callback_info info)
     double weight = 0.0;
     GET_DOUBLE_PARAM(ARGC_FOUR, weight);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->RConicTo(ctrlPtX, ctrlPtY, endPtX, endPtY, weight);
     return nullptr;
 }
@@ -605,6 +647,7 @@ napi_value JsPath::OnRCubicTo(napi_env env, napi_callback_info info)
     double py3 = 0.0;
     GET_DOUBLE_PARAM(ARGC_FIVE, py3);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->RCubicTo(px1, py1, px2, py2, px3, py3);
     return nullptr;
 }
@@ -651,6 +694,7 @@ napi_value JsPath::OnAddPolygon(napi_env env, napi_callback_info info)
     bool close = false;
     GET_BOOLEAN_PARAM(ARGC_ONE, close);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->AddPoly(points, size, close);
     return nullptr;
 }
@@ -674,6 +718,7 @@ napi_value JsPath::OnOp(napi_env env, napi_callback_info info)
 
     int32_t jsPathOp = 0;
     GET_ENUM_PARAM(ARGC_ONE, jsPathOp, 0, static_cast<int32_t>(PathOp::REVERSE_DIFFERENCE));
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_path->Op(*m_path, *jsPath->GetPath(), static_cast<PathOp>(jsPathOp)));
 }
 
@@ -684,6 +729,7 @@ napi_value JsPath::OnClose(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->Close());
     return nullptr;
 }
@@ -703,6 +749,7 @@ napi_value JsPath::OnOffset(napi_env env, napi_callback_info info)
     double dy = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, dy);
     Path* path = new Path();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_path->Offset(path, dx, dy);
     return CreateJsPath(env, path);
 }
@@ -714,6 +761,7 @@ napi_value JsPath::OnReset(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->Reset());
     return nullptr;
 }
@@ -729,6 +777,7 @@ napi_value JsPath::OnGetLength(napi_env env, napi_callback_info info)
 
     bool forceClosed = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, forceClosed);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     double len = m_path->GetLength(forceClosed);
     return CreateJsNumber(env, len);
 }
@@ -765,6 +814,7 @@ napi_value JsPath::OnGetPositionAndTangent(napi_env env, napi_callback_info info
     }
     tangent = Drawing::Point(endPoint[ARGC_ZERO], endPoint[ARGC_ONE]);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool result = m_path->GetPositionAndTangent(distance, position, tangent, forceClosed);
     if (napi_set_named_property(env, argv[ARGC_TWO], "x", CreateJsNumber(env, position.GetX())) != napi_ok ||
         napi_set_named_property(env, argv[ARGC_TWO], "y",  CreateJsNumber(env, position.GetY())) != napi_ok ||
@@ -803,6 +853,7 @@ napi_value JsPath::OnGetMatrix(napi_env env, napi_callback_info info)
     int32_t flag = 0;
     GET_ENUM_PARAM(ARGC_THREE, flag, 0,
         static_cast<int32_t>(PathMeasureMatrixFlags::GET_POS_AND_TAN_MATRIX));
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool result = m_path->GetMatrix(
         forceClosed,
         distance,
@@ -827,6 +878,7 @@ napi_value JsPath::OnBuildFromSvgString(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool result = m_path->BuildFromSVGString(str);
     return CreateJsValue(env, result);
 }
@@ -853,6 +905,7 @@ napi_value JsPath::OnAddOval(napi_env env, napi_callback_info info)
     int32_t start = 0;
     GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, start);
     if (argc == ARGC_TWO) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_path->AddOval(drawingRect, start,
             static_cast<PathDirection>(PathDirection::CW_DIRECTION)));
         return nullptr;
@@ -860,6 +913,7 @@ napi_value JsPath::OnAddOval(napi_env env, napi_callback_info info)
     int32_t jsDirection = 0;
     GET_ENUM_PARAM(ARGC_TWO, jsDirection, 0, static_cast<int32_t>(PathDirection::CCW_DIRECTION));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddOval(drawingRect, start, static_cast<PathDirection>(jsDirection)));
     return nullptr;
 }
@@ -882,12 +936,14 @@ napi_value JsPath::OnAddCircle(napi_env env, napi_callback_info info)
     double radius = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, radius);
     if (argc == ARGC_THREE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_path->AddCircle(px1, py1, radius));
         return nullptr;
     }
     int32_t jsDirection = 0;
     GET_ENUM_PARAM(ARGC_THREE, jsDirection, 0, static_cast<int32_t>(PathDirection::CCW_DIRECTION));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddCircle(px1, py1, radius, static_cast<PathDirection>(jsDirection)));
     return nullptr;
 }
@@ -915,6 +971,7 @@ napi_value JsPath::OnAddArc(napi_env env, napi_callback_info info)
     double sweepDeg = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, sweepDeg);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddArc(drawingRect, startDeg, sweepDeg));
     return nullptr;
 }
@@ -938,12 +995,14 @@ napi_value JsPath::OnAddRect(napi_env env, napi_callback_info info)
     }
     drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_path->AddRect(drawingRect));
         return nullptr;
     }
     int32_t jsDirection = 0;
     GET_ENUM_PARAM(ARGC_ONE, jsDirection, 0, static_cast<int32_t>(PathDirection::CCW_DIRECTION));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddRect(drawingRect, static_cast<PathDirection>(jsDirection)));
     return nullptr;
 }
@@ -962,12 +1021,14 @@ napi_value JsPath::OnAddRoundRect(napi_env env, napi_callback_info info)
     JsRoundRect* jsRoundRect = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, jsRoundRect);
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_path->AddRoundRect(jsRoundRect->GetRoundRect()));
         return nullptr;
     }
     int32_t jsDirection = 0;
     GET_ENUM_PARAM(ARGC_ONE, jsDirection, 0, static_cast<int32_t>(PathDirection::CCW_DIRECTION));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddRoundRect(jsRoundRect->GetRoundRect(), static_cast<PathDirection>(jsDirection)));
     return nullptr;
 }
@@ -990,6 +1051,7 @@ napi_value JsPath::OnAddPath(napi_env env, napi_callback_info info)
         return nullptr;
     }
     if (argc == ARGC_ONE) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         JS_CALL_DRAWING_FUNC(m_path->AddPath(*jsPath->GetPath(), Drawing::Matrix()));
         return nullptr;
     }
@@ -1006,6 +1068,7 @@ napi_value JsPath::OnAddPath(napi_env env, napi_callback_info info)
             drawingMatrixPtr = jsMatrix->GetMatrix().get();
         }
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->AddPath(*jsPath->GetPath(),
         drawingMatrixPtr ? *drawingMatrixPtr : Drawing::Matrix()));
     return nullptr;
@@ -1028,6 +1091,7 @@ napi_value JsPath::OnTransform(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->Transform(*jsMatrix->GetMatrix()));
     return nullptr;
 }
@@ -1047,6 +1111,7 @@ napi_value JsPath::OnContains(napi_env env, napi_callback_info info)
     double y = 0.0;
     GET_DOUBLE_PARAM(ARGC_ONE, y);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, m_path->Contains(x, y));
 }
 
@@ -1063,6 +1128,7 @@ napi_value JsPath::OnSetFillType(napi_env env, napi_callback_info info)
     int32_t jsFillType = 0;
     GET_ENUM_PARAM(ARGC_ZERO, jsFillType, 0, static_cast<int32_t>(PathFillType::INVERSE_EVENTODD));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_path->SetFillStyle(static_cast<PathFillType>(jsFillType)));
     return nullptr;
 }
@@ -1073,6 +1139,7 @@ napi_value JsPath::OnGetBounds(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsPath::OnGetBounds path is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     auto bounds = m_path->GetBounds();
     std::shared_ptr<Rect> rect = std::make_shared<Rect>(bounds.GetLeft(),
                                                         bounds.GetTop(), bounds.GetRight(), bounds.GetBottom());
@@ -1087,6 +1154,7 @@ napi_value JsPath::OnIsClosed(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool result = m_path->IsClosed(false);
     return CreateJsValue(env, result);
 }

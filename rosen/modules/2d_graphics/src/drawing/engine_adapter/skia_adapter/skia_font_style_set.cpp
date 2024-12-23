@@ -23,6 +23,7 @@
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_typeface.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -35,6 +36,7 @@ Typeface* SkiaFontStyleSet::CreateTypeface(int index)
         LOGD("SkiaFontStyleSet::CreateTypeface, skFontStyleSet_ nullptr");
         return nullptr;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkTypeface* skTypeface = skFontStyleSet_->createTypeface(index);
     if (!skTypeface) {
         return nullptr;
@@ -57,6 +59,7 @@ void SkiaFontStyleSet::GetStyle(int32_t index, FontStyle* fontStyle, std::string
     if (styleName) {
         SkiaConvertUtils::StdStringCastToSkString(*styleName, skStyleName);
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skFontStyleSet_->getStyle(index, fontStyle ? &skFontStyle : nullptr, styleName ? &skStyleName : nullptr);
     if (fontStyle) {
         SkiaConvertUtils::SkFontStyleCastToDrawingFontStyle(skFontStyle, *fontStyle);
@@ -74,6 +77,7 @@ Typeface* SkiaFontStyleSet::MatchStyle(const FontStyle& pattern)
     }
     SkFontStyle skFontStyle;
     SkiaConvertUtils::DrawingFontStyleCastToSkFontStyle(pattern, skFontStyle);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     SkTypeface* skTypeface = skFontStyleSet_->matchStyle(skFontStyle);
     if (!skTypeface) {
         return nullptr;
@@ -88,6 +92,7 @@ int SkiaFontStyleSet::Count()
         LOGD("SkiaFontStyleSet::Count, skFontStyleSet_ nullptr");
         return 0;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skFontStyleSet_->count();
 }
 } // namespace Drawing

@@ -19,6 +19,7 @@
 
 #include "image/image.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -27,11 +28,13 @@ SkiaColorSpace::SkiaColorSpace() noexcept : colorSpace_(nullptr) {}
 
 void SkiaColorSpace::InitWithSRGB()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     colorSpace_ = SkColorSpace::MakeSRGB();
 }
 
 void SkiaColorSpace::InitWithSRGBLinear()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     colorSpace_ = SkColorSpace::MakeSRGBLinear();
 }
 

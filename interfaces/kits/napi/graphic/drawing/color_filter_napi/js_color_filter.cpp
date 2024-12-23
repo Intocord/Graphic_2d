@@ -19,6 +19,7 @@
 #include "draw/color.h"
 
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -105,6 +106,7 @@ void JsColorFilter::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value JsColorFilter::CreateBlendModeColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_TWO] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
 
@@ -119,12 +121,14 @@ napi_value JsColorFilter::CreateBlendModeColorFilter(napi_env env, napi_callback
     GET_ENUM_PARAM(ARGC_ONE, jsMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
 
     auto color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateBlendModeColorFilter(color, BlendMode(jsMode));
     return JsColorFilter::Create(env, colorFilter);
 }
 
 napi_value JsColorFilter::CreateComposeColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_TWO] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
 
@@ -141,30 +145,35 @@ napi_value JsColorFilter::CreateComposeColorFilter(napi_env env, napi_callback_i
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     return JsColorFilter::Create(env, colorFilter);
 }
 
 napi_value JsColorFilter::CreateLinearToSRGBGamma(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateLinearToSrgbGamma();
     return JsColorFilter::Create(env, colorFilter);
 }
 
 napi_value JsColorFilter::CreateSRGBGammaToLinear(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateSrgbGammaToLinear();
     return JsColorFilter::Create(env, colorFilter);
 }
 
 napi_value JsColorFilter::CreateLumaColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateLumaColorFilter();
     return JsColorFilter::Create(env, colorFilter);
 }
 
 napi_value JsColorFilter::CreateMatrixColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
@@ -194,6 +203,7 @@ napi_value JsColorFilter::CreateMatrixColorFilter(napi_env env, napi_callback_in
         matrix[i] = value;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateFloatColorFilter(matrix);
     return JsColorFilter::Create(env, colorFilter);
 }

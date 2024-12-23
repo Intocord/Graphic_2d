@@ -27,6 +27,7 @@
 #include "draw/path.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -47,6 +48,7 @@ PathImpl* SkiaPath::Clone()
 
 bool SkiaPath::InitWithSVGString(const std::string& str)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return SkParsePath::FromSVGString(str.c_str(), &path_);
 }
 
@@ -60,18 +62,21 @@ std::string SkiaPath::ConvertToSVGString() const
 
 void SkiaPath::MoveTo(scalar x, scalar y)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.moveTo(x, y);
     isChanged_ = true;
 }
 
 void SkiaPath::LineTo(scalar x, scalar y)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.lineTo(x, y);
     isChanged_ = true;
 }
 
 void SkiaPath::ArcTo(scalar pt1X, scalar pt1Y, scalar pt2X, scalar pt2Y, scalar startAngle, scalar sweepAngle)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.arcTo(SkRect::MakeLTRB(pt1X, pt1Y, pt2X, pt2Y), startAngle, sweepAngle, false);
     isChanged_ = true;
 }
@@ -92,30 +97,35 @@ void SkiaPath::ArcTo(scalar x1, scalar y1, scalar x2, scalar y2, scalar radius)
 
 void SkiaPath::CubicTo(scalar ctrlPt1X, scalar ctrlPt1Y, scalar ctrlPt2X, scalar ctrlPt2Y, scalar endPtX, scalar endPtY)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.cubicTo(ctrlPt1X, ctrlPt1Y, ctrlPt2X, ctrlPt2Y, endPtX, endPtY);
     isChanged_ = true;
 }
 
 void SkiaPath::QuadTo(scalar ctrlPtX, scalar ctrlPtY, scalar endPtX, scalar endPtY)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.quadTo(ctrlPtX, ctrlPtY, endPtX, endPtY);
     isChanged_ = true;
 }
 
 void SkiaPath::ConicTo(scalar ctrlX, scalar ctrlY, scalar endX, scalar endY, scalar weight)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.conicTo(ctrlX, ctrlY, endX, endY, weight);
     isChanged_ = true;
 }
 
 void SkiaPath::RMoveTo(scalar dx, scalar dy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.rMoveTo(dx, dy);
     isChanged_ = true;
 }
 
 void SkiaPath::RLineTo(scalar dx, scalar dy)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.rLineTo(dx, dy);
     isChanged_ = true;
 }
@@ -130,18 +140,21 @@ void SkiaPath::RArcTo(scalar rx, scalar ry, scalar angle, PathDirection directio
 
 void SkiaPath::RCubicTo(scalar dx1, scalar dy1, scalar dx2, scalar dy2, scalar dx3, scalar dy3)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.rCubicTo(dx1, dy1, dx2, dy2, dx3, dy3);
     isChanged_ = true;
 }
 
 void SkiaPath::RConicTo(scalar ctrlPtX, scalar ctrlPtY, scalar endPtX, scalar endPtY, scalar weight)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.rConicTo(ctrlPtX, ctrlPtY, endPtX, endPtY, weight);
     isChanged_ = true;
 }
 
 void SkiaPath::RQuadTo(scalar dx1, scalar dy1, scalar dx2, scalar dy2)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.rQuadTo(dx1, dy1, dx2, dy2);
     isChanged_ = true;
 }
@@ -149,6 +162,7 @@ void SkiaPath::RQuadTo(scalar dx1, scalar dy1, scalar dx2, scalar dy2)
 void SkiaPath::AddRect(scalar left, scalar top, scalar right, scalar bottom, PathDirection dir)
 {
     SkPathDirection pathDir = static_cast<SkPathDirection>(dir);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addRect(SkRect::MakeLTRB(left, top, right, bottom), pathDir);
     isChanged_ = true;
 }
@@ -156,6 +170,7 @@ void SkiaPath::AddRect(scalar left, scalar top, scalar right, scalar bottom, Pat
 void SkiaPath::AddRect(const Rect& rect, unsigned start, PathDirection dir)
 {
     SkPathDirection pathDir = static_cast<SkPathDirection>(dir);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addRect(SkRect::MakeLTRB(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()), pathDir, start);
     isChanged_ = true;
 }
@@ -163,6 +178,7 @@ void SkiaPath::AddRect(const Rect& rect, unsigned start, PathDirection dir)
 void SkiaPath::AddOval(scalar left, scalar top, scalar right, scalar bottom, PathDirection dir)
 {
     SkPathDirection pathDir = static_cast<SkPathDirection>(dir);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addOval(SkRect::MakeLTRB(left, top, right, bottom), pathDir);
     isChanged_ = true;
 }
@@ -170,12 +186,14 @@ void SkiaPath::AddOval(scalar left, scalar top, scalar right, scalar bottom, Pat
 void SkiaPath::AddOval(scalar left, scalar top, scalar right, scalar bottom, unsigned start, PathDirection dir)
 {
     SkPathDirection pathDir = static_cast<SkPathDirection>(dir);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addOval(SkRect::MakeLTRB(left, top, right, bottom), pathDir, start);
     isChanged_ = true;
 }
 
 void SkiaPath::AddArc(scalar left, scalar top, scalar right, scalar bottom, scalar startAngle, scalar sweepAngle)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addArc(SkRect::MakeLTRB(left, top, right, bottom), startAngle, sweepAngle);
     isChanged_ = true;
 }
@@ -186,6 +204,7 @@ void SkiaPath::AddPoly(const std::vector<Point>& points, int count, bool close)
     for (auto i = 0; i < count; ++i) {
         pt.emplace_back(SkPoint::Make(points[i].GetX(), points[i].GetY()));
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addPoly(&pt[0], count, close);
     isChanged_ = true;
 }
@@ -193,6 +212,7 @@ void SkiaPath::AddPoly(const std::vector<Point>& points, int count, bool close)
 void SkiaPath::AddCircle(scalar x, scalar y, scalar radius, PathDirection dir)
 {
     SkPathDirection pathDir = static_cast<SkPathDirection>(dir);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addCircle(x, y, radius, pathDir);
     isChanged_ = true;
 }
@@ -225,6 +245,7 @@ void SkiaPath::AddRoundRect(const RoundRect& rrect, PathDirection dir)
 
     SkRRect skRRect;
     skRRect.setRectRadii(outer, radii);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.addRRect(skRRect, pathDir);
     isChanged_ = true;
 }
@@ -233,6 +254,7 @@ void SkiaPath::AddPath(const Path& src, scalar dx, scalar dy, PathAddMode mode)
 {
     auto skPathImpl = src.GetImpl<SkiaPath>();
     if (skPathImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         path_.addPath(skPathImpl->GetPath(), dx, dy, static_cast<SkPath::AddPathMode>(mode));
         isChanged_ = true;
     }
@@ -242,6 +264,7 @@ void SkiaPath::AddPath(const Path& src, PathAddMode mode)
 {
     auto skPathImpl = src.GetImpl<SkiaPath>();
     if (skPathImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         path_.addPath(skPathImpl->GetPath(), static_cast<SkPath::AddPathMode>(mode));
         isChanged_ = true;
     }
@@ -249,6 +272,7 @@ void SkiaPath::AddPath(const Path& src, PathAddMode mode)
 
 bool SkiaPath::Contains(scalar x, scalar y) const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return path_.contains(x, y);
 }
 
@@ -263,6 +287,7 @@ void SkiaPath::AddPath(const Path& src, const Matrix& matrix, PathAddMode mode)
     auto skPathImpl = src.GetImpl<SkiaPath>();
     auto skMatrixImpl = matrix.GetImpl<SkiaMatrix>();
     if (skPathImpl != nullptr && skMatrixImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         path_.addPath(skPathImpl->GetPath(), skMatrixImpl->ExportSkiaMatrix(), static_cast<SkPath::AddPathMode>(mode));
         isChanged_ = true;
     }
@@ -270,6 +295,7 @@ void SkiaPath::AddPath(const Path& src, const Matrix& matrix, PathAddMode mode)
 
 Rect SkiaPath::GetBounds() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(Rect(0, 0, 0, 0));
     SkRect rect = path_.getBounds();
     return Rect(rect.left(), rect.top(), rect.right(), rect.bottom());
 }
@@ -277,6 +303,7 @@ Rect SkiaPath::GetBounds() const
 void SkiaPath::SetFillStyle(PathFillType fillstyle)
 {
     SkPathFillType ft = static_cast<SkPathFillType>(fillstyle);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.setFillType(ft);
     isChanged_ = true;
 }
@@ -312,6 +339,7 @@ void SkiaPath::Transform(const Matrix& matrix)
 {
     auto skMatrixImpl = matrix.GetImpl<SkiaMatrix>();
     if (skMatrixImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         path_.transform(skMatrixImpl->ExportSkiaMatrix());
         isChanged_ = true;
     }
@@ -334,6 +362,7 @@ void SkiaPath::TransformWithPerspectiveClip(const Matrix& matrix, Path* dst, boo
         LOGE("SkiaPath::TransformWithPerspectiveClip, dstPathImpl is nullptr!");
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.transform(skMatrixImpl->ExportSkiaMatrix(), &dstPathImpl->path_,
         static_cast<SkApplyPerspectiveClip>(applyPerspectiveClip));
     isChanged_ = true;
@@ -356,6 +385,7 @@ void SkiaPath::Offset(Path* dst, scalar dx, scalar dy)
         LOGE("SkiaPath::Offset, data is invalid!");
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.offset(dx, dy, &dstPathImpl->path_);
     isChanged_ = true;
 }
@@ -368,6 +398,7 @@ bool SkiaPath::OpWith(const Path& path1, const Path& path2, PathOp op)
     auto skPathImpl1 = path1.GetImpl<SkiaPath>();
     auto skPathImpl2 = path2.GetImpl<SkiaPath>();
     if (skPathImpl1 != nullptr && skPathImpl2 != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
         isOpSuccess = Op(skPathImpl1->GetPath(), skPathImpl2->GetPath(), pathOp, &path_);
     }
 
@@ -385,12 +416,14 @@ bool SkiaPath::IsValid() const
 
 void SkiaPath::Reset()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.reset();
     isChanged_ = true;
 }
 
 void SkiaPath::Close()
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     path_.close();
     isChanged_ = true;
 }
@@ -431,6 +464,7 @@ void SkiaPath::PathMeasureUpdate(bool forceClosed)
 scalar SkiaPath::GetLength(bool forceClosed)
 {
     PathMeasureUpdate(forceClosed);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0.0f);
     return pathMeasure_->getLength();
 }
 
@@ -440,6 +474,7 @@ bool SkiaPath::GetPositionAndTangent(scalar distance, Point& position, Point& ta
     bool ret = false;
     SkPoint skPosition;
     SkVector skTangent;
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     ret = pathMeasure_->getPosTan(distance, &skPosition, &skTangent);
     if (ret) {
         position.SetX(skPosition.x());
@@ -454,6 +489,7 @@ bool SkiaPath::GetPositionAndTangent(scalar distance, Point& position, Point& ta
 bool SkiaPath::IsClosed(bool forceClosed)
 {
     PathMeasureUpdate(forceClosed);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return pathMeasure_->isClosed();
 }
 
@@ -469,6 +505,7 @@ bool SkiaPath::GetMatrix(bool forceClosed, float distance, Matrix* matrix, PathM
     } else if (flag == PathMeasureMatrixFlags::GET_TANGENT_MATRIX) {
         skFlag = SkPathMeasure::kGetTangent_MatrixFlag;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return pathMeasure_->getMatrix(distance,
         &matrix->GetImpl<SkiaMatrix>()->ExportMatrix(), skFlag);
 }

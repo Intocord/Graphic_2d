@@ -26,6 +26,7 @@
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_typeface.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "skia_adapter/skia_path_effect.h"
 
 namespace OHOS {
@@ -53,6 +54,7 @@ std::shared_ptr<TextBlob> SkiaTextBlob::MakeFromText(const void* text, size_t by
         return nullptr;
     }
     SkTextEncoding skEncoding = static_cast<SkTextEncoding>(encoding);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     sk_sp<SkTextBlob> skTextBlob = SkTextBlob::MakeFromText(text, byteLength, skiaFont->GetFont(), skEncoding);
     if (!skTextBlob) {
         LOGD("skTextBlob nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
@@ -78,6 +80,7 @@ std::shared_ptr<TextBlob> SkiaTextBlob::MakeFromPosText(const void* text, size_t
     for (int i = 0; i < count; ++i) {
         skPts[i] = {pos[i].GetX(), pos[i].GetY()};
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
     sk_sp<SkTextBlob> skTextBlob = SkTextBlob::MakeFromPosText(text, byteLength, skPts, skFont, skEncoding);
     if (!skTextBlob) {
         LOGD("skTextBlob nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
@@ -230,6 +233,7 @@ void SkiaTextBlob::GetDrawingPointsForTextBlob(const TextBlob* blob, std::vector
 std::shared_ptr<Rect> SkiaTextBlob::Bounds() const
 {
     if (skTextBlob_) {
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(nullptr);
         auto bounds = skTextBlob_->bounds();
         return std::make_shared<Rect>(bounds.left(), bounds.top(), bounds.right(), bounds.bottom());
     }
@@ -239,6 +243,7 @@ std::shared_ptr<Rect> SkiaTextBlob::Bounds() const
 uint32_t SkiaTextBlob::UniqueID() const
 {
     if (skTextBlob_) {
+        DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
         return skTextBlob_->uniqueID();
     }
     return 0;

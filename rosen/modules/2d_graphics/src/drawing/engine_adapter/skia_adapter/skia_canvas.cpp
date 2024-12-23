@@ -98,6 +98,7 @@ Matrix SkiaCanvas::GetTotalMatrix() const
         return Matrix();
     }
     Matrix matrix;
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(matrix);
     matrix.GetImpl<SkiaMatrix>()->ImportMatrix(skCanvas_->getTotalMatrix());
     return matrix;
 }
@@ -108,6 +109,7 @@ Rect SkiaCanvas::GetLocalClipBounds() const
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return Rect();
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(Rect(0, 0, 0, 0));
     auto rect = skCanvas_->getLocalClipBounds();
     return Rect(rect.fLeft, rect.fTop, rect.fRight, rect.fBottom);
 }
@@ -151,11 +153,13 @@ std::shared_ptr<GPUContext> SkiaCanvas::GetGPUContext() const
 
 int32_t SkiaCanvas::GetWidth() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return (skCanvas_ != nullptr) ? skCanvas_->imageInfo().width() : 0;
 }
 
 int32_t SkiaCanvas::GetHeight() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return (skCanvas_ != nullptr) ? skCanvas_->imageInfo().height() : 0;
 }
 
@@ -164,6 +168,7 @@ ImageInfo SkiaCanvas::GetImageInfo()
     if (skCanvas_ == nullptr) {
         return {};
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(ImageInfo(0, 0, ColorType::COLORTYPE_UNKNOWN, AlphaType::ALPHATYPE_UNKNOWN));
     return SkiaImageInfo::ConvertToRSImageInfo(skCanvas_->imageInfo());
 }
 
@@ -180,6 +185,7 @@ bool SkiaCanvas::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                                          SkiaImageInfo::ConvertToSkColorType(dstInfo.GetColorType()),
                                          SkiaImageInfo::ConvertToSkAlphaType(dstInfo.GetAlphaType()),
                                          colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr);
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skCanvas_->readPixels(info, dstPixels, dstRowBytes, srcX, srcY);
 }
 
@@ -190,6 +196,7 @@ bool SkiaCanvas::ReadPixels(const Bitmap& dstBitmap, int srcX, int srcY)
         return false;
     }
     const SkBitmap& skBitmap = dstBitmap.GetImpl<SkiaBitmap>()->ExportSkiaBitmap();
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skCanvas_->readPixels(skBitmap, srcX, srcY);
 }
 
@@ -285,6 +292,7 @@ void SkiaCanvas::DrawPoints(PointMode mode, size_t count, const Point pts[], con
     const SkPoint* skPts = reinterpret_cast<const SkPoint*>(pts);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawPoints(static_cast<SkCanvas::PointMode>(mode), count, skPts, skPaint_);
 }
 
@@ -325,6 +333,7 @@ void SkiaCanvas::DrawRoundRect(const RoundRect& roundRect, const Paint& paint)
     RoundRectCastToSkRRect(roundRect, rRect);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawRRect(rRect, skPaint_);
 }
 
@@ -342,6 +351,7 @@ void SkiaCanvas::DrawNestedRoundRect(const RoundRect& outer, const RoundRect& in
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawDRRect(outerRRect, innerRRect, skPaint_);
 }
 
@@ -354,6 +364,7 @@ void SkiaCanvas::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle,
     const SkRect* arcRect = reinterpret_cast<const SkRect*>(&oval);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawArc(*arcRect, startAngle, sweepAngle, false, skPaint_);
 }
 
@@ -378,6 +389,7 @@ void SkiaCanvas::DrawOval(const Rect& oval, const Paint& paint)
     const SkRect* ovalRect = reinterpret_cast<const SkRect*>(&oval);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawOval(*ovalRect, skPaint_);
 }
 
@@ -417,6 +429,7 @@ void SkiaCanvas::DrawBackground(const Brush& brush)
     }
     SkPaint paint;
     SkiaPaint::BrushToSkPaint(brush, paint);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawPaint(paint);
 }
 
@@ -434,6 +447,7 @@ void SkiaCanvas::DrawShadow(const Path& path, const Point3& planeParams, const P
     SkColor color2 = spotColor.CastToColorQuad();
     SkShadowFlags flags = static_cast<SkShadowFlags>(flag);
     if (skPathImpl != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         SkShadowUtils::DrawShadow(
             skCanvas_, skPathImpl->GetPath(), *point1, *point2, lightRadius, color1, color2, flags);
     }
@@ -465,6 +479,7 @@ void SkiaCanvas::DrawColor(ColorQuad color, BlendMode mode)
         return;
     }
 
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawColor(static_cast<SkColor>(color), static_cast<SkBlendMode>(mode));
 }
 
@@ -477,6 +492,7 @@ void SkiaCanvas::DrawRegion(const Region& region, const Paint& paint)
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawRegion(*region.GetImpl<SkiaRegion>()->GetSkRegion(), skPaint_);
 }
 
@@ -541,6 +557,7 @@ void SkiaCanvas::DrawVertices(const Vertices& vertices, BlendMode mode, const Pa
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawVertices(verts, static_cast<SkBlendMode>(mode), skPaint_);
 }
 
@@ -755,6 +772,7 @@ void SkiaCanvas::DrawBitmap(const Bitmap& bitmap, const scalar px, const scalar 
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawImage(bmp.asImage(), px, py, SkSamplingOptions(), &skPaint_);
 }
 
@@ -779,6 +797,7 @@ void SkiaCanvas::DrawImage(const Image& image, const scalar px, const scalar py,
     const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawImage(img, px, py, *samplingOptions, &skPaint_);
 }
 
@@ -805,6 +824,7 @@ void SkiaCanvas::DrawImageRect(const Image& image, const Rect& src, const Rect& 
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawImageRect(img, *srcRect, *dstRect, *samplingOptions, &skPaint_,
         static_cast<SkCanvas::SrcRectConstraint>(constraint));
 }
@@ -830,6 +850,7 @@ void SkiaCanvas::DrawImageRect(const Image& image, const Rect& dst,
     const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawImageRect(img, *dstRect, *samplingOptions, &skPaint_);
 }
 
@@ -884,6 +905,7 @@ void SkiaCanvas::DrawTextBlob(const TextBlob* blob, const scalar x, const scalar
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawTextBlob(skTextBlob, x, y, skPaint_);
 }
 
@@ -915,6 +937,7 @@ void SkiaCanvas::ClipRect(const Rect& rect, ClipOp op, bool doAntiAlias)
     }
     const SkRect* clipRect = reinterpret_cast<const SkRect*>(&rect);
     SkClipOp clipOp = static_cast<SkClipOp>(op);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->clipRect(*clipRect, clipOp, doAntiAlias);
 }
 
@@ -938,6 +961,7 @@ void SkiaCanvas::ClipRoundRect(const RoundRect& roundRect, ClipOp op, bool doAnt
     SkRRect rRect;
     RoundRectCastToSkRRect(roundRect, rRect);
     SkClipOp clipOp = static_cast<SkClipOp>(op);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->clipRRect(rRect, clipOp, doAntiAlias);
 }
 
@@ -962,6 +986,7 @@ void SkiaCanvas::ClipPath(const Path& path, ClipOp op, bool doAntiAlias)
     auto skPathImpl = path.GetImpl<SkiaPath>();
     if (skPathImpl != nullptr) {
         SkClipOp clipOp = static_cast<SkClipOp>(op);
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         skCanvas_->clipPath(skPathImpl->GetPath(), clipOp, doAntiAlias);
     }
 }
@@ -975,6 +1000,7 @@ void SkiaCanvas::ClipRegion(const Region& region, ClipOp op)
     auto skRegionImpl = region.GetImpl<SkiaRegion>();
     if (skRegionImpl != nullptr) {
         SkClipOp clipOp = static_cast<SkClipOp>(op);
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         skCanvas_->clipRegion(*(skRegionImpl->GetSkRegion()), clipOp);
     }
 }
@@ -985,6 +1011,7 @@ bool SkiaCanvas::IsClipEmpty()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return false;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skCanvas_->isClipEmpty();
 }
 
@@ -1015,6 +1042,7 @@ void SkiaCanvas::SetMatrix(const Matrix& matrix)
     }
     auto m = matrix.GetImpl<SkiaMatrix>();
     if (m != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         skCanvas_->setMatrix(m->ExportSkiaMatrix());
     }
 }
@@ -1025,6 +1053,7 @@ void SkiaCanvas::ResetMatrix()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->resetMatrix();
 }
 
@@ -1036,6 +1065,7 @@ void SkiaCanvas::ConcatMatrix(const Matrix& matrix)
     }
     auto m = matrix.GetImpl<SkiaMatrix>();
     if (m != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         skCanvas_->concat(m->ExportSkiaMatrix());
     }
 }
@@ -1046,6 +1076,7 @@ void SkiaCanvas::Translate(scalar dx, scalar dy)
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->translate(dx, dy);
 }
 
@@ -1055,6 +1086,7 @@ void SkiaCanvas::Scale(scalar sx, scalar sy)
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->scale(sx, sy);
 }
 
@@ -1064,6 +1096,7 @@ void SkiaCanvas::Rotate(scalar deg, scalar sx, scalar sy)
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->rotate(deg, sx, sy);
 }
 
@@ -1073,6 +1106,7 @@ void SkiaCanvas::Shear(scalar sx, scalar sy)
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->skew(sx, sy);
 }
 
@@ -1091,6 +1125,7 @@ void SkiaCanvas::Clear(ColorQuad color)
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->clear(color);
 }
 
@@ -1100,6 +1135,7 @@ uint32_t SkiaCanvas::Save()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return 0;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return static_cast<uint32_t>(skCanvas_->save());
 }
 
@@ -1124,6 +1160,7 @@ void SkiaCanvas::SaveLayer(const SaveLayerOps& saveLayerOps)
 
     SkCanvas::SaveLayerRec slr(skBounds.get(), paint.get(), nullptr,
         static_cast<SkCanvas::SaveLayerFlags>(saveLayerOps.GetSaveLayerFlags() << 1));  // Offset 1 bit
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->saveLayer(slr);
 }
 
@@ -1133,11 +1170,13 @@ void SkiaCanvas::Restore()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->restore();
 }
 
 uint32_t SkiaCanvas::GetSaveCount() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return (skCanvas_ != nullptr) ? skCanvas_->getSaveCount() : 0;
 }
 

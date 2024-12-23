@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -86,6 +87,7 @@ JsShadowLayer::~JsShadowLayer()
 
 napi_value JsShadowLayer::Create(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_FOUR] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
 
@@ -112,6 +114,7 @@ napi_value JsShadowLayer::Create(napi_env env, napi_callback_info info)
     }
 
     ColorQuad color = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<BlurDrawLooper> looper = BlurDrawLooper::CreateBlurDrawLooper(blurRadius, dx, dy, color);
     return JsShadowLayer::CreateLooper(env, looper);
 }

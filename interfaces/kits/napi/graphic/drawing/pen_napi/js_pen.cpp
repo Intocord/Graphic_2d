@@ -26,6 +26,7 @@
 #include "path_napi/js_path.h"
 #include "shader_effect_napi/js_shader_effect.h"
 #include "shadow_layer_napi/js_shadow_layer.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -148,6 +149,7 @@ JsPen::~JsPen()
 
 napi_value JsPen::SetColor(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -184,12 +186,14 @@ napi_value JsPen::SetColor(napi_env env, napi_callback_info info)
     } else {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect number of parameters.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetColor(drawingColor);
     return nullptr;
 }
 
 napi_value JsPen::SetStrokeWidth(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -206,6 +210,7 @@ napi_value JsPen::SetStrokeWidth(napi_env env, napi_callback_info info)
     double width = 0.0;
     GET_DOUBLE_PARAM(ARGC_ZERO, width);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetWidth(static_cast<float>(width));
     return nullptr;
 }
@@ -213,6 +218,7 @@ napi_value JsPen::SetStrokeWidth(napi_env env, napi_callback_info info)
 
 napi_value JsPen::SetAntiAlias(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -229,12 +235,14 @@ napi_value JsPen::SetAntiAlias(napi_env env, napi_callback_info info)
     bool aa = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, aa);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetAntiAlias(aa);
     return nullptr;
 }
 
 napi_value JsPen::SetAlpha(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -255,12 +263,14 @@ napi_value JsPen::SetAlpha(napi_env env, napi_callback_info info)
             "Parameter verification failed. The alpha range must be [0, 255].");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetAlpha(alpha);
     return nullptr;
 }
 
 napi_value JsPen::SetBlendMode(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -277,12 +287,14 @@ napi_value JsPen::SetBlendMode(napi_env env, napi_callback_info info)
     int32_t mode = 0;
     GET_ENUM_PARAM(ARGC_ZERO, mode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetBlendMode(static_cast<BlendMode>(mode));
     return nullptr;
 }
 
 napi_value JsPen::SetColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (!jsPen) {
         return nullptr;
@@ -300,6 +312,7 @@ napi_value JsPen::SetColorFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsColorFilter);
 
     Filter filter = pen->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetColorFilter(jsColorFilter ? jsColorFilter->GetColorFilter() : nullptr);
     pen->SetFilter(filter);
     return nullptr;
@@ -307,6 +320,7 @@ napi_value JsPen::SetColorFilter(napi_env env, napi_callback_info info)
 
 napi_value JsPen::GetColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetColorFilter jsPen is nullptr");
@@ -318,6 +332,7 @@ napi_value JsPen::GetColorFilter(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     if (pen->HasFilter()) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         return JsColorFilter::Create(env, pen->GetFilter().GetColorFilter());
     }
     return nullptr;
@@ -325,6 +340,7 @@ napi_value JsPen::GetColorFilter(napi_env env, napi_callback_info info)
 
 napi_value JsPen::SetImageFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetImageFilter jsPen is nullptr");
@@ -343,6 +359,7 @@ napi_value JsPen::SetImageFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsImageFilter);
 
     Filter filter = pen->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetImageFilter(jsImageFilter != nullptr ? jsImageFilter->GetImageFilter() : nullptr);
     pen->SetFilter(filter);
     return nullptr;
@@ -350,6 +367,7 @@ napi_value JsPen::SetImageFilter(napi_env env, napi_callback_info info)
 
 napi_value JsPen::SetMaskFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetMaskFilter jsPen is nullptr");
@@ -368,6 +386,7 @@ napi_value JsPen::SetMaskFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsMaskFilter);
 
     Filter filter = pen->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetMaskFilter(jsMaskFilter ? jsMaskFilter->GetMaskFilter() : nullptr);
     pen->SetFilter(filter);
     return nullptr;
@@ -375,16 +394,19 @@ napi_value JsPen::SetMaskFilter(napi_env env, napi_callback_info info)
 
 napi_value JsPen::SetDither(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
     bool dither = false;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     GET_BOOLEAN_PARAM(ARGC_ZERO, dither);
     return nullptr;
 }
 
 napi_value JsPen::SetJoinStyle(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetJoinStyle jsPen is nullptr");
@@ -402,12 +424,14 @@ napi_value JsPen::SetJoinStyle(napi_env env, napi_callback_info info)
     int32_t joinStyle = 0;
     GET_ENUM_PARAM(ARGC_ZERO, joinStyle, 0, static_cast<int32_t>(Pen::JoinStyle::BEVEL_JOIN));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetJoinStyle(static_cast<Pen::JoinStyle>(joinStyle));
     return nullptr;
 }
 
 napi_value JsPen::GetJoinStyle(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetJoinStyle jsPen is nullptr");
@@ -418,6 +442,7 @@ napi_value JsPen::GetJoinStyle(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsPen::GetJoinStyle pen is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsNumber(env, static_cast<int32_t>(pen->GetJoinStyle()));
 }
 
@@ -461,6 +486,7 @@ static Pen::CapStyle TsCapCastToCap(int32_t tsCap)
 
 napi_value JsPen::SetCapStyle(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetCapStyle jsPen is nullptr");
@@ -478,12 +504,14 @@ napi_value JsPen::SetCapStyle(napi_env env, napi_callback_info info)
     int32_t capStyle = 0;
     GET_ENUM_PARAM(ARGC_ZERO, capStyle, 0, static_cast<int32_t>(Pen::CapStyle::SQUARE_CAP));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetCapStyle(TsCapCastToCap(capStyle));
     return nullptr;
 }
 
 napi_value JsPen::GetCapStyle(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetCapStyle jsPen is nullptr");
@@ -495,12 +523,14 @@ napi_value JsPen::GetCapStyle(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     Pen::CapStyle capStyle = pen->GetCapStyle();
     return CreateJsNumber(env, CapCastToTsCap(capStyle));
 }
 
 napi_value JsPen::SetPathEffect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetPathEffect jsPen is nullptr");
@@ -518,12 +548,14 @@ napi_value JsPen::SetPathEffect(napi_env env, napi_callback_info info)
     JsPathEffect* jsPathEffect = nullptr;
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsPathEffect);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetPathEffect(jsPathEffect ? jsPathEffect->GetPathEffect() : nullptr);
     return nullptr;
 }
 
 napi_value JsPen::SetShadowLayer(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetShadowLayer jsPen is nullptr");
@@ -541,12 +573,14 @@ napi_value JsPen::SetShadowLayer(napi_env env, napi_callback_info info)
     JsShadowLayer* jsShadowLayer = nullptr;
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsShadowLayer);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetLooper(jsShadowLayer ? jsShadowLayer->GetBlurDrawLooper() : nullptr);
     return nullptr;
 }
 
 napi_value JsPen::SetShaderEffect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetShaderEffect jsPen is nullptr");
@@ -564,12 +598,14 @@ napi_value JsPen::SetShaderEffect(napi_env env, napi_callback_info info)
     JsShaderEffect* jsShaderEffect = nullptr;
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsShaderEffect);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetShaderEffect(jsShaderEffect ? jsShaderEffect->GetShaderEffect() : nullptr);
     return nullptr;
 }
 
 napi_value JsPen::GetFillPath(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetFillPath jsPen is nullptr");
@@ -597,11 +633,13 @@ napi_value JsPen::GetFillPath(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, pen->GetFillPath(*src->GetPath(), *dst->GetPath(), nullptr, Matrix()));
 }
 
 napi_value JsPen::IsAntiAlias(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::IsAntiAlias jsPen is nullptr");
@@ -613,11 +651,13 @@ napi_value JsPen::IsAntiAlias(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, pen->IsAntiAlias());
 }
 
 napi_value JsPen::GetAlpha(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetAlpha jsPen is nullptr");
@@ -629,12 +669,14 @@ napi_value JsPen::GetAlpha(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     uint32_t alpha = pen->GetAlpha();
     return CreateJsNumber(env, alpha);
 }
 
 napi_value JsPen::GetWidth(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetWidth jsPen is nullptr");
@@ -646,12 +688,14 @@ napi_value JsPen::GetWidth(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     scalar width = pen->GetWidth();
     return CreateJsNumber(env, width);
 }
 
 napi_value JsPen::SetMiterLimit(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::SetMiterLimit jsPen is nullptr");
@@ -669,12 +713,14 @@ napi_value JsPen::SetMiterLimit(napi_env env, napi_callback_info info)
     double miterLimit = 0;
     GET_DOUBLE_PARAM(ARGC_ZERO, miterLimit);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->SetMiterLimit(miterLimit);
     return nullptr;
 }
 
 napi_value JsPen::GetMiterLimit(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetMiterLimit jsPen is nullptr");
@@ -686,12 +732,14 @@ napi_value JsPen::GetMiterLimit(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     scalar miterLimit = pen->GetMiterLimit();
     return CreateJsNumber(env, miterLimit);
 }
 
 napi_value JsPen::Reset(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::Reset jsPen is nullptr");
@@ -703,12 +751,14 @@ napi_value JsPen::Reset(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     pen->Reset();
     return nullptr;
 }
 
 napi_value JsPen::GetColor(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsPen* jsPen = CheckParamsAndGetThis<JsPen>(env, info);
     if (jsPen == nullptr) {
         ROSEN_LOGE("JsPen::GetColor jsPen is nullptr");
@@ -720,6 +770,7 @@ napi_value JsPen::GetColor(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     Color color = pen->GetColor();
     return GetColorAndConvertToJsValue(env, color);
 }

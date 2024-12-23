@@ -23,6 +23,7 @@
 #include "mask_filter_napi/js_mask_filter.h"
 #include "shader_effect_napi/js_shader_effect.h"
 #include "shadow_layer_napi/js_shadow_layer.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -132,6 +133,7 @@ JsBrush::~JsBrush()
 
 napi_value JsBrush::SetColor(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (!jsBrush) {
         return nullptr;
@@ -168,12 +170,14 @@ napi_value JsBrush::SetColor(napi_env env, napi_callback_info info)
     } else {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect number of parameters.");
     }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetColor(drawingColor);
     return nullptr;
 }
 
 napi_value JsBrush::GetColor(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::GetColor jsBrush is nullptr");
@@ -185,12 +189,14 @@ napi_value JsBrush::GetColor(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     const Color& color = brush->GetColor();
     return GetColorAndConvertToJsValue(env, color);
 }
 
 napi_value JsBrush::SetAntiAlias(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (!jsBrush) {
         return nullptr;
@@ -207,12 +213,14 @@ napi_value JsBrush::SetAntiAlias(napi_env env, napi_callback_info info)
     bool aa = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, aa);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetAntiAlias(aa);
     return nullptr;
 }
 
 napi_value JsBrush::SetAlpha(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (!jsBrush) {
         return nullptr;
@@ -233,12 +241,14 @@ napi_value JsBrush::SetAlpha(napi_env env, napi_callback_info info)
             "Parameter verification failed. The alpha range must be [0, 255].");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetAlpha(alpha);
     return nullptr;
 }
 
 napi_value JsBrush::IsAntiAlias(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::IsAntiAlias jsBrush is nullptr");
@@ -250,11 +260,13 @@ napi_value JsBrush::IsAntiAlias(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return CreateJsValue(env, brush->IsAntiAlias());
 }
 
 napi_value JsBrush::GetAlpha(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::GetAlpha jsBrush is nullptr");
@@ -266,12 +278,14 @@ napi_value JsBrush::GetAlpha(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     uint32_t alpha = brush->GetAlpha();
     return CreateJsNumber(env, alpha);
 }
 
 napi_value JsBrush::SetColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (!jsBrush) {
         return nullptr;
@@ -289,6 +303,7 @@ napi_value JsBrush::SetColorFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsColorFilter);
 
     Filter filter = brush->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetColorFilter(jsColorFilter ? jsColorFilter->GetColorFilter() : nullptr);
     brush->SetFilter(filter);
     return nullptr;
@@ -296,6 +311,7 @@ napi_value JsBrush::SetColorFilter(napi_env env, napi_callback_info info)
 
 napi_value JsBrush::GetColorFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::GetColorFilter jsBrush is nullptr");
@@ -307,6 +323,7 @@ napi_value JsBrush::GetColorFilter(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     if (brush->HasFilter()) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
         return JsColorFilter::Create(env, brush->GetFilter().GetColorFilter());
     }
     return nullptr;
@@ -314,6 +331,7 @@ napi_value JsBrush::GetColorFilter(napi_env env, napi_callback_info info)
 
 napi_value JsBrush::SetImageFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::SetImageFilter jsBrush is nullptr");
@@ -332,6 +350,7 @@ napi_value JsBrush::SetImageFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsImageFilter);
 
     Filter filter = brush->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetImageFilter(jsImageFilter != nullptr ? jsImageFilter->GetImageFilter() : nullptr);
     brush->SetFilter(filter);
     return nullptr;
@@ -339,6 +358,7 @@ napi_value JsBrush::SetImageFilter(napi_env env, napi_callback_info info)
 
 napi_value JsBrush::SetMaskFilter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::SetMaskFilter jsBrush is nullptr");
@@ -357,6 +377,7 @@ napi_value JsBrush::SetMaskFilter(napi_env env, napi_callback_info info)
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsMaskFilter);
 
     Filter filter = brush->GetFilter();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     filter.SetMaskFilter(jsMaskFilter ? jsMaskFilter->GetMaskFilter() : nullptr);
     brush->SetFilter(filter);
     return nullptr;
@@ -364,6 +385,7 @@ napi_value JsBrush::SetMaskFilter(napi_env env, napi_callback_info info)
 
 napi_value JsBrush::SetBlendMode(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (!jsBrush) {
         return nullptr;
@@ -380,12 +402,14 @@ napi_value JsBrush::SetBlendMode(napi_env env, napi_callback_info info)
     int32_t mode = 0;
     GET_ENUM_PARAM(ARGC_ZERO, mode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetBlendMode(static_cast<BlendMode>(mode));
     return nullptr;
 }
 
 napi_value JsBrush::SetShadowLayer(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::SetShadowLayer jsBrush is nullptr");
@@ -403,12 +427,14 @@ napi_value JsBrush::SetShadowLayer(napi_env env, napi_callback_info info)
     JsShadowLayer* jsShadowLayer = nullptr;
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsShadowLayer);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetLooper(jsShadowLayer ? jsShadowLayer->GetBlurDrawLooper() : nullptr);
     return nullptr;
 }
 
 napi_value JsBrush::SetShaderEffect(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::SetShaderEffect jsBrush is nullptr");
@@ -426,12 +452,14 @@ napi_value JsBrush::SetShaderEffect(napi_env env, napi_callback_info info)
     JsShaderEffect* jsShaderEffect = nullptr;
     GET_UNWRAP_PARAM_OR_NULL(ARGC_ZERO, jsShaderEffect);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->SetShaderEffect(jsShaderEffect ? jsShaderEffect->GetShaderEffect() : nullptr);
     return nullptr;
 }
 
 napi_value JsBrush::Reset(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsBrush* jsBrush = CheckParamsAndGetThis<JsBrush>(env, info);
     if (jsBrush == nullptr) {
         ROSEN_LOGE("JsBrush::Reset jsBrush is nullptr");
@@ -443,6 +471,7 @@ napi_value JsBrush::Reset(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     brush->Reset();
     return nullptr;
 }

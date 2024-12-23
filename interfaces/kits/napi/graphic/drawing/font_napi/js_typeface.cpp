@@ -21,6 +21,7 @@
 #ifdef ROSEN_OHOS
 #include "tool_napi/js_tool.h"
 #endif
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -144,6 +145,7 @@ std::shared_ptr<Typeface> JsTypeface::GetTypeface()
 
 napi_value JsTypeface::GetFamilyName(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsTypeface* me = CheckParamsAndGetThis<JsTypeface>(env, info);
     return (me != nullptr) ? me->OnGetFamilyName(env, info) : nullptr;
 }
@@ -155,6 +157,7 @@ napi_value JsTypeface::OnGetFamilyName(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     auto name = m_typeface->GetFamilyName();
     return GetStringAndConvertToJsValue(env, name);
 }
@@ -183,6 +186,7 @@ napi_value JsTypeface::ConvertTypefaceToJsValue(napi_env env, JsTypeface* typefa
 
 napi_value JsTypeface::MakeFromFile(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_ONE);
@@ -190,6 +194,7 @@ napi_value JsTypeface::MakeFromFile(napi_env env, napi_callback_info info)
     std::string text = "";
     GET_JSVALUE_PARAM(ARGC_ZERO, text);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     auto rawTypeface = Typeface::MakeFromFile(text.c_str());
     if (rawTypeface == nullptr) {
         ROSEN_LOGE("JsTypeface::MakeFromFile create rawTypeface failed!");

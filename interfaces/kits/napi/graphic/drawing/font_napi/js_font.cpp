@@ -20,6 +20,7 @@
 #include "native_value.h"
 #include "path_napi/js_path.h"
 #include "src/utils/SkUTF.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -192,72 +193,84 @@ JsFont::~JsFont()
 
 napi_value JsFont::EnableSubpixel(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnEnableSubpixel(env, info) : nullptr;
 }
 
 napi_value JsFont::EnableEmbolden(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnEnableEmbolden(env, info) : nullptr;
 }
 
 napi_value JsFont::EnableLinearMetrics(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnEnableLinearMetrics(env, info) : nullptr;
 }
 
 napi_value JsFont::SetBaselineSnap(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetBaselineSnap(env, info) : nullptr;
 }
 
 napi_value JsFont::SetEmbeddedBitmaps(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetEmbeddedBitmaps(env, info) : nullptr;
 }
 
 napi_value JsFont::SetForceAutoHinting(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetForceAutoHinting(env, info) : nullptr;
 }
 
 napi_value JsFont::SetSize(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetSize(env, info) : nullptr;
 }
 
 napi_value JsFont::SetTypeface(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetTypeface(env, info) : nullptr;
 }
 
 napi_value JsFont::GetTypeface(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetTypeface(env, info) : nullptr;
 }
 
 napi_value JsFont::GetSize(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetSize(env, info) : nullptr;
 }
 
 napi_value JsFont::GetMetrics(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetMetrics(env, info) : nullptr;
 }
 
 napi_value JsFont::GetWidths(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetWidths(env, info) : nullptr;
 }
@@ -270,108 +283,126 @@ napi_value JsFont::GetBounds(napi_env env, napi_callback_info info)
 
 napi_value JsFont::IsBaselineSnap(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsBaselineSnap(env, info) : nullptr;
 }
 
 napi_value JsFont::IsEmbeddedBitmaps(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsEmbeddedBitmaps(env, info) : nullptr;
 }
 
 napi_value JsFont::IsForceAutoHinting(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsForceAutoHinting(env, info) : nullptr;
 }
 
 napi_value JsFont::MeasureSingleCharacter(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnMeasureSingleCharacter(env, info) : nullptr;
 }
 
 napi_value JsFont::MeasureText(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnMeasureText(env, info) : nullptr;
 }
 
 napi_value JsFont::SetScaleX(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetScaleX(env, info) : nullptr;
 }
 
 napi_value JsFont::SetSkewX(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetSkewX(env, info) : nullptr;
 }
 
 napi_value JsFont::SetEdging(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetEdging(env, info) : nullptr;
 }
 
 napi_value JsFont::SetHinting(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnSetHinting(env, info) : nullptr;
 }
 
 napi_value JsFont::CountText(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnCountText(env, info) : nullptr;
 }
 
 napi_value JsFont::IsSubpixel(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsSubpixel(env, info) : nullptr;
 }
 
 napi_value JsFont::IsLinearMetrics(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsLinearMetrics(env, info) : nullptr;
 }
 
 napi_value JsFont::GetSkewX(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetSkewX(env, info) : nullptr;
 }
 
 napi_value JsFont::IsEmbolden(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnIsEmbolden(env, info) : nullptr;
 }
 
 napi_value JsFont::GetScaleX(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetScaleX(env, info) : nullptr;
 }
 
 napi_value JsFont::GetHinting(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetHinting(env, info) : nullptr;
 }
 
 napi_value JsFont::GetEdging(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnGetEdging(env, info) : nullptr;
 }
 
 napi_value JsFont::TextToGlyphs(napi_env env, napi_callback_info info)
 {
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnTextToGlyphs(env, info) : nullptr;
 }
@@ -407,6 +438,7 @@ napi_value JsFont::OnEnableSubpixel(napi_env env, napi_callback_info info)
     bool isSubpixel = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, isSubpixel);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetSubpixel(isSubpixel);
     return nullptr;
 }
@@ -424,6 +456,7 @@ napi_value JsFont::OnEnableEmbolden(napi_env env, napi_callback_info info)
     bool isEmbolden = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, isEmbolden);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetEmbolden(isEmbolden);
     return nullptr;
 }
@@ -441,6 +474,7 @@ napi_value JsFont::OnEnableLinearMetrics(napi_env env, napi_callback_info info)
     bool isLinearMetrics = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, isLinearMetrics);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetLinearMetrics(isLinearMetrics);
     return nullptr;
 }
@@ -458,6 +492,7 @@ napi_value JsFont::OnSetBaselineSnap(napi_env env, napi_callback_info info)
     bool baselineSnap = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, baselineSnap);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetBaselineSnap(baselineSnap);
     return nullptr;
 }
@@ -469,6 +504,7 @@ napi_value JsFont::OnIsBaselineSnap(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool baselineSnap = m_font->IsBaselineSnap();
     return CreateJsValue(env, baselineSnap);
 }
@@ -486,6 +522,7 @@ napi_value JsFont::OnSetEmbeddedBitmaps(napi_env env, napi_callback_info info)
     bool embeddedBitmaps = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, embeddedBitmaps);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetEmbeddedBitmaps(embeddedBitmaps);
     return nullptr;
 }
@@ -497,6 +534,7 @@ napi_value JsFont::OnIsEmbeddedBitmaps(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool embeddedBitmaps = m_font->IsEmbeddedBitmaps();
     return CreateJsValue(env, embeddedBitmaps);
 }
@@ -514,6 +552,7 @@ napi_value JsFont::OnSetForceAutoHinting(napi_env env, napi_callback_info info)
     bool isForceAutoHinting = false;
     GET_BOOLEAN_PARAM(ARGC_ZERO, isForceAutoHinting);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetForceAutoHinting(isForceAutoHinting);
     return nullptr;
 }
@@ -525,6 +564,7 @@ napi_value JsFont::OnIsForceAutoHinting(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool isForceAutoHinting = m_font->IsForceAutoHinting();
     return CreateJsValue(env, isForceAutoHinting);
 }
@@ -588,6 +628,7 @@ napi_value JsFont::OnSetSize(napi_env env, napi_callback_info info)
     double textSize = 0.0;
     GET_DOUBLE_PARAM(ARGC_ZERO, textSize);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetSize((float)textSize);
     return nullptr;
 }
@@ -599,6 +640,7 @@ napi_value JsFont::OnGetSize(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     double textSize = m_font->GetSize();
     return GetDoubleAndConvertToJsValue(env, textSize);
 }
@@ -612,6 +654,7 @@ napi_value JsFont::OnGetMetrics(napi_env env, napi_callback_info info)
     FontMetrics metrics;
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     realFont->GetMetrics(&metrics);
     return GetFontMetricsAndConvertToJsValue(env, &metrics);
 }
@@ -629,6 +672,7 @@ napi_value JsFont::OnSetTypeface(napi_env env, napi_callback_info info)
     JsTypeface *jsTypeface = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, jsTypeface);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     m_font->SetTypeface(jsTypeface->GetTypeface());
     return nullptr;
 }
@@ -640,6 +684,7 @@ napi_value JsFont::OnGetTypeface(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     std::shared_ptr<Typeface> typeface = m_font->GetTypeface();
     return JsTypeface::CreateJsTypeface(env, typeface);
 }
@@ -677,6 +722,7 @@ napi_value JsFont::OnGetBounds(napi_env env, napi_callback_info info)
     std::unique_ptr<Rect[]> rectPtr = std::make_unique<Rect[]>(glyphscnt);
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     realFont->GetWidths(glyphPtr.get(), glyphscnt, nullptr, rectPtr.get());
     napi_value rectJsArray;
     status = napi_create_array(env, &rectJsArray);
@@ -727,6 +773,7 @@ napi_value JsFont::OnMeasureSingleCharacter(napi_env env, napi_callback_info inf
     }
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     return GetDoubleAndConvertToJsValue(env, realFont->MeasureSingleCharacter(unicode));
 }
 
@@ -756,6 +803,7 @@ napi_value JsFont::OnMeasureText(napi_env env, napi_callback_info info)
 
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     double textSize = realFont->MeasureText(text.c_str(), text.length(), TextEncoding);
     return GetDoubleAndConvertToJsValue(env, textSize);
 }
@@ -773,6 +821,7 @@ napi_value JsFont::OnSetScaleX(napi_env env, napi_callback_info info)
     double scaleX = 0.0;
     GET_DOUBLE_PARAM(ARGC_ZERO, scaleX);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_font->SetScaleX(scaleX));
     return nullptr;
 }
@@ -790,6 +839,7 @@ napi_value JsFont::OnSetSkewX(napi_env env, napi_callback_info info)
     double skewX = 0.0;
     GET_DOUBLE_PARAM(ARGC_ZERO, skewX);
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_font->SetSkewX(skewX));
     return nullptr;
 }
@@ -807,6 +857,7 @@ napi_value JsFont::OnSetEdging(napi_env env, napi_callback_info info)
     int32_t fontEdging = 0;
     GET_ENUM_PARAM(ARGC_ZERO, fontEdging, 0, static_cast<int32_t>(FontEdging::SUBPIXEL_ANTI_ALIAS));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_font->SetEdging(static_cast<FontEdging>(fontEdging)));
     return nullptr;
 }
@@ -824,6 +875,7 @@ napi_value JsFont::OnSetHinting(napi_env env, napi_callback_info info)
     int32_t fontHinting = 0;
     GET_ENUM_PARAM(ARGC_ZERO, fontHinting, 0, static_cast<int32_t>(FontHinting::FULL));
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     JS_CALL_DRAWING_FUNC(m_font->SetHinting(static_cast<FontHinting>(fontHinting)));
     return nullptr;
 }
@@ -846,6 +898,7 @@ napi_value JsFont::OnCountText(napi_env env, napi_callback_info info)
 
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     int32_t textSize = realFont->CountText(text.c_str(), text.length(), TextEncoding::UTF8);
     return CreateJsNumber(env, textSize);
 }
@@ -857,6 +910,7 @@ napi_value JsFont::OnIsSubpixel(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool subpixel = m_font->IsSubpixel();
     return CreateJsValue(env, subpixel);
 }
@@ -868,6 +922,7 @@ napi_value JsFont::OnIsLinearMetrics(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool linear = m_font->IsLinearMetrics();
     return CreateJsValue(env, linear);
 }
@@ -879,6 +934,7 @@ napi_value JsFont::OnGetSkewX(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     double skewX = m_font->GetSkewX();
     return GetDoubleAndConvertToJsValue(env, skewX);
 }
@@ -890,6 +946,7 @@ napi_value JsFont::OnIsEmbolden(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     bool fakeBoldText = m_font->IsEmbolden();
     return CreateJsValue(env, fakeBoldText);
 }
@@ -901,6 +958,7 @@ napi_value JsFont::OnGetScaleX(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     double scaleX = m_font->GetScaleX();
     return GetDoubleAndConvertToJsValue(env, scaleX);
 }
@@ -912,6 +970,7 @@ napi_value JsFont::OnGetHinting(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     FontHinting hinting = m_font->GetHinting();
     return CreateJsNumber(env, static_cast<uint32_t>(hinting));
 }
@@ -923,6 +982,7 @@ napi_value JsFont::OnGetEdging(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     FontEdging edging = m_font->GetEdging();
     return CreateJsNumber(env, static_cast<uint32_t>(edging));
 }
@@ -956,6 +1016,7 @@ napi_value JsFont::OnTextToGlyphs(napi_env env, napi_callback_info info)
     }
 
     std::unique_ptr<uint16_t[]> glyphPtr = std::make_unique<uint16_t[]>(glyphCount);
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
     realFont->TextToGlyphs(text.c_str(), text.length(), TextEncoding::UTF8, glyphPtr.get(), glyphCount);
 
     napi_value glyphJsArray;
