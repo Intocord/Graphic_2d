@@ -95,6 +95,10 @@ HWTEST_F(RSImageTest, LifeCycle001, TestSize.Level1)
     RSImage rsImage;
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
+    ASSERT_FALSE(rsImage.HasRadius());
+    ASSERT_FALSE(canvas.GetOffscreen());
+    ASSERT_FALSE(canvas.recordingState_);
+
     float fLeft = 1.0f;
     float ftop = 1.0f;
     float fRight = 1.0f;
@@ -128,6 +132,7 @@ HWTEST_F(RSImageTest, LifeCycle001, TestSize.Level1)
     rsImage.SetImageFit(8);
     rsImage.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), true);
     canvas.DetachBrush();
+    EXPECT_EQ(rsImage.GetImageFit(), ImageFit::TOP);
 }
 
 /**
@@ -140,6 +145,10 @@ HWTEST_F(RSImageTest, CanvasDrawImageTest, TestSize.Level1)
 {
     RSImage rsImage;
     Drawing::Canvas canvas;
+    ASSERT_FALSE(rsImage.HasRadius());
+    ASSERT_FALSE(canvas.GetOffscreen());
+    ASSERT_FALSE(canvas.recordingState_);
+
     canvas.recordingState_ = true;
     Drawing::Rect rect { 1.0f, 1.0f, 1.0f, 1.0f };
     Drawing::Brush brush;
@@ -153,6 +162,7 @@ HWTEST_F(RSImageTest, CanvasDrawImageTest, TestSize.Level1)
     // for test
     rsImage.innerRect_ = Drawing::RectI { 0, 0, 10, 10 };
     rsImage.CanvasDrawImage(canvas, rect, samplingOptions, false);
+    EXPECT_NE(&rsImage, nullptr);
 }
 
 /**
@@ -404,11 +414,16 @@ HWTEST_F(RSImageTest, TestRSImage002, TestSize.Level1)
     Drawing::Rect rect;
     Drawing::Brush brush;
     bool isBackground = false;
+    ASSERT_FALSE(image.HasRadius());
+    ASSERT_FALSE(canvas.GetOffscreen());
+    ASSERT_FALSE(canvas.recordingState_);
+
     canvas.AttachBrush(brush);
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
     isBackground = true;
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
     canvas.DetachBrush();
+    EXPECT_NE(&canvas, nullptr);
 }
 
 /**
@@ -425,6 +440,10 @@ HWTEST_F(RSImageTest, TestRSImage003, TestSize.Level1)
     Drawing::Brush brush;
     bool isBackground = false;
     image.SetImageFit(0);
+    ASSERT_FALSE(image.HasRadius());
+    ASSERT_FALSE(canvas.GetOffscreen());
+    ASSERT_FALSE(canvas.recordingState_);
+
     canvas.AttachBrush(brush);
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
     image.SetImageFit(5);
@@ -444,6 +463,7 @@ HWTEST_F(RSImageTest, TestRSImage003, TestSize.Level1)
     image.SetImageFit(8);
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
     canvas.DetachBrush();
+    EXPECT_EQ(image.GetImageFit(), ImageFit::TOP);
 }
 
 /**
@@ -461,6 +481,10 @@ HWTEST_F(RSImageTest, TestRSImage004, TestSize.Level1)
     Drawing::Brush brush;
     image.SetDstRect(dstRect);
     image.SetImageRepeat(1);
+    ASSERT_FALSE(image.HasRadius());
+    ASSERT_FALSE(canvas.GetOffscreen());
+    ASSERT_FALSE(canvas.recordingState_);
+
     canvas.AttachBrush(brush);
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions());
     image.SetImageRepeat(2);
@@ -468,6 +492,7 @@ HWTEST_F(RSImageTest, TestRSImage004, TestSize.Level1)
     image.SetImageRepeat(3);
     image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions());
     canvas.DetachBrush();
+    EXPECT_NE(&image, nullptr);
 }
 
 /**
@@ -481,6 +506,7 @@ HWTEST_F(RSImageTest, RSImageBase001, TestSize.Level1)
     RectF rect(0, 0, 100, 100);
     imageBase.SetSrcRect(rect);
     imageBase.SetDstRect(rect);
+    imageBase.GetUniqueId();
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
     Drawing::Brush brush;
@@ -637,5 +663,79 @@ HWTEST_F(RSImageTest, GetFitMatrixTest, TestSize.Level1)
     matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
     rsImage->fitMatrix_ = matrix;
     EXPECT_EQ(rsImage->GetFitMatrix(), matrix);
+}
+
+/**
+ * @tc.name: addImageMatrixTest001
+ * @tc.desc: addImageMatrixtest001.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSImageTest, addImageMatrixTest001, TestSize.Level1)
+{
+    RSImage image;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    Drawing::Rect rect;
+    Drawing::Brush brush;
+    image.SetImageFit(17);
+    EXPECT_EQ(image.GetImageFit(), ImageFit::MATRIX);
+}
+
+/**
+ * @tc.name: addImageMatrixTest002
+ * @tc.desc: addImageMatrixTest002.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSImageTest, addImageMatrixTest002, TestSize.Level1)
+{
+    RSImage image;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    bool isBackground = false;
+    Drawing::Rect rect;
+    Drawing::Brush brush;
+    image.SetImageFit(17);
+    Drawing::Matrix matrix;
+    matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
+    image.SetFitMatrix(matrix);
+    canvas.AttachBrush(brush);
+    image.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
+    canvas.DetachBrush();
+    EXPECT_EQ(image.GetFitMatrix(), matrix);
+}
+
+/**
+ * @tc.name: addImageMatrixMarshallingTest
+ * @tc.desc: addImageMatrixMarshallingTest .
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSImageTest, addImageMatrixMarshallingTest, TestSize.Level1)
+{
+    auto rsImage = std::make_shared<RSImage>();
+    Drawing::Matrix matrix;
+    matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
+    rsImage->SetFitMatrix(matrix);
+
+    MessageParcel parcel;
+    EXPECT_EQ(RSMarshallingHelper::Marshalling(parcel, rsImage), true);
+    std::shared_ptr<RSImage> newImage;
+    EXPECT_EQ(RSMarshallingHelper::Unmarshalling(parcel, newImage), true);
+}
+
+/**
+ * @tc.name: GetAdaptiveImageInfoWithFrameRectTest002
+ * @tc.desc: Verify function GetAdaptiveImageInfoWithFrameRect
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSImageTest, GetAdaptiveImageInfoWithFrameRectTest002, TestSize.Level1)
+{
+    Drawing::Rect frameRect;
+    auto image = std::make_shared<RSImage>();
+    image->imageFit_ = ImageFit::MATRIX;
+    Drawing::Matrix matrix;
+    matrix.SetScaleTranslate(0.1, 0.1, 100, 100);
+    image->SetFitMatrix(matrix);
+    EXPECT_EQ(
+        image->GetAdaptiveImageInfoWithCustomizedFrameRect(frameRect).fitMatrix, matrix);
 }
 } // namespace OHOS::Rosen

@@ -16,6 +16,8 @@
 
 #include "font_descriptor_mgr.h"
 
+#include "utils/text_log.h"
+
 namespace OHOS::Rosen {
 FontDescriptorMgr& FontDescriptorMgr::GetInstance()
 {
@@ -57,7 +59,7 @@ void FontDescriptorMgr::GetFontDescSharedPtrByFullName(const std::string& fullNa
 }
 
 void FontDescriptorMgr::GetSystemFontFullNamesByType(
-    const int32_t& systemFontType, std::unordered_set<std::string>& fontList)
+    const int32_t &systemFontType, std::unordered_set<std::string> &fontList)
 {
     std::unique_lock<std::mutex> guard(parserMtx_);
     descCache_.GetSystemFontFullNamesByType(systemFontType, fontList);

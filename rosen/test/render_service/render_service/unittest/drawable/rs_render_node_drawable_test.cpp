@@ -300,6 +300,7 @@ HWTEST_F(RSRenderNodeDrawableTest, BeforeDrawCacheFindRootNode, TestSize.Level1)
 HWTEST_F(RSRenderNodeDrawableTest, BeforeDrawCache, TestSize.Level1)
 {
     auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+    ASSERT_NE(drawable, nullptr);
 
     Drawing::Canvas canvas;
     RSRenderParams params(RSRenderNodeDrawableTest::id);
@@ -311,6 +312,7 @@ HWTEST_F(RSRenderNodeDrawableTest, BeforeDrawCache, TestSize.Level1)
     strategyType = NodeStrategyType::CACHE_NONE;
     drawable->recordState_ = NodeRecordState::RECORD_NONE;
     drawable->BeforeDrawCache(strategyType, canvas, params, isOpincDropNodeExt);
+    ASSERT_EQ(drawable->temNodeStragyType_, NodeStrategyType::CACHE_NONE);
 }
 
 /**
@@ -322,6 +324,7 @@ HWTEST_F(RSRenderNodeDrawableTest, BeforeDrawCache, TestSize.Level1)
 HWTEST_F(RSRenderNodeDrawableTest, AfterDrawCache, TestSize.Level1)
 {
     auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+    ASSERT_NE(drawable, nullptr);
 
     Drawing::Canvas canvas;
     RSRenderParams params(RSRenderNodeDrawableTest::id);
@@ -331,9 +334,11 @@ HWTEST_F(RSRenderNodeDrawableTest, AfterDrawCache, TestSize.Level1)
     drawable->recordState_ = NodeRecordState::RECORD_CALCULATE;
     NodeStrategyType cacheStragy = NodeStrategyType::CACHE_NONE;
     drawable->AfterDrawCache(cacheStragy, canvas, params, isOpincDropNodeExt, opincRootTotalCount);
+    ASSERT_EQ(drawable->isDrawAreaEnable_, DrawAreaEnableState::DRAW_AREA_INIT);
 
     drawable->recordState_ = NodeRecordState::RECORD_CACHING;
     drawable->AfterDrawCache(cacheStragy, canvas, params, isOpincDropNodeExt, opincRootTotalCount);
+    ASSERT_TRUE(!drawable->isOpincMarkCached_);
 }
 
 /**
@@ -385,6 +390,8 @@ HWTEST_F(RSRenderNodeDrawableTest, DrawAutoCache, TestSize.Level1)
 HWTEST_F(RSRenderNodeDrawableTest, AfterDrawCacheWithScreen, TestSize.Level1)
 {
     auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+    ASSERT_NE(drawable, nullptr);
+
     Drawing::Canvas canvas;
     RSRenderParams params(RSRenderNodeDrawableTest::id);
     bool isOpincDropNodeExt = true;
@@ -395,6 +402,7 @@ HWTEST_F(RSRenderNodeDrawableTest, AfterDrawCacheWithScreen, TestSize.Level1)
     RectI absRect = {10, 10, 10, 10};
     params.SetAbsDrawRect(absRect);
     drawable->AfterDrawCache(cacheStragy, canvas, params, isOpincDropNodeExt, opincRootTotalCount);
+    ASSERT_TRUE(!drawable->isOpincMarkCached_);
 }
 
 /**
@@ -406,6 +414,7 @@ HWTEST_F(RSRenderNodeDrawableTest, AfterDrawCacheWithScreen, TestSize.Level1)
 HWTEST_F(RSRenderNodeDrawableTest, DrawAutoCacheDfx, TestSize.Level1)
 {
     auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+    ASSERT_NE(drawable, nullptr);
 
     std::vector<std::pair<RectI, std::string>> autoCacheRenderNodeInfos = {
         { RectI(100, 100, 200, 200), "" },
@@ -414,6 +423,7 @@ HWTEST_F(RSRenderNodeDrawableTest, DrawAutoCacheDfx, TestSize.Level1)
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
     drawable->DrawAutoCacheDfx(paintFilterCanvas, autoCacheRenderNodeInfos);
+    ASSERT_TRUE(drawable->GetOpListUnionArea().IsEmpty());
 }
 
 /**
@@ -658,6 +668,22 @@ HWTEST_F(RSRenderNodeDrawableTest, DrawCachedImageTest, TestSize.Level1)
     drawable->DrawCachedImage(paintFilterCanvas, params.GetCacheSize());
     drawable->ClearCachedSurface();
 
+    Drawing::Canvas canvas1(0, 0); // width and height
+    RSPaintFilterCanvas paintFilterCanvas1(&canvas1);
+    drawable->DrawCachedImage(paintFilterCanvas1, params.GetCacheSize());
+    drawable->ClearCachedSurface();
+
+    Drawing::Canvas canvas2(10, 10); // width and height
+    RSPaintFilterCanvas paintFilterCanvas2(&canvas2);
+    drawable->DrawCachedImage(paintFilterCanvas2, params.GetCacheSize());
+
+    auto rsFilter = std::make_shared<RSFilter>();
+    drawable->DrawCachedImage(paintFilterCanvas2, params.GetCacheSize(), rsFilter);
+    drawable->isDrawAreaEnable_ = DrawAreaEnableState::DRAW_AREA_ENABLE;
+    drawable->DrawCachedImage(paintFilterCanvas2, params.GetCacheSize());
+    drawable->ClearCachedSurface();
+    drawable->isDrawAreaEnable_ = DrawAreaEnableState::DRAW_AREA_INIT;
+
     drawable->cachedSurface_ = std::make_shared<Drawing::Surface>();
     drawable->cachedImage_ = std::make_shared<Drawing::Image>();
     auto drawingCanvas = std::make_shared<Drawing::Canvas>();
@@ -849,5 +875,61 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckRegionAndDrawWithFilter, TestSize.Level1
     drawable->curDrawingCacheRoot_ = rootDrawable;
     drawable->CheckRegionAndDrawWithFilter(begin, filterInfoVec, canvas, params);
     ASSERT_FALSE(drawable->filterInfoVec_.empty());
+}
+
+/**
+ * @tc.name: UpdateCacheSurface
+ * @tc.desc: Test If UpdateCacheSurface Can Run
+ * @tc.type: FUNC
+ * @tc.require: issueIB1KMY
+ */
+HWTEST_F(RSRenderNodeDrawableTest, UpdateCacheSurfaceTest, TestSize.Level1)
+{
+    auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+    Drawing::Canvas canvas;
+    RSRenderParams params(RSRenderNodeDrawableTest::id);
+    RSPaintFilterCanvas paintFilterCanvas(&canvas);
+    drawable->UpdateCacheSurface(paintFilterCanvas, params);
+    ASSERT_FALSE(params.GetRSFreezeFlag());
+
+    Drawing::Canvas canvas1(10, 10); // width and height
+    RSPaintFilterCanvas paintFilterCanvas1(&canvas1);
+    drawable->UpdateCacheSurface(paintFilterCanvas1, params);
+    ASSERT_EQ(params.foregroundFilterCache_, nullptr);
+
+    params.freezeFlag_ = true;
+    bool includeProperty = true;
+    params.SetDrawingCacheIncludeProperty(includeProperty);
+    drawable->UpdateCacheSurface(paintFilterCanvas1, params);
+    ASSERT_EQ(params.foregroundFilterCache_, nullptr);
+    ASSERT_TRUE(params.GetRSFreezeFlag());
+
+
+    params.foregroundFilterCache_ = std::make_shared<RSFilter>();
+    drawable->UpdateCacheSurface(paintFilterCanvas1, params);
+    ASSERT_NE(params.foregroundFilterCache_, nullptr);
+}
+
+/**
+ * @tc.name: ProcessedNodeCount
+ * @tc.desc: Test ProcessedNodeCount
+ * @tc.type: FUNC
+ * @tc.require: issueIB1KMY
+ */
+HWTEST_F(RSRenderNodeDrawableTest, ProcessedNodeCountTest, TestSize.Level1)
+{
+    auto drawable = RSRenderNodeDrawableTest::CreateDrawable();
+
+    drawable->ClearTotalProcessedNodeCount();
+    drawable->ClearProcessedNodeCount();
+    drawable->TotalProcessedNodeCountInc();
+    drawable->ProcessedNodeCountInc();
+    ASSERT_EQ(drawable->GetTotalProcessedNodeCount(), 1);
+    ASSERT_EQ(drawable->GetProcessedNodeCount(), 1);
+
+    drawable->ClearTotalProcessedNodeCount();
+    drawable->ClearProcessedNodeCount();
+    ASSERT_EQ(drawable->GetTotalProcessedNodeCount(), 0);
+    ASSERT_EQ(drawable->GetProcessedNodeCount(), 0);
 }
 }

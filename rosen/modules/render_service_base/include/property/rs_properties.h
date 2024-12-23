@@ -53,7 +53,9 @@ namespace DrawableV2 {
 class RSBackgroundImageDrawable;
 class RSBackgroundFilterDrawable;
 class RSShadowDrawable;
+#ifdef RS_ENABLE_GPU
 class RSFilterDrawable;
+#endif
 }
 class RSB_EXPORT RSProperties final {
 public:
@@ -105,6 +107,8 @@ public:
 
     void SetPositionZ(float positionZ);
     float GetPositionZ() const;
+    void SetPositionZApplicableCamera3D(bool isApplicable);
+    bool GetPositionZApplicableCamera3D() const;
 
     void SetPivot(Vector2f pivot);
     void SetPivotX(float pivotX);
@@ -234,8 +238,6 @@ public:
     Vector4f GetOutlineDashGap() const;
     Vector4f GetOutlineRadius() const;
     const std::shared_ptr<RSBorder>& GetOutline() const;
-    bool GetBorderColorIsTransparent() const;
-    bool GetBorderIsSolid() const;
 
     void SetForegroundEffectRadius(const float foregroundEffectRadius);
     float GetForegroundEffectRadius() const;
@@ -534,6 +536,10 @@ public:
 
     void SetUseEffect(bool useEffect);
     bool GetUseEffect() const;
+    void SetUseEffectType(int useEffectType);
+    int GetUseEffectType() const;
+    void SetNeedDrawBehindWindow(bool needDrawBehindWindow);
+    bool GetNeedDrawBehindWindow() const;
 
     void SetColorBlendMode(int colorBlendMode);
     int GetColorBlendMode() const;
@@ -611,6 +617,8 @@ private:
     bool foregroundEffectDirty_ = false;
     bool needFilter_ = false;
     bool useEffect_ = false;
+    int useEffectType_ = 0;
+    bool needDrawBehindWindow_ = false;
     bool alphaOffscreen_ = false;
     std::optional<Vector4f> pixelStretch_;
     std::optional<Vector4f> pixelStretchPercent_;
@@ -675,7 +683,7 @@ private:
     float foregroundBlurRadiusX_ = 0.f;
     float foregroundBlurRadiusY_ = 0.f;
     std::weak_ptr<RSRenderNode> backref_;
-    
+
     std::optional<Vector4f> aiInvert_;
     std::optional<RRect> clipRRect_;
     int pixelStretchTileMode_ = 0;
@@ -730,7 +738,9 @@ private:
     friend class DrawableV2::RSBackgroundImageDrawable;
     friend class DrawableV2::RSBackgroundFilterDrawable;
     friend class DrawableV2::RSShadowDrawable;
+#ifdef RS_ENABLE_GPU
     friend class DrawableV2::RSFilterDrawable;
+#endif
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif

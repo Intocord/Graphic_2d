@@ -19,6 +19,7 @@
 
 namespace OHOS {
 namespace Rosen {
+
 #if (defined (ACE_ENABLE_GL) && defined (ACE_ENABLE_VK)) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_VK))
 const GpuApiType RSSystemProperties::systemGpuApiType_ = GpuApiType::OPENGL;
 #elif defined (ACE_ENABLE_GL) || defined (RS_ENABLE_GL)
@@ -82,6 +83,16 @@ bool RSSystemProperties::GetRenderNodePurgeEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetRSImagePurgeEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetClosePixelMapFdEnabled()
+{
+    return false;
+}
+
 DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
 {
     return {};
@@ -127,17 +138,7 @@ bool RSSystemProperties::GetOcclusionEnabled()
     return {};
 }
 
-bool RSSystemProperties::GetAceDebugBoundaryEnabled()
-{
-    return false;
-}
-
 std::string RSSystemProperties::GetRSEventProperty(const std::string &paraName)
-{
-    return {};
-}
-
-bool RSSystemProperties::GetDirectClientCompEnableStatus()
 {
     return {};
 }
@@ -178,6 +179,15 @@ void RSSystemProperties::SetCacheEnabledForRotation(bool flag)
 bool RSSystemProperties::GetCacheEnabledForRotation()
 {
     return {};
+}
+
+void RSSystemProperties::SetScreenSwitchStatus(bool flag)
+{
+}
+
+bool RSSystemProperties::GetScreenSwitchStatus()
+{
+    return false;
 }
 
 void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
@@ -251,6 +261,11 @@ bool RSSystemProperties::GetProxyNodeDebugEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetCacheOptimizeRotateEnable()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetFilterCacheEnabled()
 {
     return false;
@@ -319,6 +334,11 @@ void RSSystemProperties::SetForceHpsBlurDisabled(bool flag)
 bool RSSystemProperties::GetHpsBlurEnabled()
 {
     return false;
+}
+
+float RSSystemProperties::GetHpsBlurNoiseFactor()
+{
+    return 0.f;
 }
 
 bool RSSystemProperties::GetMESABlurFuzedEnabled()
@@ -513,6 +533,11 @@ bool RSSystemProperties::IsForceClient()
     return false;
 }
 
+uint32_t RSSystemProperties::GetBlurEffectTerminateLimit()
+{
+    return 0;
+}
+
 bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 {
     return false;
@@ -554,6 +579,11 @@ std::string RSSystemProperties::GetVersionType()
 }
 
 bool RSSystemProperties::GetHwcDirtyRegionEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetDisableHebcEnabled()
 {
     return false;
 }

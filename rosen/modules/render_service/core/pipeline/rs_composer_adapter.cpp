@@ -71,15 +71,6 @@ bool RSComposerAdapter::Init(const ScreenInfo& screenInfo, int32_t offsetX, int3
     std::vector<GraphicIRect> damageRects;
     damageRects.emplace_back(damageRect);
     output_->SetOutputDamages(damageRects);
-    bool directClientCompEnableStatus = RSSystemProperties::GetDirectClientCompEnableStatus();
-    output_->SetDirectClientCompEnableStatus(directClientCompEnableStatus);
-
-#if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
-    // enable direct GPU composition.
-    output_->SetLayerCompCapacity(LAYER_COMPOSITION_CAPACITY);
-#else
-    output_->SetLayerCompCapacity(LAYER_COMPOSITION_CAPACITY_INVALID);
-#endif
 
     return true;
 }
@@ -119,15 +110,6 @@ bool RSComposerAdapter::Init(const RSDisplayRenderNode& node, const ScreenInfo& 
     std::vector<GraphicIRect> damageRects;
     damageRects.emplace_back(damageRect);
     output_->SetOutputDamages(damageRects);
-    bool directClientCompEnableStatus = RSSystemProperties::GetDirectClientCompEnableStatus();
-    output_->SetDirectClientCompEnableStatus(directClientCompEnableStatus);
-
-#if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
-    // enable direct GPU composition.
-    output_->SetLayerCompCapacity(LAYER_COMPOSITION_CAPACITY);
-#else
-    output_->SetLayerCompCapacity(LAYER_COMPOSITION_CAPACITY_INVALID);
-#endif
 
     return true;
 }
@@ -207,9 +189,11 @@ void RSComposerAdapter::DumpLayersToFile(const std::vector<LayerInfoPtr>& layers
             continue;
         }
         struct timeval now;
-        gettimeofday(&now, nullptr);
-        constexpr int secToUsec = 1000 * 1000;
-        int64_t nowVal = static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+        int64_t nowVal = 0;
+        if (gettimeofday(&now, nullptr) == 0) {
+            constexpr int secToUsec = 1000 * 1000;
+            nowVal = static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+        }
 
         std::stringstream ss;
         ss << "/data/layer_" << layerInfo->GetSurface()->GetName()  << "_" << nowVal << "_" << buffer->GetWidth()
@@ -776,13 +760,11 @@ void RSComposerAdapter::LayerScaleDown(const LayerInfoPtr& layer)
 {
     ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
     const auto& buffer = layer->GetBuffer();
-    const auto& surface = layer->GetSurface();
-    if (buffer == nullptr || surface == nullptr) {
+    if (buffer == nullptr) {
         return;
     }
 
-    if (surface->GetScalingMode(buffer->GetSeqNum(), scalingMode) == GSERROR_OK &&
-        scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
+    if (buffer->GetSurfaceBufferScalingMode() == ScalingMode::SCALING_MODE_SCALE_CROP) {
         GraphicIRect dstRect = layer->GetLayerSize();
         GraphicIRect srcRect = layer->GetCropRect();
 

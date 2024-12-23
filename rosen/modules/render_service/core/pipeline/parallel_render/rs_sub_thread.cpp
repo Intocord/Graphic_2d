@@ -332,13 +332,16 @@ std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
         handler->ConfigureContext(&options, vulkanVersion.c_str(), size);
         bool useHBackendContext = false;
 #ifdef RS_ENABLE_VKQUEUE_PRIORITY
-        useHBackendContext = RSSystemProperties::GetVkQueuePriorityEnable();
+        if (!RSSystemProperties::IsPcType() || threadIndex_ != 0) {
+            useHBackendContext = RSSystemProperties::GetVkQueuePriorityEnable();
+        }
 #endif
         if (!gpuContext->BuildFromVK(RsVulkanContext::GetSingleton().GetGrVkBackendContext(useHBackendContext),
             options)) {
             RS_LOGE("nullptr gpuContext is null");
             return nullptr;
         }
+        MemoryManager::SetGpuMemoryLimit(gpuContext.get());
         return gpuContext;
     }
 #endif
@@ -377,10 +380,8 @@ void RSSubThread::DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurface
     rscanvas->SetParallelThreadIdx(threadIndex_);
     rscanvas->SetScreenId(nodeDrawable->GetScreenId());
     rscanvas->SetTargetColorGamut(nodeDrawable->GetTargetColorGamut());
+    rscanvas->SetHdrOn(nodeDrawable->GetHDRPresent());
     rscanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
-#ifdef RS_ENABLE_GL
-    nodeDrawable->WaitSemaphore();
-#endif
     nodeDrawable->SubDraw(*rscanvas);
     bool optFenceWait = RSMainThread::Instance()->GetDeviceType() == DeviceType::PC ? false : true;
     RSUniRenderUtil::OptimizedFlushAndSubmit(cacheSurface, grContext_.get(), optFenceWait);

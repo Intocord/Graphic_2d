@@ -47,14 +47,17 @@ namespace Rosen {
 namespace {
 const std::string DUMP_CACHESURFACE_DIR = "/data/cachesurface";
 const std::string DUMP_CANVASDRAWING_DIR = "/data/canvasdrawing";
+constexpr uint32_t API14 = 14;
+constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
 
 inline int64_t GenerateCurrentTimeStamp()
 {
     struct timeval now;
-    gettimeofday(&now, nullptr);
-    constexpr int64_t secToUsec = 1000 * 1000;
-    int64_t nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
-    return nowVal;
+    if (gettimeofday(&now, nullptr) == 0) {
+        constexpr int64_t secToUsec = 1000 * 1000;
+        return static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    }
+    return 0;
 }
 }
 namespace Detail {
@@ -871,7 +874,7 @@ BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenIn
     config.format = isPhysical ? pixelFormat : screenInfo.pixelFormat;
     config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_MEM_FB;
     if (isProtected) {
-        config.usage |= BUFFER_USAGE_PROTECTED;
+        config.usage |= BUFFER_USAGE_PROTECTED | BUFFER_USAGE_DRM_REDRAW; // for redraw frameBuffer mem reservation
     }
     config.timeout = 0;
     return config;
@@ -944,7 +947,8 @@ Rect RSBaseRenderUtil::MergeBufferDamages(const std::vector<Rect>& damages)
     return {damage.left_, damage.top_, damage.width_, damage.height_};
 }
 
-bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen)
+bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
+    uint64_t presentWhen, bool dropFrameByPidEnable)
 {
     if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
@@ -955,13 +959,26 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, 
         return false;
     }
 
+    // check presentWhen conversion validation range
+    bool presentWhenValid = presentWhen <= static_cast<uint64_t>(INT64_MAX);
     bool acqiureWithPTSEnable =
         RSUniRenderJudgement::IsUniRender() && RSSystemParameters::GetControlBufferConsumeEnabled();
-    uint64_t acquireTimeStamp = acqiureWithPTSEnable ? presentWhen : CONSUME_DIRECTLY;
+    uint64_t acquireTimeStamp = presentWhen;
+    if (!presentWhenValid || !acqiureWithPTSEnable) {
+        acquireTimeStamp = CONSUME_DIRECTLY;
+        RS_LOGD("RSBaseRenderUtil::ConsumeAndUpdateBuffer ignore presentWhen "\
+            "[acqiureWithPTSEnable:%{public}d, presentWhenValid:%{public}d]", acqiureWithPTSEnable, presentWhenValid);
+    }
+
     std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer;
     if (surfaceHandler.GetHoldBuffer() == nullptr) {
         IConsumerSurface::AcquireBufferReturnValue returnValue;
-        int32_t ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
+        int32_t ret;
+        if (acqiureWithPTSEnable && dropFrameByPidEnable) {
+            ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
+        } else {
+            ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
+        }
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
             RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);
@@ -1017,12 +1034,16 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, 
     surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
     // should drop frame after acquire buffer to avoid drop key frame
     DropFrameProcess(surfaceHandler, acquireTimeStamp);
+#ifdef RS_ENABLE_GPU
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (!renderEngine) {
         return true;
     }
     renderEngine->RegisterDeleteBufferListener(surfaceHandler);
     return true;
+#else
+    return true;
+#endif
 }
 
 bool RSBaseRenderUtil::ReleaseBuffer(RSSurfaceHandler& surfaceHandler)
@@ -1144,6 +1165,36 @@ Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(
     GraphicTransformType rotationTransform, const RectF &bounds, const RectF &bufferBounds, Gravity gravity)
 {
     Drawing::Matrix matrix;
+    const float bufferWidth = bufferBounds.GetWidth();
+    const float bufferHeight = bufferBounds.GetHeight();
+
+    switch (rotationTransform) {
+        case GraphicTransformType::GRAPHIC_ROTATE_90: {
+            matrix.PreTranslate(0, bufferHeight);
+            matrix.PreRotate(-90);  // rotate 90 degrees anti-clockwise at last.
+            break;
+        }
+        case GraphicTransformType::GRAPHIC_ROTATE_180: {
+            matrix.PreTranslate(bufferWidth, bufferHeight);
+            matrix.PreRotate(-180);  // rotate 180 degrees anti-clockwise at last.
+            break;
+        }
+        case GraphicTransformType::GRAPHIC_ROTATE_270: {
+            matrix.PreTranslate(bufferWidth, 0);
+            matrix.PreRotate(-270); // rotate 270 degrees anti-clockwise at last.
+            break;
+        }
+        default:
+            break;
+    }
+
+    return matrix;
+}
+
+Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrixForRotationFixed(
+    GraphicTransformType rotationTransform, const RectF &bounds, const RectF &bufferBounds, Gravity gravity)
+{
+    Drawing::Matrix matrix;
     const float boundsWidth = bounds.GetWidth();
     const float boundsHeight = bounds.GetHeight();
     const float bufferHeight = bufferBounds.GetHeight();
@@ -1171,7 +1222,6 @@ Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(
         case GraphicTransformType::GRAPHIC_ROTATE_180: {
             matrix.PreTranslate(boundsWidth, heightAdjust);
             matrix.PreRotate(-180);  // rotate 180 degrees anti-clockwise at last.
-
             break;
         }
         case GraphicTransformType::GRAPHIC_ROTATE_270: {
@@ -1187,15 +1237,12 @@ Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(
 }
 
 Drawing::Matrix RSBaseRenderUtil::GetGravityMatrix(
-    Gravity gravity, const sptr<SurfaceBuffer>& buffer, const RectF& bounds)
+    Gravity gravity, const RectF& bufferSize, const RectF& bounds)
 {
     Drawing::Matrix gravityMatrix;
-    if (buffer == nullptr) {
-        return gravityMatrix;
-    }
 
-    auto frameWidth = static_cast<float>(buffer->GetSurfaceBufferWidth());
-    auto frameHeight = static_cast<float>(buffer->GetSurfaceBufferHeight());
+    auto frameWidth = bufferSize.GetWidth();
+    auto frameHeight = bufferSize.GetHeight();
     const float boundsWidth = bounds.GetWidth();
     const float boundsHeight = bounds.GetHeight();
     if (ROSEN_EQ(frameWidth, boundsWidth) && ROSEN_EQ(frameHeight, boundsHeight)) {
@@ -1210,43 +1257,31 @@ Drawing::Matrix RSBaseRenderUtil::GetGravityMatrix(
     return gravityMatrix;
 }
 
-bool RSBaseRenderUtil::SetScalingMode(RSSurfaceRenderNode& node)
+int32_t RSBaseRenderUtil::GetDeviceRotation(RSSurfaceRenderParams* nodeParams)
 {
-    auto surfaceHandler = node.GetRSSurfaceHandler();
-    if (surfaceHandler == nullptr) {
-        RS_LOGE("RSBaseRenderUtil::SetScalingMode surfaceHandler is nullptr");
-        return false;
-    }
-    auto consumer = surfaceHandler->GetConsumer();
-    auto buffer = surfaceHandler->GetBuffer();
-    if (consumer == nullptr || buffer == nullptr) {
-        RS_LOGE("RSBaseRenderUtil::SetScalingMode consumer or buffer is nullptr");
-        return false;
-    }
-    auto nodeParams = static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());
+    int32_t rotationDegree = static_cast<int32_t>(RSSystemProperties::GetDefaultDeviceRotationOffset());
     if (nodeParams == nullptr) {
-        RS_LOGE("RSBaseRenderUtil::SetScalingMode nodeParams is nullptr");
-        return false;
+        return rotationDegree;
     }
-    ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
-    auto ret = consumer->GetScalingMode(buffer->GetSeqNum(), scalingMode);
-    if (ret == GSERROR_OK) {
-        nodeParams->SetScalingMode(scalingMode);
-    } else {
-        RS_LOGE("RSBaseRenderUtil::SetScalingMode GetScalingMode Error: %{public}d", ret);
-        return false;
+    static bool isCameraRotationCompensation =
+        system::GetBoolParameter("const.multimedia.enable_camera_rotation_compensation", 0);
+    uint32_t apiCompatibleVersion = nodeParams->GetApiCompatibleVersion();
+    if (isCameraRotationCompensation && apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION &&
+        apiCompatibleVersion < API14) {
+        rotationDegree = 0;
     }
-    return true;
+    return rotationDegree;
 }
 
+#ifdef RS_ENABLE_GPU
 void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType transform, Gravity gravity,
     RectF &localBounds, BufferDrawParam &params, RSSurfaceRenderParams *nodeParams)
 {
     // the surface can rotate itself.
     auto rotationTransform = GetRotateTransform(transform);
     int extraRotation = 0;
-    int32_t rotationDegree = static_cast<int32_t>(RSSystemProperties::GetDefaultDeviceRotationOffset());
     if (nodeParams != nullptr && nodeParams->GetFixRotationByUser()) {
+        int32_t rotationDegree = GetDeviceRotation(nodeParams);
         int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(nodeParams->GetLayerInfo().matrix);
         extraRotation = degree - rotationDegree;
     }
@@ -1263,23 +1298,25 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
         }
     }
 
+    // deal with buffer's gravity effect in node's inner space.
+    params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, bufferBounds, localBounds));
     params.matrix.PreConcat(
         RSBaseRenderUtil::GetSurfaceTransformMatrix(rotationTransform, localBounds, bufferBounds, gravity));
-
     if (rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_270) {
         // after rotate, we should swap dstRect and bound's width and height.
         std::swap(localBounds.width_, localBounds.height_);
-        params.dstRect = Drawing::Rect(0, 0, localBounds.GetWidth(), localBounds.GetHeight());
     }
-
-    // deal with buffer's gravity effect in node's inner space.
-    params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, params.buffer, localBounds));
     // because we use the gravity matrix above(which will implicitly includes scale effect),
     // we must disable the scale effect that from srcRect to dstRect.
-    params.dstRect = params.srcRect;
+    if (UNLIKELY(params.hasCropMetadata)) {
+        params.dstRect = Drawing::Rect(0, 0,
+            params.buffer->GetSurfaceBufferWidth(), params.buffer->GetSurfaceBufferHeight());
+    } else {
+        params.dstRect = params.srcRect;
+    }
 }
-
+#endif
 void RSBaseRenderUtil::FlipMatrix(GraphicTransformType transform, BufferDrawParam& params)
 {
     GraphicTransformType type = GetFlipTransform(transform);

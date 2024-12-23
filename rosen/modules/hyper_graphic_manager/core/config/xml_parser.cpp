@@ -14,10 +14,17 @@
  */
 #include "xml_parser.h"
 #include <algorithm>
+#include <sstream>
+#include <regex>
 
 #include "config_policy_utils.h"
 
 namespace OHOS::Rosen {
+namespace {
+constexpr uint32_t FPS_MAX = 120;   // for hgm_idle_detector: default max fps of third framework
+constexpr uint32_t XML_STRING_MAX_LENGTH = 8;
+}
+
 int32_t XMLParser::LoadConfiguration(const char* fileDir)
 {
     HGM_LOGI("XMLParser opening xml file");
@@ -150,6 +157,8 @@ int32_t XMLParser::ParseSubSequentParams(xmlNode &node, std::string &paraName)
         setResult = ParseVideoFrameVoteConfig(node);
     } else if (paraName == "source_tuning_for_yuv420") {
         setResult = ParseSimplex(node, mParsedData_->sourceTuningConfig_);
+    } else if (paraName == "rs_solid_color_layer_config") {
+        setResult = ParseSimplex(node, mParsedData_->solidLayerConfig_);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -227,6 +236,7 @@ int32_t XMLParser::ParseStrategyConfig(xmlNode &node)
         auto drawMin = ExtractPropertyValue("drawMin", *currNode);
         auto drawMax = ExtractPropertyValue("drawMax", *currNode);
         auto down = ExtractPropertyValue("down", *currNode);
+        auto supportAS = ExtractPropertyValue("supportAS", *currNode) == "1"; // 1: true, other: false
         if (!IsNumber(min) || !IsNumber(max) || !IsNumber(dynamicMode)) {
             return HGM_ERROR;
         }
@@ -242,6 +252,7 @@ int32_t XMLParser::ParseStrategyConfig(xmlNode &node)
         strategy.drawMin = IsNumber(drawMin) ? std::stoi(drawMin) : 0;
         strategy.drawMax = IsNumber(drawMax) ? std::stoi(drawMax) : 0;
         strategy.down = IsNumber(down) ? std::stoi(down) : strategy.max;
+        strategy.supportAS = supportAS;
         ParseBufferStrategyList(*currNode, strategy);
         mParsedData_->strategyConfigs_[name] = strategy;
         HGM_LOGI("HgmXMLParser ParseStrategyConfig name=%{public}s min=%{public}d drawMin=%{public}d",
@@ -276,32 +287,17 @@ void XMLParser::ParseBufferStrategyList(xmlNode &node, PolicyConfigData::Strateg
     if (mParsedData_->appBufferList_.empty()) {
         return;
     }
-    std::unordered_map<std::string, std::string> config;
-    for (auto &name : mParsedData_->appBufferList_) {
-        auto fps = ExtractPropertyValue(name, node);
-        if (IsNumber(fps)) {
-            config.insert(make_pair(name, fps));
+    for (auto& name : mParsedData_->appBufferList_) {
+        auto fpsStr = ExtractPropertyValue(name, node);
+        if (fpsStr == "") {
+            strategy.bufferFpsMap[name] = FPS_MAX;
+        } else if (IsNumber(fpsStr)) {
+            auto fpsNum = std::stoi(fpsStr);
+            if (fpsNum > 0) {
+                strategy.bufferFpsMap[name] = fpsNum;
+            }
         }
     }
-    if (config.empty()) {
-        return;
-    }
-    for (auto &it : config) {
-        if (std::stoi(it.second) == 0) {
-            strategy.appBufferBlackList.push_back(it.first);
-        } else {
-            strategy.appBufferList.push_back(make_pair(it.first, std::stoi(it.second)));
-        }
-    }
-    if (strategy.appBufferList.empty()) {
-        return;
-    }
-    std::sort(strategy.appBufferList.begin(), strategy.appBufferList.end(),
-        [](const std::pair<std::string, int32_t>& a, const std::pair<std::string, int32_t>& b) {
-        return a.second > b.second;
-    });
-
-    return;
 }
 
 int32_t XMLParser::ParseScreenConfig(xmlNode &node)
@@ -318,6 +314,14 @@ int32_t XMLParser::ParseScreenConfig(xmlNode &node)
     currNode = currNode->xmlChildrenNode;
     for (; currNode; currNode = currNode->next) {
         if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        auto name = ExtractPropertyValue("name", *currNode);
+        if (name == "supported_mode") {
+            std::vector<uint32_t> supportedModeVector;
+            auto value = ExtractPropertyValue("value", *currNode);
+            supportedModeVector = StringToVector(value);
+            mParsedData_->supportedModeConfigs_[type] = supportedModeVector;
             continue;
         }
         PolicyConfigData::ScreenSetting screenSetting;
@@ -484,10 +488,14 @@ int32_t XMLParser::ParseSceneList(xmlNode &node, PolicyConfigData::SceneConfigMa
         auto name = ExtractPropertyValue("name", *currNode);
         sceneConfig.strategy = ExtractPropertyValue("strategy", *currNode);
         sceneConfig.priority = ExtractPropertyValue("priority", *currNode);
-
+        sceneConfig.doNotAutoClear = ExtractPropertyValue("doNotAutoClear", *currNode) == "1";
+        sceneConfig.disableSafeVote = ExtractPropertyValue("disableSafeVote", *currNode) == "1";
         sceneList[name] = sceneConfig;
-        HGM_LOGI("HgmXMLParser ParseSceneList name=%{public}s strategy=%{public}s priority=%{public}s",
-                 name.c_str(), sceneList[name].strategy.c_str(), sceneList[name].priority.c_str());
+        HGM_LOGI("HgmXMLParser ParseSceneList name=%{public}s strategy=%{public}s priority=%{public}s \
+                 doNotAutoClear=%{public}s disableSafeVote=%{public}s", name.c_str(),
+                 sceneList[name].strategy.c_str(), sceneList[name].priority.c_str(),
+                 sceneList[name].doNotAutoClear ? "true" : "false",
+                 sceneList[name].disableSafeVote ? "true" : "false");
     }
 
     return EXEC_SUCCESS;
@@ -559,13 +567,31 @@ std::string XMLParser::ExtractPropertyValue(const std::string &propName, xmlNode
 
 bool XMLParser::IsNumber(const std::string& str)
 {
-    if (str.length() == 0) {
+    if (str.length() == 0 || str.length() > XML_STRING_MAX_LENGTH) {
         return false;
     }
     auto number = static_cast<uint32_t>(std::count_if(str.begin(), str.end(), [](unsigned char c) {
         return std::isdigit(c);
     }));
     return number == str.length() || (str.compare(0, 1, "-") == 0 && number == str.length() - 1);
+}
+
+std::vector<uint32_t> XMLParser::StringToVector(const std::string &str)
+{
+    // valid format: string consisting of only numbers and spaces
+    if (!std::regex_match(str, std::regex("^\\s*(\\d+(\\s+\\d+)*)\\s*$"))) {
+        HGM_LOGD("Input invalid format.");
+        return {};
+    }
+
+    std::istringstream isstr(str);
+    std::vector<uint32_t> vec;
+    uint32_t num;
+    while (isstr >> num) {
+        vec.push_back(num);
+    }
+
+    return vec;
 }
 
 } // namespace OHOS::Rosen

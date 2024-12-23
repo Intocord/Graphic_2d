@@ -63,6 +63,14 @@ enum RoundCornerSurfaceType {
     BOTTOM_SURFACE
 };
 
+enum class RoundCornerDirtyType : uint8_t {
+    // Use bit operation to judge dirty type
+    RCD_DIRTY_NONE = 0x00,
+    RCD_DIRTY_TOP = 0x01,
+    RCD_DIRTY_BOTTOM = 0x02,
+    RCD_DIRTY_ALL = 0x03
+};
+
 class RoundCornerDisplay {
 public:
     RoundCornerDisplay() {};
@@ -84,6 +92,10 @@ public:
     void DrawTopRoundCorner(RSPaintFilterCanvas* canvas);
 
     void DrawBottomRoundCorner(RSPaintFilterCanvas* canvas);
+
+    bool HandleTopRcdDirty(RectI& dirtyRect);
+
+    bool HandleBottomRcdDirty(RectI& dirtyRect);
 
     bool IsSupportHardware() const
     {
@@ -149,12 +161,19 @@ private:
     Drawing::Bitmap bitmapTopLadsOrit_;
     Drawing::Bitmap bitmapTopHidden_;
     Drawing::Bitmap bitmapBottomPortrait_;
-    // display resolution
+    // current display resolution
     uint32_t displayWidth_ = 0;
     uint32_t displayHeight_ = 0;
 
+    // last time rcv display resolution and notchState
+    uint32_t lastRcvDisplayWidth_ = 0;
+    uint32_t lastRcvDisplayHeight_ = 0;
+
     // status of the notch
     int notchStatus_ = WINDOW_NOTCH_DEFAULT;
+
+    // type of rcd dirty region
+    RoundCornerDirtyType rcdDirtyType_ = RoundCornerDirtyType::RCD_DIRTY_NONE;
 
     int showResourceType_ = (notchStatus_ == WINDOW_NOTCH_DEFAULT) ? TOP_PORTRAIT : TOP_HIDDEN;
     bool lastNotchStatus_ = false;
@@ -207,6 +226,11 @@ private:
     void RcdChooseRSResource();
 
     void RcdChooseHardwareResource();
+
+    void PrintRCDInfo();
+
+    // Check if the input resolution changes
+    bool CheckResolutionChanged(uint32_t width, uint32_t height);
 };
 } // namespace Rosen
 } // namespace OHOS

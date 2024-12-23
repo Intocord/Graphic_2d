@@ -169,6 +169,21 @@ HWTEST_F(VSyncDistributorTest, RequestNextVSync004, Function | MediumTest| Level
 }
 
 /*
+* Function: RequestNextVSync005
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new VSyncConnection(nullptr, "VSyncDistributorTest")
+*                  2. call RequestNextVSync
+*                  3. return VSYNC_ERROR_NULLPTR
+ */
+HWTEST_F(VSyncDistributorTest, RequestNextVSync005, Function | MediumTest| Level3)
+{
+    sptr<VSyncConnection> conn = new VSyncConnection(nullptr, "VSyncDistributorTest");
+    ASSERT_EQ(conn->RequestNextVSync("unknown", 0), VSYNC_ERROR_NULLPTR);
+}
+
+/*
 * Function: SetVSyncRate001
 * Type: Function
 * Rank: Important(2)
@@ -225,6 +240,21 @@ HWTEST_F(VSyncDistributorTest, SetVSyncRate004, Function | MediumTest| Level3)
 }
 
 /*
+* Function: SetVSyncRate005
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. set conn.distributor_ = nullptr
+*                  2. call SetVSyncRate
+*                  3. return VSYNC_ERROR_NULLPTR
+ */
+HWTEST_F(VSyncDistributorTest, SetVSyncRate005, Function | MediumTest| Level3)
+{
+    sptr<VSyncConnection> conn = new VSyncConnection(nullptr, "VSyncDistributorTest");
+    ASSERT_EQ(conn->SetVSyncRate(1), VSYNC_ERROR_NULLPTR);
+}
+
+/*
 * Function: SetHighPriorityVSyncRate001
 * Type: Function
 * Rank: Important(2)
@@ -267,6 +297,7 @@ HWTEST_F(VSyncDistributorTest, SetHighPriorityVSyncRate002, Function | MediumTes
  */
 HWTEST_F(VSyncDistributorTest, SetFrameIsRender001, Function | MediumTest| Level3)
 {
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->IsDVsyncOn(), false);
     VSyncDistributorTest::vsyncDistributor->SetFrameIsRender(true);
 }
 
@@ -279,6 +310,7 @@ HWTEST_F(VSyncDistributorTest, SetFrameIsRender001, Function | MediumTest| Level
  */
 HWTEST_F(VSyncDistributorTest, SetFrameIsRender002, Function | MediumTest| Level3)
 {
+    ASSERT_EQ(VSyncDistributorTest::vsyncDistributor->IsDVsyncOn(), false);
     VSyncDistributorTest::vsyncDistributor->SetFrameIsRender(false);
 }
 
@@ -305,6 +337,9 @@ HWTEST_F(VSyncDistributorTest, GetRealTimeOffsetOfDvsync001, Function | MediumTe
  */
 HWTEST_F(VSyncDistributorTest, MarkRSAnimate001, Function | MediumTest| Level3)
 {
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
+    auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->MarkRSAnimate();
 }
 
@@ -317,6 +352,9 @@ HWTEST_F(VSyncDistributorTest, MarkRSAnimate001, Function | MediumTest| Level3)
  */
 HWTEST_F(VSyncDistributorTest, UnmarkRSAnimate001, Function | MediumTest| Level3)
 {
+    sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
+    auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(false, conn);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->UnmarkRSAnimate();
 }
 
@@ -344,7 +382,8 @@ HWTEST_F(VSyncDistributorTest, UpdatePendingReferenceTime001, Function | MediumT
 {
     int64_t timeStamp = 0;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
-    VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->UpdatePendingReferenceTime(timeStamp);
 }
 
@@ -359,7 +398,8 @@ HWTEST_F(VSyncDistributorTest, SetHardwareTaskNum001, Function | MediumTest| Lev
 {
     uint32_t num = 0;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
-    VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    auto res = VSyncDistributorTest::vsyncDistributor->SetUiDvsyncSwitch(true, conn);
+    ASSERT_EQ(res, VSYNC_ERROR_OK);
     VSyncDistributorTest::vsyncDistributor->SetHardwareTaskNum(num);
 }
 
@@ -403,6 +443,22 @@ HWTEST_F(VSyncDistributorTest, SetUiDvsyncSwitchTest, Function | MediumTest| Lev
 }
 
 /*
+* Function: SetUiDvsyncSwitchTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new VSyncConnection(nullptr, "VSyncDistributorTest")
+*                 2. call SetUiDvsyncSwitch
+*                3. return VSYNC_ERROR_NULLPTR
+ */
+HWTEST_F(VSyncDistributorTest, SetUiDvsyncSwitchTest001, Function | MediumTest| Level3)
+{
+    sptr<VSyncConnection> conn = new VSyncConnection(nullptr, "VSyncDistributorTest");
+    ASSERT_EQ(conn->SetUiDvsyncSwitch(true), VSYNC_ERROR_NULLPTR);
+    ASSERT_EQ(conn->SetUiDvsyncSwitch(false), VSYNC_ERROR_NULLPTR);
+}
+
+/*
 * Function: SetUiDvsyncConfigTest
 * Type: Function
 * Rank: Important(2)
@@ -413,6 +469,21 @@ HWTEST_F(VSyncDistributorTest, SetUiDvsyncConfigTest, Function | MediumTest| Lev
 {
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     ASSERT_EQ(conn->SetUiDvsyncConfig(1), VSYNC_ERROR_OK);
+}
+
+/*
+* Function: SetUiDvsyncConfigTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. new VSyncConnection(nullptr, "VSyncDistributorTest")
+*                 2. call SetUiDvsyncConfig
+*                3. return VSYNC_ERROR_NULLPTR
+ */
+HWTEST_F(VSyncDistributorTest, SetUiDvsyncConfigTest001, Function | MediumTest| Level3)
+{
+    sptr<VSyncConnection> conn = new VSyncConnection(nullptr, "VSyncDistributorTest");
+    ASSERT_EQ(conn->SetUiDvsyncConfig(1), VSYNC_ERROR_NULLPTR);
 }
 
 /*

@@ -15,14 +15,13 @@
 
 #include "skia_surface.h"
 
-#include "include/gpu/GrBackendSemaphore.h"
-
 #include "draw/surface.h"
 #include "utils/log.h"
 
 #include "skia_bitmap.h"
 #include "skia_canvas.h"
 #ifdef RS_ENABLE_GPU
+#include "include/gpu/GrBackendSemaphore.h"
 #include "skia_gpu_context.h"
 #endif
 #include "skia_image.h"
@@ -38,7 +37,6 @@ static constexpr int TEXTURE_SAMPLE_COUNT = 0;
 static constexpr int FB_SAMPLE_COUNT = 0;
 static constexpr int STENCIL_BITS = 8;
 static constexpr uint32_t SURFACE_PROPS_FLAGS = 0;
-#endif
 
 namespace {
 SkSurface::BackendHandleAccess ConvertToSkiaBackendAccess(BackendAccess access)
@@ -56,11 +54,12 @@ SkSurface::BackendHandleAccess ConvertToSkiaBackendAccess(BackendAccess access)
     return SkSurface::BackendHandleAccess::kFlushRead_BackendHandleAccess;
 }
 }
-
+#endif
 SkiaSurface::SkiaSurface() {}
 
 void SkiaSurface::PostSkSurfaceToTargetThread()
 {
+#ifdef RS_ENABLE_GPU
     auto canvas = GetCanvas();
     if (canvas == nullptr) {
         return;
@@ -79,10 +78,9 @@ void SkiaSurface::PostSkSurfaceToTargetThread()
     }
     auto func = SkiaGPUContext::GetPostFunc(grctx);
     if (func) {
-        auto skSurface = skSurface_;
-        auto skImage = skImage_;
-        func([skSurface, skImage]() {});
+        func([skSurface = std::move(skSurface_), skImage = std::move(skImage_)]() {});
     }
+#endif
 }
 
 SkiaSurface::~SkiaSurface()
@@ -238,7 +236,7 @@ std::shared_ptr<Surface> SkiaSurface::MakeFromBackendTexture(GPUContext* gpuCont
     sk_sp<SkSurface> skSurface = nullptr;
     SkSurfaceProps surfaceProps(0, SkPixelGeometry::kUnknown_SkPixelGeometry);
 #ifdef RS_ENABLE_VK
-    if (SystemProperties::IsUseVulkan()) {
+    if (SystemProperties::GetGpuApiType() == GpuApiType::VULKAN) {
         GrVkImageInfo image_info;
         SkiaTextureInfo::ConvertToGrBackendTexture(info).getVkImageInfo(&image_info);
         GrBackendTexture backendRenderTarget(info.GetWidth(), info.GetHeight(), image_info);
@@ -249,7 +247,7 @@ std::shared_ptr<Surface> SkiaSurface::MakeFromBackendTexture(GPUContext* gpuCont
     }
 #endif
 #ifdef RS_ENABLE_GL
-    if (!SystemProperties::IsUseVulkan()) {
+    if (SystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         GrBackendTexture glBackendTexture = SkiaTextureInfo::ConvertToGrBackendTexture(info);
         skSurface = SkSurface::MakeFromBackendTexture(grContext.get(),
             glBackendTexture, SkiaTextureInfo::ConvertToGrSurfaceOrigin(origin),
@@ -379,6 +377,7 @@ std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds) const
 
 BackendTexture SkiaSurface::GetBackendTexture(BackendAccess access) const
 {
+#ifdef RS_ENABLE_GPU
     if (skSurface_ == nullptr) {
         LOGD("skSurface is nullptr");
         return {};
@@ -398,7 +397,11 @@ BackendTexture SkiaSurface::GetBackendTexture(BackendAccess access) const
     backendTexture.SetTextureInfo(SkiaTextureInfo::ConvertToTextureInfo(grBackendTexture));
 #endif
     return backendTexture;
+#else
+    return {};
+#endif
 }
+
 
 std::shared_ptr<Surface> SkiaSurface::MakeSurface(int width, int height) const
 {
@@ -459,8 +462,19 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
 {
     if (skSurface_ == nullptr) {
         LOGD("skSurface is nullptr");
+        // handle exception such as skia
+        if (!drawingflushInfo) {
+            return;
+        }
+        if (drawingflushInfo->submittedProc) {
+            drawingflushInfo->submittedProc(drawingflushInfo->submittedContext, false);
+        }
+        if (drawingflushInfo->finishedProc) {
+            drawingflushInfo->finishedProc(drawingflushInfo->finishedContext);
+        }
         return;
     }
+#ifdef RS_ENABLE_GPU
     if (drawingflushInfo != nullptr) {
         GrFlushInfo flushInfo;
         flushInfo.fNumSemaphores = drawingflushInfo->numSemaphores;
@@ -473,6 +487,7 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
             SkSurface::BackendSurfaceAccess::kNoAccess : SkSurface::BackendSurfaceAccess::kPresent, flushInfo);
         return;
     }
+#endif
     skSurface_->flush();
 }
 
@@ -511,7 +526,6 @@ void SkiaSurface::Wait(int32_t time, const VkSemaphore& semaphore)
     if (!SystemProperties::IsUseVulkan()) {
         return;
     }
-
     if (skSurface_ == nullptr) {
         LOGD("skSurface is nullptr");
         return;

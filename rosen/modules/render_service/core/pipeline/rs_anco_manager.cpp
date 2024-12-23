@@ -27,6 +27,9 @@ RSAncoManager* RSAncoManager::Instance()
 
 AncoHebcStatus RSAncoManager::GetAncoHebcStatus() const
 {
+    if (!RSSystemProperties::GetDisableHebcEnabled()) {
+        return AncoHebcStatus::INITIAL;
+    }
     return static_cast<AncoHebcStatus>(ancoHebcStatus_.load());
 }
 
@@ -58,8 +61,8 @@ bool RSAncoManager::AncoOptimizeDisplayNode(std::shared_ptr<RSSurfaceHandler>& s
     ScreenRotation rotation, uint32_t width, uint32_t height)
 {
     SetAncoHebcStatus(AncoHebcStatus::INITIAL);
-    if (!RSSurfaceRenderNode::GetOriAncoForceDoDirect() || !RSSystemProperties::IsTabletType() ||
-        rotation != ScreenRotation::ROTATION_0) {
+    if (!RSSystemProperties::GetDisableHebcEnabled() || !RSSurfaceRenderNode::GetOriAncoForceDoDirect() ||
+        !RSSystemProperties::IsTabletType() || rotation != ScreenRotation::ROTATION_0) {
         return false;
     }
 
@@ -89,7 +92,7 @@ bool RSAncoManager::AncoOptimizeDisplayNode(std::shared_ptr<RSSurfaceHandler>& s
             !surfaceNode->GetRSSurfaceHandler()->GetBuffer()) {
             continue;
         }
-
+#ifdef RS_ENABLE_GPU
         auto params = static_cast<RSSurfaceRenderParams*>(surfaceNode->GetStagingRenderParams().get());
         if (params == nullptr) {
             continue;
@@ -104,6 +107,7 @@ bool RSAncoManager::AncoOptimizeDisplayNode(std::shared_ptr<RSSurfaceHandler>& s
                 sfvNodesCnt++;
             }
         }
+#endif
     }
 
     return AncoOptimizeCheck(isHebc, nodesCnt, sfvNodesCnt);

@@ -197,8 +197,20 @@ bool RSSystemProperties::GetRSScreenRoundCornerEnable()
 
 bool RSSystemProperties::GetRenderNodePurgeEnabled()
 {
-    static bool isPurgeable = system::GetParameter("persist.rosen.rendernode.purge.enabled", "1") != "0";
+    static bool isPurgeable = system::GetParameter("persist.rosen.rendernode.purge.enabled", "0") != "0";
     return isPurgeable;
+}
+
+bool RSSystemProperties::GetRSImagePurgeEnabled()
+{
+    static bool isPurgeable = system::GetParameter("persist.rosen.rsimage.purge.enabled", "0") != "0";
+    return isPurgeable;
+}
+
+bool RSSystemProperties::GetClosePixelMapFdEnabled()
+{
+    static bool isClosePixelMapFd = system::GetParameter("persist.rosen.rsimage.purge.enabled", "0") != "0";
+    return isClosePixelMapFd;
 }
 
 DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
@@ -281,14 +293,6 @@ bool RSSystemProperties::GetOcclusionEnabled()
     return ConvertToInt(enable, 1) != 0;
 }
 
-bool RSSystemProperties::GetAceDebugBoundaryEnabled()
-{
-    static CachedHandle g_Handle = CachedParameterCreate("persist.ace.debug.boundary.enabled", "false");
-    int changed = 0;
-    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return (strcmp(enable, "true") == 0);
-}
-
 bool RSSystemProperties::GetHardwareComposerEnabled()
 {
     static bool hardwareComposerEnabled = system::GetParameter(
@@ -339,16 +343,6 @@ std::string RSSystemProperties::GetRSEventProperty(const std::string &paraName)
     return system::GetParameter(paraName, "0");
 }
 
-bool RSSystemProperties::GetDirectClientCompEnableStatus()
-{
-    // If the value of rosen.directClientComposition.enabled is not 0 then enable the direct CLIENT composition.
-    // Direct CLIENT composition will be processed only when the num of layer is larger than 11
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.directClientComposition.enabled", "1");
-    int changed = 0;
-    const char *status = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(status, 1) != 0;
-}
-
 bool RSSystemProperties::GetHighContrastStatus()
 {
     // If the value of rosen.directClientComposition.enabled is not 0 then enable the direct CLIENT composition.
@@ -361,7 +355,11 @@ bool RSSystemProperties::GetHighContrastStatus()
 
 bool RSSystemProperties::GetDrmEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.drm.enabled", "1");
+    // The switch only works on PC, will remove the restriction in the future.
+    if (!IsPcType()) {
+        return true;
+    }
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.drm.enabled", "0");
     int changed = 0;
     const char *enabled = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enabled, 0) != 0;
@@ -456,6 +454,16 @@ void RSSystemProperties::SetCacheEnabledForRotation(bool flag)
 bool RSSystemProperties::GetCacheEnabledForRotation()
 {
     return cacheEnabledForRotation_;
+}
+
+void RSSystemProperties::SetScreenSwitchStatus(bool flag)
+{
+    isScreenSwitching_ = flag;
+}
+
+bool RSSystemProperties::GetScreenSwitchStatus()
+{
+    return isScreenSwitching_;
 }
 
 void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
@@ -624,6 +632,14 @@ void RSSystemProperties::SetForceHpsBlurDisabled(bool flag)
     forceHpsBlurDisabled_ = flag;
 }
 
+float RSSystemProperties::GetHpsBlurNoiseFactor()
+{
+    static bool deviceHpsType = RSSystemProperties::IsPcType();
+    static float noiseFactor = deviceHpsType ?
+        std::atof((system::GetParameter("persist.sys.graphic.HpsBlurNoiseFactor", "1.75")).c_str()) : 0.f;
+    return noiseFactor;
+}
+
 bool RSSystemProperties::GetHpsBlurEnabled()
 {
     static bool hpsBlurEnabled =
@@ -715,6 +731,20 @@ bool RSSystemProperties::GetProxyNodeDebugEnabled()
     return proxyNodeDebugEnabled;
 }
 
+bool RSSystemProperties::GetCacheOptimizeRotateEnable()
+{
+    static bool debugEnable = system::GetBoolParameter("const.cache.optimize.rotate.enable", false);
+    return debugEnable;
+}
+
+CrossNodeOffScreenRenderDebugType RSSystemProperties::GetCrossNodeOffscreenDebugEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.crossnode.offscreen.render.enabled", "1");
+    int chanded = 0;
+    const char *type = CachedParameterGetChanged(g_Handle, &chanded);
+    return static_cast<CrossNodeOffScreenRenderDebugType>(ConvertToInt(type, 1));
+}
+
 bool RSSystemProperties::GetUIFirstEnabled()
 {
 #ifdef ROSEN_EMULATOR
@@ -746,7 +776,7 @@ bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& Su
     static CachedHandle g_Handle = CachedParameterCreate("rosen.UIFirstdebug.surfacenames", "0");
     int changed = 0;
     const char *targetSurfacesStr = CachedParameterGetChanged(g_Handle, &changed);
-    if (strcmp(targetSurfacesStr, "0") == 0) {
+    if (targetSurfacesStr == nullptr || strcmp(targetSurfacesStr, "0") == 0) {
         SurfaceNames.clear();
         return false;
     }
@@ -787,6 +817,13 @@ bool RSSystemProperties::GetTransactionTerminateEnabled()
     static bool terminateEnabled =
         std::atoi((system::GetParameter("persist.sys.graphic.transactionTerminateEnabled", "0")).c_str()) != 0;
     return terminateEnabled;
+}
+
+uint32_t RSSystemProperties::GetBlurEffectTerminateLimit()
+{
+    static int terminateLimit =
+        std::atoi((system::GetParameter("persist.sys.graphic.blurEffectTerminateLimit", "50")).c_str());
+    return terminateLimit > 0 ? static_cast<uint32_t>(terminateLimit) : 0;
 }
 
 bool RSSystemProperties::FindNodeInTargetList(std::string node)
@@ -1176,6 +1213,14 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     int changed = 0;
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(num, 0);
+}
+
+bool RSSystemProperties::GetDisableHebcEnabled()
+{
+    // Dynamically disable unified rendering layer hecb if persist.sys.graphic.anco.disableHebc equal 1
+    static bool enable =
+        std::atoi((system::GetParameter("persist.sys.graphic.anco.disableHebc", "0")).c_str()) != 0;
+    return enable;
 }
 } // namespace Rosen
 } // namespace OHOS

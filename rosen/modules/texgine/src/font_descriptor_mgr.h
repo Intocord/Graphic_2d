@@ -46,6 +46,7 @@ public:
 
 private:
     FontDescriptorMgr();
+
     FontDescriptorCache descCache_;
     std::mutex parserMtx_;
 };

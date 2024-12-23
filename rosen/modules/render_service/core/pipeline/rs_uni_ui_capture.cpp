@@ -112,7 +112,7 @@ std::shared_ptr<Media::PixelMap> RSUniUICapture::TakeLocalCapture()
 bool RSUniUICapture::CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img,
     std::shared_ptr<Media::PixelMap> pixelmap)
 {
-    auto size = pixelmap->GetRowBytes() * pixelmap->GetHeight();
+    auto size = static_cast<int64_t>(pixelmap->GetRowBytes()) * pixelmap->GetHeight();
     if (size <= 0) {
         return false;
     }
@@ -243,13 +243,17 @@ void RSUniUICapture::RSUniUICaptureVisitor::SetCanvas(std::shared_ptr<ExtendReco
         RS_LOGE("RSUniUICaptureVisitor::SetCanvas: canvas == nullptr");
         return;
     }
-    std::shared_ptr<Drawing::GPUContext> sharedContext = nullptr;
+    std::shared_ptr<RenderContext> renderContext = nullptr;
     if (isUniRender_) {
-        sharedContext = RSOffscreenRenderThread::Instance().GetRenderContext()->GetSharedDrGPUContext();
+#if (defined(ROSEN_OHOS) && defined(RS_ENABLE_GPU))
+        renderContext = RSOffscreenRenderThread::Instance().GetRenderContext();
+#endif
     } else {
-        sharedContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK) || defined(NEW_RENDER_CONTEXT)
+        renderContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext();
+#endif
     }
-    canvas->SetGrRecordingContext(sharedContext);
+    canvas->SetGrRecordingContext(renderContext != nullptr ?  renderContext->GetSharedDrGPUContext() : nullptr);
     canvas_ = std::make_shared<RSPaintFilterCanvas>(canvas.get());
     canvas_->Scale(captureConfig_.scaleX, captureConfig_.scaleY);
     canvas_->SetDisableFilterCache(true);

@@ -36,6 +36,7 @@ namespace Rosen {
 namespace Drawing {
 using CmdListData = std::pair<const void*, size_t>;
 using NodeId = uint64_t;
+constexpr size_t MAX_OPITEMSIZE = 10000;
 
 class DRAWING_API ExtendImageObject {
 public:
@@ -50,8 +51,8 @@ public:
 class DRAWING_API ExtendImageBaseObj {
 public:
     virtual ~ExtendImageBaseObj() = default;
-    virtual void Playback(Canvas& canvas, const Rect& rect,
-        const SamplingOptions& sampling) = 0;
+    virtual void Playback(Canvas& canvas, const Rect& rect, const SamplingOptions& sampling,
+        SrcRectConstraint constraint = SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT) = 0;
     virtual void SetNodeId(NodeId id) {};
     virtual void Purge() {};
 };

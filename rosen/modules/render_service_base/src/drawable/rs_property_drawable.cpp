@@ -214,6 +214,17 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSFilterDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+        if (ptr->needDrawBehindWindow_) {
+            RS_TRACE_NAME_FMT("RSFilterDrawable::CreateDrawFunc DrawBehindWindow node[%llu] ", ptr->renderNodeId_);
+            auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+            Drawing::AutoCanvasRestore acr(*canvas, true);
+            paintFilterCanvas->ClipRect(*rect);
+            Drawing::RectI bounds(ptr->drawBehindWindowRegion_.GetLeft(), ptr->drawBehindWindowRegion_.GetTop(),
+                ptr->drawBehindWindowRegion_.GetRight(), ptr->drawBehindWindowRegion_.GetBottom());
+            RSPropertyDrawableUtils::DrawBackgroundEffect(paintFilterCanvas, ptr->filter_, ptr->cacheManager_,
+                ptr->renderClearFilteredCacheAfterDrawing_, bounds, true);
+            return;
+        }
         if (canvas && ptr && ptr->renderIntersectWithDRM_) {
             RS_TRACE_NAME_FMT("RSFilterDrawable::CreateDrawFunc IntersectWithDRM node[%lld] isDarkColorMode[%d]",
                 ptr->renderNodeId_, ptr->renderIsDarkColorMode_);
@@ -478,6 +489,11 @@ bool RSFilterDrawable::IsAIBarCacheValid()
         MarkFilterForceUseCache(true);
         return true;
     }
+}
+
+void RSFilterDrawable::SetDrawBehindWindowRegion(RectI region)
+{
+    stagingDrawBehindWindowRegion_ = region;
 }
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

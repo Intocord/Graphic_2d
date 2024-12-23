@@ -61,6 +61,10 @@
 #include "socperf_client.h"
 #endif
 
+#include <sched.h>
+#include "res_sched_client.h"
+#include "res_type.h"
+
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -76,7 +80,7 @@ constexpr uint32_t WAIT_FOR_RELEASED_BUFFER_TIMEOUT = 3000;
 constexpr uint32_t RELEASE_IN_HARDWARE_THREAD_TASK_NUM = 4;
 constexpr uint64_t PERF_PERIOD_BLUR = 480000000;
 constexpr uint64_t PERF_PERIOD_BLUR_TIMEOUT = 80000000;
-constexpr uint64_t ONE_MEGABYTE = 1000 * 1000;
+constexpr size_t ONE_MEGABYTE = 1000 * 1000;
 
 const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 1, 10021 },
@@ -157,10 +161,17 @@ void RSUniRenderThread::InitGrContext()
     if (!grContext) {
         return;
     }
-    MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
-        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled());
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
+    MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
+        grContext, RSSystemProperties::GetGpuMemoryAsyncReclaimerEnabled(), []() {
+            const uint32_t RS_IPC_QOS_LEVEL = 7;
+            std::unordered_map<std::string, std::string> mapPayload = { { "bundleName", "render_service" },
+                { "pid", std::to_string(getpid()) }, { std::to_string(gettid()), std::to_string(RS_IPC_QOS_LEVEL) } };
+            using namespace OHOS::ResourceSchedule;
+            auto& schedClient = ResSchedClient::GetInstance();
+            schedClient.ReportData(ResType::RES_TYPE_THREAD_QOS_CHANGE, 0, mapPayload);
+        });
 }
 
 void RSUniRenderThread::Inittcache()
@@ -365,6 +376,10 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = surfaceParams->GetLastFrameHardwareEnabled(),
                                    acquireFence = acquireFence_]() mutable {
+                if (consumer == nullptr) {
+                    RS_LOGE("ReleaseSelfDrawingNodeBuffer failed consumer nullptr");
+                    return;
+                }
                 auto ret = consumer->ReleaseBuffer(buffer, useReleaseFence ?
                     RSHardwareThread::Instance().releaseFence_ : acquireFence);
                 if (ret != OHOS::SURFACE_ERROR_OK) {
@@ -674,7 +689,7 @@ static void TrimMemGpuLimitType(Drawing::GPUContext* gpuContext, std::string& du
     long long sizeM = std::strtoll(strM.c_str(), &end, 10);
     if (end != nullptr && end != strM.c_str() && errno == 0 && *end == '\0' &&
         sizeM > 0 && sizeM <= MAX_GPU_LIMIT_SIZE) {
-        maxResourcesBytes = sizeM * ONE_MEGABYTE;
+        maxResourcesBytes = static_cast<size_t>(sizeM) * ONE_MEGABYTE;
     }
 
     gpuContext->SetResourceCacheLimits(maxResources, maxResourcesBytes);
@@ -825,6 +840,10 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
             this->clearMemoryFinished_ = true;
         } else {
             this->isDefaultCleanTaskFinished_ = true;
+            if (RSSystemProperties::GetRenderNodePurgeEnabled()) {
+                RS_TRACE_NAME_FMT("Purge unlocked resources when clear memory");
+                grContext->PurgeUnlockedResources(false);
+            }
         }
         RSUifirstManager::Instance().TryReleaseTextureForIdleThread();
         this->exitedPidSet_.clear();
@@ -839,7 +858,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
     }
 }
 
-void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids)
+void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids, bool isDoDirectComposition)
 {
     for (auto [nodeId, purgeFlag] : ids) {
         if (purgeFlag) {
@@ -850,10 +869,16 @@ void RSUniRenderThread::ResetClearMemoryTask(const std::unordered_map<NodeId, bo
     }
     if (!GetClearMemoryFinished()) {
         RemoveTask(CLEAR_GPU_CACHE);
-        ClearMemoryCache(clearMoment_, clearMemDeeply_);
+        if (!isDoDirectComposition) {
+            ClearMemoryCache(clearMoment_, clearMemDeeply_);
+        }
     }
-    RemoveTask(DEFAULT_CLEAR_GPU_CACHE);
-    DefaultClearMemoryCache();
+    if (!isDefaultCleanTaskFinished_) {
+        RemoveTask(DEFAULT_CLEAR_GPU_CACHE);
+        if (!isDoDirectComposition) {
+            DefaultClearMemoryCache();
+        }
+    }
 }
 
 void RSUniRenderThread::SetDefaultClearMemoryFinished(bool isFinished)
