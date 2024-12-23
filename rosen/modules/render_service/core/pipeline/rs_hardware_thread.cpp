@@ -114,9 +114,11 @@ void RSHardwareThread::Start()
 #endif
                 uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
 #ifdef RS_ENABLE_VK
-                if (RSSystemProperties::IsUseVulkan()) {
-                    RsVulkanContext::GetSingleton().SetIsProtected(true);
-                }
+    #ifdef IS_ENABLE_DRM
+                    if (RSSystemProperties::IsUseVulkan()) {
+                        RsVulkanContext::GetSingleton().SetIsProtected(true);
+                    }
+    #endif
 #endif
                 uniRenderEngine_->Init(true);
                 hardwareTid_ = gettid();
