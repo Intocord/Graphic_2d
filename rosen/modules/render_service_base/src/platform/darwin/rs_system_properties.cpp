@@ -113,6 +113,11 @@ float RSSystemProperties::GetClipRectThreshold()
     return 1.f;
 }
 
+float RSSystemProperties::GetDirtyAlignThreshold()
+{
+    return 1.f;
+}
+
 bool RSSystemProperties::GetAllSurfaceVisibleDebugEnabled()
 {
     return false;
