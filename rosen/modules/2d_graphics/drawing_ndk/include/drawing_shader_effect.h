@@ -217,6 +217,22 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(co
     uint32_t size, OH_Drawing_TileMode, const OH_Drawing_Matrix*);
 
 /**
+ * @brief Creates an <b>OH_Drawing_ShaderEffect</b> that generates a blend shader by two shaders.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param dstShaderEffect Indicates the destination pointer to an <b>OH_Drawing_ShaderEffect</b> object.
+ * @param srcShaderEffect Indicates the source pointer to an <b>OH_Drawing_ShaderEffect</b> object.
+ * @param blendMode Indicates the blend mode.
+ * @return Returns the pointer to the <b>OH_Drawing_ShaderEffect</b> object created.
+ *         If nullptr is returned, the creation fails.
+ *         The possible cause of the failure is any of dstShaderEffect and srcShaderEffect is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateBlendShader(OH_Drawing_ShaderEffect* dstShaderEffect,
+    OH_Drawing_ShaderEffect* srcShaderEffect, OH_Drawing_BlendMode blendMode);
+
+/**
  * @brief Destroys an <b>OH_Drawing_ShaderEffect</b> object and reclaims the memory occupied by the object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
