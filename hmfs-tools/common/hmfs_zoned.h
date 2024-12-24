@@ -50,51 +50,63 @@ struct BlockZoneReport {
     BlockZone zones[0];
 };
 
-static inline uint8_t BLK_ZONE_TYPE(BlockZone *z) {
+static inline uint8_t BlockZoneType(BlockZone *z)
+{
     return z->type;
 }
 
-static inline uint8_t BLK_ZONE_COND(BlockZone *z) {
+static inline uint8_t BlockZoneCond(BlockZone *z)
+{
     return z->cond;
 }
 
-static inline bool BLK_ZONE_CONV(BlockZone *z) {
+static inline bool BlockZoneConv(BlockZone *z)
+{
     return (z->type == BLK_ZONE_TYPE_CONVENTIONAL);
 }
 
-static inline bool BLK_ZONE_SEQ_REQ(BlockZone *z) {
+static inline bool BlockZoneSeqReq(BlockZone *z)
+{
     return (z->type == BLK_ZONE_TYPE_SEQWRITE_REQ);
 }
 
-static inline bool BLK_ZONE_SEQ_PREF(BlockZone *z) {
+static inline bool BlockZoneSeqPref(BlockZone *z)
+{
     return (z->type == BLK_ZONE_TYPE_SEQWRITE_PREF);
 }
 
-static inline bool BLK_ZONE_SEQ(BlockZone *z) {
-    return (BLK_ZONE_SEQ_REQ(z) || BLK_ZONE_SEQ_PREF(z));
+static inline bool BlockZoneSeq(BlockZone *z)
+{
+    return (BlockZoneSeqReq(z) || BlockZoneSeqPref(z));
 }
 
-static inline bool BLK_ZONE_EMPTY(BlockZone *z) {
-    return (BLK_ZONE_COND(z) == BLK_ZONE_COND_EMPTY);
+static inline bool BlockZoneEmpty(BlockZone *z)
+{
+    return (BlockZoneCond(z) == BLK_ZONE_COND_EMPTY);
 }
 
-static inline uint64_t BLK_ZONE_SECTOR(BlockZone *z) {
+static inline uint64_t BlockZoneSector(BlockZone *z)
+{
     return z->start;
 }
 
-static inline uint64_t BLK_ZONE_LENGTH(BlockZone *z) {
+static inline uint64_t BlockZoneLength(BlockZone *z)
+{
     return z->len;
 }
 
-static inline uint64_t BLK_ZONE_WP_SECTOR(BlockZone *z) {
+static inline uint64_t BlockZoneWpSector(BlockZone *z)
+{
     return z->wp;
 }
 
-static inline int BLK_ZONE_NEED_RESET(BlockZone *z) {
+static inline int BlockZoneNeedReset(BlockZone *z)
+{
     return static_cast<int>((z)->reset);
 }
 
-static inline int BLK_ZONE_NON_SEQ(BlockZone *z) {
+static inline int BlockZoneNonSeq(BlockZone *z)
+{
     return static_cast<int>((z)->nonSeq);
 }
 

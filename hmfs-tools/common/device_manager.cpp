@@ -42,6 +42,43 @@ DeviceManager& DeviceManager::GetInstance()
     return instance;
 }
 
+int32_t DeviceManager::CreateDeviceInfoPart(std::unique_ptr<DeviceInfo>& device)
+{
+    if (device->zonedModel != HMFS_ZONED_NONE) {
+        if (HmfsZoned::GetInstance().HmfsGetZoneBlocks(device.get())) {
+            HMFS_ERROR("Failed to get number of blocks per zone");
+            return -1;
+        }
+
+        if (!HmfsCommon::GetInstance().IsPowerOf2(device->zoneSize)) {
+            HMFS_INFO("zoned: zone size %" PRIu64 " (not a power of 2)", device->zoneSize);
+        }
+
+        if (HmfsZoned::GetInstance().HmfsCheckZones(device.get())) {
+            HMFS_ERROR("Failed to check zone configuration");
+            return -1;
+        }
+        HMFS_INFO("Host-%s zoned block device:", (device->zonedModel == HMFS_ZONED_HA) ? "aware" : "managed");
+        HMFS_INFO("      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones", device->zoneCount,
+                  device->zoneSize, device->randomZonesCount);
+        HMFS_INFO("      %zu blocks per zone", device->zoneBlocks);
+    }
+
+    if (cmdPara_.wantedSectorCount != std::numeric_limits<uint64_t>::max()) {
+        HMFS_INFO("wanted sector count = %" PRIu64 ", wanted sector size = %" PRIu64 ".", cmdPara_.wantedSectorCount,
+                  cmdPara_.wantedSectorSize);
+        if (cmdPara_.wantedSectorSize == std::numeric_limits<uint64_t>::max()) {
+            cmdPara_.wantedSectorSize = device->sectorSize;
+        } else if (device->sectorSize != cmdPara_.wantedSectorSize) {
+            cmdPara_.wantedSectorCount *= cmdPara_.wantedSectorSize;
+            cmdPara_.wantedSectorCount /= device->sectorSize;
+        }
+    }
+    totalSectors_ += device->sectorCount;
+    devices_.emplace_back(std::move(device));
+    return 0;
+}
+
 int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
 {
     HMFS_INFO("DeviceManager::CreateDeviceInfo, path = %s", path.c_str());
@@ -104,46 +141,9 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
         HMFS_ERROR("Different sector sizes");
         return -1;
     }
-
-    if (device->zonedModel != HMFS_ZONED_NONE) {
-        /* Get the number of blocks per zones */
-        if (HmfsZoned::GetInstance().HmfsGetZoneBlocks(device.get())) {
-            HMFS_ERROR("Failed to get number of blocks per zone");
-            return -1;
-        }
-
-        if (!HmfsCommon::GetInstance().IsPowerOf2(device->zoneSize)) {
-            HMFS_INFO("zoned: zone size %" PRIu64 " (not a power of 2)", device->zoneSize);
-        }
-
-        /*
-         * Check zone configuration: for the first disk of a
-         * multi-device volume, conventional zones are needed.
-         */
-        if (HmfsZoned::GetInstance().HmfsCheckZones(device.get())) {
-            HMFS_ERROR("Failed to check zone configuration");
-            return -1;
-        }
-        HMFS_INFO("Host-%s zoned block device:", (device->zonedModel == HMFS_ZONED_HA) ? "aware" : "managed");
-        HMFS_INFO("      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones", device->zoneCount,
-                  device->zoneSize, device->randomZonesCount);
-        HMFS_INFO("      %zu blocks per zone", device->zoneBlocks);
+    if (CreateDeviceInfoPart(device) < 0) {
+        return -1;
     }
-
-    /* adjust wantedSectorCount */
-    if (cmdPara_.wantedSectorCount != std::numeric_limits<uint64_t>::max()) {
-        HMFS_INFO("wanted sector count = %" PRIu64 ", wanted sector size = %" PRIu64 ".", cmdPara_.wantedSectorCount,
-                  cmdPara_.wantedSectorSize);
-        if (cmdPara_.wantedSectorSize == std::numeric_limits<uint64_t>::max()) {
-            cmdPara_.wantedSectorSize = device->sectorSize;
-        } else if (device->sectorSize != cmdPara_.wantedSectorSize) {
-            cmdPara_.wantedSectorCount *= cmdPara_.wantedSectorSize;
-            cmdPara_.wantedSectorCount /= device->sectorSize;
-        }
-    }
-
-    totalSectors_ += device->sectorCount;
-    devices_.emplace_back(std::move(device));
     return 0;
 }
 
@@ -186,7 +186,7 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
 {
     int32_t fd = deviceInfo->fd;
     struct stat statInfo;
-    if (fstat(fd, &statInfo) < 0) { 
+    if (fstat(fd, &statInfo) < 0) {
         HMFS_ERROR("Failed to get the device stat");
         return -1;
     }

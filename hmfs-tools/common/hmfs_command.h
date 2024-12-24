@@ -86,7 +86,7 @@ public:
 
 protected:
     CmdConfig& cfgPara_;
-    CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara)
+    explicit CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara)
     {
         instance_ = this;
     }

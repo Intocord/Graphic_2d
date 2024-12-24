@@ -35,13 +35,6 @@
 
 namespace OHOS {
 namespace Hmfs {
-#ifndef HAVE_LSEEK64
-static inline off64_t lseek64(int32_t fd, uint64_t offset, int32_t set)
-{
-    return lseek(fd, offset, set);
-}
-#endif
-
 static int32_t GetDeviceFd(uint64_t *offset)
 {
     uint64_t blockAddr = *offset >> HMFS_BLKSIZE_BITS;
@@ -202,6 +195,13 @@ int32_t Dcache::DcacheIoRead(int32_t fd, long entry, off64_t offset, off64_t blo
     return 0;
 }
 
+void Dcache::DcacheUpdateRwPart(long entry)
+{
+    if (dcacheValid_[entry]) {
+        ++dcacheReadReplace_;
+    }
+}
+
 int32_t Dcache::DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byteCount, bool isWrite)
 {
     HMFS_CHECK(buf != nullptr, return -1, "Buf is nullptr");
@@ -234,9 +234,7 @@ int32_t Dcache::DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byt
         } else {
             if (!isWrite) {
                 ++dcacheReadMiss_;
-                if (dcacheValid_[entry]) {
-                    ++dcacheReadReplace_;
-                }
+                DcacheUpdateRwPart(entry);
                 ret = DcacheIoRead(fd, entry, start, block); // read: physical I/O read into cache
                 HMFS_CHECK_ONLY_EXPER(!ret, return ret);
             }

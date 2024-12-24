@@ -178,12 +178,12 @@ int HmfsZoned::HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone)
 void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *report,
     BlockZone *blockZone, uint32_t n, int &lastIsConv)
 {
-    if (BLK_ZONE_COND(blockZone) == BLK_ZONE_COND_READONLY ||
-        BLK_ZONE_COND(blockZone) == BLK_ZONE_COND_OFFLINE) {
+    if (BlockZoneCond(blockZone) == BLK_ZONE_COND_READONLY ||
+        BlockZoneCond(blockZone) == BLK_ZONE_COND_OFFLINE) {
         lastIsConv = 0;
     }
 
-    if (BLK_ZONE_CONV(blockZone) || BLK_ZONE_SEQ_PREF(blockZone)) {
+    if (BlockZoneConv(blockZone) || BlockZoneSeqPref(blockZone)) {
         if (lastIsConv) {
             deviceInfo->randomZonesCount++;
         }
@@ -191,18 +191,18 @@ void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *rep
         lastIsConv = 0;
     }
 
-    if (BLK_ZONE_CONV(blockZone)) {
+    if (BlockZoneConv(blockZone)) {
         HMFS_MINOR_DEBUG("Zone %05u: Conventional, cond 0x%x (%s), sector %" PRIu64 ",%" PRIu64 " sectors",
-            n, BLK_ZONE_COND(blockZone), BlkZoneCondStr(blockZone), BLK_ZONE_SECTOR(blockZone),
-            BLK_ZONE_LENGTH(blockZone));
-        deviceInfo->zoneCapBlocks[n] = BLK_ZONE_LENGTH(blockZone) >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
+            n, BlockZoneCond(blockZone), BlkZoneCondStr(blockZone), BlockZoneSector(blockZone),
+            BlockZoneLength(blockZone));
+        deviceInfo->zoneCapBlocks[n] = BlockZoneLength(blockZone) >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
     } else {
         HMFS_MINOR_DEBUG("Zone %05u: type 0x%x (%s), cond 0x%x (%s), need_reset %d, nonSeq %d, sector %" PRIu64 ","
             " %" PRIu64 " sectors, capacity %" PRIu64 ", wp sector %" PRIu64 "",
-            n, BLK_ZONE_TYPE(blockZone), BlkZoneTypeStr(blockZone), BLK_ZONE_COND(blockZone),
-            BlkZoneCondStr(blockZone), BLK_ZONE_NEED_RESET(blockZone), BLK_ZONE_NON_SEQ(blockZone),
-            BLK_ZONE_SECTOR(blockZone), BLK_ZONE_LENGTH(blockZone),
-            BLK_ZONE_CAPACITY(blockZone, report->flags), BLK_ZONE_WP_SECTOR(blockZone));
+            n, BlockZoneType(blockZone), BlkZoneTypeStr(blockZone), BlockZoneCond(blockZone),
+            BlkZoneCondStr(blockZone), BlockZoneNeedReset(blockZone), BlockZoneNonSeq(blockZone),
+            BlockZoneSector(blockZone), BlockZoneLength(blockZone),
+            BLK_ZONE_CAPACITY(blockZone, report->flags), BlockZoneWpSector(blockZone));
         deviceInfo->zoneCapBlocks[n] = BLK_ZONE_CAPACITY(blockZone,
             report->flags) >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
     }
@@ -229,7 +229,7 @@ int HmfsZoned::HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *repor
         BlockZone *blockZone = reinterpret_cast<BlockZone *>(report + 1);
         for (uint32_t i = 0; i < report->zoneCount && sector < totalSectors; i++) {
             HmfsCheckZonesPart2(deviceInfo, report, blockZone, n, lastIsConv);
-            sector = BLK_ZONE_SECTOR(blockZone) + BLK_ZONE_LENGTH(blockZone);
+            sector = BlockZoneSector(blockZone) + BlockZoneLength(blockZone);
             n++;
             blockZone++;
         }
@@ -292,17 +292,17 @@ int HmfsZoned::HmfsResetZonesPart(DeviceInfo *deviceInfo, BlockZoneReport* zoneR
     int ret = 0;
     BlockZone* blockZone = reinterpret_cast<BlockZone*>(zoneReport + 1);
     for (uint32_t i = 0; i < zoneReport->zoneCount && sector < sectorCount; i++) {
-        if (BLK_ZONE_SEQ(blockZone) && !BLK_ZONE_EMPTY(blockZone)) {
+        if (BlockZoneSeq(blockZone) && !BlockZoneEmpty(blockZone)) {
             struct blk_zone_range range;
-            range.sector = BLK_ZONE_SECTOR(blockZone);
-            range.nr_sectors = BLK_ZONE_LENGTH(blockZone);
+            range.sector = BlockZoneSector(blockZone);
+            range.nr_sectors = BlockZoneLength(blockZone);
             ret = ioctl(deviceInfo->fd, BLKRESETZONE, &range);
             if (ret != 0) {
                 HMFS_ERROR("Failed to perform ioctl BLKREPORTZONES");
                 return -1;
             }
         }
-        sector = BLK_ZONE_SECTOR(blockZone) + BLK_ZONE_LENGTH(blockZone);
+        sector = BlockZoneSector(blockZone) + BlockZoneLength(blockZone);
         blockZone++;
     }
     return 0;
@@ -353,7 +353,7 @@ uint32_t HmfsZoned::HmfsGetUsableSegments(SuperBlockData *superBlock)
 
 const char *HmfsZoned::BlkZoneTypeStr(BlockZone *blockZone)
 {
-    switch (BLK_ZONE_TYPE(blockZone)) {
+    switch (BlockZoneType(blockZone)) {
         case BLK_ZONE_TYPE_CONVENTIONAL:
             return "Conventional";
         case BLK_ZONE_TYPE_SEQWRITE_REQ:
@@ -367,7 +367,7 @@ const char *HmfsZoned::BlkZoneTypeStr(BlockZone *blockZone)
 
 const char *HmfsZoned::BlkZoneCondStr(BlockZone *blockZone)
 {
-    switch (BLK_ZONE_COND(blockZone)) {
+    switch (BlockZoneCond(blockZone)) {
         case BLK_ZONE_COND_NOT_WP:
             return "Not-write-pointer";
         case BLK_ZONE_COND_EMPTY:

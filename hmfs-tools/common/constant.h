@@ -187,6 +187,7 @@ constexpr uint32_t EXTRA_INFO_FOOTER_SIZE = 8;
 
 constexpr uint32_t PERCENTAGE_DIVISOR = 100;
 constexpr int32_t HMFS_HASH_COL_BIT_SHIFT = 63;
+constexpr uint8_t CANDIDATE_ADDNUM = 6;
 
 constexpr uint32_t HMFS_ZONED_NONE = 0;
 constexpr uint32_t HMFS_ZONED_HA = 1;
@@ -196,6 +197,45 @@ constexpr uint32_t HMFS_REPORT_ZONES_BUFSZ = 524288;
 
 constexpr long MIN_NUM_CACHE_ENTRY = 1024;
 constexpr uint8_t NUM_DIVISOR = 2;
+constexpr uint8_t BUF_SHIFT = 5;
+constexpr uint8_t BUF_INDEX0 = 0;
+constexpr uint8_t BUF_INDEX1 = 1;
+constexpr uint8_t BUF_INDEX2 = 2;
+constexpr uint8_t BUF_INDEX3 = 3;
+
+constexpr uint8_t CRC_BITS = 8;
+
+constexpr double CASE1_CANDIDATE = 10;
+constexpr double CASE1_END = 95;
+constexpr double CASE1_DIFF = 5;
+
+constexpr double CASE2_CANDIDATE = 0.01;
+constexpr double CASE2_END = 10;
+constexpr double CASE2_DIFF = 0.01;
+
+constexpr int32_t NUM_COEFFICIENT = 4;
+
+constexpr uint8_t POS_STEP = 16;
+
+constexpr uint32_t SEED1 = 0x67452301;
+constexpr uint32_t SEED2 = 0xefcdab89;
+constexpr uint32_t SEED3 = 0x98badcfe;
+constexpr uint32_t SEED4 = 0x10325476;
+
+constexpr uint8_t NUM_SHIFT = 3;
+constexpr uint8_t NUM_MASK = 0x07;
+constexpr uint8_t NUM_OFFSET = 4;
+
+constexpr uint8_t VAR_NUM = 2;
+constexpr uint8_t VALUE_SHIFT = 8;
+
+constexpr uint8_t HASH_MAX_LEN = 4;
+constexpr uint8_t PAD_SHIFT = 16;
+constexpr uint8_t DENTRIES_MAX_LEN = 2;
+
+constexpr uint16_t SEGMENT_MAX_COUNT = 256;
+constexpr uint8_t CANDIDATE_COEFFICIENT = 2;
+constexpr uint64_t INODE_FILESIZE = 6 * 1024;
 } // namespace Hmfs
 } // namespace OHOS
 #endif

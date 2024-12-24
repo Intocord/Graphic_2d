@@ -64,8 +64,9 @@ public:
     uint64_t GetTotalSectors();
 
 private:
-    DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara) {};
+    explicit DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara) {};
     int32_t TrimDevice(DeviceInfo* deviceInfo);
+    int32_t CreateDeviceInfoPart(std::unique_ptr<DeviceInfo>& device);
 
     std::vector<std::unique_ptr<DeviceInfo>> devices_;
     uint64_t totalSectors_ = 0;

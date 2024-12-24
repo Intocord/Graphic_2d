@@ -18,8 +18,8 @@
 
 #include <cinttypes>
 
-namespace OHOS{
-namespace Hmfs{
+namespace OHOS {
+namespace Hmfs {
 /*-------------------------------- bit ending swap --------------------------------*/
 template <typename T>
 constexpr T SwapBits(T value, T mask, uint32_t offset)
@@ -113,7 +113,31 @@ inline T GetLeValue(T value)
 template <typename T, typename S>
 inline T AlignUpCount(T value, S alignSize)
 {
+    if (alignSize == 0) {
+        return 0;
+    }
     return (value + alignSize - 1) / alignSize;
+}
+
+inline uint32_t AlignDown(uint32_t addrs, uint32_t size)
+{
+    if (size == 0) {
+        return 0;
+    }
+    return ((addrs) / (size)) * (size);
+}
+
+inline uint32_t AlignUp(uint32_t addrs, uint32_t size)
+{
+    return AlignDown((addrs + size - 1), size);
+}
+
+inline uint32_t RountUp(uint32_t x, uint32_t y)
+{
+    if (y == 0) {
+        return 0;
+    }
+    return (((x) + (y) - 1) / (y));
 }
 
 #define HMFS_BYTES_TO_BLK(bytes)        ((bytes) >> HMFS_BLKSIZE_BITS)
@@ -176,7 +200,7 @@ inline T AlignUpCount(T value, S alignSize)
 #define SIT_BITMAP_SIZE                 (BLOCKS_PER_SEGMENT / BITS_PER_BYTE)
 #define NAT_ENTRIES_PER_BLOCK           (HMFS_BLOCK_SIZE / sizeof(NatEntry))
 #define NAT_ENTRY_PER_BLOCK             (HMFS_BLOCK_SIZE / sizeof(NatEntry))
-#define NAT_BLOCK_OFFSET(startNodeId)   (startNodeId / NAT_ENTRY_PER_BLOCK)
+#define NAT_BLOCK_OFFSET(startNodeId)   ((startNodeId) / NAT_ENTRY_PER_BLOCK)
 #define HMFS_HASH_COL_BIT               ((0x1ULL) << HMFS_HASH_COL_BIT_SHIFT)
 } // namespace Hmfs
 } // namespace OHOS

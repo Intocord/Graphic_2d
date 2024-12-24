@@ -82,40 +82,6 @@ inline uint8_t BitmapFirstByteMask(uint64_t start)
  */
 #define CRCPOLY_LE 0xedb88320
 
-const uint8_t CRC_BITS = 8;
-
-const double CASE1_CANDIDATE = 10;
-const double CASE1_END = 95;
-const double CASE1_DIFF = 5;
-
-const double CASE2_CANDIDATE = 0.01;
-const double CASE2_END = 10;
-const double CASE2_DIFF = 0.01;
-
-const int32_t NUM_COEFFICIENT = 4;
-
-const uint8_t POS_STEP = 16;
-
-const uint32_t SEED1 = 0x67452301;
-const uint32_t SEED2 = 0xefcdab89;
-const uint32_t SEED3 = 0x98badcfe;
-const uint32_t SEED4 = 0x10325476;
-
-const uint8_t NUM_SHIFT = 3;
-const uint8_t NUM_MASK = 0x07;
-const uint8_t NUM_OFFSET = 4;
-
-const uint8_t VAR_NUM = 2;
-const uint8_t VALUE_SHIFT = 8;
-
-const uint8_t HASH_MAX_LEN = 4;
-const uint8_t PAD_SHIFT = 16;
-const uint8_t DENTRIES_MAX_LEN = 2;
-
-const uint16_t SEGMENT_MAX_COUNT = 256;
-const uint8_t CANDIDATE_COEFFICIENT = 2;
-const uint16_t KB_TO_BYTES = 1024;
-
 /*
  * bit operations
  */
@@ -454,7 +420,7 @@ void HmfsCommon::InitQfInode(NodeData *rawNode, uint32_t inodeId, time_t mtime)
     rawNode->inode.linkCount = NATIVE_TO_LE32(1);
     rawNode->inode.userId = NATIVE_TO_LE32(cfgPara_.rootUid);
     rawNode->inode.groupId = NATIVE_TO_LE32(cfgPara_.rootGid);
-    rawNode->inode.fileSize = NATIVE_TO_LE64(KB_TO_BYTES * 6);
+    rawNode->inode.fileSize = NATIVE_TO_LE64(INODE_FILESIZE);
     rawNode->inode.blockSize = NATIVE_TO_LE64(1);
     rawNode->inode.accessTime = NATIVE_TO_LE32(mtime);
     rawNode->inode.accessTimeNsec = 0;
@@ -609,8 +575,8 @@ double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
     }
 
     for (; candidate <= end; candidate += diff) {
-        reserved = (CANDIDATE_COEFFICIENT * (PERCENT_TIMES / candidate + 1) + 6) *
-                RountUp(usableSegs, GetLeValue(superBlock->sectionCount));
+        reserved = (CANDIDATE_COEFFICIENT * (PERCENT_TIMES / candidate + 1) + CANDIDATE_ADDNUM) *
+            RountUp(usableSegs, GetLeValue(superBlock->sectionCount));
         overprovision = (usableSegs - reserved) * candidate / PERCENT_TIMES;
         space = usableSegs - reserved - overprovision;
         if (maxSpace < space) {
@@ -639,8 +605,8 @@ static void TeaTransform(uint32_t buf[4], uint32_t const in[])
 
     do {
         sum += DELTA;
-        b0 += ((b1 << NUM_OFFSET) + a) ^ (b1 + sum) ^ ((b1 >> 5) + b);
-        b1 += ((b0 << NUM_OFFSET) + c) ^ (b0 + sum) ^ ((b0 >> 5) + d);
+        b0 += ((b1 << NUM_OFFSET) + a) ^ (b1 + sum) ^ ((b1 >> BUF_SHIFT) + b);
+        b1 += ((b0 << NUM_OFFSET) + c) ^ (b0 + sum) ^ ((b0 >> BUF_SHIFT) + d);
     } while (--num);
 
     buf[0] += b0;
@@ -694,21 +660,18 @@ static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
     uint32_t buf[4];
 
     /* Initialize the default seed for the hash checksum functions */
-    buf[0] = SEED1;
-    buf[1] = SEED2;
-    buf[2] = SEED3;
-    buf[3] = SEED4;
+    buf[BUF_INDEX0] = SEED1;
+    buf[BUF_INDEX1] = SEED2;
+    buf[BUF_INDEX2] = SEED3;
+    buf[BUF_INDEX3] = SEED4;
 
     pos = name;
-    while (1) {
+    do {
         Str2Hashbuf(pos, len, in, HASH_MAX_LEN);
         TeaTransform(buf, in);
         pos += POS_STEP;
-        if (len <= POS_STEP) {
-            break;
-        }
         len -= POS_STEP;
-    }
+    } while (len > POS_STEP);
     hash = buf[0];
 
     hashRes = NATIVE_TO_LE32(hash & ~HMFS_HASH_COL_BIT);

@@ -26,27 +26,6 @@
 
 namespace OHOS {
 namespace Hmfs {
-inline uint32_t AlignDown(uint32_t addrs, uint32_t size)
-{
-    if (size == 0) {
-        return 0;
-    }
-    return ((addrs) / (size)) * (size);
-}
-
-inline uint32_t AlignUp(uint32_t addrs, uint32_t size)
-{
-    return AlignDown((addrs + size - 1), size);
-}
-
-inline uint32_t RountUp(uint32_t x, uint32_t y)
-{
-    if (y == 0) {
-        return 0;
-    }
-    return (((x) + (y) - 1) / (y));
-}
-
 class HmfsCommon {
 public:
     static HmfsCommon& GetInstance();
@@ -87,8 +66,8 @@ public:
     {
         uint64_t checkPointVersion = GetLeValue(checkPoint->checkPointVersion);
         size_t crcOffset = GetLeValue(checkPoint->checksumOffset);
-        uint32_t crc = LE32_TO_NATIVE(*reinterpret_cast<uint32_t*>(reinterpret_cast<unsigned char*>(checkPoint)
-            + crcOffset));
+        uint32_t crc = LE32_TO_NATIVE(*reinterpret_cast<uint32_t*>(reinterpret_cast<unsigned char*>(checkPoint) +
+            crcOffset));
         checkPointVersion |= (static_cast<uint64_t>(crc) << CRC_SHIFT);
         return NATIVE_TO_LE64(checkPointVersion);
     }
@@ -100,7 +79,7 @@ public:
 private:
     CmdConfig& cfgPara_;
 
-    HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
+    explicit HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
     static uint64_t FindFirstSet(uint8_t word);
     static uint64_t FindNextBitLeFunc(const uint8_t *addr, uint64_t size, uint64_t start, char invert);
     int32_t ReadKernelVersionFromDev(const std::string& path, char* buf, size_t len);
