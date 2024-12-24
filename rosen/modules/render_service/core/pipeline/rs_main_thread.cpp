@@ -172,12 +172,7 @@ constexpr uint32_t DELAY_TIME_FOR_ACE_BOUNDARY_UPDATE = 100; // ms
 constexpr uint32_t CAL_NODE_PREFERRED_FPS_LIMIT = 50;
 constexpr uint32_t EVENT_SET_HARDWARE_UTIL = 100004;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
-constexpr float REFERENCE_WHITE = 203.0f;
-constexpr float CAMERA_WHITE_MIN = 500.0f;
-constexpr float CAMERA_WHITE_MAX = 510.0f;
-constexpr float CAMERA_HDR_RATIO = 2.5f;
-constexpr float HDR_WHITE = 1000.0f;
-constexpr float DEFAULT_SCALER = HDR_WHITE / REFERENCE_WHITE;
+constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
 constexpr float GAMMA2_2 = 2.2f;
 constexpr const char* WALLPAPER_VIEW = "WallpaperView";
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
@@ -198,6 +193,13 @@ const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 2, 10022 },
     { 3, 10023 },
 };
+
+static int64_t SystemTime()
+{
+    timespec t = {};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
+}
 
 bool Compare(const std::unique_ptr<RSTransactionData>& data1, const std::unique_ptr<RSTransactionData>& data2)
 {
@@ -241,19 +243,6 @@ void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::un
     }
 }
 
-float CalScaler(const float& maxContentLightLevel)
-{
-    if (ROSEN_EQ(maxContentLightLevel, REFERENCE_WHITE)) {
-        return DEFAULT_HDR_RATIO;
-    } else if (ROSEN_GE(maxContentLightLevel, CAMERA_WHITE_MIN) && ROSEN_LE(maxContentLightLevel, CAMERA_WHITE_MAX)) {
-        return CAMERA_HDR_RATIO;
-    } else if (ROSEN_LE(maxContentLightLevel, HDR_WHITE)) {
-        return HDR_WHITE / REFERENCE_WHITE;
-    } else {
-        return maxContentLightLevel / REFERENCE_WHITE;
-    }
-}
-
 void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRenderNode& surfaceNode, bool isHdrSurface)
 {
     std::shared_ptr<RSDisplayRenderNode> ancestor = nullptr;
@@ -262,7 +251,6 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
         ancestor = displayLock->ReinterpretCastTo<RSDisplayRenderNode>();
     }
     if (ancestor == nullptr) {
-        RS_LOGD("RSMainThread UpdateSurfaceNodeNit GetAncestorDisplayNode() return nullptr");
         return;
     }
     auto screenId = ancestor->GetScreenId();
@@ -279,14 +267,14 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
         return;
     }
     float scaler = DEFAULT_SCALER;
+    auto& rsLuminance = RSLuminanceControl::Get();
     if (hdrStaticMetadataVec.size() != sizeof(HdrStaticMetadata) || hdrStaticMetadataVec.data() == nullptr) {
         RS_LOGD("hdrStaticMetadataVec is invalid");
     } else {
         const auto& data = *reinterpret_cast<HdrStaticMetadata*>(hdrStaticMetadataVec.data());
-        scaler = CalScaler(data.cta861.maxContentLightLevel);
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
     }
 
-    auto& rsLuminance = RSLuminanceControl::Get();
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
     float displayNits = rsLuminance.GetDisplayNits(screenId);
 
@@ -2119,6 +2107,9 @@ void RSMainThread::Render()
     if (isUniRender_) {
         auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
         renderThreadParams_->SetTimestamp(hgmCore.GetCurrentTimestamp());
+        renderThreadParams_->SetActualTimestamp(hgmCore.GetActualTimestamp());
+        renderThreadParams_->SetVsyncId(hgmCore.GetVsyncId());
+        renderThreadParams_->SetForceRefreshFlag(isForceRefresh_);
         renderThreadParams_->SetRequestNextVsyncFlag(needRequestNextVsyncAnimate_);
         renderThreadParams_->SetPendingScreenRefreshRate(hgmCore.GetPendingScreenRefreshRate());
         renderThreadParams_->SetPendingConstraintRelativeTime(hgmCore.GetPendingConstraintRelativeTime());
@@ -2127,6 +2118,10 @@ void RSMainThread::Render()
         renderThreadParams_->SetCacheEnabledForRotation(RSSystemProperties::GetCacheEnabledForRotation());
         renderThreadParams_->SetUIFirstCurrentFrameCanSkipFirstWait(
             RSUifirstManager::Instance().GetCurrentFrameSkipFirstWait());
+        // If use DoDirectComposition, we do not sync renderThreadParams,
+        // so we use hgmCore to keep force refresh flag, then reset flag.
+        hgmCore.SetForceRefreshFlag(isForceRefresh_);
+        isForceRefresh_ = false;
     }
     if (RSSystemProperties::GetRenderNodeTraceEnabled()) {
         RSPropertyTrace::GetInstance().RefreshNodeTraceInfo();
@@ -2568,66 +2563,104 @@ void RSMainThread::CallbackToWMS(VisibleData& curVisVec)
 
 void RSMainThread::SurfaceOcclusionCallback()
 {
-    const auto& nodeMap = context_->GetNodeMap();
-    for (auto &listener : surfaceOcclusionListeners_) {
-        if (savedAppWindowNode_.find(listener.first) == savedAppWindowNode_.end()) {
-            auto node = nodeMap.GetRenderNode(listener.first);
-            if (!node || !node->IsOnTheTree()) {
-                RS_LOGW("RSMainThread::SurfaceOcclusionCallback cannot find surfacenode %{public}"
-                    PRIu64 ".", listener.first);
+    std::list<std::pair<sptr<RSISurfaceOcclusionChangeCallback>, float>> callbackList;
+    {
+        std::lock_guard<std::mutex> lock(surfaceOcclusionMutex_);
+        for (auto &listener : surfaceOcclusionListeners_) {
+            if (!CheckSurfaceOcclusionNeedProcess(listener.first)) {
                 continue;
             }
-            auto appWindowNodeId = node->GetInstanceRootNodeId();
-            if (appWindowNodeId == INVALID_NODEID) {
-                RS_LOGW("RSMainThread::SurfaceOcclusionCallback surfacenode %{public}"
-                    PRIu64 " cannot find app window node.", listener.first);
-                continue;
-            }
-            auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>();
-            auto appWindowNode =
-                RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodeMap.GetRenderNode(appWindowNodeId));
-            if (!surfaceNode || !appWindowNode) {
-                RS_LOGW("RSMainThread::SurfaceOcclusionCallback ReinterpretCastTo fail.");
-                continue;
-            }
-            savedAppWindowNode_[listener.first] = std::make_pair(surfaceNode, appWindowNode);
-        }
-        uint8_t level = 0;
-        float visibleAreaRatio = 0.0f;
-        bool isOnTheTree = savedAppWindowNode_[listener.first].first->IsOnTheTree();
-        if (isOnTheTree) {
-            const auto& property = savedAppWindowNode_[listener.first].second->GetRenderProperties();
-            auto dstRect = property.GetBoundsGeometry()->GetAbsRect();
-            if (dstRect.IsEmpty()) {
-                continue;
-            }
-            visibleAreaRatio = static_cast<float>(savedAppWindowNode_[listener.first].second->
-                GetVisibleRegion().Area()) / static_cast<float>(dstRect.GetWidth() * dstRect.GetHeight());
-            auto& partitionVector = std::get<2>(listener.second); // get tuple 2 partition points vector
-            bool vectorEmpty = partitionVector.empty();
-            if (vectorEmpty && (visibleAreaRatio > 0.0f)) {
-                level = 1;
-            } else if (!vectorEmpty && ROSEN_EQ(visibleAreaRatio, 1.0f)) {
-                level = partitionVector.size();
-            } else if (!vectorEmpty && (visibleAreaRatio > 0.0f)) {
-                for (const auto &point : partitionVector) {
-                    if (visibleAreaRatio > point) {
-                        level += 1;
-                        continue;
+            uint8_t level = 0;
+            float visibleAreaRatio = 0.0f;
+            bool isOnTheTree = savedAppWindowNode_[listener.first].first->IsOnTheTree();
+            if (isOnTheTree) {
+                const auto& property = savedAppWindowNode_[listener.first].second->GetRenderProperties();
+                auto& geoPtr = property.GetBoundsGeometry();
+                if (!geoPtr) {
+                    continue;
+                }
+                auto absRect = geoPtr->GetAbsRect();
+                if (absRect.IsEmpty()) {
+                    continue;
+                }
+                auto surfaceRegion = Occlusion::Region{ Occlusion::Rect{ absRect } };
+                auto visibleRegion = savedAppWindowNode_[listener.first].second->GetVisibleRegion();
+                // take the intersection of these two regions to get rid of shadow area, then calculate visible ratio
+                visibleAreaRatio = static_cast<float>(visibleRegion.And(surfaceRegion).Area()) /
+                    static_cast<float>(surfaceRegion.Area());
+                auto& partitionVector = std::get<2>(listener.second); // get tuple 2 partition points vector
+                bool vectorEmpty = partitionVector.empty();
+                if (vectorEmpty && (visibleAreaRatio > 0.0f)) {
+                    level = 1;
+                } else if (!vectorEmpty && ROSEN_EQ(visibleAreaRatio, 1.0f)) {
+                    level = partitionVector.size();
+                } else if (!vectorEmpty && (visibleAreaRatio > 0.0f)) {
+                    for (const auto &point : partitionVector) {
+                        if (visibleAreaRatio > point) {
+                            level += 1;
+                            continue;
+                        }
+                        break;
                     }
-                    break;
+                }
+            }
+            auto& savedLevel = std::get<3>(listener.second); // tuple 3, check visible is changed
+            if (savedLevel != level) {
+                RS_LOGD("RSMainThread::SurfaceOcclusionCallback surfacenode: %{public}" PRIu64 ".", listener.first);
+                savedLevel = level;
+                if (isOnTheTree) {
+                    callbackList.push_back(std::make_pair(std::get<1>(listener.second), visibleAreaRatio));
                 }
             }
         }
-        auto& savedLevel = std::get<3>(listener.second); // tuple 3, check visible is changed
-        if (savedLevel != level) {
-            RS_LOGD("RSMainThread::SurfaceOcclusionCallback surfacenode: %{public}" PRIu64 ".", listener.first);
-            savedLevel = level;
-            if (isOnTheTree) {
-                std::get<1>(listener.second)->OnSurfaceOcclusionVisibleChanged(visibleAreaRatio);
-            }
+    }
+    for (auto &callback : callbackList) {
+        if (callback.first) {
+            callback.first->OnSurfaceOcclusionVisibleChanged(callback.second);
         }
     }
+}
+
+bool RSMainThread::CheckSurfaceOcclusionNeedProcess(NodeId id)
+{
+    const auto& nodeMap = context_->GetNodeMap();
+    if (savedAppWindowNode_.find(id) == savedAppWindowNode_.end()) {
+        auto node = nodeMap.GetRenderNode(id);
+        if (!node || !node->IsOnTheTree()) {
+            RS_LOGD("RSMainThread::SurfaceOcclusionCallback cannot find surfacenode %{public}"
+                PRIu64 ".", id);
+            return false;
+        }
+        auto appWindowNodeId = node->GetInstanceRootNodeId();
+        if (appWindowNodeId == INVALID_NODEID) {
+            RS_LOGD("RSMainThread::SurfaceOcclusionCallback surfacenode %{public}"
+                PRIu64 " cannot find app window node.", id);
+            return false;
+        }
+        auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>();
+        auto appWindowNode =
+            RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodeMap.GetRenderNode(appWindowNodeId));
+        if (!surfaceNode || !appWindowNode) {
+            RS_LOGD("RSMainThread::SurfaceOcclusionCallback ReinterpretCastTo fail.");
+            return false;
+        }
+        savedAppWindowNode_[id] = std::make_pair(surfaceNode, appWindowNode);
+    } else {
+        if (!savedAppWindowNode_[id].first || !savedAppWindowNode_[id].second) {
+            return false;
+        }
+        auto appWindowNodeId = savedAppWindowNode_[id].first->GetInstanceRootNodeId();
+        auto lastAppWindowNodeId = savedAppWindowNode_[id].second->GetId();
+        if (appWindowNodeId != lastAppWindowNodeId && appWindowNodeId != INVALID_NODEID) {
+            auto appWindowNode =
+                RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodeMap.GetRenderNode(appWindowNodeId));
+            if (!appWindowNode) {
+                return false;
+            }
+            savedAppWindowNode_[id].second = appWindowNode;
+        }
+    }
+    return true;
 }
 
 bool RSMainThread::WaitHardwareThreadTaskExecute()
@@ -2683,6 +2716,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
 void RSMainThread::OnVsync(uint64_t timestamp, uint64_t frameCount, void* data)
 {
     isOnVsync_.store(true);
+    SetFrameInfo(frameCount);
     const int64_t onVsyncStartTime = GetCurrentSystimeMs();
     const int64_t onVsyncStartTimeSteady = GetCurrentSteadyTimeMs();
     const float onVsyncStartTimeSteadyFloat = GetCurrentSteadyTimeMsFloat();
@@ -3310,8 +3344,8 @@ void RSMainThread::OnCommitDumpClientNodeTree(NodeId nodeId, pid_t pid, uint32_t
         } else {
             data = result;
         }
+        nodeTreeDumpCondVar_.notify_all();
     }
-    nodeTreeDumpCondVar_.notify_all();
 
     RS_LOGI("OnDumpClientNodeTree task[%{public}u] dataSize[%{public}zu] pid[%d]",
         taskId, result.size(), pid);
@@ -3563,6 +3597,9 @@ void RSMainThread::ForceRefreshForUni()
             RS_PROFILER_PATCH_TIME(now);
             timestamp_ = timestamp_ + (now - curTime_);
             curTime_ = now;
+            isForceRefresh_ = true;
+            // Not triggered by vsync, so we set frameCount to 0.
+            SetFrameInfo(0);
             RS_TRACE_NAME("RSMainThread::ForceRefreshForUni timestamp:" + std::to_string(timestamp_));
             mainLoop_();
         });
@@ -4259,6 +4296,20 @@ bool RSMainThread::CheckUIExtensionCallbackDataChanged() const
 void RSMainThread::SetHardwareTaskNum(uint32_t num)
 {
     rsVSyncDistributor_->SetHardwareTaskNum(num);
+}
+
+uint64_t RSMainThread::GetRealTimeOffsetOfDvsync(int64_t time)
+{
+    return rsVSyncDistributor_->GetRealTimeOffsetOfDvsync(time);
+}
+
+void RSMainThread::SetFrameInfo(uint64_t frameCount)
+{
+    // use the same function as vsync to get current time
+    int64_t currentTimestamp = SystemTime();
+    auto &hgmCore = HgmCore::Instance();
+    hgmCore.SetActualTimestamp(currentTimestamp);
+    hgmCore.SetVsyncId(frameCount);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -520,7 +520,6 @@ void RSRenderNode::ClearChildren()
 
 void RSRenderNode::SetParent(WeakPtr parent)
 {
-    UpdateSubSurfaceCnt(parent.lock(), parent_.lock());
     parent_ = parent;
     if (isSubSurfaceEnabled_) {
         AddSubSurfaceNode(parent.lock());
@@ -539,7 +538,6 @@ void RSRenderNode::ResetParent()
         }
         parentNode->hasRemovedChild_ = true;
         parentNode->SetContentDirty();
-        UpdateSubSurfaceCnt(nullptr, parentNode);
     }
     SetIsOnTheTree(false);
     parent_.reset();
@@ -980,7 +978,10 @@ bool RSRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
         UpdateChildrenOutOfRectFlag(false); // collect again
         return true;
     }
-    if (childHasSharedTransition_ || isAccumulatedClipFlagChanged_ || subSurfaceCnt_ > 0) {
+    if (childHasSharedTransition_) {
+        return true;
+    }
+    if (isAccumulatedClipFlagChanged_) {
         return true;
     }
     if (ChildHasVisibleFilter()) {
@@ -1066,18 +1067,6 @@ void RSRenderNode::UpdateDrawingCacheInfoAfterChildren()
             "childHasVisibleEffect:%d",
             GetId(), GetDrawingCacheType(), childHasVisibleFilter_, childHasVisibleEffect_);
     }
-    AddToPendingSyncList();
-}
-
-void RSRenderNode::DisableDrawingCacheByHwcNode()
-{
-    if (GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE ||
-        GetDrawingCacheType() == RSDrawingCacheType::FOREGROUND_FILTER_CACHE) {
-        return;
-    }
-    RS_OPTIONAL_TRACE_NAME_FMT("DisableDrawingCacheByHwcNode id:%llu", GetId());
-    SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
-    stagingRenderParams_->SetDrawingCacheType(GetDrawingCacheType());
     AddToPendingSyncList();
 }
 
@@ -3794,12 +3783,8 @@ const std::unordered_set<NodeId>& RSRenderNode::GetVisitedCacheRootIds() const
 }
 void RSRenderNode::UpdateSubSurfaceCnt(SharedPtr curParent, SharedPtr preParent)
 {
-    uint32_t subSurfaceCnt = subSurfaceCnt_;
-    if (GetType() == RSRenderNodeType::SURFACE_NODE) {
-        auto surfaceNode = ReinterpretCastTo<RSSurfaceRenderNode>();
-        subSurfaceCnt = (surfaceNode && (surfaceNode->IsLeashWindow() || surfaceNode->IsAppWindow())) ?
-            subSurfaceCnt_ + 1 : subSurfaceCnt;
-    }
+    uint32_t subSurfaceCnt = GetType() == RSRenderNodeType::SURFACE_NODE ?
+        subSurfaceCnt_ + 1 : subSurfaceCnt_;
     if (subSurfaceCnt == 0) {
         return;
     }

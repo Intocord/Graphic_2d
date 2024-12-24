@@ -477,33 +477,33 @@ HWTEST_F(RSUniRenderUtilTest, GetRotationDegreeFromMatrix, Function | SmallTest 
 }
 
 /*
- * @tc.name: Is3DRotation_001
- * @tc.desc: test Is3DRotation with ScaleX and ScaleY have same sign
+ * @tc.name: HasNonZRotationTransform_001
+ * @tc.desc: test HasNonZRotationTransform with ScaleX and ScaleY have same sign
  * @tc.type: FUNC
  * @tc.require: #IANH95
  */
-HWTEST_F(RSUniRenderUtilTest, Is3DRotation_001, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, HasNonZRotationTransform_001, Function | SmallTest | Level2)
 {
-    bool is3DRotation;
+    bool hasNonZRotationTransform;
     Drawing::Matrix matrix = Drawing::Matrix();
     matrix.SetMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
-    is3DRotation = RSUniRenderUtil::Is3DRotation(matrix);
-    ASSERT_FALSE(is3DRotation);
+    hasNonZRotationTransform = RSUniRenderUtil::HasNonZRotationTransform(matrix);
+    ASSERT_FALSE(hasNonZRotationTransform);
 }
 
 /*
- * @tc.name: Is3DRotation_002
+ * @tc.name: HasNonZRotationTransform_002
  * @tc.desc:
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniRenderUtilTest, Is3DRotation_002, Function | SmallTest | Level2)
+HWTEST_F(RSUniRenderUtilTest, HasNonZRotationTransform_002, Function | SmallTest | Level2)
 {
-    bool is3DRotation;
+    bool hasNonZRotationTransform;
     Drawing::Matrix matrix = Drawing::Matrix();
     matrix.SetMatrix(-1, 0, 0, 0, -1, 0, 0, 0, 1);
-    is3DRotation = RSUniRenderUtil::Is3DRotation(matrix);
-    ASSERT_FALSE(is3DRotation);
+    hasNonZRotationTransform = RSUniRenderUtil::HasNonZRotationTransform(matrix);
+    ASSERT_FALSE(hasNonZRotationTransform);
 }
 
 /*
@@ -1263,7 +1263,8 @@ HWTEST_F(RSUniRenderUtilTest, UIExtensionFindAndTraverseAncestor_001, TestSize.L
     ASSERT_TRUE(callbackData.empty());
     // hostnode is not surface node
     auto canvasNode = std::make_shared<RSRenderNode>(hostNodeId);
-    nodeMap.renderNodeMap_.insert(std::pair(hostNodeId, canvasNode));
+    pid_t hostNodePid = ExtractPid(hostNodeId);
+    nodeMap.renderNodeMap_[hostNodePid].insert(std::pair(hostNodeId, canvasNode));
     RSUniRenderUtil::UIExtensionFindAndTraverseAncestor(nodeMap, callbackData);
     ASSERT_TRUE(callbackData.empty());
 }
@@ -1288,7 +1289,8 @@ HWTEST_F(RSUniRenderUtilTest, UIExtensionFindAndTraverseAncestor_002, TestSize.L
     hostNode->AddChild(uiExtensionNode);
     hostNode->GenerateFullChildrenList();
     uiExtensionNode->SetIsOnTheTree(true, hostNodeId, INVALID_NODEID, INVALID_NODEID);
-    nodeMap.renderNodeMap_.insert(std::pair(hostNodeId, hostNode));
+    pid_t hostNodePid = ExtractPid(hostNodeId);
+    nodeMap.renderNodeMap_[hostNodePid].insert(std::pair(hostNodeId, hostNode));
 
     RSUniRenderUtil::UIExtensionFindAndTraverseAncestor(nodeMap, callbackData);
     ASSERT_FALSE(callbackData.empty());
@@ -1309,7 +1311,8 @@ HWTEST_F(RSUniRenderUtilTest, TraverseAndCollectUIExtensionInfo_001, TestSize.Le
     auto hostNode = std::make_shared<RSSurfaceRenderNode>(hostNodeId);
     hostNode->AddChild(nullptr);
     hostNode->GenerateFullChildrenList();
-    nodeMap.renderNodeMap_.insert(std::pair(hostNodeId, hostNode));
+    pid_t hostNodePid = ExtractPid(hostNodeId);
+    nodeMap.renderNodeMap_[hostNodePid].insert(std::pair(hostNodeId, hostNode));
 
     RSUniRenderUtil::UIExtensionFindAndTraverseAncestor(nodeMap, callbackData);
     ASSERT_TRUE(callbackData.empty());
@@ -1332,7 +1335,8 @@ HWTEST_F(RSUniRenderUtilTest, TraverseAndCollectUIExtensionInfo_002, TestSize.Le
     auto childNode = std::make_shared<RSRenderNode>(childNodeId);
     hostNode->AddChild(childNode);
     hostNode->GenerateFullChildrenList();
-    nodeMap.renderNodeMap_.insert(std::pair(hostNodeId, hostNode));
+    pid_t hostNodePid = ExtractPid(hostNodeId);
+    nodeMap.renderNodeMap_[hostNodePid].insert(std::pair(hostNodeId, hostNode));
 
     RSUniRenderUtil::UIExtensionFindAndTraverseAncestor(nodeMap, callbackData);
     ASSERT_TRUE(callbackData.empty());
@@ -1362,7 +1366,8 @@ HWTEST_F(RSUniRenderUtilTest, TraverseAndCollectUIExtensionInfo_003, TestSize.Le
 
     hostNode->GenerateFullChildrenList();
     uiExtensionNode->SetIsOnTheTree(true, hostNodeId, INVALID_NODEID, INVALID_NODEID);
-    nodeMap.renderNodeMap_.insert(std::pair(hostNodeId, hostNode));
+    pid_t hostNodePid = ExtractPid(hostNodeId);
+    nodeMap.renderNodeMap_[hostNodePid].insert(std::pair(hostNodeId, hostNode));
 
     RSUniRenderUtil::UIExtensionFindAndTraverseAncestor(nodeMap, callbackData);
     ASSERT_FALSE(callbackData.empty());
