@@ -344,8 +344,9 @@ public:
     }
     inline bool IsLocked() const
     {
-        return locked_;
+        return LIKELY(locked_) || !IsSingleDrawableLockerEnable();
     }
+    bool IsSingleDrawableLockerEnable() const;
     struct MultiAccessReportInfo {
         bool drawableNotNull = false;
         bool paramNotNull = false;
