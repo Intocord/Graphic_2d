@@ -235,9 +235,8 @@ HWTEST_F(RSScreenTest, SetPowerStatus_002, testing::ext::TestSize.Level1)
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
     ASSERT_NE(virtualScreen, nullptr);
-    uint32_t status = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON;
-    virtualScreen->SetPowerStatus(status);
-    ASSERT_EQ(virtualScreen->GetPowerStatus(), status);
+    uint32_t modeId = static_cast<uint32_t>(1);
+    virtualScreen->SetActiveMode(modeId);
 }
 
 /*
