@@ -245,6 +245,88 @@ void NativeMatrixTest005(const uint8_t* data, size_t size)
     OH_Drawing_MatrixDestroy(matrix);
 }
 
+void NativeMatrixTest006(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float scaleX = GetObject<float>();
+    float skewX = GetObject<float>();
+    float transX = GetObject<float>();
+    float skewY = GetObject<float>();
+    float scaleY = GetObject<float>();
+    float transY = GetObject<float>();
+    float persp0 = GetObject<float>();
+    float persp1 = GetObject<float>();
+    float persp2 = GetObject<float>();
+    float kx = GetObject<float>();
+    float ky = GetObject<float>();
+    float px = GetObject<float>();
+    float py = GetObject<float>();
+    float radius = GetObject<float>();
+    float radiusDst = GetObject<float>();
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_MatrixSetMatrix(matrix, scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1, persp2);
+    OH_Drawing_MatrixPreSkew(matrix, kx, ky, px, py);
+    OH_Drawing_MatrixPreSkew(nullptr, kx, ky, px, py);
+    OH_Drawing_MatrixPreSkew(matrix, kx, ky, px, py);
+    OH_Drawing_MatrixPreSkew(nullptr, kx, ky, px, py);
+
+    OH_Drawing_MatrixPostSkew(matrix, kx, ky, px, py);
+    OH_Drawing_MatrixPostSkew(nullptr, kx, ky, px, py);
+    OH_Drawing_MatrixPostSkew(matrix, kx, ky, px, py);
+    OH_Drawing_MatrixPostSkew(nullptr, kx, ky, px, py);
+
+    OH_Drawing_MatrixMapRadius(matrix, radius, &radiusDst);
+    OH_Drawing_MatrixMapRadius(nullptr, radius, &radiusDst);
+    OH_Drawing_MatrixMapRadius(matrix, radius, nullptr);
+    OH_Drawing_MatrixMapRadius(nullptr, radius, nullptr);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+void NativeMatrixTest007(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float sinValue = GetObject<float>();
+    float cosValue = GetObject<float>();
+    float pxTest1 = GetObject<float>();
+    float pyTest1 = GetObject<float>();
+
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_MatrixSetSinCos(nullptr, sinValue, cosValue, pxTest1, pyTest1);
+    OH_Drawing_MatrixSetSinCos(matrix, sinValue, cosValue, pxTest1, pyTest1);
+
+    float kx = GetObject<float>();
+    float ky = GetObject<float>();
+    float pxTest2 = GetObject<float>();
+    float pyTest2 = GetObject<float>();
+    OH_Drawing_MatrixSetSkew(nullptr, kx, ky, pxTest2, pyTest2);
+    OH_Drawing_MatrixSetSkew(matrix, kx, ky, pxTest2, pyTest2);
+
+    bool isAffine = GetObject<bool>();
+    OH_Drawing_MatrixIsAffine(nullptr, nullptr);
+    OH_Drawing_MatrixIsAffine(matrix, nullptr);
+    OH_Drawing_MatrixIsAffine(matrix, &isAffine);
+
+    bool mapping = GetObject<bool>();
+    OH_Drawing_MatrixRectStaysRect(nullptr, nullptr);
+    OH_Drawing_MatrixRectStaysRect(matrix, nullptr);
+    OH_Drawing_MatrixRectStaysRect(matrix, &mapping);
+    OH_Drawing_MatrixDestroy(matrix);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -258,5 +340,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeMatrixTest003(data, size);
     OHOS::Rosen::Drawing::NativeMatrixTest004(data, size);
     OHOS::Rosen::Drawing::NativeMatrixTest005(data, size);
+    OHOS::Rosen::Drawing::NativeMatrixTest006(data, size);
+    OHOS::Rosen::Drawing::NativeMatrixTest007(data, size);
     return 0;
 }
