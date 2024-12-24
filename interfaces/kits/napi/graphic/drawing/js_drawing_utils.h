@@ -26,6 +26,10 @@
 #include "draw/shadow.h"
 #include "native_engine/native_engine.h"
 #include "native_engine/native_value.h"
+#ifdef ROSEN_OHOS
+#include "pixel_map.h"
+#include "pixel_map_napi.h"
+#endif
 #include "text/font.h"
 #include "text/font_metrics.h"
 #include "text/font_types.h"
@@ -192,6 +196,11 @@ constexpr size_t ARGC_EIGHT = 8;
 constexpr size_t ARGC_NINE = 9;
 constexpr int NUMBER_TWO = 2;
 extern const char* const JSCOLOR[4];
+constexpr size_t A_SHIFT = 24;
+constexpr size_t R_SHIFT = 16;
+constexpr size_t G_SHIFT = 8;
+constexpr size_t B_SHIFT = 0;
+constexpr size_t CHANNEL_MASK = 0xFF;
 
 enum class DrawingErrorCode : int32_t {
     OK = 0,
@@ -474,6 +483,15 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 napi_value NapiThrowError(napi_env env, DrawingErrorCode err, const std::string& message);
 
 std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font);
+class Bitmap;
+class ColorSpace;
+#ifdef ROSEN_OHOS
+extern std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(Media::ColorSpace colorSpace);
+extern Drawing::ColorType PixelFormatToDrawingColorType(Media::PixelFormat pixelFormat);
+extern Drawing::AlphaType AlphaTypeToDrawingAlphaType(Media::AlphaType alphaType);
+extern bool ExtracetDrawingBitmap(std::shared_ptr<Media::PixelMap> pixelMap, Drawing::Bitmap& bitmap);
+extern std::shared_ptr<Drawing::Image> ExtractDrawingImage(std::shared_ptr<Media::PixelMap> pixelMap);
+#endif
 } // namespace Drawing
 } // namespace OHOS::Rosen
 
