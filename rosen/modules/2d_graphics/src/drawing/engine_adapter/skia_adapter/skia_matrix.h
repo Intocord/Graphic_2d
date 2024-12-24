@@ -70,7 +70,9 @@ public:
     void SetMatrix(scalar scaleX, scalar skewX, scalar transX, scalar skewY, scalar scaleY, scalar transY,
         scalar persp0, scalar persp1, scalar persp2) override;
     bool SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf) override;
+    void SetSinCos(scalar sinValue, scalar cosValue, scalar px, scalar py) override;
     void MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const override;
+    scalar MapRadius(scalar radius) const override;
     bool MapRect(Rect& dst, const Rect& src) const override;
     bool SetPolyToPoly(const Point src[], const Point dst[], uint32_t count) override;
     void Set(int index, scalar value) override;
@@ -78,6 +80,7 @@ public:
     void GetAll(std::array<scalar, MatrixImpl::MATRIX_SIZE>& buffer) const override;
     void SetAll(std::array<scalar, MatrixImpl::MATRIX_SIZE>& buffer) override;
     bool IsIdentity() const override;
+    bool IsAffine() const override;
 
     void ImportMatrix(const SkMatrix& skMatrix);
     SkMatrix& ExportMatrix();
@@ -86,6 +89,7 @@ public:
     void PreRotate(scalar degree, scalar px, scalar py) override;
     void PreScale(scalar sx, scalar sy, scalar px, scalar py) override;
     void Reset() override;
+    bool RectStaysRect() const override;
 
     bool GetMinMaxScales(scalar scaleFactors[2]) override;
     bool HasPerspective() const override;

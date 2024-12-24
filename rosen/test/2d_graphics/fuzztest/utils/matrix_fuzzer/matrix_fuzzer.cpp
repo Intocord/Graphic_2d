@@ -147,6 +147,8 @@ void MatrixFuzzTest002(const uint8_t* data, size_t size)
         src.push_back({GetObject<scalar>(), GetObject<scalar>()});
     }
     matrix.MapPoints(dst, src, array_size);
+    scalar radius = GetObject<scalar>();
+    matrix.MapRadius(radius);
     matrix.SetPolyToPoly(src1, dst1, array_size);
     Matrix::Buffer buffer;
     for (size_t i = 0; i < Matrix::MATRIX_SIZE; i++) {
@@ -157,6 +159,28 @@ void MatrixFuzzTest002(const uint8_t* data, size_t size)
     matrix.GetImpl<SkiaMatrix>();
     scalar scaleFactors[MATH_TWO] = {xRad, yRad};
     matrix.GetMinMaxScales(scaleFactors);
+}
+
+void MatrixFuzzTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    scalar sinValue = GetObject<scalar>();
+    scalar cosValue = GetObject<scalar>();
+    scalar px = GetObject<scalar>();
+    scalar py = GetObject<scalar>();
+
+    Matrix matrix;
+    matrix.SetSinCos(sinValue, cosValue, px, py);
+    matrix.IsAffine();
+    matrix.RectStaysRect();
 }
 } // namespace Drawing
 } // namespace Rosen
@@ -169,5 +193,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::MatrixFuzzTest000(data, size);
     OHOS::Rosen::Drawing::MatrixFuzzTest001(data, size);
     OHOS::Rosen::Drawing::MatrixFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::MatrixFuzzTest003(data, size);
     return 0;
 }
