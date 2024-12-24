@@ -907,8 +907,11 @@ void RSRenderNodeDrawable::ClearProcessedNodeCount()
 // collect node
 void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& cur_node)
 {
+<<<<<<< HEAD
     
     
+=======
+>>>>>>> 264f93560c19d0342eaf5d52172272a0fab2a30b
     NodeOCInfo nodeOCInfo;
     auto& renderProperties = cur_node->GetRenderProperties();
     nodeOCInfo.id = nodeId_;
