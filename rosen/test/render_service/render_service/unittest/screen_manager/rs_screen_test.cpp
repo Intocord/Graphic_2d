@@ -89,6 +89,7 @@ HWTEST_F(RSScreenTest, SetResolution_001, testing::ext::TestSize.Level1)
     virtualScreen->SetResolution(width, height);
     if (virtualScreen->IsVirtual()) {
         ASSERT_EQ(virtualScreen->Width(), width);
+        ASSERT_EQ(virtualScreen->height(), height);
     }
 }
 
