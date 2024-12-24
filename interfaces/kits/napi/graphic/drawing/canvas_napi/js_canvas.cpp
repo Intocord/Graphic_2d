@@ -283,6 +283,7 @@ static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("drawLine", JsCanvas::DrawLine),
     DECLARE_NAPI_FUNCTION("drawTextBlob", JsCanvas::DrawText),
     DECLARE_NAPI_FUNCTION("drawSingleCharacter", JsCanvas::DrawSingleCharacter),
+    DECLARE_NAPI_FUNCTION("drawVertices", JsCanvas::DrawVertices),
     DECLARE_NAPI_FUNCTION("getTotalMatrix", JsCanvas::GetTotalMatrix),
     DECLARE_NAPI_FUNCTION("getLocalClipBounds", JsCanvas::GetLocalClipBounds),
     DECLARE_NAPI_FUNCTION("drawPixelMapMesh", JsCanvas::DrawPixelMapMesh),
@@ -1058,6 +1059,119 @@ napi_value JsCanvas::OnDrawText(napi_env env, napi_callback_info info)
         mPixelMap_->MarkDirty();
     }
 #endif
+    return nullptr;
+}
+
+napi_value JsCanvas::DrawVertices(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawVertices(env, info) : nullptr;
+}
+
+static std::shared_ptr<Point> GetPoiontArray(napi_env env, napi_value array)
+{
+    uint32_t arraySize = 0;
+    if (napi_get_array_length(env, array, &arraySize) != napi_ok) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices: Incorrect src array size");
+        return nullptr;
+    }
+    if (arraySize == 0) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices: arraySize is zero");
+        return nullptr;
+    }
+    Point* points = new(std::nothrow) Point[arraySize];
+    if (!points) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices: failed to create Point");
+        return nullptr;
+    }
+    if (!OnMakePoints(env, points, arraySize, array)) {
+        delete[] points;
+        ROSEN_LOGE("JsCanvas::OnDrawVertices: Argv[2] is invalid");
+        return nullptr;
+    }
+    std::shared_ptr<Point> arrayPtr(points, std::default_delete<Point[]>());
+    return arrayPtr;
+}
+
+template <typename T>
+static bool ConvertUintArrayFromJsValue(napi_env env, napi_value object, T* array, uint32_t arraySize, bool& hasValue)
+{
+    hasValue = false;
+    for (uint32_t i = 0; i < arraySize; i++) {
+        bool hasElement = false;
+        napi_has_element(env, object, i, &hasElement);
+        if (!hasElement) {
+            ROSEN_LOGE("JsCanvas::OnDrawVertices parameter check error");
+            return false;
+        }
+
+        napi_value element = nullptr;
+        napi_get_element(env, object, i, &element);
+
+        uint32_t value = 0;
+        ConvertFromJsNumber(env, element, value);
+        array[i] = static_cast<T>(value);
+        hasValue = true;
+    }
+    return true;
+}
+
+napi_value JsCanvas::OnDrawVertices(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_EIGHT] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_EIGHT);
+
+    int32_t vertexMode = 0;
+    GET_ENUM_PARAM(ARGC_ZERO, vertexMode, 0, static_cast<int32_t>(VertexMode::TRIANGLEFAN_VERTEXMODE));
+
+    int32_t vertexCount;
+    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, vertexCount);
+
+    napi_value positionArray = argv[ARGC_TWO];
+    auto positionsPoint = GetPoiontArray(env, positionArray);
+    if (!positionsPoint) { return nullptr; }
+
+    napi_value texArray = argv[ARGC_THREE];
+    auto texsPoint = GetPoiontArray(env, texArray);
+    if (!texsPoint) { return nullptr; }
+
+    uint32_t size = 0;
+    if ((napi_get_array_length(env, argv[ARGC_FOUR], &size) != napi_ok || size == 0)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect src array size.");
+    }
+    uint32_t colors[size];
+    bool initialized = false;
+    if (!ConvertUintArrayFromJsValue<uint32_t>(env, argv[ARGC_FOUR], colors, size, initialized)) { return nullptr; }
+
+    int32_t indexCount;
+    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_FIVE, indexCount);
+
+    if ((napi_get_array_length(env, argv[ARGC_SIX], &size) != napi_ok || size == 0)) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect src array size.");
+    }
+    uint16_t indices[size];
+    initialized = false;
+    if (!ConvertUintArrayFromJsValue<uint16_t>(env, argv[ARGC_SIX], indices, size, initialized)) { return nullptr; }
+
+    int32_t jsMode = 0;
+    GET_ENUM_PARAM(ARGC_SEVEN, jsMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY));
+
+    Vertices* vertices = new(std::nothrow) Vertices();
+    if (vertices == nullptr) { return nullptr; }
+    bool result = vertices->MakeCopy(static_cast<VertexMode>(vertexMode), vertexCount, positionsPoint.get(),
+        texsPoint.get(), colors, initialized ? indexCount : 0, indices);
+    if (result) {
+        DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+        m_canvas->DrawVertices(*vertices, static_cast<BlendMode>(jsMode));
+    }
+    delete vertices;
+
     return nullptr;
 }
 

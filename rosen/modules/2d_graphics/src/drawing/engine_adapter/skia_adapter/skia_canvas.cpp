@@ -541,6 +541,7 @@ void SkiaCanvas::DrawVertices(const Vertices& vertices, BlendMode mode, const Pa
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     skCanvas_->drawVertices(verts, static_cast<SkBlendMode>(mode), skPaint_);
 }
 
