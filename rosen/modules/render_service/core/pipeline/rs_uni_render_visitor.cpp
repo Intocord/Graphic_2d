@@ -955,6 +955,31 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     UpdateSecuritySkipAndProtectedLayersRecord(node);
     if (CheckSkipCrossNode(node)) {
         PrepareForSkippedCrossNode(node);
+        // clone node need update and sync params 
+        if (node.IsCrossCloneNode()) {
+            PostPrepare(node, true);
+        }
+        return;
+    }
+
+    if (node.IsCrossCloneNode()) {
+        auto sourceNode = node.GetCloneSourceNode().lock() ?
+            node.GetCloneSourceNode().lock()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
+        if (sourceNode == nullptr) {
+            RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode source node of clone node %{public}"
+                PRIu64 " is null", node.GetId());
+            return;
+        }
+
+        if (curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
+            isJumpPrepare_ = true;
+            sourceNode->SetCurCloneNodeParent(node.GetParent().lock());
+            sourceNode->QuickPrepare(shared_from_this());
+            sourceNode->SetCurCloneNodeParent(nullptr);
+            isJumpPrepare_ = false;
+        }
+
+        PostPrepare(node, true);
         return;
     }
     // 0. init curSurface info and check node info
@@ -1067,7 +1092,7 @@ void RSUniRenderVisitor::PrepareForCrossNode(RSSurfaceRenderNode& node)
 
 bool RSUniRenderVisitor::CheckSkipCrossNode(RSSurfaceRenderNode& node)
 {
-    if (!node.IsCrossNode()) {
+    if (!node.IsCrossNode() || isJumpPrepare_) {
         return false;
     }
     if (curDisplayNode_ == nullptr) {

@@ -591,6 +591,8 @@ private:
 
     float globalPositionX_ = 0.f;
     float globalPositionY_ = 0.f;
+    WeakPtr sourceNode_;
+    std::vector<SharedPtr> nodesCloneFromHere_;
 
     pid_t implicitAnimatorTid_ = 0;
     bool extendModifierIsDirty_ { false };

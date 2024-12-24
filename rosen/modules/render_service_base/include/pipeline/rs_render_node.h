@@ -97,8 +97,26 @@ public:
     void RemoveFromTree(bool skipTransition = false);
 
     // Add/RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
-    void AddCrossParentChild(const SharedPtr& child, int32_t index = -1);
-    void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent);
+    void AddCrossParentChild(const SharedPtr& child, const SharedPtr& cloneNode, int32_t index = -1);
+    void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& cloneNode);
+
+    WeakPtr GetCloneSourceNode() const
+    {
+        reutrn sourceNode_;
+    }
+
+    bool IsCrossCloneNode()
+    {
+        return isCrossCloneNode_;
+    }
+    void SetCurCloneNodeParent(SharedPtr node)
+    {
+        curCloneNodeParent_ = node;
+    }
+    WeakPtr GetCurCloneNodeParent() const
+    {
+        return curCloneNodeParent_;
+    }
 
     virtual void CollectSurface(const std::shared_ptr<RSRenderNode>& node,
                                 std::vector<RSRenderNode::SharedPtr>& vec,
@@ -914,6 +932,11 @@ private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
     int32_t crossScreenNum_ = 0;
+    bool isCrossCloneNode_ = false;
+    WeakPtr sourceNode_;
+    WeakPtr curCloneNodeParent_;
+    std::vector<NodeId> nodesCloneFromHere_;
+    void AddNodeCloneFromHere(NodeId id);
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;

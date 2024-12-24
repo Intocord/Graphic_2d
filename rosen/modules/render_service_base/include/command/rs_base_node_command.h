@@ -39,8 +39,8 @@ public:
     static void AddChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index);
     static void MoveChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index);
     static void RemoveChild(RSContext& context, NodeId nodeId, NodeId childNodeId);
-    static void AddCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index);
-    static void RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId newParentId);
+    static void AddCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId, int32_t index);
+    static void RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId);
     static void RemoveFromTree(RSContext& context, NodeId nodeId);
     static void ClearChildren(RSContext& context, NodeId nodeId);
 };
@@ -59,7 +59,7 @@ ADD_COMMAND(RSBaseNodeRemoveChild,
         BaseNodeCommandHelper::RemoveChild, NodeId, NodeId))
 ADD_COMMAND(RSBaseNodeAddCrossParentChild,
     ARG(PERMISSION_APP, BASE_NODE, BASE_NODE_ADD_CROSS_PARENT_CHILD,
-        BaseNodeCommandHelper::AddCrossParentChild, NodeId, NodeId, int32_t))
+        BaseNodeCommandHelper::AddCrossParentChild, NodeId, NodeId, NodeId, int32_t))
 ADD_COMMAND(RSBaseNodeRemoveCrossParentChild,
     ARG(PERMISSION_APP, BASE_NODE, BASE_NODE_REMOVE_CROSS_PARENT_CHILD,
         BaseNodeCommandHelper::RemoveCrossParentChild, NodeId, NodeId, NodeId))

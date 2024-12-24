@@ -2692,8 +2692,7 @@ void RSNode::RemoveChildByNodeId(NodeId childId)
 
 void RSNode::AddCrossParentChild(SharedPtr child, int index)
 {
-    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
-    // so this child will not remove from the old parent.
+    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     if (child == nullptr) {
         ROSEN_LOGE("RSNode::AddCrossScreenChild, child is nullptr");
         return;
@@ -2704,29 +2703,44 @@ void RSNode::AddCrossParentChild(SharedPtr child, int index)
     }
     NodeId childId = child->GetId();
 
-    if (index < 0 || index >= static_cast<int>(children_.size())) {
-        children_.push_back(childId);
-    } else {
-        children_.insert(children_.begin() + index, childId);
-    }
-    child->SetParent(id_);
-    child->OnAddChildren();
-    child->MarkDirty(NodeDirtyType::APPEARANCE, true);
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        auto sourceNode = child->ReinterpretCastTo<RSSurfaceNode>();
+        // create a clone surface node
+        RSSurfaceNodeConfig config = {
+            .SurfaceNodeName = child->GetNodeName() + "_cloneNode",
+            .surfaceWindowType = surfaceWindowType::DEFAULT_WINDOW
+        };
+        auto cloneNode = RSSurfaceNode::Create(config, false);
+        NodeId cloneId = cloneNode->GetId();
+        RS_TRACE_NAME_FMT("RSNode::AddCrossParentChild cloneId=%" PRIu64 " sourceId=%" PRIu64 "", cloneId, childId);
 
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
+        // add clone surface node to new parent
+        if (index < 0 || index >= static_cast<int>(children_.size())) {
+            children_.push_back(cloneId);
+        } else {
+            children_.insert(children_.begin() + index, cloneId);
+        }
+        cloneNode->SetParent(id_);
+        cloneNode->OnAddChildren();
+        cloneNode->MarkDirty(NodeDirtyType::APPEARANCE, true);
+        cloneNode->sourceNode_ = sourceNode;
+        sourceNode->nodesCloneFromHere_.push_back(cloneNode);
+
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        childId = child->GetHierarchyCommandNodeId();
+        cloneId = cloneNode->GetHierarchyCommandNodeId();
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, cloneId, index);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
     }
-    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-    childId = child->GetHierarchyCommandNodeId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, index);
-    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
 }
 
 void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
 {
-    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
-    // set the newParentId to rebuild the parent-child relationship.
+    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     if (child == nullptr) {
         ROSEN_LOGI("RSNode::RemoveCrossScreenChild, child is nullptr");
         return;
@@ -2736,19 +2750,41 @@ void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
         return;
     }
     NodeId childId = child->GetId();
-    RemoveChildById(childId);
-    child->OnRemoveChildren();
-    child->SetParent(newParentId);
-    child->MarkDirty(NodeDirtyType::APPEARANCE, true);
 
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        // find clone node by source node and parent node
+        auto it = std::find_if(child->nodesCloneFromHere_.begin(), child->nodesCloneFromHere_.end(),
+            [this](auto cloneNode) {
+                auto parent = clone->GetParent();
+                return parent && parent->GetId() == id_;
+            }
+        );
+
+        NodeId cloneNodeId;
+        if (it != child->nodesCloneFromHere_.end()) {
+            cloneNodeId = (*it)->GetId();
+            child->nodesCloneFromHere_.erase(it);
+            RS_TRACE_NAME_FMT("RSNode::RemoveCrossParentChild cloneId=%" PRIu64 " sourceId=%" PRIu64 "", cloneNodeId, childId);
+        } else {
+            ROSEN_LOGE("RSNode::RemoveCrossParentChild can not find cloneNode in current source node");
+            return;
+        }
+
+        RemoveChildById(cloneNodeId);
+        // child->OnRemoveChildren();
+        // child->SetParent(newParentId);
+        // child->MarkDirty(NodeDirtyType::APPEARANCE, true);
+
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        childId = child->GetHierarchyCommandNodeId();
+        // cloneNodeId = cloneNode->GetHierarchyCommandNodeId();
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, cloneNodeId);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
     }
-    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-    childId = child->GetHierarchyCommandNodeId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);
-    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
 }
 
 void RSNode::RemoveChildById(NodeId childId)
