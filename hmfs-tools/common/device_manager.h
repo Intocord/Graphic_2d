@@ -30,26 +30,31 @@ struct DeviceInfo {
     int32_t fd = -1;
     uint32_t sectorSize = DEFAULT_SECTOR_SIZE;
     uint64_t sectorCount;
-    uint64_t startBlkId;
-    uint64_t endBlkId;
+    uint64_t startBlockId;
+    uint64_t endBlockId;
     uint32_t segmentCount;
     bool isMetaDevice = false;
 
     /* to handle zone block devices */
     int32_t zonedModel;
-    uint32_t nrZones;
-    uint32_t nrRndZones;
+    uint32_t zoneCount;
+    uint32_t randomZonesCount;
     size_t zoneBlocks;
     uint64_t zoneSize;
     std::unique_ptr<size_t[]> zoneCapBlocks = nullptr;
+
+    ~DeviceInfo()
+    {
+        if (fd > 0) {
+            (void)close(fd);
+        }
+    }
 };
 
 class DeviceManager {
 public:
     ~DeviceManager() = default;
-    explicit DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara){};
 
-    static void CreateInstance(CmdConfig& cmdPara);
     static DeviceManager& GetInstance();
     int32_t CreateDeviceInfo(std::string& path, bool isMetaDevice);
     DeviceInfo* GetDeviceInfo(uint32_t deviceId);
@@ -59,9 +64,9 @@ public:
     uint64_t GetTotalSectors();
 
 private:
+    DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara) {};
     int32_t TrimDevice(DeviceInfo* deviceInfo);
 
-    static std::unique_ptr<DeviceManager> instance_;
     std::vector<std::unique_ptr<DeviceInfo>> devices_;
     uint64_t totalSectors_ = 0;
     CmdConfig& cmdPara_;

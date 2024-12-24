@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef __HMFS_IO_H__
-#define __HMFS_IO_H__
+#ifndef HMFS_IO_H
+#define HMFS_IO_H
 
 #include <memory>
 #include "hmfs_command.h"
@@ -25,35 +25,41 @@ typedef off_t off64_t;
 
 namespace OHOS {
 namespace Hmfs {
+constexpr long RELOCATE_OFFSET_1 = 20;
+constexpr long RELOCATE_OFFSET_2 = 40;
+constexpr long RELOCATE_OFFSET_3 = 80;
+constexpr long RELOCATE_OFFSET_4 = 160;
+constexpr long RELOCATE_OFFSET_5 = 320;
+constexpr long RELOCATE_OFFSET_6 = 640;
+constexpr long RELOCATE_OFFSET_7 = 1280;
+constexpr long RELOCATE_OFFSET_8 = 2560;
+constexpr unsigned MAX_HASH_COLLISION = 16;
+
 struct DevCacheConfig {
-    /* Value 0 means no cache, minimum 1024 */
-    long numCacheEntry;
-
-    /* Value 0 means always overwrite (no collision allowed). maximum 16 */
-    unsigned maxHashCollision;
-
-    bool dbgEn;
+    long cacheEntryCount;
+    unsigned maxCollisionCount;
+    bool debugEnabled;
 };
 
 class Dcache {
 public:
-    static Dcache& GetInstance();
+    static Dcache &GetInstance();
     static void DcacheInit();
     static void DcacheRelease();
 
-    int DcacheUpdateCache(int fd, void *buf, off64_t offset, size_t count);
-    int DcacheRead(int fd, void *buf, off64_t offset, size_t count);
+    int32_t DcacheUpdateCache(int32_t fd, void *buf, off64_t offset, size_t count);
+    int32_t DcacheRead(int32_t fd, void *buf, off64_t offset, size_t count);
 
 private:
     Dcache() = default;
 
     static void DcachePrintStatistics();
     inline char *DcacheAddr(long entry);
-    inline long DcacheRelocate(long entry, int n);
+    inline long DcacheRelocate(long entry, int32_t n);
     long DcacheFind(off64_t block);
-    int DcacheIoRead(int fd, long entry, off64_t offset, off64_t block);
-    int DcacheUpdateRw(int fd, void *buf, off64_t offset, size_t byteCount, bool isWrite);
-    int DcacheAllocAll(long n);
+    int32_t DcacheIoRead(int32_t fd, long entry, off64_t offset, off64_t block);
+    int32_t DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byteCount, bool isWrite);
+    int32_t DcacheAllocAll(long n);
     void DcacheRelocateInit();
 
     static inline bool *dcacheValid_; /* is the cached block valid? */
@@ -68,58 +74,41 @@ private:
     static inline bool dcacheExitRegistered_ = false;
     static inline bool dcacheInitialized_ = false;
 
-    static inline DevCacheConfig dcacheConfig_ = {0, 16, 1};
+    static inline DevCacheConfig dcacheConfig_ = {0, MAX_HASH_COLLISION, 1};
 
     static inline long dcacheRelocateOffset0_[] = {
-        20, -20, 40, -40, 80, -80, 160, -160,
-        320, -320, 640, -640, 1280, -1280, 2560, -2560,
+        RELOCATE_OFFSET_1, -RELOCATE_OFFSET_1,
+        RELOCATE_OFFSET_2, -RELOCATE_OFFSET_2,
+        RELOCATE_OFFSET_3, -RELOCATE_OFFSET_3,
+        RELOCATE_OFFSET_4, -RELOCATE_OFFSET_4,
+        RELOCATE_OFFSET_5, -RELOCATE_OFFSET_5,
+        RELOCATE_OFFSET_6, -RELOCATE_OFFSET_6,
+        RELOCATE_OFFSET_7, -RELOCATE_OFFSET_7,
+        RELOCATE_OFFSET_8, -RELOCATE_OFFSET_8,
     };
-    static inline int dcacheRelocateOffset_[16];
+    static inline int32_t dcacheRelocateOffset_[MAX_HASH_COLLISION];
 };
 
 class HmfsIo {
 public:
-    int DevRead(void *buf, uint64_t offset, size_t len);
-    int DevReadAhead(uint64_t offset);
-    int DevWrite(void *buf, uint64_t offset, size_t len);
-    int DevWriteBlock(void *buf, uint64_t blockAddr);
+    int32_t DevRead(void *buf, uint64_t offset, size_t len);
+    int32_t DevReadAhead(uint64_t offset);
+    int32_t DevWrite(void *buf, uint64_t offset, size_t len);
+    int32_t DevWriteBlock(void *buf, uint64_t blockAddr);
 
-    int DevFill(void *buf, uint64_t offset, size_t len);
-    int DevFillBlock(void *buf, uint64_t blockAddr);
-    int DevReadBlock(void *buf, uint64_t blockAddr);
-    int DevReadaBlock(uint64_t blockAddr);
+    int32_t DevFill(void *buf, uint64_t offset, size_t len);
+    int32_t DevFillBlock(void *buf, uint64_t blockAddr);
+    int32_t DevReadBlock(void *buf, uint64_t blockAddr);
+    int32_t DevReadaBlock(uint64_t blockAddr);
 
-#ifdef HAVE_SPARSE_SPARSE_H
-    int SparseReadBlk(uint64_t block, int count, void *buf);
-    int SparseWriteBlk(uint64_t block, int count, const void *buf);
-    int SparseWriteZeroedBlk(uint64_t block, int count);
-    int SparseMergeBlocks(uint64_t start, uint64_t num, int zero);
+    int32_t HmfsFsyncDevice();
+    int32_t HmfsFinalizeDevice();
 
-#else
-    int SparseReadBlk(uint64_t block, int count, void *buf);
-    int SparseWriteBlk(uint64_t block, int count, const void *buf);
-    int SparseWriteZeroedBlk(uint64_t block, int count);
-#endif
-    int HmfsFsyncDevice();
-    int HmfsInitSparseFile();
-    void HmfsReleaseSparseResource();
-    int HmfsFinalizeDevice();
-
-    static void CreateInstance(CmdConfig &cfgPara);
     static HmfsIo& GetInstance();
-    HmfsIo(CmdConfig& cmdPara) : cmdPara_(cmdPara) {}
 
 private:
-    static std::unique_ptr<HmfsIo> instance_;
-    CmdConfig& cmdPara_;
-    void HmfsFinalizeDeviceSparse(int &ret);
-#ifdef HAVE_SPARSE_SPARSE_H
-    char **blocks_ = nullptr;
-    char *zeroedBlock_ = nullptr;
-    struct sparse_file *sparseFile_ = nullptr;
-    uint64_t blocksCount_ = 0;
-#endif
+    HmfsIo() = default;
 };
 } // namespace Hmfs
 } // namespace OHOS
-#endif
+#endif // HMFS_IO_H

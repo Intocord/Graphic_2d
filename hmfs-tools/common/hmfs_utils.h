@@ -16,8 +16,10 @@
 #ifndef HMFS_UTILS_H
 #define HMFS_UTILS_H
 
-#include <inttypes.h>
+#include <cinttypes>
 
+namespace OHOS{
+namespace Hmfs{
 /*-------------------------------- bit ending swap --------------------------------*/
 template <typename T>
 constexpr T SwapBits(T value, T mask, uint32_t offset)
@@ -108,100 +110,74 @@ inline T GetLeValue(T value)
     }
 }
 
-/*-------------------------------- log & output --------------------------------*/
-#ifndef PRINT_TO_HILOG
-#define HMFS_INFO(fmt, ...) \
-    printf("Info: " fmt "\n", ##__VA_ARGS__)
-#define HMFS_ERROR(fmt, ...) \
-    printf("[%s:%d]Error: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_MINOR_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_TRIVIAL_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#else
-#include "hilog/log.h"
-
-#ifndef HMFS_FILE_NAME
-#define HMFS_FILE_NAME   (strrchr((__FILE__), '/') ? strrchr((__FILE__), '/') + 1 : (__FILE__))
-#endif
-
-#define HMFS_DOMAIN (0xD002C00 + 0x12)
-#ifndef HMFS_LABEL
-#define HMFS_LABEL "HMFS_TOOLS"
-#endif
-
-#undef LOG_TAG
-#define LOG_TAG HMFS_LABEL
-#undef LOG_DOMAIN
-#define LOG_DOMAIN HMFS_DOMAIN
-
-#define HMFS_INFO(fmt, ...) \
-    HILOG_INFO(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_ERROR(fmt, ...) \
-    HILOG_ERROR(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_DEBUG(fmt, ...) \
-    HILOG_DEBUG(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_MINOR_DEBUG(fmt, ...) \
-    HMFS_DEBUG(fmt, ##__VA_ARGS__)
-#define HMFS_TRIVIAL_DEBUG(fmt, ...) \
-    HMFS_DEBUG(fmt, ##__VA_ARGS__)
-#endif
-
-#define HMFS_PRINT(fmt, ...) \
-    printf(fmt "\n", ##__VA_ARGS__)
-
-#define HMFS_OUTPUT(level, fmt, ...) \
-    do { \
-        if (level >= 0) { \
-            printf("[%s:%4d] " fmt, __func__, __LINE__, ##__VA_ARGS__); \
-        } \
-    } while (0)
-
-/*
- * Print to console
- */
-template <typename T>
-void PrintToConsole(const char* memberName, const T& member)
+template <typename T, typename S>
+inline T AlignUpCount(T value, S alignSize)
 {
-    static_assert(std::is_integral<T>::value, "Type must be integral");
-    T value = GetLeValue(member);
-    printf("%-35s ", memberName);
-    if constexpr (sizeof(T) == sizeof(uint64_t)) {
-        printf("\t[0x%16" PRIx64 " : %" PRIu64 "]\n", value, value);
-    } else if constexpr (sizeof(T) == sizeof(uint32_t) || sizeof(T) == sizeof(uint8_t)) {
-        printf("\t[0x%16x : %u]\n", value, value);
-    } else {
-        printf("\t[0x%16x : %u]\n", value, value);
-    }
+    return (value + alignSize - 1) / alignSize;
 }
 
-#define PRINT_TO_COLSOLE(ptr, member) PrintToConsole(#member, (ptr)->member)
+#define HMFS_BYTES_TO_BLK(bytes)        ((bytes) >> HMFS_BLKSIZE_BITS)
+#define HMFS_BLKS_TO_MB(blocks)         ((blocks) >> BLOCKS_TO_MB_SHIFT)
+#define HMFS_BYTES_TO_MB(bytes)         ((bytes) >> MB_SHIFT)
 
-/*-------------------------------- check & assert --------------------------------*/
-#define HMFS_ASSERT(exper) \
-    do { \
-        if (!(exper)) { \
-            HMFS_ERROR("[HMFS_ASSERT %s]", #exper); \
-            exit(-1); \
-        } \
-    } while (0)
+#define VERSION_STRING_LEN              (VERSION_TOTAL_LEN - VERSION_TIMESTAMP_LEN)
 
-#define HMFS_CHECK(retCode, exper, fmt, ...) \
-    if (!(retCode)) { \
-        HMFS_ERROR(fmt, ##__VA_ARGS__); \
-        exper; \
-    }
+#define CP_CHECKSUM_OFFSET              (HMFS_BLOCK_SIZE - sizeof(uint32_t))
+#define CP_BITMAP_OFFSET                (offsetof(CheckPointData, sitNatVersionBitmap))
+#define CP_MIN_CHECKSUM_OFFSET          CP_BITMAP_OFFSET
 
-#define HMFS_CHECK_ONLY_EXPER(retCode, exper) \
-    if (!(retCode)) { \
-        exper; \
-    }
+#define CP_MAX_BITMAP_SIZE              (CP_CHECKSUM_OFFSET - CP_BITMAP_OFFSET)
+#define CP_MAX_SIT_BITMAP_SIZE          (CP_MAX_BITMAP_SIZE - NAT_MIN_BITMAP_SIZE)
 
-#define HMFS_CHECK_ONLY_LOG(retCode, fmt, ...) \
-    if (!(retCode)) { \
-        HMFS_ERROR(fmt, ##__VA_ARGS__); \
-    }
+#define SUMMARY_JOURNAL_SIZE            (HMFS_BLOCK_SIZE - sizeof(SummaryFooter) - \
+    (sizeof(SummaryEntry) * ENTRY_COUNT_IN_SUM))
 
+#define NAT_JOURNAL_ENTRY_COUNT         ((SUMMARY_JOURNAL_SIZE - RESERVED_BYTES) / sizeof(NatJournalEntry))
+#define NAT_JOURNAL_RESERVED_COUNT      ((SUMMARY_JOURNAL_SIZE - RESERVED_BYTES) % sizeof(NatJournalEntry))
+#define SIT_JOURNAL_ENTRY_COUNT         ((SUMMARY_JOURNAL_SIZE - RESERVED_BYTES) / sizeof(SitJournalEntry))
+#define SIT_JOURNAL_RESERVED_COUNT      ((SUMMARY_JOURNAL_SIZE - RESERVED_BYTES) % sizeof(SitJournalEntry))
+
+#define EXTRA_INFO_RESERVED_SIZE        (SUMMARY_JOURNAL_SIZE - EXTRA_INFO_HEADER_SIZE - EXTRA_INFO_FOOTER_SIZE)
+
+#define SET_SUM_TYPE(footer, type)      ((footer)->entryType = type)
+
+#define HMFS_EXTRA_ISIZE_OFFSET         offsetof(HmfsInode, extraInodeSize)
+
+#define DENTRY_BITMAP_SIZE              ((DENTRY_COUNT_IN_BLOCK + BITS_PER_BYTE - 1) / BITS_PER_BYTE)
+#define RESERVED_SIZE (HMFS_BLOCK_SIZE - ((sizeof(DirEntry) + HMFS_SLOT_LEN) * \
+    DENTRY_COUNT_IN_BLOCK + DENTRY_BITMAP_SIZE))
+
+#define CUR_ADDRS_PER_INODE(inode)      (DEF_ADDRS_PER_INODE - GetExtraIsize(inode))
+#define LINUX_S_ISREG(m)                (((m) & LINUX_S_IFMT) == LINUX_S_IFREG)
+
+#define ALIGN_DOWN(addrs, size)         (((addrs) / (size)) * (size))
+#define ALIGN_UP(addrs, size)           ALIGN_DOWN(((addrs) + (size) - 1), (size))
+
+#define ROUND_MASK(x, y)      (static_cast<decltype(x)>(y) - 1)
+#define ROUND_DOWN(x, y)      ((x) & ~ROUND_MASK(x, y))
+
+
+#define SIT_VBLOCKS_MASK                ((1 << SIT_USER_BLOCK_COUNT_SHIFT) - 1)
+#define GET_SIT_VBLOCKS(raw_sit)        (LE16_TO_NATIVE((raw_sit)->usedBlocks) & SIT_VBLOCKS_MASK)
+#define GET_SIT_TYPE(raw_sit)           ((LE16_TO_NATIVE((raw_sit)->usedBlocks) & ~SIT_VBLOCKS_MASK) >> \
+    SIT_USER_BLOCK_COUNT_SHIFT)
+
+#define SIT_ENTRIES_PER_BLOCK           (HMFS_BLOCK_SIZE / sizeof(SitEntry))
+
+#define SIT_MAX_BITMAP_SIZE \
+    (AlignUpCount(AlignUpCount(HMFS_MAX_SEGMENT, SIT_ENTRIES_PER_BLOCK), BLOCKS_PER_SEGMENT) * \
+    BLOCKS_PER_SEGMENT / BITS_PER_BYTE)
+
+#define MAX_CP_PAYLOAD  \
+    (AlignUpCount(AlignUpCount(UINT32_MAX, NAT_ENTRY_PER_BLOCK), BLOCKS_PER_SEGMENT) * \
+    DEFAULT_NAT_ENTRY_RATIO / PERCENTAGE_DIVISOR * BLOCKS_PER_SEGMENT / BITS_PER_BYTE + \
+    SIT_MAX_BITMAP_SIZE - CP_MAX_BITMAP_SIZE)
+
+#define SIT_BITMAP_SIZE                 (BLOCKS_PER_SEGMENT / BITS_PER_BYTE)
+#define NAT_ENTRIES_PER_BLOCK           (HMFS_BLOCK_SIZE / sizeof(NatEntry))
+#define NAT_ENTRY_PER_BLOCK             (HMFS_BLOCK_SIZE / sizeof(NatEntry))
+#define NAT_BLOCK_OFFSET(startNodeId)   (startNodeId / NAT_ENTRY_PER_BLOCK)
+#define HMFS_HASH_COL_BIT               ((0x1ULL) << HMFS_HASH_COL_BIT_SHIFT)
+} // namespace Hmfs
+} // namespace OHOS
 #endif // HMFS_UTILS_H

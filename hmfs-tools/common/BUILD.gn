@@ -16,8 +16,6 @@ import("//third_party/hmfs-tools/hmfs.gni")
 
 ohos_static_library("libhmfs") {
 #ohos_shared_library("libhmfs") {
-  # TODO
-  # sources = [ "${hmfs_tools_path}/common/hmfs_mount.cpp" ]
   sources = [
     "device_manager.cpp",
     "hmfs_command.cpp",
@@ -27,7 +25,7 @@ ohos_static_library("libhmfs") {
     "hmfs_zoned.cpp",
   ]
 
-  include_dirs = [ "${hmfs_tools_path}/common" ]
+  include_dirs = [ "${hmfs_path}/common" ]
   configs = [ "${hmfs_path}:hmfs_config" ]
   external_deps = [
     "bounds_checking_function:libsec_shared",

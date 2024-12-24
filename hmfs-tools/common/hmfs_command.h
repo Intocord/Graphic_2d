@@ -16,24 +16,19 @@
 #ifndef HMFS_COMMAND_H
 #define HMFS_COMMAND_H
 
+#include <functional>
+#include <limits>
+#include <map>
 #include <string>
 #include <sys/types.h>
-#include <map>
 #include <unistd.h>
 #include <vector>
-#include <functional>
 
+#include "constant.h"
+#include "hmfs_utils.h"
 namespace OHOS {
 namespace Hmfs {
-enum class CmdFunc {
-    MKFS,
-    FSCK,
-    DUMP,
-    RESIZE,
-    SLOAD,
-};
-
-typedef struct CmdConfig {
+struct CmdConfig {
     CmdFunc func;
     bool heapBasedAllocation = false;
     bool forceOverwrite = false;
@@ -57,8 +52,6 @@ typedef struct CmdConfig {
     double newOverprovision;
     uint32_t rootUid = getuid();
     uint32_t rootGid = getgid();
-    bool sparseMode = false;
-    uint64_t deviceSize = 0;
     uint64_t targetSectors = 0;
     uint32_t quotaBits;
     bool trim = true;
@@ -66,20 +59,12 @@ typedef struct CmdConfig {
     bool fakeSeed = false;
     uint32_t timeStamp = std::numeric_limits<uint32_t>::max();
     std::string uuid;
-
-} CmdConfig;
-
-enum class ArgParseResult {
-    OK = 0,
-    FINISH,
-    ERROR,
 };
 
 class CmdParser {
 public:
-    explicit CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara) {}
     ~CmdParser() = default;
-    int32_t ParseOption(int32_t argc, char* argv[]);
+    ArgParseResult ParseOption(int32_t argc, char* argv[]);
     virtual void ShowCmdUsage() = 0;
     using HandleArgValue = std::function<ArgParseResult(const std::string&)>;
     void RegCmdOption(char option, bool hasPara, HandleArgValue handle);
@@ -94,16 +79,16 @@ public:
     {
         return cfgPara_;
     }
-    static CmdParser* GetSingleton()
+    static CmdParser& GetSingleton()
     {
-        return instance_;
+        return *instance_;
     }
 
 protected:
     CmdConfig& cfgPara_;
-    static void RegisterSingleton(CmdParser* instance)
+    CmdParser(CmdConfig& cmdPara) : cfgPara_(cmdPara)
     {
-        instance_ = instance;
+        instance_ = this;
     }
 
 private:

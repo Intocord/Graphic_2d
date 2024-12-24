@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef __HMFS_ZONED_H__
-#define __HMFS_ZONED_H__
+#ifndef HMFS_ZONED_H
+#define HMFS_ZONED_H
 
 #include <memory>
 #include "device_manager.h"
@@ -27,18 +27,9 @@
 
 namespace OHOS {
 namespace Hmfs {
-#define HMFS_ZONED_NONE        0
-#define HMFS_ZONED_HA          1
-#define HMFS_ZONED_HM          2
-
 typedef int (ReportZonesCb)(int i, void *, void *);
 
 #ifdef HAVE_LINUX_BLKZONED_H
-
-#define HMFS_REPORT_ZONES_BUFSZ    524288
-/* Let's just use v2, since v1 should be compatible with v2 */
-#define BLK_ZONE_REP_CAPACITY   (1 << 0)
-
 struct BlockZone {
     uint64_t start;          /* Zone start sector */
     uint64_t len;            /* Zone length in number of sectors */
@@ -54,27 +45,59 @@ struct BlockZone {
 
 struct BlockZoneReport {
     uint64_t sector;
-    uint32_t nrZones;
+    uint32_t zoneCount;
     uint32_t flags;
-    struct BlockZone zones[0];
+    BlockZone zones[0];
 };
 
-#define BLK_ZONE_TYPE(z)       (z)->type
-#define BLK_ZONE_CONV(z)       ((z)->type == BLK_ZONE_TYPE_CONVENTIONAL)
-#define BLK_ZONE_SEQ_REQ(z)    ((z)->type == BLK_ZONE_TYPE_SEQWRITE_REQ)
-#define BLK_ZONE_SEQ_PREF(z)   ((z)->type == BLK_ZONE_TYPE_SEQWRITE_PREF)
-#define BLK_ZONE_SEQ(z)        (BLK_ZONE_SEQ_REQ(z) || BLK_ZONE_SEQ_PREF(z))
-#define BLK_ZONE_COND(z)       (z)->cond
+static inline uint8_t BLK_ZONE_TYPE(BlockZone *z) {
+    return z->type;
+}
 
-/*
- * Handle kernel zone capacity support
- */
-#define BLK_ZONE_EMPTY(z)       (BLK_ZONE_COND(z) == BLK_ZONE_COND_EMPTY)
-#define BLK_ZONE_SECTOR(z)      (z)->start
-#define BLK_ZONE_LENGTH(z)      (z)->len
-#define BLK_ZONE_WP_SECTOR(z)   (z)->wp
-#define BLK_ZONE_NEED_RESET(z)  static_cast<int>((z)->reset)
-#define BLK_ZONE_NON_SEQ(z)     static_cast<int>((z)->nonSeq)
+static inline uint8_t BLK_ZONE_COND(BlockZone *z) {
+    return z->cond;
+}
+
+static inline bool BLK_ZONE_CONV(BlockZone *z) {
+    return (z->type == BLK_ZONE_TYPE_CONVENTIONAL);
+}
+
+static inline bool BLK_ZONE_SEQ_REQ(BlockZone *z) {
+    return (z->type == BLK_ZONE_TYPE_SEQWRITE_REQ);
+}
+
+static inline bool BLK_ZONE_SEQ_PREF(BlockZone *z) {
+    return (z->type == BLK_ZONE_TYPE_SEQWRITE_PREF);
+}
+
+static inline bool BLK_ZONE_SEQ(BlockZone *z) {
+    return (BLK_ZONE_SEQ_REQ(z) || BLK_ZONE_SEQ_PREF(z));
+}
+
+static inline bool BLK_ZONE_EMPTY(BlockZone *z) {
+    return (BLK_ZONE_COND(z) == BLK_ZONE_COND_EMPTY);
+}
+
+static inline uint64_t BLK_ZONE_SECTOR(BlockZone *z) {
+    return z->start;
+}
+
+static inline uint64_t BLK_ZONE_LENGTH(BlockZone *z) {
+    return z->len;
+}
+
+static inline uint64_t BLK_ZONE_WP_SECTOR(BlockZone *z) {
+    return z->wp;
+}
+
+static inline int BLK_ZONE_NEED_RESET(BlockZone *z) {
+    return static_cast<int>((z)->reset);
+}
+
+static inline int BLK_ZONE_NON_SEQ(BlockZone *z) {
+    return static_cast<int>((z)->nonSeq);
+}
+
 #define BLK_ZONE_CAPACITY(z, f) (((f) & BLK_ZONE_REP_CAPACITY) ? (z)->capacity : (z)->len)
 
 struct OneZoneReport {
@@ -97,19 +120,19 @@ public:
     int HmfsGetZonedModel(DeviceInfo *deviceInfo);
     int HmfsGetZoneBlocks(DeviceInfo *deviceInfo);
     int HmfsCheckZones(DeviceInfo *deviceInfo);
-    uint32_t HmfsGetUsableSegments(SuperBlockData *sb);
+    uint32_t HmfsGetUsableSegments(SuperBlockData *superBlock);
     int HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone);
 private:
     HmfsZoned() = default;
 #ifdef HAVE_LINUX_BLKZONED_H
     void HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *report,
-        BlockZone *blockZone, unsigned int n, int &lastIsConv);
+        BlockZone *blockZone, uint32_t n, int &lastIsConv);
     int HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *report,
-        uint64_t &sector, uint64_t &totalSectors, unsigned int &n);
+        uint64_t &sector, uint64_t &totalSectors, uint32_t &n);
     const char *BlkZoneTypeStr(BlockZone *blockZone);
     const char *BlkZoneCondStr(BlockZone *blockZone);
 #endif
 };
 } // namespace Hmfs
 } // namespace OHOS
-#endif
+#endif // HMFS_ZONED_H

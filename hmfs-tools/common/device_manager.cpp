@@ -14,6 +14,7 @@
  */
 #include "device_manager.h"
 
+#include <cstdio>
 #include <string>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -22,31 +23,23 @@
 #include <sys/ioctl.h>
 #include <linux/fs.h>
 #include <unistd.h>
-#include <stdio.h>
 
 #ifndef _WIN32
 #define O_BINARY 0
 #endif
 
-#include "hmfs_utils.h"
-#include "hmfs_zoned.h"
 #include "hmfs_common.h"
 #include "hmfs_io.h"
+#include "hmfs_utils.h"
+#include "hmfs_zoned.h"
 
 namespace OHOS {
 namespace Hmfs {
 
-std::unique_ptr<DeviceManager> DeviceManager::instance_ = nullptr;
-void DeviceManager::CreateInstance(CmdConfig& cfgPara)
-{
-    if (instance_ == nullptr) {
-        instance_ = std::make_unique<DeviceManager>(cfgPara);
-    }
-}
-
 DeviceManager& DeviceManager::GetInstance()
 {
-    return *instance_.get();
+    static DeviceManager instance(CmdParser::GetSingleton().GetCmdConfig());
+    return instance;
 }
 
 int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
@@ -68,30 +61,17 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
         }
     }
 
-    if (cmdPara_.sparseMode) {
-        device->fd = open(path.c_str(), O_RDWR | O_CREAT | O_BINARY, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
-        if (device->fd < 0) {
-            HMFS_ERROR("Failed to open a sparse file. errno: %d", errno);
-            return -1;
-        }
-    } else {
-        int32_t flags = O_RDWR;
-        if (S_ISBLK(statInfo.st_mode)) {
-            flags |= O_EXCL;
-        }
-        device->fd = open(path.c_str(), flags);
-        if (device->fd < 0) {
-            HMFS_ERROR("Failed to open the device. errno: %d", errno);
-            return -1;
-        }
+    int32_t flags = O_RDWR;
+    if (S_ISBLK(statInfo.st_mode)) {
+        flags |= O_EXCL;
+    }
+    device->fd = open(path.c_str(), flags);
+    if (device->fd < 0) {
+        HMFS_ERROR("Failed to open the device. errno: %d", errno);
+        return -1;
     }
 
-    if (cmdPara_.sparseMode) {
-        if (HmfsIo::GetInstance().HmfsInitSparseFile()) {
-            return -1;
-        }
-        device->sectorCount = cmdPara_.deviceSize / device->sectorSize;
-    } else if (S_ISREG(statInfo.st_mode)) {
+    if (S_ISREG(statInfo.st_mode)) {
         device->sectorCount = statInfo.st_size / device->sectorSize;
     } else if (S_ISBLK(statInfo.st_mode)) {
 #ifdef BLKSSZGET
@@ -115,10 +95,6 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
         }
 #endif
         device->sectorCount /= device->sectorSize;
-
-        //     if (isMetaDevice) {
-        //         c.startSector = 0;
-        //     }
     } else {
         HMFS_ERROR("Volume type is not supported");
         return -1;
@@ -149,8 +125,8 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
             return -1;
         }
         HMFS_INFO("Host-%s zoned block device:", (device->zonedModel == HMFS_ZONED_HA) ? "aware" : "managed");
-        HMFS_INFO("      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones", device->nrZones,
-                  device->zoneSize, device->nrRndZones);
+        HMFS_INFO("      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones", device->zoneCount,
+                  device->zoneSize, device->randomZonesCount);
         HMFS_INFO("      %zu blocks per zone", device->zoneBlocks);
     }
 

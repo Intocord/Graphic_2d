@@ -13,45 +13,30 @@
  * limitations under the License.
  */
 
-#ifndef __HMFS_QUOTA_H__
-#define __HMFS_QUOTA_H__
+#ifndef HMFS_QUOTA_H
+#define HMFS_QUOTA_H
 
 #include <memory>
 
 namespace OHOS {
 namespace Hmfs {
-
-namespace {
-/*
- * Definitions of magics and versions of current quota files
- */
+constexpr uint32_t QUOTA_DATA_BLOCK_COUNT = 2;
+constexpr uint32_t MAX_IQ_TIME = 604800; // one week in seconds (7*24*60*60)
+constexpr uint32_t MAX_DQ_TIME = 604800; // one week in seconds (7*24*60*60)
+constexpr uint32_t QT_TREEOFF = 1; /* default project ID */
+constexpr uint32_t DEFAULT_PROJECT_ID = 0; /* default project ID */
 constexpr std::array<uint32_t, 3> INIT_QUOTA_MAGICS = {
-    0xd9c01f11, /* USRQUOTA */
-    0xd9c01927, /* GRPQUOTA */
-    0xd9c03f14  /* PRJQUOTA */
+    0xd9c01f11, /* USR_QUOTA */
+    0xd9c01927, /* GRP_QUOTA */
+    0xd9c03f14  /* PROJECT_QUOTA */
 };
-}
 
 enum QuotaType {
-    USRQUOTA = 0,
-    GRPQUOTA = 1,
-    PRJQUOTA = 2,
-    MAXQUOTAS = 3,
+    USR_QUOTA = 0,
+    GRP_QUOTA = 1,
+    PROJECT_QUOTA = 2,
+    MAX_QUOTAS = 3,
 };
-
-#define QUOTA_USR_BIT (1 << USRQUOTA)
-#define QUOTA_GRP_BIT (1 << GRPQUOTA)
-#define QUOTA_PRJ_BIT (1 << PRJQUOTA)
-#define QUOTA_ALL_BIT (QUOTA_USR_BIT | QUOTA_GRP_BIT | QUOTA_PRJ_BIT)
-
-#define QUOTA_DATA_BLOCK_COUNT      2
-
-#define MAX_IQ_TIME  604800 /* (7*24*60*60) 1 week */
-#define MAX_DQ_TIME  604800 /* (7*24*60*60) 1 week */
-
-#define QT_TREEOFF    1    /* Offset of tree in file in blocks */
-#define DEFAULT_PROJECT_ID          0    /* default project ID */
-
 
 struct DiskQuotaHeader {
     uint32_t dqhMagic;     /* Magic number identifying file */
@@ -84,4 +69,4 @@ struct DiskQuotaBlock {
 };
 } // namespace Hmfs
 } // namespace OHOS
-#endif
+#endif // HMFS_QUOTA_H

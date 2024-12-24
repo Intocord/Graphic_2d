@@ -16,6 +16,7 @@
 #include "hmfs_encoding.h"
 
 #include <codecvt>
+#include <cstring>
 #include <locale>
 #include <memory>
 #include <sstream>
@@ -29,7 +30,7 @@
 
 namespace OHOS {
 namespace Hmfs {
-#define HMFS_ARRAY_SIZE(array)  (sizeof(array) / sizeof(array[0]))
+const uint8_t hmfsArraySize = 1;
 
 static const EncodingInfo g_hmfsEncodingMap[] = {
     {"utf8", HMFS_ENC_UTF8_12_1, 0}
@@ -53,7 +54,7 @@ std::string Utf16ToUtf8(const std::u16string &utf16Str)
 
 int32_t EncodingStrToValue(std::string &encodingString, uint16_t &value)
 {
-    for (uint32_t i = 0 ; i < HMFS_ARRAY_SIZE(g_hmfsEncodingMap); i++) {
+    for (uint32_t i = 0 ; i < hmfsArraySize; i++) {
         if (encodingString == g_hmfsEncodingMap[i].encodingName) {
             value = g_hmfsEncodingMap[i].encodingKey;
             return 0;
@@ -64,7 +65,7 @@ int32_t EncodingStrToValue(std::string &encodingString, uint16_t &value)
 
 int32_t EncodingValueToStr(const uint16_t encodingVal, std::string& str)
 {
-    for (uint32_t i = 0 ; i < HMFS_ARRAY_SIZE(g_hmfsEncodingMap); i++) {
+    for (uint32_t i = 0 ; i < hmfsArraySize; i++) {
         if (g_hmfsEncodingMap[i].encodingKey == encodingVal) {
             str = g_hmfsEncodingMap[i].encodingName;
             return 0;
@@ -75,7 +76,7 @@ int32_t EncodingValueToStr(const uint16_t encodingVal, std::string& str)
 
 uint16_t GetDefaultEncodingFlag(uint16_t encoding)
 {
-    for (uint32_t i = 0 ; i < HMFS_ARRAY_SIZE(g_hmfsEncodingMap); i++) {
+    for (uint32_t i = 0 ; i < hmfsArraySize; i++) {
         if (g_hmfsEncodingMap[i].encodingKey == encoding) {
             return g_hmfsEncodingMap[i].initialFlags;
         }

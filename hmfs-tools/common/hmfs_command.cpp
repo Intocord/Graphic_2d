@@ -20,7 +20,7 @@
 #include <sstream>
 #include <string>
 
-#include "hmfs_utils.h"
+#include "hmfs_log.h"
 #include "hmfs_fs.h"
 #include "hmfs_common.h"
 #include "hmfs_encoding.h"
@@ -38,7 +38,7 @@ void CmdParser::RegCmdOption(char option, bool hasPara, HandleArgValue handle)
     handles_.emplace(option, handle);
 }
 
-int32_t CmdParser::ParseOption(int32_t argc, char* argv[])
+ArgParseResult CmdParser::ParseOption(int32_t argc, char* argv[])
 {
     const struct option longOptions[] = {
         {"help", no_argument, nullptr, 'h'},
@@ -54,11 +54,11 @@ int32_t CmdParser::ParseOption(int32_t argc, char* argv[])
             if (result != ArgParseResult::FINISH) {
                 ShowCmdUsage();
             }
-            return -1;
+            return result;
         }
     }
 
-    return 0;
+    return ArgParseResult::OK;
 }
 
 ArgParseResult CmdParser::ProcessOption(char option, const std::string& argValue)

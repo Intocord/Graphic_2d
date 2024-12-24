@@ -13,108 +13,96 @@
  * limitations under the License.
  */
 
-#ifndef __HMFS_COMMON_H__
-#define __HMFS_COMMON_H__
+#ifndef HMFS_COMMON_H
+#define HMFS_COMMON_H
 
 #include <memory>
 #include <string>
 #include <sys/stat.h>
 #include "hmfs_fs.h"
-#include "hmfs_utils.h"
+#include "hmfs_log.h"
 #include "hmfs_command.h"
+#include "hmfs_utils.h"
 
 namespace OHOS {
 namespace Hmfs {
-/*
- * For directory operations
- */
+inline uint32_t AlignDown(uint32_t addrs, uint32_t size)
+{
+    if (size == 0) {
+        return 0;
+    }
+    return ((addrs) / (size)) * (size);
+}
 
-#define LINUX_S_IFMT  00170000
-#define LINUX_S_IFREG  0100000
-#define LINUX_S_ISREG(m)    (((m) & LINUX_S_IFMT) == LINUX_S_IFREG)
+inline uint32_t AlignUp(uint32_t addrs, uint32_t size)
+{
+    return AlignDown((addrs + size - 1), size);
+}
 
-#define DEF_DIR_LEVEL        0
-
-#define HMFS_COMPR_FL        0x00000004 /* Compress file */
-
-/* 200 bytes for inline xattrs by default */
-#define DEFAULT_INLINE_XATTR_ADDRS    50
-#define DEF_ADDRS_PER_INODE    923    /* Address Pointers in an Inode */
-#define CUR_ADDRS_PER_INODE(inode)    (DEF_ADDRS_PER_INODE - GetExtraIsize(inode))
-
-#define FS_IMMUTABLE_FL        0x00000010 /* Immutable file */
-
-#define ALIGN_DOWN(addrs, size)    (((addrs) / (size)) * (size))
-#define ALIGN_UP(addrs, size)    ALIGN_DOWN(((addrs) + (size) - 1), (size))
-
-/*
- * Copied from include/linux/kernel.h
- */
-#define ROUND_MASK(x, y)    ((__typeof__(x))((y) - 1))
-#define ROUND_DOWN(x, y)      ((x) & ~ROUND_MASK(x, y))
-#define ROUND_UP(x, y)        (((x) + (y) - 1) / (y))
-
-const uint8_t CRC_SHIFT = 32;
+inline uint32_t RountUp(uint32_t x, uint32_t y)
+{
+    if (y == 0) {
+        return 0;
+    }
+    return (((x) + (y) - 1) / (y));
+}
 
 class HmfsCommon {
 public:
-    explicit HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
-
     static HmfsCommon& GetInstance();
-    static void CreateInstance(CmdConfig &cfgPara);
 
-    int LogBase2(uint32_t num);
-    int GetBitsInByte(unsigned char num);
-    int TestAndSetBitLe(uint32_t num, uint8_t *addr);
-    int TestAndClearBitLe(uint32_t num, uint8_t *addr);
-    int TestBitLe(uint32_t num, const uint8_t *addr);
+    int32_t LogBase2(uint32_t num);
+    int32_t GetBitsInByte(unsigned char num);
+    int32_t TestAndSetBitLe(uint32_t num, uint8_t *addr);
+    int32_t TestAndClearBitLe(uint32_t num, uint8_t *addr);
+    int32_t TestBitLe(uint32_t num, const uint8_t *addr);
 
-    int VerifyBit(uint32_t num, const uint8_t *ch);
-    int SetBit(uint32_t num, uint8_t *addr);
-    int ClearBit(uint32_t num, uint8_t *addr);
+    int32_t VerifyBit(uint32_t num, const uint8_t *ch);
+    int32_t SetBit(uint32_t num, uint8_t *addr);
+    int32_t ClearBit(uint32_t num, uint8_t *addr);
 
     uint64_t FindNextBitLe(const uint8_t *addr, uint64_t size, uint64_t offset);
     uint64_t FindNextZeroBitL(const uint8_t *addr, uint64_t size, uint64_t offset);
 
-    uint32_t ExecDentryHash(int encoding, int casefolded, const unsigned char *name, int len);
-    unsigned int AddrsPerInode(HmfsInode *inode);
-    unsigned int AddrsPerBlock(HmfsInode *inode);
-    unsigned int GetMaxFileOffset(HmfsInode *inode);
+    uint32_t ExecDentryHash(int32_t encoding, int32_t casefolded, const unsigned char *name, size_t len);
+    uint32_t AddrsPerInode(HmfsInode *inode);
+    uint32_t AddrsPerBlock(HmfsInode *inode);
+    uint32_t GetMaxFileOffset(HmfsInode *inode);
 
-    uint32_t CalculateCrc32(uint32_t crc, void *buf, int len);
-    int CheckCrcValid(uint32_t blkCrc, void *buf, int len);
+    uint32_t CalculateCrc32(uint32_t crc, void *buf, size_t len);
+    int32_t CheckCrcValid(uint32_t blkCrc, void *buf, size_t len);
     uint32_t GetInodeChksum(NodeData *node, uint32_t crcSeed);
     uint32_t GetCheckpointChksum(CheckPointData *chkPoint);
-    int WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed);
+    int32_t WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed);
 
     void GetKernelVersion(uint8_t *version);
     int32_t ReadKernelVersion(char *buf, size_t len);
     bool KernelVersionOver(uint32_t minMajor, uint32_t minMinor);
-    bool HasExtraIsize(struct HmfsInode *inode);
-    int GetInlineXattrAddrs(struct HmfsInode *inode);
+    bool HasExtraIsize(HmfsInode *inode);
+    int32_t GetInlineXattrAddrs(HmfsInode *inode);
 
-    unsigned int CalcExtraIsize(void);
+    uint32_t CalcExtraIsize(void);
     void InitQfInode(NodeData *rawNode, uint32_t inodeId, time_t mtime);
-    inline uint64_t GetCpCrc(struct CheckPointData *cp)
+    inline uint64_t GetCpCrc(CheckPointData *checkPoint)
     {
-        uint64_t cpVersion = GetLeValue(cp->cpVersion);
-        size_t crcOffset = GetLeValue(cp->checksumOffset);
-        uint32_t crc = LE32_TO_NATIVE(*(uint32_t *)((unsigned char *)cp + crcOffset));
-        cpVersion |= ((uint64_t)crc << CRC_SHIFT);
-        return NATIVE_TO_LE64(cpVersion);
+        uint64_t checkPointVersion = GetLeValue(checkPoint->checkPointVersion);
+        size_t crcOffset = GetLeValue(checkPoint->checksumOffset);
+        uint32_t crc = LE32_TO_NATIVE(*reinterpret_cast<uint32_t*>(reinterpret_cast<unsigned char*>(checkPoint)
+            + crcOffset));
+        checkPointVersion |= (static_cast<uint64_t>(crc) << CRC_SHIFT);
+        return NATIVE_TO_LE64(checkPointVersion);
     }
-    int GetExtraIsize(HmfsInode *inode);
-    int IsPowerOf2(unsigned long n);
+    int32_t GetExtraIsize(HmfsInode *inode);
+    int32_t IsPowerOf2(unsigned long n);
     double GetBestOverProvision(SuperBlockData *superBlock);
     std::vector<std::string> SplitStringList(const std::string &srcString, char delimiter);
 
 private:
-    static std::unique_ptr<HmfsCommon> instance_;
     CmdConfig& cfgPara_;
 
+    HmfsCommon(CmdConfig &cfgPara) : cfgPara_(cfgPara) {};
     static uint64_t FindFirstSet(uint8_t word);
     static uint64_t FindNextBitLeFunc(const uint8_t *addr, uint64_t size, uint64_t start, char invert);
-
     int32_t ReadKernelVersionFromDev(const std::string& path, char* buf, size_t len);
 };
 } // namespace Hmfs

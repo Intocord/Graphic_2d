@@ -20,11 +20,10 @@
 #include <memory>
 #include <string>
 
-#include "hmfs_utils.h"
+#include "hmfs_log.h"
 
 namespace OHOS {
 namespace Hmfs {
-#define HMFS_HASH_COL_BIT    ((0x1ULL) << 63)
 struct EncodingInfo {
     std::string encodingName;
     uint16_t encodingKey;

@@ -16,10 +16,10 @@
 #include "hmfs_common.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
-#include <errno.h>
 #include <fcntl.h>
 #include <fstream>
 #include <libgen.h>
@@ -43,7 +43,7 @@
 #include "hmfs_fs.h"
 #include "hmfs_io.h"
 #include "hmfs_zoned.h"
-#include "hmfs_utils.h"
+#include "hmfs_log.h"
 
 namespace OHOS {
 namespace Hmfs {
@@ -63,7 +63,6 @@ namespace Hmfs {
 #ifndef _WIN32 /* O_BINARY is windows-specific flag */
 #define O_BINARY 0
 #else
-/* On Windows, wchar_t is 8 bit sized and it causes compilation errors. */
 #define wchar_t    int
 #endif
 
@@ -73,17 +72,54 @@ namespace Hmfs {
 #endif
 #endif
 
-/* Copied from linux/lib/find_bit.c */
-#define BITMAP_FIRST_BYTE_MASK(start) (0xff << ((start) & (BITS_PER_BYTE - 1)))
+inline uint8_t BitmapFirstByteMask(uint64_t start)
+{
+    return (0xff << static_cast<uint8_t>((start & (BITS_PER_BYTE - 1))));
+}
 
 /*
  * CRC32
  */
 #define CRCPOLY_LE 0xedb88320
+
+const uint8_t CRC_BITS = 8;
+
+const double CASE1_CANDIDATE = 10;
+const double CASE1_END = 95;
+const double CASE1_DIFF = 5;
+
+const double CASE2_CANDIDATE = 0.01;
+const double CASE2_END = 10;
+const double CASE2_DIFF = 0.01;
+
+const int32_t NUM_COEFFICIENT = 4;
+
+const uint8_t POS_STEP = 16;
+
+const uint32_t SEED1 = 0x67452301;
+const uint32_t SEED2 = 0xefcdab89;
+const uint32_t SEED3 = 0x98badcfe;
+const uint32_t SEED4 = 0x10325476;
+
+const uint8_t NUM_SHIFT = 3;
+const uint8_t NUM_MASK = 0x07;
+const uint8_t NUM_OFFSET = 4;
+
+const uint8_t VAR_NUM = 2;
+const uint8_t VALUE_SHIFT = 8;
+
+const uint8_t HASH_MAX_LEN = 4;
+const uint8_t PAD_SHIFT = 16;
+const uint8_t DENTRIES_MAX_LEN = 2;
+
+const uint16_t SEGMENT_MAX_COUNT = 256;
+const uint8_t CANDIDATE_COEFFICIENT = 2;
+const uint16_t KB_TO_BYTES = 1024;
+
 /*
- * f2fs bit operations
+ * bit operations
  */
-static const int bitsInByte[256] = {
+static const int32_t bitsInByte[256] = {
     0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4,
     1, 2, 2, 3, 2, 3, 3, 4, 2, 3, 3, 4, 3, 4, 4, 5,
     1, 2, 2, 3, 2, 3, 3, 4, 2, 3, 3, 4, 3, 4, 4, 5,
@@ -102,20 +138,13 @@ static const int bitsInByte[256] = {
     4, 5, 5, 6, 5, 6, 6, 7, 5, 6, 6, 7, 6, 7, 7, 8,
 };
 
-std::unique_ptr<HmfsCommon> HmfsCommon::instance_ = nullptr;
-void HmfsCommon::CreateInstance(CmdConfig &cfgPara)
-{
-    if (instance_ == nullptr) {
-        instance_ = std::make_unique<HmfsCommon>(cfgPara);
-    }
-}
-
 HmfsCommon& HmfsCommon::GetInstance()
 {
-    return *instance_.get();
+    static HmfsCommon instance(CmdParser::GetSingleton().GetCmdConfig());
+    return instance;
 }
 
-int HmfsCommon::LogBase2(uint32_t num)
+int32_t HmfsCommon::LogBase2(uint32_t num)
 {
     if (num <= 0 || (num & (num - 1)) != 0) {
         return -1;
@@ -128,7 +157,7 @@ int HmfsCommon::LogBase2(uint32_t num)
     return ret;
 }
 
-int HmfsCommon::GetBitsInByte(unsigned char num)
+int32_t HmfsCommon::GetBitsInByte(unsigned char num)
 {
     if (num > UINT8_MAX) {
         return -1;
@@ -136,26 +165,26 @@ int HmfsCommon::GetBitsInByte(unsigned char num)
     return bitsInByte[num];
 }
 
-int HmfsCommon::TestAndSetBitLe(uint32_t num, uint8_t *addr)
+int32_t HmfsCommon::TestAndSetBitLe(uint32_t num, uint8_t *addr)
 {
     if (addr == nullptr) {
         return -1;
     }
 
-    addr += num >> 3;
+    addr += num >> NUM_SHIFT;
     int mask = 1 << ((num & 0x07));
     int resVal = mask & *addr;
     *addr |= mask;
     return resVal;
 }
 
-int HmfsCommon::TestAndClearBitLe(uint32_t num, uint8_t *addr)
+int32_t HmfsCommon::TestAndClearBitLe(uint32_t num, uint8_t *addr)
 {
     if (addr == nullptr) {
         return -1;
     }
-    addr += num >> 3;
-    int mask = 1 << ((num & 0x07));
+    addr += num >> NUM_SHIFT;
+    int mask = 1 << ((num & NUM_MASK));
     int resVal = mask & *addr;
     *addr &= ~mask;
     return resVal;
@@ -166,7 +195,7 @@ int32_t HmfsCommon::TestBitLe(uint32_t num, const uint8_t *addr)
     if (addr == nullptr) {
         return -1;
     }
-    return ((1 << (num & 7)) & (addr[num >> 3]));
+    return ((1 << (num & NUM_MASK)) & (addr[num >> NUM_SHIFT]));
 }
 
 int32_t HmfsCommon::VerifyBit(uint32_t num, const uint8_t *ch)
@@ -175,8 +204,8 @@ int32_t HmfsCommon::VerifyBit(uint32_t num, const uint8_t *ch)
         return -1;
     }
     uint8_t *addr = const_cast<uint8_t *>(ch);
-    addr += (num >> 3);
-    int mask = 1 << (7 - (num & 0x07));
+    addr += (num >> NUM_SHIFT);
+    int32_t mask = 1 << (NUM_MASK - (num & NUM_MASK));
     return (mask & *addr) != 0;
 }
 
@@ -185,9 +214,9 @@ int32_t HmfsCommon::SetBit(uint32_t num, uint8_t *addr)
     if (addr == nullptr) {
         return -1;
     }
-    addr += (num >> 3);
-    int mask = 1 << (7 - (num & 0x07));
-    int ret = mask & *addr;
+    addr += (num >> NUM_SHIFT);
+    int32_t mask = 1 << (NUM_MASK - (num & NUM_MASK));
+    int32_t ret = mask & *addr;
     *addr |= mask;
     return ret;
 }
@@ -197,9 +226,9 @@ int32_t HmfsCommon::ClearBit(uint32_t num, uint8_t *addr)
     if (addr == nullptr) {
         return -1;
     }
-    addr += (num >> 3);
-    int mask = 1 << (7 - (num & 0x07));
-    int ret = mask & *addr;
+    addr += (num >> NUM_SHIFT);
+    int32_t mask = 1 << (NUM_MASK - (num & NUM_MASK));
+    int32_t ret = mask & *addr;
     *addr &= ~mask;
     return ret;
 }
@@ -208,12 +237,12 @@ uint64_t HmfsCommon::FindFirstSet(uint8_t word)
 {
     uint64_t num = 0;
     if ((word & 0xf) == 0) {
-        num += 4;
-        word >>= 4;
+        num += NUM_OFFSET;
+        word >>= NUM_OFFSET;
     }
     if ((word & 0x3) == 0) {
-        num += 2;
-        word >>= 2;
+        num += VAR_NUM;
+        word >>= VAR_NUM;
     }
     if ((word & 0x1) == 0) {
         num += 1;
@@ -230,7 +259,7 @@ uint64_t HmfsCommon::FindNextBitLeFunc(const uint8_t *addr, uint64_t size, uint6
     uint8_t tmp = addr[start / BITS_PER_BYTE] ^ invert;
 
     /* Handle 1st word. */
-    tmp &= BITMAP_FIRST_BYTE_MASK(start);
+    tmp &= BitmapFirstByteMask(start);
     start = ROUND_DOWN(start, BITS_PER_BYTE);
 
     while (tmp == 0) {
@@ -260,71 +289,71 @@ bool HmfsCommon::HasExtraIsize(HmfsInode *inode)
     if (inode == nullptr) {
         return false;
     }
-    return (inode->iInline & HMFS_EXTRA_ATTR);
+    return (inode->inlineFlags & static_cast<uint8_t>(HmfsExtType::HMFS_EXTRA_ATTR));
 }
 
-int HmfsCommon::GetExtraIsize(HmfsInode *inode)
+int32_t HmfsCommon::GetExtraIsize(HmfsInode *inode)
 {
     if (inode == nullptr) {
         return 0;
     }
     if (HasExtraIsize(inode)) {
-        return LE16_TO_NATIVE(inode->iExtraIsize) / sizeof(uint32_t);
+        return LE16_TO_NATIVE(inode->extraInodeSize) / sizeof(uint32_t);
     }
     return 0;
 }
 
-int HmfsCommon::GetInlineXattrAddrs(HmfsInode *inode)
+int32_t HmfsCommon::GetInlineXattrAddrs(HmfsInode *inode)
 {
     if (inode == nullptr) {
         return 0;
     }
     if (cfgPara_.features & HMFS_FEATURE_FLEXIBLE_INLINE_XATTR) {
-        return LE16_TO_NATIVE(inode->iInlineXattrSize);
-    } else if (inode->iInline & HMFS_INLINE_XATTR || inode->iInline & HMFS_INLINE_DENTRY) {
+        return LE16_TO_NATIVE(inode->inlineXattrSize);
+    } else if (inode->inlineFlags & static_cast<uint8_t>(HmfsExtType::HMFS_INLINE_XATTR) ||
+        inode->inlineFlags & static_cast<uint8_t>(HmfsExtType::HMFS_INLINE_DENTRY)) {
         return DEFAULT_INLINE_XATTR_ADDRS;
     } else {
         return 0;
     }
 }
 
-unsigned int HmfsCommon::AddrsPerInode(HmfsInode *inode)
+uint32_t HmfsCommon::AddrsPerInode(HmfsInode *inode)
 {
     if (inode == nullptr) {
         return 0;
     }
-    unsigned int addrs = CUR_ADDRS_PER_INODE(inode) - GetInlineXattrAddrs(inode);
+    uint32_t addrs = CUR_ADDRS_PER_INODE(inode) - GetInlineXattrAddrs(inode);
 
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->iMode)) ||
-        !(LE32_TO_NATIVE(inode->iFlags) & HMFS_COMPR_FL)) {
+    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+        !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
         return addrs;
     }
-    return ALIGN_DOWN(addrs, 1 << inode->iLogClusterSize);
+    return AlignDown(addrs, 1 << inode->logClusterSize);
 }
 
-unsigned int HmfsCommon::AddrsPerBlock(HmfsInode *inode)
+uint32_t HmfsCommon::AddrsPerBlock(HmfsInode *inode)
 {
     if (inode == nullptr) {
         return 0;
     }
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->iMode)) ||
-        !(LE32_TO_NATIVE(inode->iFlags) & HMFS_COMPR_FL)) {
+    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+        !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
         return DEF_ADDRS_PER_BLOCK;
     }
-    return ALIGN_DOWN(DEF_ADDRS_PER_BLOCK, 1 << inode->iLogClusterSize);
+    return AlignDown(DEF_ADDRS_PER_BLOCK, 1 << inode->logClusterSize);
 }
 
-unsigned int HmfsCommon::GetMaxFileOffset(HmfsInode *inode)
+uint32_t HmfsCommon::GetMaxFileOffset(HmfsInode *inode)
 {
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->iMode)) ||
-        !(LE32_TO_NATIVE(inode->iFlags) & HMFS_COMPR_FL)) {
-        return LE64_TO_NATIVE(inode->iSize);
+    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+        !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
+        return LE64_TO_NATIVE(inode->fileSize);
     }
-    return ALIGN_UP(LE64_TO_NATIVE(inode->iSize), 1 << inode->iLogClusterSize);
+    return AlignUp(LE64_TO_NATIVE(inode->fileSize), 1 << inode->logClusterSize);
 }
 
-const uint8_t CRC_BITS = 8;
-uint32_t HmfsCommon::CalculateCrc32(uint32_t crc, void *buf, int len)
+uint32_t HmfsCommon::CalculateCrc32(uint32_t crc, void *buf, size_t len)
 {
     if (buf == nullptr) {
         return 0;
@@ -332,21 +361,21 @@ uint32_t HmfsCommon::CalculateCrc32(uint32_t crc, void *buf, int len)
     unsigned char *pos = static_cast<unsigned char*>(buf);
     while (len--) {
         crc ^= *pos++;
-        for (int i = 0; i < CRC_BITS; i++) {
+        for (uint8_t i = 0; i < CRC_BITS; i++) {
             crc = (crc >> 1) ^ ((crc & 1) ? CRCPOLY_LE : 0);
         }
     }
     return crc;
 }
 
-int HmfsCommon::CheckCrcValid(uint32_t blkCrc, void *buf, int len)
+int32_t HmfsCommon::CheckCrcValid(uint32_t blkCrc, void *buf, size_t len)
 {
     if (buf == nullptr) {
         return -1;
     }
     uint32_t calCrc = CalculateCrc32(HMFS_MAGIC_NUMBER, buf, len);
     if (calCrc != blkCrc) {
-        HMFS_OUTPUT(0,"CRC validation failed: calCrc = %u, blkCrc = %u buff_size = 0x%x\n",
+        HMFS_OUTPUT(0, "CRC validation failed: calCrc = %u, blkCrc = %u buff_size = 0x%x\n",
             calCrc, blkCrc, len);
         return -1;
     }
@@ -358,17 +387,17 @@ uint32_t HmfsCommon::GetInodeChksum(NodeData *node, uint32_t crcSeed)
     if (node == nullptr) {
         return 0;
     }
-    HmfsInode *inode = &node->i;
-    uint32_t inodeNum = node->footer.ino;
-    uint32_t generation = inode->iGeneration;
+    HmfsInode *inode = &node->inode;
+    uint32_t inodeNum = node->footer.inodeNumber;
+    uint32_t generation = inode->fileVersion;
     uint32_t dummyCs = 0;
-    unsigned int offset = offsetof(HmfsInode, iInodeChecksum);
-    unsigned int csSize = sizeof(dummyCs);
+    uint32_t offset = offsetof(HmfsInode, inodeChecksum);
+    uint32_t csSize = sizeof(dummyCs);
 
     uint32_t chksum = CalculateCrc32(crcSeed, reinterpret_cast<uint8_t *>(&inodeNum), sizeof(inodeNum));
-    uint32_t chksumSeed = CalculateCrc32(chksum, reinterpret_cast<uint8_t *>(&generation), sizeof(generation));
+    uint32_t checksumSeed = CalculateCrc32(chksum, reinterpret_cast<uint8_t *>(&generation), sizeof(generation));
 
-    chksum = CalculateCrc32(chksumSeed, reinterpret_cast<uint8_t *>(inode), offset);
+    chksum = CalculateCrc32(checksumSeed, reinterpret_cast<uint8_t *>(inode), offset);
     chksum = CalculateCrc32(chksum, reinterpret_cast<uint8_t *>(&dummyCs), csSize);
     offset += csSize;
     chksum = CalculateCrc32(chksum, reinterpret_cast<uint8_t *>(inode) + offset, HMFS_BLOCK_SIZE - offset);
@@ -380,7 +409,7 @@ uint32_t HmfsCommon::GetCheckpointChksum(CheckPointData *chkPoint)
     if (chkPoint == nullptr) {
         return 0;
     }
-    unsigned int chksumOffset = LE32_TO_NATIVE(chkPoint->checksumOffset);
+    uint32_t chksumOffset = LE32_TO_NATIVE(chkPoint->checksumOffset);
 
     uint32_t chksum = CalculateCrc32(HMFS_MAGIC_NUMBER, chkPoint, chksumOffset);
     if (chksumOffset < CP_CHECKSUM_OFFSET) {
@@ -391,25 +420,25 @@ uint32_t HmfsCommon::GetCheckpointChksum(CheckPointData *chkPoint)
     return chksum;
 }
 
-unsigned int HmfsCommon::CalcExtraIsize(void)
+uint32_t HmfsCommon::CalcExtraIsize(void)
 {
-    unsigned int size = offsetof(HmfsInode, iProjid);
+    uint32_t size = offsetof(HmfsInode, projectId);
     if (cfgPara_.features & HMFS_FEATURE_FLEXIBLE_INLINE_XATTR) {
-        size = offsetof(HmfsInode, iProjid);
+        size = offsetof(HmfsInode, projectId);
     }
     if (cfgPara_.features & HMFS_FEATURE_PRJQUOTA) {
-        size = offsetof(HmfsInode, iInodeChecksum);
+        size = offsetof(HmfsInode, inodeChecksum);
     }
     if (cfgPara_.features & HMFS_FEATURE_INODE_CHKSUM) {
-        size = offsetof(HmfsInode, iCrtime);
+        size = offsetof(HmfsInode, creationTime);
     }
     if (cfgPara_.features & HMFS_FEATURE_INODE_CRTIME) {
-        size = offsetof(HmfsInode, iComprBlocks);
+        size = offsetof(HmfsInode, compressedBlockCount);
     }
     if (cfgPara_.features & HMFS_FEATURE_COMPRESSION) {
-        size = offsetof(HmfsInode, iExtraEnd);
+        size = offsetof(HmfsInode, extraEnd);
     }
-    return size - F2FS_EXTRA_ISIZE_OFFSET;
+    return size - HMFS_EXTRA_ISIZE_OFFSET;
 }
 
 void HmfsCommon::InitQfInode(NodeData *rawNode, uint32_t inodeId, time_t mtime)
@@ -418,58 +447,54 @@ void HmfsCommon::InitQfInode(NodeData *rawNode, uint32_t inodeId, time_t mtime)
         return;
     }
 
-    SetLeValue(rawNode->footer.nid, inodeId);
-    rawNode->footer.ino = rawNode->footer.nid;
-    rawNode->footer.cpVer = NATIVE_TO_LE64(1);
-    rawNode->i.iMode = NATIVE_TO_LE16(S_IFREG | S_IRUSR | S_IWUSR);
-    rawNode->i.iLinks = NATIVE_TO_LE32(1);
-    rawNode->i.iUid = NATIVE_TO_LE32(cfgPara_.rootUid);
-    rawNode->i.iGid = NATIVE_TO_LE32(cfgPara_.rootGid);
-    rawNode->i.iSize = NATIVE_TO_LE64(1024 * 6);
-    rawNode->i.iBlocks = NATIVE_TO_LE64(1);
-    rawNode->i.iAtime = NATIVE_TO_LE32(mtime);
-    rawNode->i.iAtimeNsec = 0;
-    rawNode->i.iCtime = NATIVE_TO_LE32(mtime);
-    rawNode->i.iCtimeNsec = 0;
-    rawNode->i.iMtime = NATIVE_TO_LE32(mtime);
-    rawNode->i.iMtimeNsec = 0;
-    rawNode->i.iGeneration = 0;
-    rawNode->i.iXattrNid = 0;
-    rawNode->i.iFlags = FS_IMMUTABLE_FL;
-    rawNode->i.iCurrentDepth = NATIVE_TO_LE32(0);
-    rawNode->i.iDirLevel = 0;
+    SetLeValue(rawNode->footer.nodeId, inodeId);
+    rawNode->footer.inodeNumber = rawNode->footer.nodeId;
+    rawNode->footer.checkPointVersion = NATIVE_TO_LE64(1);
+    rawNode->inode.fileMode = NATIVE_TO_LE16(S_IFREG | S_IRUSR | S_IWUSR);
+    rawNode->inode.linkCount = NATIVE_TO_LE32(1);
+    rawNode->inode.userId = NATIVE_TO_LE32(cfgPara_.rootUid);
+    rawNode->inode.groupId = NATIVE_TO_LE32(cfgPara_.rootGid);
+    rawNode->inode.fileSize = NATIVE_TO_LE64(KB_TO_BYTES * 6);
+    rawNode->inode.blockSize = NATIVE_TO_LE64(1);
+    rawNode->inode.accessTime = NATIVE_TO_LE32(mtime);
+    rawNode->inode.accessTimeNsec = 0;
+    rawNode->inode.changeTime = NATIVE_TO_LE32(mtime);
+    rawNode->inode.changeTimeNsec = 0;
+    rawNode->inode.modificationTime = NATIVE_TO_LE32(mtime);
+    rawNode->inode.modificationTimeNsec = 0;
+    rawNode->inode.fileVersion = 0;
+    rawNode->inode.xattrNodeId = 0;
+    rawNode->inode.fileAttributes = FS_IMMUTABLE_FL;
+    rawNode->inode.directoryDepth = NATIVE_TO_LE32(0);
+    rawNode->inode.directoryLevel = 0;
 
     if (cfgPara_.features & HMFS_FEATURE_EXTRA_ATTR) {
-        rawNode->i.iInline = HMFS_EXTRA_ATTR;
-        rawNode->i.iExtraIsize = NATIVE_TO_LE16(CalcExtraIsize());
+        rawNode->inode.inlineFlags = static_cast<uint8_t>(HmfsExtType::HMFS_EXTRA_ATTR);
+        rawNode->inode.extraInodeSize = NATIVE_TO_LE16(CalcExtraIsize());
     }
 
     if (cfgPara_.features & HMFS_FEATURE_PRJQUOTA) {
-        rawNode->i.iProjid = NATIVE_TO_LE32(DEFAULT_PROJECT_ID);
+        rawNode->inode.projectId = NATIVE_TO_LE32(DEFAULT_PROJECT_ID);
     }
 
-    rawNode->i.iExt.fofs = 0;
-    rawNode->i.iExt.blkAddr = 0;
-    rawNode->i.iExt.len = 0;
+    rawNode->inode.largestExtent.fileOffset = 0;
+    rawNode->inode.largestExtent.blkAddr = 0;
+    rawNode->inode.largestExtent.len = 0;
 }
 
-int HmfsCommon::WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed)
+int32_t HmfsCommon::WriteInode(NodeData *inode, uint64_t blkaddr, uint32_t crcSeed)
 {
     if (inode == nullptr) {
         return -1;
     }
     if (cfgPara_.features & HMFS_FEATURE_INODE_CHKSUM) {
-        inode->i.iInodeChecksum = NATIVE_TO_LE32(GetInodeChksum(inode, crcSeed));
+        inode->inode.inodeChecksum = NATIVE_TO_LE32(GetInodeChksum(inode, crcSeed));
     }
     return HmfsIo::GetInstance().DevWriteBlock(inode, blkaddr);
 }
 
 int32_t HmfsCommon::ReadKernelVersionFromDev(const std::string& path, char* buf, size_t len)
 {
-    if (cfgPara_.sparseMode) {
-        return 0;
-    }
-
     std::ifstream file(path, std::ifstream::in);
     if (!file || buf == nullptr) {
         HMFS_INFO("%s not exist or buf is null", path.c_str());
@@ -508,7 +533,7 @@ int32_t HmfsCommon::ReadKernelVersion(char *version, size_t len)
 
 void HmfsCommon::GetKernelVersion(uint8_t *version)
 {
-    int i;
+    uint32_t i = 0;
     for (i = 0; i < VERSION_STRING_LEN; i++) {
         if (version[i] == '\n') {
             break;
@@ -524,7 +549,7 @@ bool HmfsCommon::KernelVersionOver(uint32_t minMajor, uint32_t minMinor)
     uint32_t major, minor;
     struct utsname uts;
 
-    if ((uname(&uts) != 0) || (sscanf_s(uts.release, "%u.%u", &major, &minor) != 2)) {
+    if ((uname(&uts) != 0) || (sscanf_s(uts.release, "%u.%u", &major, &minor) != VAR_NUM)) {
         return false;
     }
 
@@ -539,7 +564,7 @@ bool HmfsCommon::KernelVersionOver(uint32_t minMajor, uint32_t minMinor)
 }
 
 #ifdef __linux__
-int HmfsCommon::IsPowerOf2(unsigned long n)
+int32_t HmfsCommon::IsPowerOf2(unsigned long n)
 {
     return (n != 0 && ((n & (n - 1)) == 0));
 }
@@ -561,14 +586,6 @@ std::vector<std::string> HmfsCommon::SplitStringList(const std::string &srcStrin
     return list;
 }
 
-const double CASE1_CANDIDATE = 10;
-const double CASE1_END = 95;
-const double CASE1_DIFF = 5;
-
-const double CASE2_CANDIDATE = 0.01;
-const double CASE2_END = 10;
-const double CASE2_DIFF = 0.01;
-
 double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
 {
     double reserved;
@@ -581,7 +598,7 @@ double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
     double maxSpace = 0;
     uint32_t usableSegs = HmfsZoned::GetInstance().HmfsGetUsableSegments(superBlock);
 
-    if (GetLeValue(superBlock->segmentCountInMain) < 256) {
+    if (GetLeValue(superBlock->segmentCountInMain) < SEGMENT_MAX_COUNT) {
         candidate = CASE1_CANDIDATE;
         end = CASE1_END;
         diff = CASE1_DIFF;
@@ -592,8 +609,8 @@ double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
     }
 
     for (; candidate <= end; candidate += diff) {
-        reserved = (2 * (PERCENT_TIMES / candidate + 1) + 6) *
-                ROUND_UP(usableSegs, GetLeValue(superBlock->sectionCount));
+        reserved = (CANDIDATE_COEFFICIENT * (PERCENT_TIMES / candidate + 1) + 6) *
+                RountUp(usableSegs, GetLeValue(superBlock->sectionCount));
         overprovision = (usableSegs - reserved) * candidate / PERCENT_TIMES;
         space = usableSegs - reserved - overprovision;
         if (maxSpace < space) {
@@ -606,7 +623,7 @@ double HmfsCommon::GetBestOverProvision(SuperBlockData *superBlock)
 
 
 #define DELTA 0x9E3779B9
-static void TeaTransform(unsigned int buf[4], unsigned int const in[])
+static void TeaTransform(uint32_t buf[4], uint32_t const in[])
 {
     if (buf == nullptr || in == nullptr) {
         return;
@@ -622,22 +639,21 @@ static void TeaTransform(unsigned int buf[4], unsigned int const in[])
 
     do {
         sum += DELTA;
-        b0 += ((b1 << 4) + a) ^ (b1 + sum) ^ ((b1 >> 5) + b);
-        b1 += ((b0 << 4) + c) ^ (b0 + sum) ^ ((b0 >> 5) + d);
+        b0 += ((b1 << NUM_OFFSET) + a) ^ (b1 + sum) ^ ((b1 >> 5) + b);
+        b1 += ((b0 << NUM_OFFSET) + c) ^ (b0 + sum) ^ ((b0 >> 5) + d);
     } while (--num);
 
     buf[0] += b0;
     buf[1] += b1;
 }
 
-const int NUM_COEFFICIENT = 4;
-static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, int num)
+static void Str2Hashbuf(const unsigned char *msg, int len, uint32_t *buf, int num)
 {
     if (msg == nullptr || buf == nullptr) {
         return;
     }
     unsigned pad = static_cast<uint32_t>(len) | (static_cast<uint32_t>(len) << 8);
-    pad |= pad << 16;
+    pad |= pad << PAD_SHIFT;
 
     unsigned val = pad;
     if (len > num * NUM_COEFFICIENT) {
@@ -648,8 +664,8 @@ static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, in
         if ((i % NUM_COEFFICIENT) == 0) {
             val = pad;
         }
-        val = msg[i] + (val << 8);
-        if ((i % NUM_COEFFICIENT) == 3) {
+        val = msg[i] + (val << VALUE_SHIFT);
+        if ((i % NUM_COEFFICIENT) == NUM_SHIFT) {
             *buf++ = val;
             val = pad;
             num--;
@@ -663,12 +679,10 @@ static void Str2Hashbuf(const unsigned char *msg, int len, unsigned int *buf, in
     }
 }
 
-const uint8_t POS_STEP = 16;
-
 static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
 {
     /* special hash codes for special dentries */
-    if (name == nullptr || ((len <= 2) && (name[0] == '.') &&
+    if (name == nullptr || ((len <= DENTRIES_MAX_LEN) && (name[0] == '.') &&
         (name[1] == '.' || name[1] == '\0'))) {
         return 0;
     }
@@ -680,14 +694,14 @@ static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
     uint32_t buf[4];
 
     /* Initialize the default seed for the hash checksum functions */
-    buf[0] = 0x67452301;
-    buf[1] = 0xefcdab89;
-    buf[2] = 0x98badcfe;
-    buf[3] = 0x10325476;
+    buf[0] = SEED1;
+    buf[1] = SEED2;
+    buf[2] = SEED3;
+    buf[3] = SEED4;
 
     pos = name;
     while (1) {
-        Str2Hashbuf(pos, len, in, 4);
+        Str2Hashbuf(pos, len, in, HASH_MAX_LEN);
         TeaTransform(buf, in);
         pos += POS_STEP;
         if (len <= POS_STEP) {
@@ -701,7 +715,7 @@ static uint32_t ExecDentryHashFunc(const unsigned char *name, int len)
     return hashRes;
 }
 
-uint32_t HmfsCommon::ExecDentryHash(int encoding, int casefolded, const unsigned char *name, int len)
+uint32_t HmfsCommon::ExecDentryHash(int32_t encoding, int32_t casefolded, const unsigned char *name, size_t len)
 {
     bool isNeedEncoding = IsNeedEncoding(encoding);
     if (!isNeedEncoding) {

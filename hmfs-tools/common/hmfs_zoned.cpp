@@ -15,13 +15,13 @@
 
 #include "hmfs_zoned.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
-#include <errno.h>
+#include <cstring>
 #include <fcntl.h>
 #include <libgen.h>
 #include <linux/limits.h>
-#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
@@ -31,7 +31,7 @@
 #include <sstream>
 
 #include "securec.h"
-#include "hmfs_utils.h"
+#include "hmfs_log.h"
 
 namespace OHOS {
 namespace Hmfs {
@@ -142,9 +142,9 @@ int HmfsZoned::HmfsGetZoneBlocks(DeviceInfo *deviceInfo)
     deviceInfo->zoneBlocks = chunkSectors >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
     chunkSectors = deviceInfo->zoneSize / deviceInfo->sectorSize;
 
-    deviceInfo->nrZones = deviceInfo->sectorCount / chunkSectors;
+    deviceInfo->zoneCount = deviceInfo->sectorCount / chunkSectors;
     if (deviceInfo->sectorCount % chunkSectors) {
-        deviceInfo->nrZones++;
+        deviceInfo->zoneCount++;
     }
 
     return 0;
@@ -162,7 +162,7 @@ int HmfsZoned::HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone)
     auto result = memset_s(zoneReport, sizeof(OneZoneReport), 0, sizeof(OneZoneReport));
     HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneReport");
     zoneReport->rep.sector = sector;
-    zoneReport->rep.nrZones = 1;
+    zoneReport->rep.zoneCount = 1;
 
     ret = ioctl(fd, BLKREPORTZONE, zoneReport);
     if (ret != 0) {
@@ -176,7 +176,7 @@ int HmfsZoned::HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone)
 }
 
 void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *report,
-    BlockZone *blockZone, unsigned int n, int &lastIsConv)
+    BlockZone *blockZone, uint32_t n, int &lastIsConv)
 {
     if (BLK_ZONE_COND(blockZone) == BLK_ZONE_COND_READONLY ||
         BLK_ZONE_COND(blockZone) == BLK_ZONE_COND_OFFLINE) {
@@ -185,7 +185,7 @@ void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *rep
 
     if (BLK_ZONE_CONV(blockZone) || BLK_ZONE_SEQ_PREF(blockZone)) {
         if (lastIsConv) {
-            deviceInfo->nrRndZones++;
+            deviceInfo->randomZonesCount++;
         }
     } else {
         lastIsConv = 0;
@@ -209,25 +209,25 @@ void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *rep
 }
 
 int HmfsZoned::HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *report,
-    uint64_t &sector, uint64_t &totalSectors, unsigned int &n)
+    uint64_t &sector, uint64_t &totalSectors, uint32_t &n)
 {
     int lastIsConv = 1;
     while (sector < totalSectors) {
         auto ret = memset_s(report, HMFS_REPORT_ZONES_BUFSZ, 0, HMFS_REPORT_ZONES_BUFSZ);
         HMFS_CHECK(ret == EOK, return -1, "Failed to memset report");
         report->sector = sector;
-        report->nrZones = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
+        report->zoneCount = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
 
         if (ioctl(deviceInfo->fd, BLKREPORTZONE, report) != 0) {
             return -errno;
         }
 
-        if (report->nrZones == 0) {
+        if (report->zoneCount == 0) {
             break;
         }
 
         BlockZone *blockZone = reinterpret_cast<BlockZone *>(report + 1);
-        for (unsigned int i = 0; i < report->nrZones && sector < totalSectors; i++) {
+        for (uint32_t i = 0; i < report->zoneCount && sector < totalSectors; i++) {
             HmfsCheckZonesPart2(deviceInfo, report, blockZone, n, lastIsConv);
             sector = BLK_ZONE_SECTOR(blockZone) + BLK_ZONE_LENGTH(blockZone);
             n++;
@@ -240,7 +240,7 @@ int HmfsZoned::HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *repor
 int HmfsZoned::HmfsCheckZones(DeviceInfo *deviceInfo)
 {
     uint64_t sector = 0;
-    unsigned int n = 0;
+    uint32_t n = 0;
     int ret = -1;
 
     auto report = std::make_unique<uint8_t[]>(HMFS_REPORT_ZONES_BUFSZ);
@@ -250,15 +250,15 @@ int HmfsZoned::HmfsCheckZones(DeviceInfo *deviceInfo)
         return -ENOMEM;
     }
 
-    deviceInfo->zoneCapBlocks = std::make_unique<size_t[]>(deviceInfo->nrZones);
+    deviceInfo->zoneCapBlocks = std::make_unique<size_t[]>(deviceInfo->zoneCount);
     if (!deviceInfo->zoneCapBlocks) {
         HMFS_ERROR("No memory for zone capacity list.\n");
         return -ENOMEM;
     }
-    auto result = memset_s(deviceInfo->zoneCapBlocks.get(), (deviceInfo->nrZones * sizeof(size_t)), 0,
-        (deviceInfo->nrZones * sizeof(size_t)));
+    auto result = memset_s(deviceInfo->zoneCapBlocks.get(), (deviceInfo->zoneCount * sizeof(size_t)), 0,
+        (deviceInfo->zoneCount * sizeof(size_t)));
     HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneCapBlocks");
-    deviceInfo->nrRndZones = 0;
+    deviceInfo->randomZonesCount = 0;
 
     uint64_t totalSectors = (deviceInfo->sectorCount * deviceInfo->sectorSize) >> SECTOR_SIZE_SHIFT;
     ret = HmfsCheckZonesPart(deviceInfo, zoneReport, sector, totalSectors, n);
@@ -274,12 +274,12 @@ int HmfsZoned::HmfsCheckZones(DeviceInfo *deviceInfo)
         return -1;
     }
 
-    if (n != deviceInfo->nrZones) {
-        HMFS_ERROR("Inconsistent number of zones: expected %u zones, got %u\n", deviceInfo->nrZones, n);
+    if (n != deviceInfo->zoneCount) {
+        HMFS_ERROR("Inconsistent number of zones: expected %u zones, got %u\n", deviceInfo->zoneCount, n);
         return -1;
     }
 
-    if (deviceInfo->isMetaDevice && deviceInfo->zonedModel == HMFS_ZONED_HM && deviceInfo->nrRndZones == 0) {
+    if (deviceInfo->isMetaDevice && deviceInfo->zonedModel == HMFS_ZONED_HM && deviceInfo->randomZonesCount == 0) {
         HMFS_ERROR("No conventional zone for super block\n");
         ret = -1;
     }
@@ -291,7 +291,7 @@ int HmfsZoned::HmfsResetZonesPart(DeviceInfo *deviceInfo, BlockZoneReport* zoneR
 {
     int ret = 0;
     BlockZone* blockZone = reinterpret_cast<BlockZone*>(zoneReport + 1);
-    for (uint32_t i = 0; i < zoneReport->nrZones && sector < sectorCount; i++) {
+    for (uint32_t i = 0; i < zoneReport->zoneCount && sector < sectorCount; i++) {
         if (BLK_ZONE_SEQ(blockZone) && !BLK_ZONE_EMPTY(blockZone)) {
             struct blk_zone_range range;
             range.sector = BLK_ZONE_SECTOR(blockZone);
@@ -323,14 +323,14 @@ int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
         auto result = memset_s(zoneReport, HMFS_REPORT_ZONES_BUFSZ, 0, HMFS_REPORT_ZONES_BUFSZ);
         HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneReport");
         zoneReport->sector = sector;
-        zoneReport->nrZones = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
+        zoneReport->zoneCount = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
         int32_t ret = ioctl(deviceInfo->fd, BLKREPORTZONE, zoneReport);
         if (ret != 0) {
             HMFS_ERROR("ioctl BLKREPORTZONES failed");
             return -1;
         }
 
-        if (zoneReport->nrZones == 0) {
+        if (zoneReport->zoneCount == 0) {
             break;
         }
 
@@ -405,7 +405,7 @@ int HmfsZoned::HmfsGetZonedModel(DeviceInfo* deviceInfo)
 
 int HmfsZoned::HmfsGetZoneBlocks(DeviceInfo* deviceInfo)
 {
-    deviceInfo->nrZones = 0;
+    deviceInfo->zoneCount = 0;
     deviceInfo->zoneBlocks = 0;
     deviceInfo->zonedModel = HMFS_ZONED_NONE;
 
@@ -424,9 +424,9 @@ int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
     return -1;
 }
 
-uint32_t HmfsZoned::HmfsGetUsableSegments(SuperBlockData *sb)
+uint32_t HmfsZoned::HmfsGetUsableSegments(SuperBlockData *superBlock)
 {
-    return GetLeValue(sb->segmentCountInMain);
+    return GetLeValue(superBlock->segmentCountInMain);
 }
 #endif
 } // namespace Hmfs
