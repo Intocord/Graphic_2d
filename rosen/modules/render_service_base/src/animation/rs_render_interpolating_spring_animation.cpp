@@ -21,7 +21,6 @@
 #include "command/rs_message_processor.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
-
 namespace OHOS {
 namespace Rosen {
 namespace {

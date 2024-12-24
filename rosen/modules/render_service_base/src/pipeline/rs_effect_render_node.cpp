@@ -23,7 +23,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
 #include "visitor/rs_node_visitor.h"
-
+#include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 
@@ -57,6 +57,7 @@ void RSEffectRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSEffectRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
+    RS_TRACE_NAME("chenh RSEffectRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }

@@ -898,6 +898,12 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
         RS_LOGI("Drawing Performance Flush start %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
     }
+
+    if (RSNodeOccluder::Instance()->isHDOpened)
+    {
+        RSNodeOccluder::Instance()->nodeMap2.clear();
+    }
+
     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable Flush");
     RECORD_GPU_RESOURCE_DRAWABLE_CALLER(GetId())
     renderFrame->Flush();

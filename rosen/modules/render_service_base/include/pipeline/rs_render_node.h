@@ -209,6 +209,10 @@ public:
     bool GetTunnelHandleChange() const;
 
     void SetChildHasSharedTransition(bool val);
+    const std::list<WeakPtr> GetMyChildren() {
+        return children_;
+    }
+
     bool ChildHasSharedTransition() const;
 
     // type-safe reinterpret_cast
@@ -820,6 +824,11 @@ public:
 
     void ProcessBehindWindowOnTreeStateChanged();
     void ProcessBehindWindowAfterApplyModifiers();
+
+    void SetParentOcclusionScene(int occlusionScene);
+    void SetOcclusionScene(int occlusionScene);
+    int GetOcclusionScene();
+    
     virtual bool NeedDrawBehindWindow() const { return false; }
     virtual void AddChildBlurBehindWindow(NodeId id) {}
     virtual void RemoveChildBlurBehindWindow(NodeId id) {}
@@ -1084,6 +1093,7 @@ private:
     bool foregroundFilterRegionChanged_ = false;
     bool foregroundFilterInteractWithDirty_ = false;
     bool isOccluded_ = false;
+    int occlusionScene_ = 0; // 0代表关闭 1代表转场 2代表弹窗
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;

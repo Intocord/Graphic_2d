@@ -75,6 +75,7 @@ enum RSNodeCommandType : uint16_t {
     UPDATE_MODIFIER_WATER_RIPPLE,
     UPDATE_MODIFIER_FLY_OUT,
     REMOVE_ALL_MODIFIERS,
+    SET_OCCLUSION_SCENE_ENABLE,
 
     DUMP_CLIENT_NODE_TREE,
     COMMIT_DUMP_CLIENT_NODE_TREE,
@@ -149,6 +150,7 @@ public:
 
     static void RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
     static void UnregisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
+    static void SetOcclusionScene(RSContext& context, NodeId nodeId, int occlusionScene);
 
     using DumpNodeTreeProcessor = std::function<void(NodeId, pid_t, uint32_t)>;
     static void DumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId);
@@ -304,6 +306,9 @@ ADD_COMMAND(RSRegisterGeometryTransitionNodePair,
 ADD_COMMAND(RSUnregisterGeometryTransitionNodePair,
     ARG(PERMISSION_APP, RS_NODE, UNREGISTER_GEOMETRY_TRANSITION,
         RSNodeCommandHelper::UnregisterGeometryTransitionPair, NodeId, NodeId))
+ADD_COMMAND(RSSetOcclusionScene,
+    ARG(PERMISSION_APP, RS_NODE, SET_OCCLUSION_SCENE_ENABLE, RSNodeCommandHelper::SetOcclusionScene, NodeId, int))
+    
 ADD_COMMAND(RSRemoveAllModifiers,
     ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS,
         RSNodeCommandHelper::RemoveAllModifiers, NodeId))
