@@ -199,18 +199,14 @@ HWTEST_F(RSScreenTest, SetScreenColorGamut_001, testing::ext::TestSize.Level1)
  */
 HWTEST_F(RSScreenTest, SetScreenVsyncEnabled_001, testing::ext::TestSize.Level1)
 {
-    bool enabled = false;
     ScreenId id = static_cast<uint64_t>(1000);
     auto rsScreen = std::make_unique<impl::RSScreen>(id, false, HdiOutput::CreateHdiOutput(id), nullptr);
     ASSERT_NE(rsScreen, nullptr);
-    rsScreen->SetScreenVsyncEnabled(enabled);
-    ASSERT_EQ(rsScreen->SetScreenVsyncEnabled(enabled), 0);
-
+    rsScreen->SetScreenVsyncEnabled(true);
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
     ASSERT_NE(virtualScreen, nullptr);
-    virtualScreen->SetScreenVsyncEnabled(enabled);
-    ASSERT_EQ(virtualScreen->SetScreenVsyncEnabled(enabled), 0);
+    virtualScreen->SetScreenVsyncEnabled(true);
 }
 
 /*
