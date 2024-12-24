@@ -105,6 +105,38 @@ bool OH_Drawing_MatrixSetRectToRect(OH_Drawing_Matrix* cMatrix, const OH_Drawing
     return matrix->SetRectToRect(CastToRect(*src), CastToRect(*dst), static_cast<ScaleToFit>(stf));
 }
 
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSinCos(OH_Drawing_Matrix* cMatrix, float sinValue, float cosValue, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->SetSinCos(sinValue, cosValue, px, py);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->SetSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixRectStaysRect(const OH_Drawing_Matrix* cMatrix, bool* mapping)
+{
+    if (mapping == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *mapping = matrix->RectStaysRect();
+    return OH_DRAWING_SUCCESS;
+}
 
 void OH_Drawing_MatrixPreScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, float px, float py)
 {
@@ -114,6 +146,16 @@ void OH_Drawing_MatrixPreScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, f
         return;
     }
     matrix->PreScale(sx, sy, px, py);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixPreSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->PreSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_MatrixPreTranslate(OH_Drawing_Matrix* cMatrix, float dx, float dy)
@@ -145,6 +187,16 @@ void OH_Drawing_MatrixPostScale(OH_Drawing_Matrix* cMatrix, float sx, float sy, 
         return;
     }
     matrix->PostScale(sx, sy, px, py);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixPostSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    matrix->PostSkew(kx, ky, px, py);
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_MatrixPostTranslate(OH_Drawing_Matrix* cMatrix, float dx, float dy)
@@ -187,8 +239,9 @@ void OH_Drawing_MatrixConcat(OH_Drawing_Matrix* cTotal, const OH_Drawing_Matrix*
     Matrix* total = CastToMatrix(cTotal);
     Matrix* a = CastToMatrix(const_cast<OH_Drawing_Matrix*>(cA));
     Matrix* b = CastToMatrix(const_cast<OH_Drawing_Matrix*>(cB));
+    Matrix matrix = *b;
     *total = *a;
-    total->PreConcat(*b);
+    total->PreConcat(matrix);
 }
 
 float OH_Drawing_MatrixGetValue(OH_Drawing_Matrix* cMatrix, int index)
@@ -252,6 +305,19 @@ bool OH_Drawing_MatrixInvert(OH_Drawing_Matrix* cMatrix, OH_Drawing_Matrix* inve
     return matrix->Invert(*inverseMatrix);
 }
 
+OH_Drawing_ErrorCode OH_Drawing_MatrixIsAffine(const OH_Drawing_Matrix* cMatrix, bool* affine)
+{
+    if (affine == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *affine = matrix->IsAffine();
+    return OH_DRAWING_SUCCESS;
+}
+
 bool OH_Drawing_MatrixIsEqual(OH_Drawing_Matrix* cMatrix, OH_Drawing_Matrix* other)
 {
     Matrix* matrix = CastToMatrix(cMatrix);
@@ -306,6 +372,16 @@ void OH_Drawing_MatrixMapPoints(const OH_Drawing_Matrix* cMatrix, const OH_Drawi
     for (int idx = 0; idx < count; idx++) {
         dstTemp[idx] = dstPoints[idx];
     }
+}
+
+OH_Drawing_ErrorCode OH_Drawing_MatrixMapRadius(const OH_Drawing_Matrix* cMatrix, float radius, float* radiusDst)
+{
+    const Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr || radiusDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *radiusDst = matrix->MapRadius(radius);
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_MatrixMapRect(const OH_Drawing_Matrix* cMatrix, const OH_Drawing_Rect* src, OH_Drawing_Rect* dst)
