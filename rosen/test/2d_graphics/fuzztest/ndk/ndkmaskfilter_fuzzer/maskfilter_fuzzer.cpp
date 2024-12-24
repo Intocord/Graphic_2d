@@ -27,11 +27,12 @@ namespace Rosen {
 namespace {
 constexpr size_t DATA_MIN_SIZE = 2;
 constexpr size_t BLUR_TYPE_ENUM_SIZE = 4;
+constexpr size_t TABLE_SIZE = 3;
 } // namespace
 
 namespace Drawing {
 
-void MaskFilterTest(const uint8_t* data, size_t size)
+void MaskFilterTest001(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
         return;
@@ -49,6 +50,54 @@ void MaskFilterTest(const uint8_t* data, size_t size)
     OH_Drawing_MaskFilterDestroy(maskFilter);
 }
 
+void MaskFilterTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    uint8_t table[256];
+    for (size_t i = 0; i < TABLE_SIZE; i++) {
+        table[i] = GetObject<uint8_t>();
+    }
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateTable(table);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+}
+
+void MaskFilterTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    uint8_t min = GetObject<uint8_t>();
+    uint8_t max = GetObject<uint8_t>();
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateClipTable(min, max);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+}
+
+void MaskFilterTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float gamma = GetObject<float>();
+    OH_Drawing_MaskFilter* maskFilter = OH_Drawing_MaskFilterCreateGammaTable(gamma);
+    OH_Drawing_MaskFilterDestroy(maskFilter);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -57,6 +106,9 @@ void MaskFilterTest(const uint8_t* data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::Rosen::Drawing::MaskFilterTest(data, size);
+    OHOS::Rosen::Drawing::MaskFilterTest001(data, size);
+    OHOS::Rosen::Drawing::MaskFilterTest002(data, size);
+    OHOS::Rosen::Drawing::MaskFilterTest003(data, size);
+    OHOS::Rosen::Drawing::MaskFilterTest004(data, size);
     return 0;
 }
