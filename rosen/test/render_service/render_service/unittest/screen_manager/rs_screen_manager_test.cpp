@@ -1343,8 +1343,8 @@ HWTEST_F(RSScreenManagerTest, SetScreenBacklight_001, TestSize.Level1)
     auto screenManager = CreateOrGetScreenManager();
     ASSERT_NE(nullptr, screenManager);
     ScreenId screenId = INVALID_SCREEN_ID;
-    auto result = screenManager->SetScreenBacklight(screenId, LIGHT_LEVEL);
-    ASSERT_EQ(result, nullptr);
+    screenManager->SetScreenBacklight(screenId, LIGHT_LEVEL);
+    ASSERT_EQ(screenManager->SetScreenBacklight(screenId, LIGHT_LEVEL), nullptr);
 }
 
 /*
