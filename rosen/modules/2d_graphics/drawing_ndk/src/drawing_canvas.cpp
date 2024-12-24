@@ -890,3 +890,44 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas,
     canvas->DrawRecordCmd(recordCmdHandle->value);
     return OH_DRAWING_SUCCESS;
 }
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasIsOpaque(OH_Drawing_Canvas* cCanvas, bool* isOpaque)
+{
+    if (isOpaque == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *isOpaque = canvas->IsOpaque();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectByPath(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Path* cPath,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cPath == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToPath(*cPath));
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectByRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToRect(*cRect));
+    return OH_DRAWING_SUCCESS;
+}

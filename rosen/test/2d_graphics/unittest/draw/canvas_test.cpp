@@ -925,6 +925,49 @@ HWTEST_F(CanvasTest, AutoCanvasRestoreTest001, TestSize.Level1)
     auto autoCanvasRestore = std::make_unique<AutoCanvasRestore>(canvas, doSave);
     ASSERT_TRUE(autoCanvasRestore != nullptr);
 }
+
+/**
+ * @tc.name: AutoCanvasIsOpaqueTest001
+ * @tc.desc: Test for AutoCanvasIsOpaque.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, AutoCanvasIsOpaqueTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    bool result = canvas->IsOpaque();
+    ASSERT_TRUE(result == true);
+}
+
+/**
+ * @tc.name: AutoCanvasQuickRejectTest001
+ * @tc.desc: Test for AutoCanvasQuickReject.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, AutoCanvasQuickRejectTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    Path path;
+    ASSERT_TRUE(canvas != nullptr);
+    bool result = canvas->QuickReject(path);
+    ASSERT_TRUE(result == true);
+}
+
+/**
+ * @tc.name: AutoCanvasQuickRejectTest002
+ * @tc.desc: Test for AutoCanvasQuickReject.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, AutoCanvasQuickRejectTest002, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    Rect rect;
+    ASSERT_TRUE(canvas != nullptr);
+    bool result = canvas->QuickReject(rect);
+    ASSERT_TRUE(result == true);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

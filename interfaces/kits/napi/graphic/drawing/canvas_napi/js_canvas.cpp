@@ -314,6 +314,9 @@ static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("resetMatrix", JsCanvas::ResetMatrix),
     DECLARE_NAPI_FUNCTION("translate", JsCanvas::Translate),
     DECLARE_NAPI_FUNCTION("isClipEmpty", JsCanvas::IsClipEmpty),
+    DECLARE_NAPI_FUNCTION("isOpaque", JsCanvas::IsOpaque),
+    DECLARE_NAPI_FUNCTION("quickRejectByPath", JsCanvas::QuickRejectByPath),
+    DECLARE_NAPI_FUNCTION("quickRejectByRect", JsCanvas::QuickRejectByRect),
 };
 
 napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
@@ -1992,6 +1995,24 @@ napi_value JsCanvas::OnIsClipEmpty(napi_env env, napi_callback_info info)
     return CreateJsValue(env, m_canvas->IsClipEmpty());
 }
 
+napi_value JsCanvas::IsOpaque(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnIsOpaque(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnIsOpaque(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnIsOpaque canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_canvas->IsOpaque());
+}
+
 napi_value JsCanvas::GetLocalClipBounds(napi_env env, napi_callback_info info)
 {
     JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
@@ -2255,6 +2276,79 @@ napi_value JsCanvas::OnResetMatrix(napi_env env, napi_callback_info info)
     }
     m_canvas->ResetMatrix();
     return nullptr;
+}
+
+napi_value JsCanvas::QuickRejectByPath(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnQuickRejectByPath(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnQuickRejectByPath(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnQuickRejectByPath canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsPath* jsPath = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsPath);
+
+    if (jsPath->GetPath() == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnQuickRejectByPath path is nullptr");
+        return nullptr;
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_canvas->QuickReject(*jsPath->GetPath()));
+}
+
+napi_value JsCanvas::QuickRejectByRect(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnQuickRejectByRect(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnQuickRejectByRect(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnQuickRejectByRect canvas is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    size_t argc = ARGC_FOUR;
+    napi_value argv[ARGC_FOUR] = {nullptr};
+    CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_FOUR);
+    Drawing::Rect drawingRect;
+    if (argc == ARGC_ONE) {
+        double ltrb[ARGC_FOUR] = {0};
+        if (!ConvertFromJsRect(env, argv[ARGC_ZERO], ltrb, ARGC_FOUR)) {
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
+        }
+
+        drawingRect = Drawing::Rect(ltrb[ARGC_ZERO], ltrb[ARGC_ONE], ltrb[ARGC_TWO], ltrb[ARGC_THREE]);
+    } else if (argc == ARGC_FOUR) {
+        double left = 0.0;
+        GET_DOUBLE_PARAM(ARGC_ZERO, left);
+        double top = 0.0;
+        GET_DOUBLE_PARAM(ARGC_ONE, top);
+        double right = 0.0;
+        GET_DOUBLE_PARAM(ARGC_TWO, right);
+        double bottom = 0.0;
+        GET_DOUBLE_PARAM(ARGC_THREE, bottom);
+        drawingRect = Drawing::Rect(left, top, right, bottom);
+    } else {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_canvas->QuickReject(drawingRect));
 }
 
 } // namespace Drawing

@@ -578,6 +578,53 @@ void CanvasFuzzTest011(const uint8_t* data, size_t size)
     }
     OH_Drawing_RecordCmdUtilsDestroy(recordCmdUtils);
 }
+
+void CanvasFuzzTest012(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Canvas* canvas = GetObject<OH_Drawing_Canvas*>();
+    bool isOpaque = GetObject<bool>();
+    OH_Drawing_CanvasIsOpaque(canvas, &isOpaque);
+    OH_Drawing_CanvasDestroy(canvas);
+}
+
+void CanvasFuzzTest013(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Canvas* canvas = GetObject<OH_Drawing_Canvas*>();
+    OH_Drawing_Path* path = GetObject<OH_Drawing_Path*>();
+    bool quickReject = GetObject<bool>();
+    OH_Drawing_CanvasQuickRejectByPath(canvas, path, &quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+}
+
+void CanvasFuzzTest014(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Canvas* canvas = GetObject<OH_Drawing_Canvas*>();
+    OH_Drawing_Rect* rect = GetObject<OH_Drawing_Rect*>();
+    bool quickReject = GetObject<bool>();
+    OH_Drawing_CanvasQuickRejectByRect(canvas, rect, &quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -597,5 +644,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::CanvasFuzzTest009(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest010(data, size);
     OHOS::Rosen::Drawing::CanvasFuzzTest011(data, size);
+    OHOS::Rosen::Drawing::CanvasFuzzTest012(data, size);
+    OHOS::Rosen::Drawing::CanvasFuzzTest013(data, size);
+    OHOS::Rosen::Drawing::CanvasFuzzTest014(data, size);
     return 0;
 }

@@ -87,6 +87,7 @@ public:
     static napi_value GetWidth(napi_env env, napi_callback_info info);
     static napi_value GetHeight(napi_env env, napi_callback_info info);
     static napi_value IsClipEmpty(napi_env env, napi_callback_info info);
+    static napi_value IsOpaque(napi_env env, napi_callback_info info);
     static napi_value Rotate(napi_env env, napi_callback_info info);
     static napi_value RestoreToCount(napi_env env, napi_callback_info info);
     static napi_value Restore(napi_env env, napi_callback_info info);
@@ -98,6 +99,8 @@ public:
     static napi_value ResetMatrix(napi_env env, napi_callback_info info);
     static napi_value Translate(napi_env env, napi_callback_info info);
     static napi_value GetLocalClipBounds(napi_env env, napi_callback_info info);
+    static napi_value QuickRejectByPath(napi_env env, napi_callback_info info);
+    static napi_value QuickRejectByRect(napi_env env, napi_callback_info info);
 
     Canvas* GetCanvas();
     DRAWING_API void ResetCanvas();
@@ -134,6 +137,7 @@ private:
     napi_value OnGetHeight(napi_env env, napi_callback_info info);
     napi_value OnIsClipEmpty(napi_env env, napi_callback_info info);
     napi_value OnRotate(napi_env env, napi_callback_info info);
+    napi_value OnIsOpaque(napi_env env, napi_callback_info info);
     napi_value OnRestoreToCount(napi_env env, napi_callback_info info);
     napi_value OnRestore(napi_env env, napi_callback_info info);
     napi_value OnSkew(napi_env env, napi_callback_info info);
@@ -148,6 +152,8 @@ private:
     napi_value OnDrawNestedRoundRect(napi_env env, napi_callback_info info);
     napi_value OnGetLocalClipBounds(napi_env env, napi_callback_info info);
     napi_value OnGetTotalMatrix(napi_env env, napi_callback_info info);
+    napi_value OnQuickRejectByPath(napi_env env, napi_callback_info info);
+    napi_value OnQuickRejectByRect(napi_env env, napi_callback_info info);
 
     static bool CreateConstructor(napi_env env);
     static thread_local napi_ref constructor_;

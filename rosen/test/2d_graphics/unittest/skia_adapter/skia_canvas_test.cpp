@@ -827,6 +827,23 @@ HWTEST_F(SkiaCanvasTest, QuickReject001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: QuickReject002
+ * @tc.desc: Test QuickReject
+ * @tc.type: FUNC
+ * @tc.require: I91EH1
+ */
+HWTEST_F(SkiaCanvasTest, QuickReject002, TestSize.Level1)
+{
+    auto skiaCanvas = std::make_shared<SkiaCanvas>();
+    ASSERT_TRUE(skiaCanvas != nullptr);
+    Path path;
+    ASSERT_TRUE(skiaCanvas->QuickReject(path));
+    auto skiaCanvas2 = std::make_shared<SkiaCanvas>(nullptr);
+    ASSERT_TRUE(skiaCanvas2 != nullptr);
+    ASSERT_TRUE(!skiaCanvas2->QuickReject(path));
+}
+
+/**
  * @tc.name: Translate001
  * @tc.desc: Test Translate
  * @tc.type: FUNC
@@ -1096,6 +1113,22 @@ HWTEST_F(SkiaCanvasTest, GetOpsPercentTest001, TestSize.Level1)
     ASSERT_NE(tmp, nullptr);
     tmp->Init(m->ExportSkiaMatrix());
     ASSERT_EQ(tmp->GetOpsPercent(), 0);
+}
+
+/**
+ * @tc.name: IsOpaqueTest001
+ * @tc.desc: Test IsOpaque
+ * @tc.type: FUNC
+ * @tc.require: I9B0X4
+ */
+HWTEST_F(SkiaCanvasTest, IsOpaqueTest001, TestSize.Level1)
+{
+    auto skiaCanvas = std::make_shared<SkiaCanvas>();
+    ASSERT_TRUE(skiaCanvas != nullptr);
+    ASSERT_TRUE(skiaCanvas->IsOpaque());
+    auto skiaCanvas2 = std::make_shared<SkiaCanvas>(nullptr);
+    ASSERT_TRUE(skiaCanvas2 != nullptr);
+    ASSERT_TRUE(!skiaCanvas2->IsOpaque());
 }
 
 } // namespace Drawing
