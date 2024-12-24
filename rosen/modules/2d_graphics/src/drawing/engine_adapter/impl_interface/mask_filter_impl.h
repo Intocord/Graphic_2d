@@ -33,6 +33,9 @@ public:
     ~MaskFilterImpl() override {}
 
     virtual void InitWithBlur(BlurType t, scalar sigma, bool respectCTM) = 0;
+    virtual void InitWithTable(const uint8_t table[256]) = 0;
+    virtual void InitWithClipTable(uint8_t min, uint8_t max) = 0;
+    virtual void InitWithGammaTable(scalar gamma) = 0;
     virtual std::shared_ptr<Data> Serialize() const = 0;
     virtual bool Deserialize(std::shared_ptr<Data> data) = 0;
 };

@@ -16,6 +16,7 @@
 #include "js_mask_filter.h"
 #include "js_drawing_utils.h"
 #include "native_value.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -25,6 +26,9 @@ napi_value JsMaskFilter::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createBlurMaskFilter", JsMaskFilter::CreateBlurMaskFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createTableMaskFilter", JsMaskFilter::CreateTableMaskFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createClipTableMaskFilter", JsMaskFilter::CreateClipTableMaskFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("createGammaTableMaskFilter", JsMaskFilter::CreateGammaTableMaskFilter),
     };
 
     napi_value constructor = nullptr;
@@ -112,6 +116,67 @@ napi_value JsMaskFilter::CreateBlurMaskFilter(napi_env env, napi_callback_info i
     }
 
     auto maskFilter = MaskFilter::CreateBlurMaskFilter(static_cast<BlurType>(blurType), sigma);
+    return JsMaskFilter::Create(env, maskFilter);
+}
+
+napi_value JsMaskFilter::CreateTableMaskFilter(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    napi_value argv[ARGC_ONE] = { nullptr };
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    uint32_t arraySize = 0;
+    napi_get_array_length(env, argv[ARGC_ZERO], &arraySize);
+    if (arraySize == 0) {
+        return nullptr;
+    }
+    constexpr size_t size = 256;
+    uint8_t table[size] = {0};
+    for (uint32_t i = 0; i < arraySize; i++) {
+        napi_value element = nullptr;
+        napi_get_element(env, argv[ARGC_ZERO], i, &element);
+        uint32_t value = 0;
+        bool result = ConvertFromJsValue(env, element, value);
+        if (!result) {
+            ROSEN_LOGE("JsMaskFilter::CreateTableMaskFilter Argv[ARGC_ZERO] is invalid");
+            return nullptr;
+        }
+        table[i] = static_cast<uint8_t>(value);
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    auto maskFilter = MaskFilter::CreateTableMaskFilter(table);
+    return JsMaskFilter::Create(env, maskFilter);
+}
+
+napi_value JsMaskFilter::CreateClipTableMaskFilter(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    napi_value argv[ARGC_TWO] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
+
+    uint32_t min = 0;
+    GET_UINT32_PARAM(ARGC_ZERO, min);
+
+    uint32_t max = 0;
+    GET_UINT32_PARAM(ARGC_ONE, max);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    auto maskFilter = MaskFilter::CreateClipTableMaskFilter(static_cast<uint8_t>(min), static_cast<uint8_t>(max));
+    return JsMaskFilter::Create(env, maskFilter);
+}
+
+napi_value JsMaskFilter::CreateGammaTableMaskFilter(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    double gamma = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, gamma);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    auto maskFilter = MaskFilter::CreateGammaTableMaskFilter(static_cast<float>(gamma));
     return JsMaskFilter::Create(env, maskFilter);
 }
 

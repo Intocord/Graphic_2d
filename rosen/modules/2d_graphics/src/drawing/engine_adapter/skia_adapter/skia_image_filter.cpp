@@ -16,22 +16,26 @@
 #include "skia_image_filter.h"
 #include "skia_helper.h"
 
+#include "image/bitmap.h"
+#include "image/image.h"
 #include "include/effects/SkImageFilters.h"
 #include "include/core/SkTileMode.h"
 #include "src/core/SkImageFilter_Base.h"
 
 #include "skia_color_filter.h"
+#include "skia_image.h"
 #include "skia_shader_effect.h"
 
 #include "effect/color_filter.h"
 #include "effect/image_filter.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-static constexpr size_t numberOfCoefficients = 4;
+constexpr size_t NUMBER_FOUR = 4;
 
 SkiaImageFilter::SkiaImageFilter() noexcept : filter_(nullptr) {}
 
@@ -82,6 +86,7 @@ void SkiaImageFilter::InitWithColor(const ColorFilter& colorFilter,
 void SkiaImageFilter::InitWithOffset(scalar dx, scalar dy,
     const std::shared_ptr<ImageFilter> f, const Rect& cropRect)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkImageFilter> input = nullptr;
     if (f != nullptr && f->GetImpl<SkiaImageFilter>() != nullptr) {
         input = f->GetImpl<SkiaImageFilter>()->GetImageFilter();
@@ -107,7 +112,7 @@ void SkiaImageFilter::InitWithArithmetic(const std::vector<scalar>& coefficients
     bool enforcePMColor, const std::shared_ptr<ImageFilter> f1,
     const std::shared_ptr<ImageFilter> f2, const Rect& cropRect)
 {
-    if (coefficients.size() != numberOfCoefficients) {
+    if (coefficients.size() != NUMBER_FOUR) {
         LOGD("SkiaImageFilter::InitWithArithmetic: the number of coefficients must be 4");
         return;
     }
@@ -129,6 +134,7 @@ void SkiaImageFilter::InitWithArithmetic(const std::vector<scalar>& coefficients
 
 void SkiaImageFilter::InitWithCompose(const std::shared_ptr<ImageFilter> f1, const std::shared_ptr<ImageFilter> f2)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkImageFilter> outer = nullptr;
     sk_sp<SkImageFilter> inner = nullptr;
     if (f1 != nullptr && f1->GetImpl<SkiaImageFilter>() != nullptr) {
@@ -145,6 +151,19 @@ void SkiaImageFilter::InitWithGradientBlur(float radius,
     GradientBlurType blurType, const std::shared_ptr<ImageFilter> f)
 {
     return;
+}
+
+void SkiaImageFilter::InitWithBitmap(const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect)
+{
+    if (image == nullptr) {
+        LOGD("SkiaImageFilter::InitWithBitmap: image is nullptr!");
+        return;
+    }
+    SkRect skSrcRect = SkRect::MakeLTRB(srcRect.GetLeft(), srcRect.GetTop(), srcRect.GetRight(), srcRect.GetBottom());
+    SkRect skDstRect = SkRect::MakeLTRB(dstRect.GetLeft(), dstRect.GetTop(), dstRect.GetRight(), dstRect.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    filter_ = SkImageFilters::Image(
+        image->GetImpl<SkiaImage>()->GetImage(), skSrcRect, skDstRect, SkSamplingOptions(SkFilterMode::kLinear));
 }
 
 sk_sp<SkImageFilter> SkiaImageFilter::GetImageFilter() const
@@ -197,11 +216,13 @@ void SkiaImageFilter::InitWithBlend(BlendMode mode, const Rect& cropRect,
     }
     SkRect skiaRect = {cropRect.left_, cropRect.top_, cropRect.right_, cropRect.bottom_};
     SkImageFilters::CropRect skCropRect(skiaRect);
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     filter_ = SkImageFilters::Blend(static_cast<SkBlendMode>(mode), outer, inner, skCropRect);
 }
 
 void SkiaImageFilter::InitWithShader(std::shared_ptr<ShaderEffect> shader, const Rect& cropRect)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     sk_sp<SkShader> skShader = nullptr;
     if (shader != nullptr && shader->GetImpl<SkiaShaderEffect>() != nullptr) {
         skShader = shader->GetImpl<SkiaShaderEffect>()->GetShader();
