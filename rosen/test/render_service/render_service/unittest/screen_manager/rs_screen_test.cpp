@@ -172,7 +172,7 @@ HWTEST_F(RSScreenTest, GetScreenSupportedColorGamuts_001, testing::ext::TestSize
     virtualScreen->GetScreenSupportedColorGamuts(mode);
 
     virtualScreen->supportedPhysicalColorGamuts_.resize(1);
-    ASSERT_EQ(virtualScreen->GetScreenSupportedColorGamuts(mode), StatusCode::SUCCESS)
+    ASSERT_EQ(virtualScreen->GetScreenSupportedColorGamuts(mode), StatusCode::SUCCESS);
 }
 
 /*
@@ -204,13 +204,13 @@ HWTEST_F(RSScreenTest, SetScreenVsyncEnabled_001, testing::ext::TestSize.Level1)
     auto rsScreen = std::make_unique<impl::RSScreen>(id, false, HdiOutput::CreateHdiOutput(id), nullptr);
     ASSERT_NE(rsScreen, nullptr);
     rsScreen->SetScreenVsyncEnabled(enabled);
-    ASSERT_EQ(rsScreen->SetScreenVsyncEnabled(enabled), 0)
+    ASSERT_EQ(rsScreen->SetScreenVsyncEnabled(enabled), 0);
 
     VirtualScreenConfigs config;
     auto virtualScreen = std::make_unique<impl::RSScreen>(config);
     ASSERT_NE(virtualScreen, nullptr);
     virtualScreen->SetScreenVsyncEnabled(enabled);
-    ASSERT_EQ(virtualScreen->SetScreenVsyncEnabled(enabled), 0)
+    ASSERT_EQ(virtualScreen->SetScreenVsyncEnabled(enabled), 0);
 }
 
 /*
