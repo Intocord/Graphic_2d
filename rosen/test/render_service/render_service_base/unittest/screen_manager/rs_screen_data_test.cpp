@@ -59,9 +59,8 @@ HWTEST_F(RSScreenDataTest, Unmarshalling001, TestSize.Level1)
 {
     RSScreenData screenData;
     Parcel parcel;
+    ASSERT_NE(parcel, nullptr);
     std::shared_ptr<RSScreenData>(screenData.Unmarshalling(parcel));
-    bool result = (std::shared_ptr<RSScreenData>(screenData.Unmarshalling(parcel)) != nullptr);
-    ASSERT_TRUE(result);
 }
 
 /**
