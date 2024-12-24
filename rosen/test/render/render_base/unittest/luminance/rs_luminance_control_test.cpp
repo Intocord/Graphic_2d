@@ -21,7 +21,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSLuminanceControlTest : public testing::Test {
+class RSLuminanceControlUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -29,10 +29,10 @@ public:
     void TearDown() override;
 };
 
-void RSLuminanceControlTest::SetUpTestCase() {}
-void RSLuminanceControlTest::TearDownTestCase() {}
-void RSLuminanceControlTest::SetUp() {}
-void RSLuminanceControlTest::TearDown() {}
+void RSLuminanceControlUnitTest::SetUpTestCase() {}
+void RSLuminanceControlUnitTest::TearDownTestCase() {}
+void RSLuminanceControlUnitTest::SetUp() {}
+void RSLuminanceControlUnitTest::TearDown() {}
 
 /**
  * @tc.name: LuminanceControl001
@@ -40,7 +40,7 @@ void RSLuminanceControlTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
+HWTEST_F(RSLuminanceControlUnitTest, LuminanceControl001, TestSize.Level1)
 {
     ScreenId screenId{};
     int32_t mode{};
@@ -81,7 +81,7 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSLuminanceControlTest, LuminanceControl002, TestSize.Level1)
+HWTEST_F(RSLuminanceControlUnitTest, LuminanceControl002, TestSize.Level1)
 {
     auto& luminCtrl = RSLuminanceControl::Get();
     std::ignore = luminCtrl.LoadLibrary();

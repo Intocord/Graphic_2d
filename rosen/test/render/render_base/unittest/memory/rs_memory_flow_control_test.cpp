@@ -18,18 +18,46 @@
 #include "memory/rs_memory_flow_control.h"
 
 namespace OHOS::Rosen {
-class RSMemoryFlowControlTest : public testing::Test {
+class RSMemoryFlowControlUnitTest : public testing::Test {
 public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    static void SetUpTestCase();
+    static void TearDownTestCase();
 };
 
-void RSMemoryFlowControlTest::SetUpTestCase() {}
-void RSMemoryFlowControlTest::TearDownTestCase() {}
-void RSMemoryFlowControlTest::SetUp() {}
-void RSMemoryFlowControlTest::TearDown() {}
+void RSMemoryFlowControlUnitTest::SetUp() {}
+void RSMemoryFlowControlUnitTest::TearDown() {}
+void RSMemoryFlowControlUnitTest::SetUpTestCase() {}
+void RSMemoryFlowControlUnitTest::TearDownTestCase() {}
+
+/**
+ * @tc.name: CheckOverflowAndCreateInstanceTest001
+ * @tc.desc: test AshmemFlowControlUnit functions
+ * @tc.type: FUNC
+ * @tc.require: issue#IBABHE
+ */
+HWTEST_F(RSMemoryFlowControlUnitTest, CheckOverflowAndCreateInstanceTest001, testing::ext::TestSize.Level1)
+{
+    pid_t callingPid = 0;
+    uint32_t bufferSize = 0;
+    auto ashmemFlowControlUnit = AshmemFlowControlUnit::CheckOverflowAndCreateInstance(callingPid, bufferSize);
+    EXPECT_TRUE(ashmemFlowControlUnit);
+}
+
+/**
+ * @tc.name: CheckOverflowAndCreateInstanceTest002
+ * @tc.desc: test AshmemFlowControlUnit functions
+ * @tc.type: FUNC
+ * @tc.require: issue#IBABHE
+ */
+HWTEST_F(RSMemoryFlowControlUnitTest, CheckOverflowAndCreateInstanceTest002, testing::ext::TestSize.Level1)
+{
+    pid_t callingPid = 1;
+    uint32_t bufferSize = std::numeric_limits<uint32_t>::max();
+    auto ashmemFlowControlUnit = AshmemFlowControlUnit::CheckOverflowAndCreateInstance(callingPid, bufferSize);
+    EXPECT_FALSE(ashmemFlowControlUnit);
+}
 
 /**
  * @tc.name: AddAshmemStatisticTest001
@@ -37,7 +65,7 @@ void RSMemoryFlowControlTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require: issue#IB97OM
  */
-HWTEST_F(RSMemoryFlowControlTest, AddAshmemStatisticTest001, testing::ext::TestSize.Level1)
+HWTEST_F(RSMemoryFlowControlUnitTest, AddAshmemStatisticTest001, testing::ext::TestSize.Level1)
 {
     MemoryFlowControl& instance = MemoryFlowControl::Instance();
     pid_t callingPid = 0;
@@ -64,7 +92,7 @@ HWTEST_F(RSMemoryFlowControlTest, AddAshmemStatisticTest001, testing::ext::TestS
  * @tc.type: FUNC
  * @tc.require: issue#IB97OM
  */
-HWTEST_F(RSMemoryFlowControlTest, RemoveAshmemStatisticTest001, testing::ext::TestSize.Level1)
+HWTEST_F(RSMemoryFlowControlUnitTest, RemoveAshmemStatisticTest001, testing::ext::TestSize.Level1)
 {
     MemoryFlowControl& instance = MemoryFlowControl::Instance();
     pid_t callingPid = 0;
@@ -84,31 +112,4 @@ HWTEST_F(RSMemoryFlowControlTest, RemoveAshmemStatisticTest001, testing::ext::Te
     instance.RemoveAshmemStatistic(callingPid, bufferSize);
 }
 
-/**
- * @tc.name: CheckOverflowAndCreateInstanceTest001
- * @tc.desc: test AshmemFlowControlUnit functions
- * @tc.type: FUNC
- * @tc.require: issue#IBABHE
- */
-HWTEST_F(RSMemoryFlowControlTest, CheckOverflowAndCreateInstanceTest001, testing::ext::TestSize.Level1)
-{
-    pid_t callingPid = 0;
-    uint32_t bufferSize = 0;
-    auto ashmemFlowControlUnit = AshmemFlowControlUnit::CheckOverflowAndCreateInstance(callingPid, bufferSize);
-    EXPECT_TRUE(ashmemFlowControlUnit);
-}
-
-/**
- * @tc.name: CheckOverflowAndCreateInstanceTest002
- * @tc.desc: test AshmemFlowControlUnit functions
- * @tc.type: FUNC
- * @tc.require: issue#IBABHE
- */
-HWTEST_F(RSMemoryFlowControlTest, CheckOverflowAndCreateInstanceTest002, testing::ext::TestSize.Level1)
-{
-    pid_t callingPid = 1;
-    uint32_t bufferSize = std::numeric_limits<uint32_t>::max();
-    auto ashmemFlowControlUnit = AshmemFlowControlUnit::CheckOverflowAndCreateInstance(callingPid, bufferSize);
-    EXPECT_FALSE(ashmemFlowControlUnit);
-}
 } // namespace OHOS::Rosen

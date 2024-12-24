@@ -21,63 +21,23 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSOffscreenRenderThreadTest : public testing::Test {
+class RSOffscreenRenderThreadUnitTest : public testing::Test {
 public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    static void SetUpTestCase();
+    static void TearDownTestCase();
     static void DisplayTestInfo();
 };
 
-void RSOffscreenRenderThreadTest::SetUpTestCase() {}
-void RSOffscreenRenderThreadTest::TearDownTestCase() {}
-void RSOffscreenRenderThreadTest::SetUp() {}
-void RSOffscreenRenderThreadTest::TearDown() {}
-void RSOffscreenRenderThreadTest::DisplayTestInfo()
+void RSOffscreenRenderThreadUnitTest::SetUp() {}
+void RSOffscreenRenderThreadUnitTest::TearDown() {}
+void RSOffscreenRenderThreadUnitTest::DisplayTestInfo()
+void RSOffscreenRenderThreadUnitTest::SetUpTestCase() {}
+void RSOffscreenRenderThreadUnitTest::TearDownTestCase() {}
+
 {
     return;
-}
-
-/**
- * @tc.name: Stop001
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSOffscreenRenderThreadTest, Stop001, TestSize.Level1)
-{
-    auto task = RSOffscreenRenderThreadTest::DisplayTestInfo;
-    RSOffscreenRenderThread::Instance().PostTask(task);
-}
-
-/**
- * @tc.name: InsertTask
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSOffscreenRenderThreadTest, InsertTask, TestSize.Level1)
-{
-    ASSERT_TRUE(RSOffscreenRenderThread::Instance().GetCaptureTask(0) == nullptr);
-}
-
-/**
- * @tc.name: GetCaptureTask
- * @tc.desc: Test PostTask and GetCaptureTask
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSOffscreenRenderThreadTest, GetCaptureTask, TestSize.Level1)
-{
-    auto task = RSOffscreenRenderThreadTest::DisplayTestInfo;
-    RSOffscreenRenderThread::Instance().handler_.reset();
-    RSOffscreenRenderThread::Instance().PostTask(task);
-    std::function<void()> taskTwo = []() {};
-    RSOffscreenRenderThread::Instance().InSertCaptureTask(1, taskTwo);
-    ASSERT_NE(RSOffscreenRenderThread::Instance().GetCaptureTask(1), nullptr);
-    ASSERT_EQ(RSOffscreenRenderThread::Instance().GetCaptureTask(2), nullptr);
-    RSOffscreenRenderThread::Instance().GetRenderContext();
 }
 
 /**
@@ -86,7 +46,7 @@ HWTEST_F(RSOffscreenRenderThreadTest, GetCaptureTask, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueI9VSPU
  */
-HWTEST_F(RSOffscreenRenderThreadTest, GetRenderContextTest001, TestSize.Level1)
+HWTEST_F(RSOffscreenRenderThreadUnitTest, GetRenderContextTest001, TestSize.Level1)
 {
     std::shared_ptr<RSOffscreenRenderThread> thread = std::make_shared<RSOffscreenRenderThread>();
     EXPECT_NE(thread, nullptr);
@@ -107,4 +67,46 @@ HWTEST_F(RSOffscreenRenderThreadTest, GetRenderContextTest001, TestSize.Level1)
     thread->renderContext_->drGPUContext_ = drGPUContext;
     thread->CleanGrResource();
 }
+
+/**
+ * @tc.name: Stop001
+ * @tc.desc:
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSOffscreenRenderThreadUnitTest, Stop001, TestSize.Level1)
+{
+    auto task = RSOffscreenRenderThreadUnitTest::DisplayTestInfo;
+    RSOffscreenRenderThread::Instance().PostTask(task);
+}
+
+/**
+ * @tc.name: InsertTask
+ * @tc.desc:
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSOffscreenRenderThreadUnitTest, InsertTask, TestSize.Level1)
+{
+    ASSERT_TRUE(RSOffscreenRenderThread::Instance().GetCaptureTask(0) == nullptr);
+}
+
+/**
+ * @tc.name: GetCaptureTask
+ * @tc.desc: Test PostTask and GetCaptureTask
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSOffscreenRenderThreadUnitTest, GetCaptureTask, TestSize.Level1)
+{
+    auto task = RSOffscreenRenderThreadUnitTest::DisplayTestInfo;
+    RSOffscreenRenderThread::Instance().handler_.reset();
+    RSOffscreenRenderThread::Instance().PostTask(task);
+    std::function<void()> taskTwo = []() {};
+    RSOffscreenRenderThread::Instance().InSertCaptureTask(1, taskTwo);
+    ASSERT_NE(RSOffscreenRenderThread::Instance().GetCaptureTask(1), nullptr);
+    ASSERT_EQ(RSOffscreenRenderThread::Instance().GetCaptureTask(2), nullptr);
+    RSOffscreenRenderThread::Instance().GetRenderContext();
+}
+
 } // namespace OHOS::Rosen

@@ -25,42 +25,16 @@ namespace OHOS {
 namespace Rosen {
 class RSScreenDataTest : public testing::Test {
 public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    static void SetUpTestCase();
+    static void TearDownTestCase();
 };
 
-void RSScreenDataTest::SetUpTestCase() {}
-void RSScreenDataTest::TearDownTestCase() {}
 void RSScreenDataTest::SetUp() {}
 void RSScreenDataTest::TearDown() {}
-
-/**
- * @tc.name: Marshalling001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSScreenDataTest, Marshalling001, TestSize.Level1)
-{
-    RSScreenData screenData;
-    Parcel parcel;
-    ASSERT_TRUE(screenData.Marshalling(parcel));
-}
-
-/**
- * @tc.name: Unmarshalling001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSScreenDataTest, Unmarshalling001, TestSize.Level1)
-{
-    RSScreenData screenData;
-    Parcel parcel;
-    std::shared_ptr<RSScreenData>(screenData.Unmarshalling(parcel));
-}
+void RSScreenDataTest::SetUpTestCase() {}
+void RSScreenDataTest::TearDownTestCase() {}
 
 /**
  * @tc.name: marshallingAndUnmarshallling001
@@ -95,6 +69,32 @@ HWTEST_F(RSScreenDataTest, marshallingAndUnmarshallling001, TestSize.Level1)
     }
     free(buffer);
     ASSERT_TRUE(ret);
+}
+
+/**
+ * @tc.name: Marshalling001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenDataTest, Marshalling001, TestSize.Level1)
+{
+    RSScreenData screenData;
+    Parcel parcel;
+    ASSERT_TRUE(screenData.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: Unmarshalling001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenDataTest, Unmarshalling001, TestSize.Level1)
+{
+    RSScreenData screenData;
+    Parcel parcel;
+    std::shared_ptr<RSScreenData>(screenData.Unmarshalling(parcel));
 }
 
 } // namespace Rosen

@@ -23,18 +23,18 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class RSScreenHDRCapabilityTest : public testing::Test {
+class RSScreenHDRCapabilityUnitTest : public testing::Test {
 public:
-    static void SetUpTestCase();
-    static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    static void SetUpTestCase();
+    static void TearDownTestCase();
 };
 
-void RSScreenHDRCapabilityTest::SetUpTestCase() {}
-void RSScreenHDRCapabilityTest::TearDownTestCase() {}
-void RSScreenHDRCapabilityTest::SetUp() {}
-void RSScreenHDRCapabilityTest::TearDown() {}
+void RSScreenHDRCapabilityUnitTest::SetUpTestCase() {}
+void RSScreenHDRCapabilityUnitTest::TearDownTestCase() {}
+void RSScreenHDRCapabilityUnitTest::SetUp() {}
+void RSScreenHDRCapabilityUnitTest::TearDown() {}
 
 /**
  * @tc.name: Marshalling001
@@ -42,24 +42,11 @@ void RSScreenHDRCapabilityTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSScreenHDRCapabilityTest, Marshalling001, TestSize.Level1)
+HWTEST_F(RSScreenHDRCapabilityUnitTest, Marshalling001, TestSize.Level1)
 {
     RSScreenHDRCapability capability;
     Parcel parcel;
     ASSERT_TRUE(capability.Marshalling(parcel));
-}
-
-/**
- * @tc.name: Unmarshalling001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSScreenHDRCapabilityTest, Unmarshalling001, TestSize.Level1)
-{
-    RSScreenHDRCapability capability;
-    Parcel parcel;
-    capability.Unmarshalling(parcel);
 }
 
 /**
@@ -68,7 +55,7 @@ HWTEST_F(RSScreenHDRCapabilityTest, Unmarshalling001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSScreenHDRCapabilityTest, marshallingAndUnmarshallling001, TestSize.Level1)
+HWTEST_F(RSScreenHDRCapabilityUnitTest, marshallingAndUnmarshallling001, TestSize.Level1)
 {
     std::vector<ScreenHDRFormat> formats = {ScreenHDRFormat::VIDEO_HDR10, ScreenHDRFormat::VIDEO_HDR_VIVID};
     RSScreenHDRCapability rs(1.f, 1.f, 1.f, formats);
@@ -90,6 +77,19 @@ HWTEST_F(RSScreenHDRCapabilityTest, marshallingAndUnmarshallling001, TestSize.Le
     }
     free(buffer);
     ASSERT_TRUE(ret);
+}
+
+/**
+ * @tc.name: Unmarshalling001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenHDRCapabilityUnitTest, Unmarshalling001, TestSize.Level1)
+{
+    RSScreenHDRCapability capability;
+    Parcel parcel;
+    capability.Unmarshalling(parcel);
 }
 } // namespace Rosen
 } // namespace OHOS
