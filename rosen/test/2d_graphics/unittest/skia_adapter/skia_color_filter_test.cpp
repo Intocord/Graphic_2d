@@ -175,6 +175,20 @@ HWTEST_F(SkiaColorFilterTest, AsAColorMatrix001, TestSize.Level1)
     EXPECT_TRUE(skiaColorFilter.GetColorFilter() != nullptr);
 }
 
+/**
+ * @tc.name: InitWithLighting001
+ * @tc.desc: Test InitWithLighting
+ * @tc.type: FUNC
+ * @tc.require: IAZ845
+ */
+HWTEST_F(SkiaColorFilterTest, InitWithLighting001, TestSize.Level1)
+{
+    SkiaColorFilter skiaColorFilter;
+    ColorQuad mulColor = 0xFF640000;
+    ColorQuad addColor = 0xFF010000;
+    skiaColorFilter.InitWithLighting(mulColor, addColor);
+    EXPECT_TRUE(skiaColorFilter.GetColorFilter() != nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

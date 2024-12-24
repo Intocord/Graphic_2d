@@ -34,6 +34,9 @@ public:
     }
 
     void InitWithBlur(BlurType t, scalar sigma, bool respectCTM) override;
+    void InitWithTable(const uint8_t table[256]) override;
+    void InitWithClipTable(uint8_t min, uint8_t max) override;
+    void InitWithGammaTable(scalar gamma) override;
     sk_sp<SkMaskFilter> GetMaskFilter() const;
     /*
      * @brief  Update the member variable to filter, adaptation layer calls.

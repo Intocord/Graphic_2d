@@ -38,6 +38,7 @@ public:
     enum class FilterType {
         NO_TYPE,
         BLUR,
+        TABLE,
     };
 
     /**
@@ -48,6 +49,28 @@ public:
      * @return A shared pointer to MaskFilter
      */
     static std::shared_ptr<MaskFilter> CreateBlurMaskFilter(BlurType blurType, scalar sigma, bool respectCTM = true);
+
+    /**
+     * @brief Create a table Maskfilter.
+     * @param table A lookup table is applied to each alpha value in the mask. Table length must be = 256.
+     * @return A shared pointer to MaskFilter
+     */
+    static std::shared_ptr<MaskFilter> CreateTableMaskFilter(const uint8_t table[256]);
+
+    /**
+     * @brief Create a clip table Maskfilter.
+     * @param min The minimum value used for comparison with the clipping table.
+     * @param max The maximum value used for comparison with the clipping table.
+     * @return A shared pointer to MaskFilter
+     */
+    static std::shared_ptr<MaskFilter> CreateClipTableMaskFilter(uint8_t min, uint8_t max);
+
+    /**
+     * @brief Create a gamma table Maskfilter.
+     * @param table The gamma value used for comparison with the gamma table.
+     * @return A shared pointer to MaskFilter
+     */
+    static std::shared_ptr<MaskFilter> CreateGammaTableMaskFilter(scalar gamma);
 
     virtual ~MaskFilter() = default;
     FilterType GetType() const;
@@ -63,6 +86,9 @@ public:
     }
 
     MaskFilter(FilterType t, BlurType blurType, scalar sigma, bool respectCTM = true) noexcept;
+    MaskFilter(FilterType t, const uint8_t table[256]) noexcept;
+    MaskFilter(FilterType t, uint8_t min, uint8_t max) noexcept;
+    MaskFilter(FilterType t, scalar gamma) noexcept;
     MaskFilter(FilterType t) noexcept;
 
     std::shared_ptr<Data> Serialize() const;

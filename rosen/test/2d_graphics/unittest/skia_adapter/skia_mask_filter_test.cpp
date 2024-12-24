@@ -53,6 +53,49 @@ HWTEST_F(SkiaMaskFilterTest, SkiaMaskFilter001, TestSize.Level1)
     skiaMaskFilter->Deserialize(nullptr);
     skiaMaskFilter->SetSkMaskFilter(nullptr);
 }
+
+/**
+ * @tc.name: InitWithTable001
+ * @tc.desc: Test InitWithTable function
+ * @tc.type: FUNC
+ * @tc.require: IAZ845
+ */
+HWTEST_F(SkiaMaskFilterTest, InitWithTable001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaMaskFilter> skiaMaskFilter = std::make_shared<SkiaMaskFilter>();
+    uint8_t table[256] = {0};
+    skiaMaskFilter->InitWithTable(table);
+    EXPECT_TRUE(skiaMaskFilter->GetMaskFilter() != nullptr);
+}
+
+/**
+ * @tc.name: InitWithClipTable001
+ * @tc.desc: Test InitWithClipTable function
+ * @tc.type: FUNC
+ * @tc.require: IAZ845
+ */
+HWTEST_F(SkiaMaskFilterTest, InitWithClipTable001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaMaskFilter> skiaMaskFilter = std::make_shared<SkiaMaskFilter>();
+    uint8_t min = 1;
+    uint8_t max = 225;
+    skiaMaskFilter->InitWithClipTable(min, max);
+    EXPECT_TRUE(skiaMaskFilter->GetMaskFilter() != nullptr);
+}
+
+/**
+ * @tc.name: InitWithGammaTable001
+ * @tc.desc: Test InitWithGammaTable function
+ * @tc.type: FUNC
+ * @tc.require: IAZ845
+ */
+HWTEST_F(SkiaMaskFilterTest, InitWithGammaTable001, TestSize.Level1)
+{
+    std::shared_ptr<SkiaMaskFilter> skiaMaskFilter = std::make_shared<SkiaMaskFilter>();
+    float gamma = 2.0;
+    skiaMaskFilter->InitWithGammaTable(gamma);
+    EXPECT_TRUE(skiaMaskFilter->GetMaskFilter() != nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

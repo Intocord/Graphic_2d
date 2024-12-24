@@ -13,11 +13,13 @@
  * limitations under the License.
  */
 #include "src/core/SkMaskFilterBase.h"
+#include "include/effects/SkTableMaskFilter.h"
 #include "skia_mask_filter.h"
 #include "skia_helper.h"
 #include "effect/mask_filter.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -27,6 +29,24 @@ SkiaMaskFilter::SkiaMaskFilter() noexcept : filter_(nullptr) {}
 void SkiaMaskFilter::InitWithBlur(BlurType t, scalar sigma, bool respectCTM)
 {
     filter_ = SkMaskFilter::MakeBlur(static_cast<SkBlurStyle>(t), sigma, respectCTM);
+}
+
+void SkiaMaskFilter::InitWithTable(const uint8_t table[256])
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    filter_ = sk_sp<SkMaskFilter>(SkTableMaskFilter::Create(table));
+}
+
+void SkiaMaskFilter::InitWithClipTable(uint8_t min, uint8_t max)
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    filter_ = sk_sp<SkMaskFilter>(SkTableMaskFilter::CreateClip(min, max));
+}
+
+void SkiaMaskFilter::InitWithGammaTable(scalar gamma)
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    filter_ = sk_sp<SkMaskFilter>(SkTableMaskFilter::CreateGamma(gamma));
 }
 
 sk_sp<SkMaskFilter> SkiaMaskFilter::GetMaskFilter() const
