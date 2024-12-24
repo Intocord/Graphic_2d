@@ -37,8 +37,8 @@ public:
                                 const std::vector<std::pair<FrameRateLinkerId, uint32_t>>& appData,
                                 uint64_t targetTime = 0,
                                 bool isNeedUpdateAppOffset = false);
-    uint32_t GetCurrentRate() const;
-    int64_t GetCurrentOffset() const;
+    uint32_t GetCurrentRate() const { return currentOffset_; }
+    int64_t GetCurrentOffset() const { return currentRate_; }
 private:
     sptr<VSyncController> rsController_;
     sptr<VSyncController> appController_;
