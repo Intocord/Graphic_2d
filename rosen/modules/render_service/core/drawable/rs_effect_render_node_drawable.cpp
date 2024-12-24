@@ -60,11 +60,6 @@ void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     const Drawing::Rect& bounds = effectParams->GetFrameRect();
     
-    if (!GenerateEffectDataOnDemand(effectParams, canvas, bounds, paintFilterCanvas)) {
-        SetDrawSkipType(DrawSkipType::GENERATE_EFFECT_DATA_ON_DEMAND_FAIL);
-        return;
-    }
-
     RSRenderNodeSingleDrawableLocker singleLocker(this);
     if (UNLIKELY(!singleLocker.IsLocked())) {
         SetDrawSkipType(DrawSkipType::MULTI_ACCESS);
@@ -72,6 +67,12 @@ void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         RS_LOGE("RSEffectRenderNodeDrawable::OnDraw node %{public}" PRIu64 " onDraw!!!", GetId());
         return;
     }
+
+    if (!GenerateEffectDataOnDemand(effectParams, canvas, bounds, paintFilterCanvas)) {
+        SetDrawSkipType(DrawSkipType::GENERATE_EFFECT_DATA_ON_DEMAND_FAIL);
+        return;
+    }
+
     RSRenderNodeDrawableAdapter::DrawImpl(canvas, bounds, drawCmdIndex_.childrenIndex_);
 #endif
 }

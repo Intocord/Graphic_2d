@@ -645,4 +645,14 @@ void RSRenderNodeSingleDrawableLocker::DrawableOnDrawMultiAccessEventReport(cons
     RSBackgroundThread::Instance().PostTask(task);
 #endif
 }
+
+bool RSRenderNodeSingleDrawableLocker::IsSingleDrawableLockerEnable() const
+{
+    static const bool singleDrawableLockerEnable = RSSystemProperties::GetSingleDrawableLockerEnabled();
+    if (!singleDrawableLockerEnable) {
+        RS_LOGE("Drawable multic-access has happened when it is onDraw!!!");
+        DrawableOnDrawMultiAccessEventReport("none");
+    }
+    return singleDrawableLockerEnable;
+}
 } // namespace OHOS::Rosen::DrawableV2

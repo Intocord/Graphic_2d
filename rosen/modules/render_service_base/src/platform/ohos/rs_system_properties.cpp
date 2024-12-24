@@ -757,6 +757,12 @@ bool RSSystemProperties::GetUIFirstDebugEnabled()
     return debugEnable;
 }
 
+bool RSSystemProperties::GetSingleDrawableLockerEnabled()
+{
+    static bool debugEnable = system::GetIntParameter("persist.sys.graphic.singleDrawableLocker.enable", 0) != 0;
+    return debugEnable;
+}
+
 bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames)
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.UIFirstdebug.surfacenames", "0");

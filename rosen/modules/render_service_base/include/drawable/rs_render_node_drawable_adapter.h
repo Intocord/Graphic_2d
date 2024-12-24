@@ -344,7 +344,7 @@ public:
     }
     inline bool IsLocked() const
     {
-        return locked_;
+        return LIKELY(locked_) || !IsSingleDrawableLockerEnable();
     }
     struct MultiAccessReportInfo {
         bool drawableNotNull = false;
@@ -356,6 +356,8 @@ public:
     };
     void DrawableOnDrawMultiAccessEventReport(const std::string& func) const;
 private:
+    bool IsSingleDrawableLockerEnable() const;
+
     RSRenderNodeDrawableAdapter* drawable_;
     const bool locked_;
 };
