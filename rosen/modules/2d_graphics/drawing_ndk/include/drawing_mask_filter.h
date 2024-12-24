@@ -82,6 +82,44 @@ typedef enum {
 OH_Drawing_MaskFilter* OH_Drawing_MaskFilterCreateBlur(OH_Drawing_BlurType blurType, float sigma, bool respectCTM);
 
 /**
+ * @brief Creates an <b>OH_Drawing_MaskFilter</b> with a table effect.
+ *
+ * This API generates an error code, you can view the value of the error code by using {@link OH_Drawing_ErrorCodeGet}.
+ * Returns OH_DRAWING_SUCCESS when the execution is successful;
+ * When table is null, OH_DRAWING_ERROR_INVALID_PARAMETER is returned.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param table Indicates a lookup table is applied to each alpha value in the mask. Table length must be = 256.
+ * @return Returns the pointer to the <b>OH_Drawing_MaskFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_MaskFilter* OH_Drawing_MaskFilterCreateTable(uint8_t table[256]);
+
+/**
+ * @brief Creates an <b>OH_Drawing_MaskFilter</b> with a clip table effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param min Indicates the minimum value used for comparison with the clipping table.
+ * @param max Indicates the maximum value used for comparison with the clipping table.
+ * @return Returns the pointer to the <b>OH_Drawing_MaskFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_MaskFilter* OH_Drawing_MaskFilterCreateClipTable(uint8_t min, uint8_t max);
+
+/**
+ * @brief Creates an <b>OH_Drawing_MaskFilter</b> with a gamma table effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param gamma Indicates the gamma value used for comparison with the gamma table.
+ * @return Returns the pointer to the <b>OH_Drawing_MaskFilter</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_MaskFilter* OH_Drawing_MaskFilterCreateGammaTable(float gamma);
+
+/**
  * @brief Destroys an <b>OH_Drawing_MaskFilter</b> object and reclaims the memory occupied by the object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
