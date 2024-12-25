@@ -36,7 +36,7 @@ namespace TextEngine {
 #define FAILED 1
 
 const char* FONT_DEFAULT_CONFIG = "/system/etc/fontconfig_ohos.json";
-const char* FONT_FILE_MAP_CONFIG = "/system/etc/font_file_map.json";
+const char* FONT_DEFAULT_CONFIG_OLD = "/system/etc/fontconfig.json";
 
 FontConfig::FontConfig(const char* fname)
 {
@@ -97,10 +97,9 @@ cJSON* FontConfig::CheckConfigFile(const char* fname) const
         TEXT_LOGE("Data is NULL");
         return nullptr;
     }
-    std::string pramsString;
-    pramsString.assign(data, size);
+    cJSON* res = cJSON_Parse(data);
     free(data);
-    return cJSON_Parse(pramsString.c_str());
+    return res;
 }
 
 int FontConfig::ParseFont(const cJSON* root)
@@ -157,6 +156,9 @@ std::vector<std::string> FontConfig::GetFontSet() const
     return fontSet_;
 }
 
+
+std::unordered_map<std::string, size_t> FontConfigJson::indexMap{};
+
 int FontConfigJson::ParseFile(const char* fname)
 {
     if (fname == nullptr) {
@@ -168,7 +170,10 @@ int FontConfigJson::ParseFile(const char* fname)
     fontPtr = std::make_shared<FontConfigJsonInfo>();
     fontPtr->fallbackGroupSet.emplace_back();
     fontPtr->fallbackGroupSet[0].groupName = "";
+    indexMap.clear();
     int err = ParseConfigList(fname);
+    // only for compatible with old version
+    fontPtr->genericSet[0].adjustSet = { { 50, 100 }, { 80, 400 }, { 100, 700 }, { 200, 900 } };
     if (err != 0) {
         TEXT_LOGE("Failed to ParseFile ParseConfigList");
         return err;
@@ -180,7 +185,7 @@ int FontConfigJson::ParseFontFileMap(const char* fname)
 {
     if (fname == nullptr) {
         TEXT_LOGD("ParseFontFileMap fname is nullptr");
-        fname = FONT_DEFAULT_CONFIG;
+        fname = FONT_DEFAULT_CONFIG_OLD;
     }
 
     TEXT_LOGI("ParseFontFileMap fname is: %{public}s", fname);
@@ -204,9 +209,14 @@ void FontConfigJson::emplaceFontJson(const FontJson& fontJson)
         if (exist == indexMap.end()) {
             indexMap[fontJson.family] = fontPtr->genericSet.size();
             fontPtr->genericSet.emplace_back(FontGenericInfo { fontJson.family });
-            fontPtr->genericSet.back().aliasSet.emplace_back(fontJson.alias, fontJson.weight);
+            fontPtr->genericSet.back().aliasSet.emplace_back(AliasInfo { fontJson.alias, fontJson.weight });
         } else {
-            fontPtr->genericSet[exist->second].aliasSet.emplace_back(fontJson.alias, fontJson.weight);
+            auto& aliasSet = fontPtr->genericSet[exist->second].aliasSet;
+            auto existAlias = std::find_if(aliasSet.begin(), aliasSet.end(),
+                [&fontJson](const AliasInfo& aliasInfo) { return aliasInfo.familyName == fontJson.alias; });
+            if (existAlias == aliasSet.end()) {
+                fontPtr->genericSet[exist->second].aliasSet.emplace_back(AliasInfo { fontJson.alias, fontJson.weight });
+            }
         }
     } else if (fontJson.type == 1) {
         fontPtr->fallbackGroupSet[0].fallbackInfoSet.emplace_back(FallbackInfo { fontJson.family, fontJson.lang });
@@ -283,7 +293,7 @@ int FontConfigJson::ParseConfigList(const char* fname)
     cJSON* item = root->child;
     while (item != nullptr) {
         if (strcmp(item->string, "font_dir") == 0) {
-            AnalyseFontDir(root);
+            ParseDir(item);
         } else if (strcmp(item->string, "fonts") == 0) {
             ParseFonts(item);
         }

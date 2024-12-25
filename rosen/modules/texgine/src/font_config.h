@@ -18,7 +18,7 @@
 
 #include <string>
 #include <vector>
-#include <include/core/SkString.h>
+#include <unordered_map>
 #include <map>
 
 struct cJSON;
@@ -125,7 +125,8 @@ private:
 
     std::shared_ptr<FontConfigJsonInfo> fontPtr = nullptr;
     std::shared_ptr<FontFileMap> fontFileMap = nullptr;
-    std::unordered_map<std::string, size_t> indexMap;
+    // because of some memory bugs, this place use static
+    static std::unordered_map<std::string, size_t> indexMap;
 };
 } // namespace TextEngine
 } // namespace Rosen
