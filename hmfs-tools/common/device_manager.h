@@ -67,9 +67,9 @@ public:
 private:
     explicit DeviceManager(CmdConfig& cmdPara) : cmdPara_(cmdPara) {};
     int32_t TrimDevice(DeviceInfo* deviceInfo);
-    int32_t CreateDeviceInfoPart1(std::unique_ptr<DeviceInfo>& device, 
+    int32_t CreateDeviceInfoPart1(std::unique_ptr<DeviceInfo> &device,
         struct stat *statInfo, bool isMetaDevice);
-    int32_t CreateDeviceInfoPart2(std::unique_ptr<DeviceInfo>& device);
+    int32_t CreateDeviceInfoPart2(std::unique_ptr<DeviceInfo> &device);
 
     std::vector<std::unique_ptr<DeviceInfo>> devices_;
     uint64_t totalSectors_ = 0;

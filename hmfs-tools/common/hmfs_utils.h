@@ -67,52 +67,52 @@ constexpr T BSWAP(T x)
 }
 
 #if __BYTE_ORDER == __BIG_ENDIAN
-static inline uint16_t NATIVE_TO_LE16(uint16_t x)
+inline uint16_t NATIVE_TO_LE16(uint16_t x)
 {
     return BSWAP(x);
 }
-static inline uint32_t NATIVE_TO_LE32(uint32_t x)
+inline uint32_t NATIVE_TO_LE32(uint32_t x)
 {
     return BSWAP(x);
 }
-static inline uint64_t NATIVE_TO_LE64(uint64_t x)
+inline uint64_t NATIVE_TO_LE64(uint64_t x)
 {
     return BSWAP(x);
 }
-static inline uint16_t LE16_TO_NATIVE(uint16_t x)
+inline uint16_t LE16_TO_NATIVE(uint16_t x)
 {
     return BSWAP(x);
 }
-static inline uint32_t LE32_TO_NATIVE(uint32_t x)
+inline uint32_t LE32_TO_NATIVE(uint32_t x)
 {
     return BSWAP(x);
 }
-static inline uint64_t LE64_TO_NATIVE(uint64_t x)
+inline uint64_t LE64_TO_NATIVE(uint64_t x)
 {
     return BSWAP(x);
 }
 #elif __BYTE_ORDER == __LITTLE_ENDIAN
-static inline uint16_t NATIVE_TO_LE16(uint16_t x)
+inline uint16_t NATIVE_TO_LE16(uint16_t x)
 {
     return x;
 }
-static inline uint32_t NATIVE_TO_LE32(uint32_t x)
+inline uint32_t NATIVE_TO_LE32(uint32_t x)
 {
     return x;
 }
-static inline uint64_t NATIVE_TO_LE64(uint64_t x)
+inline uint64_t NATIVE_TO_LE64(uint64_t x)
 {
     return x;
 }
-static inline uint16_t LE16_TO_NATIVE(uint16_t x)
+inline uint16_t LE16_TO_NATIVE(uint16_t x)
 {
     return x;
 }
-static inline uint32_t LE32_TO_NATIVE(uint32_t x)
+inline uint32_t LE32_TO_NATIVE(uint32_t x)
 {
     return x;
 }
-static inline uint64_t LE64_TO_NATIVE(uint64_t x)
+inline uint64_t LE64_TO_NATIVE(uint64_t x)
 {
     return x;
 }
@@ -176,15 +176,15 @@ inline uint32_t RountUp(uint32_t x, uint32_t y)
     return ((x + y - 1) / y);
 }
 
-static inline uint64_t HmfsBytesToMb(uint64_t bytes)
+inline uint64_t HmfsBytesToMb(uint64_t bytes)
 {
     return bytes >> MB_SHIFT;
 }
-static inline uint64_t HmfsBlksToMb(uint32_t blocks)
+inline uint64_t HmfsBlksToMb(uint32_t blocks)
 {
     return blocks >> BLOCKS_TO_MB_SHIFT;
 }
-static inline uint32_t HmfsBytesToBlk(uint32_t bytes)
+inline uint32_t HmfsBytesToBlk(uint32_t bytes)
 {
     return ((bytes) >> HMFS_BLKSIZE_BITS);
 }

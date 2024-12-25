@@ -42,7 +42,7 @@ DeviceManager& DeviceManager::GetInstance()
     return instance;
 }
 
-int32_t DeviceManager::CreateDeviceInfoPart1(std::unique_ptr<DeviceInfo>& device, 
+int32_t DeviceManager::CreateDeviceInfoPart1(std::unique_ptr<DeviceInfo> &device,
     struct stat *statInfo, bool isMetaDevice)
 {
     if (S_ISREG(statInfo->st_mode)) {

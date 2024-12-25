@@ -276,7 +276,8 @@ int HmfsZoned::HmfsCheckZones(DeviceInfo *deviceInfo)
     }
 
     if (n != deviceInfo->zoneCount) {
-        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Inconsistent number of zones: expected %u zones, got %u\n", deviceInfo->zoneCount, n);
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Inconsistent number of zones: expected %u zones, got %u\n",
+            deviceInfo->zoneCount, n);
         return -1;
     }
 
