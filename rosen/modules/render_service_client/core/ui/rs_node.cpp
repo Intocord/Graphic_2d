@@ -2871,6 +2871,18 @@ RSNode::SharedPtr RSNode::GetParent()
     return RSNodeMap::Instance().GetNode(parent_);
 }
 
+#ifdef RS_ENABLE_HYBRID_RENDER
+bool RSNode::GetHybridRender() const
+{
+    return hybridRender_;
+}
+
+void RSNode::SetHybridRender(bool hybridRender)
+{
+    hybridRender_ = hybridRender;
+}
+#endif
+
 void RSNode::DumpTree(int depth, std::string& out) const
 {
     for (int i = 0; i < depth; i++) {
@@ -2920,6 +2932,10 @@ void RSNode::Dump(std::string& out) const
         out += "null";
     }
     out += "], outOfParent[" + std::to_string(static_cast<int>(outOfParent_));
+#ifdef RS_ENABLE_HYBRID_RENDER
+    out += "], hybridRender[";
+    out += hybridRender_ ? "true" : "false";
+#endif
     out += "], animations[";
     for (const auto& [id, anim] : animations_) {
         out += "{id:" + std::to_string(id);

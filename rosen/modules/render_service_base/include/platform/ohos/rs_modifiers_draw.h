@@ -16,7 +16,8 @@
 #ifndef RS_MODIFIERS_DRAW_H
 #define RS_MODIFIERS_DRAW_H
 
-#if defined(RS_ENABLE_VK)
+#include <unordered_map>
+
 #include "image_source.h"
 #include "native_window.h"
 #include "recording/cmd_list_helper.h"
@@ -30,7 +31,6 @@
 #include "pipeline/rs_draw_cmd.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "transaction/rs_transaction_data.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -39,12 +39,48 @@ class MemoryHandler;
 
 class RSModifiersDraw {
 public:
-    static std::shared_ptr<Drawing::DrawCmdList> MakePixelMapDrawCmdList(
-        std::shared_ptr<Drawing::DrawCmdList>& recording, const uint64_t nodeId, const std::string& cacheDir,
-        const bool makeNewDrawCmdList = true);
+    static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
 
-    static std::unique_ptr<RSTransactionData>& ConvertTransaction(
-        std::unique_ptr<RSTransactionData>& transactionData, const std::string& cacheDir);
+    static void RemoveSurfaceByNodeId(NodeId nodeId);
+
+    static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId);
+
+private:
+    static sptr<SurfaceBuffer> DmaMemAlloc(
+        const int32_t& width, const int32_t& height, const std::unique_ptr<Media::PixelMap>& pixelMap);
+
+    static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
+        const int32_t& width, const int32_t& height);
+
+    static void Playback(
+        std::shared_ptr<Drawing::Surface>& surface, std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
+
+    static void AddPixelMapDrawOp(std::shared_ptr<Drawing::DrawCmdList>& cmdList,
+        std::shared_ptr<Media::PixelMap> pixelMap, int32_t width, int32_t height);
+
+    static void MakePixelMapDrawCmdListForCanvas(
+        std::shared_ptr<Drawing::DrawCmdList>& cmdList, const NodeId nodeId);
+
+    static void MakePixelMapDrawCmdListForOther(std::shared_ptr<Drawing::DrawCmdList>& cmdList);
+
+    static bool TargetCommad(const std::unique_ptr<RSCommand>& cmd, NodeId nodeId);
+
+    static std::unique_ptr<Media::PixelMap> CreatePixelMap(const int32_t width, const int32_t height);
+
+    static std::shared_ptr<Drawing::Surface> CreateSurfaceByNodeId(
+        const int32_t width, const int32_t height, const NodeId nodeId);
+
+    static std::pair<std::shared_ptr<Drawing::Surface>,
+        std::shared_ptr<Media::PixelMap>> GetSurfaceAndPixelMapByNodeId(NodeId nodeId);
+
+    static std::shared_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId);
+
+    static void SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
+        const std::shared_ptr<Media::PixelMap>& pixelMap);
+
+    static std::unordered_map<NodeId, std::pair<std::shared_ptr<Drawing::Surface>,
+        std::shared_ptr<Media::PixelMap>>> surfaceMap_;
+    static std::mutex surfaceMutex_;
 };
 } // namespace Rosen
 } // namespace OHOS

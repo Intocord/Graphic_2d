@@ -27,6 +27,9 @@
 #include "pipeline/rs_node_map.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_hdr_manager.h"
+#ifdef RS_ENABLE_HYBRID_RENDER
+#include "platform/ohos/rs_modifiers_draw.h"
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
@@ -70,6 +73,9 @@ RSCanvasNode::~RSCanvasNode()
     if (hdrPresent_) {
         RSHDRManager::Instance().ReduceHDRNum();
     }
+#ifdef RS_ENABLE_HYBRID_RENDER
+    RSModifiersDraw::RemoveSurfaceByNodeId(GetId());
+#endif
 }
 
 ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
@@ -216,5 +222,24 @@ void RSCanvasNode::CheckThread()
         ROSEN_LOGE("RSCanvasNode::CheckThread Must be called on same thread");
     }
 }
+
+#ifdef RS_ENABLE_HYBRID_RENDER
+bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap,
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
+{
+    return true;
+}
+
+bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
+{
+    return true;
+}
+
+bool RSCanvasNode::ResetSurface(int width, int height)
+{
+    return RSModifiersDraw::ResetSurfaceByNodeId(width, height, GetId());
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS

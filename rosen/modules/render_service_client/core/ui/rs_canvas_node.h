@@ -50,6 +50,14 @@ public:
     void SetBoundsChangedCallback(BoundsChangedCallback callback) override;
 
     void CheckThread();
+
+#ifdef RS_ENABLE_HYBRID_RENDER
+    bool GetBitmap(Drawing::Bitmap& bitmap,
+        std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr, const Drawing::Rect* rect = nullptr);
+    bool GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
+        std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr, const Drawing::Rect* rect = nullptr);
+    bool ResetSurface(int width, int height);
+#endif
 protected:
     RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode = false);
     RSCanvasNode(const RSCanvasNode&) = delete;

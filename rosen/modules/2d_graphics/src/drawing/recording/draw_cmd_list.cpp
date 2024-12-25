@@ -396,14 +396,14 @@ void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> repla
 }
 
 #ifdef RS_ENABLE_HYBRID_RENDER
-bool DrawCmdList::GetHybridRender() const
+DrawCmdList::HybridRenderType DrawCmdList::GetHybridRenderType() const
 {
-    return hybridRender_;
+    return hybridRenderType_;
 }
 
-void DrawCmdList::SetHybridRender(bool hybridRender)
+void DrawCmdList::SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType)
 {
-    hybridRender_ = hybridRender;
+    hybridRenderType_ = hybridRenderType;
 }
 #endif
 

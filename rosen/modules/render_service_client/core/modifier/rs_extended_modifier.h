@@ -24,7 +24,6 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_node.h"
 
-
 namespace OHOS {
 namespace Rosen {
 struct RSDrawingContext {
@@ -98,7 +97,7 @@ protected:
             node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
         auto transactionProxy = RSTransactionProxy::GetInstance();
         if (transactionProxy != nullptr) {
-            transactionProxy->AddCommand(command, node->IsRenderServiceNode());
+            transactionProxy->AddCommand(command, node->IsRenderServiceNode(), FollowType::NONE, node->GetId());
             if (node->NeedForcedSendToRemote()) {
                 std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawCmdList>(
                     node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
@@ -157,7 +156,7 @@ protected:
             node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);
         auto transactionProxy = RSTransactionProxy::GetInstance();
         if (transactionProxy != nullptr) {
-            transactionProxy->AddCommand(command, node->IsRenderServiceNode());
+            transactionProxy->AddCommand(command, node->IsRenderServiceNode(), FollowType::NONE, node->GetId());
             if (node->NeedForcedSendToRemote()) {
                 std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawingMatrix>(
                     node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);

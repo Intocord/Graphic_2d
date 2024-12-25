@@ -152,8 +152,7 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
         if (RSSystemProperties::GetHybridRenderEnabled()) {
             auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
                 if (renderServiceClient_ != nullptr) {
-                    renderServiceClient_->CommitTransaction(RSModifiersDraw::ConvertTransaction(
-                        transactionData, RSModifiersDrawThread::Instance().GetCacheDir()));
+                    renderServiceClient_->CommitTransaction(RSModifiersDraw::ConvertTransaction(transactionData));
                     transactionDataIndex_ = transactionData->GetIndex();
                 }
             };

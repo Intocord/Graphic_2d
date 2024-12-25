@@ -25,6 +25,15 @@ namespace Drawing {
 class DrawOpItem;
 class DRAWING_API DrawCmdList : public CmdList {
 public:
+#ifdef RS_ENABLE_HYBRID_RENDER
+    enum class HybridRenderType {
+        NONE,
+        TEXT,
+        SVG,
+        CANVAS
+    };
+#endif
+
     /**
      * @brief   there are two mode for DrawCmdList to add new op
      * @param   IMMEDIATE   add op to continouns buffer immediately, overload will benefit from this
@@ -192,9 +201,9 @@ public:
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
 #ifdef RS_ENABLE_HYBRID_RENDER
-    bool GetHybridRender() const;
+    DrawCmdList::HybridRenderType GetHybridRenderType() const;
 
-    void SetHybridRender(bool hybridRender);
+    void SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType);
 #endif
 
     void UpdateNodeIdToPicture(NodeId nodeId);
@@ -225,7 +234,7 @@ private:
     bool cachedHighContrast_ = false;
     uint32_t performanceCaculateOpType_ = 0;
 #ifdef RS_ENABLE_HYBRID_RENDER
-    bool hybridRender_ = false;
+    DrawCmdList::HybridRenderType hybridRenderType_ = DrawCmdList::HybridRenderType::NONE;
 #endif
 };
 
