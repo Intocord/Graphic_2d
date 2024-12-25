@@ -213,7 +213,7 @@ public:
     /* only used for mock tests */
     virtual void MockHdiScreenConnected(std::unique_ptr<impl::RSScreen>& rsScreen) = 0;
 
-    virtual bool SetScreenSwitchStatus(bool flag) = 0;
+    virtual void SetScreenSwitchStatus(bool flag) = 0;
 
     virtual bool IsAllScreensPowerOff() const = 0;
 
