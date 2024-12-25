@@ -92,6 +92,7 @@ static int g_nodeListPerfCalcIndex = -1;
 
 static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
+static uint32_t g_recordParcelNumber = 0;
 
 #pragma pack(push, 1)
 struct AlignedMessageParcel {
@@ -229,11 +230,11 @@ void RSProfiler::OnCreateConnection(pid_t pid)
     }
 }
 
-void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
+uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
     MessageParcel& /*reply*/, MessageOption& option)
 {
     if (!IsEnabled()) {
-        return;
+        return 0;
     }
 
     if (IsRecording()) {
@@ -260,6 +261,8 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
             stream.write(reinterpret_cast<const char*>(&flags), sizeof(flags));
             const int32_t waitTime = option.GetWaitTime();
             stream.write(reinterpret_cast<const char*>(&waitTime), sizeof(waitTime));
+            g_recordParcelNumber++;
+            stream.write(reinterpret_cast<const char*>(&g_recordParcelNumber), sizeof(g_recordParcelNumber));
 
             const std::string out = stream.str();
             constexpr size_t headerOffset = 8 + 1;
@@ -268,6 +271,8 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
             }
             Network::SendBinary(out.data(), out.size());
         }
+    } else {
+        g_recordParcelNumber = 0;
     }
 
     if (IsLoadSaveFirstScreenInProgress()) {
@@ -278,6 +283,7 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
         SetSubstitutingPid(g_playbackFile.GetHeaderPids(), g_playbackPid, g_playbackParentNodeId);
         SetMode(Mode::READ);
     }
+    return g_recordParcelNumber;
 }
 
 void RSProfiler::OnRecvParcel(const MessageParcel* parcel, RSTransactionData* data)
@@ -1032,7 +1038,7 @@ void RSProfiler::RecordUpdate()
         captureData.SetProperty(RSCaptureData::KEY_RS_FRAME_LEN, frameLengthNanosecs);
         captureData.SetProperty(RSCaptureData::KEY_RS_CMD_COUNT, GetCommandCount());
         captureData.SetProperty(RSCaptureData::KEY_RS_CMD_EXECUTE_COUNT, GetCommandExecuteCount());
-        captureData.SetProperty(RSCaptureData::KEY_RS_CMD_PARCEL_LIST, GetCommandParcelList(g_recordStartTime));
+        captureData.SetProperty(RSCaptureData::KEY_RS_PARCEL_CMD_LIST, GetParcelCommandList());
         captureData.SetProperty(RSCaptureData::KEY_RS_PIXEL_IMAGE_ADDED, GetImagesAdded());
         captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION, floor(g_dirtyRegionPercentage));
         captureData.SetProperty(RSCaptureData::KEY_RS_CPU_ID, g_renderServiceCpuId.load());
@@ -1715,6 +1721,7 @@ void RSProfiler::RecordStart(const ArgList& args)
     }
 
     g_recordStartTime = 0.0;
+    g_recordParcelNumber = 0;
 
     ImageCache::Reset();
     g_lastCacheImageCount = 0;
