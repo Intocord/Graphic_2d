@@ -35,9 +35,8 @@ namespace TextEngine {
 #define SUCCESSED 0
 #define FAILED 1
 
-const char* FONT_DEFAULT_CONFIG = "/system/etc/fontconfig.json";
-constexpr const char* FALLBACK_VARIATIONS_KEY = "variations";
-constexpr const char* FALLBACK_INDEX_KEY = "index";
+const char* FONT_DEFAULT_CONFIG = "/system/etc/fontconfig_ohos.json";
+const char* FONT_FILE_MAP_CONFIG = "/system/etc/font_file_map.json";
 
 FontConfig::FontConfig(const char* fname)
 {
@@ -88,10 +87,12 @@ char* FontConfig::GetFileData(const char* fname, int& size)
 
     return nullptr;
 }
+
 cJSON* FontConfig::CheckConfigFile(const char* fname) const
 {
     int size = 0;
     char* data = GetFileData(fname, size);
+    cJSON_Minify(data);
     if (data == nullptr) {
         TEXT_LOGE("Data is NULL");
         return nullptr;
@@ -165,6 +166,8 @@ int FontConfigJson::ParseFile(const char* fname)
 
     TEXT_LOGI("ParseFile fname is: %{public}s", fname);
     fontPtr = std::make_shared<FontConfigJsonInfo>();
+    fontPtr->fallbackGroupSet.emplace_back();
+    fontPtr->fallbackGroupSet[0].groupName = "";
     int err = ParseConfigList(fname);
     if (err != 0) {
         TEXT_LOGE("Failed to ParseFile ParseConfigList");
@@ -172,6 +175,7 @@ int FontConfigJson::ParseFile(const char* fname)
     }
     return SUCCESSED;
 }
+
 int FontConfigJson::ParseFontFileMap(const char* fname)
 {
     if (fname == nullptr) {
@@ -189,31 +193,77 @@ int FontConfigJson::ParseFontFileMap(const char* fname)
     return SUCCESSED;
 }
 
-void FontConfigJson::AnalyseFontDir(const cJSON* root)
+void FontConfigJson::emplaceFontJson(const FontJson& fontJson)
 {
-    if (root == nullptr) {
+    if (!fontPtr) {
         return;
     }
-    int size = cJSON_GetArraySize(root);
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(root, i);
-        if (item != nullptr && cJSON_IsString(item)) {
-            fontPtr->fontDirSet.emplace_back(std::string(item->valuestring));
+
+    if (fontJson.type == 0) {
+        auto exist = indexMap.find(fontJson.family);
+        if (exist == indexMap.end()) {
+            indexMap[fontJson.family] = fontPtr->genericSet.size();
+            fontPtr->genericSet.emplace_back(FontGenericInfo { fontJson.family });
+            fontPtr->genericSet.back().aliasSet.emplace_back(fontJson.alias, fontJson.weight);
+        } else {
+            fontPtr->genericSet[exist->second].aliasSet.emplace_back(fontJson.alias, fontJson.weight);
         }
+    } else if (fontJson.type == 1) {
+        fontPtr->fallbackGroupSet[0].fallbackInfoSet.emplace_back(FallbackInfo { fontJson.family, fontJson.lang });
     }
-    return;
 }
 
 int FontConfigJson::ParseDir(const cJSON* root)
 {
-    if (root == nullptr) {
-        TEXT_LOGE("Failed to parse dir");
+    if (!fontPtr) {
         return FAILED;
     }
-    const char* key = "fontdir";
-    cJSON* item = cJSON_GetObjectItem(root, key);
-    if (item != nullptr) {
-        AnalyseFontDir(item);
+    int size = cJSON_GetArraySize(root);
+    for (int i = 0; i < size; i++) {
+        cJSON* item = cJSON_GetArrayItem(root, i);
+        if (cJSON_IsString(item)) {
+            fontPtr->fontDirSet.emplace_back(std::string(item->valuestring));
+        }
+    }
+    return SUCCESSED;
+}
+
+void FontConfigJson::AnalyseFont(const cJSON* root)
+{
+    cJSON* item = root->child;
+
+    FontJson fontJson;
+    while (item != nullptr) {
+        if (strcmp(item->string, "type") == 0 && cJSON_IsNumber(item)) {
+            fontJson.type = item->valueint;
+        } else if (strcmp(item->string, "alias") == 0 && cJSON_IsString(item)) {
+            fontJson.alias = item->valuestring;
+        } else if (strcmp(item->string, "family") == 0 && cJSON_IsString(item)) {
+            fontJson.family = item->valuestring;
+        } else if (strcmp(item->string, "weight") == 0 && cJSON_IsNumber(item)) {
+            fontJson.weight = item->valueint;
+        } else if (strcmp(item->string, "lang") == 0  && cJSON_IsString(item)) {
+            fontJson.lang = item->valuestring;
+        }
+        item = item->next;
+    }
+    emplaceFontJson(fontJson);
+}
+
+int FontConfigJson::ParseFonts(const cJSON* root)
+{
+    if (root == nullptr) {
+        TEXT_LOGE("Failed to parse fonts");
+        return FAILED;
+    }
+    if (root != nullptr && cJSON_IsArray(root)) {
+        int fontsSize = cJSON_GetArraySize(root);
+        for (int i = 0; i < fontsSize; i++) {
+            cJSON* item = cJSON_GetArrayItem(root, i);
+            if (item != nullptr && cJSON_IsObject(item)) {
+                AnalyseFont(item);
+            }
+        }
     }
     return SUCCESSED;
 }
@@ -229,21 +279,15 @@ int FontConfigJson::ParseConfigList(const char* fname)
         TEXT_LOGE("Failed to ParseConfigList CheckConfigFile");
         return FAILED;
     }
-    // "generic", "fallback" - font attribute
-    const char* keys[] = {"generic", "fallback", "fontdir", nullptr};
-    int index = 0;
-    while (true) {
-        if (keys[index] == nullptr) {
-            break;
+    // "font_dir", "fonts" - font attribute
+    cJSON* item = root->child;
+    while (item != nullptr) {
+        if (strcmp(item->string, "font_dir") == 0) {
+            AnalyseFontDir(root);
+        } else if (strcmp(item->string, "fonts") == 0) {
+            ParseFonts(item);
         }
-        const char* key = keys[index++];
-        if (!strcmp(key, "fontdir")) {
-            ParseDir(root);
-        } else if (!strcmp(key, "generic")) {
-            ParseGeneric(root, key);
-        } else if (!strcmp(key, "fallback")) {
-            ParseFallback(root, key);
-        }
+        item = item->next;
     }
     cJSON_Delete(root);
     return SUCCESSED;
@@ -262,169 +306,6 @@ int FontConfigJson::ParseConfigListPath(const char* fname)
     }
     ParseFontMap(root, "font_file_map");
     cJSON_Delete(root);
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseAdjustArr(const cJSON* arr, FontGenericInfo &genericInfo)
-{
-    if (arr == nullptr) {
-        TEXT_LOGE("Failed to parse adjust arr");
-        return FAILED;
-    }
-    int size = cJSON_GetArraySize(arr);
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(arr, i);
-        if (item == nullptr) {
-            continue;
-        }
-        ParseAdjust(item, genericInfo);
-    }
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseAliasArr(const cJSON* arr, FontGenericInfo &genericInfo)
-{
-    if (arr == nullptr) {
-        TEXT_LOGE("Failed to parseAliasArr");
-        return FAILED;
-    }
-    int size = cJSON_GetArraySize(arr);
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(arr, i);
-        if (item == nullptr) {
-            continue;
-        }
-        ParseAlias(item, genericInfo);
-    }
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseGeneric(const cJSON* root, const char* key)
-{
-    if (root == nullptr) {
-        TEXT_LOGE("Root is nullptr");
-        return FAILED;
-    }
-    cJSON* filters = cJSON_GetObjectItem(root, key);
-    if (filters == nullptr || !cJSON_IsArray(filters)) {
-        TEXT_LOGE("Failed to parseGeneric");
-        return FAILED;
-    }
-    int size = cJSON_GetArraySize(filters);
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(filters, i);
-        if (item == nullptr) {
-            continue;
-        }
-        FontGenericInfo genericInfo;
-        cJSON* family = cJSON_GetObjectItem(item, "family");
-        if (family != nullptr && cJSON_IsString(family)) {
-            genericInfo.familyName = std::string(family->valuestring);
-        }
-
-        cJSON* alias = cJSON_GetObjectItem(item, "alias");
-        if (alias != nullptr && cJSON_IsArray(alias)) {
-            ParseAliasArr(alias, genericInfo);
-        }
-
-        cJSON* adjust = cJSON_GetObjectItem(item, "adjust");
-        if (adjust != nullptr && cJSON_IsArray(adjust)) {
-            ParseAdjustArr(adjust, genericInfo);
-        }
-
-        fontPtr->genericSet.push_back(genericInfo);
-    }
-
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseAlias(const cJSON* root, FontGenericInfo &genericInfo)
-{
-    if (root == nullptr) {
-        TEXT_LOGE("Root is nullptr");
-        return FAILED;
-    }
-
-    int size = cJSON_GetArraySize(root);
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(root, i);
-        if (item == nullptr) {
-            continue;
-        }
-        std::string aliasName = std::string(item->string);
-        if (!cJSON_IsNumber(item)) {
-            continue;
-        }
-        int weight = item->valueint;
-        AliasInfo info = {aliasName, weight};
-        genericInfo.aliasSet.emplace_back(std::move(info));
-    }
-
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseAdjust(const cJSON* root, FontGenericInfo &genericInfo)
-{
-    if (root == nullptr) {
-        TEXT_LOGE("Root is nullptr");
-        return FAILED;
-    }
-    int size = cJSON_GetArraySize(root);
-    const int count = 2; // the adjust item is 2
-    int value[count] = { 0 };
-    for (int i = 0; i < size; i++) {
-        if (i >= count) {
-            break;
-        }
-        cJSON* item = cJSON_GetArrayItem(root, i);
-        if (item == nullptr || !cJSON_IsNumber(item)) {
-            continue;
-        }
-        value[i] = item->valueint;
-    }
-
-    AdjustInfo info = {value[0], value[1]};
-    genericInfo.adjustSet.emplace_back(std::move(info));
-    return SUCCESSED;
-}
-
-int FontConfigJson::ParseFallback(const cJSON* root, const char* key)
-{
-    if (root == nullptr) {
-        TEXT_LOGE("Root is nullptr");
-        return FAILED;
-    }
-    cJSON* filters = cJSON_GetObjectItem(root, key);
-    if (filters == nullptr || !cJSON_IsArray(filters)) {
-        TEXT_LOGE("Failed to cJSON_GetObjectItem");
-        return FAILED;
-    }
-    cJSON* forItem = cJSON_GetArrayItem(cJSON_GetArrayItem(filters, 0), 0);
-    int size = cJSON_GetArraySize(forItem);
-    FallbackGroup fallbackGroup;
-    fallbackGroup.groupName = std::string("");
-    for (int i = 0; i < size; i++) {
-        cJSON* item = cJSON_GetArrayItem(forItem, i);
-        if (item == nullptr) {
-            continue;
-        }
-        // refer to FontConfig_OHOS::parseFallbackItem
-        int itemSize = cJSON_GetArraySize(item);
-        for (int j = itemSize - 1; j >= 0; --j) {
-            cJSON* item2 = cJSON_GetArrayItem(item, j);
-            if (item2 == nullptr || item2->valuestring == nullptr || item2->string == nullptr ||
-                strcmp(item2->string, FALLBACK_VARIATIONS_KEY) == 0 ||
-                strcmp(item2->string, FALLBACK_INDEX_KEY) == 0) {
-                continue;
-            }
-            FallbackInfo fallbackInfo;
-            fallbackInfo.familyName = item2->valuestring;
-            fallbackInfo.font = item2->string;
-            fallbackGroup.fallbackInfoSet.emplace_back(std::move(fallbackInfo));
-            break;
-        }
-    }
-    fontPtr->fallbackGroupSet.emplace_back(std::move(fallbackGroup));
     return SUCCESSED;
 }
 
