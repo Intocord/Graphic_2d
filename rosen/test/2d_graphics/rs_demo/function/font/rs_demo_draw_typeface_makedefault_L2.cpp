@@ -132,7 +132,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 5)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -146,7 +148,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 6)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);

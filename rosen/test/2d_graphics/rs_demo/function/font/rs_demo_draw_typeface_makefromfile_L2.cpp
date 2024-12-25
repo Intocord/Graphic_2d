@@ -137,7 +137,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 17)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -152,7 +154,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 18)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -305,7 +308,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 29)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -320,7 +325,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 30)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -468,7 +474,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 41)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -482,7 +490,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 42)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -624,7 +633,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 53)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -638,7 +649,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 54)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -780,7 +792,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 65)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -794,7 +808,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 66)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -941,7 +956,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 77)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -956,7 +973,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 78)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1109,7 +1127,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 89)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1124,7 +1144,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 90)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1277,7 +1298,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 101)
 
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    char abc[100];
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
@@ -1292,7 +1315,8 @@ DEF_RSDEMO(typeface, TestLevel::L2, 102)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std:string text4 = "GetTableData=" + 
+        std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
     std::vector<std::string> texts = {text1, text2, text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
