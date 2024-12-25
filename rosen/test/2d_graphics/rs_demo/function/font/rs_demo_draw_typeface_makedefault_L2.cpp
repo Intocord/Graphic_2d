@@ -30,9 +30,9 @@
 namespace OHOS {
 namespace Rosen {
 
-std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
-std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
-std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
+std::string g_text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
+std::string g_text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
+std::string g_text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
 
 void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, TestPlaybackCanvas* playbackCanvas)
 {
@@ -78,7 +78,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 1)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "GetFamilyName=" + typeface->GetFamilyName();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -93,7 +93,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 2)
 
     std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
-    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4, text5};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -106,7 +106,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 3)
 
     uint32_t tagid = MakeTagId("DSIG");
     std::string text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -119,7 +119,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 4)
 
     uint32_t tagid = MakeTagId("CPAL");
     std::string text4 = "GetTableSize=" + std::to_string(typeface->GetTableSize(tagid));
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -133,9 +133,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 5)
     uint32_t tagid = MakeTagId("DSIG");
     int a = MakeOffset("011c50");
     char abc[100];
-    std:string text4 = "GetTableData=" + 
+    std:string text4 = "GetTableData=" +
         std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), (void*)abc));
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -148,9 +148,9 @@ DEF_RSDEMO(typeface, TestLevel::L2, 6)
 
     uint32_t tagid = MakeTagId("CPAL");
     int a = MakeOffset("015e7260");
-    std:string text4 = "GetTableData=" + 
+    std:string text4 = "GetTableData=" +
         std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid) + 1, nullptr));
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -162,7 +162,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 7)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "GetItalic=" + typeface->GetItalic();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -174,7 +174,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 8)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "GetUniqueID=" + typeface->GetUniqueID();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -186,7 +186,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 9)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "GetUnitsPerEm=" + typeface->GetUnitsPerEm();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -198,7 +198,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 10)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "IsCustomTypeface=" + typeface->IsCustomTypeface();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -210,7 +210,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 11)
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
 
     std::string text4 = "GetHash=" + typeface->GetHash();
-    std::vector<std::string> texts = {text1, text2, text3, text4};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
@@ -225,7 +225,7 @@ DEF_RSDEMO(typeface, TestLevel::L2, 12)
 
     std::string text4 = "GetHash=" + std::to_string(typeface0->GetHash());
     std::string text5 = "GetHash=" + std::to_string(typeface->GetHash());
-    std::vector<std::string> texts = {text1, text2, text3, text4, text5};
+    std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4, text5};
 
     DrawTexts(texts, font, playbackCanvas_);
 }
