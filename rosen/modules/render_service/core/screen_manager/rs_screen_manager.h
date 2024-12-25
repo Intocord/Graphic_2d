@@ -440,7 +440,7 @@ public:
         screens_[rsScreen->Id()] = std::move(rsScreen);
     }
 
-    bool SetScreenSwitchStatus(bool flag) override;
+    void SetScreenSwitchStatus(bool flag) override;
 
     bool IsAllScreensPowerOff() const override;
 
