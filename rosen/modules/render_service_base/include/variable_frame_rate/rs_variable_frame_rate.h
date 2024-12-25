@@ -31,6 +31,8 @@ struct EventInfo {
     uint32_t minRefreshRate; // the desired min refresh rate, e.g.60
     uint32_t maxRefreshRate; // the desired max refresh rate, e.g.120
     std::string description; // the extend description for eventName，e.g."SCENE_APP_START_ANIMATION"
+    uint32_t rateDiscount; // the rate discount, e.g. 1 means total, 2 means half, 3 means one third
+    uint32_t pid; // process id
 };
 
 } // namespace Rosen
