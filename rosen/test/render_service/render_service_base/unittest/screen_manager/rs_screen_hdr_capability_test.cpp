@@ -60,6 +60,8 @@ HWTEST_F(RSScreenHDRCapabilityTest, Unmarshalling001, TestSize.Level1)
     RSScreenHDRCapability capability;
     Parcel parcel;
     capability.Unmarshalling(parcel);
+    bool result = (capability.Unmarshalling(parcel) != nullptr);
+    ASSERT_TRUE(result);
 }
 
 /**
