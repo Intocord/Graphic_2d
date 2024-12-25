@@ -73,6 +73,7 @@ constexpr int MIN_OVERLAP = 2;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
 constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
 constexpr float GAMMA2_2 = 2.2f;
+constexpr uint64_t PRINT_LOG_INTERVAL_TIME = 5; // 5s
 
 bool CheckRootNodeReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
 {
@@ -1008,8 +1009,13 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_, IsSubTreeOccluded(node)) ||
         ForcePrepareSubTree();
+    node.ClearPreparedChildrenCount();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    RS_LOGI_LIMIT(
+        __func__, __line__, PRINT_LOG_INTERVAL_TIME,
+        "RSUniRenderVisitor::QuickPrepareSurfaceRenderNode all prepared children count: %{public}s",
+        node.GetAllPreparedChildrenCount().c_str());
     if (!node.IsFirstLevelCrossNode()) {
         curSurfaceDirtyManager_->ClipDirtyRectWithinSurface();
     }
