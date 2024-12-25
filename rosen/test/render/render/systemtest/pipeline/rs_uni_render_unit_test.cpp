@@ -18,9 +18,9 @@
 #include <parameters.h>
 
 #include "accesstoken_kit.h"
+#include "nativetoken_kit.h"
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "nativetoken_kit.h"
 #include "surface.h"
 #include "pipeline/rs_base_render_util.h"
 #include "pipeline/rs_render_service_listener.h"
@@ -28,7 +28,6 @@
 #include "draw/color.h"
 #include "platform/common/rs_system_properties.h"
 #include "render/rs_filter.h"
-#include "token_setproc.h"
 #include "transaction/rs_transaction.h"
 #include "ui/rs_root_node.h"
 #include "ui/rs_display_node.h"
