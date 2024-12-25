@@ -226,7 +226,7 @@ uint64_t HmfsCommon::FindNextBitLeFunc(const uint8_t *addr, uint64_t size, uint6
 
     /* Handle 1st word. */
     tmp &= BitmapFirstByteMask(start);
-    start = ROUND_DOWN(start, BITS_PER_BYTE);
+    start = RoundDown(start, BITS_PER_BYTE);
 
     while (tmp == 0) {
         start += BITS_PER_BYTE;
@@ -289,9 +289,9 @@ uint32_t HmfsCommon::AddrsPerInode(HmfsInode *inode)
     if (inode == nullptr) {
         return 0;
     }
-    uint32_t addrs = CUR_ADDRS_PER_INODE(inode) - GetInlineXattrAddrs(inode);
+    uint32_t addrs = CurAddrsPerInode(inode) - GetInlineXattrAddrs(inode);
 
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+    if (!LinuxIsReg(LE16_TO_NATIVE(inode->fileMode)) ||
         !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
         return addrs;
     }
@@ -303,7 +303,7 @@ uint32_t HmfsCommon::AddrsPerBlock(HmfsInode *inode)
     if (inode == nullptr) {
         return 0;
     }
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+    if (!LinuxIsReg(LE16_TO_NATIVE(inode->fileMode)) ||
         !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
         return DEF_ADDRS_PER_BLOCK;
     }
@@ -312,7 +312,7 @@ uint32_t HmfsCommon::AddrsPerBlock(HmfsInode *inode)
 
 uint32_t HmfsCommon::GetMaxFileOffset(HmfsInode *inode)
 {
-    if (!LINUX_S_ISREG(LE16_TO_NATIVE(inode->fileMode)) ||
+    if (!LinuxIsReg(LE16_TO_NATIVE(inode->fileMode)) ||
         !(LE32_TO_NATIVE(inode->fileAttributes) & HMFS_COMPR_FL)) {
         return LE64_TO_NATIVE(inode->fileSize);
     }
@@ -341,7 +341,7 @@ int32_t HmfsCommon::CheckCrcValid(uint32_t blkCrc, void *buf, size_t len)
     }
     uint32_t calCrc = CalculateCrc32(HMFS_MAGIC_NUMBER, buf, len);
     if (calCrc != blkCrc) {
-        HMFS_OUTPUT(0, "CRC validation failed: calCrc = %u, blkCrc = %u buff_size = 0x%x\n",
+        HMFS_DEBUG(0, COMMON_LEVEL, "CRC validation failed: calCrc = %u, blkCrc = %u buff_size = %zu\n",
             calCrc, blkCrc, len);
         return -1;
     }
@@ -463,7 +463,7 @@ int32_t HmfsCommon::ReadKernelVersionFromDev(const std::string& path, char* buf,
 {
     std::ifstream file(path, std::ifstream::in);
     if (!file || buf == nullptr) {
-        HMFS_INFO("%s not exist or buf is null", path.c_str());
+        HMFS_INFO(0, cfgPara_.debugLevel, "%s not exist or buf is null", path.c_str());
         return -1;
     }
 
@@ -491,7 +491,7 @@ int32_t HmfsCommon::ReadKernelVersion(char *version, size_t len)
 
     struct utsname buf;
     if (uname(&buf)) {
-        HMFS_ERROR("Failed to get uname.");
+        HMFS_ERROR(0, cfgPara_.debugLevel, "Failed to get uname.");
         return -1;
     }
     return snprintf_s(version, len, copyLen, "%s", buf.release);
@@ -506,12 +506,14 @@ void HmfsCommon::GetKernelVersion(uint8_t *version)
         }
     }
     if (memset_s(version + i, VERSION_TOTAL_LEN + 1 - i, 0, VERSION_TOTAL_LEN + 1 - i) != EOK) {
-        HMFS_ERROR("Failed to set the version using memset.");
+        HMFS_ERROR(0, cfgPara_.debugLevel, "Failed to set the version using memset.");
     }
 }
 
-bool HmfsCommon::KernelVersionOver(uint32_t minMajor, uint32_t minMinor)
+bool HmfsCommon::KernelVersionSupportQuota()
 {
+    const uint32_t minMajor = 4;
+    const uint32_t minMinor = 14;
     uint32_t major, minor;
     struct utsname uts;
 

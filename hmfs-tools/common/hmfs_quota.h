@@ -23,8 +23,9 @@ namespace Hmfs {
 constexpr uint32_t QUOTA_DATA_BLOCK_COUNT = 2;
 constexpr uint32_t MAX_IQ_TIME = 604800; // one week in seconds (7*24*60*60)
 constexpr uint32_t MAX_DQ_TIME = 604800; // one week in seconds (7*24*60*60)
-constexpr uint32_t QT_TREEOFF = 1; /* default project ID */
+constexpr uint32_t QT_TREE_OFFSET = 1; /* Offset of tree in file in blocks */
 constexpr uint32_t DEFAULT_PROJECT_ID = 0; /* default project ID */
+constexpr uint32_t QT_DEFAULT_FREE_ENTRIES = 5;
 constexpr std::array<uint32_t, 3> INIT_QUOTA_MAGICS = {
     0xd9c01f11, /* USR_QUOTA */
     0xd9c01927, /* GRP_QUOTA */

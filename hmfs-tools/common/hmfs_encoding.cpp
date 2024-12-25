@@ -101,10 +101,10 @@ int32_t EncodingFlagStrToValue(std::string &flagsStr, uint16_t &flags)
         }
 
         if (negFlag) {
-            HMFS_INFO("Sub %s", flagStr.c_str());
+            HMFS_DEBUG(0, COMMON_LEVEL, "Sub %s", flagStr.c_str());
             flags &= ~it->second;
         } else {
-            HMFS_INFO("Add %s", flagStr.c_str());
+            HMFS_DEBUG(0, COMMON_LEVEL, "Add %s", flagStr.c_str());
             flags |= it->second;
         }
     }
@@ -122,7 +122,7 @@ bool IsNeedEncoding(int32_t encoding)
 int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size_t dlen)
 {
     if (str == nullptr || dest == nullptr || len == 0 || dlen == 0) {
-        HMFS_ERROR("Invalid input parameters");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Invalid input parameters");
         return -EINVAL;
     }
 
@@ -133,7 +133,7 @@ int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size
     int32_t resultLength = icu::CaseMap::fold(U_FOLD_CASE_DEFAULT, input.getBuffer(), input.length(),
         buffer.data(), buffer.size(), nullptr, errorCode);
     if (U_FAILURE(errorCode)) {
-        HMFS_ERROR("Failed to case fold string: %s", u_errorName(errorCode));
+        HMFS_DEBUG(0, COMMON_LEVEL, "Failed to case fold string: %s", u_errorName(errorCode));
         return -EINVAL;
     }
 
@@ -143,7 +143,7 @@ int32_t CaseFold(const unsigned char *str, size_t len, unsigned char *dest, size
     std::string utf8Result;
     caseFolded.toUTF8String(utf8Result);
     if (utf8Result.size() > dlen) {
-        HMFS_ERROR("Result exceeds destination buffer size");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Result exceeds destination buffer size");
         return -ENAMETOOLONG;
     }
 

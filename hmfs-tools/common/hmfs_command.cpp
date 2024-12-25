@@ -65,7 +65,7 @@ ArgParseResult CmdParser::ProcessOption(char option, const std::string& argValue
 {
     auto handler = handles_.find(option);
     if (handler == handles_.end()) {
-        HMFS_ERROR("Unknown option '%c'", option);
+        HMFS_ERROR(0, cfgPara_.debugLevel, "Unknown option '%c'", option);
         return ArgParseResult::ERROR;
     }
     return handler->second(argValue);
@@ -77,14 +77,14 @@ ArgParseResult CmdParser::ProcessCasefolding(const std::string& argValue)
     std::string encodingStr;
     std::getline(input, encodingStr, ':');
     if (EncodingStrToValue(encodingStr, cfgPara_.sEncoding)) {
-        HMFS_ERROR("Unknown encoding : %s", encodingStr.c_str());
+        HMFS_ERROR(0, cfgPara_.debugLevel, "Unknown encoding : %s", encodingStr.c_str());
         return ArgParseResult::ERROR;
     }
 
     std::string flagStr;
     if (std::getline(input, flagStr, ':')) {
         if (EncodingFlagStrToValue(flagStr, cfgPara_.sEncodingFlags)) {
-            HMFS_ERROR("Unknown flag : %s", flagStr.c_str());
+            HMFS_ERROR(0, cfgPara_.debugLevel, "Unknown flag : %s", flagStr.c_str());
             return ArgParseResult::ERROR;
         }
     } else {
@@ -121,10 +121,10 @@ ArgParseResult CmdParser::ProcessFeatures(const std::string& argValue)
 
     std::vector<std::string> featureList = HmfsCommon::GetInstance().SplitStringList(argValue, ',');
     for (auto& feature : featureList) {
-        HMFS_DEBUG("-O featureTrim: %s", feature.c_str());
+        HMFS_DEBUG(0, cfgPara_.debugLevel, "-O featureTrim: %s", feature.c_str());
         auto it = featureTable.find(feature);
         if (it == featureTable.end()) {
-            HMFS_ERROR("Wrong features: %s", feature.c_str());
+            HMFS_ERROR(0, cfgPara_.debugLevel, "Wrong features: %s", feature.c_str());
             return ArgParseResult::ERROR;
         }
         cfgPara_.features |= it->second;

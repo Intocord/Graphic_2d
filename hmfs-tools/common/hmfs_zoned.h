@@ -110,7 +110,12 @@ static inline int BlockZoneNonSeq(BlockZone *z)
     return static_cast<int>((z)->nonSeq);
 }
 
-#define BLK_ZONE_CAPACITY(z, f) (((f) & BLK_ZONE_REP_CAPACITY) ? (z)->capacity : (z)->len)
+#define BLK_ZONE_REP_CAPACITY (1 << 0)
+
+inline uint64_t BLK_ZONE_CAPACITY(BlockZone *z, uint32_t flags)
+{
+    return (flags & BLK_ZONE_REP_CAPACITY) ? z->capacity : z->len;
+}
 
 struct OneZoneReport {
     BlockZoneReport rep;

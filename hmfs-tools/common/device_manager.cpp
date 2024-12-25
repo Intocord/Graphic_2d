@@ -42,31 +42,71 @@ DeviceManager& DeviceManager::GetInstance()
     return instance;
 }
 
-int32_t DeviceManager::CreateDeviceInfoPart(std::unique_ptr<DeviceInfo>& device)
+int32_t DeviceManager::CreateDeviceInfoPart1(std::unique_ptr<DeviceInfo>& device, 
+    struct stat *statInfo, bool isMetaDevice)
+{
+    if (S_ISREG(statInfo->st_mode)) {
+        device->sectorCount = statInfo->st_size / device->sectorSize;
+    } else if (S_ISBLK(statInfo->st_mode)) {
+#ifdef BLKSSZGET
+        uint32_t sectorSize;
+        if (ioctl(device->fd, BLKSSZGET, &sectorSize) < 0) {
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Using the default sector size. errno: %d", errno);
+        } else if (device->sectorSize < sectorSize) {
+            device->sectorSize = sectorSize;
+        }
+#endif
+
+#ifdef BLKGETSIZE64
+        if (ioctl(device->fd, BLKGETSIZE64, &device->sectorCount) < 0) {
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Cannot get the device size. errno: %d", errno);
+            return -1;
+        }
+#else
+        if (ioctl(device->fd, BLKGETSIZE, &device->sectorCount) < 0) {
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Cannot get the device size. errno: %d", errno);
+            return -1;
+        }
+#endif
+        device->sectorCount /= device->sectorSize;
+    } else {
+        HMFS_ERROR(0, cmdPara_.debugLevel, "Volume type is not supported");
+        return -1;
+    }
+
+    if ((!isMetaDevice) && (device->sectorSize != devices_[0]->sectorSize)) {
+        HMFS_ERROR(0, cmdPara_.debugLevel, "Different sector sizes");
+        return -1;
+    }
+    return 0;
+}
+
+int32_t DeviceManager::CreateDeviceInfoPart2(std::unique_ptr<DeviceInfo>& device)
 {
     if (device->zonedModel != HMFS_ZONED_NONE) {
         if (HmfsZoned::GetInstance().HmfsGetZoneBlocks(device.get())) {
-            HMFS_ERROR("Failed to get number of blocks per zone");
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to get number of blocks per zone");
             return -1;
         }
 
         if (!HmfsCommon::GetInstance().IsPowerOf2(device->zoneSize)) {
-            HMFS_INFO("zoned: zone size %" PRIu64 " (not a power of 2)", device->zoneSize);
+            HMFS_INFO(0, cmdPara_.debugLevel, "zoned: zone size %" PRIu64 " (not a power of 2)", device->zoneSize);
         }
 
         if (HmfsZoned::GetInstance().HmfsCheckZones(device.get())) {
-            HMFS_ERROR("Failed to check zone configuration");
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to check zone configuration");
             return -1;
         }
-        HMFS_INFO("Host-%s zoned block device:", (device->zonedModel == HMFS_ZONED_HA) ? "aware" : "managed");
-        HMFS_INFO("      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones", device->zoneCount,
-                  device->zoneSize, device->randomZonesCount);
-        HMFS_INFO("      %zu blocks per zone", device->zoneBlocks);
+        HMFS_INFO(0, cmdPara_.debugLevel, "Host-%s zoned block device:",
+            (device->zonedModel == HMFS_ZONED_HA) ? "aware" : "managed");
+        HMFS_INFO(0, cmdPara_.debugLevel, "      %u zones, %" PRIu64 " zone size(bytes), %u randomly writeable zones",
+            device->zoneCount, device->zoneSize, device->randomZonesCount);
+        HMFS_INFO(0, cmdPara_.debugLevel, "      %zu blocks per zone", device->zoneBlocks);
     }
 
     if (cmdPara_.wantedSectorCount != std::numeric_limits<uint64_t>::max()) {
-        HMFS_INFO("wanted sector count = %" PRIu64 ", wanted sector size = %" PRIu64 ".", cmdPara_.wantedSectorCount,
-                  cmdPara_.wantedSectorSize);
+        HMFS_INFO(0, cmdPara_.debugLevel, "wanted sector count = %" PRIu64 ", wanted sector size = %" PRIu64 ".",
+            cmdPara_.wantedSectorCount, cmdPara_.wantedSectorSize);
         if (cmdPara_.wantedSectorSize == std::numeric_limits<uint64_t>::max()) {
             cmdPara_.wantedSectorSize = device->sectorSize;
         } else if (device->sectorSize != cmdPara_.wantedSectorSize) {
@@ -81,14 +121,14 @@ int32_t DeviceManager::CreateDeviceInfoPart(std::unique_ptr<DeviceInfo>& device)
 
 int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
 {
-    HMFS_INFO("DeviceManager::CreateDeviceInfo, path = %s", path.c_str());
+    HMFS_INFO(0, cmdPara_.debugLevel, "DeviceManager::CreateDeviceInfo, path = %s", path.c_str());
     auto device = std::make_unique<DeviceInfo>();
     device->path = path;
     device->isMetaDevice = isMetaDevice;
 
     struct stat statInfo;
     if (stat(path.c_str(), &statInfo) < 0) {
-        HMFS_ERROR("Failed to get the device stat for %s. errno: %d", path.c_str(), errno);
+        HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to get the device stat for %s. errno: %d", path.c_str(), errno);
         return -1;
     }
 
@@ -104,44 +144,13 @@ int32_t DeviceManager::CreateDeviceInfo(std::string& path, bool isMetaDevice)
     }
     device->fd = open(path.c_str(), flags);
     if (device->fd < 0) {
-        HMFS_ERROR("Failed to open the device. errno: %d", errno);
+        HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to open the device. errno: %d", errno);
         return -1;
     }
-
-    if (S_ISREG(statInfo.st_mode)) {
-        device->sectorCount = statInfo.st_size / device->sectorSize;
-    } else if (S_ISBLK(statInfo.st_mode)) {
-#ifdef BLKSSZGET
-        uint32_t sectorSize;
-        if (ioctl(device->fd, BLKSSZGET, &sectorSize) < 0) {
-            HMFS_ERROR("Using the default sector size. errno: %d", errno);
-        } else if (device->sectorSize < sectorSize) {
-            device->sectorSize = sectorSize;
-        }
-#endif
-
-#ifdef BLKGETSIZE64
-        if (ioctl(device->fd, BLKGETSIZE64, &device->sectorCount) < 0) {
-            HMFS_ERROR("Cannot get the device size. errno: %d", errno);
-            return -1;
-        }
-#else
-        if (ioctl(device->fd, BLKGETSIZE, &device->sectorCount) < 0) {
-            HMFS_ERROR("Cannot get the device size. errno: %d", errno);
-            return -1;
-        }
-#endif
-        device->sectorCount /= device->sectorSize;
-    } else {
-        HMFS_ERROR("Volume type is not supported");
+    if (CreateDeviceInfoPart1(device, &statInfo, isMetaDevice) < 0) {
         return -1;
     }
-
-    if ((!isMetaDevice) && (device->sectorSize != devices_[0]->sectorSize)) {
-        HMFS_ERROR("Different sector sizes");
-        return -1;
-    }
-    if (CreateDeviceInfoPart(device) < 0) {
+    if (CreateDeviceInfoPart2(device) < 0) {
         return -1;
     }
     return 0;
@@ -174,7 +183,7 @@ int32_t DeviceManager::TrimDevices()
 {
     for (auto& device : devices_) {
         if (TrimDevice(device.get())) {
-            HMFS_ERROR("Failed to trim whole device.");
+            HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to trim whole device.");
             return -1;
         }
     }
@@ -187,19 +196,19 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
     int32_t fd = deviceInfo->fd;
     struct stat statInfo;
     if (fstat(fd, &statInfo) < 0) {
-        HMFS_ERROR("Failed to get the device stat");
+        HMFS_ERROR(0, cmdPara_.debugLevel, "Failed to get the device stat");
         return -1;
     }
 
     uint64_t range[2] = {0, deviceInfo->sectorCount * deviceInfo->sectorSize};
 
 #if defined(WITH_BLKDISCARD) && defined(BLKDISCARD)
-    HMFS_INFO("[%s] Discarding device", deviceInfo->path.c_str());
+    HMFS_INFO(0, cmdPara_.debugLevel, "[%s] Discarding device", deviceInfo->path.c_str());
     if (S_ISREG(statInfo.st_mode)) {
 #if defined(HAVE_FALLOCATE) && defined(FALLOC_FL_PUNCH_HOLE)
-        HMFS_INFO("range[1] = %" PRIu64 "", range[1]);
+        HMFS_INFO(0, cmdPara_.debugLevel, "range[1] = %" PRIu64 "", range[1]);
         if (fallocate(fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, range[0], range[1]) < 0) {
-            HMFS_INFO("fallocate(PUNCH_HOLE|KEEP_SIZE) is failed");
+            HMFS_INFO(0, cmdPara_.debugLevel, "fallocate(PUNCH_HOLE|KEEP_SIZE) is failed");
         }
 #endif
         return 0;
@@ -209,16 +218,16 @@ int32_t DeviceManager::TrimDevice(DeviceInfo* deviceInfo)
         }
 #ifdef BLKSECDISCARD
         if (ioctl(fd, BLKSECDISCARD, &range) < 0) {
-            HMFS_INFO("This device doesn't support BLKSECDISCARD");
+            HMFS_INFO(0, cmdPara_.debugLevel, "This device doesn't support BLKSECDISCARD");
         } else {
-            HMFS_INFO("Secure Discarded %" PRIu64 " MB", HMFS_BYTES_TO_MB(statInfo.st_size));
+            HMFS_INFO(0, cmdPara_.debugLevel, "Secure Discarded %" PRIu64 " MB", HmfsBytesToMb(statInfo.st_size));
             return 0;
         }
 #endif
         if (ioctl(fd, BLKDISCARD, &range) < 0) {
-            HMFS_INFO("This device doesn't support BLKDISCARD");
+            HMFS_INFO(0, cmdPara_.debugLevel, "This device doesn't support BLKDISCARD");
         } else {
-            HMFS_INFO("Discarded %" PRIu64 " MB", HMFS_BYTES_TO_MB(range[1]));
+            HMFS_INFO(0, cmdPara_.debugLevel, "Discarded %" PRIu64 " MB", HmfsBytesToMb(range[1]));
         }
     } else {
         return -1;

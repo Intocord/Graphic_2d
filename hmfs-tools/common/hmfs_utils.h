@@ -67,19 +67,55 @@ constexpr T BSWAP(T x)
 }
 
 #if __BYTE_ORDER == __BIG_ENDIAN
-#define NATIVE_TO_LE16(x)        BSWAP(uint16_t(x))
-#define NATIVE_TO_LE32(x)        BSWAP(uint32_t(x))
-#define NATIVE_TO_LE64(x)        BSWAP(uint64_t(x))
-#define LE16_TO_NATIVE(x)        BSWAP(uint16_t(x))
-#define LE32_TO_NATIVE(x)        BSWAP(uint32_t(x))
-#define LE64_TO_NATIVE(x)        BSWAP(uint64_t(x))
+static inline uint16_t NATIVE_TO_LE16(uint16_t x)
+{
+    return BSWAP(x);
+}
+static inline uint32_t NATIVE_TO_LE32(uint32_t x)
+{
+    return BSWAP(x);
+}
+static inline uint64_t NATIVE_TO_LE64(uint64_t x)
+{
+    return BSWAP(x);
+}
+static inline uint16_t LE16_TO_NATIVE(uint16_t x)
+{
+    return BSWAP(x);
+}
+static inline uint32_t LE32_TO_NATIVE(uint32_t x)
+{
+    return BSWAP(x);
+}
+static inline uint64_t LE64_TO_NATIVE(uint64_t x)
+{
+    return BSWAP(x);
+}
 #elif __BYTE_ORDER == __LITTLE_ENDIAN
-#define NATIVE_TO_LE16(x)        (static_cast<uint16_t>(x))
-#define NATIVE_TO_LE32(x)        (static_cast<uint32_t>(x))
-#define NATIVE_TO_LE64(x)        (static_cast<uint64_t>(x))
-#define LE16_TO_NATIVE(x)        (static_cast<uint16_t>(x))
-#define LE32_TO_NATIVE(x)        (static_cast<uint32_t>(x))
-#define LE64_TO_NATIVE(x)        (static_cast<uint64_t>(x))
+static inline uint16_t NATIVE_TO_LE16(uint16_t x)
+{
+    return x;
+}
+static inline uint32_t NATIVE_TO_LE32(uint32_t x)
+{
+    return x;
+}
+static inline uint64_t NATIVE_TO_LE64(uint64_t x)
+{
+    return x;
+}
+static inline uint16_t LE16_TO_NATIVE(uint16_t x)
+{
+    return x;
+}
+static inline uint32_t LE32_TO_NATIVE(uint32_t x)
+{
+    return x;
+}
+static inline uint64_t LE64_TO_NATIVE(uint64_t x)
+{
+    return x;
+}
 #endif
 
 template <typename T, typename V>
@@ -124,7 +160,7 @@ inline uint32_t AlignDown(uint32_t addrs, uint32_t size)
     if (size == 0) {
         return 0;
     }
-    return ((addrs) / (size)) * (size);
+    return (addrs / size) * size;
 }
 
 inline uint32_t AlignUp(uint32_t addrs, uint32_t size)
@@ -137,12 +173,21 @@ inline uint32_t RountUp(uint32_t x, uint32_t y)
     if (y == 0) {
         return 0;
     }
-    return (((x) + (y) - 1) / (y));
+    return ((x + y - 1) / y);
 }
 
-#define HMFS_BYTES_TO_BLK(bytes)        ((bytes) >> HMFS_BLKSIZE_BITS)
-#define HMFS_BLKS_TO_MB(blocks)         ((blocks) >> BLOCKS_TO_MB_SHIFT)
-#define HMFS_BYTES_TO_MB(bytes)         ((bytes) >> MB_SHIFT)
+static inline uint64_t HmfsBytesToMb(uint64_t bytes)
+{
+    return bytes >> MB_SHIFT;
+}
+static inline uint64_t HmfsBlksToMb(uint32_t blocks)
+{
+    return blocks >> BLOCKS_TO_MB_SHIFT;
+}
+static inline uint32_t HmfsBytesToBlk(uint32_t bytes)
+{
+    return ((bytes) >> HMFS_BLKSIZE_BITS);
+}
 
 #define VERSION_STRING_LEN              (VERSION_TOTAL_LEN - VERSION_TIMESTAMP_LEN)
 
@@ -163,28 +208,25 @@ inline uint32_t RountUp(uint32_t x, uint32_t y)
 
 #define EXTRA_INFO_RESERVED_SIZE        (SUMMARY_JOURNAL_SIZE - EXTRA_INFO_HEADER_SIZE - EXTRA_INFO_FOOTER_SIZE)
 
-#define SET_SUM_TYPE(footer, type)      ((footer)->entryType = type)
-
 #define HMFS_EXTRA_ISIZE_OFFSET         offsetof(HmfsInode, extraInodeSize)
 
 #define DENTRY_BITMAP_SIZE              ((DENTRY_COUNT_IN_BLOCK + BITS_PER_BYTE - 1) / BITS_PER_BYTE)
 #define RESERVED_SIZE (HMFS_BLOCK_SIZE - ((sizeof(DirEntry) + HMFS_SLOT_LEN) * \
     DENTRY_COUNT_IN_BLOCK + DENTRY_BITMAP_SIZE))
 
-#define CUR_ADDRS_PER_INODE(inode)      (DEF_ADDRS_PER_INODE - GetExtraIsize(inode))
-#define LINUX_S_ISREG(m)                (((m) & LINUX_S_IFMT) == LINUX_S_IFREG)
+inline bool LinuxIsReg(uint16_t mode)
+{
+    return ((mode & LINUX_S_IFMT) == LINUX_S_IFREG);
+}
 
-#define ALIGN_DOWN(addrs, size)         (((addrs) / (size)) * (size))
-#define ALIGN_UP(addrs, size)           ALIGN_DOWN(((addrs) + (size) - 1), (size))
-
-#define ROUND_MASK(x, y)      (static_cast<decltype(x)>(y) - 1)
-#define ROUND_DOWN(x, y)      ((x) & ~ROUND_MASK(x, y))
+inline uint64_t RoundDown(uint64_t x, uint64_t y)
+{
+    return (x & ~(y - 1));
+}
 
 
 #define SIT_VBLOCKS_MASK                ((1 << SIT_USER_BLOCK_COUNT_SHIFT) - 1)
-#define GET_SIT_VBLOCKS(raw_sit)        (LE16_TO_NATIVE((raw_sit)->usedBlocks) & SIT_VBLOCKS_MASK)
-#define GET_SIT_TYPE(raw_sit)           ((LE16_TO_NATIVE((raw_sit)->usedBlocks) & ~SIT_VBLOCKS_MASK) >> \
-    SIT_USER_BLOCK_COUNT_SHIFT)
+
 
 #define SIT_ENTRIES_PER_BLOCK           (HMFS_BLOCK_SIZE / sizeof(SitEntry))
 
@@ -200,8 +242,8 @@ inline uint32_t RountUp(uint32_t x, uint32_t y)
 #define SIT_BITMAP_SIZE                 (BLOCKS_PER_SEGMENT / BITS_PER_BYTE)
 #define NAT_ENTRIES_PER_BLOCK           (HMFS_BLOCK_SIZE / sizeof(NatEntry))
 #define NAT_ENTRY_PER_BLOCK             (HMFS_BLOCK_SIZE / sizeof(NatEntry))
-#define NAT_BLOCK_OFFSET(startNodeId)   ((startNodeId) / NAT_ENTRY_PER_BLOCK)
 #define HMFS_HASH_COL_BIT               ((0x1ULL) << HMFS_HASH_COL_BIT_SHIFT)
+
 } // namespace Hmfs
 } // namespace OHOS
 #endif // HMFS_UTILS_H

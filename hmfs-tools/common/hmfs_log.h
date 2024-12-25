@@ -18,22 +18,50 @@
 
 #include "constant.h"
 #include "hmfs_utils.h"
+#ifdef PRINT_TO_HILOG
+#include "hilog/log.h"
+#endif
 
 namespace OHOS {
 namespace Hmfs {
 #ifndef PRINT_TO_HILOG
-#define HMFS_INFO(fmt, ...) \
-    printf("Info: " fmt "\n", ##__VA_ARGS__)
-#define HMFS_ERROR(fmt, ...) \
-    printf("[%s:%d]Error: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_MINOR_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
-#define HMFS_TRIVIAL_DEBUG(fmt, ...) \
-    printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__)
+#define HMFS_INFO(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            printf("Info: " fmt "\n", ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+#define HMFS_ERROR(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            printf("[%s:%d]Error: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+
+#define HMFS_DEBUG(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+#define HMFS_MINOR_DEBUG(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+#define HMFS_TRIVIAL_DEBUG(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            printf("[%s:%d]Debug: " fmt "\n", (__FILE__), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
 #else
-#include "hilog/log.h"
 
 #ifndef HMFS_FILE_NAME
 #define HMFS_FILE_NAME   (strrchr((__FILE__), '/') ? strrchr((__FILE__), '/') + 1 : (__FILE__))
@@ -49,27 +77,32 @@ namespace Hmfs {
 #undef LOG_DOMAIN
 #define LOG_DOMAIN HMFS_DOMAIN
 
-#define HMFS_INFO(fmt, ...) \
-    HILOG_INFO(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_ERROR(fmt, ...) \
-    HILOG_ERROR(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_DEBUG(fmt, ...) \
-    HILOG_DEBUG(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__)
-#define HMFS_MINOR_DEBUG(fmt, ...) \
-    HMFS_DEBUG(fmt, ##__VA_ARGS__)
-#define HMFS_TRIVIAL_DEBUG(fmt, ...) \
-    HMFS_DEBUG(fmt, ##__VA_ARGS__)
-#endif
-
-#define HMFS_PRINT(fmt, ...) \
-    printf(fmt "\n", ##__VA_ARGS__)
-
-#define HMFS_OUTPUT(level, fmt, ...) \
+#define HMFS_INFO(level, debugLevel, fmt, ...) \
     do { \
-        if (level >= 0) { \
-            printf("[%s:%4d] " fmt, __func__, __LINE__, ##__VA_ARGS__); \
+        if (debugLevel >= level) { \
+            HILOG_INFO(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__); \
         } \
     } while (0)
+
+#define HMFS_ERROR(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            HILOG_ERROR(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+#define HMFS_DEBUG(level, debugLevel, fmt, ...) \
+    do { \
+        if (debugLevel >= level) { \
+            HILOG_DEBUG(LOG_CORE, "[%{public}s:%{public}d]" fmt, (HMFS_FILE_NAME), (__LINE__), ##__VA_ARGS__); \
+        } \
+    } while (0)
+
+#define HMFS_MINOR_DEBUG(level, debugLevel, fmt, ...) \
+    HMFS_DEBUG(level, debugLevel, fmt, ##__VA_ARGS__)
+#define HMFS_TRIVIAL_DEBUG(level, debugLevel, fmt, ...) \
+    HMFS_DEBUG(level, debugLevel, fmt, ##__VA_ARGS__)
+#endif
 
 /*
  * Print to console
@@ -92,30 +125,30 @@ void PrintToConsole(const char* memberName, const T& member)
 #define PRINT_TO_COLSOLE(ptr, member) PrintToConsole(#member, (ptr)->member)
 
 /*-------------------------------- check & assert --------------------------------*/
-#define HMFS_ASSERT(exper) \
+#define HMFS_ASSERT(level, debugLevel, exper) \
     do { \
         if (!(exper)) { \
-            HMFS_ERROR("[HMFS_ASSERT %s]", #exper); \
+            HMFS_ERROR(level, debugLevel, "[HMFS_ASSERT %s]", #exper); \
             exit(-1); \
         } \
     } while (0)
 
-#define HMFS_CHECK(retCode, exper, fmt, ...) \
-    if (!(retCode)) { \
-        HMFS_ERROR(fmt, ##__VA_ARGS__); \
-        exper; \
+#define HMFS_CHECK(level, debugLevel, exper, retCode, fmt, ...) \
+    if (!(exper)) { \
+        HMFS_ERROR(level, debugLevel, fmt, ##__VA_ARGS__); \
+        retCode; \
     }
 
-#define HMFS_CHECK_ONLY_EXPER(retCode, exper) \
-    if (!(retCode)) { \
-        exper; \
+#define HMFS_CHECK_ONLY_LOG(level, debugLevel, exper, fmt, ...) \
+    if (!(exper)) { \
+        HMFS_ERROR(level, debugLevel, fmt, ##__VA_ARGS__); \
     }
 
-#define HMFS_CHECK_ONLY_LOG(retCode, fmt, ...) \
-    if (!(retCode)) { \
-        HMFS_ERROR(fmt, ##__VA_ARGS__); \
-    }
-
+#ifdef PRINT_COMMON_LOG
+#define COMMON_LEVEL (0)
+#else
+#define COMMON_LEVEL (-1)
+#endif
 } // namespace Hmfs
 } // namespace OHOS
 #endif // HMFS_LOG_H

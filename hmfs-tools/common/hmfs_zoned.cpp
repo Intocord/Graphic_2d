@@ -81,7 +81,7 @@ int HmfsZoned::HmfsGetZonedModel(DeviceInfo *deviceInfo)
     std::string filePath;
     int res = GetSysFsPath(deviceInfo->path, "queue/zoned", filePath);
     if (res != 0) {
-        HMFS_INFO("can't find /sys, assuming normal block device.");
+        HMFS_DEBUG(0, COMMON_LEVEL, "can't find /sys, assuming normal block device.");
         deviceInfo->zonedModel = HMFS_ZONED_NONE;
         return 0;
     }
@@ -102,7 +102,7 @@ int HmfsZoned::HmfsGetZonedModel(DeviceInfo *deviceInfo)
     } else if (content == "host-managed") {
         deviceInfo->zonedModel = HMFS_ZONED_HM;
     } else {
-        HMFS_ERROR("Unsupported device zoned model");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Unsupported device zoned model");
         return -1;
     }
 
@@ -114,7 +114,7 @@ uint32_t HmfsZoned::HmfsGetZoneChunkSectors(DeviceInfo *deviceInfo)
     std::string filePath;
     int res = GetSysFsPath(deviceInfo->path, "queue/chunk_sectors", filePath);
     if (res != 0) {
-        HMFS_ERROR("\tError: Failed to get device sysfs attribute path\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "\tError: Failed to get device sysfs attribute path\n");
         return 0;
     }
 
@@ -156,18 +156,18 @@ int HmfsZoned::HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone)
     auto report = std::make_unique<OneZoneReport>();
     OneZoneReport *zoneReport = report.get();
     if (!report) {
-        HMFS_ERROR("No memory for report zones\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: No memory for report zones\n");
         return -ENOMEM;
     }
     auto result = memset_s(zoneReport, sizeof(OneZoneReport), 0, sizeof(OneZoneReport));
-    HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneReport");
+    HMFS_CHECK(0, COMMON_LEVEL, result == EOK, return -1, "Failed to memset zoneReport");
     zoneReport->rep.sector = sector;
     zoneReport->rep.zoneCount = 1;
 
     ret = ioctl(fd, BLKREPORTZONE, zoneReport);
     if (ret != 0) {
         ret = -errno;
-        HMFS_ERROR("ioctl BLKREPORTZONE failed: errno=%d\n", errno);
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: ioctl BLKREPORTZONE failed: errno=%d\n", errno);
         return ret;
     }
 
@@ -192,19 +192,20 @@ void HmfsZoned::HmfsCheckZonesPart2(DeviceInfo *deviceInfo, BlockZoneReport *rep
     }
 
     if (BlockZoneConv(blockZone)) {
-        HMFS_MINOR_DEBUG("Zone %05u: Conventional, cond 0x%x (%s), sector %" PRIu64 ",%" PRIu64 " sectors",
+        HMFS_MINOR_DEBUG(0, COMMON_LEVEL, "Zone %05u: Conventional, cond 0x%x (%s), sector %" PRIu64 ","
+            "%" PRIu64 " sectors",
             n, BlockZoneCond(blockZone), BlkZoneCondStr(blockZone), BlockZoneSector(blockZone),
             BlockZoneLength(blockZone));
         deviceInfo->zoneCapBlocks[n] = BlockZoneLength(blockZone) >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
     } else {
-        HMFS_MINOR_DEBUG("Zone %05u: type 0x%x (%s), cond 0x%x (%s), need_reset %d, nonSeq %d, sector %" PRIu64 ","
-            " %" PRIu64 " sectors, capacity %" PRIu64 ", wp sector %" PRIu64 "",
+        uint64_t blockZoneSize = BLK_ZONE_CAPACITY(blockZone, report->flags);
+        HMFS_MINOR_DEBUG(0, COMMON_LEVEL, "Zone %05u: type 0x%x (%s), cond 0x%x (%s), need_reset %d, nonSeq %d,"
+            " sector %" PRIu64 ", %" PRIu64 " sectors, capacity %" PRIu64 ", wp sector %" PRIu64 "",
             n, BlockZoneType(blockZone), BlkZoneTypeStr(blockZone), BlockZoneCond(blockZone),
             BlkZoneCondStr(blockZone), BlockZoneNeedReset(blockZone), BlockZoneNonSeq(blockZone),
             BlockZoneSector(blockZone), BlockZoneLength(blockZone),
-            BLK_ZONE_CAPACITY(blockZone, report->flags), BlockZoneWpSector(blockZone));
-        deviceInfo->zoneCapBlocks[n] = BLK_ZONE_CAPACITY(blockZone,
-            report->flags) >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
+            blockZoneSize, BlockZoneWpSector(blockZone));
+        deviceInfo->zoneCapBlocks[n] = blockZoneSize >> (HMFS_BLKSIZE_BITS - SECTOR_SIZE_SHIFT);
     }
 }
 
@@ -214,7 +215,7 @@ int HmfsZoned::HmfsCheckZonesPart(DeviceInfo *deviceInfo, BlockZoneReport *repor
     int lastIsConv = 1;
     while (sector < totalSectors) {
         auto ret = memset_s(report, HMFS_REPORT_ZONES_BUFSZ, 0, HMFS_REPORT_ZONES_BUFSZ);
-        HMFS_CHECK(ret == EOK, return -1, "Failed to memset report");
+        HMFS_CHECK(0, COMMON_LEVEL, ret == EOK, return -1, "Failed to memset report");
         report->sector = sector;
         report->zoneCount = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
 
@@ -246,41 +247,41 @@ int HmfsZoned::HmfsCheckZones(DeviceInfo *deviceInfo)
     auto report = std::make_unique<uint8_t[]>(HMFS_REPORT_ZONES_BUFSZ);
     BlockZoneReport *zoneReport = reinterpret_cast<BlockZoneReport *>(report.get());
     if (zoneReport == nullptr) {
-        HMFS_ERROR("No memory for report zones\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: No memory for report zones\n");
         return -ENOMEM;
     }
 
     deviceInfo->zoneCapBlocks = std::make_unique<size_t[]>(deviceInfo->zoneCount);
     if (!deviceInfo->zoneCapBlocks) {
-        HMFS_ERROR("No memory for zone capacity list.\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: No memory for zone capacity list.\n");
         return -ENOMEM;
     }
     auto result = memset_s(deviceInfo->zoneCapBlocks.get(), (deviceInfo->zoneCount * sizeof(size_t)), 0,
         (deviceInfo->zoneCount * sizeof(size_t)));
-    HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneCapBlocks");
+    HMFS_CHECK(0, COMMON_LEVEL, result == EOK, return -1, "Failed to memset zoneCapBlocks");
     deviceInfo->randomZonesCount = 0;
 
     uint64_t totalSectors = (deviceInfo->sectorCount * deviceInfo->sectorSize) >> SECTOR_SIZE_SHIFT;
     ret = HmfsCheckZonesPart(deviceInfo, zoneReport, sector, totalSectors, n);
     if (ret < 0) {
-        HMFS_ERROR("ioctl BLKREPORTZONE failed\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: ioctl BLKREPORTZONE failed\n");
         return ret;
     }
 
     if (sector != totalSectors) {
-        HMFS_ERROR("Invalid zones: last sector reported is %llu, expected %llu\n",
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Invalid zones: last sector reported is %llu, expected %llu\n",
             static_cast<unsigned long long>((sector << SECTOR_SIZE_SHIFT) / deviceInfo->sectorSize),
             static_cast<unsigned long long>(deviceInfo->sectorCount));
         return -1;
     }
 
     if (n != deviceInfo->zoneCount) {
-        HMFS_ERROR("Inconsistent number of zones: expected %u zones, got %u\n", deviceInfo->zoneCount, n);
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Inconsistent number of zones: expected %u zones, got %u\n", deviceInfo->zoneCount, n);
         return -1;
     }
 
     if (deviceInfo->isMetaDevice && deviceInfo->zonedModel == HMFS_ZONED_HM && deviceInfo->randomZonesCount == 0) {
-        HMFS_ERROR("No conventional zone for super block\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: No conventional zone for super block\n");
         ret = -1;
     }
     return ret;
@@ -298,7 +299,7 @@ int HmfsZoned::HmfsResetZonesPart(DeviceInfo *deviceInfo, BlockZoneReport* zoneR
             range.nr_sectors = BlockZoneLength(blockZone);
             ret = ioctl(deviceInfo->fd, BLKRESETZONE, &range);
             if (ret != 0) {
-                HMFS_ERROR("Failed to perform ioctl BLKREPORTZONES");
+                HMFS_DEBUG(0, COMMON_LEVEL, "Error: Failed to perform ioctl BLKREPORTZONES");
                 return -1;
             }
         }
@@ -312,7 +313,7 @@ int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
 {
     auto buf = std::make_unique<uint8_t[]>(HMFS_REPORT_ZONES_BUFSZ);
     if (buf == nullptr) {
-        HMFS_ERROR("Not enough memory for reset zones.");
+        HMFS_DEBUG(0, COMMON_LEVEL, "Error: Not enough memory for reset zones.");
         return -1;
     }
 
@@ -321,12 +322,12 @@ int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
     uint64_t sectorCount = (deviceInfo->sectorCount * deviceInfo->sectorSize) / DEFAULT_SECTOR_SIZE;
     while (sector < sectorCount) {
         auto result = memset_s(zoneReport, HMFS_REPORT_ZONES_BUFSZ, 0, HMFS_REPORT_ZONES_BUFSZ);
-        HMFS_CHECK(result == EOK, return -1, "Failed to memset zoneReport");
+        HMFS_CHECK(0, COMMON_LEVEL, result == EOK, return -1, "Failed to memset zoneReport");
         zoneReport->sector = sector;
         zoneReport->zoneCount = (HMFS_REPORT_ZONES_BUFSZ - sizeof(BlockZoneReport)) / sizeof(BlockZone);
         int32_t ret = ioctl(deviceInfo->fd, BLKREPORTZONE, zoneReport);
         if (ret != 0) {
-            HMFS_ERROR("ioctl BLKREPORTZONES failed");
+            HMFS_DEBUG(0, COMMON_LEVEL, "Error: ioctl BLKREPORTZONES failed");
             return -1;
         }
 
@@ -339,7 +340,7 @@ int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
         }
     }
 
-    HMFS_INFO("Discarded %" PRIu64 " MB", (sector * DEFAULT_SECTOR_SIZE) / (1024 * 1024));
+    HMFS_INFO(0, COMMON_LEVEL, "Discarded %" PRIu64 " MB", (sector * DEFAULT_SECTOR_SIZE) / (1024 * 1024));
     return 0;
 }
 
@@ -393,7 +394,7 @@ const char *HmfsZoned::BlkZoneCondStr(BlockZone *blockZone)
 
 int HmfsZoned::HmfsReportZone(int32_t fd, uint64_t sector, BlockZone *blkzone)
 {
-    HMFS_ERROR("%d: Unsupported zoned block device\n", i);
+    HMFS_ERROR(0, COMMON_LEVEL, "%d: Unsupported zoned block device\n", i);
     return -1;
 }
 
@@ -414,13 +415,13 @@ int HmfsZoned::HmfsGetZoneBlocks(DeviceInfo* deviceInfo)
 
 int HmfsZoned::HmfsCheckZones(DeviceInfo* deviceInfo)
 {
-    HMFS_ERROR("Unsupported zoned block device\n");
+    HMFS_ERROR(0, COMMON_LEVEL, "Unsupported zoned block device\n");
     return -1;
 }
 
 int HmfsZoned::HmfsResetZones(DeviceInfo *deviceInfo)
 {
-    HMFS_ERROR("%d: Unsupported zoned block device\n", i);
+    HMFS_ERROR(0, COMMON_LEVEL, "%d: Unsupported zoned block device\n", i);
     return -1;
 }
 

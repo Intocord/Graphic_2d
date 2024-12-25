@@ -301,6 +301,21 @@ struct DentryBlock {
     DirEntry dentry[DENTRY_COUNT_IN_BLOCK];
     uint8_t filename[DENTRY_COUNT_IN_BLOCK][HMFS_SLOT_LEN];
 };
+
+static inline uint32_t NatBlockOffset(uint32_t startNodeId)
+{
+    return startNodeId / NAT_ENTRY_PER_BLOCK;
+}
+
+static inline uint16_t GetSitType(SitEntry *rawSit)
+{
+    return (LE16_TO_NATIVE(rawSit->usedBlocks) & ~SIT_VBLOCKS_MASK) >> SIT_USER_BLOCK_COUNT_SHIFT;
+}
+
+static inline uint32_t GET_SIT_VBLOCKS(SitEntry *rawSit)
+{
+    return (LE16_TO_NATIVE(rawSit->usedBlocks) & SIT_VBLOCKS_MASK);
+}
 } // namespace Hmfs
 } // namespace OHOS
 #endif

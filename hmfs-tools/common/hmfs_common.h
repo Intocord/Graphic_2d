@@ -56,7 +56,7 @@ public:
 
     void GetKernelVersion(uint8_t *version);
     int32_t ReadKernelVersion(char *buf, size_t len);
-    bool KernelVersionOver(uint32_t minMajor, uint32_t minMinor);
+    bool KernelVersionSupportQuota();
     bool HasExtraIsize(HmfsInode *inode);
     int32_t GetInlineXattrAddrs(HmfsInode *inode);
 
@@ -75,6 +75,10 @@ public:
     int32_t IsPowerOf2(unsigned long n);
     double GetBestOverProvision(SuperBlockData *superBlock);
     std::vector<std::string> SplitStringList(const std::string &srcString, char delimiter);
+    inline uint32_t CurAddrsPerInode(HmfsInode *inode)
+    {
+        return static_cast<uint32_t>(DEF_ADDRS_PER_INODE - GetExtraIsize(inode));
+    }
 
 private:
     CmdConfig& cfgPara_;

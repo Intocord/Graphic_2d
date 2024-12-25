@@ -41,7 +41,7 @@ static int32_t GetDeviceFd(uint64_t *offset)
     for (uint32_t i = 0; i < DeviceManager::GetInstance().GetDeviceCount(); i++) {
         DeviceInfo *deviceInfo = DeviceManager::GetInstance().GetDeviceInfo(i);
         if (deviceInfo == nullptr) {
-            HMFS_DEBUG("failed to get device info by id %u", i);
+            HMFS_DEBUG(0, COMMON_LEVEL, "failed to get device info by id %u", i);
             continue;
         }
 
@@ -109,7 +109,7 @@ void Dcache::DcacheRelocateInit(void)
     uint32_t n0 = (sizeof(dcacheRelocateOffset0_) / sizeof(dcacheRelocateOffset0_[0]));
     uint32_t n = (sizeof(dcacheRelocateOffset_) / sizeof(dcacheRelocateOffset_[0]));
     if (n0 != n) {
-        HMFS_INFO("dcacheRelocateOffset0_ and dcacheRelocateOffset_ size mismatch\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "dcacheRelocateOffset0_ and dcacheRelocateOffset_ size mismatch\n");
     }
 
     for (uint32_t i = 0; i < n && i < dcacheConfig_.maxCollisionCount; i++) {
@@ -186,7 +186,7 @@ long Dcache::DcacheFind(off64_t block)
 int32_t Dcache::DcacheIoRead(int32_t fd, long entry, off64_t offset, off64_t block)
 {
     if (pread64(fd, dcacheBuf_ + entry * HMFS_BLOCK_SIZE, HMFS_BLOCK_SIZE, offset) < 0) {
-        HMFS_ERROR("\n Failed to read\n");
+        HMFS_DEBUG(0, COMMON_LEVEL, "\n Failed to read\n");
         return -1;
     }
     dcacheLastused_[entry] = ++dcacheUsetick_;
@@ -195,16 +195,22 @@ int32_t Dcache::DcacheIoRead(int32_t fd, long entry, off64_t offset, off64_t blo
     return 0;
 }
 
-void Dcache::DcacheUpdateRwPart(long entry)
+int32_t Dcache::DcacheUpdateRwPart(int32_t fd, long entry, off64_t start, off64_t block, bool isWrite)
 {
-    if (dcacheValid_[entry]) {
-        ++dcacheReadReplace_;
+    int ret = 0;
+    if (!isWrite) {
+        ++dcacheReadMiss_;
+        if (dcacheValid_[entry]) {
+            ++dcacheReadReplace_;
+        }
+        ret = DcacheIoRead(fd, entry, start, block);
     }
+    return ret;
 }
 
 int32_t Dcache::DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byteCount, bool isWrite)
 {
-    HMFS_CHECK(buf != nullptr, return -1, "Buf is nullptr");
+    HMFS_CHECK(0, COMMON_LEVEL, buf != nullptr, return -1, "Buf is nullptr");
     int32_t ret = 0;
     if (!dcacheInitialized_) {
         DcacheInit();
@@ -227,22 +233,20 @@ int32_t Dcache::DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byt
         if (dcacheValid_[entry] && dcacheBlk_[entry] == block) {
             if (isWrite) {
                 ret = memcpy_s(DcacheAddr(entry) + addrInBlock, curSize, buf, curSize);
-                HMFS_CHECK(ret == 0, return -1, "Failed to copy cache");
+                HMFS_CHECK(0, COMMON_LEVEL, ret == 0, return -1, "Failed to copy cache");
             } else {
                 ++dcacheReadHit_;
             }
         } else {
-            if (!isWrite) {
-                ++dcacheReadMiss_;
-                DcacheUpdateRwPart(entry);
-                ret = DcacheIoRead(fd, entry, start, block); // read: physical I/O read into cache
-                HMFS_CHECK_ONLY_EXPER(!ret, return ret);
+            ret = DcacheUpdateRwPart(fd, entry, start, block, isWrite);
+            if (ret != 0) {
+                return ret;
             }
         }
 
         if (!isWrite) {
             ret = memcpy_s(buf, curSize, DcacheAddr(entry) + addrInBlock, curSize);
-            HMFS_CHECK(ret == 0, return -1, "Failed to copy cache");
+            HMFS_CHECK(0, COMMON_LEVEL, ret == 0, return -1, "Failed to copy cache");
         }
 
         ++block;
@@ -272,7 +276,7 @@ HmfsIo& HmfsIo::GetInstance()
 
 int32_t HmfsIo::DevRead(void *buf, uint64_t offset, size_t len)
 {
-    HMFS_CHECK(buf != nullptr, return -1, "Buf is nullptr");
+    HMFS_CHECK(0, COMMON_LEVEL, buf != nullptr, return -1, "Buf is nullptr");
 
     int32_t fd = GetDeviceFd(&offset);
     if (fd < 0) {
@@ -304,11 +308,11 @@ int32_t HmfsIo::DevReadAhead(uint64_t offset)
 
 int32_t HmfsIo::DevWrite(void *buf, uint64_t offset, size_t len)
 {
-    HMFS_CHECK(buf != nullptr, return -1, "Buf is nullptr");
+    HMFS_CHECK(0, COMMON_LEVEL, buf != nullptr, return -1, "Buf is nullptr");
 
     int32_t fd = GetDeviceFd(&offset);
     if (fd < 0) {
-        HMFS_DEBUG("failed to GetDeviceFd offset = %" PRIu64 "", offset);
+        HMFS_DEBUG(0, COMMON_LEVEL, "failed to GetDeviceFd offset = %" PRIu64 "", offset);
         return fd;
     }
 
@@ -317,12 +321,12 @@ int32_t HmfsIo::DevWrite(void *buf, uint64_t offset, size_t len)
     * Thus even no error, we need normal non-cache I/O for actual write
     */
     if (Dcache::GetInstance().DcacheUpdateCache(fd, buf, static_cast<off64_t>(offset), len) < 0) {
-        HMFS_DEBUG("failed to DcacheUpdateCache");
+        HMFS_DEBUG(0, COMMON_LEVEL, "failed to DcacheUpdateCache");
         return -1;
     }
 
     if (pwrite64(fd, buf, len, offset) < 0) {
-        HMFS_DEBUG("failed to pwrite64 offset = %" PRIu64 ", len = %zu, buf = %p, error = %s",
+        HMFS_DEBUG(0, COMMON_LEVEL, "failed to pwrite64 offset = %" PRIu64 ", len = %zu, buf = %p, error = %s",
             offset, len, buf, strerror(errno));
         return -1;
     }
@@ -336,7 +340,7 @@ int32_t HmfsIo::DevWriteBlock(void *buf, uint64_t blockAddr)
 
 int32_t HmfsIo::DevFill(void *buf, uint64_t offset, size_t len)
 {
-    HMFS_CHECK(buf != nullptr, return -1, "Buf is nullptr");
+    HMFS_CHECK(0, COMMON_LEVEL, buf != nullptr, return -1, "Buf is nullptr");
 
     int32_t fd = GetDeviceFd(&offset);
     if (fd < 0) {
@@ -376,7 +380,7 @@ int32_t HmfsIo::HmfsFsyncDevice()
         DeviceInfo* deviceInfo = DeviceManager::GetInstance().GetDeviceInfo(id);
         if (deviceInfo != nullptr) {
             if (fsync(deviceInfo->fd) < 0) {
-                HMFS_ERROR("failed to do fsync for %s.", deviceInfo->path.c_str());
+                HMFS_DEBUG(0, COMMON_LEVEL, "failed to do fsync for %s.", deviceInfo->path.c_str());
                 return -1;
             }
         }
@@ -397,13 +401,13 @@ int32_t HmfsIo::HmfsFinalizeDevice()
 #ifdef HAVE_FSYNC
         ret = fsync(device->fd);
         if (ret < 0) {
-            HMFS_ERROR("Could not conduct fsync.");
+            HMFS_DEBUG(0, COMMON_LEVEL, "Could not conduct fsync.");
             break;
         }
 #endif
         ret = close(device->fd);
         if (ret < 0) {
-            HMFS_ERROR("Failed to close device file.");
+            HMFS_DEBUG(0, COMMON_LEVEL, "Failed to close device file.");
             break;
         }
         device->fd = -1;

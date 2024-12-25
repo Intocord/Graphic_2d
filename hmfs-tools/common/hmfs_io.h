@@ -59,7 +59,7 @@ private:
     long DcacheFind(off64_t block);
     int32_t DcacheIoRead(int32_t fd, long entry, off64_t offset, off64_t block);
     int32_t DcacheUpdateRw(int32_t fd, void *buf, off64_t offset, size_t byteCount, bool isWrite);
-    void DcacheUpdateRwPart(long entry);
+    int32_t DcacheUpdateRwPart(int32_t fd, long entry, off64_t start, off64_t block, bool isWrite);
     int32_t DcacheAllocAll(long n);
     void DcacheRelocateInit();
 
