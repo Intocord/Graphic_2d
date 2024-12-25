@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -44,6 +44,21 @@ extern "C" {
 #endif
 
 /**
+ * @brief Enumerate path effect types.
+ *
+ * @since 16
+ * @version 1.0
+ */
+typedef enum {
+    /** Indicates that the path effect is a translation effect. */
+    PATH_EFFECT_TRANSLATE,
+    /** Indicates that the path effect is a rotation effect. */
+    PATH_EFFECT_ROTATE,
+    /** Indicates that the path effect is a morph effect. */
+    PATH_EFFECT_MORPH,
+} OH_Drawing_PathEffectType;
+
+/**
  * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -57,6 +72,34 @@ extern "C" {
 OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int count, float phase);
 
 /**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object and sets the path effect to a dash effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param path Indicates the pointer to an <b>OH_Drawing_Path</b> object.
+ * @param advance Indicates the distance between the dashed segments.
+ * @param phase Indicates the offset into intervals array.
+ * @param type Indicates the type of the path effect.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreatePathDashEffect(const OH_Drawing_Path* path, float advance, float phase,
+    OH_Drawing_PathEffectType type);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object and sum the path effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param pathEffectOne Indicates the pointer to an <b>OH_Drawing_PathEffect</b> object.
+ * @param pathEffectTwo Indicates the pointer to an <b>OH_Drawing_PathEffect</b> object.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateSumPathEffect(OH_Drawing_PathEffect* pathEffectOne,
+    OH_Drawing_PathEffect* pathEffectTwo);
+
+/**
  * @brief Destroys an <b>OH_Drawing_PathEffect</b> object and reclaims the memory occupied by the object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -65,6 +108,43 @@ OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int cou
  * @version 1.0
  */
 void OH_Drawing_PathEffectDestroy(OH_Drawing_PathEffect*);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param segLength Indicates the maximum segment length of the path.
+ * @param dev Indicates the deviation during drawing.
+ * @param seedAssist Indicates generate effect pseudo-random sequence, the default value is zero.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateDiscretePathEffect(float segLength, float dev, uint32_t seedAssist = 0);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param radius Indicates the degree of curvature of the arc,
+ * the radius to use must be greater than 0 in order to take effect.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateCornerPathEffect(float radius);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param outer Indicates an <b>OH_Drawing_PathEffect</b> object
+ * @param inner Indicates an <b>OH_Drawing_PathEffect</b> object
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateComposePathEffect(OH_Drawing_PathEffect* outer, OH_Drawing_PathEffect* inner);
 
 #ifdef __cplusplus
 }

@@ -27,6 +27,11 @@ using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
 
+static const Path& CastToPath(const OH_Drawing_Path& cPath)
+{
+    return reinterpret_cast<const Path&>(cPath);
+}
+
 OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int count, float phase)
 {
     if (intervals == nullptr || count <= 0) {
@@ -42,10 +47,95 @@ OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int cou
     return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
 }
 
+OH_Drawing_PathEffect* OH_Drawing_CreatePathDashEffect(const OH_Drawing_Path* path, float advance, float phase,
+    OH_Drawing_PathEffectType type)
+{
+    if (path == nullptr || advance <= 0 || phase <= 0) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<PathEffect>* pathEffectHandle = new NativeHandle<PathEffect>;
+    pathEffectHandle->value = PathEffect::CreatePathDashEffect(CastToPath(*path), advance,
+        phase, static_cast<PathDashStyle>(type));
+    if (pathEffectHandle->value == nullptr) {
+        delete pathEffectHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
+}
+
+OH_Drawing_PathEffect* OH_Drawing_CreateSumPathEffect(OH_Drawing_PathEffect* pathEffectOne,
+    OH_Drawing_PathEffect* pathEffectTwo)
+{
+    if (pathEffectOne == nullptr || pathEffectTwo == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<PathEffect>* pathEffectHandle = new NativeHandle<PathEffect>;
+    NativeHandle<PathEffect>* pathEffectHandleOne = Helper::CastTo<OH_Drawing_PathEffect*,
+        NativeHandle<PathEffect>*>(pathEffectOne);
+    NativeHandle<PathEffect>* pathEffectHandleTwo = Helper::CastTo<OH_Drawing_PathEffect*,
+        NativeHandle<PathEffect>*>(pathEffectTwo);
+    pathEffectHandle->value = PathEffect::CreateSumPathEffect(*pathEffectHandleOne->value, *pathEffectHandleTwo->value);
+    if (pathEffectHandle->value == nullptr) {
+        delete pathEffectHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
+}
+
 void OH_Drawing_PathEffectDestroy(OH_Drawing_PathEffect* cPathEffect)
 {
     if (!cPathEffect) {
         return;
     }
     delete Helper::CastTo<OH_Drawing_PathEffect*, NativeHandle<PathEffect>*>(cPathEffect);
+}
+
+
+OH_Drawing_PathEffect* OH_Drawing_CreateDiscretePathEffect(float segLength, float dev, uint32_t seedAssist)
+{
+    if (segLength == 0 || dev == 0) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<PathEffect>* pathEffectHandle = new NativeHandle<PathEffect>;
+    pathEffectHandle->value = PathEffect::CreateDiscretePathEffect(segLength, dev, seedAssist);
+    if (pathEffectHandle->value == nullptr) {
+        delete pathEffectHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
+}
+
+OH_Drawing_PathEffect* OH_Drawing_CreateCornerPathEffect(float radius)
+{
+    if (radius <= 0) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<PathEffect>* pathEffectHandle = new NativeHandle<PathEffect>;
+    pathEffectHandle->value = PathEffect::CreateCornerPathEffect(radius);
+    if (pathEffectHandle->value == nullptr) {
+        delete pathEffectHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
+}
+
+OH_Drawing_PathEffect* OH_Drawing_CreateComposePathEffect(OH_Drawing_PathEffect* outer, OH_Drawing_PathEffect* inner)
+{
+    if (outer == nullptr || inner == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<PathEffect>* pathEffectHandle = new NativeHandle<PathEffect>;
+    NativeHandle<PathEffect>* pathEffect1 = Helper::CastTo<OH_Drawing_PathEffect*, NativeHandle<PathEffect>*>(outer);
+    NativeHandle<PathEffect>* pathEffect2 = Helper::CastTo<OH_Drawing_PathEffect*, NativeHandle<PathEffect>*>(inner);
+    pathEffectHandle->value = PathEffect::CreateComposePathEffect(*pathEffect1->value, *pathEffect2->value);
+    if (pathEffectHandle->value == nullptr) {
+        delete pathEffectHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<PathEffect>*, OH_Drawing_PathEffect*>(pathEffectHandle);
 }
