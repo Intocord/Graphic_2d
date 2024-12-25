@@ -106,7 +106,6 @@ private:
     int ParseDir(const cJSON* root);
     int ParseFonts(const cJSON* root);
     void AnalyseFont(const cJSON* root);
-    void AnalyseFontDir(const cJSON* root);
     int ParseInstallFont(const cJSON* root, std::vector<std::string>& fontPathList);
     void DumpFontDir() const;
     void DumpGeneric() const;
