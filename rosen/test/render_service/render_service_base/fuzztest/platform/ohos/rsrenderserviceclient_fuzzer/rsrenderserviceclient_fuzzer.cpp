@@ -1272,8 +1272,51 @@ bool DoRegisterHgmConfigChangeCallback(const uint8_t* data, size_t size)
     client->RegisterHgmRefreshRateModeChangeCallback(callback2);
     HgmRefreshRateUpdateCallback callback3;
     client->RegisterHgmRefreshRateUpdateCallback(callback3);
-
+    int32_t dstPid = GetData<int32_t>();
+    FrameRateLinkerExpectedFpsUpdateCallback callback4;
+    std::shared_ptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callbackPtr =
+        std::make_shared<RSIFrameRateLinkerExpectedFpsUpdateCallback>();
+    client->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback4);
+    client->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callbackPtr);
+    std::shared_ptr<RSRenderServiceConnection> connnection = std::make_shared<RSRenderServiceConnection>();
+    connection->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callbackPtr);
+    std::shared_ptr<IRemoteObject> impl = std::make_shared<IRemoteObject>();
+    RSFrameRateLinkerExpectedFpsUpdateCallbackProxy proxy(impl);
     return true;
+}
+
+bool DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSInterfaces> client = std::make_shared<RSInterfaces>();
+    int32_t dstPid = GetData<int32_t>();
+    FrameRateLinkerExpectedFpsUpdateCallback callback;
+    client->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
+}
+
+bool DoUnRegisterFrameRateLinkerExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSInterfaces> client = std::make_shared<RSInterfaces>();
+    int32_t dstPid = GetData<int32_t>();
+    FrameRateLinkerExpectedFpsUpdateCallback callback;
+    client->UnRegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
 }
 
 bool DoSetAppWindowNum(const uint8_t* data, size_t size)
@@ -2384,5 +2427,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoRegisterOcclusionChangeCallback002(data, size);
     OHOS::Rosen::DoSetAppWindowNum(data, size);
     OHOS::Rosen::DoSetHidePrivacyContent002(data, size);
+    OHOS::Rosen::DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(data, size);
+    OHOS::Rosen::DoUnRegisterFrameRateLinkerExpectedFpsUpdateCallback(data, size);
     return 0;
 }

@@ -158,6 +158,22 @@ bool DoGenerateId(const uint8_t* data, size_t size)
     RSRenderFrameRateLinker::GenerateId();
     return true;
 }
+bool DoRegisterExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    DATA = data;
+    g_size = size;
+    g_pos = 0;
+    int listener = GetData<int>();
+    std::shared_ptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callbackPtr =
+        std::make_shared<RSIFrameRateLinkerExpectedFpsUpdateCallback>();
+    RSRenderFrameRateLinker rsRenderFrameRateLinker;
+    rsRenderFrameRateLinker.RegisterExpectedFpsUpdateCallback(listener, callbackPtr);
+}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -172,5 +188,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetFrameRate(data, size);
     OHOS::Rosen::DoGenerateId(data, size);
     OHOS::Rosen::DoSetAnimatorExpectedFrameRate(data, size);
+    OHOS::Rosen::DoRegisterExpectedFpsUpdateCallback(data, size);
     return 0;
 }

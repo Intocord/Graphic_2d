@@ -116,6 +116,25 @@ bool DoGetFrameRateLinker(const uint8_t* data, size_t size)
     rsRenderFrameRateLinkerMap.GetFrameRateLinker(id);
     return true;
 }
+bool DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    DATA = data;
+    g_size = size;
+    g_pos = 0;
+
+    int listenerPid = GetData<int>();
+    int32_t dstPid = GetData<int32_t>();
+    std::shared_ptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callbackPtr =
+        std::make_shared<RSIFrameRateLinkerExpectedFpsUpdateCallback>();
+    RSRenderFrameRateLinkerMap rsRenderFrameRateLinkerMap;
+    rsRenderFrameRateLinkerMap.RegisterFrameRateLinkerExpectedFpsUpdateCallback(listenerPid,
+        dstPid, callbackPtr);
+}
 bool DoGet(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -143,5 +162,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoFilterFrameRateLinkerByPid(data, size);
     OHOS::Rosen::DoGetFrameRateLinker(data, size);
     OHOS::Rosen::DoGet(data, size);
+    OHOS::Rosen::DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(data, size);
     return 0;
 }
