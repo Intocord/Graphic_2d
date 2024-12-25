@@ -25,6 +25,7 @@
 #include "skia_adapter/skia_memory_stream.h"
 
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -107,6 +108,7 @@ uint32_t SkiaTypeface::GetUniqueID() const
         LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return 0;
     }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(0);
     return skTypeface_->uniqueID();
 }
 

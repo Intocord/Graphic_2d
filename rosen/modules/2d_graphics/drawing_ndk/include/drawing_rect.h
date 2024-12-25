@@ -71,6 +71,20 @@ OH_Drawing_Rect* OH_Drawing_RectCreate(float left, float top, float right, float
 bool OH_Drawing_RectIntersect(OH_Drawing_Rect* rect, const OH_Drawing_Rect* other);
 
 /**
+ * @brief Gets whether the rectangle is empty.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param isEmpty Indicates the result of function.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if rect or isEmpty is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RectIsEmpty(const OH_Drawing_Rect* rect, bool* isEmpty);
+
+/**
  * @brief Sets rect to the union of rect and other.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -202,6 +216,65 @@ float OH_Drawing_RectGetWidth(OH_Drawing_Rect*);
 void OH_Drawing_RectCopy(OH_Drawing_Rect* src, OH_Drawing_Rect* dst);
 
 /**
+* @brief Sets the dst integer Rect by rounding this rectangle's coordinates to their nearest integer values.
+*
+* @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+* @param rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+* @return Returns the error code.
+*         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+*         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if rect is nullptr.
+* @since 16
+* @version 1.0
+*/
+OH_Drawing_ErrorCode OH_Drawing_RectRound(OH_Drawing_Rect* rect);
+
+/**
+* @brief Sets the dst integer Rect by rounding "out" this rectangle,
+* choosing the floor of top and left, and the ceiling of right and bottom.
+*
+* @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+* @param src Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+* @param dst Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+* @return Returns the error code.
+*         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+*         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if src or dst is nullptr.
+* @since 16
+* @version 1.0
+*/
+OH_Drawing_ErrorCode OH_Drawing_RectRoundOut(OH_Drawing_Rect* src, OH_Drawing_Rect* dst);
+
+ /**
+ * @brief Offsets the rectangle by adding dx to its left and right coordinates,
+ * and adding dy to its top and bottom coordinates.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param dx Indicates the amount to add to the rectangle's left and right coordinates.
+ * @param dy Indicates the amount to add to the rectangle's top and bottom coordinates.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if rect is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RectOffset(OH_Drawing_Rect* rect, float dx, float dy);
+
+/**
+ * @brief Swaps the rectangle left and right if the left is greater than right;
+ * and swaps the rectangle top and bottom if the top is greater than bottom.
+ * If the edges are already correct, then nothing is done.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if rect is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RectSort(OH_Drawing_Rect* rect);
+
+/**
  * @brief Destroys an <b>OH_Drawing_Rect</b> object and reclaims the memory occupied by the object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -268,6 +341,22 @@ OH_Drawing_ErrorCode OH_Drawing_RectGetArrayElement(OH_Drawing_Array* rectArray,
  * @version 1.0
  */
 OH_Drawing_ErrorCode OH_Drawing_RectDestroyArray(OH_Drawing_Array* rectArray);
+
+/**
+ * @brief Equals the original rectangular object to the destination rectangular object.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param src Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param dst Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param rectEquals Indicates if other object is rect object.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if src or dst is nullptr,
+ *                  or rectEquals is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RectEquals(OH_Drawing_Rect* src, OH_Drawing_Rect* dst, bool* rectEquals);
 
 #ifdef __cplusplus
 }
