@@ -125,8 +125,6 @@ public:
     virtual void SetDisplayPropertyForHardCursor() = 0;
     virtual void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) = 0;
     virtual const std::vector<uint64_t>& GetSecurityExemptionList() const = 0;
-    virtual void SetEnableSecurityMask(bool enable) = 0;
-    virtual bool GetEnableSecurityMask() const = 0;
     virtual void SetSecurityMaskResource(const std::shared_ptr<Media::PixelMap>& securityMaskImg) = 0;
     virtual const std::shared_ptr<Media::PixelMap> GetSecurityMaskResource() const = 0;
     virtual void SetEnableVisibleRect(bool enable) = 0;
@@ -228,8 +226,6 @@ public:
     void SetDisplayPropertyForHardCursor() override;
     void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) override;
     const std::vector<uint64_t>& GetSecurityExemptionList() const override;
-    void SetEnableSecurityMask(bool enable) override;
-    bool GetEnableSecurityMask() const override;
     void SetSecurityMaskResource(const std::shared_ptr<Media::PixelMap>& securityMaskImg) override;
     const std::shared_ptr<Media::PixelMap> GetSecurityMaskResource() const override;
     void SetEnableVisibleRect(bool enable) override;
@@ -304,7 +300,6 @@ private:
     std::unordered_set<uint64_t> whiteList_ = {};
     std::unordered_set<uint64_t> blackList_ = {};
     std::vector<uint64_t> securityExemptionList_ = {};
-    bool enableSecurityMask_ = false;
     std::shared_ptr<Media::PixelMap> securityMaskResource_ = nullptr;
     bool enableVisibleRect_ = false;
     Rect mainScreenVisibleRect_ = {};

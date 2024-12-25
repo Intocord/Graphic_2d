@@ -164,11 +164,6 @@ public:
         return isSecurityExemption_;
     }
 
-    bool GetEnableSecurityMask() const
-    {
-        return enableSecurityMask_;
-    }
-
     const std::shared_ptr<Media::PixelMap> GetSecurityMaskResource() const
     {
         return securityMaskResource_;
@@ -204,7 +199,6 @@ private:
     uint64_t screenId_ = 0;
     bool isSecurityDisplay_ = false;
     bool isSecurityExemption_ = false;
-    bool enableSecurityMask_ = false;
     std::shared_ptr<Media::PixelMap> securityMaskResource_ = nullptr;
     bool hasSecLayerInVisibleRect_ = false;
     bool hasSecLayerInVisibleRectChanged_ = false;

@@ -258,16 +258,6 @@ public:
         return isSecurityExemption_;
     }
 
-    void SetEnableSecurityMask(bool enable)
-    {
-        enableSecurityMask_ = enable;
-    }
-
-    bool GetEnableSecurityMask() const
-    {
-        return enableSecurityMask_;
-    }
-
     void SetSecurityMaskResource(const std::shared_ptr<Media::PixelMap>& securityMaskImg)
     {
         securityMaskResource_ = securityMaskImg;
@@ -580,7 +570,6 @@ private:
     bool isSecurityExemption_ = false;
 
     // Use in virtual screen securitymask
-    bool enableSecurityMask_ = false;
     std::shared_ptr<Media::PixelMap> securityMaskResource_ = nullptr;
 
     // Use in mirror screen visible rect projection

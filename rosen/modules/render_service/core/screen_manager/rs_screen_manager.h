@@ -83,12 +83,10 @@ public:
 
     virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
 
-    virtual bool GetVirtualScreenEnableSecurityMask(ScreenId id) const = 0;
-
-    virtual int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+    virtual int32_t SetVirtualScreenSecurityMask(ScreenId id,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg) = 0;
 
-    virtual const std::shared_ptr<Media::PixelMap> GetVirtualScreenSecurityMaskResource(ScreenId id) const = 0;
+    virtual const std::shared_ptr<Media::PixelMap> GetVirtualScreenSecurityMask(ScreenId id) const = 0;
 
     virtual int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) = 0;
 
@@ -311,12 +309,10 @@ public:
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
 
-    bool GetVirtualScreenEnableSecurityMask(ScreenId id) const override;
-
-    int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+    int32_t SetVirtualScreenSecurityMask(ScreenId id,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg) override;
         
-    const std::shared_ptr<Media::PixelMap> GetVirtualScreenSecurityMaskResource(ScreenId id) const override;
+    const std::shared_ptr<Media::PixelMap> GetVirtualScreenSecurityMask(ScreenId id) const override;
 
     int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) override;
 

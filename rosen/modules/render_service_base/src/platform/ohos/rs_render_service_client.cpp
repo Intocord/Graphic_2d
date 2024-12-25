@@ -437,7 +437,7 @@ int32_t RSRenderServiceClient::SetVirtualScreenSecurityExemptionList(
     return renderService->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
-int32_t RSRenderServiceClient::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,  
+int32_t RSRenderServiceClient::SetVirtualScreenSecurityMask(ScreenId id,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
@@ -445,7 +445,7 @@ int32_t RSRenderServiceClient::SetVirtualScreenSecurityMaskResource(ScreenId id,
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenSecurityMaskResource(id, enable, securityMaskImg);
+    return renderService->SetVirtualScreenSecurityMask(id, securityMaskImg);
 }
 
 int32_t RSRenderServiceClient::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)

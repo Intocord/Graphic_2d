@@ -22,12 +22,6 @@ using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
-enum class SecurityMask : uint32_t {
-    SATIFIALL = 0,
-    ENABLE_UNSATIFY,
-    IMG_UNSATIFY
-}
-
 shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& allocaterType)
 {
     uint32_t errCode = 0;
@@ -61,14 +55,10 @@ int main()
     cout << "ScreenId: ";
     cin >> virtualScreenId;
 
-    if (open == static_cast<uint32_t>(SecurityMask::SATIFIALL)) {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, bgpixelmap);
-    } else if (open == static_cast<uint32_t>(SecurityMask::ENABLE_UNSATIFY)) {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, bgpixelmap);
-    } else if (open == static_cast<uint32_t>(SecurityMask::IMG_UNSATIFY)) {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, true, nullptr);
+    if (open == 1) {
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, bgpixelmap);
     } else {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, false, nullptr);
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, nullptr);
     }
 
     if (ret) {

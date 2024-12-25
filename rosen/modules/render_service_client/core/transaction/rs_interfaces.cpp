@@ -110,14 +110,9 @@ int32_t RSInterfaces::SetVirtualScreenSecurityExemptionList(
     return renderServiceClient_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
-int32_t RSInterfaces::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
-    const std::shared_ptr<Media::PixelMap>& securityMaskImg)
+int32_t RSInterfaces::SetVirtualScreenSecurityMask(ScreenId id, const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
-    if (enable && !securityMaskImg) {
-        ROSEN_LOGE("SetVirtualScreenSecurityMaskResource failed, securityMaskImg is empty.");
-        return RS_CONNECTION_ERROR;
-    }
-    return renderServiceClient_->SetVirtualScreenSecurityMaskResource(id, enable, securityMaskImg);
+    return renderServiceClient_->SetVirtualScreenSecurityMask(id, securityMaskImg);
 }
 
 int32_t RSInterfaces::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)

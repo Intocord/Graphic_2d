@@ -1163,30 +1163,13 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
     }
 
     if (virtualScreen->second == nullptr) {
-        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id); 
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
         return {};
     }
     return virtualScreen->second->GetSecurityExemptionList();
 }
 
-bool RSScreenManager::GetVirtualScreenEnableSecurityMask(ScreenId id) const
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto virtualScreen = screens_.find(id);
-    if (virtualScreen == screens_.end()) {
-        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return false;
-    } else {
-        if (virtualScreen->second != nullptr) {
-            return virtualScreen->second->GetEnableSecurityMask();
-        } else {
-            RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
-            return false;
-        }
-    }
-}
-
-int32_t RSScreenManager::SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+int32_t RSScreenManager::SetVirtualScreenSecurityMask(ScreenId id,
     const std::shared_ptr<Media::PixelMap>& securityMaskImg)
 {
     if (id == INVALID_SCREEN_ID) {
@@ -1208,12 +1191,11 @@ int32_t RSScreenManager::SetVirtualScreenSecurityMaskResource(ScreenId id, bool 
         RS_LOGW("RSScreenManager %{public}s: not virtual screen for id %{public}" PRIu64 ".", __func__, id);
         return INVALID_ARGUMENTS;
     }
-    virtualScreen->second->SetEnableSecurityMask(enable);
     virtualScreen->second->SetSecurityMaskResource(securityMaskImg);
     return SUCCESS;
 }
 
-const std::shared_ptr<Media::PixelMap> RSScreenManager::GetVirtualScreenSecurityMaskResource(ScreenId id) const
+const std::shared_ptr<Media::PixelMap> RSScreenManager::GetVirtualScreenSecurityMask(ScreenId id) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     auto virtualScreen = screens_.find(id);

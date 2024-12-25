@@ -83,7 +83,7 @@ public:
     int32_t SetVirtualScreenSecurityExemptionList(
         ScreenId id, const std::vector<NodeId>& securityExemptionList) override;
 
-    int32_t SetVirtualScreenSecurityMaskResource(ScreenId id, bool enable,
+    int32_t SetVirtualScreenSecurityMask(ScreenId id,
         const std::shared_ptr<Media::PixelMap>& securityMaskImg) override;
 
     int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) override;

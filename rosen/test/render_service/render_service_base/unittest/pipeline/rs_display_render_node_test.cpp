@@ -779,33 +779,6 @@ HWTEST_F(RSDisplayRenderNodeTest, HdrVideoTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetEnableSecurityMask001
- * @tc.desc: test results of GetEnableSecurityMask
- * @tc.type:FUNC
- * @tc.require: issueIBCH1W
- */
-HWTEST_F(RSDisplayRenderNodeTest, GetEnableSecurityMask001, TestSize.Level1)
-{
-    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
-    ASSERT_NE(displayNode, nullptr);
-    EXPECT_EQ(displayNode->GetEnableSecurityMask(), false);
-}
-
-/**
- * @tc.name: SetEnableSecurityMask001
- * @tc.desc: test results of SetEnableSecurityMask
- * @tc.type:FUNC
- * @tc.require: issueIBCH1W
- */
-HWTEST_F(RSDisplayRenderNodeTest, SetEnableSecurityMask001, TestSize.Level1)
-{
-    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
-    ASSERT_NE(displayNode, nullptr);
-    displayNode->SetEnableSecurityMask(true);
-    EXPECT_EQ(displayNode->GetEnableSecurityMask(), true);
-}
-
-/**
  * @tc.name: GetSecurityMaskResource001
  * @tc.desc: test results of GetSecurityMaskResource
  * @tc.type:FUNC
