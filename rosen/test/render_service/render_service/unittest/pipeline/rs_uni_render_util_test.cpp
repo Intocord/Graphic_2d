@@ -2454,4 +2454,143 @@ HWTEST_F(RSUniRenderUtilTest, MultiLayersPerf, TestSize.Level1)
     }
     EXPECT_TRUE(num == total);
 }
+
+/**
+ * @tc.name: MergeDirtyHistoryForDrawable001
+ * @tc.desc: test results of MergeDirtyHistoryForDrawable if drawable/param/dirtymanager invalid
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable001, TestSize.Level1)
+{
+    NodeId defaultDisplayId = 5;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(defaultDisplayId, config);
+    RSDisplayRenderNodeDrawable* displayDrawable = RSDisplayRenderNodeDrawable::OnGenerate(displayNode);
+    ASSER_NE(displayDrawable, nullptr);
+    int32_t bufferAge = 0;
+    RSDisplayRenderParams params;
+    bool aligned = false;
+
+    NodeId defaultSurfaceId = 10;
+    auto renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId++);
+    // default surface
+    RSSurfaceRenderNodeDrawable* surfaceDrawableDefault = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    ASSER_NE(surfaceDrawableDefault, nullptr);
+    auto surfaceParam = static_cast<RSSurfaceRenderParams*>(surfaceDrawableDefault->GetRenderParams().get());
+    surfaceParam->isAppWindow_ = false;
+    // normal appwindow
+    renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId++);
+    RSSurfaceRenderNodeDrawable* surfaceDrawableApp1 = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    ASSER_NE(surfaceDrawableApp1, nullptr);
+    surfaceParam = static_cast<RSSurfaceRenderParams*>(surfaceDrawableApp1->GetRenderParams().get());
+    surfaceParam->isAppWindow_ = true;
+    surfaceParam->isFirstLevelCrossNode_ = false;
+    // cross appwindow but not first visited
+    renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId++);
+    RSSurfaceRenderNodeDrawable* surfaceDrawableApp2 = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    ASSER_NE(surfaceDrawableApp2, nullptr);
+    surfaceParam = static_cast<RSSurfaceRenderParams*>(surfaceDrawableApp2->GetRenderParams().get());
+    surfaceParam->isAppWindow_ = true;
+    surfaceParam->isFirstLevelCrossNode_ = true;
+    surfaceParam->isFirstVisitCrossNodeDisplay_ = false;
+
+    params.allMainAndLeashSurfaceDrawables_ =
+        {nullptr, surfaceDrawableDefault, surfaceDrawableApp1, surfaceDrawableApp2};
+    
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(displayDrawable, bufferAge, params, aligned);
+    displayDrawable = nullptr;
+    surfaceDrawableDefault = nullptr;
+    surfaceDrawableApp1 = nullptr;
+    surfaceDrawableApp2 = nullptr;
+}
+
+/**
+ * @tc.name: MergeDirtyHistoryForDrawable002
+ * @tc.desc: test results of MergeDirtyHistoryForDrawable if cross app drawable first visited
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable002, TestSize.Level1)
+{
+    NodeId defaultDisplayId = 5;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(defaultDisplayId, config);
+    RSDisplayRenderNodeDrawable* displayDrawable = RSDisplayRenderNodeDrawable::OnGenerate(displayNode);
+    ASSER_NE(displayDrawable, nullptr);
+    int32_t bufferAge = 0;
+    RSDisplayRenderParams params;
+    bool aligned = false;
+
+    NodeId defaultSurfaceId = 10;
+    auto renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    // cross appwindow
+    RSSurfaceRenderNodeDrawable* surfaceDrawableApp = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    ASSER_NE(surfaceDrawableApp, nullptr);
+    surfaceParam = static_cast<RSSurfaceRenderParams*>(surfaceDrawableApp->GetRenderParams().get());
+    surfaceParam->isAppWindow_ = true;
+    surfaceParam->isFirstLevelCrossNode_ = true;
+    surfaceParam->isFirstVisitCrossNodeDisplay_ = true;
+
+    params.allMainAndLeashSurfaceDrawables_ = {surfaceDrawableApp};
+    
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(displayDrawable, bufferAge, params, aligned);
+    displayDrawable = nullptr;
+    surfaceDrawableApp = nullptr;
+}
+
+/**
+ * @tc.name: CreateBufferDrawParam001
+ * @tc.desc: test results of CreateBufferDrawParam with if parameters are valid
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam001, TestSize.Level1)
+{
+    bool forceCPU = false;
+    uint32_t threadIndex = 100;
+    bool useRenderParams = true;
+    NodeId defaultSurfaceId = 10;
+    auto surfacenode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    surfacenode->renderDrawable_ = nullptr;
+    // if no drawable
+    RSUniRenderUtil::CreateBufferDrawParam(surfacenode, forceCPU, threadIndex, useRenderParams);
+
+    // invalid nodeParams
+    RSSurfaceRenderNodeDrawable* surfaceDrawable = RSSurfaceRenderNodeDrawable::OnGenerate(surfacenode);
+    ASSER_NE(surfaceDrawable, nullptr);
+    surfacenode->renderDrawable_ = surfaceDrawable;
+    auto oriParam = surfaceDrawable->renderParams_;
+    surfaceDrawable->renderParams_ = nullptr;
+    RSUniRenderUtil::CreateBufferDrawParam(surfacenode, forceCPU, threadIndex, useRenderParams);
+    surfaceDrawable->renderParams_ = oriParam;
+}
+
+/**
+ * @tc.name: CreateBufferDrawParam002
+ * @tc.desc: test results of CreateBufferDrawParam surface consume invalid if useRenderParams is true
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam002, TestSize.Level1)
+{
+    bool forceCPU = false;
+    uint32_t threadIndex = 100;
+    bool useRenderParams = true;
+    NodeId defaultSurfaceId = 10;
+    auto surfacenode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    RSSurfaceRenderNodeDrawable* surfaceDrawable = RSSurfaceRenderNodeDrawable::OnGenerate(surfacenode);
+    ASSER_NE(surfaceDrawable, nullptr);
+    surfacenode->renderDrawable_ = surfaceDrawable;
+
+    // invalid surface handler
+    surfaceDrawable->renderParams_->buffer_ = nullptr;
+    RSUniRenderUtil::CreateBufferDrawParam(surfacenode, forceCPU, threadIndex, useRenderParams);
+    sptr<SurfaceBuffer> buffer;
+    surfaceDrawable->renderParams_->buffer_ = buffer;
+    
+    // invalid consumer
+    surfaceDrawable->consumerOnDraw_ = nullptr;
+    RSUniRenderUtil::CreateBufferDrawParam(surfacenode, forceCPU, threadIndex, useRenderParams);
+}
 } // namespace OHOS::Rosen
