@@ -36,7 +36,7 @@ namespace TextEngine {
 #define FAILED 1
 
 const char* FONT_DEFAULT_CONFIG = "/system/etc/fontconfig_ohos.json";
-const char* FONT_DEFAULT_CONFIG_OLD = "/system/etc/fontconfig.json";
+const char* FONT_DEFAULT_CONFIG_OLD = "/system/etc/font_file_map.json";
 
 FontConfig::FontConfig(const char* fname)
 {
