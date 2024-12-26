@@ -119,7 +119,9 @@ bool ConvertFromAdaptHexJsColor(napi_env env, napi_value jsValue, Drawing::Color
         }
         jsColor = Color::ColorQuadSetARGB(argb[ARGC_ZERO], argb[ARGC_ONE], argb[ARGC_TWO], argb[ARGC_THREE]);
     } else {
-        napi_get_value_uint32(env, jsValue, &jsColor);
+        if (napi_get_value_uint32(env, jsValue, &jsColor) != napi_ok) {
+            return false;
+        }
     }
     return true;
 }
@@ -215,6 +217,24 @@ bool ConvertFromJsPointsArray(napi_env env, napi_value array, Drawing::Point* po
             return false;
         }
         if (!GetDrawingPointFromJsValue(env, tempPoint, points[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ConvertFromJsPointsArrayOffset(napi_env env, napi_value array, Drawing::Point* points,
+    uint32_t count, uint32_t offset)
+{
+    if (points == nullptr) {
+        return false;
+    }
+    for (uint32_t i = offset; i < offset + count; i++)  {
+        napi_value tempPoint = nullptr;
+        if (napi_get_element(env, array, i, &tempPoint) != napi_ok) {
+            return false;
+        }
+        if (!GetDrawingPointFromJsValue(env, tempPoint, points[i - offset])) {
             return false;
         }
     }
