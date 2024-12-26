@@ -677,9 +677,6 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityMask(ScreenId id
     if (!data.WriteUint64(id)) {
         return WRITE_PARCEL_ERR;
     }
-    if (!data.WriteBool(enable)) {
-        return WRITE_PARCEL_ERR;
-    }
     data.WriteParcelable(securityMaskImg.get());
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_MASK);

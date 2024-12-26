@@ -1431,7 +1431,6 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
         auto screenInfo = screenManager->QueryScreenInfo(params->GetScreenId());
         auto mainWidth = static_cast<float>(screenInfo.width);
         auto mainHeight = static_cast<float>(screenInfo.height);
-        auto curCanvasRect = curCanvas_->GetDeviceClipBounds();
 
         // in certain cases (such as fold screen), the width and height must be swapped to fix the screen rotation.
         int angle = RSUniRenderUtil::GetRotationFromMatrix(curCanvas_->GetTotalMatrix());
@@ -1439,8 +1438,7 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
             std::swap(mainWidth, mainHeight);
         }
         auto srcRect = Drawing::Rect(0, 0, image->GetWidth(), image->GetHeight());
-        auto dstRect = Drawing::Rect(curCanvasRect.GetTop(), curCanvasRect.GetLeft(),
-            curCanvasRect.GetRight(), curCanvasRect.GetBottom());
+        auto dstRect = Drawing::Rect(0, 0, mainWidth, mainHeight);
 
         Drawing::Brush brush;
         curCanvas_->AttachBrush(brush);

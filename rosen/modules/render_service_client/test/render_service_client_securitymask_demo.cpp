@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,7 +22,7 @@ using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
-shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& allocaterType)
+shared_ptr<Media::PixelMap> DecodePixelMap(const string& pathName, const Media::AllocatorType& allocatorType)
 {
     uint32_t errCode = 0;
     unique_ptr<Media::ImageSource> imageSource =
@@ -56,9 +56,9 @@ int main()
     cin >> virtualScreenId;
 
     if (open == 1) {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, bgpixelmap);
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMask(virtualScreenId, bgpixelmap);
     } else {
-        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMaskResource(virtualScreenId, nullptr);
+        ret = RSInterfaces::GetInstance().SetVirtualScreenSecurityMask(virtualScreenId, nullptr);
     }
 
     if (ret) {
