@@ -36,7 +36,7 @@ namespace Rosen {
 std::string g_text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
 std::string g_text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
 std::string g_text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
-std::string text = g_text1 + g_text2 + g_text3; 
+std::string g_text = g_text1 + g_text2 + g_text3; 
 
 void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, Drawing::Font& font1,
                TestPlaybackCanvas* playbackCanvas)
@@ -92,9 +92,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 420)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[maxGlyphCount];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -165,7 +165,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 422)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -227,9 +227,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 424)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount + 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -348,9 +348,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 428)
     font1.SetEdging(font.GetEdging());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -437,9 +437,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 431)
     font1.SetEdging(font.GetEdging());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -503,9 +503,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 433)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -561,9 +561,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 435)
     font1.SetHinting(font.GetHinting());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount + 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -596,9 +596,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 436)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -652,9 +652,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 438)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[maxGlyphCount];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -685,7 +685,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 439)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -772,10 +772,10 @@ DEF_RSDEMO(font_font, TestLevel::L2, 442)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
     float widths_1[GlyphCount];
     uint16_t glyphs[GlyphCount];
-    font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::UTF8, glyphs, GlyphCount);
+    font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8, glyphs, GlyphCount);
     font.GetWidths(glyphs, GlyphCount, widths_1);
     std::string g_text4 = "GetWidths = " + std::to_string(widths_1[0]);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
@@ -841,7 +841,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 444)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -920,9 +920,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 447)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF32);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1010,7 +1010,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 450)
     font1.SetHinting(font.GetHinting());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF32);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1043,7 +1043,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 451)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1074,9 +1074,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 452)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1129,9 +1129,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 454)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1167,7 +1167,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 455)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    auto glyphsCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     std::string g_text4 = "glyphsCount = " + std::to_string(glyphsCount);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1230,9 +1230,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 457)
     font1.SetHinting(font.GetHinting());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
@@ -1295,9 +1295,9 @@ DEF_RSDEMO(font_font, TestLevel::L2, 459)
     font1.SetLinearMetrics(font.IsLinearMetrics());
 
     // font操作接口，如果涉及，获取返回值赋值给g_text4，并将g_text4加入vector容器
-    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    int GlyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF32);
     uint32_t glyphs[GlyphCount - 1];
-    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    int count = font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
     std::string g_text4 = "GlyphsCount = " + std::to_string(count);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, g_text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
