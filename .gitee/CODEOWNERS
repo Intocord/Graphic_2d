@@ -37,3 +37,9 @@ rosen/modules/animation/window_animation/ @comicchang
 rosen/modules/render_service_base/include/animation/ @comicchang
 rosen/modules/render_service_base/src/animation/ @comicchang
 rosen/modules/render_service_client/core/animation/ @comicchang
+
+[image]
+rosen/modules/render_service_base/src/render/rs_image.cpp @yaozhupeng
+rosen/modules/render_service_base/src/render/rs_image_base.cpp @yaozhupeng
+rosen/modules/render_service_base/src/render/rs_image_cache.cpp @yaozhupeng
+rosen/modules/render_service_base/src/render/rs_pixel_map_util.cpp @yaozhupeng
