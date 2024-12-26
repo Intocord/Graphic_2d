@@ -28,6 +28,7 @@
 #include "effect/path_effect.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -50,11 +51,13 @@ void SkiaPathEffect::InitWithPathDash(const Path& path, scalar advance, scalar p
 
 void SkiaPathEffect::InitWithCorner(scalar radius)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     pathEffect_ = SkCornerPathEffect::Make(radius);
 }
 
 void SkiaPathEffect::InitWithDiscrete(scalar segLength, scalar dev, uint32_t seedAssist)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     pathEffect_ = SkDiscretePathEffect::Make(segLength, dev, seedAssist);
 }
 

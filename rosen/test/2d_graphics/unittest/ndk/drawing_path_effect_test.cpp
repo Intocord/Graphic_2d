@@ -63,6 +63,89 @@ HWTEST_F(NativeDrawingPathEffectTest, NativeDrawingPathEffectTest_PathEffect001,
     pathEffect = OH_Drawing_CreateDashPathEffect(intervals, -1, 0.0);
     EXPECT_EQ(pathEffect, nullptr);
 }
+
+/*
+ * @tc.name: NativeDrawingPathEffectTest_PathEffect002
+ * @tc.desc: test for PathEffect.
+ * @tc.type: FUNC
+ * @tc.require: IB09JE
+ */
+HWTEST_F(NativeDrawingPathEffectTest, NativeDrawingPathEffectTest_PathEffect002, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    // for test
+    float segLength = 1.0;
+    // for test
+    float dev = 1.0;
+    // for test
+    uint32_t seedAssist = 1;
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateDiscretePathEffect(segLength, dev, seedAssist);
+    EXPECT_TRUE(pathEffect != nullptr);
+    OH_Drawing_PenSetPathEffect(pen, pathEffect);
+    pathEffect = OH_Drawing_CreateDiscretePathEffect(0.0, dev, seedAssist);
+    EXPECT_EQ(pathEffect, nullptr);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    pathEffect = OH_Drawing_CreateDiscretePathEffect(segLength, 0.0, seedAssist);
+    EXPECT_EQ(pathEffect, nullptr);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    pathEffect = OH_Drawing_CreateDiscretePathEffect(segLength, dev, 0.0);
+    EXPECT_TRUE(pathEffect != nullptr);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+    OH_Drawing_PenDestroy(pen)
+}
+
+/*
+ * @tc.name: NativeDrawingPathEffectTest_PathEffect003
+ * @tc.desc: test for PathEffect.
+ * @tc.type: FUNC
+ * @tc.require: IB09JE
+ */
+HWTEST_F(NativeDrawingPathEffectTest, NativeDrawingPathEffectTest_PathEffect003, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    // for test
+    uint32_t radius = 1;
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateCornerPathEffect(radius);
+    EXPECT_TRUE(pathEffect != nullptr);
+    OH_Drawing_PenSetPathEffect(pen, pathEffect);
+    pathEffect = OH_Drawing_CreateCornerPathEffect(0);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(pathEffect == nullptr);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+    OH_Drawing_PenDestroy(pen);
+}
+
+/*
+ * @tc.name: NativeDrawingPathEffectTest_PathEffect004
+ * @tc.desc: test for PathEffect.
+ * @tc.type: FUNC
+ * @tc.require: IB09JE
+ */
+HWTEST_F(NativeDrawingPathEffectTest, NativeDrawingPathEffectTest_PathEffect004, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    // for test
+    uint32_t radius = 1;
+    OH_Drawing_PathEffect* pathEffect1 = OH_Drawing_CreateCornerPathEffect(radius);
+    radius = 2;
+    OH_Drawing_PathEffect* pathEffect2 = OH_Drawing_CreateCornerPathEffect(radius);
+    OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreateComposePathEffect(pathEffect1, pathEffect2);
+    EXPECT_TRUE(pathEffect != nullptr);
+    OH_Drawing_PenSetPathEffect(pen, pathEffect);
+    pathEffect = OH_Drawing_CreateComposePathEffect(nullptr, pathEffect2);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(pathEffect == nullptr);
+    pathEffect = OH_Drawing_CreateComposePathEffect(pathEffect1, nullptr);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(pathEffect == nullptr);
+    OH_Drawing_PathEffectDestroy(pathEffect1);
+    OH_Drawing_PathEffectDestroy(pathEffect2);
+    OH_Drawing_PathEffectDestroy(pathEffect);
+    OH_Drawing_PenDestroy(pen);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
