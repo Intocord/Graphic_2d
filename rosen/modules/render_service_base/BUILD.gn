@@ -141,6 +141,7 @@ ohos_source_set("render_service_base_src") {
     "src/common/rs_obj_abs_geometry.cpp",
     "src/common/rs_occlusion_region.cpp",
     "src/common/rs_occlusion_region_helper.cpp",
+    "src/common/rs_perfmonitor_reporter.cpp",
     "src/common/rs_special_layer_manager.cpp",
     "src/common/rs_thread_handler_generic.cpp",
     "src/common/rs_thread_looper_generic.cpp",
@@ -635,7 +636,11 @@ ohos_shared_library("librender_service_base") {
 
   public_deps = [ ":render_service_base_src" ]
 
-  external_deps = [ "hilog:libhilog" ]
+  external_deps = [
+    "hilog:libhilog",
+    "skia:skia_canvaskit",
+    "hisysevent:libhisysevent",
+  ]
 
   public_external_deps = []
   if (rosen_is_ohos) {
