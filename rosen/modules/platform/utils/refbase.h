@@ -240,6 +240,16 @@ public:
      */
     void ExtendObjectLifetime();
 
+#ifdef ROSEN_OHOS
+    using CanPromote = std::function<bool()>;
+
+    void SetCanPromote(const CanPromote& canPromote);
+
+    void RemoveCanPromote();
+
+    bool IsCanPromoteValid();
+#endif
+
 private:
     std::atomic<int> atomicStrong_; // = (num of sptr) or Initial-value
     std::atomic<int> atomicWeak_; // = (num of sptr)+(num of WeakRefCounter)
@@ -591,7 +601,14 @@ public:
      */
     virtual bool OnAttemptPromoted(const void *);
 
+#ifdef ROSEN_OHOS
+    virtual bool CanPromote();
+#endif
+
 private:
+#ifdef ROSEN_OHOS
+    CanPromote canPromote_ = nullptr;
+#endif
     RefCounter *refs_ = nullptr; // Pointer to the corresponding reference counter of this RefBase object
 };
 
