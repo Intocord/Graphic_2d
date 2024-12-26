@@ -136,7 +136,7 @@ void RSModifiersDraw::Playback(
         matrix.Set(Drawing::Matrix::Index::SCALE_Y, 1.f);
         canvas->SetMatrix(matrix);
         Drawing::Pen pen;
-        pen.SetWidth(10);
+        pen.SetWidth(10); // DFX border width 10
         pen.SetColor(isCanvasType ? 0xFFFF8000 : Drawing::Color::COLOR_BLUE); // 0xFFFF8000 is orange
         canvas->AttachPen(pen);
         auto rect = Drawing::Rect(0, 0, cmdList->GetWidth(), cmdList->GetHeight());
@@ -190,6 +190,7 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(std::shared_ptr<Drawing::
 
     Media::InitializationOptions opts;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
+    opts.useDMA = true;
     auto pixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
     if (pixelMap == nullptr) {
         RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas Clone pixelMap fail, %{public}s",
