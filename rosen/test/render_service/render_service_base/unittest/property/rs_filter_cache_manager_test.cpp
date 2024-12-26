@@ -172,7 +172,7 @@ HWTEST_F(RSFilterCacheManagerTest, DrawFilterWithoutSnapshotTest, TestSize.Level
  * @tc.name: DrawFilterWithoutSnapshotTest002
  * @tc.desc: test results of DrawFilterWithoutSnapshot
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issueIBE049
  */
 HWTEST_F(RSFilterCacheManagerTest, DrawFilterWithoutSnapshotTest002, TestSize.Level1)
 {
@@ -224,7 +224,7 @@ HWTEST_F(RSFilterCacheManagerTest, DrawFilterTest, TestSize.Level1)
  * @tc.name: DrawFilterTest002
  * @tc.desc: test results of DrawFilter
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIBE049
  */
 HWTEST_F(RSFilterCacheManagerTest, DrawFilterTest002, TestSize.Level1)
 {
@@ -276,7 +276,7 @@ HWTEST_F(RSFilterCacheManagerTest, GeneratedCachedEffectDataTest, TestSize.Level
  * @tc.name: GeneratedCachedEffectDataTest002
  * @tc.desc: test results of GeneratedCachedEffectData
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issueIBE049
  */
 HWTEST_F(RSFilterCacheManagerTest, GeneratedCachedEffectDataTest002, TestSize.Level1)
 {
@@ -297,7 +297,7 @@ HWTEST_F(RSFilterCacheManagerTest, GeneratedCachedEffectDataTest002, TestSize.Le
     EXPECT_FALSE(src.IsEmpty() || dst.IsEmpty());
     EXPECT_EQ(rsFilterCacheManager->cachedSnapshot_, nullptr);
     EXPECT_EQ(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
-    auto cachedFilteredSnapshot = 
+    auto cachedFilteredSnapshot =
         rsFilterCacheManager->GeneratedCachedEffectData(filterCanvas, drawingFilter, srcRect, dstRect);
     EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
     EXPECT_NE(cachedFilteredSnapshot, nullptr);
@@ -334,7 +334,7 @@ HWTEST_F(RSFilterCacheManagerTest, TakeSnapshotTest, TestSize.Level1)
  * @tc.name: TakeSnapshotTest002
  * @tc.desc: test results of TakeSnapshot
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIBE049
  */
 HWTEST_F(RSFilterCacheManagerTest, TakeSnapshotTest002, TestSize.Level1)
 {
@@ -396,7 +396,7 @@ HWTEST_F(RSFilterCacheManagerTest, GenerateFilteredSnapshotTest, TestSize.Level1
  * @tc.name: GenerateFilteredSnapshotTest002
  * @tc.desc: test results of GenerateFilteredSnapshot
  * @tc.type: FUNC
- * @tc.require: issueIA5FLZ
+ * @tc.require: issueIBE049
  */
 HWTEST_F(RSFilterCacheManagerTest, GenerateFilteredSnapshotTest002, TestSize.Level1)
 {
