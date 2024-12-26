@@ -24,13 +24,13 @@
 namespace OHOS {
 namespace Rosen {
 
-#define MAKE_FONTS(size, scalex, skewx) auto font = Drawing::Font();\
-    font.SetTypeface(typeface);\
-    font.SetSize(size);\
-    font.SetScalex(scalex);\
-    font.SetSkewX(skewx);\
-    auto font1 = Drawing::Font(font.GetTypeface(), font.GetSize(), font.GetScalex(), font.GetSkewX());\
-    font.SetSubpixel(false);\
+#define MAKE_FONTS(size, scalex, skewx) auto font = Drawing::Font(); \
+    font.SetTypeface(typeface); \
+    font.SetSize(size); \
+    font.SetScalex(scalex); \
+    font.SetSkewX(skewx); \
+    auto font1 = Drawing::Font(font.GetTypeface(), font.GetSize(), font.GetScalex(), font.GetSkewX()); \
+    font.SetSubpixel(false); \
     font1.SetSubpixel(false)
 
 std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -47,7 +47,7 @@ void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, Drawing::Fo
     int interval3 = 300;
     int interval4 = 400;
 
-    for(auto text : texts) {
+    for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         std::shared_ptr<Drawing::TextBlob> textinfo = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font1);
         Drawing::Brush brush;
@@ -77,7 +77,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 420)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, -30.f);
+    MakeFonts(27.13f, 1.f, -30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::NORMAL);
@@ -113,7 +113,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 421)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, -30.f);
+    MakeFonts(27.13f, 1.f, -30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -148,7 +148,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 422)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 30.f, 30.f);
+    MakeFonts(27.13f, 30.f, 30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -184,7 +184,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 423)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -30.f, -30.f);
+    MakeFonts(71.f, -30.f, -30.f);
     font.SetHinting(Drawing::FontHinting::SLIGHT);
     font1.SetHinting(font.GetHinting());
     font.SetEmbolden(false);
@@ -210,7 +210,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 424)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, -1.f);
+    MakeFonts(71.f, 30.f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -248,7 +248,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 425)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, -1.f);
+    MakeFonts(71.f, 30.f, -1.f);
     font.SetHinting(Drawing::FontHinting::NONE);
     font1.SetHinting(font.GetHinting());
 
@@ -273,7 +273,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 426)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -309,7 +309,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 427)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -343,7 +343,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 428)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
 
@@ -369,7 +369,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 429)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -1.f, -1.f);
+    MakeFonts(500.f, -1.f, -1.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -400,7 +400,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 430)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -1.f, 0);
+    MakeFonts(-50.f, -1.f, 0);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -432,7 +432,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 431)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -1.f, 0);
+    MakeFonts(-50.f, -1.f, 0);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
 
@@ -455,7 +455,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 432)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -0.5f, -0.5f);
+    MakeFonts(-50.f, -0.5f, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -486,7 +486,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 433)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, -0.5f, 0.7f);
+    MakeFonts(-31.f, -0.5f, 0.7f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -521,7 +521,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 434)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, -0.5f, 0.7f);
+    MakeFonts(-31.f, -0.5f, 0.7f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -554,7 +554,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 435)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 0, 0);
+    MakeFonts(-31.f, 0, 0);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NORMAL);
@@ -579,7 +579,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 436)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0, 1.f);
+    MakeFonts(-15.34f, 0, 1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -614,7 +614,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 437)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0, 1.f);
+    MakeFonts(-15.34f, 0, 1.f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::FULL);
@@ -637,7 +637,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 438)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0.7f, 0.7f);
+    MakeFonts(-15.34f, 0.7f, 0.7f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::FULL);
@@ -670,7 +670,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 439)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0.7f, 30.f);
+    MakeFonts(0, 0.7f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -701,7 +701,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 440)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0.7f, 30.f);
+    MakeFonts(0, 0.7f, 30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -735,7 +735,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 441)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0.7f, 30.f);
+    MakeFonts(0, 0.7f, 30.f);
     font.SetHinting(Drawing::FontHinting::NORMAL);
     font1.SetHinting(font.GetHinting());
 
@@ -757,7 +757,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 442)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 1.f, 1.f);
+    MakeFonts(0, 1.f, 1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -792,7 +792,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 443)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, -30.f);
+    MakeFonts(27.13f, 1.f, -30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -826,7 +826,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 444)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, -30.f);
+    MakeFonts(27.13f, 1.f, -30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -857,7 +857,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 445)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, -30.f);
+    MakeFonts(27.13f, 1.f, -30.f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -880,7 +880,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 446)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 30.f, 30.f);
+    MakeFonts(27.13f, 30.f, 30.f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -905,7 +905,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 447)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -30.f, -30.f);
+    MakeFonts(71.f, -30.f, -30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -938,7 +938,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 448)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, -1.f);
+    MakeFonts(71.f, 30.f, -1.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -971,7 +971,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 449)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, -1.f);
+    MakeFonts(71.f, 30.f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -1003,7 +1003,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 450)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, -1.f);
+    MakeFonts(71.f, 30.f, -1.f);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -1026,7 +1026,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 451)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -1059,7 +1059,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 452)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::FULL);
@@ -1092,7 +1092,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 453)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, -0.5f);
+    MakeFonts(500.f, -30.f, -0.5f);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -1116,7 +1116,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 454)
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -1.f, -1.f);
+    MakeFonts(500.f, -1.f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetForceAutoHinting(false);
@@ -1150,7 +1150,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 455)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -1.f, 0);
+    MakeFonts(-50.f, -1.f, 0);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -1186,7 +1186,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 456)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -1.f, 0);
+    MakeFonts(-50.f, -1.f, 0);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -1223,7 +1223,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 457)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -1.f, 0);
+    MakeFonts(-50.f, -1.f, 0);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -1251,7 +1251,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 458)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -0.5f, -0.5f);
+    MakeFonts(-50.f, -0.5f, -0.5f);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::FULL);
@@ -1278,7 +1278,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 459)
         Drawing::FontStyle::OBLIQUE_SLANT}));
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, -0.5f, 0.7f);
+    MakeFonts(-31.f, -0.5f, 0.7f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);

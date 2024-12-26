@@ -24,13 +24,13 @@
 namespace OHOS {
 namespace Rosen {
 
-#define MAKE_FONTS(size, scalex, skewx) auto font = Drawing::Font();\
-    font.SetTypeface(typeface);\
-    font.SetSize(size);\
-    font.SetScalex(scalex);\
-    font.SetSkewX(skewx);\
-    auto font1 = Drawing::Font(font.GetTypeface(), font.GetSize(), font.GetScalex(), font.GetSkewX());\
-    font.SetSubpixel(false);\
+#define MAKE_FONTS(size, scalex, skewx) auto font = Drawing::Font(); \
+    font.SetTypeface(typeface); \
+    font.SetSize(size); \
+    font.SetScalex(scalex); \
+    font.SetSkewX(skewx); \
+    auto font1 = Drawing::Font(font.GetTypeface(), font.GetSize(), font.GetScalex(), font.GetSkewX()); \
+    font.SetSubpixel(false); \
     font1.SetSubpixel(false)
 
 std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";
@@ -47,7 +47,7 @@ void DrawTexts(std::vector<std::string>& texts, Drawing::Font& font, Drawing::Fo
     int interval3 = 300;
     int interval4 = 400;
 
-    for(auto text : texts) {
+    for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         std::shared_ptr<Drawing::TextBlob> textinfo = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font1);
         Drawing::Brush brush;
@@ -72,7 +72,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 26)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -0.5f, 0.7f);
+    MakeFonts(-50.f, -0.5f, 0.7f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -99,7 +99,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 27)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, 0, -0.5f);
+    MakeFonts(-50.f, 0, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -131,7 +131,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 28)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, 0.7f, -1.f);
+    MakeFonts(-50.f, 0.7f, -1.f);
     font.SetHinting(Drawing::FontHinting::NORMAL);
     font1.SetHinting(font.GetHinting());
 
@@ -152,7 +152,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 29)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, -0.5f, -0.5f);
+    MakeFonts(-31.f, -0.5f, -0.5f);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
 
@@ -175,7 +175,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 30)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, -0.5f, 0);
+    MakeFonts(-31.f, -0.5f, 0);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -206,7 +206,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 31)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 0, 0.7f);
+    MakeFonts(-31.f, 0, 0.7f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NORMAL);
@@ -227,7 +227,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 32)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 0, 1.f);
+    MakeFonts(-31.f, 0, 1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -256,7 +256,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 33)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 30.f, 0);
+    MakeFonts(-31.f, 30.f, 0);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -287,7 +287,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 34)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, -0.5f, 0);
+    MakeFonts(-15.34f, -0.5f, 0);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetForceAutoHinting(false);
@@ -314,7 +314,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 35)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0.7f, -1.f);
+    MakeFonts(-15.34f, 0.7f, -1.f);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
 
@@ -333,7 +333,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 36)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0.7f, 30.f);
+    MakeFonts(-15.34f, 0.7f, 30.f);
     font.SetHinting(Drawing::FontHinting::SLIGHT);
     font1.SetHinting(font.GetHinting());
     font.SetForceAutoHinting(true);
@@ -360,7 +360,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 37)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 30.f, 30.f);
+    MakeFonts(-15.34f, 30.f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -391,7 +391,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 38)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0.7f, 30.f);
+    MakeFonts(0, 0.7f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -422,7 +422,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 39)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 30.f, -30.f);
+    MakeFonts(0, 30.f, -30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -455,7 +455,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 40)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, -30.f, -30.f);
+    MakeFonts(27.13f, -30.f, -30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -488,7 +488,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 41)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, -30.f, -1.f);
+    MakeFonts(27.13f, -30.f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -519,7 +519,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 42)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, -1.f, 30.f);
+    MakeFonts(27.13f, -1.f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -549,7 +549,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 43)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 30.f, -1.f);
+    MakeFonts(27.13f, 30.f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -580,7 +580,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 44)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -30.f, 0.7f);
+    MakeFonts(71.f, -30.f, 0.7f);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
 
@@ -600,7 +600,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 45)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -1.f, -0.5f);
+    MakeFonts(71.f, -1.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -630,7 +630,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 46)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 0.7f, 0.7f);
+    MakeFonts(71.f, 0.7f, 0.7f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::FULL);
@@ -659,7 +659,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 47)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 1.f, -0.5f);
+    MakeFonts(71.f, 1.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -691,7 +691,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 48)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, 0, -30.f);
+    MakeFonts(500.f, 0, -30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -724,7 +724,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 49)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, 1.f, -1.f);
+    MakeFonts(500.f, 1.f, -1.f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -743,7 +743,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 50)
         Drawing::Typeface::MakeFromFile("/system/fonts/SanJiMengMengCaiSeJianTi-2.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, 1.f, 0);
+    MakeFonts(500.f, 1.f, 0);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -773,7 +773,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 51)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, -0.5f, -1.f);
+    MakeFonts(-50.f, -0.5f, -1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -806,7 +806,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 52)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-50.f, 0.7f, -0.5f);
+    MakeFonts(-50.f, 0.7f, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -836,7 +836,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 53)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 1.f, 30.f);
+    MakeFonts(-31.f, 1.f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -862,7 +862,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 54)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-31.f, 30.f, -1.f);
+    MakeFonts(-31.f, 30.f, -1.f);
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NORMAL);
@@ -885,7 +885,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 55)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, -1.f, -0.5f);
+    MakeFonts(-15.34f, -1.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -918,7 +918,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 56)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0, 0.7f);
+    MakeFonts(-15.34f, 0, 0.7f);
     font.SetHinting(Drawing::FontHinting::FULL);
     font1.SetHinting(font.GetHinting());
 
@@ -938,7 +938,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 57)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 0.7f, -30.f);
+    MakeFonts(-15.34f, 0.7f, -30.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -971,7 +971,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 58)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(-15.34f, 30.f, 0.7f);
+    MakeFonts(-15.34f, 30.f, 0.7f);
     font.SetForceAutoHinting(true);
     font1.SetForceAutoHinting(font.IsForceAutoHinting());
     font.SetEmbeddedBitmaps(true);
@@ -997,7 +997,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 59)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, -30.f, 0);
+    MakeFonts(0, -30.f, 0);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetForceAutoHinting(false);
@@ -1022,7 +1022,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 60)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, -0.5f, 1.f);
+    MakeFonts(0, -0.5f, 1.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -1055,7 +1055,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 61)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0, 1.f);
+    MakeFonts(0, 0, 1.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -1085,7 +1085,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 62)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 0.7f, 1.f);
+    MakeFonts(0, 0.7f, 1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -1114,7 +1114,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 63)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 1.f, -0.5f);
+    MakeFonts(0, 1.f, -0.5f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -1145,7 +1145,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 64)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(0, 1.f, -0.5f);
+    MakeFonts(0, 1.f, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -1178,7 +1178,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 65)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, -30.f, 1.f);
+    MakeFonts(27.13f, -30.f, 1.f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -1207,7 +1207,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 66)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, -1.f, -30.f);
+    MakeFonts(27.13f, -1.f, -30.f);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -1230,7 +1230,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 67)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 0, -0.5f);
+    MakeFonts(27.13f, 0, -0.5f);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
@@ -1261,7 +1261,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 68)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, 0);
+    MakeFonts(27.13f, 1.f, 0);
     font.SetHinting(Drawing::FontHinting::NORMAL);
     font1.SetHinting(font.GetHinting());
 
@@ -1281,7 +1281,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 69)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(27.13f, 1.f, 0.7f);
+    MakeFonts(27.13f, 1.f, 0.7f);
     font.SetEdging(Drawing::FontEdging::ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -1304,7 +1304,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 70)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -1.f, 0);
+    MakeFonts(71.f, -1.f, 0);
     font.SetBaselineSnap(false);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetForceAutoHinting(false);
@@ -1333,7 +1333,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 71)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, -0.5f, -1.f);
+    MakeFonts(71.f, -0.5f, -1.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
@@ -1362,7 +1362,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 72)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 0.7f, 0);
+    MakeFonts(71.f, 0.7f, 0);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::SLIGHT);
@@ -1383,7 +1383,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 73)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(71.f, 30.f, 30.f);
+    MakeFonts(71.f, 30.f, 30.f);
     font.SetBaselineSnap(true);
     font1.SetBaselineSnap(font.IsBaselineSnap());
     font.SetEdging(Drawing::FontEdging::ALIAS);
@@ -1414,7 +1414,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 74)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, -30.f, 0.7f);
+    MakeFonts(500.f, -30.f, 0.7f);
     font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
     font1.SetEdging(font.GetEdging());
     font.SetHinting(Drawing::FontHinting::NONE);
@@ -1435,7 +1435,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 75)
         Drawing::Typeface::MakeFromFile("/system/fonts/HmosColorEmojiCompat.ttf");
     
     // 设置fontsize到LinearMetrics的属性
-	MakeFonts(500.f, 0, -0.5f);
+    MakeFonts(500.f, 0, -0.5f);
     font.SetForceAutoHinting(false);
     font1.SetForceAutoHinting(font.IsForceAutoHinting());
     font.SetEmbeddedBitmaps(false);
