@@ -1042,6 +1042,10 @@ void RSProfiler::PatchCommand(const Parcel& parcel, RSCommand* command)
     if (command && IsParcelMock(parcel)) {
         command->Patch(Utils::PatchNodeId);
     }
+    
+    if (IsWriteMode()) {
+        g_commandCount++;
+    }
 }
 
 void RSProfiler::ExecuteCommand(const RSCommand* command)
