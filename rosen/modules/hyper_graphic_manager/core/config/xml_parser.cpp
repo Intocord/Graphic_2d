@@ -350,6 +350,12 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenS
         setResult = ParseSimplex(*thresholdNode, screenSetting.ltpoConfig);
     } else if (name == "property_animation_dynamic_settings") {
         setResult = ParserDynamicSetting(*thresholdNode, screenSetting.animationDynamicSettings);
+    } else if (name == "small_size_property_animation_dynamic_settings") {
+        auto smallSize = ExtractPropertyValue("smallSize", *thresholdNode);
+        if (IsNumber(smallSize)) {
+            screenSetting.smallSize = std::stoi(smallSize);
+            setResult = ParserDynamicSetting(*thresholdNode, screenSetting.smallSizeAnimationDynamicSettings);
+        }
     } else if (name == "ace_scene_dynamic_settings") {
         setResult = ParserDynamicSetting(*thresholdNode, screenSetting.aceSceneDynamicSettings);
     } else if (name == "scene_list") {

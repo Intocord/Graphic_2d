@@ -27,10 +27,16 @@ namespace OHOS {
 namespace Rosen {
 constexpr int32_t DEFAULT_PREFERRED_FPS = 120;
 
-void RSAnimationRateDecider::SetScaleReferenceSize(float width, float height)
+void RSAnimationRateDecider::SetAnimationSize(float width, float height)
 {
-    scaleWidth_ = width;
-    scaleHeight_ = height;
+    animationWidth_ = width;
+    animationHeight_ = height;
+}
+
+void RSAnimationRateDecider::SetAnimationScale(float scaleX, float scaleY)
+{
+    animationScaleX_ = scaleX;
+    animationScaleY_ = scaleY;
 }
 
 void RSAnimationRateDecider::Reset()
@@ -121,8 +127,11 @@ int32_t RSAnimationRateDecider::ProcessVector4f(const PropertyValue& property, c
     }
     auto data = animatableProperty->Get();
     // Vector4f data include data[0], data[1], data[2], data[3]
-    int32_t positionRate = func(propertyUnit, sqrt(data[0] * data[0] + data[1] * data[1]));
-    int32_t sizeRate = func(RSPropertyUnit::PIXEL_SIZE, sqrt(data[2] * data[2] + data[3] * data[3]));
+    auto size = std::max(animationWidth_ * animationScaleX_, animationHeight_ * animationScaleY_);
+    int32_t positionRate = func(propertyUnit, sqrt(data[0] * data[0] + data[1] * data[1]), size);
+    float velocityX = data[2] * animationScaleX_;
+    float velocityY = data[3] * animationScaleY_;
+    int32_t sizeRate = func(RSPropertyUnit::PIXEL_SIZE, sqrt(velocityX * velocityX + velocityY * velocityY), size);
     return std::max(positionRate, sizeRate);
 }
 
@@ -134,30 +143,31 @@ int32_t RSAnimationRateDecider::ProcessVector2f(const PropertyValue& property, c
         if (animatableProperty != nullptr) {
             auto data = animatableProperty->Get();
             // Vector2f data include data[0], data[1]
-            float velocityX = data[0] * scaleWidth_;
-            float velocityY = data[1] * scaleHeight_;
+            float velocityX = data[0] * animationWidth_;
+            float velocityY = data[1] * animationHeight_;
             velocity = sqrt(velocityX * velocityX + velocityY * velocityY);
         }
     } else {
         velocity = property->ToFloat();
     }
-    return func(property->GetPropertyUnit(), velocity);
+    auto size = std::max(animationWidth_ * animationScaleX_, animationHeight_ * animationScaleY_);
+    return func(property->GetPropertyUnit(), velocity, size);
 }
 
 int32_t RSAnimationRateDecider::ProcessFloat(const PropertyValue& property, const FrameRateGetFunc& func)
 {
     auto propertyUnit = property->GetPropertyUnit();
     float propertyValue = property->ToFloat();
+    auto size = std::max(animationWidth_ * animationScaleX_, animationHeight_ * animationScaleY_);
     if (propertyUnit == RSPropertyUnit::ANGLE_ROTATION) {
         // get the longest from height and width, record as H.
-        float height = ROSEN_GE(scaleHeight_, scaleWidth_) ? scaleHeight_ : scaleWidth_;
         // V = W * R = W * (H / 2) = w * (2 * pi) * (H / 2) / 360 = w * pi * H / 360
         // let w = propertyValue => w *= H * FLOAT_PI / 360
         // 360 means 360 angle, relative to 2 * pi radian.
-        propertyValue *= height * FLOAT_PI / 360;
+        propertyValue *= size * FLOAT_PI / 360;
         ROSEN_LOGD("%{public}s, ANGLE_ROTATION scene, propertyValue: %{public}f", __func__, propertyValue);
     }
-    return func(propertyUnit, propertyValue);
+    return func(propertyUnit, propertyValue, size);
 }
 } // namespace Rosen
 } // namespace OHOS
