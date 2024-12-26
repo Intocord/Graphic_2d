@@ -332,16 +332,19 @@ void RSFilterCacheManager::InvalidateFilterCache(FilterCacheType clearType)
         cachedSnapshot_.reset();
         cachedFilteredSnapshot_.reset();
         RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::InvalidateFilterCache BOTH");
+        ROSEN_LOGD("RSFilterCacheManager::InvalidateFilterCache BOTH");
         return;
     }
     if (clearType == FilterCacheType::SNAPSHOT) {
         cachedSnapshot_.reset();
         RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::InvalidateFilterCache SNAPSHOT");
+        ROSEN_LOGD("RSFilterCacheManager::InvalidateFilterCache SNAPSHOT");
         return;
     }
     if (clearType == FilterCacheType::FILTERED_SNAPSHOT) {
-        RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::InvalidateFilterCache FILTERED_SNAPSHOT");
         cachedFilteredSnapshot_.reset();
+        RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::InvalidateFilterCache FILTERED_SNAPSHOT");
+        ROSEN_LOGD("RSFilterCacheManager::InvalidateFilterCache FILTERED_SNAPSHOT");
     }
 }
 
@@ -431,6 +434,8 @@ std::tuple<Drawing::RectI, Drawing::RectI> RSFilterCacheManager::ValidateParams(
         dst.Intersect(deviceRect);
     }
     RS_OPTIONAL_TRACE_NAME_FMT("RSFilterCacheManager::ValidateParams src:%s, dst:%s",
+        src.ToString().c_str(), dst.ToString().c_str());
+    ROSEN_LOGD("RSFilterCacheManager::ValidateParams src:%{public}s, dst:%{public}s",
         src.ToString().c_str(), dst.ToString().c_str());
     return { src, dst };
 }
