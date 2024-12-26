@@ -136,6 +136,27 @@ public:
         return isLayerTop_;
     }
 
+    void SetHardwareEnableHint(bool enable)
+    {
+        hardwareEnableHint_.currentStatus = enable;
+    }
+
+    bool IsHardwareEnableHint() const
+    {
+        return hardwareEnableHint_.currentStatus;
+    }
+
+    bool IsLastHardwareEnableHint() const
+    {
+        return hardwareEnableHint_.lastStatus;
+    }
+
+    // Sync current status to last status to prepare subtree
+    void SyncLastHardwareEnableHint()
+    {
+        hardwareEnableHint_.lastStatus = hardwareEnableHint_.currentStatus;
+    }
+
     // indicate if this node type can enable hardware composer
     bool IsHardwareEnabledType() const
     {
@@ -1415,6 +1436,10 @@ private:
     std::string name_;
     RSSurfaceNodeType nodeType_ = RSSurfaceNodeType::DEFAULT;
     bool isLayerTop_ = false;
+    struct {
+        bool lastStatus = false;
+        bool currentStatus = false;
+    } hardwareEnableHint_;
     const enum SurfaceWindowType surfaceWindowType_ = SurfaceWindowType::DEFAULT_WINDOW;
     // This variable can be set in two cases:
     // 1. The upper-layer IPC interface directly sets window colorspace.

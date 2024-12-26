@@ -1399,6 +1399,10 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         if (surfaceNode->GetName().find(CAPTURE_WINDOW_NAME) != std::string::npos) {
             surfaceNode->SetContentDirty(); // screen recording capsule force mark dirty
         }
+        if (surfaceNode->IsLastHardwareEnableHint() != surfaceNode->IsHardwareEnableHint()) {
+            surfaceNode->SyncLastHardwareEnableHint();
+            surfaceNode->SetContentDirty();
+        }
         if (surfaceNode->IsHardwareEnabledType()
             && CheckSubThreadNodeStatusIsDoing(surfaceNode->GetInstanceRootNodeId())) {
             RS_LOGD("SubThread is processing %{public}s, skip acquire buffer", surfaceNode->GetName().c_str());
