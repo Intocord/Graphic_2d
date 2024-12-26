@@ -62,10 +62,6 @@
 namespace {
 uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
 {
-    if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::VULKAN &&
-        OHOS::Rosen::RSSystemProperties::GetGpuApiType() != OHOS::Rosen::GpuApiType::DDGR) {
-        return UINT32_MAX;
-    }
     auto& vkContext = OHOS::Rosen::RsVulkanContext::GetSingleton().GetRsVulkanInterface();
     VkPhysicalDevice physicalDevice = vkContext.GetPhysicalDevice();
 
@@ -174,25 +170,6 @@ OHOS::Rosen::Drawing::BackendTexture MakeBackendTexture(uint32_t width, uint32_t
 
 namespace OHOS {
 namespace Rosen {
-
-std::unordered_map<pid_t, size_t> RSRenderNode::blurEffectCounter_ = {};
-
-void RSRenderNode::UpdateBlurEffectCounter(int deltaCount)
-{
-    if (LIKELY(deltaCount == 0)) {
-        return;
-    }
-    
-    auto pid = ExtractPid(GetId());
-    // Try to insert pid with value 0 and we got an iterator to the inserted element or to the existing element.
-    auto it = blurEffectCounter_.emplace(std::make_pair(pid, 0)).first;
-    if (deltaCount > 0 || (it->second > -deltaCount)) {
-        it->second += deltaCount;
-    } else {
-        blurEffectCounter_.erase(it);
-    }
-}
-
 void RSRenderNode::OnRegister(const std::weak_ptr<RSContext>& context)
 {
     context_ = context;
@@ -211,10 +188,9 @@ bool RSRenderNode::IsPureContainer() const
 bool RSRenderNode::IsContentNode() const
 {
     auto& drawCmdModifiers_ = renderContent_->drawCmdModifiers_;
-    return ((drawCmdModifiers_.size() == 1 &&
-        (drawCmdModifiers_.find(RSModifierType::CONTENT_STYLE) != drawCmdModifiers_.end())) ||
-        drawCmdModifiers_.empty()) &&
-        !GetRenderProperties().isDrawn_;
+    return ((drawCmdModifiers_.size() == 1 && drawCmdModifiers_.count(RSModifierType::CONTENT_STYLE)) ||
+                drawCmdModifiers_.empty()) &&
+            !GetRenderProperties().isDrawn_;
 }
 
 namespace {
@@ -278,8 +254,7 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
     disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
     // A child is not on the tree until its parent is on the tree
     if (isOnTheTree_) {
-        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
-            uifirstRootNodeId_, displayNodeId_);
+        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
     } else {
         if (child->GetType() == RSRenderNodeType::SURFACE_NODE) {
             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
@@ -373,9 +348,8 @@ void RSRenderNode::SetHdrNum(bool flag, NodeId instanceRootNodeId)
 }
 
 void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+    NodeId cacheNodeId, NodeId uifirstRootNodeId)
 {
-#ifdef RS_ENABLE_GPU
     // We do not need to label a child when the child is removed from a parent that is not on the tree
     if (flag == isOnTheTree_) {
         return;
@@ -397,7 +371,6 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
 
     isNewOnTree_ = flag && !isOnTheTree_;
     isOnTheTree_ = flag;
-    displayNodeId_ = displayNodeId;
     if (isOnTheTree_) {
         instanceRootNodeId_ = instanceRootNodeId;
         firstLevelNodeId_ = firstLevelNodeId;
@@ -435,15 +408,12 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         if (isOnTheTree_) {
             AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
         }
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            INVALID_NODEID, displayNodeId);
+        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId);
     }
 
     for (auto& [child, _] : disappearingChildren_) {
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            INVALID_NODEID, displayNodeId);
+        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId);
     }
-#endif
 }
 
 void RSRenderNode::ResetChildRelevantFlags()
@@ -519,8 +489,7 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, int32_t index)
     disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
     // A child is not on the tree until its parent is on the tree
     if (isOnTheTree_) {
-        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
-            uifirstRootNodeId_, displayNodeId_);
+        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
     }
     if (child->IsCrossNode()) {
         child->SetDirty();
@@ -924,7 +893,7 @@ void RSRenderNode::DumpDrawCmdModifiers(std::string& out) const
         return;
     }
     std::string splitStr = ", ";
-    std::string modifierDesc = ", DrawCmdModifiers:[";
+    std::string modifierDesc = ", DrawCmdModifiers2:[";
     for (auto& [type, modifiers] : renderContent_->drawCmdModifiers_) {
         auto modifierTypeString = std::make_shared<RSModifierTypeString>();
         std::string typeName = modifierTypeString->GetModifierTypeString(type);
@@ -1021,9 +990,8 @@ void RSRenderNode::SetContentDirty()
 
 void RSRenderNode::SetDirty(bool forceAddToActiveList)
 {
-    bool dirtyEmpty = dirtyTypes_.none();
     // TO avoid redundant add, only add if both: 1. on-tree node 2. newly dirty node (or forceAddToActiveList = true)
-    if (dirtyStatus_ == NodeDirty::CLEAN || dirtyEmpty || forceAddToActiveList) {
+    if (dirtyStatus_ == NodeDirty::CLEAN || dirtyTypes_.none() || forceAddToActiveList) {
         if (auto context = GetContext().lock()) {
             context->AddActiveNode(shared_from_this());
         }
@@ -1109,7 +1077,6 @@ void RSRenderNode::PrepareChildrenForApplyModifiers()
 
 void RSRenderNode::PrepareSelfNodeForApplyModifiers()
 {
-#ifdef RS_ENABLE_GPU
     ApplyModifiers();
     PrepareChildrenForApplyModifiers();
 
@@ -1117,7 +1084,6 @@ void RSRenderNode::PrepareSelfNodeForApplyModifiers()
 
     UpdateRenderParams();
     AddToPendingSyncList();
-#endif
 }
 
 bool RSRenderNode::IsUifirstArkTsCardNode()
@@ -1156,9 +1122,7 @@ void RSRenderNode::UpdateDrawingCacheInfoBeforeChildren(bool isScreenRotation)
     RS_OPTIONAL_TRACE_NAME_FMT("DrawingCacheInfo id:%llu contentDirty:%d subTreeDirty:%d nodeGroupType:%d",
         GetId(), IsContentDirty(), IsSubTreeDirty(), nodeGroupType_);
     SetDrawingCacheChanged((IsContentDirty() || IsSubTreeDirty() || IsAccessibilityConfigChanged()));
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetDrawingCacheIncludeProperty(nodeGroupIncludeProperty_);
-#endif
 }
 
 void RSRenderNode::UpdateDrawingCacheInfoAfterChildren()
@@ -1173,9 +1137,7 @@ void RSRenderNode::UpdateDrawingCacheInfoAfterChildren()
         RS_OPTIONAL_TRACE_NAME_FMT("DrawingCacheInfoAfter ChildrenOutOfRect id:%llu", GetId());
         SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
     }
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetDrawingCacheType(GetDrawingCacheType());
-#endif
     if (GetDrawingCacheType() != RSDrawingCacheType::DISABLED_CACHE) {
         RS_OPTIONAL_TRACE_NAME_FMT("DrawingCacheInfoAfter id:%llu cacheType:%d childHasVisibleFilter:%d " \
             "childHasVisibleEffect:%d",
@@ -1227,15 +1189,8 @@ RSRenderNode::~RSRenderNode()
         clearCacheSurfaceFunc_(std::move(cacheSurface_), std::move(cacheCompletedSurface_), cacheSurfaceThreadIndex_,
             completedSurfaceThreadIndex_);
     }
-#ifdef RS_ENABLE_GPU
     DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(GetId());
-#endif
     ClearCacheSurface();
-    auto context = GetContext().lock();
-    if (!context) {
-        ROSEN_LOGD("RSRenderNode::~RSRenderNode: Invalid context");
-        return;
-    }
 }
 
 void RSRenderNode::FallbackAnimationsToRoot()
@@ -1294,7 +1249,7 @@ std::tuple<bool, bool, bool> RSRenderNode::Animate(int64_t timestamp, int64_t pe
         return displaySync_->GetAnimateResult();
     }
     RSSurfaceNodeAbilityState abilityState = RSSurfaceNodeAbilityState::FOREGROUND;
-    
+
     // Animation on surfaceNode is always on foreground ability state.
     // If instanceRootNode is surfaceNode, get its ability state. If not, regard it as foreground ability state.
     if (GetType() != RSRenderNodeType::SURFACE_NODE) {
@@ -1310,7 +1265,7 @@ std::tuple<bool, bool, bool> RSRenderNode::Animate(int64_t timestamp, int64_t pe
             "], abilityState: " +
             std::string(GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background"));
     }
-    
+
     RS_OPTIONAL_TRACE_BEGIN("RSRenderNode:Animate node id: [" + std::to_string(GetId()) + "]");
     auto animateResult = animationManager_.Animate(timestamp, IsOnTheTree(), abilityState);
     if (displaySync_) {
@@ -1334,11 +1289,6 @@ bool RSRenderNode::SetAccumulatedClipFlag(bool clipChange)
     return isAccumulatedClipFlagChanged_;
 }
 
-const std::shared_ptr<RSRenderContent> RSRenderNode::GetRenderContent() const
-{
-    return renderContent_;
-}
-#ifdef RS_ENABLE_GPU
 std::unique_ptr<RSRenderParams>& RSRenderNode::GetStagingRenderParams()
 {
     return stagingRenderParams_;
@@ -1353,7 +1303,7 @@ const std::unique_ptr<RSRenderParams>& RSRenderNode::GetRenderParams() const
     }
     return renderDrawable_->renderParams_;
 }
-#endif
+
 void RSRenderNode::CollectAndUpdateLocalShadowRect()
 {
     // update shadow if shadow changes
@@ -1453,6 +1403,7 @@ bool RSRenderNode::UpdateSelfDrawRect()
     CollectAndUpdateLocalShadowRect();
     CollectAndUpdateLocalOutlineRect();
     CollectAndUpdateLocalPixelStretchRect();
+    CollectAndUpdateLocalForegroundEffectRect();
     CollectAndUpdateLocalDistortionEffectRect();
     return !selfDrawRect_.IsNearEqual(prevSelfDrawRect);
 }
@@ -1469,8 +1420,7 @@ const RectI& RSRenderNode::GetAbsDrawRect() const
 
 bool RSRenderNode::CheckAndUpdateGeoTrans(std::shared_ptr<RSObjAbsGeometry>& geoPtr)
 {
-    if (renderContent_->drawCmdModifiers_.find(RSModifierType::GEOMETRYTRANS) ==
-        renderContent_->drawCmdModifiers_.end()) {
+    if (!renderContent_->drawCmdModifiers_.count(RSModifierType::GEOMETRYTRANS)) {
         return false;
     }
     RSModifierContext context = { GetMutableRenderProperties() };
@@ -1653,9 +1603,7 @@ bool RSRenderNode::Update(RSDirtyRegionManager& dirtyManager, const std::shared_
     parentDirty = parentDirty || (dirtyStatus_ != NodeDirty::CLEAN);
     auto parentProperties = parent ? &parent->GetRenderProperties() : nullptr;
     bool dirty = GetMutableRenderProperties().UpdateGeometry(parentProperties, parentDirty, offset);
-    if ((IsDirty() || dirty) &&
-        (renderContent_->drawCmdModifiers_.find(RSModifierType::GEOMETRYTRANS) !=
-        renderContent_->drawCmdModifiers_.end())) {
+    if ((IsDirty() || dirty) && renderContent_->drawCmdModifiers_.count(RSModifierType::GEOMETRYTRANS)) {
         RSModifierContext context = { GetMutableRenderProperties() };
         for (auto& modifier : renderContent_->drawCmdModifiers_[RSModifierType::GEOMETRYTRANS]) {
             modifier->Apply(context);
@@ -1879,7 +1827,7 @@ void RSRenderNode::UpdateRenderStatus(RectI& dirtyRegion, bool isPartialRenderEn
 
 void RSRenderNode::MapAndUpdateChildrenRect()
 {
-    auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
+    auto geoPtr = GetRenderProperties().GetBoundsGeometry();
     if (!shouldPaint_ || geoPtr == nullptr) {
         return;
     }
@@ -1939,7 +1887,6 @@ void RSRenderNode::UpdateParentChildrenRect(std::shared_ptr<RSRenderNode> parent
 
 bool RSRenderNode::IsFilterCacheValid() const
 {
-#ifdef RS_ENABLE_GPU
     if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
         ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled or filter cache is disabled.");
         return false;
@@ -1950,13 +1897,10 @@ bool RSRenderNode::IsFilterCacheValid() const
         return false;
     }
     return filterDrawable->IsFilterCacheValid();
-#endif
-    return false;
 }
 
 bool RSRenderNode::IsAIBarFilterCacheValid() const
 {
-#ifdef RS_ENABLE_GPU
     if (!RSSystemProperties::GetBlurEnabled() || !RSProperties::FilterCacheEnabled) {
         ROSEN_LOGD("IsBackgroundFilterCacheValid::blur is disabled or filter cache is disabled.");
         return false;
@@ -1967,8 +1911,6 @@ bool RSRenderNode::IsAIBarFilterCacheValid() const
         return false;
     }
     return filterDrawable->IsAIBarCacheValid();
-#endif
-return false;
 }
 
 const RectI RSRenderNode::GetFilterCachedRegion() const
@@ -2040,7 +1982,6 @@ void RSRenderNode::UpdateFilterRegionInSkippedSubTree(RSDirtyRegionManager& dirt
 
 void RSRenderNode::CheckBlurFilterCacheNeedForceClearOrSave(bool rotationChanged, bool rotationStatusChanged)
 {
-#ifdef RS_ENABLE_GPU
     bool rotationClear = false;
     if (!IsInstanceOf<RSEffectRenderNode>() && rotationChanged) {
         rotationClear = true;
@@ -2070,19 +2011,17 @@ void RSRenderNode::CheckBlurFilterCacheNeedForceClearOrSave(bool rotationChanged
             }
         }
     }
-#endif
 }
-#ifdef RS_ENABLE_GPU
+
 bool RSRenderNode::IsForceClearOrUseFilterCache(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable)
 {
     return filterDrawable->IsForceUseFilterCache() || filterDrawable->IsForceClearFilterCache();
 }
-#endif
+
 void RSRenderNode::MarkFilterStatusChanged(bool isForeground, bool isFilterRegionChanged)
 {
-#ifdef RS_ENABLE_GPU
     auto filterDrawable = GetFilterDrawable(isForeground);
-    if (filterDrawable == nullptr) {
+    if (filterDrawable == nullptr || IsForceClearOrUseFilterCache(filterDrawable)) {
         return;
     }
     auto& flag = isForeground ?
@@ -2091,9 +2030,8 @@ void RSRenderNode::MarkFilterStatusChanged(bool isForeground, bool isFilterRegio
     flag = true;
     isFilterRegionChanged ?
         filterDrawable->MarkFilterRegionChanged() : filterDrawable->MarkFilterRegionInteractWithDirty();
-#endif
 }
-#ifdef RS_ENABLE_GPU
+
 std::shared_ptr<DrawableV2::RSFilterDrawable> RSRenderNode::GetFilterDrawable(bool isForeground) const
 {
     auto slot = isForeground ? RSDrawableSlot::COMPOSITING_FILTER : RSDrawableSlot::BACKGROUND_FILTER;
@@ -2104,7 +2042,7 @@ std::shared_ptr<DrawableV2::RSFilterDrawable> RSRenderNode::GetFilterDrawable(bo
     }
     return nullptr;
 }
-#endif
+
 void RSRenderNode::UpdateFilterCacheWithBackgroundDirty()
 {
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
@@ -2188,16 +2126,15 @@ void RSRenderNode::UpdateDirtySlotsAndPendingNodes(RSDrawableSlot slot)
     dirtySlots_.emplace(slot);
     AddToPendingSyncList();
 }
-#ifdef RS_ENABLE_GPU
+
 inline static bool IsLargeArea(int width, int height)
 {
     static const auto threshold = RSSystemProperties::GetFilterCacheSizeThreshold();
     return width > threshold && height > threshold;
 }
-#endif
+
 void RSRenderNode::PostPrepareForBlurFilterNode(RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync)
 {
-#ifdef RS_ENABLE_GPU
     MarkFilterHasEffectChildren();
     if (!RSProperties::FilterCacheEnabled) {
         ROSEN_LOGE("RSRenderNode::PostPrepareForBlurFilterNode filter cache is disabled.");
@@ -2220,16 +2157,14 @@ void RSRenderNode::PostPrepareForBlurFilterNode(RSDirtyRegionManager& dirtyManag
     }
     OnFilterCacheStateChanged();
     UpdateLastFilterCacheRegion();
-#endif
 }
-#ifdef RS_ENABLE_GPU
+
 void RSRenderNode::MarkFilterCacheFlags(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable,
     RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync)
 {
     if (IsForceClearOrUseFilterCache(filterDrawable)) {
         return;
     }
-
     RS_OPTIONAL_TRACE_NAME_FMT("MarkFilterCacheFlags:node[%llu], NeedPendingPurge:%d, forceClearWithoutNextVsync:%d",
         GetId(), filterDrawable->NeedPendingPurge(), (!needRequestNextVsync && filterDrawable->IsSkippingFrame()));
     // force update if last frame use cache because skip-frame and current frame background is not dirty
@@ -2253,16 +2188,12 @@ void RSRenderNode::MarkFilterCacheFlags(std::shared_ptr<DrawableV2::RSFilterDraw
 void RSRenderNode::CheckFilterCacheAndUpdateDirtySlots(
     std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable, RSDrawableSlot slot)
 {
-    if (filterDrawable == nullptr) {
-        return;
-    }
     filterDrawable->MarkNeedClearFilterCache();
     UpdateDirtySlotsAndPendingNodes(slot);
 }
-#endif
+
 void RSRenderNode::MarkForceClearFilterCacheWithInvisible()
 {
-#ifdef RS_ENABLE_GPU
     if (GetRenderProperties().GetBackgroundFilter()) {
         auto filterDrawable = GetFilterDrawable(false);
         if (filterDrawable != nullptr) {
@@ -2277,12 +2208,10 @@ void RSRenderNode::MarkForceClearFilterCacheWithInvisible()
             CheckFilterCacheAndUpdateDirtySlots(filterDrawable, RSDrawableSlot::COMPOSITING_FILTER);
         }
     }
-#endif
 }
 
 void RSRenderNode::SetOccludedStatus(bool occluded)
 {
-#ifdef RS_ENABLE_GPU
     if (GetRenderProperties().GetBackgroundFilter()) {
         auto filterDrawable = GetFilterDrawable(false);
         if (filterDrawable != nullptr) {
@@ -2296,7 +2225,6 @@ void RSRenderNode::SetOccludedStatus(bool occluded)
         }
     }
     isOccluded_ = occluded;
-#endif
 }
 
 void RSRenderNode::RenderTraceDebug() const
@@ -2422,11 +2350,6 @@ void RSRenderNode::RemoveAllModifiers()
 {
     modifiers_.clear();
     renderContent_->drawCmdModifiers_.clear();
-}
-
-void RSRenderNode::DumpNodeInfo(DfxString& log)
-{
-    // Drawing is not supported
 }
 
 void RSRenderNode::AccmulateDirtyInOcclusion(bool isOccluded)
@@ -2651,24 +2574,14 @@ void RSRenderNode::UpdateDrawableVec()
     }
 }
 
-int RSRenderNode::GetBlurEffectDrawbleCount()
-{
-    bool fgFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::FOREGROUND_FILTER)] != nullptr;
-    bool bgFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::BACKGROUND_FILTER)] != nullptr;
-    bool cpFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::COMPOSITING_FILTER)] != nullptr;
-    return static_cast<int>(fgFilterValid) + static_cast<int>(bgFilterValid) + static_cast<int>(cpFilterValid);
-}
-
 void RSRenderNode::UpdateDrawableVecV2()
 {
-#ifdef RS_ENABLE_GPU
     // Step 1: Collect dirty slots
     auto dirtySlots = RSDrawable::CalculateDirtySlots(dirtyTypes_, drawableVec_);
     if (dirtySlots.empty()) {
         RS_LOGD("RSRenderNode::update drawable VecV2 dirtySlots is empty");
         return;
     }
-    auto preBlurDrawableCnt = GetBlurEffectDrawbleCount();
     // Step 2: Update or regenerate drawable if needed
     bool drawableChanged = RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlots);
     // Step 2.1 (optional): fuze some drawables
@@ -2686,13 +2599,8 @@ void RSRenderNode::UpdateDrawableVecV2()
         RSDrawable::UpdateSaveRestore(*this, drawableVec_, drawableVecStatus_);
         // if shadow changed, update shadow rect
         UpdateShadowRect();
-        UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::SHADOW);
-        std::unordered_set<RSDrawableSlot> dirtySlotShadow;
-        dirtySlotShadow.emplace(RSDrawableSlot::SHADOW);
-        RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlotShadow);
         // Step 4: Generate drawCmdList from drawables
         UpdateDisplayList();
-        UpdateBlurEffectCounter(GetBlurEffectDrawbleCount() - preBlurDrawableCnt);
     }
     // Merge dirty slots
     if (dirtySlots_.empty()) {
@@ -2700,9 +2608,7 @@ void RSRenderNode::UpdateDrawableVecV2()
     } else {
         dirtySlots_.insert(dirtySlots.begin(), dirtySlots.end());
     }
-
     waitSync_ = true;
-#endif
 }
 
 void RSRenderNode::UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawableSlot> dirtySlots)
@@ -2723,7 +2629,6 @@ void RSRenderNode::UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawab
 
 void RSRenderNode::UpdateShadowRect()
 {
-#ifdef RS_ENABLE_GPU
     if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::SHADOW)] != nullptr &&
         GetRenderProperties().GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE) {
         RectI shadowRect;
@@ -2739,7 +2644,6 @@ void RSRenderNode::UpdateShadowRect()
     } else {
         stagingRenderParams_->SetShadowRect(Drawing::Rect());
     }
-#endif
 }
 
 void RSRenderNode::UpdateDisplayList()
@@ -2747,18 +2651,16 @@ void RSRenderNode::UpdateDisplayList()
 #ifndef ROSEN_ARKUI_X
     // Planning: use the mask from DrawableVecStatus in rs_drawable.cpp
     constexpr uint8_t FRAME_NOT_EMPTY = 1 << 4;
-#ifdef RS_ENABLE_GPU
     constexpr uint8_t NODE_NOT_EMPTY = 1 << 5;
-#endif
+
     stagingDrawCmdList_.clear();
     drawCmdListNeedSync_ = true;
-#ifdef RS_ENABLE_GPU
+
     if (UNLIKELY((drawableVecStatus_ & NODE_NOT_EMPTY) == 0)) {
         // NODE_NOT_EMPTY is not set, so nothing to draw, just skip
         stagingRenderParams_->SetContentEmpty(IsInstanceOf<RSCanvasRenderNode>());
         return;
     }
-#endif
 
     int8_t index = 0;
     // Process all drawables in [index, end], end is included.
@@ -2824,9 +2726,7 @@ void RSRenderNode::UpdateDisplayList()
     stagingDrawCmdIndex_.foregroundFilterEndIndex_ = static_cast<int8_t>(stagingDrawCmdList_.size());
     AppendDrawFunc(RSDrawableSlot::RESTORE_ALL);
     stagingDrawCmdIndex_.endIndex_ = static_cast<int8_t>(stagingDrawCmdList_.size());
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetContentEmpty(false);
-#endif
 #endif
 }
 
@@ -2914,11 +2814,9 @@ void RSRenderNode::SetGlobalAlpha(float alpha)
         OnAlphaChanged();
     }
     globalAlpha_ = alpha;
-#ifdef RS_ENABLE_GPU
     if (stagingRenderParams_) {
         stagingRenderParams_->SetGlobalAlpha(alpha);
     }
-#endif
 }
 
 float RSRenderNode::GetGlobalAlpha() const
@@ -2943,7 +2841,7 @@ bool RSRenderNode::GetGlobalPositionEnabled() const
     return false;
 }
 
-bool RSRenderNode::NeedInitCacheSurface()
+bool RSRenderNode::NeedInitCacheSurface() const
 {
     auto cacheType = GetCacheType();
     int width = 0;
@@ -2972,7 +2870,7 @@ bool RSRenderNode::NeedInitCacheSurface()
     return cacheCanvas->GetWidth() != width || cacheCanvas->GetHeight() != height;
 }
 
-bool RSRenderNode::NeedInitCacheCompletedSurface()
+bool RSRenderNode::NeedInitCacheCompletedSurface() const
 {
     Vector2f size = GetOptionalBufferSize();
     int width = static_cast<int>(size.x_);
@@ -3028,8 +2926,8 @@ void RSRenderNode::InitCacheSurface(Drawing::GPUContext* gpuContext, ClearCacheS
         shadowRectOffsetX_ = -shadowRect.GetLeft();
         shadowRectOffsetY_ = -shadowRect.GetTop();
     } else {
-        width = std::ceil(boundsWidth_);
-        height = std::ceil(boundsHeight_);
+        width = boundsWidth_;
+        height = boundsHeight_;
     }
 #if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
     if (gpuContext == nullptr) {
@@ -3121,7 +3019,6 @@ void RSRenderNode::DrawCacheSurface(RSPaintFilterCanvas& canvas, uint32_t thread
         canvas.Restore();
         return;
     }
-    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     if (RSSystemProperties::GetRecordingEnabled()) {
         if (cacheImage->IsTextureBacked()) {
             RS_LOGI("RSRenderNode::DrawCacheSurface convert cacheImage from texture to raster image");
@@ -3135,6 +3032,7 @@ void RSRenderNode::DrawCacheSurface(RSPaintFilterCanvas& canvas, uint32_t thread
     }
     Drawing::Brush brush;
     canvas.AttachBrush(brush);
+    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     if ((cacheType == CacheType::ANIMATE_PROPERTY && GetRenderProperties().IsShadowValid()) || isUIFirst) {
         auto surfaceNode = ReinterpretCastTo<RSSurfaceRenderNode>();
         Vector2f gravityTranslate = surfaceNode ?
@@ -3365,11 +3263,9 @@ void RSRenderNode::MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool incl
         if (context && context->GetNodeMap().IsResidentProcessNode(GetId()) && !RSSystemProperties::IsPcType()) {
             nodeGroupType_ |= type;
             SetDirty();
-#ifdef RS_ENABLE_GPU
             if (stagingRenderParams_) {
                 stagingRenderParams_->SetDirtyType(RSRenderParamsDirtyType::DRAWING_CACHE_TYPE_DIRTY);
             }
-#endif
         }
     } else {
         if (isNodeGroup) {
@@ -3378,11 +3274,9 @@ void RSRenderNode::MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool incl
             nodeGroupType_ &= ~type;
         }
         SetDirty();
-#ifdef RS_ENABLE_GPU
         if (stagingRenderParams_) {
             stagingRenderParams_->SetDirtyType(RSRenderParamsDirtyType::DRAWING_CACHE_TYPE_DIRTY);
         }
-#endif
     }
     if (nodeGroupType_ == static_cast<uint8_t>(NodeGroupType::NONE) && !isNodeGroup) {
         needClearSurface_ = true;
@@ -3444,7 +3338,7 @@ void RSRenderNode::SetFullSurfaceOpaqueMarks(const std::shared_ptr<RSRenderNode>
         return;
     }
 
-    if (GetRenderProperties().GetBackgroundColor().GetAlpha() < 255) {
+    if (GetRenderProperties().GetBackgroundColor().GetAlpha() < Drawing::Color::RGB_MAX) {
         return;
     }
 
@@ -3460,7 +3354,7 @@ void RSRenderNode::SetFullSurfaceOpaqueMarks(const std::shared_ptr<RSRenderNode>
 
         auto rsParent = GetParent().lock();
         while (rsParent) {
-            //skip whern another child has set its parent or reach rootnode
+            //skip when another child has set its parent or reach rootnode
             if (rsParent->hasChildFullSurfaceOpaquCanvasNode_) {
                 break;
             }
@@ -3554,13 +3448,10 @@ void RSRenderNode::OnTreeStateChanged()
         ClearNeverOnTree();
     }
 
-    auto curBlurDrawableCnt = GetBlurEffectDrawbleCount();
     if (!isOnTheTree_) {
-        UpdateBlurEffectCounter(-curBlurDrawableCnt);
         startingWindowFlag_ = false;
     }
     if (isOnTheTree_) {
-        UpdateBlurEffectCounter(curBlurDrawableCnt);
         // Set dirty and force add to active node list, re-generate children list if needed
         SetDirty(true);
         SetParentSubTreeDirty();
@@ -3781,9 +3672,7 @@ bool RSRenderNode::ChildHasVisibleFilter() const
 void RSRenderNode::SetChildHasVisibleFilter(bool val)
 {
     childHasVisibleFilter_ = val;
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetChildHasVisibleFilter(val);
-#endif
 }
 bool RSRenderNode::ChildHasVisibleEffect() const
 {
@@ -3792,9 +3681,7 @@ bool RSRenderNode::ChildHasVisibleEffect() const
 void RSRenderNode::SetChildHasVisibleEffect(bool val)
 {
     childHasVisibleEffect_ = val;
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetChildHasVisibleEffect(val);
-#endif
 }
 const std::vector<NodeId>& RSRenderNode::GetVisibleFilterChild() const
 {
@@ -3834,7 +3721,6 @@ const std::shared_ptr<RSRenderNode> RSRenderNode::GetInstanceRootNode() const
 
 void RSRenderNode::UpdateTreeUifirstRootNodeId(NodeId id)
 {
-#ifdef RS_ENABLE_GPU
     uifirstRootNodeId_ = id;
     if (stagingRenderParams_ && stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_)) {
         AddToPendingSyncList();
@@ -3844,7 +3730,6 @@ void RSRenderNode::UpdateTreeUifirstRootNodeId(NodeId id)
             child->UpdateTreeUifirstRootNodeId(id);
         }
     }
-#endif
 }
 
 const std::shared_ptr<RSRenderNode> RSRenderNode::GetFirstLevelNode() const
@@ -3907,11 +3792,7 @@ void RSRenderNode::SetStaticCached(bool isStaticCached)
 {
     isStaticCached_ = isStaticCached;
     // ensure defrost subtree would be updated
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetRSFreezeFlag(isStaticCached);
-#else
-    isStaticCached = false;
-#endif
     if (!isStaticCached_) {
         SetContentDirty();
     }
@@ -3929,7 +3810,7 @@ void RSRenderNode::SetNodeName(const std::string& nodeName)
     }
     // For LTPO: Record nodes that match the interested UI framework.
     auto& uiFrameworkTypeTable = context->GetUiFrameworkTypeTable();
-    for (auto uiFwkType : uiFrameworkTypeTable) {
+    for (auto& uiFwkType : uiFrameworkTypeTable) {
         if (nodeName.rfind(uiFwkType, 0) == 0) {
             context->UpdateUIFrameworkDirtyNodes(weak_from_this());
         }
@@ -3947,8 +3828,8 @@ void RSRenderNode::UpdateCompletedCacheSurface()
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     std::swap(cacheBackendTexture_, cacheCompletedBackendTexture_);
 #ifdef RS_ENABLE_VK
-    if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::VULKAN ||
-        OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::DDGR) {
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
         std::swap(cacheCleanupHelper_, cacheCompletedCleanupHelper_);
     }
 #endif
@@ -3967,16 +3848,16 @@ void RSRenderNode::ClearCacheSurface(bool isClearCompletedCacheSurface)
     std::scoped_lock<std::recursive_mutex> lock(surfaceMutex_);
     cacheSurface_ = nullptr;
 #ifdef RS_ENABLE_VK
-    if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::VULKAN ||
-        OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::DDGR) {
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
         cacheCleanupHelper_ = nullptr;
     }
 #endif
     if (isClearCompletedCacheSurface) {
         cacheCompletedSurface_ = nullptr;
 #ifdef RS_ENABLE_VK
-        if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::VULKAN ||
-            OHOS::Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::DDGR) {
+        if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
             cacheCompletedCleanupHelper_ = nullptr;
         }
 #endif
@@ -4011,17 +3892,11 @@ RSDrawingCacheType RSRenderNode::GetDrawingCacheType() const
 }
 void RSRenderNode::SetDrawingCacheChanged(bool cacheChanged)
 {
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetDrawingCacheChanged(cacheChanged, lastFrameSynced_);
-#endif
 }
 bool RSRenderNode::GetDrawingCacheChanged() const
 {
-#ifdef RS_ENABLE_GPU
     return stagingRenderParams_->GetDrawingCacheChanged();
-#else
-    return false;
-#endif
 }
 void RSRenderNode::ResetDrawingCacheNeedUpdate()
 {
@@ -4078,13 +3953,13 @@ void RSRenderNode::AddSubSurfaceUpdateInfo(SharedPtr curParent, SharedPtr prePar
 void RSRenderNode::UpdateSubSurfaceCnt(int updateCnt)
 {
     // avoid loop
-    if (visitedForSubSurfaceCnt_) {
+    if (visited_) {
         RS_LOGE("RSRenderNode::UpdateSubSurfaceCnt: %{public}" PRIu64" has loop tree", GetId());
         return;
     }
-    visitedForSubSurfaceCnt_ = true;
+    visited_ = true;
     if (updateCnt == 0) {
-        visitedForSubSurfaceCnt_ = false;
+        visited_ = false;
         return;
     }
     int cnt = subSurfaceCnt_ + updateCnt;
@@ -4092,7 +3967,7 @@ void RSRenderNode::UpdateSubSurfaceCnt(int updateCnt)
     if (auto parent = GetParent().lock()) {
         parent->UpdateSubSurfaceCnt(updateCnt);
     }
-    visitedForSubSurfaceCnt_ = false;
+    visited_ = false;
 }
 bool RSRenderNode::HasSubSurface() const
 {
@@ -4142,6 +4017,7 @@ uint32_t RSRenderNode::GetCacheSurfaceThreadIndex() const
 {
     return cacheSurfaceThreadIndex_;
 }
+
 uint32_t RSRenderNode::GetCompletedSurfaceThreadIndex() const
 {
     return completedSurfaceThreadIndex_;
@@ -4274,19 +4150,16 @@ void RSRenderNode::SetLastIsNeedAssignToSubThread(bool lastIsNeedAssignToSubThre
 
 void RSRenderNode::InitRenderParams()
 {
-#ifdef RS_ENABLE_GPU
     stagingRenderParams_ = std::make_unique<RSRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
         RS_LOGE("RSRenderNode::InitRenderParams failed");
         return;
     }
-#endif
 }
 
 void RSRenderNode::UpdateRenderParams()
 {
-#ifdef RS_ENABLE_GPU
     auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
     if (!boundGeo) {
         return;
@@ -4311,22 +4184,12 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetEffectNodeShouldPaint(EffectNodeShouldPaint());
     stagingRenderParams_->SetHasGlobalCorner(!globalCornerRadius_.IsZero());
     stagingRenderParams_->SetFirstLevelCrossNode(isFirstLevelCrossNode_);
-#endif
-}
-
-void RSRenderNode::SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_)
-{
-    stagingRenderParams_->SetCrossNodeOffScreenStatus(isCrossNodeOffscreenOn_);
 }
 
 bool RSRenderNode::UpdateLocalDrawRect()
 {
-#ifdef RS_ENABLE_GPU
     auto drawRect = selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>());
     return stagingRenderParams_->SetLocalDrawRect(drawRect);
-#else
-    return false;
-#endif
 }
 
 void RSRenderNode::UpdateAbsDrawRect()
@@ -4372,9 +4235,7 @@ void RSRenderNode::OnSync()
     DrawableV2::RSRenderNodeSingleDrawableLocker
         singleLocker(uifirstSkipPartialSync_ ? nullptr : renderDrawable_.get());
     if (!uifirstSkipPartialSync_ && UNLIKELY(!singleLocker.IsLocked())) {
-#ifdef RS_ENABLE_GPU
         singleLocker.DrawableOnDrawMultiAccessEventReport(__func__);
-#endif
         RS_LOGE("Drawable try to Sync when node %{public}" PRIu64 " onDraw!!!", GetId());
         return;
     }
@@ -4386,13 +4247,14 @@ void RSRenderNode::OnSync()
         SyncPurgeFunc();
         drawCmdListNeedSync_ = false;
     }
-#ifdef RS_ENABLE_GPU
+
     renderDrawable_->backgroundFilterDrawable_ = GetFilterDrawable(false);
     renderDrawable_->compositingFilterDrawable_ = GetFilterDrawable(true);
+
     if (stagingRenderParams_->NeedSync()) {
         stagingRenderParams_->OnSync(renderDrawable_->renderParams_);
     }
-#endif
+
     if (!uifirstSkipPartialSync_) {
         if (!dirtySlots_.empty()) {
             for (const auto& slot : dirtySlots_) {
@@ -4402,7 +4264,6 @@ void RSRenderNode::OnSync()
             }
             dirtySlots_.clear();
         }
-
         // copy newest for uifirst root node, now force sync done nodes
         if (uifirstNeedSync_) {
             RS_OPTIONAL_TRACE_NAME_FMT("uifirst_sync %lld", GetId());
@@ -4431,12 +4292,10 @@ void RSRenderNode::OnSync()
         uifirstSkipPartialSync_ = false;
         isLeashWindowPartialSkip = true;
     }
-#ifdef RS_ENABLE_GPU
     if (ShouldClearSurface()) {
         renderDrawable_->TryClearSurfaceOnSync();
         needClearSurface_ = false;
     }
-#endif
     // Reset FilterCache Flags
     backgroundFilterRegionChanged_ = false;
     backgroundFilterInteractWithDirty_ = false;
@@ -4455,14 +4314,10 @@ void RSRenderNode::OnSync()
 
 bool RSRenderNode::ShouldClearSurface()
 {
-#ifdef RS_ENABLE_GPU
     bool renderGroupFlag = GetDrawingCacheType() != RSDrawingCacheType::DISABLED_CACHE || isOpincRootFlag_;
     bool freezeFlag = stagingRenderParams_->GetRSFreezeFlag();
     return (renderGroupFlag || freezeFlag || nodeGroupType_ == static_cast<uint8_t>(NodeGroupType::NONE)) &&
         needClearSurface_;
-#else
-    return (nodeGroupType_ == static_cast<uint8_t>(NodeGroupType::NONE)) && needClearSurface_;
-#endif
 }
 
 void RSRenderNode::ValidateLightResources()
@@ -4479,14 +4334,12 @@ void RSRenderNode::ValidateLightResources()
 
 void RSRenderNode::MarkBlurIntersectWithDRM(bool intersectWithDRM, bool isDark)
 {
-#ifdef RS_ENABLE_GPU
     const auto& properties = GetRenderProperties();
     if (properties.GetBackgroundFilter()) {
         if (auto filterDrawable = GetFilterDrawable(false)) {
             filterDrawable->MarkBlurIntersectWithDRM(intersectWithDRM, isDark);
         }
     }
-#endif
 }
 
 bool RSRenderNode::GetUifirstSupportFlag()
