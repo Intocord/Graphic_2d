@@ -51,6 +51,7 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "visitor/rs_node_visitor.h"
 #include "rs_profiler.h"
+#include "pipeline/rs_render_node_gc.h"
 
 #ifdef RS_ENABLE_VK
 #include "include/gpu/GrBackendSurface.h"
@@ -500,13 +501,24 @@ void RSRenderNode::DecreaseCrossScreenNum()
     }
 }
 
-void RSRenderNode::AddCrossParentChild(const SharedPtr& child, const SharedPtr& cloneNode, int32_t index)
+void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index)
 {
     // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
-    if (child == nullptr || cloneNode == nullptr) {
+    if (child == nullptr) {
         return;
     }
-    if (cloneNode->GetType() == RSRenderNodeType::SURFACE_NODE) {
+
+    RSSUrfaceRenderNodeConfig config = {
+        .id = cloneNodeId,
+        .name = child->GetNodeName() + "_cloneNode",
+        .nodeType = RSSurfaceNodeType::LEASH_WINDOW_NODE,
+        .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
+    };
+    if (auto context = GetContext().lock()) {
+        auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+            context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
+        RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossParentChild cloneNodeId=%" PRIu64 "", cloneNodeId);
         child->ApplyModifiers();
         cloneNode->GetMutableRenderProperties().SetPositionZ(child->GetRenderProperties().GetPositionZ());
         cloneNode->isCrossCloneNode_ = true;
@@ -524,33 +536,36 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, const SharedPtr& 
         surfaceCloneNode->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
         cloneNode->AddToPendingSyncList();
 
-        child->AddNodeCloneFromHere(cloneNode->GetId());
+        child->AddNodeCloneFromHere(cloneNode);
         AddChild(cloneNode, index);
     }
 }
 
-void RSRenderNode::AddNodeCloneFromHere(NodeId id)
+void RSRenderNode::AddNodeCloneFromHere(SharedPtr node)
 {
-    nodesCloneFromHere_.emplace_back(id);
+    nodesCloneFromHere_.emplace_back(node);
 }
 
-void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const SharedPtr& cloneNode)
+void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent)
 {
     // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
-    if (child == nullptr || cloneNode == nullptr) {
+    if (child == nullptr) {
         return;
     }
 
     auto cloneIt = std::find_if(child->nodesCloneFromHere_.begin(), child->nodesCloneFromHere_.end(),
-        [cloneNode](auto nodeId) -> bool {
-            return nodeId == cloneNode->GetId();
+        [this](auto cloneNode) -> bool {
+            auto parent = cloneNode->GetParent().lock();
+            return parent && parent->GetId() == id_;
         }
     );
     if (cloneIt == child->nodesCloneFromHere_.end()) {
         ROSEN_LOGE("RSRenderNode::RemoveCrossParentChild can not find clone node %{public}" PRIu64 " in source node"
             "(id %{public}" PRIu64 ")", GetId(), child->GetId());
+        return;
     }
-    RemoveChild(cloneNode, true);
+    child->nodesCloneFromHere_.erase(cloneIt);
+    RemoveChild(*cloneIt, true);
 }
 
 void RSRenderNode::RemoveFromTree(bool skipTransition)

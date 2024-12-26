@@ -941,6 +941,21 @@ void RSUniRenderVisitor::PrepareForSkippedCrossNode(RSSurfaceRenderNode& node)
     }
 }
 
+void RSUniRenderVisitor::SyncCloneNodeParams(RSSurfaceRenderNode& node)
+{
+    auto& stagingRenderParams = node.GetStagingRenderParams();
+    if (stagingRenderParams != nullptr) {
+        auto cloneSourceNode = node.GetCloneSourceNode().lock();
+        if (cloneSourceNode) {
+            stagingRenderParams->SetCloneSourceDrawable(cloneSourceNode->GetRenderDrawable());
+            stagingRenderParams->SetShouldPaint(true);
+            stagingRenderParams->SetNeedSync(true);
+        }
+    }
+
+    node.AddToPendingSyncList();
+}
+
 void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
 {
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRender::QuickPrepare:[%s] nodeId[%" PRIu64 "] pid[%d] nodeType[%u]"
@@ -954,10 +969,15 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     // avoid cross node subtree visited twice or more
     UpdateSecuritySkipAndProtectedLayersRecord(node);
     if (CheckSkipCrossNode(node)) {
-        PrepareForSkippedCrossNode(node);
-        // clone node need update and sync params 
         if (node.IsCrossCloneNode()) {
-            PostPrepare(node, true);
+            auto sourceNode = node.GetCloneSourceNode().lock() ?
+                node.GetCloneSourceNode().lock()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
+            if (sourceNode) {
+                PrepareForSkippedCrossNode(*sourceNode);
+            }
+            SyncCloneNodeParams(node);
+        } else {
+            PrepareForSkippedCrossNode(node);
         }
         return;
     }
@@ -972,14 +992,14 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         }
 
         if (curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
-            isJumpPrepare_ = true;
+            isSwitchToSourceNodePrepare_ = true;
             sourceNode->SetCurCloneNodeParent(node.GetParent().lock());
             sourceNode->QuickPrepare(shared_from_this());
             sourceNode->SetCurCloneNodeParent(nullptr);
-            isJumpPrepare_ = false;
+            isSwitchToSourceNodePrepare_ = false;
         }
 
-        PostPrepare(node, true);
+        SyncCloneNodeParams(node);
         return;
     }
     // 0. init curSurface info and check node info
@@ -1092,7 +1112,7 @@ void RSUniRenderVisitor::PrepareForCrossNode(RSSurfaceRenderNode& node)
 
 bool RSUniRenderVisitor::CheckSkipCrossNode(RSSurfaceRenderNode& node)
 {
-    if (!node.IsCrossNode() || isJumpPrepare_) {
+    if (!node.IsCrossNode() || isSwitchToSourceNodePrepare_) {
         return false;
     }
     if (curDisplayNode_ == nullptr) {
@@ -3037,6 +3057,9 @@ void RSUniRenderVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& r
         auto originalMatrix = geoPtr->GetMatrix();
         auto matrix = Drawing::Matrix();
         auto parent = hwcNodePtr->GetParent().lock();
+        if (!hwcNodePtr->GetCurCloneNodeParent().expired() && hwcNodePtr->GetCurCloneNodeParent().lock()) {
+            parent = hwcNodePtr->GetCurCloneNodeParent().lock();
+        }
         bool findInRoot = parent ? parent->GetId() == rootNode.GetId() : false;
         while (parent && parent->GetType() != RSRenderNodeType::DISPLAY_NODE) {
             if (auto opt = RSUniRenderUtil::GetMatrix(parent)) {
@@ -3044,7 +3067,11 @@ void RSUniRenderVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& r
             } else {
                 break;
             }
-            parent = parent->GetParent().lock();
+            if (parent->GetCurCloneNodeParent().expired() && parent->GetCurCloneNodeParent().lock()) {
+                parent = parent->GetCurCloneNodeParent().lock();
+            } else {
+                parent = parent->GetParent().lock();
+            }
             if (!parent) {
                 break;
             }

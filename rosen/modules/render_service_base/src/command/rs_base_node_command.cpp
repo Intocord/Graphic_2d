@@ -75,21 +75,20 @@ void BaseNodeCommandHelper::AddCrossParentChild(RSContext& context, NodeId id, N
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode(id);
     auto child = nodeMap.GetRenderNode(childId);
-    auto cloneNode = nodeMap.GetRenderNode(cloneNodeId);
-    if (node && child && cloneNode) {
-        node->AddCrossParentChild(child, cloneNode, index);
+    if (node && child) {
+        node->AddCrossParentChild(child, cloneNodeId, index);
     }
 }
 
 void BaseNodeCommandHelper::RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId,
-    NodeId cloneNodeId)
+    NodeId newParentId)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode(nodeId);
     auto child = nodeMap.GetRenderNode(childNodeId);
-    auto cloneNode = nodeMap.GetRenderNode(cloneNodeId);
-    if (node && child && cloneNode) {
-        node->RemoveCrossParentChild(child, cloneNode);
+    auto newParent = nodeMap.GetRenderNode(newParentId);
+    if (node && child && newParent) {
+        node->RemoveCrossParentChild(child, newParent);
     }
 }
 

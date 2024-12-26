@@ -40,7 +40,7 @@ public:
     static void MoveChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index);
     static void RemoveChild(RSContext& context, NodeId nodeId, NodeId childNodeId);
     static void AddCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId, int32_t index);
-    static void RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId);
+    static void RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId newParentId);
     static void RemoveFromTree(RSContext& context, NodeId nodeId);
     static void ClearChildren(RSContext& context, NodeId nodeId);
 };

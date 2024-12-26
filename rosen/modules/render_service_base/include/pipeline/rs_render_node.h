@@ -97,8 +97,8 @@ public:
     void RemoveFromTree(bool skipTransition = false);
 
     // Add/RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
-    void AddCrossParentChild(const SharedPtr& child, const SharedPtr& cloneNode, int32_t index = -1);
-    void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& cloneNode);
+    void AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
+    void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent);
 
     WeakPtr GetCloneSourceNode() const
     {
@@ -936,8 +936,8 @@ private:
     bool isCrossCloneNode_ = false;
     WeakPtr sourceNode_;
     WeakPtr curCloneNodeParent_;
-    std::vector<NodeId> nodesCloneFromHere_;
-    void AddNodeCloneFromHere(NodeId id);
+    std::vector<SharedPtr> nodesCloneFromHere_;
+    void AddNodeCloneFromHere(SharedPtr node);
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;

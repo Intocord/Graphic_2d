@@ -139,6 +139,7 @@ public:
     // Use end
 
     void SurfaceOcclusionCallbackToWMS();
+    void SyncCloneNodeParams(RSSurfaceRenderNode& node);
 
     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
 private:
@@ -367,7 +368,7 @@ private:
     RectI prepareClipRect_{0, 0, 0, 0}; // renderNode clip rect used in Prepare
     Vector4f curCornerRadius_{ 0.f, 0.f, 0.f, 0.f };
     Drawing::Matrix parentSurfaceNodeMatrix_;
-    bool isJumpPrepare_ = false;
+    bool isSwitchToSourceNodePrepare_ = false;
     // visible filter in transparent surface or display must prepare
     bool filterInGlobal_ = true;
     // opinc feature
