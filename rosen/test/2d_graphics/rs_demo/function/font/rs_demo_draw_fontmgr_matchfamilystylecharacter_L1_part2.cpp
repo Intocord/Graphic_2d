@@ -70,7 +70,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 97)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -136,7 +135,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 101)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -153,7 +151,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 102)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -286,7 +283,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 110)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -387,7 +383,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 116)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -420,7 +415,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 118)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -487,7 +481,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 122)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -683,7 +676,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 134)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -700,7 +692,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 135)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -749,7 +740,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 138)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -766,7 +756,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 139)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -848,7 +837,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 144)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -865,7 +853,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 145)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -882,7 +869,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 146)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -899,7 +885,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 147)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -965,7 +950,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 151)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -982,7 +966,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 152)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1031,7 +1014,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 155)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1097,7 +1079,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 159)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -1147,7 +1128,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 162)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -1196,7 +1176,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 165)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -1230,7 +1209,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 167)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1345,7 +1323,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 174)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1510,7 +1487,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 184)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);
@@ -1543,7 +1519,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 186)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1592,7 +1567,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 189)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, false);
@@ -1609,7 +1583,6 @@ DEF_RSDEMO(fontmgr_matchfamilystylecharater, TestLevel::L1, 190)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     Drawing::FontStyle fontStyle;
     GetFontStyle(fontMgr, fontStyle, true);

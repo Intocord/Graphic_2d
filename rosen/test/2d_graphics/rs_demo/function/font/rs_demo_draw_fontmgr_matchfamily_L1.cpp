@@ -32,11 +32,10 @@ namespace Rosen {
 
 void CommonMatchFamily(TestPlaybackCanvas* playbackCanvas,
                        std::shared_ptr<Drawing::FontMgr>& fontMgr,
-                       std:string& familyName,
-                       int index = -1)
+                       std:string& familyName)
 {
-    if (familyName == "") {
-        fontMgr->GetFamilyName(index, familyName);
+    if (familyName == "get") {
+        fontMgr->GetFamilyName(0, familyName);
     }
 
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
@@ -102,7 +101,7 @@ DEF_RSDEMO(fontmgr_matchfamily, TestLevel::L1, 5)
 DEF_RSDEMO(fontmgr_matchfamily, TestLevel::L1, 6)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
-    CommonMatchFamily(playbackCanvas_, fontMgr, "", 0);
+    CommonMatchFamily(playbackCanvas_, fontMgr, "get");
 }
 
 //对应用例 FontMgr_MatchFamily_3007
@@ -116,7 +115,7 @@ DEF_RSDEMO(fontmgr_matchfamily, TestLevel::L1, 7)
 DEF_RSDEMO(fontmgr_matchfamily, TestLevel::L1, 8)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
-    CommonMatchFamily(playbackCanvas_, fontMgr, "", 0);
+    CommonMatchFamily(playbackCanvas_, fontMgr, "get");
 }
 
 }

@@ -33,7 +33,7 @@ namespace Rosen {
 void CommonMatchfamilystyle(TestPlaybackCanvas* playbackCanvas,
                             std::shared_ptr<Drawing::FontMgr>& fontMgr,
                             bool bSlant,
-                            std::string& familyName, int index = -1)
+                            std::string& familyName)
 {
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
     std::string styleName = "";
@@ -42,8 +42,8 @@ void CommonMatchfamilystyle(TestPlaybackCanvas* playbackCanvas,
     if (bSlant) {
         fontStyle.slant = Drawing::FontStyle::OBLIQUE_SLANT;
     }
-    if (familyName == "") {
-        fontMgr->GetFamilyName(index, familyName);
+    if (familyName == "get") {
+        fontMgr->GetFamilyName(0, familyName);
     }
     auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
 
@@ -87,14 +87,14 @@ DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 2)
 DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 3)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
-    CommonMatchfamilystyle(playbackCanvas_, fontMgr, false, "", 0);
+    CommonMatchfamilystyle(playbackCanvas_, fontMgr, false, "get");
 }
 
 //对应用例 FontMgr_MatchFamilyStyle_3004
 DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 4)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
-    CommonMatchfamilystyle(playbackCanvas_, fontMgr, true, "", 0);
+    CommonMatchfamilystyle(playbackCanvas_, fontMgr, true, "get");
 }
 
 //对应用例 FontMgr_MatchFamilyStyle_3005
@@ -115,7 +115,7 @@ DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 6)
 DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 7)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
-    CommonMatchfamilystyle(playbackCanvas_, fontMgr, true, "", 0);
+    CommonMatchfamilystyle(playbackCanvas_, fontMgr, true, "get");
 }
 
 //对应用例 FontMgr_MatchFamilyStyle_3008
@@ -150,7 +150,7 @@ DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 11)
 DEF_RSDEMO(fontmgr_matchfamilystyle, TestLevel::L1, 12)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
-    CommonMatchfamilystyle(playbackCanvas_, fontMgr, false, "", 0);
+    CommonMatchfamilystyle(playbackCanvas_, fontMgr, false, "get");
 }
 
 //对应用例 FontMgr_MatchFamilyStyle_3013

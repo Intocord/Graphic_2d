@@ -146,9 +146,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 5)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -219,7 +217,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 9)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "abcd";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -239,7 +236,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 10)
     std::string familyName = "";
     fontMgr->GetFamilyName(0, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -329,7 +325,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 15)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -397,7 +392,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 19)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "abcd";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -415,7 +409,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 20)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 
@@ -471,7 +464,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 23)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -541,7 +533,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 27)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 
@@ -578,9 +569,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 29)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -597,9 +586,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 30)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -616,7 +603,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 31)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -635,7 +621,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 32)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -653,7 +638,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 33)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -740,7 +724,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 38)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -758,7 +741,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 39)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -812,7 +794,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 42)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -830,7 +811,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 43)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -867,7 +847,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 45)
     std::string familyName = "";
     fontMgr->GetFamilyName(0, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -884,7 +863,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 46)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -902,7 +880,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 47)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 
@@ -957,7 +934,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 50)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -976,7 +952,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 51)
     std::string familyName = "";
     fontMgr->GetFamilyName(0, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -993,9 +968,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 52)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1083,7 +1056,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 57)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1102,7 +1074,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 58)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1119,7 +1090,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 59)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1155,7 +1125,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 61)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "abcd";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1173,9 +1142,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 62)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1193,7 +1160,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 63)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1266,7 +1232,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 67)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1300,7 +1265,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 69)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 
@@ -1319,7 +1283,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 70)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 
@@ -1356,7 +1319,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 72)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "abcd";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1429,7 +1391,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 76)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1446,9 +1407,7 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 77)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1502,7 +1461,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 80)
     std::string familyName = "";
     fontMgr->GetFamilyName(0, familyName);
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1520,7 +1478,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 81)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1572,7 +1529,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 84)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "abcd";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1609,7 +1565,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 86)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "HMOS Color Emoji";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1644,7 +1599,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 88)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1679,7 +1633,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 90)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "HMOS Color Emoji";
 
     auto emoji_data = MakeData(fontMgr, false);
@@ -1732,7 +1685,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 93)
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "abcd";
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
 
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1784,7 +1736,6 @@ DEF_RSDEMO(fontmgr_loadthemefont1, TestLevel::L1, 96)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
     std::string themeName = "";
     fontMgr->GetFamilyName(0, themeName);
 

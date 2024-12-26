@@ -167,7 +167,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 9)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
@@ -181,7 +180,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 10)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(emoji_familyName.c_str()));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
@@ -208,7 +206,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 12)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(emoji_familyName.c_str()));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
@@ -235,7 +232,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 14)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(emoji_familyName.c_str()));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
@@ -289,7 +285,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 18)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->CreateStyleSet(0));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
@@ -344,7 +339,6 @@ DEF_RSDEMO(fontmgr_loadthemefont2, TestLevel::L1, 22)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string themeName = "";
-    fontMgr->GetFamilyName(-1, themeName);
     std::string emoji_familyName = "HMOS Color Emoji";
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(emoji_familyName.c_str()));
     auto emoji_typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));

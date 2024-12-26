@@ -93,7 +93,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 2)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -110,7 +109,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 3)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -159,7 +157,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 6)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -208,7 +205,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 9)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -371,7 +367,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 19)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -420,7 +415,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 22)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -552,7 +546,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 30)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -635,7 +628,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 35)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -668,7 +660,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 37)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -751,7 +742,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 42)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -784,7 +774,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 44)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -834,7 +823,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 47)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -851,7 +839,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 48)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -918,7 +905,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 52)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -935,7 +921,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 53)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -984,7 +969,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 56)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1148,7 +1132,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 66)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
@@ -1248,7 +1231,6 @@ DEF_RSDEMO(fontmgr_loaddynamicfont, TestLevel::L1, 72)
 {
     std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string familyName = "";
-    fontMgr->GetFamilyName(-1, familyName);
 	
     auto emoji_data = MakeData(fontMgr, false);
     auto data1 = MakeData(fontMgr, true);
