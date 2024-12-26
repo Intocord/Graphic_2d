@@ -45,7 +45,7 @@ void CommonMatchfamilystyle(TestPlaybackCanvas* playbackCanvas,
     if (familyName == "") {
         fontMgr->GetFamilyName(index, familyName);
     }
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
 
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 0.f);
     std::string text1 = "DDGR ddgr 鸿蒙 !@#%￥^&*;：，。";

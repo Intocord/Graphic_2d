@@ -37,7 +37,7 @@ void GetFontStyle(std::shared_ptr<Drawing::FontMgr>& fontMgr, Drawing::FontStyle
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
     if (bSlant) {
-        fontStyle.slant = 2;
+        fontStyle.slant = RSFontStyle::Slant::OBLIQUE_SLANT;
     }
 }
 

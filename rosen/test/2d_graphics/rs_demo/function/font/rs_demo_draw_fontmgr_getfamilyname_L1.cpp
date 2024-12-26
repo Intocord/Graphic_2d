@@ -57,7 +57,7 @@ void CommonGetFamilyName(TestPlaybackCanvas* playbackCanvas, std::shared_ptr<Dra
         playbackCanvas->DrawTextBlob(textBlob.get(), interval2, line);
         line += interval2;
         playbackCanvas->DetachPen();
-    }    
+    }
 }
 
 //对应用例 FontMgr_GetFamilyName_3001
