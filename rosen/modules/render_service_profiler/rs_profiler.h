@@ -29,7 +29,7 @@
 #include "params/rs_display_render_params.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
-#define RS_PROFILER_ON_FRAME_BEGIN() RSProfiler::OnFrameBegin()
+#define RS_PROFILER_ON_FRAME_BEGIN(syncTime) RSProfiler::OnFrameBegin(syncTime)
 #define RS_PROFILER_ON_FRAME_END() RSProfiler::OnFrameEnd()
 #define RS_PROFILER_ON_RENDER_BEGIN() RSProfiler::OnRenderBegin()
 #define RS_PROFILER_ON_RENDER_END() RSProfiler::OnRenderEnd()
@@ -65,7 +65,7 @@
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) RSProfiler::ProcessAddChild(parent, child, index)
 #else
 #define RS_PROFILER_INIT(renderSevice)
-#define RS_PROFILER_ON_FRAME_BEGIN()
+#define RS_PROFILER_ON_FRAME_BEGIN(syncTime)
 #define RS_PROFILER_ON_FRAME_END()
 #define RS_PROFILER_ON_RENDER_BEGIN()
 #define RS_PROFILER_ON_RENDER_END()
@@ -141,7 +141,7 @@ public:
     static void StartNetworkThread();
 
     // see RSMainThread::Init
-    static void OnFrameBegin();
+    static void OnFrameBegin(uint64_t syncTime = 0);
     static void OnFrameEnd();
     static void OnRenderBegin();
     static void OnRenderEnd();
