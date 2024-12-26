@@ -139,7 +139,6 @@ public:
     // Use end
 
     void SurfaceOcclusionCallbackToWMS();
-    void SyncCloneNodeParams(RSSurfaceRenderNode& node);
 
     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
 private:

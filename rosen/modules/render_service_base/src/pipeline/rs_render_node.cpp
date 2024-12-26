@@ -531,9 +531,8 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeI
             return;
         }
         cloneNodeParams->SetCloneSourceDrawable(child->GetRenderDrawable());
-
-        auto surfaceCloneNode = std::static_pointer_cast<RSSurfaceRenderNode>(cloneNode);
-        surfaceCloneNode->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+        cloneNodeParams->SetShouldPaint(true);
+        cloneNodeParams->SetNeedSync(true);
         cloneNode->AddToPendingSyncList();
 
         child->AddNodeCloneFromHere(cloneNode);

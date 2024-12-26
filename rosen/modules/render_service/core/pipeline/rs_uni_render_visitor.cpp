@@ -941,21 +941,6 @@ void RSUniRenderVisitor::PrepareForSkippedCrossNode(RSSurfaceRenderNode& node)
     }
 }
 
-void RSUniRenderVisitor::SyncCloneNodeParams(RSSurfaceRenderNode& node)
-{
-    auto& stagingRenderParams = node.GetStagingRenderParams();
-    if (stagingRenderParams != nullptr) {
-        auto cloneSourceNode = node.GetCloneSourceNode().lock();
-        if (cloneSourceNode) {
-            stagingRenderParams->SetCloneSourceDrawable(cloneSourceNode->GetRenderDrawable());
-            stagingRenderParams->SetShouldPaint(true);
-            stagingRenderParams->SetNeedSync(true);
-        }
-    }
-
-    node.AddToPendingSyncList();
-}
-
 void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
 {
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRender::QuickPrepare:[%s] nodeId[%" PRIu64 "] pid[%d] nodeType[%u]"
@@ -968,38 +953,31 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
 
     // avoid cross node subtree visited twice or more
     UpdateSecuritySkipAndProtectedLayersRecord(node);
-    if (CheckSkipCrossNode(node)) {
-        if (node.IsCrossCloneNode()) {
-            auto sourceNode = node.GetCloneSourceNode().lock() ?
-                node.GetCloneSourceNode().lock()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
-            if (sourceNode) {
-                PrepareForSkippedCrossNode(*sourceNode);
-            }
-            SyncCloneNodeParams(node);
-        } else {
-            PrepareForSkippedCrossNode(node);
-        }
-        return;
-    }
-
+    RSSurfaceRenderNode::SharedPtr sourceNode;
     if (node.IsCrossCloneNode()) {
-        auto sourceNode = node.GetCloneSourceNode().lock() ?
+        sourceNode = node.GetCloneSourceNode().lock() ?
             node.GetCloneSourceNode().lock()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
         if (sourceNode == nullptr) {
             RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode source node of clone node %{public}"
                 PRIu64 " is null", node.GetId());
             return;
         }
-
-        if (curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
-            isSwitchToSourceNodePrepare_ = true;
-            sourceNode->SetCurCloneNodeParent(node.GetParent().lock());
-            sourceNode->QuickPrepare(shared_from_this());
-            sourceNode->SetCurCloneNodeParent(nullptr);
-            isSwitchToSourceNodePrepare_ = false;
+    }
+    if (CheckSkipCrossNode(node)) {
+        if (sourceNode != nullptr) {
+            PrepareForSkippedCrossNode(*sourceNode);
+        } else {
+            PrepareForSkippedCrossNode(node);
         }
+        return;
+    }
 
-        SyncCloneNodeParams(node);
+    if (node.IsCrossCloneNode() && curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
+        isSwitchToSourceNodePrepare_ = true;
+        sourceNode->SetCurCloneNodeParent(node.GetParent().lock());
+        sourceNode->QuickPrepare(shared_from_this());
+        sourceNode->SetCurCloneNodeParent(nullptr);
+        isSwitchToSourceNodePrepare_ = false;
         return;
     }
     // 0. init curSurface info and check node info
