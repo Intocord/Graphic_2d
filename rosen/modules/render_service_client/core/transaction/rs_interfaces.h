@@ -291,7 +291,7 @@ public:
 
     void DisableCacheForRotation();
 
-    void ScreenSwitchStart();
+    void NotifyScreenStatusSwitched();
 
     void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback);
 
