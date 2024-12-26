@@ -977,6 +977,975 @@ DEF_RSDEMO(font_font, TestLevel::L2, 327)
     DrawTexts(texts, font, font1, playbackCanvas_);
 }
 
+// 对应用例 font_font_3328
+DEF_RSDEMO(font_font, TestLevel::L2, 328)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(500.f, -1.f, -1.f);
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3329
+DEF_RSDEMO(font_font, TestLevel::L2, 329)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    std::vector<std::string> texts = {text1, text2, text3};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3330
+DEF_RSDEMO(font_font, TestLevel::L2, 330)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3331
+DEF_RSDEMO(font_font, TestLevel::L2, 331)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto scalar = font.MeasureSingleCharacter(0x44);
+    std::string text4 = "Recommended spaceing between lines = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3332
+DEF_RSDEMO(font_font, TestLevel::L2, 332)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -0.5f, -0.5f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto scalar = font.MeasureSingleCharacter(0xEEEEE);
+    std::string text4 = "Recommended spaceing between lines = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3333
+DEF_RSDEMO(font_font, TestLevel::L2, 333)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, -0.5f, 0.7f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3334
+DEF_RSDEMO(font_font, TestLevel::L2, 334)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, -0.5f, 0.7f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    float widths_1[GlyphCount];
+    uint16_t glyphs[GlyphCount];
+    font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::UTF8, glyphs, GlyphCount);
+    font.GetWidths(glyphs, GlyphCount, widths_1);
+    std::string text4 = "GetWidths = " + std::to_string(widths_1[0]);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3335
+DEF_RSDEMO(font_font, TestLevel::L2, 335)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, -0.5f, 0.7f);
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3336
+DEF_RSDEMO(font_font, TestLevel::L2, 336)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, 0, 0);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[maxGlyphCount];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3337
+DEF_RSDEMO(font_font, TestLevel::L2, 337)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-15.34f, 0, 1.f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::UTF8, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3338
+DEF_RSDEMO(font_font, TestLevel::L2, 338)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-15.34f, 0, 1.f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3339
+DEF_RSDEMO(font_font, TestLevel::L2, 339)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-15.34f, 0, 1.f);
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto scalar = font.UnicharToGlyph(0x44);
+    std::string text4 = "Glyphs = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3340
+DEF_RSDEMO(font_font, TestLevel::L2, 340)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-15.34f, 0.7f, 0.7f);
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3341
+DEF_RSDEMO(font_font, TestLevel::L2, 341)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(0, 0.7f, 30.f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto scalar = font.UnicharToGlyph(0xEEEEE);
+    std::string text4 = "Glyphs = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3342
+DEF_RSDEMO(font_font, TestLevel::L2, 342)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(0, 0.7f, 30.f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::UTF8, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3343
+DEF_RSDEMO(font_font, TestLevel::L2, 343)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(0, 0.7f, 30.f);
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3344
+DEF_RSDEMO(font_font, TestLevel::L2, 344)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(0, 1.f, 1.f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto SpaceLine = font.GetMetrics(nullptr);
+    std::string text4 = "Recommended spaceing between lines = " + std::to_string(SpaceLine);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3345
+DEF_RSDEMO(font_font, TestLevel::L2, 345)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(27.13f, 1.f, -30.f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3346
+DEF_RSDEMO(font_font, TestLevel::L2, 346)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(27.13f, 1.f, -30.f);
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::UTF16, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3347
+DEF_RSDEMO(font_font, TestLevel::L2, 347)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(27.13f, 30.f, 30.f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::FontMetrics metrics;
+    auto SpaceLine = font.GetMetrics(&metrics);
+    std::string text4 = "Recommended spaceing between lines = " + std::to_string(SpaceLine);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3348
+DEF_RSDEMO(font_font, TestLevel::L2, 348)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(71.f, -30.f, -30.f);
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3349
+DEF_RSDEMO(font_font, TestLevel::L2, 349)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(71.f, 30.f, -1.f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::UTF32, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3350
+DEF_RSDEMO(font_font, TestLevel::L2, 350)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(71.f, 30.f, -1.f);
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[GlyphCount + 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3351
+DEF_RSDEMO(font_font, TestLevel::L2, 351)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(500.f, -30.f, -0.5f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount - 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3352
+DEF_RSDEMO(font_font, TestLevel::L2, 352)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(500.f, -30.f, -0.5f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::GLYPH_ID, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3353
+DEF_RSDEMO(font_font, TestLevel::L2, 353)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(500.f, -1.f, -1.f);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3354
+DEF_RSDEMO(font_font, TestLevel::L2, 354)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetBaselineSnap(true);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::FULL);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(true);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(true);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(true);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(true);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    float widths_1[GlyphCount];
+    uint16_t glyphs[GlyphCount];
+    font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::UTF8, glyphs, GlyphCount);
+    font.GetWidths(glyphs, GlyphCount, widths_1);
+    std::string text4 = "GetWidths = " + std::to_string(widths_1[0]);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3355
+DEF_RSDEMO(font_font, TestLevel::L2, 355)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF32);
+    uint32_t glyphs[GlyphCount - 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3356
+DEF_RSDEMO(font_font, TestLevel::L2, 356)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -1.f, 0);
+    font.SetEdging(Drawing::FontEdging::SUBPIXEL_ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NORMAL);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto glyphsCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF16);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3357
+DEF_RSDEMO(font_font, TestLevel::L2, 357)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-50.f, -0.5f, -0.5f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::NONE);
+    font1.SetHinting(font.GetHinting());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    int GlyphCount = font.CountText(text.c_str(), text.length(), Drawing::TextEncoding::UTF8);
+    uint32_t glyphs[GlyphCount + 1];
+    int count = font.TextToGlyphs(text.c_str(), text.length(), Drawing::TextEncoding::GLYPH_ID, glyphs, GlyphCount + 1);
+    std::string text4 = "GlyphsCount = " + std::to_string(count);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3358
+DEF_RSDEMO(font_font, TestLevel::L2, 358)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, -0.5f, 0.7f);
+    font.SetBaselineSnap(false);
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+    font.SetEdging(Drawing::FontEdging::ANTI_ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetForceAutoHinting(false);
+    font1.SetForceAutoHinting(font.IsForceAutoHinting());
+    font.SetEmbeddedBitmaps(false);
+    font1.SetEmbeddedBitmaps(font.IsEmbeddedBitmaps());
+    font.SetEmbolden(false);
+    font1.SetEmbolden(font.IsEmbolden());
+    font.SetLinearMetrics(false);
+    font1.SetLinearMetrics(font.IsLinearMetrics());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    auto scalar = font.UnicharToGlyph(0xEEEEE);
+    std::string text4 = "Glyphs = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
+
+// 对应用例 font_font_3359
+DEF_RSDEMO(font_font, TestLevel::L2, 359)
+{
+    // 创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    
+    // 设置fontsize到LinearMetrics的属性
+	MakeFonts(-31.f, -0.5f, 0.7f);
+    font.SetEdging(Drawing::FontEdging::ALIAS);
+    font1.SetEdging(font.GetEdging());
+    font.SetHinting(Drawing::FontHinting::SLIGHT);
+    font1.SetHinting(font.GetHinting());
+
+    // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
+    Drawing::Rect bounds;
+    auto scalar = font.MeasureText(text.c_str(), text.size(), Drawing::TextEncoding::UTF8, &bounds);
+    std::string text4 = "MeasureTextWidths = " + std::to_string(scalar);
+    std::vector<std::string> texts = {text1, text2, text3, text4};
+    DrawTexts(texts, font, font1, playbackCanvas_);
+}
 
 }
 }
