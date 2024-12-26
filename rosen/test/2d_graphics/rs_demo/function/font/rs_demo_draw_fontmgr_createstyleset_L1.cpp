@@ -42,17 +42,18 @@ void CommonCreateStyleSet(TestPlaybackCanvas* playbackCanvas, std::shared_ptr<Dr
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string texts[] = {text1, text2, text3};
     int line = 200;
-    for (auto text :texts){
+    int interval2 = 200;
+    for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         Drawing::Brush brush;
         playbackCanvas->AttachBrush(brush);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval2, line);
+        line += interval2;
         playbackCanvas->DetachBrush();
         Drawing::Pen pen;
         playbackCanvas->AttachPen(pen);
-        playbackCanvas->DrawTextBlob(textBlob.get(), 200, line);
-        line += 200;
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval2, line);
+        line += interval2;
         playbackCanvas->DetachPen();
     }
 }
