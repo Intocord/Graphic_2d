@@ -147,7 +147,7 @@ void RSModifiersDraw::Playback(
         canvas->SetMatrix(matrix);
     }
 
-    surface->FlushAndSubmit(true);
+    surface->FlushAndSubmit(isCanvasType);
 }
 
 void RSModifiersDraw::AddPixelMapDrawOp(std::shared_ptr<Drawing::DrawCmdList>& cmdList,
