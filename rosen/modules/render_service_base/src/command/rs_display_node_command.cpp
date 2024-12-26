@@ -22,6 +22,8 @@
 namespace OHOS {
 namespace Rosen {
 
+SetScreenSwitchStatusTask DisplayNodeCommandHelper::setScreenSwitchStatusTask_;
+
 void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
     auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(id,
@@ -73,8 +75,16 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
-        context.SetScreenSwitchStatus(false);
+        if (setScreenSwitchStatusTask_) {
+            setScreenSwitchStatusTask_(false);
+        }
     }
+}
+
+
+void DisplayNodeCommandHelper::SetNotifyScreenStatusTask(SetScreenSwitchStatusTask callback)
+{
+    setScreenSwitchStatusTask_ = callback;
 }
 
 void DisplayNodeCommandHelper::SetRogSize(RSContext& context, NodeId id, uint32_t rogWidth, uint32_t rogHeight)

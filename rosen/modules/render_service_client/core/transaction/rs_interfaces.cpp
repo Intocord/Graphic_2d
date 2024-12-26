@@ -762,7 +762,7 @@ void RSInterfaces::DisableCacheForRotation()
     renderServiceClient_->SetCacheEnabledForRotation(false);
 }
 
-void RSInterfaces::ScreenSwitchStart()
+void RSInterfaces::NotifyScreenSwitched()
 {
     renderServiceClient_->SetScreenSwitchStatus(true);
 }

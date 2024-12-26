@@ -215,6 +215,8 @@ public:
 
     virtual void SetScreenSwitchStatus(bool flag) = 0;
 
+    virtual bool GetScreenSwitchStatus() = 0;
+
     virtual bool IsAllScreensPowerOff() const = 0;
 
     // used to skip render frame or render only one frame when screen power is off.
@@ -442,6 +444,8 @@ public:
 
     void SetScreenSwitchStatus(bool flag) override;
 
+    bool GetScreenSwitchStatus() override;
+
     bool IsAllScreensPowerOff() const override;
 
     // used to skip render frame or render only one frame when screen power is off.
@@ -574,6 +578,7 @@ private:
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     SensorUser user;
+    std::atomic<bool> isScreenSwitching_ = false;
     bool isFoldScreenFlag_ = false;
     ScreenId innerScreenId_ = 0;
     ScreenId externalScreenId_ = INVALID_SCREEN_ID;
