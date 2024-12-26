@@ -357,7 +357,6 @@ HWTEST_F(RSFilterCacheManagerTest, TakeSnapshotTest002, TestSize.Level1)
     EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
 }
 
-
 /**
  * @tc.name: GenerateFilteredSnapshotTest
  * @tc.desc: test results of GenerateFilteredSnapshot
