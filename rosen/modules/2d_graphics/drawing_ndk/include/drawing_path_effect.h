@@ -44,6 +44,21 @@ extern "C" {
 #endif
 
 /**
+ * @brief Enumerate path effect types.
+ *
+ * @since 16
+ * @version 1.0
+ */
+typedef enum {
+    /** Indicates that the path effect is a translation effect. */
+    PATH_EFFECT_TRANSLATE,
+    /** Indicates that the path effect is a rotation effect. */
+    PATH_EFFECT_ROTATE,
+    /** Indicates that the path effect is a morph effect. */
+    PATH_EFFECT_MORPH,
+} OH_Drawing_PathEffectType;
+
+/**
  * @brief Creates an <b>OH_Drawing_PathEffect</b> object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -55,6 +70,34 @@ extern "C" {
  * @version 1.0
  */
 OH_Drawing_PathEffect* OH_Drawing_CreateDashPathEffect(float* intervals, int count, float phase);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object and sets the path effect to a dash effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param path Indicates the pointer to an <b>OH_Drawing_Path</b> object.
+ * @param advance Indicates the distance between the dashed segments.
+ * @param phase Indicates the offset into intervals array.
+ * @param type Indicates the type of the path effect.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreatePathDashEffect(const OH_Drawing_Path* path, float advance, float phase,
+    OH_Drawing_PathEffectType type);
+
+/**
+ * @brief Creates an <b>OH_Drawing_PathEffect</b> object and sum the path effect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param pathEffectOne Indicates the pointer to an <b>OH_Drawing_PathEffect</b> object.
+ * @param pathEffectTwo Indicates the pointer to an <b>OH_Drawing_PathEffect</b> object.
+ * @return Returns the pointer to the <b>OH_Drawing_PathEffect</b> object created.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_PathEffect* OH_Drawing_CreateSumPathEffect(OH_Drawing_PathEffect* pathEffectOne,
+    OH_Drawing_PathEffect* pathEffectTwo);
 
 /**
  * @brief Destroys an <b>OH_Drawing_PathEffect</b> object and reclaims the memory occupied by the object.

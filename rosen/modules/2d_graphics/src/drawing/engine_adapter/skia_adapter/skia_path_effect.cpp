@@ -28,6 +28,7 @@
 #include "effect/path_effect.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -43,6 +44,7 @@ void SkiaPathEffect::InitWithPathDash(const Path& path, scalar advance, scalar p
 {
     auto p = path.GetImpl<SkiaPath>();
     if (p != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         pathEffect_ =
             SkPath1DPathEffect::Make(p->GetPath(), advance, phase, static_cast<SkPath1DPathEffect::Style>(style));
     }
