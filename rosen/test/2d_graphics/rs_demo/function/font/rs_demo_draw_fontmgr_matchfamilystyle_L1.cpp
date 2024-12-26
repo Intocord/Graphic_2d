@@ -40,7 +40,7 @@ void CommonMatchfamilystyle(TestPlaybackCanvas* playbackCanvas,
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
     if (bSlant) {
-        fontStyle.slant = RSFontStyle::Slant::OBLIQUE_SLANT;
+        fontStyle.slant = Drawing::FontStyle::OBLIQUE_SLANT;
     }
     if (familyName == "") {
         fontMgr->GetFamilyName(index, familyName);
