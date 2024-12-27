@@ -247,7 +247,7 @@ HWTEST_F(RSFilterCacheManagerTest, DrawFilterTest002, TestSize.Level1)
     EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
     EXPECT_NE(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
     rsFilterCacheManager->CompactFilterCache(shouldClearFilteredCache);
-    bool shouldClearFilteredCache = true;
+    shouldClearFilteredCache = true;
     rsFilterCacheManager->CompactFilterCache(shouldClearFilteredCache);
     EXPECT_EQ(rsFilterCacheManager->cachedSnapshot_, nullptr);
     EXPECT_EQ(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
