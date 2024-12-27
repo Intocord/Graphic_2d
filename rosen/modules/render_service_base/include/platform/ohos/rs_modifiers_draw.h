@@ -43,7 +43,7 @@ public:
 
     static void RemoveSurfaceByNodeId(NodeId nodeId);
 
-    static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId);
+    static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
 
 private:
     static sptr<SurfaceBuffer> DmaMemAlloc(
@@ -63,7 +63,7 @@ private:
 
     static void MakePixelMapDrawCmdListForOther(std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
-    static bool TargetCommad(const std::unique_ptr<RSCommand>& cmd, NodeId nodeId);
+    static bool TargetCommad(const std::unique_ptr<RSCommand>& cmd);
 
     static std::unique_ptr<Media::PixelMap> CreatePixelMap(const int32_t width, const int32_t height);
 
@@ -80,6 +80,7 @@ private:
 
     static std::unordered_map<NodeId, std::pair<std::shared_ptr<Drawing::Surface>,
         std::shared_ptr<Media::PixelMap>>> surfaceMap_;
+
     static std::mutex surfaceMutex_;
 };
 } // namespace Rosen
