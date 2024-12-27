@@ -22,8 +22,8 @@ ohos_unittest("RSRenderServiceBaseGfxTest") {
   module_out_path = module_output_path
 
   sources = [
-    "fps_info/rs_surface_fps_test.cpp,
-    "fps_info/rs_surface_fps_manager_test.cpp,
+    "fps_info/rs_surface_fps_test.cpp",
+    "fps_info/rs_surface_fps_manager_test.cpp",
   ]
 
   configs = [
