@@ -37,15 +37,30 @@ void RSSurfaceFpsTest::TearDown() {}
  * @tc.name: RecordPresentTime
  * @tc.desc: test results of RecordPresentTime
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: IBE7GI
  */
 HWTEST_F(RSSurfaceFpsTest, RecordPresentTime, TestSize.Level1)
 {
-    uint64_t timestamp = 3972254991579;
+    uint64_t timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
     uint32_t seqNum = 0;
-    RSSurfaceFps surfaceFps("surfaceTest");
+    RSSurfaceFps surfaceFps("surfacefps");
     EXPECT_FALSE(surfaceFps.RecordPresentTime(timestamp, seqNum));
     seqNum = 1;
     EXPECT_TRUE(surfaceFps.RecordPresentTime(timestamp, seqNum));
+}
+
+/**
+ * @tc.name: DumpAndClearDump
+ * @tc.desc: test results of DumpAndClearDump
+ * @tc.type:FUNC
+ * @tc.require: IBE7GI
+ */
+HWTEST_F(RSSurfaceFpsTest, DumpAndClearDump, TestSize.Level1)
+{
+    RSSurfaceFps surfaceFps("surfacefps");
+    std::string result("");
+    surfaceFps.Dump(result);
+    surfaceFps.ClearDump();
 }
 }

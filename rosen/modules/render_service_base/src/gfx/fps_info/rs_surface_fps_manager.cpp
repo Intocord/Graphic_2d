@@ -25,7 +25,7 @@ RSSurfaceFpsManager& RSSurfaceFpsManager::GetInstance()
     return instance;
 }
 
-bool RSSurfaceFpsManager::Register(NodeId id, std::string name)
+bool RSSurfaceFpsManager::RegisterSurfaceFps(NodeId id, std::string name)
 {
     if (surfaceFpsMap_.find(id) != surfaceFpsMap_.end()) {
         RS_LOGE("RSSurfaceFpsManager::Register node:%{public}" PRIu64 "already existed.", id);
@@ -35,7 +35,7 @@ bool RSSurfaceFpsManager::Register(NodeId id, std::string name)
     return true;
 }
 
-bool RSSurfaceFpsManager::Unregister(NodeId id)
+bool RSSurfaceFpsManager::UnregisterSurfaceFps(NodeId id)
 {
     if (surfaceFpsMap_.find(id) == surfaceFpsMap_.end()) {
         RS_LOGE("RSSurfaceFpsManager::Unregister node:%{public}" PRIu64 "not exist.", id);
@@ -71,8 +71,7 @@ bool RSSurfaceFpsManager::RecordPresentTime(NodeId id, uint64_t timestamp, int32
         RS_LOGE("RSSurfaceFpsManager::RecordPresentTime surfaceFps is nullptr.");
         return false;
     }
-    surfaceFps->RecordPresentTime(timestamp, seqNum);
-    return true;
+    return surfaceFps->RecordPresentTime(timestamp, seqNum);
 }
 
 void RSSurfaceFpsManager::Dump(std::string& result, std::string& name) const

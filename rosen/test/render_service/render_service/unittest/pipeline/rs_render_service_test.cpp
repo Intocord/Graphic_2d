@@ -128,7 +128,10 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
     dumpResult = GetDumpResult(renderService, u"surface");
     ASSERT_TRUE(dumpResult.find("surface") != std::string::npos);
 
-    dumpResult = GetDumpResult(renderService, u"fps");
+    dumpResult = GetDumpResult(renderService, u"fps Surface");
+    ASSERT_TRUE(dumpResult.find("fps") != std::string::npos);
+
+    dumpResult = GetDumpResult(renderService, u"fps DisplayNode");
     ASSERT_TRUE(dumpResult.find("fps") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"nodeNotOnTree");
@@ -158,7 +161,10 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
     dumpResult = GetDumpResult(renderService, u"surfacenode");
     ASSERT_TRUE(dumpResult.find("surfacenode") != std::string::npos);
 
-    dumpResult = GetDumpResult(renderService, u"fpsClear");
+    dumpResult = GetDumpResult(renderService, u"fpsClear Surface");
+    ASSERT_TRUE(dumpResult.find("fpsClear") != std::string::npos);
+
+    dumpResult = GetDumpResult(renderService, u"fpsClear DisplayNode");
     ASSERT_TRUE(dumpResult.find("fpsClear") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"dumpNode");

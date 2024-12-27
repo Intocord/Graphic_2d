@@ -41,6 +41,7 @@ public:
 
 private:
     static constexpr int FRAME_RECORDS_NUM = 384;
+    // record self drawing layer timestamp
     std::array<FPSStat, FRAME_RECORDS_NUM> presentTimeRecords_ {};
     uint32_t count_ = 0;
     std::mutex mutex_;

@@ -35,28 +35,28 @@ void RSSurfaceFpsManagerTest::TearDown() {}
 
 /**
  * @tc.name: RegisterAndUnregister
- * @tc.desc:
+ * @tc.desc: test results of RegisterAndUnregister
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: IBE7GI
  */
 HWTEST_F(RSSurfaceFpsManagerTest, RegisterAndUnregister, TestSize.Level1)
 {
     RSSurfaceFpsManager& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
     NodeId id = 1000;
     std::string name = "surfacefps0";
-    surfaceFpsManager.Register(id, name);
+    surfaceFpsManager.RegisterSurfaceFps(id, name);
     size_t size = 1;
     EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap().size());
-    surfaceFpsManager.Unregister(id);
+    surfaceFpsManager.UnregisterSurfaceFps(id);
     size = 0;
     EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap().size());
 }
 
 /**
  * @tc.name: GetSurfaceFps
- * @tc.desc:
+ * @tc.desc: test results of GetSurfaceFps
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: IBE7GI
  */
 HWTEST_F(RSSurfaceFpsManagerTest, GetSurfaceFps, TestSize.Level1)
 {
@@ -65,31 +65,62 @@ HWTEST_F(RSSurfaceFpsManagerTest, GetSurfaceFps, TestSize.Level1)
     std::string name = "surfacefps0";
     NodeId uid = 1001;
     std::string uname = "surfacefps1";
-    surfaceFpsManager.Register(id, name);
+    surfaceFpsManager.RegisterSurfaceFps(id, name);
     EXPECT_NE(nullptr, surfaceFpsManager.GetSurfaceFps(id));
     EXPECT_EQ(nullptr, surfaceFpsManager.GetSurfaceFps(uid));
     EXPECT_NE(nullptr, surfaceFpsManager.GetSurfaceFps(name));
     EXPECT_EQ(nullptr, surfaceFpsManager.GetSurfaceFps(uname));
-    surfaceFpsManager.Unregister(id);
+    surfaceFpsManager.UnregisterSurfaceFps(id);
 }
 
 /**
  * @tc.name: RecordPresentTime
- * @tc.desc:
+ * @tc.desc: test results of RecordPresentTime
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: IBE7GI
  */
 HWTEST_F(RSSurfaceFpsManagerTest, RecordPresentTime, TestSize.Level1)
 {
     RSSurfaceFpsManager& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
     NodeId id = 1000;
     std::string name = "surfacefps0";
-    uint64_t timestamp = 3972254991579;
+    uint64_t timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
     NodeId uid = 1001;
     uint32_t seqNum = 0;
-    surfaceFpsManager.Register(id, name);
-    EXPECT_TRUE(surfaceFpsManager.RecordPresentTime(id, timestamp, seqNum));
+    surfaceFpsManager.RegisterSurfaceFps(id, name);
+    EXPECT_FALSE(surfaceFpsManager.RecordPresentTime(id, timestamp, seqNum));
     EXPECT_FALSE(surfaceFpsManager.RecordPresentTime(uid, timestamp, seqNum));
-    surfaceFpsManager.Unregister(id);
+    seqNum = 1;
+    EXPECT_TRUE(surfaceFpsManager.RecordPresentTime(id, timestamp, seqNum));
+    surfaceFpsManager.UnregisterSurfaceFps(id);
+}
+
+/**
+ * @tc.name: DumpAndClearDump
+ * @tc.desc: test results of DumpAndClearDump
+ * @tc.type:FUNC
+ * @tc.require: IBE7GI
+ */
+HWTEST_F(RSSurfaceFpsManagerTest, DumpAndClearDump, TestSize.Level1)
+{
+    RSSurfaceFpsManager& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
+    NodeId id = 1000;
+    std::string name = "surfacefps0";
+    std::string uname = "surfacefps";
+    surfaceFpsManager.RegisterSurfaceFps(id, name);
+    std::string result("");
+    surfaceFpsManager.Dump(result, name);
+    EXPECT_TRUE(result.find("surface") != std::string::npos);
+    result.clear();
+    surfaceFpsManager.Dump(result, uname);
+    EXPECT_FALSE(result.find("surface") != std::string::npos);
+    result.clear();
+    surfaceFpsManager.ClearDump(result, name);
+    EXPECT_TRUE(result.find("surface") != std::string::npos);
+    result.clear();
+    surfaceFpsManager.ClearDump(result, uname);
+    EXPECT_FALSE(result.find("surface") != std::string::npos);
+    surfaceFpsManager.UnregisterSurfaceFps(id);
 }
 }
