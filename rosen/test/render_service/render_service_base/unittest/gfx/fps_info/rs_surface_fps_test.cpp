@@ -46,6 +46,6 @@ HWTEST_F(RSSurfaceFpsTest, RecordPresentTime, TestSize.Level1)
     RSSurfaceFps surfaceFps("surfaceTest");
     EXPECT_FALSE(surfaceFps.RecordPresentTime(timestamp, seqNum));
     seqNum = 1;
-    EXPECT_FALSE(surfaceFps.RecordPresentTime(timestamp, seqNum));
+    EXPECT_TRUE(surfaceFps.RecordPresentTime(timestamp, seqNum));
 }
 }
