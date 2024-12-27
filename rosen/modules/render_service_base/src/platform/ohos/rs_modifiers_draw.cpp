@@ -189,7 +189,6 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(std::shared_ptr<Drawing::
     Playback(surfaceAndPixelMap.first, cmdList, true);
 
     Media::InitializationOptions opts;
-    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
     opts.useDMA = true;
     auto pixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
     if (pixelMap == nullptr) {
@@ -223,12 +222,8 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForOther(std::shared_ptr<Drawing::D
     AddPixelMapDrawOp(cmdList, std::move(pixelMap), width, height);
 }
 
-bool RSModifiersDraw::TargetCommad(const std::unique_ptr<RSCommand>& cmd, NodeId nodeId)
+bool RSModifiersDraw::TargetCommad(const std::unique_ptr<RSCommand>& cmd)
 {
-    if (cmd == nullptr || nodeId == 0) {
-        return false;
-    }
-
     bool targetCmd = false;
     switch (cmd->GetType()) {
         case RSCommandType::RS_NODE:
@@ -255,23 +250,23 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
     }
 
     for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
-        if (!TargetCommad(command, nodeId)) {
-            continue;
-        }
-
-        auto drawCmdList = command->GetDrawCmdList();
+        auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
         if (drawCmdList == nullptr) {
             continue;
         }
 
-        bool isCanvas = drawCmdList->GetHybridRenderType() == Drawing::DrawCmdList::HybridRenderType::CANVAS;
-        if ((!isCanvas && drawCmdList->IsEmpty()) ||
-            drawCmdList->GetHybridRenderType() == Drawing::DrawCmdList::HybridRenderType::NONE) {
+        if (!TargetCommad(command)) {
+            continue;
+        }
+
+        auto hybridRenderType = drawCmdList->GetHybridRenderType();
+        bool isCanvas = hybridRenderType == Drawing::DrawCmdList::HybridRenderType::CANVAS;
+        if ((!isCanvas && drawCmdList->IsEmpty()) || hybridRenderType == Drawing::DrawCmdList::HybridRenderType::NONE) {
             continue;
         }
 
         if (isCanvas) {
-            MakePixelMapDrawCmdListForCanvas(drawCmdList, nodeId);
+            MakePixelMapDrawCmdListForCanvas(drawCmdList, command->GetNodeId());
         } else {
             MakePixelMapDrawCmdListForOther(drawCmdList);
         }
@@ -352,8 +347,14 @@ void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId)
     }
 }
 
-bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId)
+bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask)
 {
+    if (postTask) {
+        RSModifiersDrawThread::Instance().PostTask(
+            [width, height, nodeId]() { RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId); });
+        return true;
+    }
+
     RemoveSurfaceByNodeId(nodeId);
     auto surface = CreateSurfaceByNodeId(width, height, nodeId);
     if (surface == nullptr) {
