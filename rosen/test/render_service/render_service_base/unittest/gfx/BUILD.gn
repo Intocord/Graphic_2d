@@ -33,7 +33,7 @@ ohos_unittest("RSRenderServiceBaseGfxTest") {
 
   deps = [ "../../../../../modules/render_service_base:librender_service_base" ]
 
-  external_deps = [ "googletest:gtest_main" ]
+  deps = [ "//third_party/googletest:gtest_main" ]
 
   cflags = [ "-Dprivate=public" ]
 
