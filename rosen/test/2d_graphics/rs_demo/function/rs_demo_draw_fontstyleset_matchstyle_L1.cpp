@@ -59,12 +59,12 @@ void DrawFontStylesetmatchstyle(std::shared_ptr<Drawing::FontMgr> font_mgr,
         Drawing::Brush brush;
         playbackCanvas_->AttachBrush(brush);
         playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
-        line += 200;
+        line += interval;
         playbackCanvas_->DetachBrush();
         Drawing::Pen pen;
         playbackCanvas_->AttachPen(pen);
         playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
-        line += 200;
+        line += interval;
         playbackCanvas_->DetachPen();
     }
 }
