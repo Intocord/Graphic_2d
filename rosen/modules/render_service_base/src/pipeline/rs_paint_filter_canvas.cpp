@@ -958,7 +958,7 @@ std::array<int, 2> RSPaintFilterCanvasBase::CalcHpsBluredImageDimension(const Dr
 
 bool RSPaintFilterCanvasBase::IsClipRect()
 {
-#ifdef ENABLE_RECORDING_DCL
+#ifdef SKP_RECORDING_ENABLED
     return std::any_of(
         pCanvasList_.begin(), pCanvasList_.end(), [](const auto& ptr) { return ptr != nullptr && ptr->IsClipRect(); });
 #else
