@@ -1,0 +1,107 @@
+diff --git a/rosen/modules/render_service_base/include/gfx/fps_info/rs_surface_fps_manager.h b/rosen/modules/render_service_base/include/gfx/fps_info/rs_surface_fps_manager.h
+index 0df582ecb1..c7a90c8b4c 100644
+--- a/rosen/modules/render_service_base/include/gfx/fps_info/rs_surface_fps_manager.h
++++ b/rosen/modules/render_service_base/include/gfx/fps_info/rs_surface_fps_manager.h
+@@ -28,6 +28,7 @@ public:
+     bool RecordPresentTime(NodeId id, uint64_t timestamp, int32_t seqNum) const;
+     void Dump(std::string& result, std::string& name) const;
+     void ClearDump(std::string& result, std::string& name) const;
++    std::unordered_map<NodeId, std::shared_ptr<RSSurfaceFps>> GetSurfaceFpsMap() const;
+ private:
+     std::shared_ptr<RSSurfaceFps> GetSurfaceFps(NodeId id) const;
+     std::shared_ptr<RSSurfaceFps> GetSurfaceFps(std::string name) const;
+diff --git a/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps.cpp b/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps.cpp
+index df8d8487ff..838cda26be 100644
+--- a/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps.cpp
++++ b/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps.cpp
+@@ -29,6 +29,7 @@ bool RSSurfaceFps::RecordPresentTime(uint64_t timestamp, uint32_t seqNum)
+     count_ = (count_ + 1) % FRAME_RECORDS_NUM;
+     return true;
+ }
++
+ void RSSurfaceFps::Dump(std::string& result)
+ {
+     std::unique_lock<std::mutex> lock(mutex_);
+@@ -38,6 +39,7 @@ void RSSurfaceFps::Dump(std::string& result)
+         result += std::to_string(presentTimeRecords_[order].presentTime) + "\n";
+     }
+ }
++
+ void RSSurfaceFps::ClearDump()
+ {
+     std::unique_lock<std::mutex> lock(mutex_);
+diff --git a/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps_manager.cpp b/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps_manager.cpp
+index 7e10b820b9..73c581be59 100644
+--- a/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps_manager.cpp
++++ b/rosen/modules/render_service_base/src/gfx/fps_info/rs_surface_fps_manager.cpp
+@@ -34,6 +34,7 @@ bool RSSurfaceFpsManager::Register(NodeId id, std::string name)
+     surfaceFpsMap_[id] = std::make_shared<RSSurfaceFps>(name);
+     return true;
+ }
++
+ bool RSSurfaceFpsManager::Unregister(NodeId id)
+ {
+     if (surfaceFpsMap_.find(id) == surfaceFpsMap_.end()) {
+@@ -43,6 +44,7 @@ bool RSSurfaceFpsManager::Unregister(NodeId id)
+     surfaceFpsMap_.erase(id);
+     return true;
+ }
++
+ std::shared_ptr<RSSurfaceFps> RSSurfaceFpsManager::GetSurfaceFps(NodeId id) const
+ {
+     auto iter = surfaceFpsMap_.find(id);
+@@ -51,6 +53,7 @@ std::shared_ptr<RSSurfaceFps> RSSurfaceFpsManager::GetSurfaceFps(NodeId id) cons
+     }
+     return iter->second;
+ }
++
+ std::shared_ptr<RSSurfaceFps> RSSurfaceFpsManager::GetSurfaceFps(std::string name) const
+ {
+     for (auto [id, surfaceFps] : surfaceFpsMap_) {
+@@ -60,6 +63,7 @@ std::shared_ptr<RSSurfaceFps> RSSurfaceFpsManager::GetSurfaceFps(std::string nam
+     }
+     return nullptr;
+ }
++
+ bool RSSurfaceFpsManager::RecordPresentTime(NodeId id, uint64_t timestamp, int32_t seqNum) const
+ {
+     const auto& surfaceFps = GetSurfaceFps(id);
+@@ -70,6 +74,7 @@ bool RSSurfaceFpsManager::RecordPresentTime(NodeId id, uint64_t timestamp, int32
+     surfaceFps->RecordPresentTime(timestamp, seqNum);
+     return true;
+ }
++
+ void RSSurfaceFpsManager::Dump(std::string& result, std::string& name) const
+ {
+     const auto& surfaceFps = GetSurfaceFps(name);
+@@ -79,6 +84,7 @@ void RSSurfaceFpsManager::Dump(std::string& result, std::string& name) const
+     result += "\n surface [" + name + "]:\n";
+     surfaceFps->Dump(result);
+ }
++
+ void RSSurfaceFpsManager::ClearDump(std::string& result, std::string& name) const
+ {
+     const auto& surfaceFps = GetSurfaceFps(name);
+@@ -88,4 +94,9 @@ void RSSurfaceFpsManager::ClearDump(std::string& result, std::string& name) cons
+     result += "\n The fps info of surface [" + name + "] is cleared.\n";
+     surfaceFps->ClearDump();
+ }
++
++std::unordered_map<NodeId, std::shared_ptr<RSSurfaceFps>> RSSurfaceFpsManager::GetSurfaceFpsMap() const
++{
++    return surfaceFpsMap_;
++}
+ }
+\ No newline at end of file
+diff --git a/rosen/test/render_service/BUILD.gn b/rosen/test/render_service/BUILD.gn
+index 330428750b..440bec5518 100755
+--- a/rosen/test/render_service/BUILD.gn
++++ b/rosen/test/render_service/BUILD.gn
+@@ -101,6 +101,7 @@ group("test") {
+     "render_service_base/unittest/common:unittest",
+     "render_service_base/unittest/delegate:unittest",
+     "render_service_base/unittest/drawable:unittest",
++    "render_service_base/unittest/gfx:unittest",
+     "render_service_base/unittest/ipc_callbacks:unittest",
+     "render_service_base/unittest/luminance:unittest",
+     "render_service_base/unittest/memory:unittest",
