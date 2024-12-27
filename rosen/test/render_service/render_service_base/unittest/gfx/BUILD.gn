@@ -60,4 +60,3 @@ group("unittest") {
   testonly = true
   deps = [ ":RSRenderServiceBaseGfxTest" ]
 }
-

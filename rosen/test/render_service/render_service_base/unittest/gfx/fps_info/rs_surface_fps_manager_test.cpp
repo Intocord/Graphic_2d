@@ -80,7 +80,7 @@ HWTEST_F(RSSurfaceFpsManagerTest, GetSurfaceFps, TestSize.Level1)
  * @tc.require:
  */
 HWTEST_F(RSSurfaceFpsManagerTest, RecordPresentTime, TestSize.Level1)
-{
+{ 
     RSSurfaceFpsManager& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
     NodeId id = 1000;
     std::string name = "surfacefps0";
