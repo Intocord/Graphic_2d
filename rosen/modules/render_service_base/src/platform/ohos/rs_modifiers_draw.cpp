@@ -173,9 +173,9 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(std::shared_ptr<Drawing::
     auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {
         ResetSurfaceByNodeId(width, height, nodeId);
+        surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     }
 
-    surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     if (surfaceAndPixelMap.second == nullptr) {
         RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas PixelMap Create fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
