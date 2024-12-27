@@ -89,6 +89,7 @@ private:
     }
 
     friend class RSTransactionProxy;
+    friend class RSModifiersDraw;
 };
 } // namespace Rosen
 } // namespace OHOS
