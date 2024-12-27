@@ -508,7 +508,7 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeI
         return;
     }
 
-    RSSUrfaceRenderNodeConfig config = {
+    RSSurfaceRenderNodeConfig config = {
         .id = cloneNodeId,
         .name = child->GetNodeName() + "_cloneNode",
         .nodeType = RSSurfaceNodeType::LEASH_WINDOW_NODE,

@@ -102,7 +102,7 @@ public:
 
     WeakPtr GetCloneSourceNode() const
     {
-        reutrn sourceNode_;
+        return sourceNode_;
     }
 
     bool IsCrossCloneNode()

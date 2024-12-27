@@ -2734,8 +2734,7 @@ void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
         }
         // construct command using child's GetHierarchyCommandNodeId(), not GetId()
         NodeId childId = child->GetHierarchyCommandNodeId();
-        // cloneNodeId = cloneNode->GetHierarchyCommandNodeId();
-        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, cloneNodeId);
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);
         transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
     }
 }
