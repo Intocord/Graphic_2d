@@ -496,6 +496,11 @@ public:
     {
         return nodeName_;
     }
+
+#ifdef RS_ENABLE_HYBRID_RENDER
+    bool GetHybridRender() const;
+    void SetHybridRender(bool hybridRender);
+#endif
 protected:
     explicit RSNode(bool isRenderServiceNode, bool isTextureExportNode = false);
     explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false);
@@ -608,6 +613,10 @@ private:
 
     std::recursive_mutex animationMutex_;
     mutable std::recursive_mutex propertyMutex_;
+
+#ifdef RS_ENABLE_HYBRID_RENDER
+    bool hybridRender_ = false;
+#endif
 
     friend class RSUIDirector;
     friend class RSTransition;
