@@ -22,8 +22,8 @@ ohos_unittest("RSRenderServiceBaseGfxTest") {
   module_out_path = module_output_path
 
   sources = [
-    "fps_info/rs_surface_fps_test.cpp",
     "fps_info/rs_surface_fps_manager_test.cpp",
+    "fps_info/rs_surface_fps_test.cpp",
   ]
 
   configs = [
@@ -31,21 +31,14 @@ ohos_unittest("RSRenderServiceBaseGfxTest") {
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
   ]
 
-  deps = [
-    "../../../../../modules/render_service_base:librender_service_base",
-  ]
+  deps = [ "../../../../../modules/render_service_base:librender_service_base" ]
 
-  external_deps = [
-    "googletest:gtest_main",
-  ]
+  external_deps = [ "googletest:gtest_main" ]
 
-  cflags = [
-    "-Dprivate=public",
-  ]
+  cflags = [ "-Dprivate=public" ]
 
-  include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-  ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
 
   subsystem_name = "graphic"
 }
