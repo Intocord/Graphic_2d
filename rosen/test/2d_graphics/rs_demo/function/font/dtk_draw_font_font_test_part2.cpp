@@ -141,7 +141,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 227)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-50.f, -1.f, 0);
@@ -176,7 +176,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 228)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-50.f, -1.f, 0);
@@ -205,7 +205,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 229)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-50.f, -0.5f, -0.5f);
@@ -234,7 +234,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 230)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-31.f, -0.5f, 0.7f);
@@ -273,7 +273,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 231)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-31.f, -0.5f, 0.7f);
@@ -310,7 +310,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 232)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-31.f, 0, -1.f);
@@ -347,7 +347,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 233)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-15.34f, 0, 1.f);
@@ -381,7 +381,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 234)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-15.34f, 0, 1.f);
@@ -408,7 +408,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 235)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(-15.34f, 0.7f, 0.7f);
@@ -443,7 +443,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 236)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(0, 0.7f, 30.f);
@@ -477,7 +477,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 237)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(0, 0.7f, 30.f);
@@ -513,7 +513,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 238)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(0, 0.7f, 30.f);
@@ -542,7 +542,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 239)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(0, 1.f, 1.f);
@@ -570,7 +570,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 240)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(27.13f, 1.f, -30.f);
@@ -609,7 +609,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 241)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(27.13f, 1.f, -30.f);
@@ -645,7 +645,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 242)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(27.13f, 1.f, -30.f);
@@ -673,7 +673,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 243)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(27.13f, 30.f, 0);
@@ -703,7 +703,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 244)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(71.f, -30.f, -30.f);
@@ -739,7 +739,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 245)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(71.f, 30.f, -1.f);
@@ -773,7 +773,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 246)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(71.f, 30.f, -1.f);
@@ -812,7 +812,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 247)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(71.f, 30.f, -1.f);
@@ -836,7 +836,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 248)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(500.f, -30.f, -0.5f);
@@ -872,7 +872,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 249)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(500.f, -30.f, -0.5f);
@@ -911,7 +911,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 250)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(500.f, -30.f, -0.5f);
@@ -936,7 +936,7 @@ DEF_RSDEMO(font_font, TestLevel::L2, 251)
     std::string styleName = "";
     Drawing::FontStyle fontStyle;
     fontStyleSet->GetStyle(0, &fontStyle, &styleName);
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(),fontStyle));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(familyName.c_str(), fontStyle));
     
     // 设置fontsize到LinearMetrics的属性
     MakeFonts(500.f, -1.f, 30.f);
