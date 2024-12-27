@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -27,7 +27,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSImageTest : public testing::Test {
+class RSLightUpEffectFilterUnitTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -35,17 +35,18 @@ public:
     void TearDown() override;
 };
 
-void RSImageTest::SetUpTestCase() {}
-void RSImageTest::TearDownTestCase() {}
-void RSImageTest::SetUp() {}
-void RSImageTest::TearDown() {}
+void RSLightUpEffectFilterUnitTest::SetUpTestCase() {}
+void RSLightUpEffectFilterUnitTest::TearDownTestCase() {}
+void RSLightUpEffectFilterUnitTest::SetUp() {}
+void RSLightUpEffectFilterUnitTest::TearDown() {}
 
 /**
- * @tc.name: IsEqual001
- * @tc.desc:
+ * @tc.name: TestRSLightUpEffectFilterUnit01
+ * @tc.desc: Verify funtion RSLightUpEffectFilter
  * @tc.type:FUNC
+ * @tc.require:
  */
-HWTEST_F(RSImageTest, IsEqual001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, TestRSLightUpEffectFilterUnit01, TestSize.Level1)
 {
     /**
      * @tc.steps: step1. create RSMask by Gradient
@@ -87,7 +88,7 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
  * @tc.desc:
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, LifeCycle001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, LifeCycle001, TestSize.Level1)
 {
     /**
      * @tc.steps: step1. create RSMask by Gradient
@@ -141,7 +142,7 @@ HWTEST_F(RSImageTest, LifeCycle001, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issuesI9TOXM
  */
-HWTEST_F(RSImageTest, CanvasDrawImageTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, CanvasDrawImageTest, TestSize.Level1)
 {
     RSImage rsImage;
     Drawing::Canvas canvas;
@@ -170,7 +171,7 @@ HWTEST_F(RSImageTest, CanvasDrawImageTest, TestSize.Level1)
  * @tc.desc: Verify function ApplyImageFit
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, ApplyImageFitTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, ApplyImageFitTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     RectF srcRf(0.f, 0.f, 0.f, 0.f);
@@ -199,7 +200,7 @@ HWTEST_F(RSImageTest, ApplyImageFitTest001, TestSize.Level1)
  * @tc.desc: Verify function GetDstRect
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, GetDstRectTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, GetDstRectTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     RectF srcRf(0.f, 0.f, 0.f, 0.f);
@@ -212,7 +213,7 @@ HWTEST_F(RSImageTest, GetDstRectTest001, TestSize.Level1)
  * @tc.desc: Verify function GetAdaptiveImageInfoWithFrameRect
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, GetAdaptiveImageInfoWithFrameRectTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, GetAdaptiveImageInfoWithFrameRectTest001, TestSize.Level1)
 {
     Drawing::Rect frameRect;
     auto image = std::make_shared<RSImage>();
@@ -226,7 +227,7 @@ HWTEST_F(RSImageTest, GetAdaptiveImageInfoWithFrameRectTest001, TestSize.Level1)
  * @tc.desc: Verify function GetImageFit
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, GetImageFitTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, GetImageFitTest001, TestSize.Level1)
 {
     Drawing::Rect frameRect;
     auto image = std::make_shared<RSImage>();
@@ -239,7 +240,7 @@ HWTEST_F(RSImageTest, GetImageFitTest001, TestSize.Level1)
  * @tc.desc: Verify function SetFrameRect
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetFrameRectTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetFrameRectTest001, TestSize.Level1)
 {
     float left = 0.f;
     float top = 0.f;
@@ -256,7 +257,7 @@ HWTEST_F(RSImageTest, SetFrameRectTest001, TestSize.Level1)
  * @tc.desc: Verify function ApplyCanvasClip
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, ApplyCanvasClipTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, ApplyCanvasClipTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     Drawing::Canvas canvas;
@@ -272,7 +273,7 @@ HWTEST_F(RSImageTest, ApplyCanvasClipTest001, TestSize.Level1)
  * @tc.desc: Verify function UploadGpu
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, UploadGpuTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, UploadGpuTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     Drawing::Canvas canvas = RSPaintFilterCanvas(std::make_shared<Drawing::Canvas>().get());
@@ -291,7 +292,7 @@ HWTEST_F(RSImageTest, UploadGpuTest001, TestSize.Level1)
  * @tc.desc: Verify function DrawImageRepeatRect
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, DrawImageRepeatRectTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, DrawImageRepeatRectTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     Drawing::SamplingOptions samplingOptions;
@@ -313,7 +314,7 @@ HWTEST_F(RSImageTest, DrawImageRepeatRectTest001, TestSize.Level1)
  * @tc.desc: Verify function SetCompressData
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetCompressDataTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetCompressDataTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     auto data = std::make_shared<Drawing::Data>();
@@ -326,7 +327,7 @@ HWTEST_F(RSImageTest, SetCompressDataTest001, TestSize.Level1)
  * @tc.desc: Verify function SetCompressData
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetCompressDataTest002, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetCompressDataTest002, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     auto data = std::make_shared<Drawing::Data>();
@@ -339,7 +340,7 @@ HWTEST_F(RSImageTest, SetCompressDataTest002, TestSize.Level1)
  * @tc.desc: Verify function SetRadius
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetRadiusTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetRadiusTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     std::vector<Drawing::Point> radius = { Drawing::Point { 1.f, 1.f }, Drawing::Point { 1.f, 1.f },
@@ -353,7 +354,7 @@ HWTEST_F(RSImageTest, SetRadiusTest001, TestSize.Level1)
  * @tc.desc: Verify function SetScale
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetScaleTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetScaleTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     image->SetScale(-1.0);
@@ -366,7 +367,7 @@ HWTEST_F(RSImageTest, SetScaleTest001, TestSize.Level1)
  * @tc.desc: Verify function SetNodeId
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, SetNodeIdTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetNodeIdTest001, TestSize.Level1)
 {
     auto image = std::make_shared<RSImage>();
     image->SetNodeId(1);
@@ -378,7 +379,7 @@ HWTEST_F(RSImageTest, SetNodeIdTest001, TestSize.Level1)
  * @tc.desc:
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, LifeCycle002, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, LifeCycle002, TestSize.Level1)
 {
     /**
      * @tc.steps: step1. create RSMask by Gradient
@@ -394,7 +395,7 @@ HWTEST_F(RSImageTest, LifeCycle002, TestSize.Level1)
  * @tc.desc: IsEqual test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, TestRSImage001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, TestRSImage001, TestSize.Level1)
 {
     RSImage image;
     RSImage other;
@@ -406,7 +407,7 @@ HWTEST_F(RSImageTest, TestRSImage001, TestSize.Level1)
  * @tc.desc: CanvasDrawImage test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, TestRSImage002, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, TestRSImage002, TestSize.Level1)
 {
     RSImage image;
     Drawing::Canvas drawingCanvas;
@@ -431,7 +432,7 @@ HWTEST_F(RSImageTest, TestRSImage002, TestSize.Level1)
  * @tc.desc: ApplyImageFit test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, TestRSImage003, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, TestRSImage003, TestSize.Level1)
 {
     RSImage image;
     Drawing::Canvas drawingCanvas;
@@ -471,7 +472,7 @@ HWTEST_F(RSImageTest, TestRSImage003, TestSize.Level1)
  * @tc.desc: SetImageRepeat test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, TestRSImage004, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, TestRSImage004, TestSize.Level1)
 {
     RSImage image;
     Drawing::Canvas drawingCanvas;
@@ -500,7 +501,7 @@ HWTEST_F(RSImageTest, TestRSImage004, TestSize.Level1)
  * @tc.desc: RSImageBase test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, RSImageBase001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, RSImageBase001, TestSize.Level1)
 {
     RSImageBase imageBase;
     RectF rect(0, 0, 100, 100);
@@ -530,7 +531,7 @@ HWTEST_F(RSImageTest, RSImageBase001, TestSize.Level1)
  * @tc.desc: RSImageBase test.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, RSImageCache001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, RSImageCache001, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     std::shared_ptr<Media::PixelMap> pixelMap;
@@ -579,7 +580,7 @@ HWTEST_F(RSImageTest, RSImageCache001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9MO9U
  */
-HWTEST_F(RSImageTest, SetInnerRectTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetInnerRectTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     auto innerRect = std::make_optional<Drawing::RectI>();
@@ -593,7 +594,7 @@ HWTEST_F(RSImageTest, SetInnerRectTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSImageTest, SetPaintTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetPaintTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     ASSERT_NE(rsImage, nullptr);
@@ -608,7 +609,7 @@ HWTEST_F(RSImageTest, SetPaintTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9MO9U
  */
-HWTEST_F(RSImageTest, dumpTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, dumpTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     auto innerRect = std::make_optional<Drawing::RectI>();
@@ -620,11 +621,11 @@ HWTEST_F(RSImageTest, dumpTest, TestSize.Level1)
 
 /**
  * @tc.name: SetDynamicRangeModeTest
- * @tc.desc: Test RSImageTest.SetDynamicRangeMode while dynamicRangeMode = 1
+ * @tc.desc: Test RSLightUpEffectFilterUnitTest.SetDynamicRangeMode while dynamicRangeMode = 1
  * @tc.type:FUNC
  * @tc.require: issueIAIT5Z
  */
-HWTEST_F(RSImageTest, SetDynamicRangeModeTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetDynamicRangeModeTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     ASSERT_NE(rsImage, nullptr);
@@ -635,11 +636,11 @@ HWTEST_F(RSImageTest, SetDynamicRangeModeTest, TestSize.Level1)
 
 /**
  * @tc.name: SetFitMatrixTest
- * @tc.desc: Test RSImageTest.SetFitMatrix
+ * @tc.desc: Test RSLightUpEffectFilterUnitTest.SetFitMatrix
  * @tc.type:FUNC
  * @tc.require: issueIAIT5Z
  */
-HWTEST_F(RSImageTest, SetFitMatrixTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, SetFitMatrixTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     ASSERT_NE(rsImage, nullptr);
@@ -651,11 +652,11 @@ HWTEST_F(RSImageTest, SetFitMatrixTest, TestSize.Level1)
 
 /**
  * @tc.name: GetFitMatrixTest
- * @tc.desc: Test RSImageTest.GetFitMatrix
+ * @tc.desc: Test RSLightUpEffectFilterUnitTest.GetFitMatrix
  * @tc.type:FUNC
  * @tc.require: issueIAIT5Z
  */
-HWTEST_F(RSImageTest, GetFitMatrixTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, GetFitMatrixTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     ASSERT_NE(rsImage, nullptr);
@@ -670,7 +671,7 @@ HWTEST_F(RSImageTest, GetFitMatrixTest, TestSize.Level1)
  * @tc.desc: addImageMatrixtest001.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, addImageMatrixTest001, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, addImageMatrixTest001, TestSize.Level1)
 {
     RSImage image;
     Drawing::Canvas drawingCanvas;
@@ -686,7 +687,7 @@ HWTEST_F(RSImageTest, addImageMatrixTest001, TestSize.Level1)
  * @tc.desc: addImageMatrixTest002.
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, addImageMatrixTest002, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, addImageMatrixTest002, TestSize.Level1)
 {
     RSImage image;
     Drawing::Canvas drawingCanvas;
@@ -709,7 +710,7 @@ HWTEST_F(RSImageTest, addImageMatrixTest002, TestSize.Level1)
  * @tc.desc: addImageMatrixMarshallingTest .
  * @tc.type: FUNC
  */
-HWTEST_F(RSImageTest, addImageMatrixMarshallingTest, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, addImageMatrixMarshallingTest, TestSize.Level1)
 {
     auto rsImage = std::make_shared<RSImage>();
     Drawing::Matrix matrix;
@@ -727,7 +728,7 @@ HWTEST_F(RSImageTest, addImageMatrixMarshallingTest, TestSize.Level1)
  * @tc.desc: Verify function GetAdaptiveImageInfoWithFrameRect
  * @tc.type:FUNC
  */
-HWTEST_F(RSImageTest, GetAdaptiveImageInfoWithFrameRectTest002, TestSize.Level1)
+HWTEST_F(RSLightUpEffectFilterUnitTest, GetAdaptiveImageInfoWithFrameRectTest002, TestSize.Level1)
 {
     Drawing::Rect frameRect;
     auto image = std::make_shared<RSImage>();
