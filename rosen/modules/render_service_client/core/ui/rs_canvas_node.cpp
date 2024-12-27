@@ -238,7 +238,7 @@ bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
 
 bool RSCanvasNode::ResetSurface(int width, int height)
 {
-    return RSModifiersDraw::ResetSurfaceByNodeId(width, height, GetId());
+    return RSModifiersDraw::ResetSurfaceByNodeId(width, height, this->GetId(), true);
 }
 #endif
 } // namespace Rosen
