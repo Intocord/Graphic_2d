@@ -51,18 +51,19 @@ void DrawFontStylesetmatchstyle(std::shared_ptr<Drawing::FontMgr> font_mgr,
     std::string text2 = "-_=+()123`.---~|{}【】,./?、？<>《》";
     std::string text3 = "\xE2\x99\x88\xE2\x99\x8A\xE2\x99\x88\xE2\x99\x8C\xE2\x99\x8D\xE2\x99\x8D";
     std::string texts[] = { text1, text2, text3 };
+    int interval = 200;
     int line = 200;
     for (auto text :texts) {
         std::shared_ptr<Drawing::TextBlob> textBlob =
             Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         Drawing::Brush brush;
         playbackCanvas_->AttachBrush(brush);
-        playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
+        playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
         line += 200;
         playbackCanvas_->DetachBrush();
         Drawing::Pen pen;
         playbackCanvas_->AttachPen(pen);
-        playbackCanvas_->DrawTextBlob(textBlob.get(), 200, line);
+        playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
         line += 200;
         playbackCanvas_->DetachPen();
     }
@@ -496,14 +497,6 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 52)
 //对应用例 FontStyleSet_MatchStyle_3053
 DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 53)
 {
-    std::shared_ptr<Drawing::FontMgr> font_mgr(Drawing::FontMgr::CreateDynamicFontMgr());
-    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(font_mgr->CreateStyleSet(0));
-    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
-    Drawing::FontStyle::INVISIBLE_WEIGHT,
-    Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
-    Drawing::FontStyle::ITALIC_SLANT}
-    ));
-
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
     Drawing::FontStyle::ITALIC_SLANT);
@@ -512,7 +505,6 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 53)
 //对应用例 FontStyleSet_MatchStyle_3054
 DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 54)
 {
-
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
     Drawing::FontStyle::UPRIGHT_SLANT);
