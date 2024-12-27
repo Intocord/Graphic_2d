@@ -311,7 +311,7 @@ void RSFilterDrawable::MarkNeedClearFilterCache()
         lastCacheType_, cacheUpdateInterval_, canSkipFrame_, stagingIsLargeArea_,
         filterType_, pendingPurge_, stagingForceClearCacheForLastFrame_, stagingRotationChanged_);
 
-    ROSEN_LOGI("RSFilterDrawable::MarkNeedClearFilterCache nodeId[%{public}llu], forceUseCache_:%{public}d,"
+    ROSEN_LOGI("RSFilterDrawable::MarkNeedClearFilterCache nodeId[%{public}lu], forceUseCache_:%{public}d,"
         "forceClearCache_:%{public}d, hashChanged:%{public}d, regionChanged_:%{public}d, belowDirty_:%{public}d,"
         "lastCacheType:%{public}hhu, cacheUpdateInterval_:%{public}d, canSkip:%{public}d, isLargeArea:%{public}d,"
         "filterType_:%{public}d, pendingPurge_:%{public}d,"
