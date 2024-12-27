@@ -46,10 +46,10 @@ HWTEST_F(RSSurfaceFpsManagerTest, RegisterAndUnregister, TestSize.Level1)
     std::string name = "surfacefps0";
     surfaceFpsManager.Register(id, name);
     size_t size = 1;
-    EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap());
+    EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap().size());
     surfaceFpsManager.Unregister(id);
     size = 0;
-    EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap());
+    EXPECT_EQ(size, surfaceFpsManager.GetSurfaceFpsMap().size());
 }
 
 /**
