@@ -501,9 +501,71 @@ void RSRenderNode::DecreaseCrossScreenNum()
     }
 }
 
-void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index)
+void RSRenderNode::AddCrossParentChild(const SharedPtr& child, int32_t index)
 {
-    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
+    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
+    // so this child will not remove from the old parent.
+    if (child == nullptr) {
+        return;
+    }
+    child->IncreaseCrossScreenNum();
+    // Set parent-child relationship
+    child->SetParent(weak_from_this());
+    if (index < 0 || index >= static_cast<int32_t>(children_.size())) {
+        children_.emplace_back(child);
+    } else {
+        children_.emplace(std::next(children_.begin(), index), child);
+    }
+
+    disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
+    // A child is not on the tree until its parent is on the tree
+    if (isOnTheTree_) {
+        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
+            uifirstRootNodeId_, displayNodeId_);
+    }
+    if (child->IsCrossNode()) {
+        child->SetDirty();
+    }
+    SetContentDirty();
+    isFullChildrenListValid_ = false;
+}
+
+void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent)
+{
+    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
+    // set the newParentId to rebuild the parent-child relationship.
+    if (child == nullptr) {
+        return;
+    }
+    child->DecreaseCrossScreenNum();
+    // break parent-child relationship
+    auto it = std::find_if(children_.begin(), children_.end(),
+        [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
+    if (it == children_.end()) {
+        return;
+    }
+    // avoid duplicate entry in disappearingChildren_ (this should not happen)
+    disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
+    // if child has disappearing transition, add it to disappearingChildren_
+    if (child->HasDisappearingTransition(true)) {
+        ROSEN_LOGD("RSRenderNode::RemoveChild %{public}" PRIu64 " move child(id %{public}" PRIu64 ")"
+            " into disappearingChildren", GetId(), child->GetId());
+        // keep shared_ptr alive for transition
+        uint32_t origPos = static_cast<uint32_t>(std::distance(children_.begin(), it));
+        disappearingChildren_.emplace_back(child, origPos);
+    } else {
+        child->SetParent(newParent);
+        // attention: set new parent means 'old' parent has removed this child
+        hasRemovedChild_ = true;
+    }
+    children_.erase(it);
+    SetContentDirty();
+    isFullChildrenListValid_ = false;
+}
+
+void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index)
+{
+    // Only used in PC extend screen
     if (child == nullptr) {
         return;
     }
@@ -518,7 +580,7 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeI
         auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
             context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
         context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
-        RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossParentChild cloneNodeId=%" PRIu64 "", cloneNodeId);
+        RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
         child->ApplyModifiers();
         cloneNode->GetMutableRenderProperties().SetPositionZ(child->GetRenderProperties().GetPositionZ());
         cloneNode->isCrossCloneNode_ = true;
@@ -526,7 +588,7 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeI
 
         auto cloneNodeParams = static_cast<RSRenderParams*>(cloneNode->stagingRenderParams_.get());
         if (cloneNodeParams == nullptr) {
-            ROSEN_LOGE("RSRenderNode::AddCrossParentChild failed! clone node params is null. id=%{public}"
+            ROSEN_LOGE("RSRenderNode::AddCrossScreenChild failed! clone node params is null. id=%{public}"
                 "" PRIu64 "", GetId());
             return;
         }
@@ -545,7 +607,7 @@ void RSRenderNode::AddNodeCloneFromHere(SharedPtr node)
     nodesCloneFromHere_.emplace_back(node);
 }
 
-void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent)
+void RSRenderNode::RemoveCrossScreenChild(const SharedPtr& child)
 {
     // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     if (child == nullptr) {
@@ -559,7 +621,7 @@ void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr&
         }
     );
     if (cloneIt == child->nodesCloneFromHere_.end()) {
-        ROSEN_LOGE("RSRenderNode::RemoveCrossParentChild can not find clone node %{public}" PRIu64 " in source node"
+        ROSEN_LOGE("RSRenderNode::RemoveCrossScreenChild can not find clone node %{public}" PRIu64 " in source node"
             "(id %{public}" PRIu64 ")", GetId(), child->GetId());
         return;
     }
@@ -1890,7 +1952,7 @@ void RSRenderNode::UpdateRenderStatus(RectI& dirtyRegion, bool isPartialRenderEn
 
 void RSRenderNode::MapAndUpdateChildrenRect()
 {
-    auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
+    auto geoPtr = GetRenderProperties().GetBoundsGeometry();
     if (!shouldPaint_ || geoPtr == nullptr) {
         return;
     }
@@ -2169,8 +2231,8 @@ void RSRenderNode::UpdateFilterCacheWithSelfDirty()
     RS_OPTIONAL_TRACE_NAME_FMT("node[%llu] UpdateFilterCacheWithSelfDirty lastRect:%s, currRegion:%s",
         GetId(), lastFilterRegion_.ToString().c_str(), filterRegion_.ToString().c_str());
     const auto& properties = GetRenderProperties();
-    if ((properties.GetBackgroundFilter() || properties.GetNeedDrawBehindWindow()) &&
-        !filterRegion_.IsInsideOf(lastFilterRegion_)) {
+    if ((properties.GetBackgroundFilter() && !filterRegion_.IsInsideOf(lastFilterRegion_)) ||
+        (properties.GetNeedDrawBehindWindow() && filterRegion_ != lastFilterRegion_)) {
         auto filterDrawable = GetFilterDrawable(false);
         if (filterDrawable != nullptr) {
             if (!IsForceClearOrUseFilterCache(filterDrawable)) {
@@ -4742,6 +4804,31 @@ void RSRenderNode::ProcessBehindWindowAfterApplyModifiers()
     } else {
         rootNode->RemoveChildBlurBehindWindow(GetId());
     }
+}
+
+void RSRenderNode::UpdateDrawableBehindWindow()
+{
+    AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
+    SetContentDirty();
+#ifdef RS_ENABLE_GPU
+    auto dirtySlots = RSDrawable::CalculateDirtySlots(dirtyTypes_, drawableVec_);
+    if (dirtySlots.empty()) {
+        RS_LOGD("RSRenderNode::UpdateDrawableBehindWindow dirtySlots is empty");
+        return;
+    }
+    bool drawableChanged = RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlots);
+    RSDrawable::FuzeDrawableSlots(*this, drawableVec_);
+    RS_LOGD("RSRenderNode::UpdateDrawableBehindWindow drawableChanged:%{public}d", drawableChanged);
+    if (drawableChanged) {
+        RSDrawable::UpdateSaveRestore(*this, drawableVec_, drawableVecStatus_);
+        UpdateDisplayList();
+    }
+    if (dirtySlots_.empty()) {
+        dirtySlots_ = std::move(dirtySlots);
+    } else {
+        dirtySlots_.insert(dirtySlots.begin(), dirtySlots.end());
+    }
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS
