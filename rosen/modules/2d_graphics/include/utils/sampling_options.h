@@ -74,8 +74,8 @@ public:
     inline void Dump(std::string& out) const;
 
 private:
-    bool useCubic = false;
-    CubicResampler cubic = {0, 0};
+    bool useCubic;
+    CubicResampler cubic;
     FilterMode filter = FilterMode::NEAREST;
     MipmapMode mipmap = MipmapMode::NONE;
 };
