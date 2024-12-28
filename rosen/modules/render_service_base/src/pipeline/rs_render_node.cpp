@@ -816,17 +816,28 @@ void RSRenderNode::DumpDrawCmdModifiers(std::string& out) const
         return;
     }
     std::string splitStr = ", ";
-    std::string modifierDesc = ", DrawCmdModifiers:[";
+    std::string modifierDesc = ", DrawCmdModifiers2:[";
     for (auto& [type, modifiers] : renderContent_->drawCmdModifiers_) {
-        auto modifierTypeString = std::make_shared<RSModifierTypeString>();
-        std::string typeName = modifierTypeString->GetModifierTypeString(type);
+        std::string typeName = "UNKNOWN";
+        auto iter = RS_MODIFIER_TYPE_TO_STRING.find(type);
+        if (iter != RS_MODIFIER_TYPE_TO_STRING.end()) {
+            typeName = iter->second;
+        }
         modifierDesc += typeName + ":[";
         std::string propertyDesc = "";
+        bool found = false;
         for (auto& modifier : modifiers) {
-            modifier->Dump(propertyDesc);
-            propertyDesc += splitStr;
+            if (modifier != nullptr) {
+                found = true;
+                modifier->Dump(propertyDesc);
+                propertyDesc += splitStr;
+            }
+        }
+        if (found) {
+            modifierDesc += propertyDesc.substr(0, propertyDesc.length() - splitStr.length());
         }
         modifierDesc += propertyDesc.substr(0, propertyDesc.length() - splitStr.length()) + "]" + splitStr;
+        modifierDesc += "]" + splitStr;
     }
     out += modifierDesc.substr(0, modifierDesc.length() - splitStr.length()) + "]";
 }

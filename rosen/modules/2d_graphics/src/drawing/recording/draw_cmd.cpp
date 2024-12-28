@@ -16,6 +16,7 @@
 #include "recording/draw_cmd.h"
 
 #include <cstdint>
+#include <sstream>
 
 #include "recording/cmd_list_helper.h"
 #include "recording/draw_cmd_list.h"
@@ -23,6 +24,7 @@
 #include "recording/op_item.h"
 
 #include "draw/brush.h"
+#include "draw/color.h"
 #include "draw/path.h"
 #include "draw/surface.h"
 #include "effect/color_filter.h"
@@ -280,12 +282,12 @@ void DrawOpItem::GenerateHandleFromPaint(CmdList& cmdList, const Paint& paint, P
     }
 }
 
-std::string DrawOpItem::GetOpDesc()
+std::string DrawOpItem::GetOpDesc() const
 {
     return typeOpDes[GetType()];
 }
 
-void DrawOpItem::Dump(std::string& out)
+void DrawOpItem::Dump(std::string& out) const
 {
     out += typeOpDes[GetType()];
 }
@@ -356,6 +358,15 @@ DrawWithPaintOpItem::DrawWithPaintOpItem(const DrawCmdList& cmdList, const Paint
     GeneratePaintFromHandle(paintHandle, cmdList, paint_);
 }
 
+void DrawWithPaintOpItem::Dump(std::string& out) const
+{
+    DrawOpItem::Dump(out);
+    out += "[paint";
+    paint_.Dump(out);
+    DumpItems(out);
+    out += ']';
+}
+
 /* DrawPointOpItem */
 UNMARSHALLING_REGISTER(DrawPoint, DrawOpItem::POINT_OPITEM,
     DrawPointOpItem::Unmarshalling, sizeof(DrawPointOpItem::ConstructorHandle));
@@ -379,6 +390,12 @@ void DrawPointOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->AttachPaint(paint_);
     canvas->DrawPoint(point_);
+}
+
+void DrawPointOpItem::DumpItems(std::string& out) const
+{
+    out += " point";
+    point_.Dump(out);
 }
 
 /* DrawPointsOpItem */
@@ -436,6 +453,14 @@ void DrawLineOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawLine(startPt_, endPt_);
 }
 
+void DrawLineOpItem::DumpItems(std::string& out) const
+{
+    out += " startPt";
+    startPt_.Dump(out);
+    out += " endPt";
+    endPt_.Dump(out);
+}
+
 /* DrawRectOpItem */
 UNMARSHALLING_REGISTER(DrawRect, DrawOpItem::RECT_OPITEM,
     DrawRectOpItem::Unmarshalling, sizeof(DrawRectOpItem::ConstructorHandle));
@@ -459,6 +484,12 @@ void DrawRectOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->AttachPaint(paint_);
     canvas->DrawRect(rect_);
+}
+
+void DrawRectOpItem::DumpItems(std::string& out) const
+{
+    out += " rect";
+    rect_.Dump(out);
 }
 
 /* DrawRoundRectOpItem */
@@ -485,6 +516,13 @@ void DrawRoundRectOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->AttachPaint(paint_);
     canvas->DrawRoundRect(rrect_);
 }
+
+void DrawRoundRectOpItem::DumpItems(std::string& out) const
+{
+    out += " rrect";
+    rrect_.Dump(out);
+}
+
 
 /* DrawNestedRoundRectOpItem */
 UNMARSHALLING_REGISTER(DrawNestedRoundRect, DrawOpItem::NESTED_ROUND_RECT_OPITEM,
@@ -514,6 +552,14 @@ void DrawNestedRoundRectOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawNestedRoundRect(outerRRect_, innerRRect_);
 }
 
+void DrawNestedRoundRectOpItem::DumpItems(std::string& out) const
+{
+    out += " outerRRect";
+    outerRRect_.Dump(out);
+    out += " innerRRect";
+    innerRRect_.Dump(out);
+}
+
 /* DrawArcOpItem */
 UNMARSHALLING_REGISTER(DrawArc, DrawOpItem::ARC_OPITEM,
     DrawArcOpItem::Unmarshalling, sizeof(DrawArcOpItem::ConstructorHandle));
@@ -539,6 +585,15 @@ void DrawArcOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->AttachPaint(paint_);
     canvas->DrawArc(rect_, startAngle_, sweepAngle_);
 }
+
+void DrawArcOpItem::DumpItems(std::string& out) const
+{
+    out += " rect";
+    rect_.Dump(out);
+    out += " startAngle:" + std::to_string(startAngle_);
+    out += " sweepAngle:" + std::to_string(sweepAngle_);
+}
+
 
 /* DrawPieOpItem */
 UNMARSHALLING_REGISTER(DrawPie, DrawOpItem::PIE_OPITEM,
@@ -566,6 +621,14 @@ void DrawPieOpItem::Playback(Canvas* canvas, const Rect* rect)
     canvas->DrawPie(rect_, startAngle_, sweepAngle_);
 }
 
+void DrawPieOpItem::DumpItems(std::string& out) const
+{
+    out += " rect";
+    rect_.Dump(out);
+    out += " startAngle:" + std::to_string(startAngle_);
+    out += " sweepAngle:" + std::to_string(sweepAngle_);
+}
+
 /* DrawOvalOpItem */
 UNMARSHALLING_REGISTER(DrawOval, DrawOpItem::OVAL_OPITEM,
     DrawOvalOpItem::Unmarshalling, sizeof(DrawOvalOpItem::ConstructorHandle));
@@ -589,6 +652,12 @@ void DrawOvalOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->AttachPaint(paint_);
     canvas->DrawOval(rect_);
+}
+
+void DrawOvalOpItem::DumpItems(std::string& out) const
+{
+    out += " rect";
+    rect_.Dump(out);
 }
 
 /* DrawCircleOpItem */
@@ -615,6 +684,13 @@ void DrawCircleOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     canvas->AttachPaint(paint_);
     canvas->DrawCircle(centerPt_, radius_);
+}
+
+void DrawCircleOpItem::DumpItems(std::string& out) const
+{
+    out += " centerPt";
+    centerPt_.Dump(out);
+    out += " radius:" + std::to_string(radius_);
 }
 
 /* DrawPathOpItem */
@@ -651,6 +727,14 @@ void DrawPathOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->AttachPaint(paint_);
     canvas->DrawPath(*path_);
+}
+
+void DrawPathOpItem::DumpItems(std::string& out) const
+{
+    if (path_ != nullptr) {
+        out += " Path";
+        path_->Dump(out);
+    }
 }
 
 /* DrawBackgroundOpItem */
@@ -796,6 +880,14 @@ void DrawRegionOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->AttachPaint(paint_);
     canvas->DrawRegion(*region_);
+}
+
+void DrawRegionOpItem::DumpItems(std::string& out) const
+{
+    if (region_ != nullptr) {
+        out += " Region";
+        region_->Dump(out);
+    }
 }
 
 /* DrawVerticesOpItem */
@@ -995,6 +1087,51 @@ void DrawAtlasOpItem::Playback(Canvas* canvas, const Rect* rect)
         samplingOptions_, rectPtr);
 }
 
+void DrawAtlasOpItem::DumpItems(std::string& out) const
+{
+    out += " Xform[";
+    for (auto& e: xform_) {
+        e.Dump(out);
+        out += ' ';
+    }
+    if (xform_.size() > 0) {
+        out.pop_back();
+    }
+    out += ']';
+
+    out += " Tex[";
+    for (auto& e: tex_) {
+        e.Dump(out);
+        out += ' ';
+    }
+    if (tex_.size() > 0) {
+        out.pop_back();
+    }
+    out += ']';
+
+    out += " Colors[";
+    for (auto e: colors_) {
+        Color color(e);
+        color.Dump(out);
+        out += ' ';
+    }
+    if (colors_.size() > 0) {
+        out.pop_back();
+    }
+    out += ']';
+
+    out += " mode:" + std::to_string(static_cast<int>(mode_));
+    out += " SamplingOption";
+    samplingOptions_.Dump(out);
+    out += " hasCullRect:" + std::string(hasCullRect_ ? "true" : "false");
+    out += " CullRect";
+    cullRect_.Dump(out);
+    if (atlas_ != nullptr) {
+        out += " Atlas";
+        atlas_->Dump(out);
+    }
+}
+
 /* DrawBitmapOpItem */
 UNMARSHALLING_REGISTER(DrawBitmap, DrawOpItem::BITMAP_OPITEM,
     DrawBitmapOpItem::Unmarshalling, sizeof(DrawBitmapOpItem::ConstructorHandle));
@@ -1029,6 +1166,15 @@ void DrawBitmapOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->AttachPaint(paint_);
     canvas->DrawBitmap(*bitmap_, px_, py_);
+}
+
+void DrawBitmapOpItem::DumpItems(std::string& out) const
+{
+    out += " px:" + std::to_string(px_) + " py:" + std::to_string(py_);
+    if (bitmap_ != nullptr) {
+        out += " Bitmap";
+        bitmap_->Dump(out);
+    }
 }
 
 /* DrawImageOpItem */
@@ -1069,6 +1215,17 @@ void DrawImageOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->AttachPaint(paint_);
     canvas->DrawImage(*image_, px_, py_, samplingOptions_);
+}
+
+void DrawImageOpItem::DumpItems(std::string& out) const
+{
+    out += " px:" + std::to_string(px_) + " py:" + std::to_string(py_);
+    out += " SamplingOptions";
+    samplingOptions_.Dump(out);
+    if (image_ != nullptr) {
+        out += " Image";
+        image_->Dump(out);
+    }
 }
 
 /* DrawImageRectOpItem */
@@ -1132,6 +1289,22 @@ void DrawImageRectOpItem::Playback(Canvas* canvas, const Rect* rect)
     }
     canvas->AttachPaint(paint_);
     canvas->DrawImageRect(*image_, src_, dst_, sampling_, constraint_);
+}
+
+void DrawImageRectOpItem::DumpItems(std::string& out) const
+{
+    out += " Src";
+    src_.Dump(out);
+    out += " Dst";
+    src_.Dump(out);
+    out += " Sampling";
+    sampling_.Dump(out);
+    out += " constraint:" + std::to_string(static_cast<int>(constraint_));
+    if (image_ != nullptr) {
+        out += " Image";
+        image_->Dump(out);
+    }
+    out += " isForeground:" + std::string(isForeground_ ? "true" : "false");
 }
 
 /* DrawRecordCmdOpItem */
@@ -1543,6 +1716,22 @@ std::shared_ptr<DrawImageRectOpItem> DrawTextBlobOpItem::GenerateCachedOpItem(Ca
         SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, fakePaint);
 }
 
+void DrawTextBlobOpItem::DumpItems(std::string& out) const
+{
+    out += " scalarX:" + std::to_string(x_) + " scalarY:" + std::to_string(y_);
+    if (textBlob_) {
+        out += " TextBlob[";
+        out += "UniqueID:" + std::to_string(textBlob_->UniqueID());
+        auto bounds = textBlob_->Bounds();
+        if (bounds) {
+            out += " Bounds";
+            bounds->Dump(out);
+        }
+        out += " isEmoji:" + std::string(textBlob_->IsEmoji() ? "true" : "false");
+        out += "]";
+    }
+}
+
 /* DrawSymbolOpItem */
 UNMARSHALLING_REGISTER(DrawSymbol, DrawOpItem::SYMBOL_OPITEM,
     DrawSymbolOpItem::Unmarshalling, sizeof(DrawSymbolOpItem::ConstructorHandle));
@@ -1631,6 +1820,19 @@ void DrawSymbolOpItem::MergeDrawingPath(
         }
         multPath.AddPath(pathTemp);
     }
+}
+
+void DrawSymbolOpItem::DumpItems(std::string& out) const
+{
+    out += " symbol[symbolId:" + std::to_string(symbol_.symbolId);
+    out += " DrawingType:" + std::to_string(static_cast<int>(symbol_.path_.GetDrawingType()));
+    auto rect = symbol_.path_.GetBounds();
+    out += " path";
+    rect.Dump(out);
+    out += " symbolGlyphId:" + std::to_string(symbol_.symbolInfo_.symbolGlyphId);
+    out += "]";
+    out += " locate";
+    locate_.Dump(out);
 }
 
 /* ClipRectOpItem */
