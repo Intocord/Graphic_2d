@@ -816,17 +816,28 @@ void RSRenderNode::DumpDrawCmdModifiers(std::string& out) const
         return;
     }
     std::string splitStr = ", ";
-    std::string modifierDesc = ", DrawCmdModifiers:[";
+    std::string modifierDesc = ", DrawCmdModifiers2:[";
     for (auto& [type, modifiers] : renderContent_->drawCmdModifiers_) {
-        auto modifierTypeString = std::make_shared<RSModifierTypeString>();
-        std::string typeName = modifierTypeString->GetModifierTypeString(type);
+        std::string typeName = "UNKNOWN";
+        auto iter = RS_MODIFIER_TYPE_TO_STRING.find(type);
+        if (iter != RS_MODIFIER_TYPE_TO_STRING.end()) {
+            typeName = iter->second;
+        }
         modifierDesc += typeName + ":[";
         std::string propertyDesc = "";
+        bool found = false;
         for (auto& modifier : modifiers) {
-            modifier->Dump(propertyDesc);
-            propertyDesc += splitStr;
+            if (modifier != nullptr) {
+                found = true;
+                modifier->Dump(propertyDesc);
+                propertyDesc += splitStr;
+            }
+        }
+        if (found) {
+            modifierDesc += propertyDesc.substr(0, propertyDesc.length() - splitStr.length());
         }
         modifierDesc += propertyDesc.substr(0, propertyDesc.length() - splitStr.length()) + "]" + splitStr;
+        modifierDesc += "]" + splitStr;
     }
     out += modifierDesc.substr(0, modifierDesc.length() - splitStr.length()) + "]";
 }
@@ -2383,6 +2394,9 @@ void RSRenderNode::ApplyModifier(RSModifierContext& context, std::shared_ptr<RSR
 
 void RSRenderNode::ApplyModifiers()
 {
+    RS_LOGI_IF(DEBUG_NODE, "RSRenderNode::apply modifiers isFullChildrenListValid_:%{public}d"
+        " isChildrenSorted_:%{public}d childrenHasSharedTransition_:%{public}d",
+        isFullChildrenListValid_, isChildrenSorted_, childrenHasSharedTransition_);
     if (UNLIKELY(!isFullChildrenListValid_)) {
         GenerateFullChildrenList();
         AddDirtyType(RSModifierType::CHILDREN);
@@ -2393,6 +2407,7 @@ void RSRenderNode::ApplyModifiers()
         // if children has shared transition, force regenerate RSChildrenDrawable
         AddDirtyType(RSModifierType::CHILDREN);
     } else if (!RSRenderNode::IsDirty() || dirtyTypes_.none()) {
+        RS_LOGD("RSRenderNode::apply modifiers RSRenderNode's dirty is false or dirtyTypes_ is none");
         // clean node, skip apply
         return;
     }
@@ -2406,12 +2421,15 @@ void RSRenderNode::ApplyModifiers()
     // Apply modifiers
     auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(shared_from_this());
     if (displayNode && displayNode->GetCurrentScbPid() != -1) {
+        RS_LOGD("RSRenderNode::apply modifiers displayNode's currentScbPid:%{public}d",
+            displayNode->GetCurrentScbPid());
         for (auto& [id, modifier] : modifiers_) {
             if (ExtractPid(id) == displayNode->GetCurrentScbPid()) {
                 ApplyModifier(context, modifier);
             }
         }
     } else {
+        RS_LOGD("RSRenderNode::apply modifiers displayNode is nullptr or displayNode's currentScbPid is -1");
         for (auto& [id, modifier] : modifiers_) {
             ApplyModifier(context, modifier);
         }
@@ -2422,6 +2440,10 @@ void RSRenderNode::ApplyModifiers()
     MarkForegroundFilterCache();
     UpdateShouldPaint();
 
+    RS_LOGI_IF(DEBUG_NODE,
+        "RSRenderNode::apply modifiers RenderProperties's sandBox's hasValue is %{public}d"
+        " isTextureExportNode_:%{public}d", GetRenderProperties().GetSandBox().has_value(),
+        isTextureExportNode_);
     if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT)) ||
         dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT_TYPE))) {
         ProcessBehindWindowAfterApplyModifiers();
@@ -2485,10 +2507,13 @@ void RSRenderNode::UpdateDrawableVecV2()
     // Step 1: Collect dirty slots
     auto dirtySlots = RSDrawable::CalculateDirtySlots(dirtyTypes_, drawableVec_);
     if (dirtySlots.empty()) {
+        RS_LOGD("RSRenderNode::update drawable VecV2 dirtySlots is empty");
         return;
     }
     // Step 2: Update or regenerate drawable if needed
     bool drawableChanged = RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlots);
+    RS_LOGI_IF(DEBUG_NODE,
+        "RSRenderNode::update drawable VecV2 drawableChanged:%{public}d", drawableChanged);
     // Step 2.1 (optional): fuze some drawables
     RSDrawable::FuzeDrawableSlots(*this, drawableVec_);
     // If any drawable has changed, or the CLIP_TO_BOUNDS slot has changed, then we need to recalculate
@@ -3151,6 +3176,8 @@ bool RSRenderNode::IsSuggestedDrawInGroup() const
 void RSRenderNode::MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool includeProperty)
 {
     RS_OPTIONAL_TRACE_NAME_FMT("MarkNodeGroup type:%d isNodeGroup:%d id:%llu", type, isNodeGroup, GetId());
+    RS_LOGI_IF(DEBUG_NODE, "RSRenderNode::MarkNodeGP type:%{public}d isNodeGroup:%{public}d id:%{public}" PRIu64,
+        type, isNodeGroup, GetId());
     if (isNodeGroup && type == NodeGroupType::GROUPED_BY_UI) {
         auto context = GetContext().lock();
         if (context && context->GetNodeMap().IsResidentProcessNode(GetId())) {

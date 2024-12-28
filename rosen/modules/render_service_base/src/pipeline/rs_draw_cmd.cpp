@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#include <sstream>
+
 #include "pipeline/rs_draw_cmd.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "platform/common/rs_log.h"
@@ -548,6 +550,17 @@ void DrawImageWithParmOpItem::SetNodeId(NodeId id)
     objectHandle_->SetNodeId(id);
 }
 
+void DrawImageWithParmOpItem::Dump(std::string& out) const
+{
+    out += "[sampling:";
+    sampling_.Dump(out);
+    out += " objectHandle:";
+    
+    std::stringstream stream;
+    stream << std::hex << objectHandle_.get() << "]";
+    out += std::string(stream.str());
+}
+
 /* DrawPixelMapWithParmOpItem */
 UNMARSHALLING_REGISTER(DrawPixelMapWithParm, DrawOpItem::PIXELMAP_WITH_PARM_OPITEM,
     DrawPixelMapWithParmOpItem::Unmarshalling, sizeof(DrawPixelMapWithParmOpItem::ConstructorHandle));
@@ -600,6 +613,12 @@ void DrawPixelMapWithParmOpItem::SetNodeId(NodeId id)
     objectHandle_->SetNodeId(id);
 }
 
+void DrawPixelMapWithParmOpItem::DumpItems(std::string& out) const
+{
+    out += " sampling";
+    sampling_.Dump(out);
+}
+
 /* DrawPixelMapRectOpItem */
 UNMARSHALLING_REGISTER(DrawPixelMapRect, DrawOpItem::PIXELMAP_RECT_OPITEM,
     DrawPixelMapRectOpItem::Unmarshalling, sizeof(DrawPixelMapRectOpItem::ConstructorHandle));
@@ -650,6 +669,12 @@ void DrawPixelMapRectOpItem::SetNodeId(NodeId id)
         return;
     }
     objectHandle_->SetNodeId(id);
+}
+
+void DrawPixelMapRectOpItem::DumpItems(std::string& out) const
+{
+    out += " sampling";
+    sampling_.Dump(out);
 }
 
 /* DrawFuncOpItem */
@@ -1085,6 +1110,18 @@ bool DrawSurfaceBufferOpItem::CreateEglTextureId()
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, wrapT);
 
     return true;
+}
+
+void DrawSurfaceBufferOpItem::DumpItems(std::string& out) const
+{
+    out += " surfaceBufferInfo[width:" + std::to_string(surfaceBufferInfo_.width_);
+    out += " height:" + std::to_string(surfaceBufferInfo_.height_);
+    out += " offSetX:" + std::to_string(surfaceBufferInfo_.offSetX_);
+    out += " offSetY:" + std::to_string(surfaceBufferInfo_.offSetY_);
+    out += "]";
+#ifdef RS_ENABLE_GL
+    out += " texId:" + std::to_string(texId_);
+#endif
 }
 #endif
 }
