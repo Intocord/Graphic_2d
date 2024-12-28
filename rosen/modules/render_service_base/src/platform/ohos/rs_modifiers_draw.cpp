@@ -19,6 +19,7 @@
 #include "command/rs_canvas_node_command.h"
 #include "render_context/memory_handler.h"
 #include "pipeline/rs_modifiers_draw_thread.h"
+#include "ffrt_inner.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -124,7 +125,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
 }
 
 void RSModifiersDraw::Playback(
-    std::shared_ptr<Drawing::Surface>& surface, std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType)
+    std::shared_ptr<Drawing::Surface>& surface, const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType)
 {
     auto canvas = surface->GetCanvas();
     cmdList->Playback(*canvas, nullptr);
@@ -150,7 +151,7 @@ void RSModifiersDraw::Playback(
     surface->FlushAndSubmit(isCanvasType);
 }
 
-void RSModifiersDraw::AddPixelMapDrawOp(std::shared_ptr<Drawing::DrawCmdList>& cmdList,
+void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
     std::shared_ptr<Media::PixelMap> pixelMap, int32_t width, int32_t height)
 {
     Drawing::AdaptiveImageInfo adaptiveImageInfo = { 0, 0, {}, 1.0, 0, width, height };
@@ -164,7 +165,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(std::shared_ptr<Drawing::DrawCmdList>& c
         objectHandle, sampling, paintHandle);
 }
 
-void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(std::shared_ptr<Drawing::DrawCmdList>& cmdList,
+void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
     const NodeId nodeId)
 {
     int32_t width = cmdList->GetWidth();
@@ -200,7 +201,7 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(std::shared_ptr<Drawing::
     AddPixelMapDrawOp(cmdList, std::move(pixelMap), width, height);
 }
 
-void RSModifiersDraw::MakePixelMapDrawCmdListForOther(std::shared_ptr<Drawing::DrawCmdList>& cmdList)
+void RSModifiersDraw::MakePixelMapDrawCmdListForOther(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
 {
     int32_t width = cmdList->GetWidth();
     int32_t height = cmdList->GetHeight();
@@ -249,6 +250,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         return transactionData;
     }
 
+    RS_TRACE_NAME("ConvertTransaction");
     for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
         auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
         if (drawCmdList == nullptr) {
@@ -268,10 +270,13 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         if (isCanvas) {
             MakePixelMapDrawCmdListForCanvas(drawCmdList, command->GetNodeId());
         } else {
-            MakePixelMapDrawCmdListForOther(drawCmdList);
+            ffrt::submit([drawCmdList = std::move(drawCmdList)]() {
+                MakePixelMapDrawCmdListForOther(drawCmdList);
+            }, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
         }
     }
 
+    ffrt::wait();
     return transactionData;
 }
 
