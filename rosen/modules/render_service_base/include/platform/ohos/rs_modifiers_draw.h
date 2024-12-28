@@ -41,6 +41,11 @@ class RSModifiersDraw {
 public:
     static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
 
+    static void MakePixelMapDrawCmdListForCanvas(
+        const std::shared_ptr<Drawing::DrawCmdList>& cmdList, const NodeId nodeId);
+
+    static void MakePixelMapDrawCmdListForOther(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
+
     static void RemoveSurfaceByNodeId(NodeId nodeId);
 
     static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
@@ -53,15 +58,10 @@ private:
         const int32_t& width, const int32_t& height);
 
     static void Playback(
-        std::shared_ptr<Drawing::Surface>& surface, std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
+        std::shared_ptr<Drawing::Surface>& surface, const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
 
-    static void AddPixelMapDrawOp(std::shared_ptr<Drawing::DrawCmdList>& cmdList,
+    static void AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
         std::shared_ptr<Media::PixelMap> pixelMap, int32_t width, int32_t height);
-
-    static void MakePixelMapDrawCmdListForCanvas(
-        std::shared_ptr<Drawing::DrawCmdList>& cmdList, const NodeId nodeId);
-
-    static void MakePixelMapDrawCmdListForOther(std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
     static bool TargetCommad(const std::unique_ptr<RSCommand>& cmd);
 
