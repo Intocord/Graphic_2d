@@ -45,7 +45,10 @@ public:
     ~RSRenderNodeDrawable() override;
 
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
-
+    // collect node
+    static void seachNode(std::shared_ptr<RSBaseRenderNode> rootNode);
+    // collect node
+    void CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& node);
     void Draw(Drawing::Canvas& canvas) override;
     virtual void OnDraw(Drawing::Canvas& canvas);
     virtual void OnCapture(Drawing::Canvas& canvas);
@@ -169,6 +172,7 @@ protected:
     void ClearCachedSurface();
 
     bool CheckIfNeedUpdateCache(RSRenderParams& params, int32_t& updateTimes);
+    void UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList);
     void UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params);
     void TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas& canvas, const RSRenderParams& params);
 

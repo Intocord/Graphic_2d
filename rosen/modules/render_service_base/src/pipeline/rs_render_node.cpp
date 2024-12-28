@@ -403,6 +403,18 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         firstLevelNodeId_ = firstLevelNodeId;
         OnTreeStateChanged();
     } else {
+        if (RSNodeOccluder::Instance()->isHDOpened) {
+            // RS_TRACE_NAME_FMT("wj RSRenderNode::SetIsOnTheTree isOnTheTree_=false id: %llu", GetId());
+            RSNodeOccluder::Instance()->nodeMap1[GetId()] = GetId();
+            auto isCollectedNode1 = RSNodeOccluder::Instance()->nodeVecMap1.find(GetId());
+            if (isCollectedNode1 != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
+                RSNodeOccluder::Instance()->nodeVecMap1.erase(isCollectedNode1);
+            }
+            auto isCollectedNode0 = RSNodeOccluder::Instance()->nodeVecMap0.find(GetId());
+            if (isCollectedNode0 != RSNodeOccluder::Instance()->nodeVecMap0.end()) {
+                RSNodeOccluder::Instance()->nodeVecMap0.erase(isCollectedNode0);
+            }
+        }
         OnTreeStateChanged();
         instanceRootNodeId_ = instanceRootNodeId;
         if (firstLevelNodeId_ != INVALID_NODEID) {
@@ -1052,6 +1064,7 @@ void RSRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
+    RS_TRACE_NAME("chenh RSRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }
@@ -4659,9 +4672,42 @@ bool SharedTransitionParam::UpdateHierarchyAndReturnIsLower(const NodeId nodeId)
     // applications will be traversed by reverse order. If visitingInNode matches crossApplication_, inNode is above
     // outNode. Otherwise, inNode is below outNode.
     relation_ = (visitingInNode == crossApplication_) ? NodeHierarchyRelation::IN_NODE_ABOVE_OUT_NODE
-                                                      : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
+                                                        : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
     // If crossApplication_ is true, first visited node (this node) has higher hierarchy. and vice versa.
     return !crossApplication_;
+}
+
+void RSRenderNode::SetParentOcclusionScene(int occlusionScene)
+{
+    RS_TRACE_NAME_FMT("SetParentOcclusionScene node id %lld, occlusionScene:%d",
+        GetId(), occlusionScene);
+    occlusionScene_ = occlusionScene;
+}
+
+void RSRenderNode::SetOcclusionScene(int occlusionScene)
+{
+    RS_TRACE_NAME_FMT("SetOcclusionScene node id %lld, occlusionScene:%d",
+        GetId(), occlusionScene);
+    auto renderNode = GetParent().lock();
+    if (renderNode) {
+        renderNode->SetParentOcclusionScene(occlusionScene);
+    }
+
+    // 动画结束清空vec1map和vec2map
+    if (occlusionScene == 0) {
+        RSNodeOccluder::Instance()->nodeVecMap1.clear();
+        RSNodeOccluder::Instance()->nodeVecMap0.clear();
+        RSNodeOccluder::Instance()->nodeMap1.clear();
+        RSNodeOccluder::Instance()->isHDOpened = false;
+    } else {
+        // 这里如果场景对应上了则取获取对应的产品化开关是否打开
+        // 默认如果没有配置则是开启的，配置了则取产品化开关
+        RSNodeOccluder::Instance()->isHDOpened = RSSystemProperties::IsProductEnable();
+    }
+}
+
+int RSRenderNode::GetOcclusionScene(){
+    return occlusionScene_;
 }
 
 std::string SharedTransitionParam::Dump() const

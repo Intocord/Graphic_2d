@@ -394,6 +394,8 @@ void RSMainThread::TraverseCanvasDrawingNodesNotOnTree()
 void RSMainThread::Init()
 {
     mainLoop_ = [&]() {
+        RSNodeOccluder::Instance()->isCullingBackground  = RSSystemProperties::IsCullingBG();
+        
         RS_PROFILER_ON_FRAME_BEGIN();
         if (isUniRender_ && !renderThreadParams_) {
 #ifdef RS_ENABLE_GPU
@@ -1376,7 +1378,6 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         if (surfaceNode == nullptr) {
             return;
         }
-
         surfaceNode->ResetAnimateState();
         surfaceNode->ResetRotateState();
         surfaceNode->ResetSpecialLayerChangedFlag();
@@ -2264,7 +2265,9 @@ pid_t RSMainThread::GetDesktopPidForRotationScene() const
 }
 
 void RSMainThread::Render()
-{
+{   
+    RS_TRACE_NAME("chenh RSMainThread::Render" + std::to_string(curTime_));
+
     if (RSSystemParameters::GetRenderStop()) {
         return;
     }
@@ -2351,7 +2354,9 @@ void RSMainThread::Render()
 }
 
 void RSMainThread::OnUniRenderDraw()
-{
+{    
+    RS_TRACE_NAME("chenh RSMainThread::OnUniRenderDraw");
+    
     if (!isUniRender_) {
         return;
     }

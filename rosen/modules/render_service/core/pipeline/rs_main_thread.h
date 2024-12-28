@@ -42,6 +42,7 @@
 #include "memory/rs_app_state_listener.h"
 #include "memory/rs_memory_graphic.h"
 #include "params/rs_render_thread_params.h"
+#include "pipeline/rs_node_occluder.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_draw_frame.h"
 #include "pipeline/rs_uni_render_judgement.h"

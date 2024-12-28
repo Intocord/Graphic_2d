@@ -24,6 +24,7 @@
 #include "pipeline/rs_uni_render_util.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
+#include "pipeline/rs_main_thread.h"
 #include "system/rs_system_parameters.h"
 #include "pipeline/rs_main_thread.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
@@ -39,6 +40,7 @@ RSRenderNodeDrawable::Registrar RSRenderNodeDrawable::instance_;
 thread_local bool RSRenderNodeDrawable::drawBlurForCache_ = false;
 thread_local bool RSRenderNodeDrawable::isOpDropped_ = true;
 thread_local bool RSRenderNodeDrawable::isOffScreenWithClipHole_ = false;
+// bool RSRenderNodeDrawable::pass_sub_draw = false;
 
 namespace {
 constexpr int32_t DRAWING_CACHE_MAX_UPDATE_TIME = 3;
@@ -756,8 +758,41 @@ bool RSRenderNodeDrawable::CheckIfNeedUpdateCache(RSRenderParams& params, int32_
     return false;
 }
 
+void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList) {
+    for (const auto& child : childrenList) {
+        if (!child) {
+            continue;
+        }
+
+        uint64_t nodeId = child->GetId();
+        auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId);
+        if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
+            it->second.cached = true;
+            // RS_TRACE_NAME_FMT("Find cache node id:%llu, it->second.cached = true", nodeId);
+        }
+        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childChildrenListPtr = child->GetSortedChildren();
+        if (childChildrenListPtr) {
+            UpdateCachedStatus(*childChildrenListPtr);
+        }
+        
+    }
++}
+
 void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params)
 {
+    auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId_);
+    if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
+        it->second.cached = true; 
+        // RS_TRACE_NAME_FMT("Find cache node id:%llu, it->second.cached = true", nodeId_);
+    }
+    const auto& node = GetRenderNode();
+    if (node) {
+        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childrenListPtr = node->GetSortedChildren();
+        if (childrenListPtr) {
+            UpdateCachedStatus(*childrenListPtr); 
+        }
+    }
+    
     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     pid_t threadId = gettid();
     bool isHdrOn = false; // todo: temporary set false, fix in future
@@ -870,5 +905,104 @@ void RSRenderNodeDrawable::ProcessedNodeCountInc()
 void RSRenderNodeDrawable::ClearProcessedNodeCount()
 {
     processedNodeCount_ = 0;
+}
+
+// collect node
+void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& cur_node)
+{
+    NodeOCInfo nodeOCInfo;
+    auto& renderProperties = cur_node->GetRenderProperties();
+    nodeOCInfo.id = nodeId_;
+    // 判断vecmap1中是否存在
+
+    auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
+    if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
+        // 已经收集过的节点，用以前的属性
+        nodeOCInfo = collectedNode->second;
+    } else {
+        // 新收集节点，GetRenderProperties()收集基础属性
+        nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
+        nodeOCInfo.PBoundsPositionY = renderProperties.GetBoundsPositionY();
+        nodeOCInfo.PBoundsWidth = renderProperties.GetBoundsWidth();
+        nodeOCInfo.PBoundsHeight = renderProperties.GetBoundsHeight();
+        nodeOCInfo.PScaleX = renderProperties.GetScaleX();
+        nodeOCInfo.PScaleY = renderProperties.GetScaleY();
+        nodeOCInfo.PTranslateX = renderProperties.GetTranslateX();
+        nodeOCInfo.PTranslateY = renderProperties.GetTranslateY();
+        nodeOCInfo.PClipRRectLeft = renderProperties.GetClipRRect().rect_.GetLeft();
+        nodeOCInfo.PClipRRectTop = renderProperties.GetClipRRect().rect_.GetTop();
+        nodeOCInfo.PClipToBounds = renderProperties.GetClipToBounds();
+    }
+
+    nodeOCInfo.fx = nodeOCInfo.PBoundsPositionX;
+    nodeOCInfo.fy = nodeOCInfo.PBoundsPositionY;
+    nodeOCInfo.fw = nodeOCInfo.PBoundsWidth;
+    nodeOCInfo.fh = nodeOCInfo.PBoundsHeight;
+    nodeOCInfo.scaleX = nodeOCInfo.PScaleX;
+    nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
+    nodeOCInfo.fx *= nodeOCInfo.scaleX;
+    nodeOCInfo.fy *= nodeOCInfo.scaleY;
+
+    if (nodeOCInfo.parentId == 0) {
+        auto parent = cur_node->GetParent().lock();
+        if (parent) {
+            nodeOCInfo.parentId = parent->GetId();
+        }
+    }
+
+    auto findParent = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.parentId);
+    if (findParent != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
+        const NodeOCInfo& parentInfo = findParent->second;
+        nodeOCInfo.fx *= parentInfo.scaleX;
+        nodeOCInfo.fy *= parentInfo.scaleY;
+        if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
+            nodeOCInfo.fx += 0;
+        } else {
+            nodeOCInfo.fx += parentInfo.fx;
+            
+        }
+        if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
+            nodeOCInfo.fy += 0;
+        } else {
+            nodeOCInfo.fy += parentInfo.fy;
+        }
+        nodeOCInfo.scaleX *= parentInfo.scaleX;
+        nodeOCInfo.scaleY *= parentInfo.scaleY;
+        nodeOCInfo.clipx = parentInfo.clipx;
+        nodeOCInfo.clipy = parentInfo.clipy;
+        nodeOCInfo.clipw = parentInfo.clipw;
+        nodeOCInfo.cliph = parentInfo.cliph;
+    }
+
+    nodeOCInfo.fx += nodeOCInfo.PTranslateX;
+    nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
+    nodeOCInfo.fy += nodeOCInfo.PTranslateY;
+    nodeOCInfo.fy += nodeOCInfo.PClipRRectTop;
+    nodeOCInfo.fw *= nodeOCInfo.scaleX;
+    nodeOCInfo.fh *= nodeOCInfo.scaleY;
+    nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
+    nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
+    nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + 1;
+
+    if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end() && !nodeOCInfo.opaque) {
+        nodeOCInfo.opaque = false;
+    } else {
+        // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
+        bool notOpaque = ROSEN_EQ(renderProperties.GetAlpha(), 1.0f);
+        bool backgroundNotOpaque = static_cast<uint8_t>(renderProperties.GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !renderProperties.IsBgBrightnessValid();
+        bool withEffect = renderProperties.NeedFilter(); // || cur_node->HasInterpolatingSpringAnimation();  // cur_node->HasFilter()
+        bool withClipBound = cur_node->IsClipBound();
+        bool isLeafNode = cur_node->GetSortedChildren()->empty();
+        if (cur_node->IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
+            || cur_node->GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
+            nodeOCInfo.opaque = false;
+        } else {
+            nodeOCInfo.opaque = true;
+        }
+    }
+
+    nodeOCInfo.FloatToUint();
+    RSNodeOccluder::Instance()->nodeVec1.push_back(nodeOCInfo);
+    RSNodeOccluder::Instance()->nodeVecMap1[nodeOCInfo.id] = nodeOCInfo;
 }
 } // namespace OHOS::Rosen::DrawableV2
