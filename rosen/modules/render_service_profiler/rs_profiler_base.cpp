@@ -999,6 +999,9 @@ void RSProfiler::PushOffsets(const Parcel& parcel, uint32_t parcelNumber, std::v
     if (!IsEnabled()) {
         return;
     }
+    if (!parcelNumber) {
+        return;
+    }
     if (IsWriteMode()) {
         const std::lock_guard<std::mutex> guard(g_mutexCommandOffsets);
         g_parcelNumber2Offset[parcelNumber] = commandOffsets;

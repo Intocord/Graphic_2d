@@ -270,6 +270,7 @@ uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uin
                 g_recordFile.WriteRSData(deltaTime, out.data() + headerOffset, out.size() - headerOffset);
             }
             Network::SendBinary(out.data(), out.size());
+            return g_recordParcelNumber;
         }
     } else {
         g_recordParcelNumber = 0;
@@ -283,7 +284,7 @@ uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uin
         SetSubstitutingPid(g_playbackFile.GetHeaderPids(), g_playbackPid, g_playbackParentNodeId);
         SetMode(Mode::READ);
     }
-    return g_recordParcelNumber;
+    return 0;
 }
 
 void RSProfiler::OnRecvParcel(const MessageParcel* parcel, RSTransactionData* data)
