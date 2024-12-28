@@ -2692,8 +2692,7 @@ void RSNode::RemoveChildByNodeId(NodeId childId)
 
 void RSNode::AddCrossParentChild(SharedPtr child, int index)
 {
-    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
-    // so this child will not remove from the old parent.
+    // AddCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     if (child == nullptr) {
         ROSEN_LOGE("RSNode::AddCrossScreenChild, child is nullptr");
         return;
@@ -2702,31 +2701,23 @@ void RSNode::AddCrossParentChild(SharedPtr child, int index)
         ROSEN_LOGE("RSNode::AddCrossScreenChild, only displayNode support AddCrossScreenChild");
         return;
     }
-    NodeId childId = child->GetId();
 
-    if (index < 0 || index >= static_cast<int>(children_.size())) {
-        children_.push_back(childId);
-    } else {
-        children_.insert(children_.begin() + index, childId);
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        NodeId childId = child->GetHierarchyCommandNodeId();
+        // Generate an id on the client and create a clone node on the server based on the id.
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, GenerateId(), index);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
     }
-    child->SetParent(id_);
-    child->OnAddChildren();
-    child->MarkDirty(NodeDirtyType::APPEARANCE, true);
-
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
-    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-    childId = child->GetHierarchyCommandNodeId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, index);
-    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
 }
 
 void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
 {
-    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens),
-    // set the newParentId to rebuild the parent-child relationship.
+    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     if (child == nullptr) {
         ROSEN_LOGI("RSNode::RemoveCrossScreenChild, child is nullptr");
         return;
@@ -2735,20 +2726,64 @@ void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
         ROSEN_LOGE("RSNode::RemoveCrossScreenChild, only displayNode support RemoveCrossScreenChild");
         return;
     }
-    NodeId childId = child->GetId();
-    RemoveChildById(childId);
-    child->OnRemoveChildren();
-    child->SetParent(newParentId);
-    child->MarkDirty(NodeDirtyType::APPEARANCE, true);
 
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        NodeId childId = child->GetHierarchyCommandNodeId();
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    }
+}
+
+void RSNode::AddCrossScreenChild(SharedPtr child, int index)
+{
+    if (child == nullptr) {
+        ROSEN_LOGE("RSNode::AddCrossScreenChild, child is nullptr");
         return;
     }
-    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-    childId = child->GetHierarchyCommandNodeId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);
-    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    if (!this->IsInstanceOf<RSDisplayNode>()) {
+        ROSEN_LOGE("RSNode::AddCrossScreenChild, only displayNode support AddCrossScreenChild");
+        return;
+    }
+
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        NodeId childId = child->GetHierarchyCommandNodeId();
+        // Generate an id on the client and create a clone node on the server based on the id.
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, GenerateId(), index);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    }
+}
+
+void RSNode::RemoveCrossScreenChild(SharedPtr child)
+{
+    if (child == nullptr) {
+        ROSEN_LOGE("RSNode::RemoveCrossScreenChild, child is nullptr");
+        return;
+    }
+    if (!this->IsInstanceOf<RSDisplayNode>()) {
+        ROSEN_LOGE("RSNode::RemoveCrossScreenChild, only displayNode support RemoveCrossScreenChild");
+        return;
+    }
+
+    if (child->IsInstanceOf<RSSurfaceNode>()) {
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+        NodeId childId = child->GetHierarchyCommandNodeId();
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    }
 }
 
 void RSNode::RemoveChildById(NodeId childId)

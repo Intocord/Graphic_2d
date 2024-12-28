@@ -51,6 +51,7 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "visitor/rs_node_visitor.h"
 #include "rs_profiler.h"
+#include "pipeline/rs_render_node_gc.h"
 
 #ifdef RS_ENABLE_VK
 #include "include/gpu/GrBackendSurface.h"
@@ -483,7 +484,7 @@ void RSRenderNode::UpdateSubTreeInfo(const RectI& clipRect)
 
 bool RSRenderNode::IsCrossNode() const
 {
-    return isCrossNode_;
+    return isCloneCrossNode_ || cloneCrossNodeVec_.size() > 0;
 }
 
 void RSRenderNode::IncreaseCrossScreenNum()
@@ -559,6 +560,71 @@ void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr&
     children_.erase(it);
     SetContentDirty();
     isFullChildrenListValid_ = false;
+}
+
+void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index)
+{
+    if (child == nullptr) {
+        return;
+    }
+
+    RSSurfaceRenderNodeConfig config = {
+        .id = cloneNodeId,
+        .name = child->GetNodeName() + "_cloneNode",
+        .nodeType = RSSurfaceNodeType::LEASH_WINDOW_NODE,
+        .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
+    };
+    if (auto context = GetContext().lock()) {
+        auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+            context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
+        RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
+        child->ApplyPositionZModifier();
+        cloneNode->GetMutableRenderProperties().SetPositionZ(child->GetRenderProperties().GetPositionZ());
+        cloneNode->isCloneCrossNode_ = true;
+        cloneNode->sourceCrossNode_ = child;
+
+        auto& cloneNodeParams = cloneNode->GetStagingRenderParams();
+        if (cloneNodeParams == nullptr) {
+            ROSEN_LOGE("RSRenderNode::AddCrossScreenChild failed! clone node params is null. id=%{public}"
+                "" PRIu64 "", GetId());
+            return;
+        }
+        cloneNodeParams->SetCloneSourceDrawable(child->GetRenderDrawable());
+        cloneNodeParams->SetShouldPaint(true);
+        cloneNodeParams->SetNeedSync(true);
+        cloneNode->AddToPendingSyncList();
+
+        child->RecordCloneCrossNode(cloneNode);
+        AddChild(cloneNode, index);
+    }
+}
+
+void RSRenderNode::RecordCloneCrossNode(SharedPtr node)
+{
+    cloneCrossNodeVec_.emplace_back(node);
+}
+
+void RSRenderNode::RemoveCrossScreenChild(const SharedPtr& child)
+{
+    // RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
+    if (child == nullptr) {
+        return;
+    }
+
+    auto cloneIt = std::find_if(child->cloneCrossNodeVec_.begin(), child->cloneCrossNodeVec_.end(),
+        [this](auto cloneNode) -> bool {
+            auto parent = cloneNode->GetParent().lock();
+            return parent && parent->GetId() == id_;
+        }
+    );
+    if (cloneIt == child->cloneCrossNodeVec_.end()) {
+        ROSEN_LOGE("RSRenderNode::RemoveCrossScreenChild can not find clone node %{public}" PRIu64 " in source node"
+            "(id %{public}" PRIu64 ")", GetId(), child->GetId());
+        return;
+    }
+    child->cloneCrossNodeVec_.erase(cloneIt);
+    RemoveChild(*cloneIt, true);
 }
 
 void RSRenderNode::RemoveFromTree(bool skipTransition)
@@ -1516,6 +1582,9 @@ bool RSRenderNode::UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManag
     // 2. update geoMatrix by parent for dirty collection
     // update geoMatrix and accumGeoDirty if needed
     auto parent = GetParent().lock();
+    if (!curCloneNodeParent_.expired() && curCloneNodeParent_.lock()) {
+        parent = curCloneNodeParent_.lock();
+    }
     if (parent && parent->GetGeoUpdateDelay()) {
         accumGeoDirty = true;
         // Set geometry update delay flag recursively to update node's old dirty in subTree
@@ -1563,6 +1632,9 @@ void RSRenderNode::UpdateDrawRect(
     bool& accumGeoDirty, const RectI& clipRect, const Drawing::Matrix& parentSurfaceMatrix)
 {
     auto parent = GetParent().lock();
+    if (!curCloneNodeParent_.expired() && curCloneNodeParent_.lock()) {
+        parent = curCloneNodeParent_.lock();
+    }
     auto& properties = GetMutableRenderProperties();
     if (auto sandbox = properties.GetSandBox(); sandbox.has_value() && sharedTransitionParam_) {
         // case a. use parent sur_face matrix with sandbox
@@ -2876,7 +2948,7 @@ void RSRenderNode::UpdateShouldPaint()
     // Besides, if one node has sharedTransitionParam, it should be painted no matter what alpha it has.
     shouldPaint_ = ((ROSEN_GNE(GetRenderProperties().GetAlpha(), 0.0f)) &&
                    (GetRenderProperties().GetVisible() || HasDisappearingTransition(false))) ||
-                   sharedTransitionParam_;
+                   sharedTransitionParam_ || IsCrossCloneNode();
     if (!shouldPaint_ && HasBlurFilter()) { // force clear blur cache
         RS_OPTIONAL_TRACE_NAME_FMT("node[%llu] is invisible", GetId());
         MarkForceClearFilterCacheWithInvisible();
@@ -4310,6 +4382,10 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetEffectNodeShouldPaint(EffectNodeShouldPaint());
     stagingRenderParams_->SetHasGlobalCorner(!globalCornerRadius_.IsZero());
     stagingRenderParams_->SetFirstLevelCrossNode(isFirstLevelCrossNode_);
+    auto cloneSourceNode = GetSourceCrossNode().lock();
+    if (cloneSourceNode) {
+        stagingRenderParams_->SetCloneSourceDrawable(cloneSourceNode->GetRenderDrawable());
+    }
 #endif
 }
 

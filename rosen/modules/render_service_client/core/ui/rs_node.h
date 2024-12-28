@@ -97,6 +97,10 @@ public:
     void AddCrossParentChild(SharedPtr child, int index);
     void RemoveCrossParentChild(SharedPtr child, NodeId newParentId);
 
+    // Only used in PC extend screen
+    void AddCrossScreenChild(SharedPtr child, int index);
+    void RemoveCrossScreenChild(SharedPtr child);
+
     NodeId GetId() const
     {
         return id_;
