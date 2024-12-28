@@ -77,7 +77,11 @@ if (enable_text_gine) {
     defines += [ "USE_GRAPHIC_TEXT_GINE" ]
     cflags = [ "-std=c++17" ]
 
-    include_dirs = [ "$rosen_root/modules/render_service_base/include" ]
+    include_dirs = [
+      "$rosen_root/modules/render_service_base/include",
+      "$rosen_root/modules/2d_engine/rosen_text/export",
+      "$rosen_root/modules/2d_engine/rosen_text/export/rosen_text",
+    ]
 
     sources = [
       "adapter/common/hm_symbol_txt.cpp",
@@ -91,10 +95,10 @@ if (enable_text_gine) {
 
     if (defined(use_rosen_drawing) && use_rosen_drawing) {
       defines += [ "USE_ROSEN_DRAWING" ]
-      if (ace_enable_gpu) {
+    }
+    if (ace_enable_gpu) {
         defines += [ "ACE_ENABLE_GPU" ]
       }
-    }
 
     deps = [ "$graphic_2d_root/rosen/modules/texgine:libtexgine_source" ]
 
@@ -106,7 +110,13 @@ if (enable_text_gine) {
     public_configs = [ ":rosen_text_public_config" ]
     public_external_deps = [ "bounds_checking_function:libsec_shared" ]
 
-    include_dirs = [ "$rosen_root/modules/render_service_base/include" ]
+    include_dirs = [
+      "$text_root",
+      "$text_root/flutter",
+      "$rosen_root/modules/render_service_base/include",
+      "$rosen_root/modules/2d_engine/rosen_text/export",
+      "$rosen_root/modules/2d_engine/rosen_text/export/rosen_text",
+    ]
 
     defines += [
       "USE_GRAPHIC_TEXT_GINE",
@@ -114,7 +124,9 @@ if (enable_text_gine) {
     ]
     cflags = [ "-std=c++17" ]
 
-    if (!defined(use_new_skia)) {
+    if (defined(use_new_skia) && use_new_skia) {
+      include_dirs += [ "$text_root/src" ]
+    } else {
       include_dirs += [ "$flutter_root/engine/flutter/third_party/txt/src" ]
     }
 
@@ -135,12 +147,14 @@ if (enable_text_gine) {
 
     if (defined(use_rosen_drawing) && use_rosen_drawing) {
       defines += [ "USE_ROSEN_DRAWING" ]
-      if (ace_enable_gpu) {
+    }
+    if (ace_enable_gpu) {
         defines += [ "ACE_ENABLE_GPU" ]
-      }
     }
 
     external_deps = [ "skia:skia_canvaskit" ]
+
+    deps = [ "$text_build/text:thirdparty_lib_txt_$platform" ]
 
     part_name = "graphic_2d"
     subsystem_name = "graphic"
@@ -196,18 +210,21 @@ if (enable_text_gine) {
       }
     }
     external_deps = [ "hilog:libhilog" ]
-    deps = [ "$graphic_2d_root/rosen/modules/texgine:libtexgine_source" ]
-    if (!(host_os == "linux" && host_cpu == "arm64")) {
-      deps += [ "./skia_txt:skia_libtxt_$platform" ]
-      external_deps += [ "skia:skia_canvaskit" ]
-    }
-
+    deps = [
+      "$graphic_2d_root/rosen/modules/texgine:libtexgine_source",
+      "./skia_txt:skia_libtxt_$platform",
+    ]
+    external_deps += [ "skia:skia_canvaskit" ]
     is_cross_platform =
         current_os == "mac" || current_os == "mingw" || current_os == "linux" ||
         current_os == "android" || current_os == "ios"
 
     if (!is_cross_platform) {
-      external_deps += [ "hitrace:hitrace_meter" ]
+      external_deps += [
+        "hitrace:hitrace_meter",
+        "init:libbegetutil",
+      ]
+      defines += [ "OHOS_TEXT_ENABLE" ]
     }
 
     part_name = "graphic_2d"
