@@ -55,7 +55,7 @@ public:
     RSIRenderServiceConnection() = default;
     virtual ~RSIRenderServiceConnection() noexcept = default;
 
-    virtual void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) = 0;
+    virtual void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, bool isSync = false) = 0;
     virtual void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) = 0;
 
     virtual bool GetUniRenderEnabled() = 0;

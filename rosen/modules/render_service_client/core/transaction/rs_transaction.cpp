@@ -23,11 +23,11 @@
 namespace OHOS {
 namespace Rosen {
 
-void RSTransaction::FlushImplicitTransaction()
+void RSTransaction::FlushImplicitTransaction(bool isSync)
 {
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
-        transactionProxy->FlushImplicitTransaction();
+        transactionProxy->FlushImplicitTransaction(0, "", isSync);
     }
 }
 

@@ -291,7 +291,7 @@ void RSRenderServiceConnection::RSApplicationRenderThreadDeathRecipient::OnRemot
     rsConn->UnRegisterApplicationAgent(app);
 }
 
-void RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+void RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, bool isSync)
 {
     if (!mainThread_) {
         return;

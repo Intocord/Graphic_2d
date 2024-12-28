@@ -27,7 +27,7 @@ std::unique_ptr<RSIRenderClient> RSIRenderClient::CreateRenderThreadClient()
     return std::make_unique<RSRenderThreadClient>();
 }
 
-void RSRenderThreadClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+void RSRenderThreadClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, bool isSync)
 {
     RSRenderThread::Instance().RecvTransactionData(transactionData);
 }
