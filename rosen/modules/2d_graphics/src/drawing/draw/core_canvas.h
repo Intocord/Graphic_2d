@@ -272,6 +272,20 @@ public:
     virtual void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle);
 
     /**
+     * @brief Arc is part of oval bounded by oval, sweeping from startAngle to startAngle plus sweepAngle.
+     * startAngle and sweepAngle are in degrees. StartAngle of zero places start point at the right
+     * middle edge of oval. A positive sweepAngle places arc end point clockwise from start point;
+     * A negative sweepAngle places arc end point counterclockwise from start point. sweepAngle may
+     * exceed 360 degrees, a full circle. Draw a wedge that includes lines from oval center to arc end points
+     * @param oval       rect bounds of oval containing arc to draw
+     * @param startAngle angle in degrees where arc begins
+     * @param sweepAngle sweep angle in degrees, positive is clockwise
+     * @param useCenter If true, include the center of the oval in the arc, and close it if it is being stroked.
+     *                  This will draw a wedge.
+     */
+    virtual void DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle, bool useCenter);
+
+    /**
      * @brief Draw arc between end points.
      * @param oval       rect bounds of oval containing arc to draw
      * @param startAngle angle in degrees where arc begins
@@ -534,6 +548,14 @@ public:
      * @return true if clip is rect and not empty
      */
     virtual bool IsClipRect();
+
+    /**
+     * @brief Returns true if clip is empty Path path, transformed by Matrix,
+     * can be quickly determined to be outside of clip.
+     * @param path Rect to compare with path
+     * @return true if path, transformed by Matrix, does not intersect clip
+     */
+    virtual bool QuickReject(const Path& path);
 
     /**
      * @brief Returns true if clip is empty Rect rect, transformed by Matrix,

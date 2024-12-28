@@ -1916,6 +1916,136 @@ export class CanvasClipRegion extends TestBase {
   }
 }
 
+export class FunctionCanvasQuickRejectPath extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    {
+      let path = new drawing.Path();
+      path.moveTo(10, 12.5)
+      path.lineTo(112, 67.81)
+
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectPath(path)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect({ left: 10, top: 20, right: 150, bottom: 60 });
+      canvas.detachPen();
+    }
+    
+    {
+      let path = new drawing.Path();
+      path.moveTo(-10, 10)
+      path.lineTo(-112, 67.81)
+
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectPath(path)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect({ left: 10, top: 100, right: 150, bottom: 150 });
+      canvas.detachPen();
+    }
+    
+    {
+      let path = new drawing.Path();
+      path.moveTo(-10, 12.5)
+      path.lineTo(0, 0)
+
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectPath(path)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect({ left: 10, top: 250, right: 150, bottom: 300 });
+      canvas.detachPen();
+    }
+  }
+}
+
+export class FunctionCanvasQuickRejectRect extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    {
+      let rectQuire: common2D.Rect = { left: 10, top: 20, right: 150, bottom: 60 };
+      let rectDraw: common2D.Rect = { left: 10, top: 20, right: 150, bottom: 60 };
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectRect(rectQuire)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect(rectDraw);
+      canvas.detachPen();
+    }
+    
+    {
+      let rectQuire: common2D.Rect = { left: -20, top: -20, right: -10, bottom: -10 };
+      let rectDraw: common2D.Rect = { left: 10, top: 100, right: 150, bottom: 150 };
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectRect(rectQuire)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect(rectDraw);
+      canvas.detachPen();
+    }
+    
+    {
+      let rectQuire: common2D.Rect = { left: -20, top: 30, right: 0, bottom: 10 };
+      let rectDraw: common2D.Rect = { left: 10, top: 250, right: 150, bottom: 300 };
+      let pen = new drawing.Pen();
+      if (canvas.quickRejectRect(rectQuire)) {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_1)
+      } else {
+        this.ApplyPenStyle(pen, TestFunctionStyleType.DRAW_STYLE_TYPE_2)
+      }
+      canvas.attachPen(pen);
+      canvas.drawRect(rectDraw);
+      canvas.detachPen();
+    }
+  }
+}
+
+export class FunctionCanvasDrawArcWithCenter extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setAntiAlias(true);
+    let pen_color: common2D.Color = { alpha: 255, red: 0, green: 0, blue: 255};
+    pen.setColor(pen_color);
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    let rect: common2D.Rect = {left: 20, top: 20, right: 120, bottom: 120};
+    let rect2: common2D.Rect = {left: 20, top: 140, right: 120, bottom: 240};
+    let rect3: common2D.Rect = {left: 20, top: 260, right: 220, bottom: 360};
+    let rect4: common2D.Rect = {left: 20, top: 380, right: 220, bottom: 480};
+    let rect5: common2D.Rect = {left: 20, top: 500, right: 600, bottom: 800};
+    canvas.drawArcWithCenter(rect, 80, 280, true);
+    canvas.drawArcWithCenter(rect2, 60, 180, false);
+    canvas.drawArcWithCenter(rect3, 40, 320, true);
+    canvas.drawArcWithCenter(rect4, 40, 666, true);
+    canvas.drawArcWithCenter(rect5, 40, 320, true);
+  }
+}
 export class CanvasSetColor extends TestBase {
 
   public constructor() {

@@ -47,6 +47,7 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/canvas_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -139,6 +140,15 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // canvas
+    { "function_canvas_quickRejectPath",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasQuickRejectPath>(false); } },
+    { "function_canvas_quickRejectRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasQuickRejectRect>(false); } },
+    { "function_canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawArcWithCenter>(false); } },
+    { "function_canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawNestedRoundRect>(false); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
@@ -523,6 +533,22 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
     // brush
     { "brushrest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<BrushReset>(TestBase::DRAW_STYLE_COMPLEX); } },
+
+    //canvas
+    { "performance_canvas_quickRejectPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCanvasQuickRejectPath>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "performance_canvas_quickRejectRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCanvasQuickRejectRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "performance_canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "performance_canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PerformanceCanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_COMPLEX); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> StabilityCpuMap = {
