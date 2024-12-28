@@ -651,7 +651,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
-    void Dump(std::string& out) const override;
+    void DumpItems(std::string& out) const override;
 private:
     RectI center_;
     Rect dst_;
@@ -1008,7 +1008,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
-    void Dump(std::string& out) const override;
+    virtual void DumpItems(std::string& out) const override;
 private:
     RoundRect rrect_;
     ClipOp clipOp_;
