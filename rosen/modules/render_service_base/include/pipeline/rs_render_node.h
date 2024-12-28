@@ -100,14 +100,18 @@ public:
     void AddCrossParentChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
     void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent);
 
-    WeakPtr GetCloneSourceNode() const
+    // Only used in PC extend screen
+    void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
+    void RemoveCrossScreenChild(const SharedPtr& child);
+
+    WeakPtr GetSourceCrossNode() const
     {
-        return sourceNode_;
+        return sourceCrossNode_;
     }
 
     bool IsCrossCloneNode()
     {
-        return isCrossCloneNode_;
+        return isCloneCrossNode_;
     }
     void SetCurCloneNodeParent(SharedPtr node)
     {
@@ -935,11 +939,11 @@ private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
     int32_t crossScreenNum_ = 0;
-    bool isCrossCloneNode_ = false;
-    WeakPtr sourceNode_;
+    bool isCloneCrossNode_ = false;
+    WeakPtr sourceCrossNode_;
     WeakPtr curCloneNodeParent_;
-    std::vector<SharedPtr> nodesCloneFromHere_;
-    void AddNodeCloneFromHere(SharedPtr node);
+    std::vector<SharedPtr> cloneCrossNodeVec_;
+    void RecordCloneCrossNode(SharedPtr node);
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;

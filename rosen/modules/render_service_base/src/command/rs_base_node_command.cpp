@@ -92,6 +92,27 @@ void BaseNodeCommandHelper::RemoveCrossParentChild(RSContext& context, NodeId no
     }
 }
 
+void BaseNodeCommandHelper::AddCrossScreenChild(RSContext& context, NodeId id, NodeId childId,
+    NodeId cloneNodeId, int32_t index)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode(id);
+    auto child = nodeMap.GetRenderNode(childId);
+    if (node && child) {
+        node->AddCrossScreenChild(child, cloneNodeId, index);
+    }
+}
+
+void BaseNodeCommandHelper::RemoveCrossScreenChild(RSContext& context, NodeId nodeId, NodeId childNodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode(nodeId);
+    auto child = nodeMap.GetRenderNode(childNodeId);
+    if (node && child) {
+        node->RemoveCrossScreenChild(child);
+    }
+}
+
 void BaseNodeCommandHelper::RemoveFromTree(RSContext& context, NodeId nodeId)
 {
     auto& nodeMap = context.GetNodeMap();

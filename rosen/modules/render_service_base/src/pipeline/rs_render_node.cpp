@@ -484,7 +484,7 @@ void RSRenderNode::UpdateSubTreeInfo(const RectI& clipRect)
 
 bool RSRenderNode::IsCrossNode() const
 {
-    return isCrossCloneNode_ || nodesCloneFromHere_.size() > 0;
+    return isCloneCrossNode_ || cloneCrossNodeVec_.size() > 0;
 }
 
 void RSRenderNode::IncreaseCrossScreenNum()
@@ -520,8 +520,7 @@ void RSRenderNode::AddCrossParentChild(const SharedPtr& child, int32_t index)
     disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
     // A child is not on the tree until its parent is on the tree
     if (isOnTheTree_) {
-        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
-            uifirstRootNodeId_, displayNodeId_);
+        child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
     }
     if (child->IsCrossNode()) {
         child->SetDirty();
@@ -565,7 +564,6 @@ void RSRenderNode::RemoveCrossParentChild(const SharedPtr& child, const WeakPtr&
 
 void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index)
 {
-    // Only used in PC extend screen
     if (child == nullptr) {
         return;
     }
@@ -581,12 +579,12 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
             context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
         context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
         RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
-        child->ApplyModifiers();
+        child->ApplyPositionZModifier();
         cloneNode->GetMutableRenderProperties().SetPositionZ(child->GetRenderProperties().GetPositionZ());
-        cloneNode->isCrossCloneNode_ = true;
-        cloneNode->sourceNode_ = child;
+        cloneNode->isCloneCrossNode_ = true;
+        cloneNode->sourceCrossNode_ = child;
 
-        auto cloneNodeParams = static_cast<RSRenderParams*>(cloneNode->stagingRenderParams_.get());
+        auto& cloneNodeParams = cloneNode->GetStagingRenderParams();
         if (cloneNodeParams == nullptr) {
             ROSEN_LOGE("RSRenderNode::AddCrossScreenChild failed! clone node params is null. id=%{public}"
                 "" PRIu64 "", GetId());
@@ -597,14 +595,14 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
         cloneNodeParams->SetNeedSync(true);
         cloneNode->AddToPendingSyncList();
 
-        child->AddNodeCloneFromHere(cloneNode);
+        child->RecordCloneCrossNode(cloneNode);
         AddChild(cloneNode, index);
     }
 }
 
-void RSRenderNode::AddNodeCloneFromHere(SharedPtr node)
+void RSRenderNode::RecordCloneCrossNode(SharedPtr node)
 {
-    nodesCloneFromHere_.emplace_back(node);
+    cloneCrossNodeVec_.emplace_back(node);
 }
 
 void RSRenderNode::RemoveCrossScreenChild(const SharedPtr& child)
@@ -614,18 +612,18 @@ void RSRenderNode::RemoveCrossScreenChild(const SharedPtr& child)
         return;
     }
 
-    auto cloneIt = std::find_if(child->nodesCloneFromHere_.begin(), child->nodesCloneFromHere_.end(),
+    auto cloneIt = std::find_if(child->cloneCrossNodeVec_.begin(), child->cloneCrossNodeVec_.end(),
         [this](auto cloneNode) -> bool {
             auto parent = cloneNode->GetParent().lock();
             return parent && parent->GetId() == id_;
         }
     );
-    if (cloneIt == child->nodesCloneFromHere_.end()) {
+    if (cloneIt == child->cloneCrossNodeVec_.end()) {
         ROSEN_LOGE("RSRenderNode::RemoveCrossScreenChild can not find clone node %{public}" PRIu64 " in source node"
             "(id %{public}" PRIu64 ")", GetId(), child->GetId());
         return;
     }
-    child->nodesCloneFromHere_.erase(cloneIt);
+    child->cloneCrossNodeVec_.erase(cloneIt);
     RemoveChild(*cloneIt, true);
 }
 
@@ -4384,7 +4382,7 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetEffectNodeShouldPaint(EffectNodeShouldPaint());
     stagingRenderParams_->SetHasGlobalCorner(!globalCornerRadius_.IsZero());
     stagingRenderParams_->SetFirstLevelCrossNode(isFirstLevelCrossNode_);
-    auto cloneSourceNode = GetCloneSourceNode().lock();
+    auto cloneSourceNode = GetSourceCrossNode().lock();
     if (cloneSourceNode) {
         stagingRenderParams_->SetCloneSourceDrawable(cloneSourceNode->GetRenderDrawable());
     }
