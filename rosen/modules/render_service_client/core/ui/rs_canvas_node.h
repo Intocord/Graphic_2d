@@ -52,9 +52,8 @@ public:
     void CheckThread();
 
 #ifdef RS_ENABLE_HYBRID_RENDER
-    bool GetBitmap(Drawing::Bitmap& bitmap,
-        std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr, const Drawing::Rect* rect = nullptr);
-    bool GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
+    bool GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr);
+    bool GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
         std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr, const Drawing::Rect* rect = nullptr);
     bool ResetSurface(int width, int height);
 #endif

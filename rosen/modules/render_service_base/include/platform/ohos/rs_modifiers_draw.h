@@ -46,9 +46,11 @@ public:
 
     static void MakePixelMapDrawCmdListForOther(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
-    static void RemoveSurfaceByNodeId(NodeId nodeId);
+    static void RemoveSurfaceByNodeId(NodeId nodeId, bool postTask = false);
 
     static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
+
+    static std::unique_ptr<Media::PixelMap> GetPixelMap(NodeId nodeId);
 
 private:
     static sptr<SurfaceBuffer> DmaMemAlloc(
@@ -57,8 +59,8 @@ private:
     static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
         const int32_t& width, const int32_t& height);
 
-    static void Playback(
-        std::shared_ptr<Drawing::Surface>& surface, const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
+    static void Playback(std::shared_ptr<Drawing::Surface>& surface,
+        const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
 
     static void AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
         std::shared_ptr<Media::PixelMap> pixelMap, int32_t width, int32_t height);
