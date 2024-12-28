@@ -180,8 +180,7 @@ void RSProfiler::SetDirtyRegion(const Occlusion::Region& dirtyRegion)
     g_dirtyRegionList.str("");
     for (const auto& rect : rects) {
         dirtyRegionArea += static_cast<uint64_t>(rect.GetWidth() * rect.GetHeight());
-        int32_t value;
-        value = rect.GetLeft();
+        int32_t value = rect.GetLeft();
         g_dirtyRegionList.write(reinterpret_cast<const char*>(&value), sizeof(value));
         value = rect.GetTop();
         g_dirtyRegionList.write(reinterpret_cast<const char*>(&value), sizeof(value));
@@ -1037,8 +1036,12 @@ void RSProfiler::RecordUpdate()
 
     const double currentTime = Utils::ToSeconds(g_frameBeginTimestamp);
     const double timeSinceRecordStart = currentTime - g_recordStartTime;
-    const double timeSinceRecordStartToSync =
-        Utils::ToSeconds(g_frameSyncTimestamp - Utils::ToNanoseconds(g_recordStartTime));
+    const uint64_t recordStartTimeNano = Utils::ToNanoseconds(g_recordStartTime);
+    double timeSinceRecordStartToSync;
+    if (g_frameSyncTimestamp > recordStartTimeNano)
+        timeSinceRecordStartToSync = Utils::ToSeconds(g_frameSyncTimestamp - recordStartTimeNano);
+    else
+        timeSinceRecordStartToSync = -Utils::ToSeconds(recordStartTimeNano - g_frameSyncTimestamp);
 
     if (timeSinceRecordStart > 0.0) {
         RSCaptureData captureData;
