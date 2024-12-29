@@ -1425,12 +1425,12 @@ HWTEST_F(RSDistortionFilterTest, DrawImageRect208, TestSize.Level1)
 }
 
 /**
- * @tc.name: DrawImageRect208
+ * @tc.name: DrawImageRect2081
  * @tc.desc: ColorType is COLORTYPE_RGBA_1010102
  * @tc.type: FUNC
  * @tc.require: issueIAS8IM
  */
-HWTEST_F(RSDistortionFilterTest, DrawImageRect208, TestSize.Level1)
+HWTEST_F(RSDistortionFilterTest, DrawImageRect2081, TestSize.Level1)
 {
     // pincushion distortion
     RSDistortionFilter effectFilter(0.05f);
@@ -1441,7 +1441,7 @@ HWTEST_F(RSDistortionFilterTest, DrawImageRect208, TestSize.Level1)
     Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
     Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
     Drawing::ImageInfo imageInfo(
-        1, 1, Drawing::ColorType::COLORTYPE_RGBA_1010102, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+        1, 1, Drawing::ColorType::COLORTYPE_RGBA_1010102, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
     auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
     int addr1 = 1;
     int* addr = &addr1;
