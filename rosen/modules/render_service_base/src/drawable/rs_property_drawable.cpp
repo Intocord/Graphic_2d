@@ -18,6 +18,7 @@
 #include "rs_trace.h"
 
 #include "common/rs_optional_trace.h"
+#include "common/rs_perfmonitor_reporter.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "pipeline/rs_render_node.h"
@@ -187,6 +188,7 @@ void RSFilterDrawable::OnSync()
     renderIsEffectNode_ = stagingIsEffectNode_;
     renderIsSkipFrame_ = stagingIsSkipFrame_;
     renderNodeId_ = stagingNodeId_;
+    renderNodeName_ = stagingNodeName_;
     renderClearType_ = stagingClearType_;
     renderIntersectWithDRM_ = stagingIntersectWithDRM_;
     renderIsDarkColorMode_ = stagingIsDarkColorMode_;
@@ -249,8 +251,12 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
                     tmpFilter->SetGeometry(*canvas, rect->GetWidth(), rect->GetHeight());
                 }
             }
+            int64_t startBlurTime = GrPerfMonitorReporter::getCurrentTime();
             RSPropertyDrawableUtils::DrawFilter(canvas, ptr->filter_,
                 ptr->cacheManager_, ptr->IsForeground(), ptr->renderClearFilteredCacheAfterDrawing_);
+            int64_t blurDuration = GrPerfMonitorReporter::getCurrentTime() - startBlurTime;
+            RSPerfMonitorReporter::GetInstance().UpdateBlurNode(ptr->renderNodeName_, blurDuration);
+            RSPerfMonitorReporter::GetInstance().ReportBlurPerfEvent(ptr->renderNodeId_, ptr->renderNodeName_, blurDuration);
         }
     };
 }
@@ -262,16 +268,22 @@ const RectI RSFilterDrawable::GetFilterCachedRegion() const
 
 void RSFilterDrawable::MarkFilterRegionChanged()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::BLUR_REGION_CHANGED);
     stagingFilterRegionChanged_ = true;
 }
 
 void RSFilterDrawable::MarkFilterRegionInteractWithDirty()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::BLUR_CONTENT_CHANGED);
     stagingFilterInteractWithDirty_ = true;
 }
 
 void RSFilterDrawable::MarkFilterRegionIsLargeArea()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::DIRTY_OVER_SIZE);
     stagingIsLargeArea_ = true;
 }
 
@@ -282,21 +294,29 @@ void RSFilterDrawable::MarkFilterForceUseCache(bool forceUseCache)
 
 void RSFilterDrawable::MarkFilterForceClearCache()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::FORCE_CLEAR_CACHE);
     stagingForceClearCache_ = true;
 }
 
 void RSFilterDrawable::MarkRotationChanged()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::ROTATION_CHANGED);
     stagingRotationChanged_ = true;
 }
 
 void RSFilterDrawable::MarkNodeIsOccluded(bool isOccluded)
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::NODE_IS_OCCLUDED);
     stagingIsOccluded_ = isOccluded;
 }
 
 void RSFilterDrawable::MarkForceClearCacheWithLastFrame()
 {
+    RSPerfMonitorReporter::GetInstance().AddFilterCacheReason(this->renderNodeName_,
+        BLUR_CLEAR_CACHE_REASON::SKIP_FRAME_NO_VSYNC);
     stagingForceClearCacheForLastFrame_ = true;
 }
 
