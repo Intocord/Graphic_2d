@@ -50,7 +50,7 @@ public:
 
     static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
 
-    static std::unique_ptr<Media::PixelMap> GetPixelMap(NodeId nodeId);
+    static std::unique_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId);
 
 private:
     static sptr<SurfaceBuffer> DmaMemAlloc(
@@ -74,8 +74,6 @@ private:
 
     static std::pair<std::shared_ptr<Drawing::Surface>,
         std::shared_ptr<Media::PixelMap>> GetSurfaceAndPixelMapByNodeId(NodeId nodeId);
-
-    static std::shared_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId);
 
     static void SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
         const std::shared_ptr<Media::PixelMap>& pixelMap);

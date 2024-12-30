@@ -313,14 +313,22 @@ std::pair<std::shared_ptr<Drawing::Surface>,
     return std::make_pair(nullptr, nullptr);
 }
 
-std::shared_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId)
+std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId)
 {
     std::lock_guard<std::mutex> lock(surfaceMutex_);
     auto it = surfaceMap_.find(nodeId);
-    if (it != surfaceMap_.end()) {
-        return it->second.second;
+    if (it == surfaceMap_.end() || it->second == nullptr || it->second.second == nullptr) {
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap is nullptr");
+        return nullptr;
     }
-    return nullptr;
+    Media::InitializationOptions opts;
+    opts.useDMA = true;
+    auto pixelMap = Media::PixelMap::Create(*it->second.second.get(), opts);
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSModifiersDraw::GetPixelMap get pixelMap fail");
+        return nullptr;
+    }
+    return pixelMap;
 }
 
 void RSModifiersDraw::SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
@@ -365,23 +373,6 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
         return false;
     }
     return true;
-}
-
-std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMap(NodeId nodeId)
-{
-    auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
-    if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {
-        RS_LOGE("RSModifiersDraw::GetPixelMap get surface/pixelmap is nullptr");
-        return nullptr;
-    }
-    Media::InitializationOptions opts;
-    opts.useDMA = true;
-    auto srcPixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
-    if (srcPixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::GetPixelMap get srcPixelMap fail");
-        return nullptr;
-    }
-    return srcPixelMap;
 }
 } // namespace Rosen
 } // namespace OHOS

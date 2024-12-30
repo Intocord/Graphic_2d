@@ -229,9 +229,9 @@ void RSCanvasNode::CheckThread()
 #ifdef RS_ENABLE_HYBRID_RENDER
 bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
 {
-    auto pixelMap = RSModifiersDraw::GetPixelMap(GetId());
+    auto pixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());
     if (pixelMap == nullptr) {
-        RS_LOGE("RSCanvasNode::GetBitmap pixelmap is nullptr");
+        RS_LOGE("RSCanvasNode::GetBitmap pixelMap is nullptr");
         return false;
     }
     Drawing::ImageInfo info(pixelMap->GetWidth(), pixelMap->GetHeight(),
@@ -247,24 +247,19 @@ bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
 {
     if (!pixelMap) {
-        RS_LOGE("RSCanvasNode::GetPixelmap pixelmap is nullptr");
+        RS_LOGE("RSCanvasNode::GetPixelmap pixelMap is nullptr");
         return false;
     }
-    auto srcPixelMap = RSModifiersDraw::GetPixelMap(GetId());
+    auto srcPixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());
     if (srcPixelMap == nullptr) {
-        RS_LOGE("RSCanvasNode::GetPixelmap get source pixelmap fail");
+        RS_LOGE("RSCanvasNode::GetPixelmap get source pixelMap fail");
         return false;
     }
-    OHOS::Media::Rect srcRect = {
-        .left = rect->GetLeft(),
-        .top = rect->GetTop(),
-        .width = rect->GetWidth(),
-        .height = rect->GetHeight(),
-    };
+    OHOS::Media::Rect srcRect = {rect->GetLeft(), rect->GetTop(), rect->GetWidth(), rect->GetHeight()};
     auto ret = srcPixelMap->ReadPixels(pixelMap->GetByteCount(), 0, pixelMap->GetRowStride(), srcRect,
         static_cast<uint8_t *>(pixelMap->GetWritablePixels()));
     if (ret != OHOS::Media::SUCCESS) {
-        RS_LOGE("RSCanvasNode::GetPixelmap get pixelmap fail");
+        RS_LOGE("RSCanvasNode::GetPixelmap get pixelMap fail");
         return false;
     }
     return true;
