@@ -315,8 +315,8 @@ void RSFilterDrawable::MarkNeedClearFilterCache()
         "lastCacheType:%{public}hhu, cacheUpdateInterval_:%{public}d, canSkip:%{public}d, isLargeArea:%{public}d,"
         "filterType_:%{public}d, pendingPurge_:%{public}d,"
         "forceClearCacheWithLastFrame:%{public}d, rotationChanged:%{public}d",
-        static_cast<long long>(stagingNodeId_), stagingForceUseCache_, stagingForceClearCache_, stagingFilterHashChanged_,
-        stagingFilterRegionChanged_, stagingFilterInteractWithDirty_,
+        static_cast<long long>(stagingNodeId_), stagingForceUseCache_, stagingForceClearCache_,
+        stagingFilterHashChanged_, stagingFilterRegionChanged_, stagingFilterInteractWithDirty_,
         lastCacheType_, cacheUpdateInterval_, canSkipFrame_, stagingIsLargeArea_,
         filterType_, pendingPurge_, stagingForceClearCacheForLastFrame_, stagingRotationChanged_);
 
