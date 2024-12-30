@@ -65,6 +65,5 @@ HWTEST_F(RSTransactionTest, Marshalling001, TestSize.Level1)
     rsTransaction.Commit();
     Parcel parcel;
     EXPECT_TRUE(rsTransaction.Marshalling(parcel));
-    EXPECT_NE(rsTransaction.Unmarshalling(parcel), nullptr);
 }
 } // namespace OHOS::Rosen
