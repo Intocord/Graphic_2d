@@ -330,11 +330,13 @@ ohos_source_set("render_service_base_src") {
     sources += [
       #luminance
       "src/luminance/rs_luminance_control.cpp",
+      "src/color_temp/rs_color_temp.cpp",
     ]
   } else {
     sources += [
       #luminance
       "src/luminance/mingw/rs_luminance_control.cpp",
+      "src/color_temp/mingw/rs_color_temp.cpp",
     ]
   }
 
