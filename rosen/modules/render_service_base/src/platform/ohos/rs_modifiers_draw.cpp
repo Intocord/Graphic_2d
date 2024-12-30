@@ -325,7 +325,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
     opts.useDMA = true;
     auto pixelMap = Media::PixelMap::Create(*it->second.second.get(), opts);
     if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::GetPixelMap get pixelMap fail");
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap fail");
         return nullptr;
     }
     return pixelMap;
