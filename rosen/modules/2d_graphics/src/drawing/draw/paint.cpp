@@ -303,7 +303,7 @@ bool operator!=(const Paint& p1, const Paint& p2)
 
 void Paint::Dump(std::string& out) const
 {
-    out += "antiAlias:" + std::string(antiAlias_ ? "true" : "false");
+    out += "[antiAlias:" + std::string(antiAlias_ ? "true" : "false");
     out += " color";
     color_.Dump(out);
     out += " blendMode:" + std::to_string(static_cast<int>(blendMode_));

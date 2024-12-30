@@ -550,14 +550,14 @@ void DrawImageWithParmOpItem::SetNodeId(NodeId id)
     objectHandle_->SetNodeId(id);
 }
 
-void DrawImageWithParmOpItem::Dump(std::string& out) const
+void DrawImageWithParmOpItem::DumpItems(std::string& out) const
 {
-    out += "[sampling:";
+    out += " sampling:";
     sampling_.Dump(out);
     out += " objectHandle:";
     
     std::stringstream stream;
-    stream << std::hex << objectHandle_.get() << "]";
+    stream << std::hex << objectHandle_.get();
     out += std::string(stream.str());
 }
 
@@ -1117,7 +1117,7 @@ void DrawSurfaceBufferOpItem::DumpItems(std::string& out) const
     out += " height:" + std::to_string(surfaceBufferInfo_.height_);
     out += " offSetX:" + std::to_string(surfaceBufferInfo_.offSetX_);
     out += " offSetY:" + std::to_string(surfaceBufferInfo_.offSetY_);
-    out += "]";
+    out += ']';
 #ifdef RS_ENABLE_GL
     out += " texId:" + std::to_string(texId_);
 #endif

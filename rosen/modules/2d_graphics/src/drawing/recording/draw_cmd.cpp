@@ -13,11 +13,10 @@
  * limitations under the License.
  */
 
-#include "recording/draw_cmd.h"
-
 #include <cstdint>
 #include <sstream>
 
+#include "recording/draw_cmd.h"
 #include "recording/cmd_list_helper.h"
 #include "recording/draw_cmd_list.h"
 #include "recording/mem_allocator.h"
@@ -1364,7 +1363,7 @@ void DrawImageRectOpItem::DumpItems(std::string& out) const
         out += " Image";
         image_->Dump(out);
     }
-    out += " isForegraund:" + std::string(isForeground_ ? "true" : "false");
+    out += " isForeground:" + std::string(isForeground_ ? "true" : "false");
 }
 
 /* DrawPictureOpItem */
