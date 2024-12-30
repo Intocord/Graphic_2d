@@ -367,7 +367,7 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
     return true;
 }
 
-static std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMap(NodeId nodeId)
+std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMap(NodeId nodeId)
 {
     auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {

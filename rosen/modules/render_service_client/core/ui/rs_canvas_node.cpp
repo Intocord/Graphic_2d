@@ -75,7 +75,7 @@ RSCanvasNode::~RSCanvasNode()
         RSHDRManager::Instance().ReduceHDRNum();
     }
 #ifdef RS_ENABLE_HYBRID_RENDER
-    if (GetHybridRenderType() && RSSystemProperties::GetHybridRenderEnabled()) {
+    if (GetHybridRender() && RSSystemProperties::GetHybridRenderEnabled()) {
         RSModifiersDraw::RemoveSurfaceByNodeId(GetId(), true);
     }
 #endif
@@ -229,7 +229,7 @@ void RSCanvasNode::CheckThread()
 #ifdef RS_ENABLE_HYBRID_RENDER
 bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
 {
-    auto pixelMap = RSModifiersDrawable::GetPixelMap(GetId());
+    auto pixelMap = RSModifiersDraw::GetPixelMap(GetId());
     if (pixelMap == nullptr) {
         RS_LOGE("RSCanvasNode::GetBitmap pixelmap is nullptr");
         return false;
@@ -262,7 +262,7 @@ bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
         .height = rect->GetHeight(),
     };
     auto ret = srcPixelMap->ReadPixels(pixelMap->GetByteCount(), 0, pixelMap->GetRowStride(), srcRect,
-        static_cast<uint8_t>(pixelMap->GetWritablePixels()));
+        static_cast<uint8_t *>(pixelMap->GetWritablePixels()));
     if (ret != OHOS::Media::SUCCESS) {
         RS_LOGE("RSCanvasNode::GetPixelmap get pixelmap fail");
         return false;
