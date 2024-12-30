@@ -104,8 +104,10 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
         return false;
     }
     // CrosNode no need to clear cache
+    auto deviceType = RSMainThread::Instance()->GetDeviceType();
     if (surfaceParams.IsCrossNode() && (uniParam.IsMirrorScreen() ||
-        uniParam.IsFirstVisitCrossNodeDisplay() || uniParam.HasDisplayHdrOn())) {
+        (uniParam.IsFirstVisitCrossNodeDisplay() && !surfaceDrawable->IsCurFrameStatic(deviceType)) ||
+        uniParam.HasDisplayHdrOn())) {
         return false;
     }
     if (ROSEN_EQ(image_->GetWidth(), 0) || ROSEN_EQ(image_->GetHeight(), 0)) {
