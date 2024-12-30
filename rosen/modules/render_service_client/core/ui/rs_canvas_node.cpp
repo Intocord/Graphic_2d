@@ -29,6 +29,7 @@
 #include "ui/rs_hdr_manager.h"
 #ifdef RS_ENABLE_HYBRID_RENDER
 #include "platform/ohos/rs_modifiers_draw.h"
+#include "media_errors.h"
 #endif
 
 #ifdef _WIN32
@@ -74,7 +75,9 @@ RSCanvasNode::~RSCanvasNode()
         RSHDRManager::Instance().ReduceHDRNum();
     }
 #ifdef RS_ENABLE_HYBRID_RENDER
-    RSModifiersDraw::RemoveSurfaceByNodeId(GetId());
+    if (GetHybridRender() && RSSystemProperties::GetHybridRenderEnabled()) {
+        RSModifiersDraw::RemoveSurfaceByNodeId(GetId(), true);
+    }
 #endif
 }
 
@@ -224,15 +227,41 @@ void RSCanvasNode::CheckThread()
 }
 
 #ifdef RS_ENABLE_HYBRID_RENDER
-bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap,
-    std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
+bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
 {
+    auto pixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSCanvasNode::GetBitmap pixelMap is nullptr");
+        return false;
+    }
+    Drawing::ImageInfo info(pixelMap->GetWidth(), pixelMap->GetHeight(),
+        Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL);
+    if (!bitmap.InstallPixels(info, pixelMap->GetWritablePixels(), pixelMap->GetRowBytes())) {
+        RS_LOGE("RSCanvasNode::GetBitmap get bitmap fail");
+        return false;
+    }
     return true;
 }
 
-bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
+bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
 {
+    if (!pixelMap) {
+        RS_LOGE("RSCanvasNode::GetPixelmap pixelMap is nullptr");
+        return false;
+    }
+    auto srcPixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());
+    if (srcPixelMap == nullptr) {
+        RS_LOGE("RSCanvasNode::GetPixelmap get source pixelMap fail");
+        return false;
+    }
+    OHOS::Media::Rect srcRect = {rect->GetLeft(), rect->GetTop(), rect->GetWidth(), rect->GetHeight()};
+    auto ret = srcPixelMap->ReadPixels(pixelMap->GetByteCount(), 0, pixelMap->GetRowStride(), srcRect,
+        static_cast<uint8_t *>(pixelMap->GetWritablePixels()));
+    if (ret != OHOS::Media::SUCCESS) {
+        RS_LOGE("RSCanvasNode::GetPixelmap get pixelMap fail");
+        return false;
+    }
     return true;
 }
 

@@ -13,9 +13,10 @@
  * limitations under the License.
  */
 
+#include "platform/ohos/rs_modifiers_draw.h"
+
 #include "command/rs_command.h"
 #include "command/rs_node_command.h"
-#include "platform/ohos/rs_modifiers_draw.h"
 #include "command/rs_canvas_node_command.h"
 #include "render_context/memory_handler.h"
 #include "pipeline/rs_modifiers_draw_thread.h"
@@ -147,7 +148,6 @@ void RSModifiersDraw::Playback(
         matrix.Set(Drawing::Matrix::Index::SCALE_Y, scaleY);
         canvas->SetMatrix(matrix);
     }
-
     surface->FlushAndSubmit(isCanvasType);
 }
 
@@ -176,7 +176,6 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Dra
         ResetSurfaceByNodeId(width, height, nodeId);
         surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     }
-
     if (surfaceAndPixelMap.second == nullptr) {
         RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas PixelMap Create fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
@@ -188,7 +187,6 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Dra
         return;
     }
     Playback(surfaceAndPixelMap.first, cmdList, true);
-
     Media::InitializationOptions opts;
     opts.useDMA = true;
     auto pixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
@@ -256,26 +254,23 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         if (drawCmdList == nullptr) {
             continue;
         }
-
         if (!TargetCommad(command)) {
             continue;
         }
-
         auto hybridRenderType = drawCmdList->GetHybridRenderType();
         bool isCanvas = hybridRenderType == Drawing::DrawCmdList::HybridRenderType::CANVAS;
-        if ((!isCanvas && drawCmdList->IsEmpty()) || hybridRenderType == Drawing::DrawCmdList::HybridRenderType::NONE) {
+        if (hybridRenderType == Drawing::DrawCmdList::HybridRenderType::NONE || (!isCanvas && drawCmdList->IsEmpty())) {
             continue;
         }
 
         if (isCanvas) {
             MakePixelMapDrawCmdListForCanvas(drawCmdList, command->GetNodeId());
         } else {
-            ffrt::submit([drawCmdList = std::move(drawCmdList)]() {
-                MakePixelMapDrawCmdListForOther(drawCmdList);
-            }, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
+            ffrt::submit([cmdList = std::move(drawCmdList)]() {
+                MakePixelMapDrawCmdListForOther(cmdList);
+            }, {}, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
         }
     }
-
     ffrt::wait();
     return transactionData;
 }
@@ -318,14 +313,22 @@ std::pair<std::shared_ptr<Drawing::Surface>,
     return std::make_pair(nullptr, nullptr);
 }
 
-std::shared_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId)
+std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId)
 {
     std::lock_guard<std::mutex> lock(surfaceMutex_);
     auto it = surfaceMap_.find(nodeId);
-    if (it != surfaceMap_.end()) {
-        return it->second.second;
+    if (it == surfaceMap_.end() || it->second.second == nullptr) {
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap is nullptr");
+        return nullptr;
     }
-    return nullptr;
+    Media::InitializationOptions opts;
+    opts.useDMA = true;
+    auto pixelMap = Media::PixelMap::Create(*it->second.second.get(), opts);
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap fail");
+        return nullptr;
+    }
+    return pixelMap;
 }
 
 void RSModifiersDraw::SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
@@ -343,8 +346,12 @@ void RSModifiersDraw::SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing:
     surfaceMap_.emplace(nodeId, std::make_pair(surface, pixelMap));
 }
 
-void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId)
+void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
 {
+    if (postTask) {
+        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RSModifiersDraw::RemoveSurfaceByNodeId(nodeId); });
+        return;
+    }
     std::lock_guard<std::mutex> lock(surfaceMutex_);
     auto it = surfaceMap_.find(nodeId);
     if (it != surfaceMap_.end()) {
@@ -359,7 +366,6 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
             [width, height, nodeId]() { RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId); });
         return true;
     }
-
     RemoveSurfaceByNodeId(nodeId);
     auto surface = CreateSurfaceByNodeId(width, height, nodeId);
     if (surface == nullptr) {
