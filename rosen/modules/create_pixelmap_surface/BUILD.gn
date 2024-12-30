@@ -47,6 +47,7 @@ ohos_source_set("create_pixelmap_surface_src") {
   ]
 
   external_deps = [ "graphic_surface:sync_fence" ]
+  cflags = [ "-DIMAGE_COLORSPACE_FLAG" ]
 
   subsystem_name = "graphic"
   part_name = "graphic_2d"
@@ -70,6 +71,7 @@ ohos_shared_library("create_pixelmap_surface") {
     "hilog:libhilog",
     "hitrace:hitrace_meter",
     "image_framework:image_native",
+    "image_framework:image_utils",
   ]
 
   subsystem_name = "graphic"
