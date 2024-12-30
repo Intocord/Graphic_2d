@@ -317,7 +317,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
 {
     std::lock_guard<std::mutex> lock(surfaceMutex_);
     auto it = surfaceMap_.find(nodeId);
-    if (it == surfaceMap_.end() || it->second == nullptr || it->second.second == nullptr) {
+    if (it == surfaceMap_.end() || it->second.second == nullptr) {
         RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap is nullptr");
         return nullptr;
     }
