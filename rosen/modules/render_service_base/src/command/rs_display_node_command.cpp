@@ -73,7 +73,19 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
-        context.SetScreenSwitchStatus(false);
+        if (setScreenSwitchStatusTask_) {
+            setScreenSwitchStatusTask_(false);
+        }
+    }
+}
+
+SetScreenSwitchStatus DisplayNodeCommandHelper::setScreenSwitchStatusTask_;
+void DisplayNodeCommandHelper::SetNotifyScreenStatusTask(SetScreenSwitchStatus callback)
+{
+    if (!setScreenSwitchStatusTask_ && callback) {
+        setScreenSwitchStatusTask_ = callback;
+    } else {
+        ROSEN_LOGE("setScreenStatusTask_ register failed!");
     }
 }
 

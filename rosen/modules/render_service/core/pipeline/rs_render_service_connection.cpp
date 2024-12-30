@@ -2280,7 +2280,7 @@ void RSRenderServiceConnection::SetScreenSwitchStatus(bool flag)
 {
     RS_LOGD("RSRenderServiceConnection::SetScreenSwitchStatus %{public}d", flag);
     RS_TRACE_NAME_FMT("SetScreenSwitchStatus %d", flag);
-    screenManager_->SetScreenSwitchStatus(flag);
+    impl::RSScreenManager::SetScreenSwitchStatus(flag);
 }
 
 std::vector<ActiveDirtyRegionInfo> RSRenderServiceConnection::GetActiveDirtyRegionInfo()
