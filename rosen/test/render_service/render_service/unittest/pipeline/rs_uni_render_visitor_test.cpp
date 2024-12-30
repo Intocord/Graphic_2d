@@ -1445,6 +1445,11 @@ HWTEST_F(RSUniRenderVisitorTest, CheckPixelFormatWithSelfDrawingNode001, TestSiz
     selfDrawingNode->SetIsOnTheTree(true);
     rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
 
+    NodeId id = 0;
+    RSDisplayNodeConfig config;
+    rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(id, config);
+    rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
+
     selfDrawingNode->SetHardwareForcedDisabledState(false);
     rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
     selfDrawingNode->SetHardwareForcedDisabledState(true);
@@ -1454,6 +1459,13 @@ HWTEST_F(RSUniRenderVisitorTest, CheckPixelFormatWithSelfDrawingNode001, TestSiz
     auto bufferHandle = selfDrawingNode->GetRSSurfaceHandler()->buffer_.buffer->GetBufferHandle();
     ASSERT_NE(bufferHandle, nullptr);
     bufferHandle->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_1010102;
+    rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
+
+    selfDrawingNode->SetHdrVideo(false, HDR_TYPE::VIDEO);
+    ASSERT_EQ(selfDrawingNode->GetHdrVideo(), false);
+    rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
+    selfDrawingNode->SetHdrVideo(true, HDR_TYPE::VIDEO);
+    ASSERT_EQ(selfDrawingNode->GetHdrVideo(), true);
     rsUniRenderVisitor->CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
 }
 
@@ -1481,6 +1493,100 @@ HWTEST_F(RSUniRenderVisitorTest, UpdatePixelFormatAfterHwcCalc001, TestSize.Leve
     ASSERT_NE(bufferHandle, nullptr);
     bufferHandle->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_1010102;
     rsUniRenderVisitor->UpdatePixelFormatAfterHwcCalc(*displayNode);
+    bufferHandle->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
+    rsUniRenderVisitor->UpdatePixelFormatAfterHwcCalc(*displayNode);
+}
+
+/*
+ * @tc.name: CheckPixelFormat001
+ * @tc.desc: Test CheckPixelFormat
+ * @tc.type: FUNC
+ * @tc.require: issueIAW3W0
+ */
+HWTEST_F(RSUniRenderVisitorTest, CheckPixelFormat001, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto selfDrawingNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(selfDrawingNode, nullptr);
+
+    RSDisplayNodeConfig config;
+    rsUniRenderVisitor->CheckPixelFormat(*selfDrawingNode);
+    rsUniRenderVisitor->currentVisitDisplay_ = 1;
+    rsUniRenderVisitor->hasFingerprint_.emplace(1, true);
+    ASSERT_EQ(rsUniRenderVisitor->hasFingerprint_[rsUniRenderVisitor->currentVisitDisplay_], true);
+    rsUniRenderVisitor->CheckPixelFormat(*selfDrawingNode);
+    rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(1, config);
+    rsUniRenderVisitor->CheckPixelFormat(*selfDrawingNode);
+    selfDrawingNode->SetFingerprint(true);
+    rsUniRenderVisitor->CheckPixelFormat(*selfDrawingNode);
+    selfDrawingNode->SetHDRPresent(true);
+    rsUniRenderVisitor->CheckPixelFormat(*selfDrawingNode);
+}
+
+/*
+ * @tc.name: HandlePixelFormat001
+ * @tc.desc: Test HandlePixelFormat
+ * @tc.type: FUNC
+ * @tc.require: issueIAW3W0
+ */
+HWTEST_F(RSUniRenderVisitorTest, HandlePixelFormat001, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto selfDrawingNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(selfDrawingNode, nullptr);
+    NodeId id = 0;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
+    ASSERT_NE(displayNode, nullptr);
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(screenManager, nullptr);
+
+    rsUniRenderVisitor->HandlePixelFormat(*displayNode, screenManager);
+    rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(1, config);
+    rsUniRenderVisitor->HandlePixelFormat(*displayNode, screenManager);
+    ScreenId screenId = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(screenId, false, HdiOutput::CreateHdiOutput(screenId), nullptr);
+    rsScreen->screenType_ = EXTERNAL_TYPE_SCREEN;
+    screenManager->MockHdiScreenConnected(rsScreen);
+    displayNode->screenId_ = screenId;
+    rsUniRenderVisitor->HandlePixelFormat(*displayNode, screenManager);
+    rsScreen->screenType_ = VIRTUAL_TYPE_SCREEN;
+    rsUniRenderVisitor->HandlePixelFormat(*displayNode, screenManager);
+}
+
+/*
+ * @tc.name: IsScreenSupportedWideColorGamut001
+ * @tc.desc: Test IsScreenSupportedWideColorGamut
+ * @tc.type: FUNC
+ * @tc.require: issueIAW3W0
+ */
+HWTEST_F(RSUniRenderVisitorTest, IsScreenSupportedWideColorGamut001, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(screenManager, nullptr);
+
+    ScreenId screenId = 1;
+    auto rsScreen = std::make_unique<impl::RSScreen>(screenId, true, HdiOutput::CreateHdiOutput(screenId), nullptr);
+    rsScreen->screenType_ = EXTERNAL_TYPE_SCREEN;
+    rsScreen->supportedVirtualColorGamuts_ = { COLOR_GAMUT_DCI_P3 };
+    screenManager->MockHdiScreenConnected(rsScreen);
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(1, config);
+    displayNode->screenId_ = screenId;
+    ASSERT_NE(displayNode, nullptr);
+    rsUniRenderVisitor->HandleColorGamuts(*displayNode, screenManager);
+    ASSERT_EQ(displayNode->GetColorSpace(), GRAPHIC_COLOR_GAMUT_SRGB);
+
+    rsScreen->supportedVirtualColorGamuts_ = { COLOR_GAMUT_DISPLAY_P3 };
+    rsUniRenderVisitor->HandleColorGamuts(*displayNode, screenManager);
+    ASSERT_EQ(displayNode->GetColorSpace(), GRAPHIC_COLOR_GAMUT_SRGB);
+
+    rsScreen->supportedVirtualColorGamuts_ = { COLOR_GAMUT_SRGB };
+    rsUniRenderVisitor->HandleColorGamuts(*displayNode, screenManager);
 }
 
 /*
@@ -3112,6 +3218,8 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodeEnableByHwcNodeBelowSelf_001, Test
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 
     std::vector<RectI> hwcRects;
+    rsUniRenderVisitor->UpdateHwcNodeEnableByHwcNodeBelowSelf(hwcRects, surfaceNode, true);
+    EXPECT_EQ(hwcRects.size(), 0);
     NodeId displayNodeId = 1;
     RSDisplayNodeConfig config;
     rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
@@ -4668,8 +4776,11 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodeDirtyRegionAndCreateLayer002, Test
 
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
+    rsUniRenderVisitor->UpdateHwcNodeDirtyRegionAndCreateLayer(node);
     displayNode->SetHasUniRenderHdrSurface(true);
     rsUniRenderVisitor->curDisplayNode_ = displayNode;
+    rsUniRenderVisitor->UpdateHwcNodeDirtyRegionAndCreateLayer(node);
+    displayNode->SetHasUniRenderHdrSurface(false);
     rsUniRenderVisitor->UpdateHwcNodeDirtyRegionAndCreateLayer(node);
 }
 
