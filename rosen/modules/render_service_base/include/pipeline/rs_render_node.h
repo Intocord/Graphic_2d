@@ -99,6 +99,7 @@ public:
     // Add/RemoveCrossParentChild only used as: the child is under multiple parents(e.g. a window cross multi-screens)
     void AddCrossParentChild(const SharedPtr& child, int32_t index = -1);
     void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent);
+    void SetIsCrossNode(bool isCrossNode);
 
     // Only used in PC extend screen
     void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
@@ -1167,9 +1168,6 @@ private:
     void UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawableSlot> dirtySlots);
     void UpdateDisplayList();
     void UpdateShadowRect();
-
-    void IncreaseCrossScreenNum();
-    void DecreaseCrossScreenNum();
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
     // purge resource
