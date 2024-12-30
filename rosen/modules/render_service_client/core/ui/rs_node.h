@@ -58,6 +58,9 @@ class RSImplicitAnimParam;
 class RSImplicitAnimator;
 class RSModifier;
 class RSObjAbsGeometry;
+namespace ModifierNG {
+class RSModifier;
+}
 
 class RSC_EXPORT RSNode : public std::enable_shared_from_this<RSNode> {
 public:
@@ -400,6 +403,9 @@ public:
     void AddModifier(const std::shared_ptr<RSModifier> modifier);
     void RemoveModifier(const std::shared_ptr<RSModifier> modifier);
 
+    void AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
+    void RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
+
     void SetIsCustomTextType(bool isCustomTextType);
 
     bool GetIsCustomTextType();
@@ -629,6 +635,8 @@ private:
     std::map<PropertyId, std::shared_ptr<RSModifier>> modifiers_;
     std::map<uint16_t, std::shared_ptr<RSModifier>> modifiersTypeMap_;
     std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
+
+    std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
     std::shared_ptr<RectF> drawRegion_;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
 

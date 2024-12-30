@@ -105,6 +105,9 @@ template("render_service_client_source_set") {
       "core/modifier/rs_property_modifier.cpp",
       "core/modifier/rs_showing_properties_freezer.cpp",
 
+      #modifier_ng
+      "core/modifier_ng/rs_modifier_ng.cpp",
+
       #pipeline
       "core/pipeline/rs_divided_ui_capture.cpp",
       "core/pipeline/rs_node_map.cpp",

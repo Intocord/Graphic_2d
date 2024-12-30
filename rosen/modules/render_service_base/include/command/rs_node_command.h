@@ -16,14 +16,15 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_NODE_COMMAND_H
 #define ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_NODE_COMMAND_H
 
-#include "animation/rs_frame_rate_range.h"
+// #include "animation/rs_frame_rate_range.h"
 #include "command/rs_command_templates.h"
 #include "common/rs_macros.h"
 #include "pipeline/rs_render_node.h"
-#include "property/rs_properties.h"
+// #include "property/rs_properties.h"
 
 namespace OHOS {
 namespace Rosen {
+
 
 enum RSNodeCommandType : uint16_t {
     ADD_MODIFIER,
@@ -79,7 +80,16 @@ enum RSNodeCommandType : uint16_t {
 
     DUMP_CLIENT_NODE_TREE,
     COMMIT_DUMP_CLIENT_NODE_TREE,
+
+    ADD_MODIFIER_NG,
+    REMOVE_MODIFIER_NG,
+    MODIFIER_NG_ATTACH_PROPERTY,
+    MODIFIER_NG_DETACH_PROPERTY,
 };
+
+namespace ModifierNG {
+class RSRenderModifier;
+}
 
 class RSB_EXPORT RSNodeCommandHelper {
 public:
@@ -159,6 +169,12 @@ public:
     static void CommitDumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
         const std::string& result);
     static RSB_EXPORT void SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor);
+
+    static void AddModifierNG(RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier);
+    static void RemoveModifierNG(RSContext& context, NodeId nodeId, ModifierId id);
+    static void ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId, RSModifierType type,
+        std::shared_ptr<RSRenderPropertyBase> prop);
+    static void ModifierNGDetachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId, RSModifierType type);
 };
 
 ADD_COMMAND(RSAddModifier,
@@ -318,6 +334,20 @@ ADD_COMMAND(RSDumpClientNodeTree,
 ADD_COMMAND(RSCommitDumpClientNodeTree,
     ARG(PERMISSION_APP, RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
         RSNodeCommandHelper::CommitDumpClientNodeTree, NodeId, pid_t, uint32_t, std::string))
+
+
+ADD_COMMAND(RSAddModifierNG,
+    ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER_NG,
+        RSNodeCommandHelper::AddModifierNG, NodeId, std::shared_ptr<ModifierNG::RSRenderModifier>))
+ADD_COMMAND(RSRemoveModifierNG,
+    ARG(PERMISSION_APP, RS_NODE, REMOVE_MODIFIER_NG,
+        RSNodeCommandHelper::RemoveModifierNG, NodeId, ModifierId))
+ADD_COMMAND(RSModifierNGAttachProperty,
+    ARG(PERMISSION_APP, RS_NODE, MODIFIER_NG_ATTACH_PROPERTY,
+        RSNodeCommandHelper::ModifierNGAttachProperty, NodeId, ModifierId, RSModifierType, std::shared_ptr<RSRenderPropertyBase>))
+ADD_COMMAND(RSModifierNGDetachProperty,
+    ARG(PERMISSION_APP, RS_NODE, MODIFIER_NG_DETACH_PROPERTY,
+        RSNodeCommandHelper::ModifierNGDetachProperty, NodeId, ModifierId, RSModifierType))
 } // namespace Rosen
 } // namespace OHOS
 

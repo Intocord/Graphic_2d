@@ -24,8 +24,8 @@
 #include "sandbox_utils.h"
 
 #include "animation/rs_animation.h"
-#include "animation/rs_animation_group.h"
 #include "animation/rs_animation_callback.h"
+#include "animation/rs_animation_group.h"
 #include "animation/rs_implicit_animator.h"
 #include "animation/rs_implicit_animator_map.h"
 #include "animation/rs_render_particle_animation.h"
@@ -38,11 +38,12 @@
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property.h"
 #include "modifier/rs_property_modifier.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_blur_filter.h"
 #include "render/rs_filter.h"
 #include "render/rs_material_filter.h"
-#include "render/rs_blur_filter.h"
 #include "render/rs_path.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_drawing_node.h"
@@ -2238,8 +2239,7 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
         if (motionPathOption_ != nullptr && IsPathAnimatableModifier(modifier->GetModifierType())) {
             modifier->SetMotionPathOption(motionPathOption_);
         }
-        auto rsnode = std::static_pointer_cast<RSNode>(shared_from_this());
-        modifier->AttachToNode(rsnode);
+        modifier->AttachToNode(shared_from_this());
         modifiers_.emplace(modifier->GetPropertyId(), modifier);
         modifiersTypeMap_.emplace((int16_t)modifier->GetModifierType(), modifier);
     }
@@ -3185,5 +3185,43 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
     drawNodeChangeCallback_ = callback;
 }
 
+void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
+{
+    modifiersNG_.emplace(modifier->GetId(), modifier);
+    modifier->onAttach(*this);
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifierNG>(GetId(), modifier->CreateRenderModifier());
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
+        if (NeedForcedSendToRemote()) {
+            std::unique_ptr<RSCommand> cmdForRemote =
+                std::make_unique<RSAddModifierNG>(GetId(), modifier->CreateRenderModifier());
+            transactionProxy->AddCommand(cmdForRemote, true, GetFollowType(), GetId());
+        }
+        // ROSEN_LOGD("RSNode::add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
+            // GetId(), modifier->GetModifierTypeString().c_str());
+    }
+    
+}
+
+void RSNode::RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
+{   
+    modifier->onDetach();
+    modifiersNG_.erase(modifier->GetId());
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetId());
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
+        if (NeedForcedSendToRemote()) {
+            std::unique_ptr<RSCommand> cmdForRemote =
+                std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetId());
+            transactionProxy->AddCommand(cmdForRemote, true, GetFollowType(), GetId());
+        }
+        // ROSEN_LOGD("RSNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s",
+            // GetId(), modifier->GetModifierTypeString().c_str());
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

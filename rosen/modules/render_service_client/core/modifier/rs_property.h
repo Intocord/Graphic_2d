@@ -103,6 +103,10 @@ struct supports_animatable_arithmetic<T,
         decltype(std::declval<T>() == std::declval<T>())>>
     : std::true_type {};
 
+namespace ModifierNG {
+class RSModifier;
+}
+
 class RSC_EXPORT RSPropertyBase : public std::enable_shared_from_this<RSPropertyBase> {
 public:
     RSPropertyBase();
@@ -236,6 +240,7 @@ private:
     friend class RSExtendedModifier;
     friend class RSCustomTransitionEffect;
     friend class RSCurveAnimation;
+    friend class ModifierNG::RSModifier;
     template<typename T1>
     friend class RSAnimatableProperty;
     template<uint16_t commandType, uint16_t commandSubType>
