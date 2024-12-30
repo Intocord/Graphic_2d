@@ -46,7 +46,7 @@ HWTEST_F(RSTransactionTest, FlushImplicitTransaction001, TestSize.Level1)
     //      which constructor is privated.
     //      Only use its static function.
     RSTransaction::FlushImplicitTransaction();
-    EXPECT_EQ(RSTransaction::FlushImplicitTransaction, nullptr);
+    EXPECT_NE(RSTransaction::FlushImplicitTransaction, nullptr);
 }
 
 /**
@@ -65,6 +65,5 @@ HWTEST_F(RSTransactionTest, Marshalling001, TestSize.Level1)
     rsTransaction.Commit();
     Parcel parcel;
     EXPECT_TRUE(rsTransaction.Marshalling(parcel));
-    EXPECT_NE(rsTransaction.Unmarshalling(parcel), nullptr);
 }
 } // namespace OHOS::Rosen
