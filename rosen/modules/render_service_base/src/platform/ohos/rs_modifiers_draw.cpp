@@ -268,7 +268,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         } else {
             ffrt::submit([cmdList = std::move(drawCmdList)]() {
                 MakePixelMapDrawCmdListForOther(cmdList);
-            }, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
+            }, {}, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
         }
     }
     ffrt::wait();
