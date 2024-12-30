@@ -564,7 +564,7 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
         .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
     };
     if (auto context = GetContext().lock()) {
-        auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+        auto cloneNode = std::make_shared<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
             context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
         context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
         RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
@@ -605,8 +605,7 @@ void RSRenderNode::RemoveCrossScreenChild(const SharedPtr& child)
         [this](auto cloneNode) -> bool {
             auto parent = cloneNode->GetParent().lock();
             return parent && parent->GetId() == id_;
-        }
-    );
+        });
     if (cloneIt == child->cloneCrossNodeVec_.end()) {
         ROSEN_LOGE("RSRenderNode::RemoveCrossScreenChild can not find clone node %{public}" PRIu64 " in source node"
             "(id %{public}" PRIu64 ")", GetId(), child->GetId());
@@ -2937,7 +2936,7 @@ void RSRenderNode::UpdateShouldPaint()
     // Besides, if one node has sharedTransitionParam, it should be painted no matter what alpha it has.
     shouldPaint_ = ((ROSEN_GNE(GetRenderProperties().GetAlpha(), 0.0f)) &&
                    (GetRenderProperties().GetVisible() || HasDisappearingTransition(false))) ||
-                   sharedTransitionParam_ || IsCrossCloneNode();
+                   sharedTransitionParam_ || IsCloneCrossNode();
     if (!shouldPaint_ && HasBlurFilter()) { // force clear blur cache
         RS_OPTIONAL_TRACE_NAME_FMT("node[%llu] is invisible", GetId());
         MarkForceClearFilterCacheWithInvisible();

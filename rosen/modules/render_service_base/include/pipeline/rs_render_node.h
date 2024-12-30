@@ -110,7 +110,7 @@ public:
         return sourceCrossNode_;
     }
 
-    bool IsCrossCloneNode()
+    bool IsCloneCrossNode() const
     {
         return isCloneCrossNode_;
     }

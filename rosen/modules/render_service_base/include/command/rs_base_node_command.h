@@ -44,7 +44,8 @@ public:
     static void RemoveChild(RSContext& context, NodeId nodeId, NodeId childNodeId);
     static void AddCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index);
     static void RemoveCrossParentChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId newParentId);
-    static void AddCrossScreenChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId, int32_t index);
+    static void AddCrossScreenChild(RSContext& context, NodeId nodeId, NodeId childNodeId, NodeId cloneNodeId,
+        int32_t index);
     static void RemoveCrossScreenChild(RSContext& context, NodeId nodeId, NodeId childNodeId);
     static void SetIsCrossNode(RSContext& context, NodeId nodeId, bool isCrossNode);
     static void RemoveFromTree(RSContext& context, NodeId nodeId);
