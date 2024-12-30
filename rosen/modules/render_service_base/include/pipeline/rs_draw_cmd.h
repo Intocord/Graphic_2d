@@ -155,6 +155,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
 private:
     SamplingOptions sampling_;
     std::shared_ptr<ExtendImageObject> objectHandle_;
@@ -181,6 +182,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
     void Purge() override
     {
         if (objectHandle_) {
@@ -214,6 +216,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
     void Purge() override
     {
         if (objectHandle_) {
@@ -289,6 +292,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
+    virtual void DumpItems(std::string& out) const override;
     RSB_EXPORT static void RegisterSurfaceBufferCallback(DrawSurfaceBufferOpItemCb callbacks);
     RSB_EXPORT static void RegisterGetRootNodeIdFuncForRT(std::function<NodeId()> func);
     RSB_EXPORT static void SetIsUniRender(bool isUniRender);
