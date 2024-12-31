@@ -404,7 +404,6 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         OnTreeStateChanged();
     } else {
         if (RSNodeOccluder::Instance()->isHDOpened) {
-            // RS_TRACE_NAME_FMT("wj RSRenderNode::SetIsOnTheTree isOnTheTree_=false id: %llu", GetId());
             RSNodeOccluder::Instance()->nodeMap1[GetId()] = GetId();
             auto isCollectedNode1 = RSNodeOccluder::Instance()->nodeVecMap1.find(GetId());
             if (isCollectedNode1 != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
@@ -4672,7 +4671,7 @@ bool SharedTransitionParam::UpdateHierarchyAndReturnIsLower(const NodeId nodeId)
     // applications will be traversed by reverse order. If visitingInNode matches crossApplication_, inNode is above
     // outNode. Otherwise, inNode is below outNode.
     relation_ = (visitingInNode == crossApplication_) ? NodeHierarchyRelation::IN_NODE_ABOVE_OUT_NODE
-                                                        : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
+        : NodeHierarchyRelation::IN_NODE_BELOW_OUT_NODE;
     // If crossApplication_ is true, first visited node (this node) has higher hierarchy. and vice versa.
     return !crossApplication_;
 }
@@ -4702,11 +4701,11 @@ void RSRenderNode::SetOcclusionScene(int occlusionScene)
     } else {
         // 这里如果场景对应上了则取获取对应的产品化开关是否打开
         // 默认如果没有配置则是开启的，配置了则取产品化开关
-        RSNodeOccluder::Instance()->isHDOpened = RSSystemProperties::IsProductEnable();
+        RSNodeOccluder::Instance()->isHDOpened = true
     }
 }
 
-int RSRenderNode::GetOcclusionScene(){
+int RSRenderNode::GetOcclusionScene() {
     return occlusionScene_;
 }
 

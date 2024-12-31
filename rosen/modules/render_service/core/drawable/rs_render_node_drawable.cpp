@@ -26,7 +26,6 @@
 #include "rs_trace.h"
 #include "pipeline/rs_main_thread.h"
 #include "system/rs_system_parameters.h"
-#include "pipeline/rs_main_thread.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
 
 namespace OHOS::Rosen::DrawableV2 {
@@ -763,36 +762,32 @@ void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<
         if (!child) {
             continue;
         }
-
         uint64_t nodeId = child->GetId();
         auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId);
         if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
             it->second.cached = true;
-            // RS_TRACE_NAME_FMT("Find cache node id:%llu, it->second.cached = true", nodeId);
         }
         const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childChildrenListPtr = child->GetSortedChildren();
         if (childChildrenListPtr) {
             UpdateCachedStatus(*childChildrenListPtr);
         }
-        
     }
-+}
+}
 
 void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params)
 {
     auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId_);
     if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
-        it->second.cached = true; 
-        // RS_TRACE_NAME_FMT("Find cache node id:%llu, it->second.cached = true", nodeId_);
+        it->second.cached = true; // 修改cached属性
     }
     const auto& node = GetRenderNode();
     if (node) {
-        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childrenListPtr = node->GetSortedChildren();
+        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childrenListPtr =
+            node->GetSortedChildren();
         if (childrenListPtr) {
-            UpdateCachedStatus(*childrenListPtr); 
+            UpdateCachedStatus(*childrenListPtr);  // 通过解引用获得 vector
         }
     }
-    
     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     pid_t threadId = gettid();
     bool isHdrOn = false; // todo: temporary set false, fix in future
@@ -907,14 +902,10 @@ void RSRenderNodeDrawable::ClearProcessedNodeCount()
     processedNodeCount_ = 0;
 }
 
-// collect node
-void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& cur_node)
+// 收集自身属性
+void RSRenderNodeDrawable::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties)
 {
-    NodeOCInfo nodeOCInfo;
-    auto& renderProperties = cur_node->GetRenderProperties();
-    nodeOCInfo.id = nodeId_;
     // 判断vecmap1中是否存在
-
     auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
     if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
         // 已经收集过的节点，用以前的属性
@@ -933,7 +924,6 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
         nodeOCInfo.PClipRRectTop = renderProperties.GetClipRRect().rect_.GetTop();
         nodeOCInfo.PClipToBounds = renderProperties.GetClipToBounds();
     }
-
     nodeOCInfo.fx = nodeOCInfo.PBoundsPositionX;
     nodeOCInfo.fy = nodeOCInfo.PBoundsPositionY;
     nodeOCInfo.fw = nodeOCInfo.PBoundsWidth;
@@ -942,26 +932,28 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
     nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
     nodeOCInfo.fx *= nodeOCInfo.scaleX;
     nodeOCInfo.fy *= nodeOCInfo.scaleY;
-
+}
+// 收集父亲的属性并进行裁切
+void RSRenderNodeDrawable::CollectNodeParentProperties(NodeOCInfo& nodeOCInfo,
+    const std::shared_ptr<const RSRenderNode>& cur_node)
+{
     if (nodeOCInfo.parentId == 0) {
         auto parent = cur_node->GetParent().lock();
         if (parent) {
             nodeOCInfo.parentId = parent->GetId();
         }
     }
-
     auto findParent = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.parentId);
     if (findParent != RSNodeOccluder::Instance()->nodeVecMap1.end()) {
         const NodeOCInfo& parentInfo = findParent->second;
         nodeOCInfo.fx *= parentInfo.scaleX;
         nodeOCInfo.fy *= parentInfo.scaleY;
-        if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
+        if (std::isinf(parentInfo.fx) && parentInfo.fx < 0) {
             nodeOCInfo.fx += 0;
         } else {
             nodeOCInfo.fx += parentInfo.fx;
-            
         }
-        if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
+        if (std::isinf(parentInfo.fy) && parentInfo.fy < 0) {
             nodeOCInfo.fy += 0;
         } else {
             nodeOCInfo.fy += parentInfo.fy;
@@ -973,7 +965,10 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
         nodeOCInfo.clipw = parentInfo.clipw;
         nodeOCInfo.cliph = parentInfo.cliph;
     }
-
+}
+// 收集父亲的属性并进行裁切
+void RSRenderNodeDrawable::CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo)
+{
     nodeOCInfo.fx += nodeOCInfo.PTranslateX;
     nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
     nodeOCInfo.fy += nodeOCInfo.PTranslateY;
@@ -983,24 +978,46 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
     nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
     nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
     nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + 1;
-
+}
+// 收集自身属性
+void RSRenderNodeDrawable::CollectNodeOpaque(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties,
+    const std::shared_ptr<const RSRenderNode>& cur_node)
+{
+    auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
     if (collectedNode != RSNodeOccluder::Instance()->nodeVecMap1.end() && !nodeOCInfo.opaque) {
         nodeOCInfo.opaque = false;
     } else {
-        // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
+        // 根据透明度规则判断节点是否不透明
         bool notOpaque = ROSEN_EQ(renderProperties.GetAlpha(), 1.0f);
-        bool backgroundNotOpaque = static_cast<uint8_t>(renderProperties.GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !renderProperties.IsBgBrightnessValid();
-        bool withEffect = renderProperties.NeedFilter(); // || cur_node->HasInterpolatingSpringAnimation();  // cur_node->HasFilter()
+        bool backgroundNotOpaque = static_cast<uint8_t>(renderProperties.GetBackgroundColor().GetAlpha()) >= UINT8_MAX
+            && !renderProperties.IsBgBrightnessValid();
+        bool withEffect = renderProperties.NeedFilter();
         bool withClipBound = cur_node->IsClipBound();
         bool isLeafNode = cur_node->GetSortedChildren()->empty();
         if (cur_node->IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
-            || cur_node->GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
+            || cur_node->GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound
+            || !backgroundNotOpaque || isLeafNode) {
             nodeOCInfo.opaque = false;
         } else {
             nodeOCInfo.opaque = true;
         }
     }
-
+}
+// collect node
+void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& cur_node)
+{
+    NodeOCInfo nodeOCInfo;
+    auto& renderProperties = cur_node->GetRenderProperties();
+    nodeOCInfo.id = nodeId_;
+    // PART1 收集自身属性
+    CollectNodeSelfProperties(nodeOCInfo,renderProperties);
+    // PART2 收集父亲的属性，并和自身的属性进行裁切
+    CollectNodeParentProperties(nodeOCInfo,cur_node);
+    // PART3 自身属性进行裁切
+    CollectNodeSelfClipProperties(nodeOCInfo);
+    // PART4 计算是否透明
+    CollectNodeOpaque(nodeOCInfo,renderProperties,cur_node);
+    // PART5 生成遮挡剔除所需的必要条件
     nodeOCInfo.FloatToUint();
     RSNodeOccluder::Instance()->nodeVec1.push_back(nodeOCInfo);
     RSNodeOccluder::Instance()->nodeVecMap1[nodeOCInfo.id] = nodeOCInfo;

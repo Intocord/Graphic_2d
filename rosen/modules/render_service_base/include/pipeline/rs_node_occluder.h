@@ -99,7 +99,6 @@ public:
     std::unordered_map<uint64_t, uint64_t> nodeMap1;  // 用于存放下树节点
     std::unordered_map<uint64_t, NodeOCInfo> nodeMap2;  // 用于存放需要被剔除的节点及其info
     static bool isHDOpened;
-    static bool isCullingBackground;
     static bool isFocusOnInstanceRoot;
     // std::mutex mutex_;
 

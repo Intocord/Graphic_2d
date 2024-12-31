@@ -35,16 +35,10 @@ RSNodeOccluder* RSNodeOccluder::Instance()
     static RSNodeOccluder instance;
     return &instance;
 }
-
 bool RSNodeOccluder::isHDOpened = false;
 bool RSNodeOccluder::isFocusOnInstanceRoot = false;
-bool RSNodeOccluder::isCullingBackground = false;
-
-
 void RSNodeOccluder::HiddenDetectSweep(std::vector<NodeOCInfo>& uiNodes, std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes)
 {
-
+    return;
 }
-
-
 }
