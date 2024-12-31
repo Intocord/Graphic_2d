@@ -125,8 +125,6 @@ public:
 
     // used by clients
     static bool IsProductEnable();
-    static bool IsCullingBG();
-      
     static std::string GetRecordingFile();
     static bool IsSceneBoardEnabled();
     static int GetDumpFrameNum();

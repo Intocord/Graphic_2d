@@ -74,12 +74,6 @@ bool RSSystemProperties::IsProductEnable()
     return (system::GetParameter("persist.sys.graphic.Hidden_Rect_Dectect", "0") != "0");
 }
 
-// 是否剔除节点背景，否则剔除节点Content、Foreground
-bool RSSystemProperties::IsCullingBG()
-{
-    return (system::GetParameter("debug.CullingBGEnabled", "0") != "0");
-}
-
 bool RSSystemProperties::IsSceneBoardEnabled()
 {
     static bool isSCBEnabled =  SceneBoardJudgement::IsSceneBoardEnabled();

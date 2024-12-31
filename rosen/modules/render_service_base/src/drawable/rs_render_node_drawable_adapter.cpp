@@ -199,7 +199,6 @@ void RSRenderNodeDrawableAdapter::DrawRangeImpl(
     if (drawCmdList_.empty() || start < 0 || end < 0 || start > end) {
         return;
     }
-
     if (static_cast<uint32_t>(end) > drawCmdList_.size()) {
         ROSEN_LOGE("RSRenderNodeDrawableAdapter::DrawRangeImpl, end is invalid");
         return;
@@ -270,12 +269,9 @@ void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Dra
 void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
     //本函数调用下个子节点OnDraw()
-    // RS_TRACE_NAME_FMT("chenh DrawChildren node:%llu", nodeId_);
-
     if (drawCmdList_.empty()) {
         return;
     }
-
     auto index = drawCmdIndex_.childrenIndex_;
     if (index == -1) {
         return;
@@ -315,30 +311,17 @@ void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const 
 
 void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    // RS_TRACE_NAME("wj RSRenderNodeDrawableAdapter::DrawAll");
-
-    if (RSNodeOccluder::Instance()->isHDOpened)
-    {
+    if (RSNodeOccluder::Instance()->isHDOpened) {
         bool isExist = false;
         auto it = RSNodeOccluder::Instance()->nodeMap2.find(nodeId_);
         if (it != RSNodeOccluder::Instance()->nodeMap2.end() && !it->second.cached) {
             isExist = true;
         }
-        if (isExist && !RSNodeOccluder::Instance()->isCullingBackground) {
-            DrawBackground(canvas, rect);
-            // DrawContent(canvas, rect);
-            // DrawForeground(canvas, rect);
-            DrawChildren(canvas, rect);
-            return;
-        } else if (isExist && RSNodeOccluder::Instance()->isCullingBackground) {
-            // DrawBackground(canvas, rect);
-            // DrawContent(canvas, rect);
-            // DrawForeground(canvas, rect);
+        if (isExist){
             DrawChildren(canvas, rect);
             return;
         }
     }
-    
     // 这句是原本的代码
     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.endIndex_);
 }

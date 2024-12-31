@@ -950,36 +950,19 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         "nodeType:[%{public}d] subTreeDirty[%{public}d] crossDisplay[%{public}d]", node.GetName().c_str(), node.GetId(),
         ExtractPid(node.GetId()), static_cast<int>(node.GetSurfaceNodeType()), node.IsSubTreeDirty(),
         node.IsFirstLevelCrossNode());
-
     // 收集节点
-    if (RSNodeOccluder::Instance()->isHDOpened)
-    {
+    if (RSNodeOccluder::Instance()->isHDOpened) {
         auto focusid = RSMainThread::Instance()->GetFocusNodeId();
         auto insrootid = node.GetInstanceRootNodeId();
         if (focusid == insrootid) {
             RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
         } else {
-            bool foundFocus = false;
-            auto parentNode = node.GetParent().lock();
-            if (parentNode && parentNode->GetType() == RSRenderNodeType::SURFACE_NODE) {
-                auto childrenList = parentNode->GetSortedChildren();
-                for (auto& child : *childrenList) {
-                    if (child && child->GetType() == RSRenderNodeType::SURFACE_NODE && child->GetInstanceRootNodeId() == focusid) {
-                        RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
-                        foundFocus = true;
-                        break;
-                    }
-                }
-            }
-            if (!foundFocus) {
-                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
-            }
+            RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
         }
         if (RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
             CollectNodePrepare(node);
         }
     }
-
     // avoid cross node subtree visited twice or more
     UpdateSecuritySkipAndProtectedLayersRecord(node);
     if (CheckSkipCrossNode(node)) {
@@ -1271,11 +1254,9 @@ RSVisibleLevel RSUniRenderVisitor::GetRegionVisibleLevel(const Occlusion::Region
 void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
 {
     // 收集节点
-    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
-    {
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
         CollectNodePrepare(node);
     }
-
     // 0. check current node need to tranverse
     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
     if (!dirtyManager) {
@@ -1311,11 +1292,9 @@ void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
 void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
 {
     // 收集节点
-    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
-    {
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
         CollectNodePrepare(node);
     }
-
     // 0. check current node need to traverse
     auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
     auto dirtyFlag = dirtyFlag_;
@@ -3436,8 +3415,7 @@ void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
     RS_TRACE_NAME_FMT("RSUniRender::PrepareRootRenderNode:node[%" PRIu64 "] pid[%d] subTreeDirty[%d]",
         node.GetId(), ExtractPid(node.GetId()), node.IsSubTreeDirty());
     // 收集节点
-    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot)
-    {
+    if (RSNodeOccluder::Instance()->isHDOpened && RSNodeOccluder::Instance()->isFocusOnInstanceRoot) {
         CollectNodePrepare(node);
     }
     bool dirtyFlag = dirtyFlag_;
@@ -3695,13 +3673,9 @@ void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNod
 
     node.SetGpuOverDrawBufferOptimizeNode(false);
 }
-// collect node prepare
-void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
+// collect node self properties
+void RSUniRenderVisitor::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties)
 {
-    NodeOCInfo nodeOCInfo;
-    // RectI absRect = (node.GetRenderProperties().GetBoundsGeometry())->GetAbsRect();
-    auto& renderProperties = node.GetRenderProperties();
-    nodeOCInfo.id = node.GetId();
     // GetRenderProperties()收集基础属性
     nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
     nodeOCInfo.PBoundsPositionY = renderProperties.GetBoundsPositionY();
@@ -3722,6 +3696,10 @@ void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
     nodeOCInfo.scaleY = nodeOCInfo.PScaleY;
     nodeOCInfo.fx *= nodeOCInfo.scaleX;
     nodeOCInfo.fy *= nodeOCInfo.scaleY;
+}
+// collect node parent
+void RSUniRenderVisitor::CollectNodeParentProperties(NodeOCInfo& nodeOCInfo,const RSRenderNode& node)
+{
     if (node.GetParent().lock()) {
         auto parentId = node.GetParent().lock()->GetId();
         nodeOCInfo.parentId = parentId;
@@ -3748,6 +3726,10 @@ void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
             nodeOCInfo.cliph = parentInfo.cliph;
         }
     }
+}
+// 进行裁切
+void RSUniRenderVisitor::CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo)
+{
     nodeOCInfo.fx += nodeOCInfo.PTranslateX;
     nodeOCInfo.fx += nodeOCInfo.PClipRRectLeft;
     nodeOCInfo.fy += nodeOCInfo.PTranslateY;
@@ -3757,23 +3739,41 @@ void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
     nodeOCInfo.fw -= nodeOCInfo.PClipRRectLeft;   // 宽度减去裁剪区域的左侧裁剪量
     nodeOCInfo.fh -= nodeOCInfo.PClipRRectTop;   // 高度减去裁剪区域的上侧裁剪量
     nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + RSNodeOccluder::Instance()->nodeVec0.size() + 1;
-    // opaque的判断规则：https://wiki.huawei.com/domains/68313/wiki/105043/WIKI202406133762020
-    bool notOpaque = ROSEN_EQ(node.GetRenderProperties().GetAlpha(), 1.0f);
-    bool backgroundNotOpaque = static_cast<uint8_t>(node.GetRenderProperties().GetBackgroundColor().GetAlpha()) >= UINT8_MAX && !node.GetRenderProperties().IsBgBrightnessValid();
-    bool withEffect = node.GetRenderProperties().NeedFilter(); // || node.HasInterpolatingSpringAnimation();  // node.HasFilter()
+}
+// 计算透明
+void RSUniRenderVisitor::CollectNodeOpaque(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties,
+    const RSRenderNode& node)
+{
+    // 根据条件计算透明属性
+    bool notOpaque = ROSEN_EQ(renderProperties.GetAlpha(), 1.0f);
+    bool backgroundNotOpaque = static_cast<uint8_t>(renderProperties.GetBackgroundColor().GetAlpha())
+        >= UINT8_MAX && !renderProperties.IsBgBrightnessValid();
+    bool withEffect = renderProperties.NeedFilter();
     bool withClipBound = node.IsClipBound();
     bool isLeafNode = node.GetSortedChildren()->empty();
     if (node.IsPureContainer() || nodeOCInfo.fw == 0 || nodeOCInfo.fh == 0
-        || node.GetSharedTransitionParam() || !notOpaque || withEffect || withClipBound || !backgroundNotOpaque || isLeafNode) {
+        || node.GetSharedTransitionParam() || !notOpaque || withEffect
+        || withClipBound || !backgroundNotOpaque || isLeafNode) {
         nodeOCInfo.opaque = false;
     } else {
         nodeOCInfo.opaque = true;
     }
-    // 遇到弹窗节点后的节点，该surface下之后的节点不再收集
-    // 仿微信场景transy不为0的node，opaque=0，其子节点opaque=1，且无prepare
-    // if ((renderProperties.GetTranslateY() != 0 || node.GetParent().lock()->GetRenderProperties().GetTranslateY() != 0) && nodeOCInfo.opaque == true) { 
-    //     RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
-    // }
+}
+// collect node prepare
+void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
+{
+    NodeOCInfo nodeOCInfo;
+    auto& renderProperties = node.GetRenderProperties();
+    nodeOCInfo.id = node.GetId();
+    // PART1 收集自身属性
+    CollectNodeSelfProperties(nodeOCInfo,renderProperties);
+    // PART2 收集父亲属性
+    CollectNodeParentProperties(nodeOCInfo,node);
+    // PART3 属性裁切
+    CollectNodeSelfClipProperties(nodeOCInfo);
+    // PART4 计算透明属性
+    CollectNodeOpaque(nodeOCInfo,renderProperties,node);
+    // PART5 生成遮挡参数
     nodeOCInfo.FloatToUint();
     RSNodeOccluder::Instance()->nodeVec0.push_back(nodeOCInfo);
     RSNodeOccluder::Instance()->nodeVecMap0[nodeOCInfo.id] = nodeOCInfo;

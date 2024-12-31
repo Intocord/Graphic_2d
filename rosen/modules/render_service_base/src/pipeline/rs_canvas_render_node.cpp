@@ -74,7 +74,6 @@ void RSCanvasRenderNode::ClearRecording()
 
 void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
-    // RS_TRACE_NAME("chenh RSCanvasRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }
