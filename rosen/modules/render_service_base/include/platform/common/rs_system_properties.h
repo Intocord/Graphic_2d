@@ -295,6 +295,7 @@ public:
     static int GetRSNodeLimit();
     static std::string GetVersionType();
     static bool GetHwcDirtyRegionEnabled();
+    static bool GetVmaOptimizeEnabled();
 private:
     RSSystemProperties() = default;
 

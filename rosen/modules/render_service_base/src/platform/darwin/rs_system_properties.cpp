@@ -573,5 +573,10 @@ bool RSSystemProperties::GetHwcDirtyRegionEnabled()
 {
     return false;
 }
+
+bool RSSystemProperties::GetVmaOptimizeEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

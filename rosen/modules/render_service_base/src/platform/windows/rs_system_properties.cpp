@@ -571,5 +571,10 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 {
     return false;
 }
+
+bool RSSystemProperties::GetVmaOptimizeEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

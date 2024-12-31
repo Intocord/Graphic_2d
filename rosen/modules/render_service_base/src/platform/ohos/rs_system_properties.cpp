@@ -1200,5 +1200,10 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     const char *num = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(num, 0);
 }
+
+bool RSSystemProperties::GetVmaOptimizeEnabled()
+{
+    return system::GetBoolParameter("sys.graphic.vma.opt", false);
+}
 } // namespace Rosen
 } // namespace OHOS
