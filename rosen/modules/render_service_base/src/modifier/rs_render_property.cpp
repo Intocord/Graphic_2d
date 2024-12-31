@@ -436,6 +436,7 @@ void RSRenderProperty<Quaternion>::Dump(std::string& out) const
 template<>
 void RSRenderProperty<Vector2f>::Dump(std::string& out) const
 {
+    Vector2f v2f = Get();
     std::stringstream ss;
     ss << std::fixed << std::setprecision(1) << "[x:" << v2f.x_ << " y:" << v2f.y_ << "]";
     out += ss.str();
