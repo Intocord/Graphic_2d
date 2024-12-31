@@ -212,9 +212,7 @@ public:
     const std::list<WeakPtr> GetMyChildren() {
         return children_;
     }
-
     bool ChildHasSharedTransition() const;
-
     // type-safe reinterpret_cast
     template<typename T>
     bool IsInstanceOf() const
@@ -774,12 +772,10 @@ public:
     void SetParentOcclusionScene(int occlusionScene);
     void SetOcclusionScene(int occlusionScene);
     int GetOcclusionScene();
-
     bool GetIsFullChildrenListValid() const
     {
         return isFullChildrenListValid_;
     }
-
     virtual RSSurfaceNodeAbilityState GetAbilityState() const { return RSSurfaceNodeAbilityState::FOREGROUND; }
 
     int32_t GetPreparedDisplayOffsetX() const

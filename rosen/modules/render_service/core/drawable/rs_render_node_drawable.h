@@ -46,9 +46,16 @@ public:
 
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
     // collect node
-    static void seachNode(std::shared_ptr<RSBaseRenderNode> rootNode);
-    // collect node
     void CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& node);
+    // 收集自身属性
+    void CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties);
+    // 收集父亲的属性并进行裁切
+    void CollectNodeParentProperties(NodeOCInfo& nodeOCInfo,const std::shared_ptr<const RSRenderNode>& cur_node);
+    // 自身属性进行裁切
+    void CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo);
+    // 计算透明度
+    void CollectNodeOpaque(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties,
+        const std::shared_ptr<const RSRenderNode>& cur_node);
     void Draw(Drawing::Canvas& canvas) override;
     virtual void OnDraw(Drawing::Canvas& canvas);
     virtual void OnCapture(Drawing::Canvas& canvas);
