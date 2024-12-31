@@ -408,13 +408,13 @@ void RSRenderService::DumpSurfaceNodeFps(std::string& dumpString, std::string& f
 #ifdef RS_ENABLE_GPU
         RSHardwareThread::Instance().ScheduleTask(
             [this, &dumpString, &fpsArg]() {
-                return RSSurfaceFpsManager::GetInstance()Dump(dumpString, fpsArg);
+                return RSSurfaceFpsManager::GetInstance().Dump(dumpString, fpsArg);
             }).wait();
 #endif
     } else {
         mainThread_->ScheduleTask(
             [this, &dumpString, &fpsArg]() {
-                return RSSurfaceFpsManager::GetInstance()Dump(dumpString, fpsArg);
+                return RSSurfaceFpsManager::GetInstance().Dump(dumpString, fpsArg);
             }).wait();
     }
 }
