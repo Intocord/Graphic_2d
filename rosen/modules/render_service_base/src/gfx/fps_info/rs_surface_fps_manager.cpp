@@ -28,7 +28,6 @@ RSSurfaceFpsManager& RSSurfaceFpsManager::GetInstance()
 bool RSSurfaceFpsManager::RegisterSurfaceFps(NodeId id, std::string name)
 {
     if (surfaceFpsMap_.find(id) != surfaceFpsMap_.end()) {
-        RS_LOGE("RSSurfaceFpsManager::Register node:%{public}" PRIu64 "already existed.", id);
         return false;
     }
     surfaceFpsMap_[id] = std::make_shared<RSSurfaceFps>(name);
