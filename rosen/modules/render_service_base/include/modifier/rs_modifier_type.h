@@ -222,8 +222,7 @@ public:
         }
     }
 
-private:
-    const std::map<RSModifierType, std::string> RS_MODIFIER_TYPE_TO_STRING = {
+const std::map<RSModifierType, std::string> RS_MODIFIER_TYPE_TO_STRING = {
         { RSModifierType::INVALID, "Invalid" },
         { RSModifierType::BOUNDS, "Bounds" },
         { RSModifierType::FRAME, "Frame" },

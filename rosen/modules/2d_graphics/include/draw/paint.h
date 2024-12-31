@@ -101,11 +101,16 @@ public:
     void SetAntiAlias(bool aa);
     bool IsAntiAlias() const { return antiAlias_; }
 
+    void SetHDRImage(bool hdrImage);
+    bool IsHDRImage() const { return hdrImage_; }
+
     void Reset();
     void Disable();
 
     friend bool operator==(const Paint& p1, const Paint& p2);
     friend bool operator!=(const Paint& p1, const Paint& p2);
+
+    void Dump(std::string& out) const;
 
 private:
     bool antiAlias_ = false;
@@ -119,6 +124,7 @@ private:
 
     bool blenderEnabled_ = true;
     bool hasFilter_ = false;
+    bool hdrImage_ = false;
     Filter filter_;
 
     std::shared_ptr<ColorSpace> colorSpace_ = nullptr;

@@ -46,18 +46,15 @@ class VulkanCleanupHelper;
 #endif
 struct DrawingSurfaceBufferInfo {
     DrawingSurfaceBufferInfo() = default;
-    DrawingSurfaceBufferInfo(const sptr<SurfaceBuffer>& surfaceBuffer, int offSetX, int offSetY, int width, int height,
-        pid_t pid = {}, uint64_t uid = {}, sptr<SyncFence> acquireFence = nullptr, Drawing::Rect srcRect = {})
-        : surfaceBuffer_(surfaceBuffer), srcRect_(srcRect),
-          dstRect_(Drawing::Rect { offSetX, offSetY, offSetX + width, offSetY + height }), pid_(pid), uid_(uid),
-          acquireFence_(acquireFence)
+    DrawingSurfaceBufferInfo(
+        const sptr<SurfaceBuffer>& surfaceBuffer, int offSetX, int offSetY, int width, int height)
+        : surfaceBuffer_(surfaceBuffer), offSetX_(offSetX), offSetY_(offSetY), width_(width), height_(height)
     {}
     sptr<SurfaceBuffer> surfaceBuffer_ = nullptr;
-    Drawing::Rect srcRect_;
-    Drawing::Rect dstRect_;
-    pid_t pid_ = {};
-    uint64_t uid_ = {};
-    sptr<SyncFence> acquireFence_ = nullptr;
+    int offSetX_ = 0;
+    int offSetY_ = 0;
+    int width_ = 0;
+    int height_ = 0;
 };
 #endif
 
@@ -155,6 +152,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
 private:
     SamplingOptions sampling_;
     std::shared_ptr<ExtendImageObject> objectHandle_;
@@ -181,6 +179,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
     void Purge() override
     {
         if (objectHandle_) {
@@ -214,6 +213,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void SetNodeId(NodeId id) override;
+    virtual void DumpItems(std::string& out) const override;
     void Purge() override
     {
         if (objectHandle_) {
@@ -289,6 +289,7 @@ public:
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
+    virtual void DumpItems(std::string& out) const override;
     RSB_EXPORT static void RegisterSurfaceBufferCallback(DrawSurfaceBufferOpItemCb callbacks);
     RSB_EXPORT static void RegisterGetRootNodeIdFuncForRT(std::function<NodeId()> func);
     RSB_EXPORT static void SetIsUniRender(bool isUniRender);
