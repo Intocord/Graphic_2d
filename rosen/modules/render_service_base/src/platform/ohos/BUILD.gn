@@ -146,7 +146,6 @@ ohos_source_set("rosen_ohos_sources") {
   external_deps = [
     "c_utils:utils",
     "eventhandler:libeventhandler",
-    "ffrt:libffrt",
     "graphic_surface:surface",
     "graphic_surface:sync_fence",
     "hilog:libhilog",
@@ -161,6 +160,13 @@ ohos_source_set("rosen_ohos_sources") {
     "skia:skia_canvaskit",
     "window_manager:libwsutils",
   ]
+
+    if (graphic_2d_feature_enable_hybrid_render) {
+      external_deps += [
+        "ffrt:libffrt",
+        "qos_manager:qos",
+      ]
+    }
 
   if (!build_ohos_sdk && !is_arkui_x) {
     if (defined(defines)) {
