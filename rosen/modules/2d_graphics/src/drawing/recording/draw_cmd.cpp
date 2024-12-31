@@ -925,7 +925,7 @@ void DrawVerticesOpItem::Playback(Canvas* canvas, const Rect* rect)
 
 void DrawVerticesOpItem::DumpItems(std::string& out) const
 {
-    out += "blend_mode:" + std::to_string(static_cast<int>(mode_));
+    out += " blend_mode:" + std::to_string(static_cast<int>(mode_));
     out += " vertices:";
     std::stringstream stream;
     stream << std::hex << vertices_.get();
