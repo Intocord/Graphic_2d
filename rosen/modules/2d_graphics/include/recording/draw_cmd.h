@@ -108,9 +108,9 @@ public:
     virtual void Playback(Canvas* canvas, const Rect* rect) = 0;
 
     virtual void SetNodeId(NodeId id) {}
-    virtual void Dump(std::string& out);
+    virtual void Dump(std::string& out) const;
 
-    std::string GetOpDesc();
+    std::string GetOpDesc() const;
 
     static void SetBaseCallback(
         std::function<void (std::shared_ptr<Drawing::Image> image)> holdDrawingImagefunc);
