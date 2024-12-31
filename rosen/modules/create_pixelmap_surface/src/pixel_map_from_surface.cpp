@@ -33,7 +33,9 @@
 #include "skia_adapter/skia_gpu_context.h"
 #include "surface_buffer.h"
 #include "sync_fence.h"
-#include "vpe_utils.h"
+
+#include "hdr_type.h"
+#include "v2_0/buffer_handle_meta_key_type.h"
 
 #if defined(RS_ENABLE_GL)
 #include "EGL/egl.h"
@@ -212,6 +214,7 @@ private:
     static void DeleteVkImage(void *context);
 #endif
     void SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer, std::unique_ptr<OHOS::Media::PixelMap> &pixelMap);
+    void CopySurfaceBufferInfo(sptr<SurfaceBuffer>& src, sptr<SurfaceBuffer>& dst);
     std::unique_ptr<OHOS::Media::PixelMap> CreateForVK(const sptr<Surface> &surface, const OHOS::Media::Rect &srcRect);
     bool DrawImageRectVK(const std::shared_ptr<Drawing::Image> &drawingImage,
         OHNativeWindowBuffer *nativeWindowBufferTmp, const sptr<SurfaceBuffer> &surfaceBufferTmp,
@@ -511,6 +514,31 @@ void PixelMapFromSurface::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer,
     pixelMap->SetImageYUVInfo(yuvDataInfo);
 }
 
+using namespace OHOS::HDI::Display::Graphic::Common::V2_0;
+void PixelMapFromSurface::CopySurfaceBufferInfo(sptr<SurfaceBuffer>& src, sptr<SurfaceBuffer>& dst)
+{
+    if (src == nullptr || dst == nullptr) {
+        RS_LOGE("PixelMapFromSurface CopySurfaceBufferInfo failed, source or dst is nullptr");
+        return;
+    }
+    std::vector<uint8_t> hdrMetadataType;
+    std::vector<uint8_t> colorSpaceInfo;
+    std::vector<uint8_t> staticMetadata;
+    std::vector<uint8_t> dynamicMetadata;
+    if (src->GetMetadata(ATTRKEY_HDR_METADATA_TYPE, hdrMetadataType) == GSERROR_OK) {
+        dst->SetMetadata(ATTRKEY_HDR_METADATA_TYPE, hdrMetadataType);
+    }
+    if (src->GetMetadata(ATTRKEY_COLORSPACE_INFO, colorSpaceInfo) == GSERROR_OK) {
+        dst->SetMetadata(ATTRKEY_COLORSPACE_INFO, colorSpaceInfo);
+    }
+    if (src->GetMetadata(ATTRKEY_HDR_STATIC_METADATA, staticMetadata) == GSERROR_OK && (staticMetadata.size() > 0)) {
+        dst->SetMetadata(ATTRKEY_HDR_STATIC_METADATA, staticMetadata);
+    }
+    if (src->GetMetadata(ATTRKEY_HDR_DYNAMIC_METADATA, dynamicMetadata) == GSERROR_OK && (dynamicMetadata.size()) > 0) {
+        dst->SetMetadata(ATTRKEY_HDR_DYNAMIC_METADATA, dynamicMetadata);
+    }
+}
+
 std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sptr<Surface> &surface,
     const OHOS::Media::Rect &srcRect)
 {
@@ -560,7 +588,7 @@ std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sp
         RS_LOGE("LocalDmaMemAlloc fail");
         return nullptr;
     }
-    VpeUtils::CopySurfaceBufferInfo(surfaceBuffer_, surfaceBufferTmp);
+    CopySurfaceBufferInfo(surfaceBuffer_, surfaceBufferTmp);
 
     OHNativeWindowBuffer *nativeWindowBufferTmp = CreateNativeWindowBufferFromSurfaceBuffer(&surfaceBufferTmp);
     if (!nativeWindowBufferTmp) {
