@@ -97,7 +97,7 @@ void BaseNodeCommandHelper::AddCrossScreenChild(RSContext& context, NodeId id, N
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode(id);
     auto child = nodeMap.GetRenderNode(childId);
-    if (node && child) {
+    if (node) {
         node->AddCrossScreenChild(child, cloneNodeId, index);
     }
 }
@@ -107,7 +107,7 @@ void BaseNodeCommandHelper::RemoveCrossScreenChild(RSContext& context, NodeId no
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode(nodeId);
     auto child = nodeMap.GetRenderNode(childNodeId);
-    if (node && child) {
+    if (node) {
         node->RemoveCrossScreenChild(child);
     }
 }

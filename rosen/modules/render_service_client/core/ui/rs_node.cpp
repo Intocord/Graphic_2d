@@ -2762,18 +2762,21 @@ void RSNode::AddCrossScreenChild(SharedPtr child, int index)
         return;
     }
 
-    if (child->IsInstanceOf<RSSurfaceNode>()) {
-        auto transactionProxy = RSTransactionProxy::GetInstance();
-        if (transactionProxy == nullptr) {
-            return;
-        }
-        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-        NodeId childId = child->GetHierarchyCommandNodeId();
-        // Generate an id on the client and create a clone node on the server based on the id.
-        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossScreenChild>(id_, childId,
-            GenerateId(), index);
-        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        return;
     }
+
+    if (!child->IsInstanceOf<RSSurfaceNode>()) {
+        ROSEN_LOGE("RSNode::AddCrossScreenChild, child shoult be RSSurfaceNode");
+        return;
+    }
+    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+    NodeId childId = child->GetHierarchyCommandNodeId();
+    // Generate an id on the client and create a clone node on the server based on the id.
+    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossScreenChild>(id_, childId,
+        GenerateId(), index);
+    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
 }
 
 void RSNode::RemoveCrossScreenChild(SharedPtr child)
@@ -2787,16 +2790,19 @@ void RSNode::RemoveCrossScreenChild(SharedPtr child)
         return;
     }
 
-    if (child->IsInstanceOf<RSSurfaceNode>()) {
-        auto transactionProxy = RSTransactionProxy::GetInstance();
-        if (transactionProxy == nullptr) {
-            return;
-        }
-        // construct command using child's GetHierarchyCommandNodeId(), not GetId()
-        NodeId childId = child->GetHierarchyCommandNodeId();
-        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossScreenChild>(id_, childId);
-        transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        return;
     }
+
+    if (!child->IsInstanceOf<RSSurfaceNode>()) {
+        ROSEN_LOGE("RSNode::RemoveCrossScreenChild, child shoult be RSSurfaceNode");
+        return;
+    }
+    // construct command using child's GetHierarchyCommandNodeId(), not GetId()
+    NodeId childId = child->GetHierarchyCommandNodeId();
+    std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossScreenChild>(id_, childId);
+    transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
 }
 
 void RSNode::SetIsCrossNode(bool isCrossNode)
