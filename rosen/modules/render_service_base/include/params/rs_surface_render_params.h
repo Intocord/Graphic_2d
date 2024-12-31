@@ -225,19 +225,6 @@ public:
         return uiFirstFlag_;
     }
 
-    void SetBufferClearCacheSet(const std::set<int32_t> bufferCacheSet)
-    {
-        if (bufferCacheSet.size() > 0) {
-            bufferCacheSet_ = bufferCacheSet;
-            needSync_ = true;
-        }
-    }
-
-    const std::set<int32_t> GetBufferClearCacheSet()
-    {
-        return bufferCacheSet_;
-    }
-
     void SetIsParentUifirstNodeEnableParam(bool isUifirstParent)
     {
         if (uiFirstParentFlag_ == isUifirstParent) {
@@ -672,7 +659,6 @@ private:
     std::set<NodeId> securityLayerIds_= {};
     std::set<NodeId> protectedLayerIds_= {};
     std::set<NodeId> privacyContentLayerIds_ = {};
-    std::set<int32_t> bufferCacheSet_ = {};
     std::string name_= "";
     Vector4f overDrawBufferNodeCornerRadius_;
     bool isGpuOverDrawBufferOptimizeNode_ = false;
