@@ -107,21 +107,11 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump002, TestSize.Level1)
     ASSERT_NE(dumpResult.size(), 0);
 }
 
-/**
- * @tc.name: DoDump003
- * @tc.desc: test DoDump, with different single arg.
- * @tc.type: FUNC
- * @tc.require: issueIAJCOS
- */
-HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
+// resolve the problem of super-large function.
+void DoDumpSingleArg(sptr<RSRenderService> renderService)
 {
-    auto renderService = GetAndInitRenderService();
-    ASSERT_NE(renderService, nullptr);
-    ASSERT_NE(renderService->mainThread_, nullptr);
-    ASSERT_NE(renderService->screenManager_, nullptr);
-
     std::string dumpResult = "";
-
+    
     dumpResult = GetDumpResult(renderService, u"screen");
     ASSERT_TRUE(dumpResult.find("screen") != std::string::npos);
 
@@ -190,5 +180,21 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
 
     dumpResult = GetDumpResult(renderService, u"gles");
     ASSERT_TRUE(dumpResult.find("DumpGpuInfo") != std::string::npos);
+}
+
+/**
+ * @tc.name: DoDump003
+ * @tc.desc: test DoDump, with different single arg.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJCOS
+ */
+HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
+{
+    auto renderService = GetAndInitRenderService();
+    ASSERT_NE(renderService, nullptr);
+    ASSERT_NE(renderService->mainThread_, nullptr);
+    ASSERT_NE(renderService->screenManager_, nullptr);
+
+    DoDumpSingleArg(renderService);
 }
 } // namespace OHOS::Rosen

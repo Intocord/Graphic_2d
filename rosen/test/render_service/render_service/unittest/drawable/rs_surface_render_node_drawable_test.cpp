@@ -23,6 +23,7 @@
 #include "pipeline/rs_uni_render_thread.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
