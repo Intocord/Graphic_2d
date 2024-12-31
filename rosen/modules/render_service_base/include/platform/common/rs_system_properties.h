@@ -180,7 +180,6 @@ public:
     static void SetCacheEnabledForRotation(bool flag);
     static bool GetCacheEnabledForRotation();
     static void SetScreenSwitchStatus(bool flag);
-    static bool GetScreenSwitchStatus();
     static ParallelRenderingType GetPrepareParallelRenderingEnabled();
     static ParallelRenderingType GetParallelRenderingEnabled();
     static HgmRefreshRates GetHgmRefreshRatesEnabled();
@@ -302,7 +301,6 @@ private:
     static inline bool isUniRenderEnabled_ = false;
     inline static bool isDrawTextAsBitmap_ = false;
     inline static bool cacheEnabledForRotation_ = false;
-    inline static bool isScreenSwitching_ = false;
     static inline bool forceHpsBlurDisabled_ = false;
     static const GpuApiType systemGpuApiType_;
     static const DdgrOpincType ddgrOpincType_;

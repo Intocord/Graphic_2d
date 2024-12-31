@@ -243,6 +243,21 @@ ScreenId RSScreenManager::GetActiveScreenId()
 }
 #endif
 
+void RSScreenManager::SetScreenSwitchStatus(bool flag)
+{
+    auto mainThread = RSMainThread::Instance();
+    if (mainThread == nullptr) {
+        RS_LOGE("RSScreenManager %{public}s: get RSmainThread filed.", __func__);
+        return;
+    }
+    isScreenSwitching_ = flag;
+}
+
+bool GetScreenSwitchStatus()
+{
+    return isScreenSwitching_;
+}
+
 bool RSScreenManager::IsAllScreensPowerOff() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
