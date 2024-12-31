@@ -61,6 +61,7 @@ HWTEST_F(RSSurfaceFpsTest, DumpAndClearDump, TestSize.Level1)
     RSSurfaceFps surfaceFps("surfacefps");
     std::string result("");
     surfaceFps.Dump(result);
+    EXPECT_TRUE(result.length() != 0);
     surfaceFps.ClearDump();
 }
 }
