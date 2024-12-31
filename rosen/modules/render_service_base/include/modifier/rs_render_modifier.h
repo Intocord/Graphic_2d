@@ -384,7 +384,6 @@ public:
     {
         return RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR;
     }
-    virtual std::string GetModifierTypeString() override { return #MODIFIER_NAME; }
 };
 
 // declare RenderModifiers like RSBoundsRenderModifier
@@ -401,6 +400,7 @@ public:
         void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;                   \
         bool Marshalling(Parcel& parcel) override;                                                               \
         RSModifierType GetType() override { return (RSModifierType::MODIFIER_TYPE); }                            \
+        virtual std::string GetModifierTypeString() override { return #MODIFIER_NAME; }
     };
 
 #define DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER) \
