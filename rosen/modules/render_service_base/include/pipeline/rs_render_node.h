@@ -946,7 +946,6 @@ private:
     WeakPtr sourceCrossNode_;
     WeakPtr curCloneNodeParent_;
     std::vector<SharedPtr> cloneCrossNodeVec_;
-    void RecordCloneCrossNode(SharedPtr node);
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;
@@ -1170,6 +1169,8 @@ private:
     void UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawableSlot> dirtySlots);
     void UpdateDisplayList();
     void UpdateShadowRect();
+
+    void RecordCloneCrossNode(SharedPtr node);
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
     // purge resource
