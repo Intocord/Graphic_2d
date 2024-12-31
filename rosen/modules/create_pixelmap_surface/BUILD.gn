@@ -67,6 +67,7 @@ ohos_shared_library("create_pixelmap_surface") {
 
   external_deps = [
     "c_utils:utils",
+    "drivers_interface_display:libdisplay_commontype_proxy_2.1",
     "graphic_surface:surface",
     "hilog:libhilog",
     "hitrace:hitrace_meter",
