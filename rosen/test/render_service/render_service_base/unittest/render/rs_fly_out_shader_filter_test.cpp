@@ -876,6 +876,130 @@ HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect3093, TestSize.Level1)
 }
 
 /**
+ * @tc.name: DrawImageRect310
+ * @tc.desc: test results of DrawImageRect, ColorType is COLORTYPE_RGB_888X,
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect310, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetWidth() <= 0
+    Drawing::ImageInfo imageInfo(0, 1, Drawing::ColorType::COLORTYPE_RGB_888X, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect3101
+ * @tc.desc: test results of DrawImageRect, ColorType is COLORTYPE_RGB_888X,
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect3101, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetWidth() <= 0
+    Drawing::ImageInfo imageInfo(0, 1, Drawing::ColorType::COLORTYPE_RGB_888X, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect3102
+ * @tc.desc: test results of DrawImageRect, ColorType is ALPHATYPE_PREMUL,
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect3102, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetWidth() <= 0
+    Drawing::ImageInfo imageInfo(0, 1, Drawing::ColorType::COLORTYPE_RGB_888X, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect3103
+ * @tc.desc: test results of DrawImageRect, ColorType is ALPHATYPE_UNPREMUL,
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect3103, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetWidth() <= 0
+    Drawing::ImageInfo imageInfo(0, 1, Drawing::ColorType::COLORTYPE_RGB_888X, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
  * @tc.name: DrawImageRect004
  * @tc.desc: test results of DrawImageRect
  * @tc.type: FUNC
@@ -892,6 +1016,626 @@ HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect004, TestSize.Level1)
     Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
     // if image->GetHeight() <= 0
     Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_ALPHA_8, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect401
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_UNKNOWN, AlphaType is ALPHATYPE_OPAQUE
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect401, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_UNKNOWN, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4011
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_UNKNOWN, AlphaType is ALPHATYPE_UNKNOWN
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4011, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_UNKNOWN, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4012
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_UNKNOWN, AlphaType is ALPHATYPE_PREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4012, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_UNKNOWN, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4013
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_UNKNOWN, AlphaType is ALPHATYPE_UNPREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4013, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_UNKNOWN, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect402
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGB_565, AlphaType is ALPHATYPE_OPAQUE
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect402, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGB_565, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4021
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGB_565, AlphaType is ALPHATYPE_UNKNOWN
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4021, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGB_565, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4022
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGB_565, AlphaType is ALPHATYPE_PREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4022, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGB_565, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4023
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGB_565, AlphaType is ALPHATYPE_UNPREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4023, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGB_565, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect403
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_ARGB_4444, AlphaType is ALPHATYPE_OPAQUE
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect403, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_ARGB_4444, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4031
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_ARGB_4444, AlphaType is ALPHATYPE_UNKNOWN
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4031, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_ARGB_4444, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4032
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_ARGB_4444, AlphaType is ALPHATYPE_PREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4032, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_ARGB_4444, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4033
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_ARGB_4444, AlphaType is ALPHATYPE_UNPREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4033, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_ARGB_4444, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect404
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGBA_8888, AlphaType is ALPHATYPE_OPAQUE
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect404, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4041
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGBA_8888, AlphaType is ALPHATYPE_UNKNOWN
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4041, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4042
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGBA_8888, AlphaType is ALPHATYPE_PREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4042, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4043
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_RGBA_8888, AlphaType is ALPHATYPE_UNPREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4043, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect405
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_BGRA_8888, AlphaType is ALPHATYPE_OPAQUE
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect405, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_BGRA_8888, Drawing::AlphaType::ALPHATYPE_OPAQUE);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4051
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_BGRA_8888, AlphaType is ALPHATYPE_UNKNOWN
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4051, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_BGRA_8888, Drawing::AlphaType::ALPHATYPE_UNKNOWN);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4052
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_BGRA_8888, AlphaType is ALPHATYPE_PREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4052, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_BGRA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    int addr1 = 1;
+    int* addr = &addr1;
+    auto skiaPixmap = SkPixmap(skImageInfo, addr, 1);
+    Drawing::ReleaseContext releaseContext = nullptr;
+    Drawing::RasterReleaseProc rasterReleaseProc = nullptr;
+    sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skiaPixmap, rasterReleaseProc, releaseContext);
+    auto skiaImage = std::make_shared<Drawing::SkiaImage>(skImage);
+    image->imageImplPtr = skiaImage;
+    effectFilter.DrawImageRect(canvas, image, src, dst);
+    EXPECT_TRUE(image->GetWidth() == 0);
+    EXPECT_TRUE(image->GetHeight() == 0);
+}
+
+/**
+ * @tc.name: DrawImageRect4053
+ * @tc.desc: test results of DrawImageRect,ColorType is COLORTYPE_BGRA_8888, AlphaType is ALPHATYPE_UNPREMUL
+ * @tc.type: FUNC
+ * @tc.require: issueIAH2TY
+ */
+HWTEST_F(RSFlyOutShaderFilterTest, DrawImageRect4053, TestSize.Level1)
+{
+    RSFlyOutShaderFilter effectFilter(0.f, 0);
+    Drawing::Canvas canvas;
+    std::shared_ptr<Drawing::Image> image;
+    image = std::make_shared<Drawing::Image>();
+    // 1.0f, 1.0f, 2.0f, 2.0f is left top right bottom
+    Drawing::Rect src { 1.0f, 1.0f, 2.0f, 2.0f };
+    Drawing::Rect dst { 1.0f, 1.0f, 2.0f, 2.0f };
+    // if image->GetHeight() <= 0
+    Drawing::ImageInfo imageInfo(1, 0, Drawing::ColorType::COLORTYPE_BGRA_8888, Drawing::AlphaType::ALPHATYPE_UNPREMUL);
     auto skImageInfo = Drawing::SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
     int addr1 = 1;
     int* addr = &addr1;
