@@ -193,6 +193,8 @@ void Brush::Dump(std::string& out) const
     out += " isAntiAlias:" + std::string(antiAlias_ ? "true" : "false");
     out += " blenderEnabled:" + std::string(blenderEnabled_ ? "true" : "false");
     out += " hasFilter:" + std::string(hasFilter_ ? "true" : "false");
+    out += " forceBrightnessDisable:" + std::string(forceBrightnessDisable_ ? "true" : "false");
+    out += " isHDR:" + std::string(isHdr_ ? "true" : "false");
     out += ']';
 }
 } // namespace Drawing
