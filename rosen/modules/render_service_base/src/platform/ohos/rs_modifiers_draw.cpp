@@ -21,6 +21,7 @@
 #include "render_context/memory_handler.h"
 #include "pipeline/rs_modifiers_draw_thread.h"
 #include "ffrt_inner.h"
+#include "qos.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -249,6 +250,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
     }
 
     RS_TRACE_NAME("ConvertTransaction");
+    SetThreadQos(QOS::QosLevel::QOS_USER_INTERACTIVE);
     for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
         auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
         if (drawCmdList == nullptr) {
