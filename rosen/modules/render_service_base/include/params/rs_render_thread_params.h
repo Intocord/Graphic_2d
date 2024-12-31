@@ -453,6 +453,16 @@ public:
     {
         currentVisitDisplayDrawableId_ = displayId;
     }
+
+    const std::set<uint32_t> GetDeleteBufferIds() const
+    {
+        return deleteBufferIds_;
+    }
+
+    void ClearDeleteBuffers()
+    {
+        deleteBufferIds_.clear();
+    }
 private:
     // Used by hardware thred
     uint64_t timestamp_ = 0;
@@ -516,6 +526,8 @@ private:
 
     bool isSecurityExemption_ = false;
     ScreenInfo screenInfo_ = {};
+
+    std::set<uint32_t> deleteBufferIds_ = {};
 
     friend class RSMainThread;
     friend class RSUniRenderVisitor;

@@ -768,6 +768,19 @@ void RSUniRenderThread::DumpMem(DfxString& log)
     });
 }
 
+void RSUniRenderThread::ClearImageCache()
+{
+    if (!uniRenderEngine_) {
+        return;
+    }
+    auto& deleteBuffers = GetRSRenderThreadParams()->GetDeleteBufferIds();
+    if (!deleteBuffers.empty()) {
+        RS_TRACE_NAME_FMT("Clear Imache cache, %zu buffers need to be deleted", deleteBuffers.size());
+        uniRenderEngine_->ClearCacheSet(deleteBuffers);
+        GetRSRenderThreadParams()->ClearDeleteBuffers();
+    }
+}
+
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
 {
     if (!RSSystemProperties::GetReleaseResourceEnabled()) {

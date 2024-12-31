@@ -201,6 +201,7 @@ public:
         return wallpaperTranslate_;
     }
 
+    void ClearImageCache();
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;

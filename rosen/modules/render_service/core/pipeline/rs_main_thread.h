@@ -290,6 +290,12 @@ public:
         return !threeFingerScenesList_.empty();
     }
 
+    void AddDeleteBuffer(uint32_t sequence)
+    {
+        std::lock_guard<std::mutex> lock(deleteBufferMutex_);
+        deleteBufferIds_.insert(sequence);
+    }
+
     void SurfaceOcclusionChangeCallback(VisibleData& dstCurVisVec);
     void SurfaceOcclusionCallback();
     bool CheckSurfaceOcclusionNeedProcess(NodeId id);
@@ -533,6 +539,9 @@ private:
     TransactionDataIndexMap effectiveTransactionDataIndexMap_;
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
+
+    std::set<uint32_t> deleteBufferIds_;
+    std::mutex deleteBufferIdsMutex_;
 
     uint64_t curTime_ = 0;
     uint64_t timestamp_ = 0;
