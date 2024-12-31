@@ -482,8 +482,26 @@ void RSRenderNode::UpdateSubTreeInfo(const RectI& clipRect)
     oldAbsMatrix_ = geoPtr->GetAbsMatrix();
 }
 
+void RSRenderNode::ClearCloneCrossNode()
+{
+    if (cloneCrossNodeVec_.size() == 0) {
+        return;
+    }
+
+    for (auto it = cloneCrossNodeVec_.begin(); it != cloneCrossNodeVec_.end(); ++it) {
+        auto parent = (*it)->GetParent().lock();
+        if (parent) {
+            parent->RemoveChild(*it, true);
+        }
+    }
+    cloneCrossNodeVec_.clear();
+}
+
 void RSRenderNode::SetIsCrossNode(bool isCrossNode)
 {
+    if (!isCrossNode) {
+        ClearCloneCrossNode();
+    }
     isCrossNode_ = isCrossNode;
 }
 
@@ -564,8 +582,8 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
         .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
     };
     if (auto context = GetContext().lock()) {
-        auto cloneNode = std::make_shared<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
-            context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+            context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
         context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
         RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
         child->ApplyPositionZModifier();
