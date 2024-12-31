@@ -252,6 +252,10 @@ public:
     bool AsBlendMode();
 
     /**
+     * 
+     */
+
+    /**
      * @brief Sets all Brush contents to their initial values. This is equivalent to replacing
      *        Brush with the result of Brush().
      */
