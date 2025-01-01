@@ -113,7 +113,7 @@ void HMSymbolRun::DrawSymbol(RSCanvas* canvas, const RSPoint& offset)
         return;
     }
 
-    if (canvas == nullptr) {
+    if (!canvas) {
         TEXT_LOGD("HmSymbol: the canvas is nullptr");
         return;
     }
