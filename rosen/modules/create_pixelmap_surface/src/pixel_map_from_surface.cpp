@@ -58,10 +58,6 @@
 namespace OHOS {
 namespace Rosen {
 using namespace OHOS::Media;
-static constexpr int32_t PLANE_Y = 0;
-static constexpr int32_t PLANE_U = 1;
-static constexpr uint8_t HDR_PIXEL_SIZE = 2;
-static constexpr uint8_t PIXEL_SIZE_HDR_YUV = 3;
 
 #ifdef RS_ENABLE_GPU
 static sptr<SurfaceBuffer> LocalDmaMemAlloc(const uint32_t &width, const uint32_t &height,
@@ -484,7 +480,7 @@ void PixelMapFromSurface::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer,
         RS_LOGE("invalid argument: pixelMap is nullptr");
         return;
     }
-    uint8_t ratio = HDR_PIXEL_SIZE;
+
     int32_t srcWidth = pixelMap->GetWidth();
     int32_t srcHeight = pixelMap->GetHeight();
     YUVDataInfo yuvDataInfo = { .yWidth = srcWidth,
@@ -506,10 +502,13 @@ void PixelMapFromSurface::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer,
         return;
     }
 
-    yuvDataInfo.yStride = planes->planes[PLANE_Y].columnStride / ratio;
-    yuvDataInfo.uvStride = planes->planes[PLANE_U].columnStride / ratio;
-    yuvDataInfo.yOffset = planes->planes[PLANE_Y].offset / ratio;
-    yuvDataInfo.uvOffset = planes->planes[PLANE_U].offset / ratio;
+    int32_t PLANE_Y = 0;
+    int32_t PLANE_U = 1;
+    uint8_t HDR_PIXEL_SIZE = 2;
+    yuvDataInfo.yStride = planes->planes[PLANE_Y].columnStride / HDR_PIXEL_SIZE;
+    yuvDataInfo.uvStride = planes->planes[PLANE_U].columnStride / HDR_PIXEL_SIZE;
+    yuvDataInfo.yOffset = planes->planes[PLANE_Y].offset / HDR_PIXEL_SIZE;
+    yuvDataInfo.uvOffset = planes->planes[PLANE_U].offset / HDR_PIXEL_SIZE;
 
     pixelMap->SetImageYUVInfo(yuvDataInfo);
 }
@@ -563,6 +562,7 @@ std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sp
         options.srcPixelFormat = PixelFormat::YCBCR_P010;
         options.pixelFormat = PixelFormat::YCBCR_P010;
         options.useDMA = true;
+        uint8_t PIXEL_SIZE_HDR_YUV = 3;
         int32_t colorLength = surfaceBuffer_->GetWidth() * surfaceBuffer_->GetHeight() * PIXEL_SIZE_HDR_YUV;
         pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(surfaceBuffer_->GetVirAddr()),
                                     static_cast<uint32_t>(colorLength), options);
