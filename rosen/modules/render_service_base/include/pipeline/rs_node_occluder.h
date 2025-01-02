@@ -22,8 +22,10 @@
 namespace OHOS {
 namespace Rosen {
 
-inline uint64 SEGID(uint64_t x) {
-    return (x >> 6);
+const uint64_t SEGMENT_SHIFT = 6;
+inline uint64 SEGID(uint64_t x)
+{
+    return (x >> SEGMENT_SHIFT);
 }
 
 struct SweepLine {
@@ -59,7 +61,8 @@ public:
     bool opaque = false;
     bool inVec0 = false;   // 是否是nodeVec0的一个元素
 
-    void FloatToUint() {
+    void FloatToUint()
+    {
         float x1 = fx, x2 = fx + fw, y1 = fy, y2 = fy + fh;
         // 先确定x1，y1的位置
         x1 = x1 > clipx ? x1 : clipx;
@@ -116,7 +119,4 @@ private:
 };
 } // namespace Rosen
 } // namespace OHOS
-
-
-
 #endif // ROSEN_RENDER_SERVICE_BASE_PIPELINE_RS_NODE_OCCLUDER_H
