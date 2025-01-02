@@ -503,6 +503,7 @@ public:
     {
         return nodeName_;
     }
+    void SetOcclusionScene(int occlusionScene);
 protected:
     explicit RSNode(bool isRenderServiceNode, bool isTextureExportNode = false);
     explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false);

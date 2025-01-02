@@ -189,6 +189,7 @@ ohos_source_set("render_service_base_src") {
     #pipeline
     "src/pipeline/rs_canvas_drawing_render_node.cpp",
     "src/pipeline/rs_canvas_render_node.cpp",
+    "src/pipeline/rs_node_occluder.cpp",
     "src/pipeline/rs_context.cpp",
     "src/pipeline/rs_dirty_region_manager.cpp",
     "src/pipeline/rs_display_render_node.cpp",
@@ -482,6 +483,7 @@ ohos_source_set("render_service_base_src") {
   external_deps = [
     "graphic_surface:surface_headers",
     "hilog:libhilog",
+    "init:libbegetutil",
   ]
 
   if (rosen_is_ohos) {

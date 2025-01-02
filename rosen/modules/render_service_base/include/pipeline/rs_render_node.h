@@ -210,8 +210,10 @@ public:
     bool GetTunnelHandleChange() const;
 
     void SetChildHasSharedTransition(bool val);
+    const std::list<WeakPtr> GetMyChildren() {
+        return children_;
+    }
     bool ChildHasSharedTransition() const;
-
     // type-safe reinterpret_cast
     template<typename T>
     bool IsInstanceOf() const
@@ -770,11 +772,13 @@ public:
         return renderDrawable_;
     }
     void MarkBlurIntersectWithDRM(bool intersectWithDRM, bool isDark);
+    void SetParentOcclusionScene(int occlusionScene);
+    void SetOcclusionScene(int occlusionScene);
+    int GetOcclusionScene();
     bool GetIsFullChildrenListValid() const
     {
         return isFullChildrenListValid_;
     }
-
     virtual RSSurfaceNodeAbilityState GetAbilityState() const { return RSSurfaceNodeAbilityState::FOREGROUND; }
 
     int32_t GetPreparedDisplayOffsetX() const
@@ -1089,6 +1093,7 @@ private:
     bool foregroundFilterRegionChanged_ = false;
     bool foregroundFilterInteractWithDirty_ = false;
     bool isOccluded_ = false;
+    int occlusionScene_ = 0; // 0代表关闭 1代表转场 2代表弹窗
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
