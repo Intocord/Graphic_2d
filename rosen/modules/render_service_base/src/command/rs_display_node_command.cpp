@@ -77,7 +77,7 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
         if (screenStatusNotifyTask_) {
-            RS_TRACE_NAME("SwitchScreenId [" %{public} "], set screenSwitchStatus false", screenId);
+            RS_TRACE_NAME("set screenSwitchStatus false");
             screenStatusNotifyTask_(false);
         }
     }

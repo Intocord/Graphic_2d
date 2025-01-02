@@ -293,7 +293,7 @@ public:
 
     void NotifyScreenSwitched();
 
-    void SetScreenSwitchStatus(bool flag);
+    void SetScreenSwitching(bool flag);
 
     void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback);
 
