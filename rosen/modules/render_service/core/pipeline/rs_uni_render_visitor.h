@@ -175,7 +175,7 @@ private:
     inline bool CheckIfSurfaceForUIFirstDFX(std::string nodeName)
     {
         return std::find_if(dfxUIFirstSurfaceNames_.begin(), dfxUIFirstSurfaceNames_.end(),
-            [&](const std::string& str) {
+            [&]( const std::string& str) {
                 return nodeName.find(str) != std::string::npos;
             }) != dfxUIFirstSurfaceNames_.end();
     }
