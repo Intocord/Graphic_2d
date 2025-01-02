@@ -24,7 +24,6 @@ config("export_config") {
     "$graphic_2d_root/rosen/include",
     "$graphic_2d_root/rosen/modules/composer/vsync/include",
   ]
-  defines = rs_common_define
 }
 
 ohos_source_set("rosen_ohos_sources") {
@@ -84,7 +83,7 @@ ohos_source_set("rosen_ohos_sources") {
         "backend/rs_vulkan_context.cpp",
       ]
     }
-    if (graphic_2d_feature_enable_opengl && rs_enable_gpu) {
+    if (graphic_2d_feature_enable_opengl) {
       sources += [
         "backend/rs_surface_frame_ohos_gl.cpp",
         "backend/rs_surface_ohos_gl.cpp",
@@ -107,6 +106,8 @@ ohos_source_set("rosen_ohos_sources") {
     } else {
       sources += [ "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache_utils.cpp" ]
     }
+  } else {
+    defines += [ "IS_ENABLE_DRM" ]
   }
 
   include_dirs = [
@@ -115,6 +116,13 @@ ohos_source_set("rosen_ohos_sources") {
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
+  ]
+
+  public_external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "graphic_surface:sync_fence",
+    "image_framework:image_native",
   ]
 
   # profiler
@@ -129,21 +137,23 @@ ohos_source_set("rosen_ohos_sources") {
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
 
+
   if (rs_enable_gpu) {
-    include_dirs += [ "$graphic_2d_root/interfaces/inner_api/common" ]
+    include_dirs += [
+      "$graphic_2d_root/interfaces/inner_api/common",
+    ]
 
     public_deps += [
       "$graphic_2d_root:libvulkan",
       "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
       "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     ]
+    public_external_deps += [ "openssl:libcrypto_shared" ]
   }
 
   external_deps = [
     "c_utils:utils",
     "eventhandler:libeventhandler",
-    "graphic_surface:surface",
-    "graphic_surface:sync_fence",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
@@ -151,7 +161,6 @@ ohos_source_set("rosen_ohos_sources") {
     "init:libbeget_proxy",
     "init:libbegetutil",
     "ipc:ipc_core",
-    "openssl:libcrypto_shared",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
     "window_manager:libwsutils",
@@ -172,12 +181,6 @@ ohos_source_set("rosen_ohos_sources") {
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines += [ "USE_ROSEN_DRAWING" ]
-  }
-
-  if (defined(ddgr_ext_configs)) {
-    libs = ddgr_ext_configs.ddgr_libs
-    defines += ddgr_ext_configs.ddgr_defines
-    include_dirs += ddgr_ext_configs.libddgr_ext_adaptor_include_dirs
   }
 
   if (tp_feature_enable) {
