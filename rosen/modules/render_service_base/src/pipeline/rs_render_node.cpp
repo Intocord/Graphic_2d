@@ -583,7 +583,7 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
         .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
     };
     auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
-        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
     context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
     RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNode::AddCrossScreenChild cloneNodeId=%" PRIu64 "", cloneNodeId);
     auto& cloneNodeParams = cloneNode->GetStagingRenderParams();
