@@ -34,6 +34,36 @@
 namespace OHOS {
 namespace Rosen {
 
+struct RSRcdRenderParams;
+
+class RSRcdSurfaceRenderNode;
+class RSProcessor;
+
+using RSRcdSurfaceRenderNodePtrMap = std::unordered_map<NodeId, std::shared_ptr<RSRcdSurfaceRenderNode>>;
+using RSRcdSurfaceRenderNodePtrVec = std::vector<std::shared_ptr<RSRcdSurfaceRenderNode>>;
+
+struct RcdPrepareInfo {
+    std::shared_ptr<RSRcdSurfaceRenderNode> bottomNode = nullptr;
+    std::shared_ptr<RSRcdSurfaceRenderNode> topNode = nullptr;
+    bool hasInvalidScene = false;
+};
+
+struct RcdProcessInfo {
+    std::shared_ptr<RSProcessor> uniProcessor = nullptr;
+    std::shared_ptr<rs_rcd::RoundCornerLayer> topLayer = nullptr;
+    std::shared_ptr<rs_rcd::RoundCornerLayer> bottomLayer = nullptr;
+    bool resourceChanged = false;
+};
+
+struct RoundCornerDisplayInfo {
+    RcdPrepareInfo prepareInfo;
+    RcdProcessInfo processInfo;
+};
+
+enum class RCDNodeId : NodeId {
+    TOP_RCD_NODE_ID = 1,
+    BACKGROUND_RCD_NODE_ID = 2
+};
 
 enum class RCDSurfaceType : uint32_t {
     BOTTOM,
@@ -94,7 +124,7 @@ struct CldInfo {
     uint32_t baseColor = 0;
 };
 
-class RSRcdSurfaceRenderNode : public RSRenderNode, public RSSurfaceHandler {
+class RSRcdSurfaceRenderNode : public RSRenderNode {
 public:
     using WeakPtr = std::weak_ptr<RSRcdSurfaceRenderNode>;
     using SharedPtr = std::shared_ptr<RSRcdSurfaceRenderNode>;
@@ -105,6 +135,11 @@ public:
 
     const RectI& GetSrcRect() const;
     const RectI& GetDstRect() const;
+
+    const std::shared_ptr<RSSurfaceHandler> GetRSSurfaceHandler() const
+    {
+        return surfaceHandler_;
+    }
 
     bool CreateSurface(sptr<IBufferConsumerListener> listener);
     bool IsSurfaceCreated() const;
@@ -117,7 +152,8 @@ public:
     void ClearBufferCache();
     void ResetCurrFrameState();
     void Reset();
-    bool SetHardwareResourceToBuffer();
+    bool SetHardwareResourceToBuffer(const RSRcdRenderParams &params);
+    
     BufferRequestConfig GetHardenBufferRequestConfig() const;
     bool PrepareHardwareResourceBuffer(const std::shared_ptr<rs_rcd::RoundCornerLayer>& layerInfo);
     bool IsBottomSurface() const;
@@ -131,11 +167,18 @@ public:
 
     void SetRenderTargetId(NodeId id);
 
+    void PrepareHardwareResource(std::shared_ptr<rs_rcd::RoundCornerLayer> &layerInfo);
+
+    bool DoProcessRenderTask(std::shared_ptr<RSProcessor> processor, const RSRcdRenderParams &params);
+    void DoProcessRenderMainThreadTask(std::shared_ptr<RSProcessor> processor, bool resourceChanged);
+
     void PrintRcdNodeInfo();
 private:
+    std::shared_ptr<RSSurfaceHandler> surfaceHandler_;
+
     float GetSurfaceWidth() const;
     float GetSurfaceHeight() const;
-    bool FillHardwareResource(HardwareLayerInfo &cldLayerInfo, int height, int width);
+    bool FillHardwareResource(const RSRcdRenderParams &params, int height, int width);
     HardwareLayerInfo cldLayerInfo;
     Drawing::Bitmap layerBitmap;
 
@@ -150,7 +193,8 @@ private:
 
     CldInfo cldInfo_;
 
-    NodeId renerTargetId_ = 0;
+    NodeId renderTargetId_ = 0;
+    NodeId displayNodeId_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

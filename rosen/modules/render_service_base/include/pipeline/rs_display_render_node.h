@@ -40,6 +40,7 @@
 namespace OHOS {
 namespace Rosen {
 class RSSurfaceRenderNode;
+struct RSRcdRenderParams;
 typedef void (*ReleaseDmaBufferTask)(uint64_t);
 
 class RSB_EXPORT RSDisplayRenderNode : public RSRenderNode {
@@ -325,6 +326,7 @@ public:
     void UpdatePartialRenderParams();
     void UpdateScreenRenderParams(ScreenRenderParams& screenRenderParams);
     void UpdateOffscreenRenderParams(bool needOffscreen);
+    void UpdateRcdRenderParams(RSRcdRenderParams& topParams, RSRcdRenderParams& bottomParams);
     void RecordMainAndLeashSurfaces(RSBaseRenderNode::SharedPtr surface);
     std::vector<RSBaseRenderNode::SharedPtr>& GetAllMainAndLeashSurfaces() { return curMainAndLeashSurfaceNodes_;}
 
@@ -499,6 +501,13 @@ public:
     bool IsZoomStateChange() const;
     void HandleCurMainAndLeashSurfaceNodes();
 
+    void SetRoundCornerDisplayEnable(bool isEnabled);
+    bool GetRoundCornerDisplayEnable() const;
+    void SetRcdSurfaceNodeTop(RSBaseRenderNode::SharedPtr node);
+    void SetRcdSurfaceNodeBottom(RSBaseRenderNode::SharedPtr node);
+    RSBaseRenderNode::SharedPtr GetRcdSurfaceNodeTop();
+    RSBaseRenderNode::SharedPtr GetRcdSurfaceNodeBottom();
+
     // HDR Video
     void SetHdrVideo(bool hasHdrVideo, HDR_TYPE hdrVideoType) {
         hasHdrVideo_ = hasHdrVideo;
@@ -599,6 +608,11 @@ private:
     bool curZoomState_ = false;
     bool preZoomState_ = false;
     static ReleaseDmaBufferTask releaseScreenDmaBufferTask_;
+
+    // Use in round corner display
+    bool isRcdEnabled_ = false;
+    RSBaseRenderNode::SharedPtr rcdSurfaceNodeTop_ = nullptr;
+    RSBaseRenderNode::SharedPtr rcdSurfaceNodeBottom_ = nullptr;
 
     // HDR Video
     HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;

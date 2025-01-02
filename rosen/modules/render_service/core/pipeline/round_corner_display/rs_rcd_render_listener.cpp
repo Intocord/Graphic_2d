@@ -28,11 +28,11 @@ RSRcdRenderListener::RSRcdRenderListener(std::weak_ptr<RSRcdSurfaceRenderNode> s
 void RSRcdRenderListener::OnBufferAvailable()
 {
     auto node = surfaceRenderNode_.lock();
-    if (node == nullptr) {
+    if (node == nullptr || node->GetRSSurfaceHandler() == nullptr) {
         RS_LOGE("RSRcdRenderListener::OnBufferAvailable node is nullptr");
         return;
     }
-    node->IncreaseAvailableBuffer();
+    node->GetRSSurfaceHandler()->IncreaseAvailableBuffer();
 }
 
 void RSRcdRenderListener::OnGoBackground()
@@ -40,12 +40,12 @@ void RSRcdRenderListener::OnGoBackground()
     std::weak_ptr<RSRcdSurfaceRenderNode> surfaceNode = surfaceRenderNode_;
     RSMainThread::Instance()->PostTask([surfaceNode]() {
         auto node = surfaceNode.lock();
-        if (node == nullptr) {
+        if (node == nullptr || node->GetRSSurfaceHandler() == nullptr) {
             RS_LOGW("RSRcdRenderListener::OnGoBackground node is nullptr");
             return;
         }
-        node->ResetBufferAvailableCount();
-        node->CleanCache();
+        node->GetRSSurfaceHandler()->ResetBufferAvailableCount();
+        node->GetRSSurfaceHandler()->CleanCache();
     });
 }
 } // namespace Rosen

@@ -25,6 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 class RSPaintFilterCanvas;
+struct RSRcdRenderParams;
 
 class RSRcdRenderVisitor : public RSNodeVisitor {
 public:
@@ -38,7 +39,6 @@ public:
     void PrepareRootRenderNode(RSRootRenderNode& node) override {}
     void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {}
     void PrepareEffectRenderNode(RSEffectRenderNode& node) override {}
-
     void ProcessChildren(RSRenderNode& node) override {}
     void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {}
     void ProcessDisplayRenderNode(RSDisplayRenderNode& node) override {}
@@ -47,9 +47,9 @@ public:
     void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override {}
     void ProcessEffectRenderNode(RSEffectRenderNode& node) override {}
 
-    bool ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node);
-    bool ProcessRcdSurfaceRenderNode(
-        RSRcdSurfaceRenderNode &node, const std::shared_ptr<rs_rcd::RoundCornerLayer> &layerInfo, bool resourceChanged);
+    bool PrepareResourceBuffer(RSRcdSurfaceRenderNode &node, std::shared_ptr<rs_rcd::RoundCornerLayer>& layerInfo);
+    bool ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node, const RSRcdRenderParams &params);
+    bool ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& node, const RSRcdRenderParams &rcdParams);
     void ProcessRcdSurfaceRenderNodeMainThread(RSRcdSurfaceRenderNode& node, bool resourceChanged);
     void SetUniProcessor(std::shared_ptr<RSProcessor> processor);
 

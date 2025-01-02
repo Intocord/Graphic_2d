@@ -33,11 +33,7 @@
 #include "rs_trace.h"
 
 #include "common/rs_singleton.h"
-#include "pipeline/round_corner_display/rs_message_bus.h"
-#ifdef RS_ENABLE_GPU
-#include "pipeline/round_corner_display/rs_rcd_render_manager.h"
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
-#endif
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_uni_render_judgement.h"
@@ -107,7 +103,7 @@ bool RSRenderService::Init()
 #ifdef RS_ENABLE_GPU
         RSUniRenderThread::Instance().Start();
         RSHardwareThread::Instance().Start();
-        RegisterRcdMsg();
+        RSSingleton<RoundCornerDisplayManager>::GetInstance().RegisterRcdMsg();
 #endif
     }
 
@@ -173,36 +169,6 @@ void RSRenderService::Run()
     }
     RS_LOGE("RSRenderService::Run");
     mainThread_->Start();
-}
-
-void RSRenderService::RegisterRcdMsg()
-{
-#ifdef RS_ENABLE_GPU
-    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        RS_LOGD("RSSubThreadManager::RegisterRcdMsg");
-        if (!isRcdServiceRegister_) {
-            auto& rcdInstance = RSSingleton<RoundCornerDisplayManager>::GetInstance();
-            auto& rcdHardManager = RSRcdRenderManager::GetInstance();
-            auto& msgBus = RSSingleton<RsMessageBus>::GetInstance();
-            msgBus.RegisterTopic<NodeId, uint32_t, uint32_t>(
-                TOPIC_RCD_DISPLAY_SIZE, &rcdInstance,
-                &RoundCornerDisplayManager::UpdateDisplayParameter);
-            msgBus.RegisterTopic<NodeId, ScreenRotation>(
-                TOPIC_RCD_DISPLAY_ROTATION, &rcdInstance,
-                &RoundCornerDisplayManager::UpdateOrientationStatus);
-            msgBus.RegisterTopic<NodeId, int>(
-                TOPIC_RCD_DISPLAY_NOTCH, &rcdInstance,
-                &RoundCornerDisplayManager::UpdateNotchStatus);
-            msgBus.RegisterTopic<NodeId, bool>(
-                TOPIC_RCD_DISPLAY_HWRESOURCE, &rcdInstance,
-                &RoundCornerDisplayManager::UpdateHardwareResourcePrepared);
-            isRcdServiceRegister_ = true;
-            RS_LOGD("RSSubThreadManager::RegisterRcdMsg Registed rcd renderservice end");
-            return;
-        }
-        RS_LOGD("RSSubThreadManager::RegisterRcdMsg Registed rcd renderservice already.");
-    }
-#endif
 }
 
 sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RSIConnectionToken>& token)

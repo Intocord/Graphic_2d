@@ -5557,4 +5557,37 @@ HWTEST_F(RSUniRenderVisitorTest, CheckFilterNodeInSkippedSubTreeNeedClearCache00
     RSDirtyRegionManager dirtyManager;
     rsUniRenderVisitor->CheckFilterNodeInSkippedSubTreeNeedClearCache(*rsRootRenderNode, dirtyManager);
 }
+
+/*
+ * @tc.name: UpdateDisplayRcdRenderNode
+ * @tc.desc: Test RSUniRenderVisitorTest.UpdateDisplayRcdRenderNode
+ * @tc.type: FUNC
+ * @tc.require: issueIB2P2F
+ */
+HWTEST_F(RSUniRenderVisitorTest, UpdateDisplayRcdRenderNode, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    rsUniRenderVisitor->screenManager_ = CreateOrGetScreenManager();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    ScreenId screenId = 0;
+    auto rsScreen = std::make_unique<impl::RSScreen>(screenId, false, HdiOutput::CreateHdiOutput(screenId), nullptr);
+    rsScreen->screenType_ = EXTERNAL_TYPE_SCREEN;
+    rsUniRenderVisitor->screenManager_->MockHdiScreenConnected(rsScreen);
+    RSDisplayNodeConfig config;
+    auto rsContext = std::make_shared<RSContext>();
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(0, config, rsContext->weak_from_this());
+    ASSERT_NE(displayNode, nullptr);
+    displayNode->screenId_ = screenId;
+    rsUniRenderVisitor->curDisplayNode_ = displayNode;
+
+    auto &rcdInstance = RSSingleton<RoundCornerDisplayManager>::GetInstance();
+    rcdInstance.AddRoundCornerDisplay(displayNode->GetId());
+    EXPECT_TRUE(rcdInstance.CheckExist(displayNode->GetId()));
+
+    rsUniRenderVisitor->UpdateDisplayRcdRenderNode();
+
+    rcdInstance.UpdateNotchStatus(displayNode->GetId(), true);
+    rsUniRenderVisitor->UpdateDisplayRcdRenderNode();
+}
 } // OHOS::Rosen

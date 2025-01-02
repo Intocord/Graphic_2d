@@ -52,6 +52,7 @@
 #include <v1_0/buffer_handle_meta_key_type.h>
 #include <v1_0/cm_color_space.h>
 
+#include "pipeline/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
 #include "pipeline/round_corner_display/rs_message_bus.h"
 
@@ -827,6 +828,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     }
     PostPrepare(node);
     UpdateHwcNodeEnable();
+    UpdateDisplayRcdRenderNode();
     UpdateSurfaceDirtyAndGlobalDirty();
     UpdateSurfaceOcclusionInfo();
     if (needRecalculateOcclusion_) {
@@ -847,6 +849,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     curDisplayNode_->SetFingerprint(hasFingerprint_[currentVisitDisplay_]);
     curDisplayNode_->UpdateScreenRenderParams(screenRenderParams);
     curDisplayNode_->UpdateOffscreenRenderParams(curDisplayNode_->IsRotationChanged());
+
     UpdateColorSpaceAfterHwcCalc(node);
     UpdatePixelFormatAfterHwcCalc(node);
     HandleColorGamuts(node, screenManager_);
@@ -2090,12 +2093,14 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
     // add rcd layer
     RequestLayerInfo rcdLayer;
     if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        auto rcdSurface = RSRcdRenderManager::GetInstance().GetBottomSurfaceNode(curDisplayNode_->GetId());
-        if (RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(rcdSurface, screenInfo_, curFps, rcdLayer)) {
+        auto topNode = std::static_pointer_cast<RSRcdSurfaceRenderNode>(curDisplayNode_->GetRcdSurfaceNodeTop());
+        if (topNode &&
+            RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(topNode, screenInfo_, curFps, rcdLayer)) {
             prevalidLayers.emplace_back(rcdLayer);
         }
-        rcdSurface = RSRcdRenderManager::GetInstance().GetTopSurfaceNode(curDisplayNode_->GetId());
-        if (RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(rcdSurface, screenInfo_, curFps, rcdLayer)) {
+        auto bottomNode = std::static_pointer_cast<RSRcdSurfaceRenderNode>(curDisplayNode_->GetRcdSurfaceNodeBottom());
+        if (bottomNode &&
+            RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(bottomNode, screenInfo_, curFps, rcdLayer)) {
             prevalidLayers.emplace_back(rcdLayer);
         }
     }
@@ -2307,6 +2312,53 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
 #ifdef RS_PROFILER_ENABLED
     RS_PROFILER_SET_DIRTY_REGION(accumulatedDirtyRegion);
 #endif
+}
+
+void RSUniRenderVisitor::UpdateDisplayRcdRenderNode()
+{
+    RSSingleton<RoundCornerDisplayManager>::GetInstance().RefreshFlagAndUpdateResource(curDisplayNode_->GetId());
+    bool isRcdEnabled = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable();
+    curDisplayNode_->SetRoundCornerDisplayEnable(isRcdEnabled);
+
+    if (isRcdEnabled) {
+        if (!curDisplayNode_->GetRcdSurfaceNodeTop()) {
+            auto node = RSRcdSurfaceRenderNode::Create(curDisplayNode_->GetId(), RCDSurfaceType::TOP);
+            node->SetRenderTargetId(static_cast<NodeId>(RCDNodeId::TOP_RCD_NODE_ID));
+            curDisplayNode_->SetRcdSurfaceNodeTop(node);
+        }
+        if (!curDisplayNode_->GetRcdSurfaceNodeBottom()) {
+            auto node = RSRcdSurfaceRenderNode::Create(curDisplayNode_->GetId(), RCDSurfaceType::BOTTOM);
+            node->SetRenderTargetId(static_cast<NodeId>(RCDNodeId::BACKGROUND_RCD_NODE_ID));
+            curDisplayNode_->SetRcdSurfaceNodeBottom(node);
+        }
+
+        auto hardInfo =
+            RSSingleton<RoundCornerDisplayManager>::GetInstance().PrepareHardwareInfo(curDisplayNode_->GetId());
+        if (hardInfo.topLayer && hardInfo.bottomLayer) {
+            auto bottomNode =
+                std::static_pointer_cast<RSRcdSurfaceRenderNode>(curDisplayNode_->GetRcdSurfaceNodeBottom());
+            auto topNode = std::static_pointer_cast<RSRcdSurfaceRenderNode>(curDisplayNode_->GetRcdSurfaceNodeTop());
+            
+            if (hardInfo.resourceChanged) {
+                topNode->PrepareHardwareResource(hardInfo.topLayer);
+                bottomNode->PrepareHardwareResource(hardInfo.bottomLayer);
+            }
+
+            RSRcdRenderParams topParams = {topNode,
+                hardInfo.topLayer->bufferSize,
+                hardInfo.topLayer->cldWidth,
+                hardInfo.topLayer->cldHeight,
+                hardInfo.topLayer->curBitmap,
+                hardInfo.resourceChanged};
+            RSRcdRenderParams bottomParams = {bottomNode,
+                hardInfo.bottomLayer->bufferSize,
+                hardInfo.bottomLayer->cldWidth,
+                hardInfo.bottomLayer->cldHeight,
+                hardInfo.bottomLayer->curBitmap,
+                hardInfo.resourceChanged};
+            curDisplayNode_->UpdateRcdRenderParams(topParams, bottomParams);
+        }
+    }
 }
 
 void RSUniRenderVisitor::UpdateHwcNodeEnableByNodeBelow()
@@ -3557,7 +3609,6 @@ void RSUniRenderVisitor::SendRcdMessage(RSDisplayRenderNode& node)
 {
     if (RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo_) &&
         RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        RSRcdRenderManager::GetInstance().CheckRenderTargetNode(RSMainThread::Instance()->GetContext());
         RSSingleton<RoundCornerDisplayManager>::GetInstance().AddRoundCornerDisplay(node.GetId());
         using rcd_msg = RSSingleton<RsMessageBus>;
         rcd_msg::GetInstance().SendMsg<NodeId, uint32_t, uint32_t>(TOPIC_RCD_DISPLAY_SIZE,
@@ -3676,30 +3727,33 @@ void RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay() const
         RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay get screen type failed.");
         return;
     }
-    if (screenType == EXTERNAL_TYPE_SCREEN) {
-        RectI dirtyRectTop, dirtyRectBottom;
-        if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
-            curDisplayNode_->GetId(), dirtyRectTop, RoundCornerDisplayManager::RCDLayerType::TOP)) {
-            RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge topRcdNode dirty "
-                    "%{public}s, global dirty %{public}s, add rect %{public}s",
-                std::to_string(curDisplayNode_->GetScreenId()).c_str(),
-                curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
-                dirtyRectTop.ToString().c_str());
-            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectTop);
-        }
-        if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
-            curDisplayNode_->GetId(), dirtyRectBottom, RoundCornerDisplayManager::RCDLayerType::BOTTOM)) {
-            RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge bottomRcdNode dirty "
-                    "%{public}s, global dirty %{public}s, add rect %{public}s",
-                std::to_string(curDisplayNode_->GetScreenId()).c_str(),
-                curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
-                dirtyRectBottom.ToString().c_str());
-            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectBottom);
-        }
+    if (screenType != EXTERNAL_TYPE_SCREEN) {
+        return;
+    }
+
+    RectI dirtyRectTop;
+    RectI dirtyRectBottom;
+    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
+        curDisplayNode_->GetId(), dirtyRectTop, RoundCornerDisplayManager::RCDLayerType::TOP)) {
+        RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge topRcdNode dirty "
+                "%{public}s, global dirty %{public}s, add rect %{public}s",
+            std::to_string(curDisplayNode_->GetScreenId()).c_str(),
+            curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+            dirtyRectTop.ToString().c_str());
+        curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectTop);
+    }
+    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
+        curDisplayNode_->GetId(), dirtyRectBottom, RoundCornerDisplayManager::RCDLayerType::BOTTOM)) {
+        RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge bottomRcdNode dirty "
+                "%{public}s, global dirty %{public}s, add rect %{public}s",
+            std::to_string(curDisplayNode_->GetScreenId()).c_str(),
+            curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+            dirtyRectBottom.ToString().c_str());
+        curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectBottom);
     }
 }
 
-void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node)
+void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode &node)
 {
     bool hasAnim = ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation();
     if (!node.IsScale() || hasAnim || curCornerRadius_.IsZero() || curAlpha_ < 1) {

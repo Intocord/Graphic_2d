@@ -25,6 +25,15 @@
 #include "screen_manager/rs_screen_info.h"
 #include "pipeline/rs_surface_render_node.h"
 namespace OHOS::Rosen {
+struct RSRcdRenderParams {
+    RSRenderNode::SharedPtr rcdNode = nullptr;
+    int bufferSize = 0;
+    int cldWidth = 0;
+    int cldHeight = 0;
+    std::shared_ptr<Drawing::Bitmap> curBitmap = nullptr;
+    bool resourceChanged = false;
+};
+
 class RSB_EXPORT RSDisplayRenderParams : public RSRenderParams {
 public:
     explicit RSDisplayRenderParams(NodeId id);
@@ -153,6 +162,9 @@ public:
     void SetZoomed(bool isZoomed);
     bool GetZoomed() const;
 
+    void SetRcdEnabled(bool isEnabled);
+    bool GetRcdEnabled() const;
+
     bool IsSpecialLayerChanged() const
     {
         auto iter = displaySpecailSurfaceChanged_.find(screenId_);
@@ -174,6 +186,11 @@ public:
         return hasSecLayerInVisibleRectChanged_;
     }
 
+    std::vector<RSRcdRenderParams>& GetRcdRenderParams()
+    {
+        return rcdRenderParams_;
+    }
+    
     // dfx
     std::string ToString() const override;
 
@@ -213,6 +230,8 @@ private:
     float brightnessRatio_ = 1.0f;
     float zOrder_ = 0.0f;
     bool isZoomed_ = false;
+    bool isRcdEnabled_ = false;
+    std::vector<RSRcdRenderParams> rcdRenderParams_;
     friend class RSUniRenderVisitor;
     friend class RSDisplayRenderNode;
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;

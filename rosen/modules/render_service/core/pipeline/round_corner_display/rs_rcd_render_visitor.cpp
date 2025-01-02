@@ -15,6 +15,8 @@
 
 #include "rs_rcd_render_visitor.h"
 
+#include "params/rs_display_render_params.h"
+#include "pipeline/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/rs_main_thread.h"
 #include "rs_rcd_render_listener.h"
 #include "rs_trace.h"
@@ -26,16 +28,39 @@ RSRcdRenderVisitor::RSRcdRenderVisitor()
     renderEngine_ = RSUniRenderThread::Instance().GetRenderEngine();
 }
 
-bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
+bool RSRcdRenderVisitor::PrepareResourceBuffer(
+    RSRcdSurfaceRenderNode &node, std::shared_ptr<rs_rcd::RoundCornerLayer> &layerInfo)
 {
-    auto availableBufferCnt = node.GetAvailableBufferCount();
+    auto surfaceNodePtr = node.ReinterpretCastTo<RSRcdSurfaceRenderNode>();
+    if (surfaceNodePtr == nullptr || (!node.IsSurfaceCreated())) {
+        sptr<IBufferConsumerListener> listener = new RSRcdRenderListener(surfaceNodePtr);
+        if (listener == nullptr || (!node.CreateSurface(listener))) {
+            RS_LOGE("RSRcdRenderVisitor::PrepareResourceBuffer CreateSurface failed");
+            return false;
+        }
+    }
+
+    if (layerInfo == nullptr || (!node.PrepareHardwareResourceBuffer(layerInfo))) {
+        RS_LOGE("PrepareHardwareResourceBuffer is wrong");
+        return false;
+    }
+    return true;
+}
+
+bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node, const RSRcdRenderParams &params)
+{
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        return false;
+    }
+    auto availableBufferCnt = surfaceHandler->GetAvailableBufferCount();
     if (availableBufferCnt <= 0) {
         // this node has no new buffer, try use old buffer.
         RS_LOGI("RSRcdRenderVisitor no availablebuffer(%{public}d) use old buffer!", availableBufferCnt);
         return true;
     }
 
-    auto consumer = node.GetConsumer();
+    auto consumer = surfaceHandler->GetConsumer();
     if (consumer == nullptr) {
         RS_LOGE("RSRcdRenderVisitor no consumer is null!");
         return false;
@@ -48,19 +73,19 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
     auto ret = consumer->AcquireBuffer(buffer, acquireFence, timestamp, damage);
     if (buffer == nullptr || ret != SURFACE_ERROR_OK) {
         RS_LOGE("RsDebug RSRcdSurfaceRenderNode(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
-            node.GetNodeId(), ret);
+            surfaceHandler->GetNodeId(), ret);
         return false;
     }
 
-    node.SetBuffer(buffer, acquireFence, damage, timestamp);
+    surfaceHandler->SetBuffer(buffer, acquireFence, damage, timestamp);
 
-    if (!node.SetHardwareResourceToBuffer()) {
+    if (!node.SetHardwareResourceToBuffer(params)) {
         RS_LOGE("RSRcdRenderVisitor SetHardwareResourceToBuffer Failed!");
         return false;
     }
 
-    node.SetCurrentFrameBufferConsumed();
-    node.ReduceAvailableBuffer();
+    surfaceHandler->SetCurrentFrameBufferConsumed();
+    surfaceHandler->ReduceAvailableBuffer();
     return true;
 }
 
@@ -73,16 +98,14 @@ void RSRcdRenderVisitor::ProcessRcdSurfaceRenderNodeMainThread(RSRcdSurfaceRende
         return;
     }
 
-    sptr<SurfaceBuffer> buffer = node.GetBuffer();
-    if (buffer != nullptr) {
+    if (node.GetRSSurfaceHandler() != nullptr && node.GetRSSurfaceHandler()->GetBuffer() != nullptr) {
         uniProcessor_->ProcessRcdSurface(node);
         return;
     }
     RS_LOGD_IF(DEBUG_PIPELINE, "RSRcdRenderVisitor node buffer is null!");
 }
 
-bool RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(
-    RSRcdSurfaceRenderNode &node, const std::shared_ptr<rs_rcd::RoundCornerLayer> &layerInfo, bool resourceChanged)
+bool RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(RSRcdSurfaceRenderNode& node, const RSRcdRenderParams &rcdParams)
 {
     std::lock_guard<std::mutex> lock(bufferMut_);
     if (uniProcessor_ == nullptr || node.IsInvalidSurface() || renderEngine_ == nullptr) {
@@ -90,30 +113,20 @@ bool RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(
             nullptr), static_cast<int>(node.IsInvalidSurface()), static_cast<int>(renderEngine_ == nullptr));
         return false;
     }
-
-    sptr<SurfaceBuffer> buffer = node.GetBuffer();
-    if (!resourceChanged && buffer != nullptr) {
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGE("RSRcdRenderVisitor surfaceHandler is null!");
+        return false;
+    }
+    sptr<SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
+    if (!rcdParams.resourceChanged && buffer != nullptr) {
         uniProcessor_->ProcessRcdSurface(node);
         return true;
-    }
-
-    auto surfaceNodePtr = node.ReinterpretCastTo<RSRcdSurfaceRenderNode>();
-    if (surfaceNodePtr == nullptr || (!node.IsSurfaceCreated())) {
-        sptr<IBufferConsumerListener> listener = new RSRcdRenderListener(surfaceNodePtr);
-        if (listener == nullptr || (!node.CreateSurface(listener))) {
-            RS_LOGE("RSRcdRenderVisitor::RenderExpandedFrame CreateSurface failed");
-            return false;
-        }
     }
 
     auto rsSurface = std::static_pointer_cast<RSSurfaceOhos>(node.GetRSSurface());
     if (rsSurface == nullptr) {
         RS_LOGE("RSRcdRenderVisitor::RenderExpandedFrame no RSSurface found");
-        return false;
-    }
-
-    if (layerInfo == nullptr || (!node.PrepareHardwareResourceBuffer(layerInfo))) {
-        RS_LOGE("PrepareHardwareResourceBuffer is wrong");
         return false;
     }
 
@@ -126,17 +139,18 @@ bool RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(
         return false;
     }
     renderFrame->Flush();
-    if (!ConsumeAndUpdateBuffer(node)) {
+    if (!ConsumeAndUpdateBuffer(node, rcdParams)) {
         RS_LOGE("RSRcdRenderVisitor ConsumeAndUpdateBuffer Failed");
         return false;
     }
     ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
-    if (node.GetConsumer() && node.GetBuffer()) {
-        node.GetConsumer()->SetScalingMode(node.GetBuffer()->GetSeqNum(), scalingMode);
+    if (surfaceHandler->GetConsumer() && surfaceHandler->GetBuffer()) {
+        surfaceHandler->GetConsumer()->SetScalingMode(surfaceHandler->GetBuffer()->GetSeqNum(), scalingMode);
     }
 
     uniProcessor_->ProcessRcdSurface(node);
     node.PrintRcdNodeInfo();
+    
     return true;
 }
 
