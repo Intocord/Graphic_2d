@@ -1670,6 +1670,11 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
             params.GetHardwareEnabledDrawables().emplace_back(drawable);
         }
     }
+    CollectHardCursor(params);
+}
+
+void RSDisplayRenderNodeDrawable::CollectHardCursor(RSDisplayRenderParams& params)
+{
     auto& hardCursorDrawables = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardCursorDrawables();
     for (auto& [nodeId, drawable]: hardCursorDrawables) {
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable);
@@ -1690,9 +1695,11 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
             // surfaceNode which should be drawn below displayNode
             params.GetHardwareEnabledDrawables().emplace_back(drawable);
         }
+
         if (nodeId != GetId() || !drawable) {
             continue;
         }
+
         if (!RSUniRenderThread::GetCaptureParam().isSnapshot_) {
             auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable);
             if (surfaceDrawable && surfaceParams->GetHardCursorStatus()) {
@@ -1701,7 +1708,6 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
         }
     }
 }
-
 
 void RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode(
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
