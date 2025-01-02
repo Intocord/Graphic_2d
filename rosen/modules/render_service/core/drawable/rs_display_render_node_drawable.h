@@ -27,6 +27,7 @@
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_handler.h"
 #include "pipeline/rs_uni_render_virtual_processor.h"
+#include "pipeline/rs_pointer_window_manager.h"
 #include "screen_manager/rs_screen_manager.h"
 
 namespace OHOS::Rosen {
