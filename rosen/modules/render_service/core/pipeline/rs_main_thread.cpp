@@ -647,7 +647,7 @@ void RSMainThread::Init()
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         RS_LOGE("RSMainThread::Init screenManager is nullptr");
-        return false;
+        return;
     }
     DisplayNodeCommandHelper::SetScreenStatusNotifyTask([screenManager](bool status) {
         screenManager->SetScreenSwitchStatus(status);

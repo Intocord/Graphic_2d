@@ -248,7 +248,7 @@ void RSScreenManager::SetScreenSwitchStatus(bool flag)
     isScreenSwitching_ = flag;
 }
 
-bool GetScreenSwitchStatus()
+bool RSScreenManager::GetScreenSwitchStatus()
 {
     return isScreenSwitching_;
 }
