@@ -143,7 +143,7 @@ VsyncError VSyncConnection::RequestNextVSync(const std::string &fromWhom, int64_
     return distributor->RequestNextVSync(this, fromWhom, lastVSyncTS);
 }
 
-VsyncError VSyncConnection::GetReceiveFd(int32_t &fd)
+VsyncError VSyncConnection::GetReceiveFd(int32_t &fd, bool &isSameProcess)
 {
     std::unique_lock<std::mutex> locker(mutex_);
     if (isDead_ || socketPair_ == nullptr) {
@@ -151,6 +151,7 @@ VsyncError VSyncConnection::GetReceiveFd(int32_t &fd)
         return VSYNC_ERROR_API_FAILED;
     }
     fd = socketPair_->GetReceiveDataFd();
+    isSameProcess = (proxyPid_ == getpid());
     if (fd < 0) {
         VLOGE("%{public}s socketPair invalid fd:%{public}d.", __func__, fd);
         return VSYNC_ERROR_API_FAILED;

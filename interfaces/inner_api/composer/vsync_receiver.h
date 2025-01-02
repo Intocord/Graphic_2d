@@ -178,6 +178,7 @@ private:
     bool init_;
     int32_t fd_;
     std::string name_;
+    bool isSameProcess_ = false;
 };
 #else
 class VSyncReceiver {

@@ -132,7 +132,7 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
     return static_cast<VsyncError>(ret.ReadInt32());
 }
 
-VsyncError VSyncConnectionProxy::GetReceiveFd(int32_t &fd)
+VsyncError VSyncConnectionProxy::GetReceiveFd(int32_t &fd, bool &isSameProcess)
 {
     MessageOption opt;
     MessageParcel arg;
@@ -157,6 +157,7 @@ VsyncError VSyncConnectionProxy::GetReceiveFd(int32_t &fd)
         return static_cast<VsyncError>(res);
     }
     fd = ret.ReadFileDescriptor();
+    isSameProcess = ret.ReadBool();
     if (fd < 0) {
         VLOGE("GetReceiveFd Invalid fd:%{public}d", fd);
         return VSYNC_ERROR_API_FAILED;

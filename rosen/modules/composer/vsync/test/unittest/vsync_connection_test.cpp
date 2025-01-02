@@ -127,7 +127,8 @@ HWTEST_F(VSyncConnectionTest, SetVSyncRate002, Function | MediumTest| Level3)
 HWTEST_F(VSyncConnectionTest, GetReceiveFd001, Function | MediumTest| Level3)
 {
     int32_t fd = -1;
-    ASSERT_EQ(VSyncConnectionTest::vsyncConnection->GetReceiveFd(fd), VSYNC_ERROR_OK);
+    bool isSameProcess = false;
+    ASSERT_EQ(VSyncConnectionTest::vsyncConnection->GetReceiveFd(fd, isSameProcess), VSYNC_ERROR_OK);
     ASSERT_NE(fd, -1);
 }
 } // namespace
