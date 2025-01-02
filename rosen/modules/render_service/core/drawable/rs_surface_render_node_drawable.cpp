@@ -361,7 +361,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RS_TRACE_NAME_FMT("chenh Surface::OnDraw with nodeid: %llu and focusid: %llu, name: %s",
         nodeId_, focus_id, name_.c_str());
     if (RSNodeOccluder::Instance()->isHDOpened) {
-        const auto & cur_node = GetRenderNode();
+        const auto& cur_node = GetRenderNode();
         if (cur_node) {
             auto focusid = RSMainThread::Instance()->GetFocusNodeId();
             auto insrootid = cur_node->GetInstanceRootNodeId();

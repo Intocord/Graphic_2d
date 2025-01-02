@@ -59,11 +59,9 @@ void RSDrawFrame::RenderFrame()
     RSMainThread::Instance()->ProcessUiCaptureTasks();
     RSUifirstManager::Instance().PostUifistSubTasks();
     UnblockMainThread();
-
-    if (RSNodeOccluder::Instance()->isHDOpened) {        
+    if (RSNodeOccluder::Instance()->isHDOpened) {
         UpdateOccluderNode();
     }
-
     Render();
     ReleaseSelfDrawingNodeBuffer();
     NotifyClearGpuCache();
@@ -184,7 +182,8 @@ void RSDrawFrame::UnblockMainThread()
     }
 }
 
-std::shared_ptr<RSRenderNode> RSDrawFrame::FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node, const std::vector<NodeOCInfo>& Vec1)
+std::shared_ptr<RSRenderNode> RSDrawFrame::FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node,
+    const std::vector<NodeOCInfo>& Vec1)
 {
     auto childrenList = node->GetSortedChildren();
     // 如果没有子节点，返回当前节点
@@ -210,7 +209,37 @@ std::shared_ptr<RSRenderNode> RSDrawFrame::FindLastLeafNode(const std::shared_pt
     // 如果没有找到符合条件的子节点，返回当前节点
     return node;
 }
-
+// 找到正确的位置
+void RSDrawFrame::DoFindRightPositon(std::shared_ptr<OHOS::Rosen::RSRenderNode> lastNode, NodeOCInfo& nodeTemp,
+    std::vector<NodeOCInfo>& Vec1)
+{
+    auto lastNodeId = lastNode->GetId();
+    auto findLastNode = find_if(Vec1.begin(), Vec1.end(), [lastNodeId](const NodeOCInfo& nodeInfo) {
+        return nodeInfo.id == lastNodeId;
+    });
+    if (findLastNode != Vec1.end()) {
+        Vec1.insert(findLastNode + 1, nodeTemp);
+        auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == nodeTemp.id && !nodeInfo.inVec0;
+        });
+        if (it != Vec1.end()) {
+            Vec1.erase(it);
+        }
+    } else {
+        auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == nodeTemp.id;
+        });
+        if (it != Vec1.end()) {
+            it->x = nodeTemp.x;
+            it->y = nodeTemp.y;
+            it->w = nodeTemp.w;
+            it->h = nodeTemp.h;
+            it->opaque = nodeTemp.opaque;
+        } else {
+            Vec1.push_back(nodeTemp);
+        }
+    }
+}
 void RSDrawFrame::DoSyncWithVec1NotEmpty()
 {
     std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
@@ -240,28 +269,8 @@ void RSDrawFrame::DoSyncWithVec1NotEmpty()
         auto findLastNode = find_if(Vec1.begin(), Vec1.end(), [lastNodeId](const NodeOCInfo& nodeInfo) {
             return nodeInfo.id == lastNodeId;
         });
-        if (findLastNode != Vec1.end()) {
-            Vec1.insert(findLastNode + 1, nodeTemp);
-            auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
-                return nodeInfo.id == nodeTemp.id && !nodeInfo.inVec0;
-            });
-            if (it != Vec1.end()) {
-                Vec1.erase(it);
-            }
-        } else {
-            auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
-                return nodeInfo.id == nodeTemp.id;
-            });
-            if (it != Vec1.end()) {
-                it->x = nodeTemp.x;
-                it->y = nodeTemp.y;
-                it->w = nodeTemp.w;
-                it->h = nodeTemp.h;
-                it->opaque = nodeTemp.opaque;
-            } else {
-                Vec1.push_back(nodeTemp);
-            }
-        }
+        // 找到正确的位置
+        DoFindRightPositon(lastNode,nodeTemp,Vec1);
     }
 }
 
@@ -279,7 +288,8 @@ void RSDrawFrame::SyncOccluderNode()
     RSNodeOccluder::Instance()->nodeVec0.clear();
 }
 
-bool RSDrawFrame::compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b) {
+bool RSDrawFrame::compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b)
+{
     return a.myZ < b.myZ;
 }
 
@@ -302,7 +312,7 @@ void RSDrawFrame::UpdateOccluderNode()
         RS_TRACE_NAME("chenh RSDrawFrame::UpdateOccluderNode algorithm overhead");
         // 使用算法找出被遮挡的节点
         RSNodeOccluder::HiddenDetectSweep(RSNodeOccluder::Instance()->nodeVec1, RSNodeOccluder::Instance()->nodeMap2);
-        RS_TRACE_NAME_FMT("chenh Finish Calculation, the size of nodeVec1_old is %d , nodeVec1_new is %d ,nodeMap2 is %d",
+        RS_TRACE_NAME_FMT("chenh Finish Calculation,the size of nodeVec1_old is %d ,nodeVec1_new is %d,nodeMap2 is %d",
             vec1OldSize,
             RSNodeOccluder::Instance()->nodeVec1.size(),
             RSNodeOccluder::Instance()->nodeMap2.size());

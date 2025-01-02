@@ -195,7 +195,6 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerateSh
 void RSRenderNodeDrawableAdapter::DrawRangeImpl(
     Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const
 {
-    // RS_TRACE_NAME_FMT("chenh DrawRangeImpl node:%llu", nodeId_);
     if (drawCmdList_.empty() || start < 0 || end < 0 || start > end) {
         return;
     }
@@ -248,13 +247,11 @@ void RSRenderNodeDrawableAdapter::DrawImpl(Drawing::Canvas& canvas, const Drawin
 
 void RSRenderNodeDrawableAdapter::DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    // RS_TRACE_NAME_FMT("chenh DrawBackground node:%llu", nodeId_);
     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
 }
 
 void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    // RS_TRACE_NAME_FMT("chenh DrawContent node:%llu", nodeId_);
     if (drawCmdList_.empty()) {
         return;
     }
@@ -305,7 +302,6 @@ void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& ca
 
 void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    // RS_TRACE_NAME_FMT("chenh DrawForeground node:%llu", nodeId_);
     DrawRangeImpl(canvas, rect, drawCmdIndex_.foregroundBeginIndex_, drawCmdIndex_.endIndex_);
 }
 
@@ -317,7 +313,7 @@ void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing
         if (it != RSNodeOccluder::Instance()->nodeMap2.end() && !it->second.cached) {
             isExist = true;
         }
-        if (isExist){
+        if (isExist) {
             DrawChildren(canvas, rect);
             return;
         }

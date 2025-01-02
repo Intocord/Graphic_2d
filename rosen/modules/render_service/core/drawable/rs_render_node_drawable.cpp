@@ -757,7 +757,8 @@ bool RSRenderNodeDrawable::CheckIfNeedUpdateCache(RSRenderParams& params, int32_
     return false;
 }
 
-void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList) {
+void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList)
+{
     for (const auto& child : childrenList) {
         if (!child) {
             continue;
@@ -767,7 +768,8 @@ void RSRenderNodeDrawable::UpdateCachedStatus(const std::vector<std::shared_ptr<
         if (it != RSNodeOccluder::Instance()->nodeMap2.end()) {
             it->second.cached = true;
         }
-        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childChildrenListPtr = child->GetSortedChildren();
+        const std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>> childChildrenListPtr =
+            child->GetSortedChildren();
         if (childChildrenListPtr) {
             UpdateCachedStatus(*childChildrenListPtr);
         }
@@ -1010,13 +1012,13 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
     auto& renderProperties = cur_node->GetRenderProperties();
     nodeOCInfo.id = nodeId_;
     // PART1 收集自身属性
-    CollectNodeSelfProperties(nodeOCInfo,renderProperties);
+    CollectNodeSelfProperties(nodeOCInfo, renderProperties);
     // PART2 收集父亲的属性，并和自身的属性进行裁切
-    CollectNodeParentProperties(nodeOCInfo,cur_node);
+    CollectNodeParentProperties(nodeOCInfo, cur_node);
     // PART3 自身属性进行裁切
     CollectNodeSelfClipProperties(nodeOCInfo);
     // PART4 计算是否透明
-    CollectNodeOpaque(nodeOCInfo,renderProperties,cur_node);
+    CollectNodeOpaque(nodeOCInfo, renderProperties, cur_node);
     // PART5 生成遮挡剔除所需的必要条件
     nodeOCInfo.FloatToUint();
     RSNodeOccluder::Instance()->nodeVec1.push_back(nodeOCInfo);
