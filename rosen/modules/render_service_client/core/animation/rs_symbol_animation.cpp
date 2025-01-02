@@ -261,10 +261,6 @@ bool RSSymbolAnimation::SetReplaceAppear(
     Drawing::DrawingEffectStrategy effectStrategy = Drawing::DrawingEffectStrategy::REPLACE_APPEAR;
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters,
         effectStrategy);
-    bool isMaskSymbol = IsMaskSymbol(symbolAnimationConfig);
-    uint32_t nodeNum = symbolAnimationConfig->numNodes;
-    rsNode_->replaceNodesSwapMap[APPEAR_STATUS].resize(nodeNum);
-
     for (uint32_t n = 0; n < nodeNum; n++) {
         bool createNewNode = CreateSymbolNode(symbolAnimationConfig, offsets, n);
         auto nodeId = rsNode_->replaceNodesSwapMap[APPEAR_STATUS][n].nodeId;
@@ -280,46 +276,7 @@ bool RSSymbolAnimation::SetReplaceAppear(
             SpliceAnimation(canvasNode, parameters[symbolNode.animationIndex], Drawing::DrawingEffectStrategy::APPEAR);
             canvasNode->MarkNodeGroup(!isMaskSymbol);
         }
-    }
-    return true;
-}
-
-bool RSSymbolAnimation::CreateSymbolNode(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
-    const Vector4f& offsets, uint32_t index)
-{
-    std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
-    auto& symbolNode = symbolAnimationConfig->symbolNodes[index];
-    auto symbolBounds = Vector4f(offsets[0], offsets[1], // 0: offsetX of newMode 1: offsetY
-        symbolNode.nodeBoundary[NODE_WIDTH], symbolNode.nodeBoundary[NODE_HEIGHT]);
-    bool createNewNode = false;
-    auto SymbolSpanId = symbolAnimationConfig->symbolSpanId;
-    auto outerIter = rsNode_->canvasNodesListMap.find(symbolSpanId);
-    if (outerIter == rsNode_->canvasNodesListMap.end()) {
-        outerIter = rsNode_->canvasNodesListMap.insert({symbolSpanId,
-                    std::unordered_map<NodeId, std::shared_ptr<RSNode>>()}).first;
-        createNewNode = true;
-    }
-
-    bool isReplaceAppear = symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::REPLACE_APPEAR;
-    NodeId nodeId = isReplaceAppear ? rsNode_->replaceNodesSwapMap[APPEAR_STATUS][index].nodeId : static_cast<NodeId>(index);
-    createNewNode = createNewNode || outerIter->second.find(nodeId) == outerIter->second.end() ||
-                    (isReplaceAppear && rsNode_->replaceNodesSwapMap[APPEAR_STATUS][index].animationIndex < 0);
-    if (!createNewNode) {
-        UpdateSymbolGeometry(rsNode_->canvasNodesListMap[symbolSpanId][nodeId], symbolBounds);
-        return false;
-    }
-
-    auto childNode = RSCanvasNode::Create();
-    nodeId = isReplaceAppear ? childNode->GetId() : nodeId;
-    outerIter->second.insert({nodeId, childNode});
-    SetSymbolGeometry(childNode, symbolBounds);
-    rsNode_->AddChild(childNode, -1);
-
-    if (isReplaceAppear) {
-        AnimationNodeConfig appearNodeConfig = {.symbolNode = symbolNode,
-                                                .nodeId = nodeId,
-                                                .animationIndex = symbolNode.animationIndex};
-        rsNode_->replaceNodesSwapMap[APPEAR_STATUS][index] = appearNodeConfig;
+        SpliceAnimation(canvasNode, parameters[symbolNode.animationIndex], Drawing::DrawingEffectStrategy::APPEAR);
     }
     return true;
 }
@@ -400,18 +357,6 @@ bool RSSymbolAnimation::ChooseAnimation(const std::shared_ptr<RSNode>& rsNode,
     }
 }
 
-// Check the symbol is a mask symbol
-bool RSSymbolAnimation::IsMaskSymbol(
-    const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
-{
-    for (const auto& symbolNode: symbolAnimationConfig->symbolNodes) {
-        if (symbolNode.isMask) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool RSSymbolAnimation::SetPublicAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
@@ -426,8 +371,6 @@ bool RSSymbolAnimation::SetPublicAnimation(
         symbolFirstNode.nodeBoundary[1]); // index 0 offsetX and 1 offsetY of layout
     std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters, symbolAnimationConfig->effectStrategy);
-    bool isMaskSymbol = IsMaskSymbol(symbolAnimationConfig);
-    uint32_t nodeNum = symbolAnimationConfig->numNodes;
 
     for (uint32_t n = 0; n < nodeNum; n++) {
         bool createNewNode = CreateSymbolNode(symbolAnimationConfig, offsets, n);
@@ -442,7 +385,6 @@ bool RSSymbolAnimation::SetPublicAnimation(
         }
         if (createNewNode) {
             ChooseAnimation(canvasNode, parameters[symbolNode.animationIndex], symbolAnimationConfig);
-            canvasNode->MarkNodeGroup(!isMaskSymbol);
         }
     }
     return true;
@@ -577,7 +519,11 @@ void RSSymbolAnimation::GroupDrawing(const std::shared_ptr<RSCanvasNode>& canvas
     // drawing a symbol or a path group
     auto recordingCanvas = canvasNode->BeginRecording(symbolNode.nodeBoundary[NODE_WIDTH],
                                                       symbolNode.nodeBoundary[NODE_HEIGHT]);
-    DrawPathOnCanvas(recordingCanvas, symbolNode, offsets);
+    if (isMultiLayer) {
+        DrawPathOnCanvas(recordingCanvas, symbolNode, offsets);
+    } else {
+        DrawSymbolOnCanvas(recordingCanvas, symbolNode, offsets);
+    }
     canvasNode->FinishRecording();
 }
 

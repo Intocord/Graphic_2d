@@ -171,8 +171,7 @@ public:
             IsLayerTop();
     }
 
-    void CheckHwcChildrenType(SurfaceHwcNodeType& enabledType);
-    void SetPreSubHighPriorityType();
+    void SetPreSubHighPriorityType(bool priorityType);
 
     bool IsDynamicHardwareEnable() const
     {
@@ -1392,6 +1391,8 @@ public:
     {
         isHwcPendingDisabled_ = isHwcPendingDisabled;
     }
+
+    void ResetIsBufferFlushed();
 
 protected:
     void OnSync() override;
