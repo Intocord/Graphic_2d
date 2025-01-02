@@ -47,8 +47,8 @@ ohos_source_set("create_pixelmap_surface_src") {
   ]
 
   external_deps = [
-    "graphic_surface:sync_fence",
     "drivers_interface_display:libdisplay_commontype_proxy_2.0",
+    "graphic_surface:sync_fence",
   ]
 
   cflags = [ "-DIMAGE_COLORSPACE_FLAG" ]
