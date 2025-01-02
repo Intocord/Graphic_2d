@@ -905,7 +905,7 @@ void RSRenderNodeDrawable::ClearProcessedNodeCount()
 }
 
 // 收集自身属性
-void RSRenderNodeDrawable::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties)
+void RSRenderNodeDrawable::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties)
 {
     // 判断vecmap1中是否存在
     auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
@@ -982,7 +982,7 @@ void RSRenderNodeDrawable::CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo)
     nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + 1;
 }
 // 收集自身属性
-void RSRenderNodeDrawable::CollectNodeOpaque(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties,
+void RSRenderNodeDrawable::CollectNodeOpaque(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties,
     const std::shared_ptr<const RSRenderNode>& cur_node)
 {
     auto collectedNode = RSNodeOccluder::Instance()->nodeVecMap1.find(nodeOCInfo.id);
