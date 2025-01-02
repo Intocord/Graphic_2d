@@ -29,16 +29,17 @@
 #include <mutex>
 #include "rs_trace.h"
 #include <list>
-
-#define XSIZE		    1080//1260    // pixels in X dimension 1261?
-#define YSIZE		    2504//2720    // pixels in Y dimension
-
-#define MASK64			0xffffffffffffffff
-
-#define SEGID(x)		((x) >> 6)
-
+//1260 pixels in X dimension 1261?
+#define XSIZE 1080
+//2720 pixels in Y dimension
+#define YSIZE 2504
+#define MASK64 0xffffffffffffffff
 namespace OHOS {
 namespace Rosen {
+
+inline uint64 SEGID(uint64_t x) {
+    return (x >> 6);
+}
 
 struct SweepLine {
     uint64_t segCoverMasks[64];  // cover 64*64=4096 pixels
@@ -73,7 +74,7 @@ public:
     bool opaque = false;
     bool inVec0 = false;   // 是否是nodeVec0的一个元素
 
-    void FloatToUint(){
+    void FloatToUint() {
         float x1 = fx, x2 = fx + fw, y1 = fy, y2 = fy + fh;
         // 先确定x1，y1的位置
         x1 = x1 > clipx ? x1 : clipx;
@@ -115,10 +116,10 @@ public:
     std::unordered_map<uint64_t, NodeOCInfo> nodeMap2;  // 用于存放需要被剔除的节点及其info
     static bool isHDOpened;
     static bool isFocusOnInstanceRoot;
-    // std::mutex mutex_;
-
-    static void HiddenDetectBase(std::vector<NodeOCInfo>& uiNodes, std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes);
-    static void HiddenDetectSweep(std::vector<NodeOCInfo>& uiNodes, std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes);
+    static void HiddenDetectBase(std::vector<NodeOCInfo>& uiNodes,
+        std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes);
+    static void HiddenDetectSweep(std::vector<NodeOCInfo>& uiNodes,
+        std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes);
 
 private:
     RSNodeOccluder() = default;

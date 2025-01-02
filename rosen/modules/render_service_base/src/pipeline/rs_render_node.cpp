@@ -4705,7 +4705,8 @@ void RSRenderNode::SetOcclusionScene(int occlusionScene)
     }
 }
 
-int RSRenderNode::GetOcclusionScene() {
+int RSRenderNode::GetOcclusionScene()
+{
     return occlusionScene_;
 }
 

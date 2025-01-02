@@ -196,7 +196,8 @@ void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProce
 {
     gCommitDumpNodeTreeProcessor = processor;
 }
-void RSNodeCommandHelper::SetOcclusionScene(RSContext& context, NodeId nodeId,int occlusionScene)
+
+void RSNodeCommandHelper::SetOcclusionScene(RSContext& context, NodeId nodeId, int occlusionScene)
 {
     auto& nodeMap = context.GetNodeMap();
     if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
