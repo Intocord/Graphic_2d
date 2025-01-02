@@ -300,7 +300,7 @@ void RSDrawFrame::UpdateOccluderNode()
     // 删除Vec1中当前不在树上的节点
     std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
     auto vec1OldSize = Vec1.size();
-    for (auto it = Vec1.begin(); it != Vec1.end(); ) {
+    for (auto it = Vec1.begin(); it != Vec1.end();) {
         auto popUpChildNode = RSNodeOccluder::Instance()->nodeMap1.find(it->id);  // 删除不在树上的节点、和弹窗上的节点
         if (popUpChildNode != RSNodeOccluder::Instance()->nodeMap1.end()) {
             it = Vec1.erase(it);  // 删除 Vec1 中对应的 node
