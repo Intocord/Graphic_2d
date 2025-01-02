@@ -3673,7 +3673,7 @@ void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNod
     node.SetGpuOverDrawBufferOptimizeNode(false);
 }
 // collect node self properties
-void RSUniRenderVisitor::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties)
+void RSUniRenderVisitor::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties)
 {
     // GetRenderProperties()收集基础属性
     nodeOCInfo.PBoundsPositionX = renderProperties.GetBoundsPositionX();
@@ -3697,7 +3697,7 @@ void RSUniRenderVisitor::CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo,const 
     nodeOCInfo.fy *= nodeOCInfo.scaleY;
 }
 // collect node parent
-void RSUniRenderVisitor::CollectNodeParentProperties(NodeOCInfo& nodeOCInfo,const RSRenderNode& node)
+void RSUniRenderVisitor::CollectNodeParentProperties(NodeOCInfo& nodeOCInfo, const RSRenderNode& node)
 {
     if (node.GetParent().lock()) {
         auto parentId = node.GetParent().lock()->GetId();

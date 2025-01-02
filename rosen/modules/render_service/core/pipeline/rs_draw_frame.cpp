@@ -270,7 +270,7 @@ void RSDrawFrame::DoSyncWithVec1NotEmpty()
             return nodeInfo.id == lastNodeId;
         });
         // 找到正确的位置
-        DoFindRightPositon(lastNode,nodeTemp,Vec1);
+        DoFindRightPositon(lastNode, nodeTemp, Vec1);
     }
 }
 
