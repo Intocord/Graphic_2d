@@ -161,16 +161,28 @@ static std::vector<RectI> MergeDirtyHistory(RSDisplayRenderNodeDrawable& display
                 allDirtyRegion.GetRegionInfo().c_str(), bound.GetRectInfo().c_str());
         }
     }
-    Occlusion::Region globalDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
-    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(curAllSurfaceDrawables,
-        dirtyRegion.Or(globalDirtyRegion));
+    Occlusion::Region allDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
+    allDirtyRegion.OrSelf(dirtyRegion);
+    const auto dirtyAlignThreshold = RSSystemProperties::GetDirtyAlignThreshold();
+    displayDrawable.SetDirtyRegionAlignedFlag(false);
+    if (dirtyAlignThreshold < 1.f && allDirtyRegion.GetSize() > 1) {
+        constexpr int maxDirtyAlignmentSize{128};
+        auto alignedDirtyRegion = allDirtyRegion.GetAlignedRegion(maxDirtyAlignmentSize);
+        if (allDirtyRegion.Area() > alignedDirtyRegion.Area() * dirtyAlignThreshold) {
+            RS_OPTIONAL_TRACE_NAME_FMT("dirty aligned: %s to %s",
+                allDirtyRegion.GetRegionInfo().c_str(), alignedDirtyRegion.GetRegionInfo().c_str());
+            allDirtyRegion = alignedDirtyRegion;
+            displayDrawable.SetDirtyRegionAlignedFlag(true);
+        }
+    }
+    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(curAllSurfaceDrawables, allDirtyRegion);
 
     // DFX START
-    rsDirtyRectsDfx.SetDirtyRegion(dirtyRegion);
+    rsDirtyRectsDfx.SetDirtyRegion(allDirtyRegion);
     // DFX END
 
     RectI rect = dirtyManager->GetDirtyRegionFlipWithinSurface();
-    auto rects = RSUniRenderUtil::ScreenIntersectDirtyRects(dirtyRegion, screenInfo);
+    auto rects = RSUniRenderUtil::ScreenIntersectDirtyRects(allDirtyRegion, screenInfo);
     if (!rect.IsEmpty()) {
         rects.emplace_back(rect);
         RectI screenRectI(0, 0, static_cast<int32_t>(screenInfo.phyWidth), static_cast<int32_t>(screenInfo.phyHeight));
@@ -821,8 +833,12 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
 
             if (uniParam->IsOpDropped()) {
-                uniParam->SetClipRegion(clipRegion);
-                ClipRegion(*curCanvas_, clipRegion);
+                if (dirtyRegionAligned_) {
+                    curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
+                } else {
+                    uniParam->SetClipRegion(clipRegion);
+                    ClipRegion(*curCanvas_, clipRegion);
+                }
             } else if (params->GetNeedOffscreen()) {
                 // draw black background in rotation for camera
                 curCanvas_->Clear(Drawing::Color::COLOR_BLACK);

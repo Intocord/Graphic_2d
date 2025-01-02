@@ -34,6 +34,7 @@ constexpr int DEFAULT_UNI_PARTIAL_RENDER_ENABLED_VALUE = 4;
 constexpr int DEFAULT_CORRECTION_MODE_VALUE = 999;
 constexpr int DEFAULT_SCALE_MODE = 2;
 constexpr const char* DEFAULT_CLIP_RECT_THRESHOLD = "0.9";
+constexpr const char* DEFAULT_DIRTY_ALIGN_THRESHOLD = "0.6";
 }
 
 #if (defined (ACE_ENABLE_GL) && defined (ACE_ENABLE_VK)) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_VK))
@@ -243,6 +244,14 @@ float RSSystemProperties::GetClipRectThreshold()
     static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.cliprect.threshold", DEFAULT_CLIP_RECT_THRESHOLD);
     const char *threshold = CachedParameterGetChanged(g_Handle, &changed);
     return threshold == nullptr ? std::atof(DEFAULT_CLIP_RECT_THRESHOLD) : std::atof(threshold);
+}
+
+float RSSystemProperties::GetDirtyAlignThreshold()
+{
+    int changed = 0;
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.dirtyalign.threshold", DEFAULT_DIRTY_ALIGN_THRESHOLD);
+    const char *threshold = CachedParameterGetChanged(g_Handle, &changed);
+    return threshold == nullptr ? std::atof(DEFAULT_DIRTY_ALIGN_THRESHOLD) : std::atof(threshold);
 }
 
 bool RSSystemProperties::GetAllSurfaceVisibleDebugEnabled()
