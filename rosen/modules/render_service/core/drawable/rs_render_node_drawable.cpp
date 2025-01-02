@@ -1024,4 +1024,15 @@ void RSRenderNodeDrawable::CollectNodeOnDraw(const std::shared_ptr<const RSRende
     RSNodeOccluder::Instance()->nodeVec1.push_back(nodeOCInfo);
     RSNodeOccluder::Instance()->nodeVecMap1[nodeOCInfo.id] = nodeOCInfo;
 }
+
+void RSRenderNodeDrawable::DoCollectNode()
+{
+    if (RSNodeOccluder::Instance()->isHDOpened) {
+        const auto& cur_node = GetRenderNode();
+        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry()
+            && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
+            CollectNodeOnDraw(cur_node);
+        }
+    }
+}
 } // namespace OHOS::Rosen::DrawableV2

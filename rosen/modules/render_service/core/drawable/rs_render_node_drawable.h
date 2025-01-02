@@ -44,6 +44,7 @@ class RSRenderNodeDrawable : public RSRenderNodeDrawableAdapter {
 public:
     ~RSRenderNodeDrawable() override;
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
+    void DoCollectNode();
     // collect node
     void CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& node);
     // 收集自身属性
