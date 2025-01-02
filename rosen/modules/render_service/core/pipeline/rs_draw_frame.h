@@ -54,9 +54,12 @@ private:
     void NotifyClearGpuCache();
     void JankStatsRenderFrameAfterSync(bool doJankStats);
     void JankStatsRenderFrameEnd(bool doJankStats);
+    void CollectBufferCacheFromSurfaceNode(const std::shared_ptr<RSRenderNode>& node);
+    void ProcessPendingCleanBuffers();
 
     RSUniRenderThread& unirenderInstance_;
 
+    std::vector<std::set<int32_t>> pendingCleanBuffers_;
     std::mutex frameMutex_;
     std::condition_variable frameCV_;
     bool canUnblockMainThread = false;

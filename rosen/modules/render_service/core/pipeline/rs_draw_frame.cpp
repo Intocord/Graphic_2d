@@ -65,6 +65,7 @@ void RSDrawFrame::RenderFrame()
     Render();
     ReleaseSelfDrawingNodeBuffer();
     NotifyClearGpuCache();
+    ProcessPendingCleanBuffers();
     if (RsFrameReport::GetInstance().GetEnable()) {
         RsFrameReport::GetInstance().RSRenderEnd();
     }
@@ -162,11 +163,39 @@ void RSDrawFrame::Sync()
             } else {
                 node->SkipSync();
             }
+            CollectBufferCacheFromSurfaceNode(node);
         }
     }
     pendingSyncNodes.clear();
 
     unirenderInstance_.Sync(std::move(stagingRenderThreadParams_));
+}
+
+void RSDrawFrame::CollectBufferCacheFromSurfaceNode(const std::shared_ptr<RSRenderNode>& node)
+{
+    auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node);
+    if (!surfaceNode) {
+        return;
+    }
+
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceNode->GetStagingRenderParams().get());
+    if (!surfaceParams) {
+        return;
+    }
+
+    const auto& bufferSet = surfaceParams->GetBufferClearCacheSet();
+    if (!bufferSet.empty()) {
+        pendingCleanBuffers_.emplace_back(bufferSet);
+    }
+}
+
+void RSDrawFrame::ProcessPendingCleanBuffers()
+{
+    for (const auto& bufferSet : pendingCleanBuffers_) {
+        // remove imagecahce when its bufferQueue gobackground
+        unirenderInstance_.GetRenderEngine()->ClearCacheSet(bufferSet);
+    }
+    pendingCleanBuffers_.clear();
 }
 
 void RSDrawFrame::UnblockMainThread()
