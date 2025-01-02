@@ -212,6 +212,10 @@ public:
 
     /* only used for mock tests */
     virtual void MockHdiScreenConnected(std::unique_ptr<impl::RSScreen>& rsScreen) = 0;
+    
+    virtual void SetScreenSwitchStatus(bool flag) = 0;
+
+    virtual bool GetScreenSwitchStatus() = 0;
 
     virtual bool IsAllScreensPowerOff() const = 0;
 
@@ -438,6 +442,10 @@ public:
         screens_[rsScreen->Id()] = std::move(rsScreen);
     }
 
+    void SetScreenSwitchStatus(bool flag) override;
+
+    bool GetScreenSwitchStatus() override;
+
     bool IsAllScreensPowerOff() const override;
 
     // used to skip render frame or render only one frame when screen power is off.
@@ -571,6 +579,7 @@ private:
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     SensorUser user;
     bool isFoldScreenFlag_ = false;
+    std::atomic<bool> isScreenSwitching_ = false;
     ScreenId innerScreenId_ = 0;
     ScreenId externalScreenId_ = INVALID_SCREEN_ID;
     ScreenId activeScreenId_ = 0;
