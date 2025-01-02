@@ -87,7 +87,7 @@ VsyncError VSyncReceiver::Init()
         });
     }
 
-    VsyncError ret = connection_->GetReceiveFd(fd_);
+    VsyncError ret = connection_->GetReceiveFd(fd_, isSameProcess_);
     if (ret != VSYNC_ERROR_OK) {
         return ret;
     }
@@ -139,7 +139,9 @@ void VSyncReceiver::RemoveAndCloseFdLocked()
 
     std::lock_guard<std::mutex> locker(listener_->fdMutex_);
     if (fd_ >= 0) {
-        close(fd_);
+        if (!isSameProcess_) {
+            close(fd_);
+        }
         listener_->SetFdClosedFlagLocked(true);
         fd_ = INVALID_FD;
     }

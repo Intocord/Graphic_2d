@@ -26,7 +26,7 @@ public:
     virtual VsyncError RequestNextVSync() = 0;
     virtual VsyncError RequestNextVSync(const std::string& fromWhom, int64_t lastVSyncTS) = 0;
 
-    virtual VsyncError GetReceiveFd(int32_t &fd) = 0;
+    virtual VsyncError GetReceiveFd(int32_t &fd, bool &isSameProcess) = 0;
 
     // We assume that the vsync frequency is FREQ:
     // if rate <= 0, we just return error

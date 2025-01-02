@@ -79,7 +79,8 @@ namespace OHOS {
         int64_t lastVSyncTS = GetData<int64_t>();
         vsyncConnection->RequestNextVSync(fromWhom, lastVSyncTS);
         int32_t fd = GetData<int32_t>();
-        vsyncConnection->GetReceiveFd(fd);
+        bool isSameProcess = GetData<bool>();
+        vsyncConnection->GetReceiveFd(fd, isSameProcess);
         vsyncConnection->Destroy();
         bool nativeDVSyncSwitch = GetData<bool>();
         vsyncConnection->SetNativeDVSyncSwitch(nativeDVSyncSwitch);

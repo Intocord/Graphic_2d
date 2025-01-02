@@ -41,13 +41,15 @@ int32_t VSyncConnectionStub::OnRemoteRequest(uint32_t code, MessageParcel &data,
         }
         case IVSYNC_CONNECTION_GET_RECEIVE_FD: {
             int32_t fd = -1;
-            int32_t ret = GetReceiveFd(fd);
+            bool isSameProcess = false;
+            int32_t ret = GetReceiveFd(fd, isSameProcess);
             reply.WriteInt32(ret);
             if (ret != VSYNC_ERROR_OK) {
                 // check add log
                 return ret;
             }
             reply.WriteFileDescriptor(fd);
+            reply.WriteBool(isSameProcess);
             break;
         }
         case IVSYNC_CONNECTION_SET_RATE: {
