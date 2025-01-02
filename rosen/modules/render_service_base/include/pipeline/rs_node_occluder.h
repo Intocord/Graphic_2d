@@ -38,7 +38,7 @@ namespace OHOS {
 namespace Rosen {
 
 const uint64_t SEGMENT_SHIFT = 6;
-inline uint64 SEGID(uint64_t x)
+inline uint64_t SEGID(uint64_t x)
 {
     return (x >> SEGMENT_SHIFT);
 }
