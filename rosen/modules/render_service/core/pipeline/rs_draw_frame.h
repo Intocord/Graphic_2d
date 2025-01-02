@@ -33,12 +33,10 @@ class RSDrawFrame {
 public:
     RSDrawFrame();
     ~RSDrawFrame() noexcept;
-
     RSDrawFrame(const RSDrawFrame&) = delete;
     RSDrawFrame(const RSDrawFrame&&) = delete;
     RSDrawFrame& operator=(const RSDrawFrame&) = delete;
     RSDrawFrame& operator=(const RSDrawFrame&&) = delete;
-
     void SetRenderThreadParams(std::unique_ptr<RSRenderThreadParams>& stagingRenderThreadParams);
     void PostAndWait();
     void PostDirectCompositionJankStats(const JankDurationParams& rsParams);
@@ -51,6 +49,8 @@ private:
         const std::vector<NodeOCInfo>& Vec1);
     void SyncOccluderNode();
     void DoSyncWithVec1NotEmpty();
+    void DoFindRightPositon(std::shared_ptr<OHOS::Rosen::RSRenderNode> lastNode, NodeOCInfo& nodeTemp,
+        std::vector<NodeOCInfo>& Vec1);
     void Render();
     static bool compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b);
     void UpdateOccluderNode();
@@ -60,9 +60,7 @@ private:
     void NotifyClearGpuCache();
     void JankStatsRenderFrameAfterSync(bool doJankStats);
     void JankStatsRenderFrameEnd(bool doJankStats);
-
     RSUniRenderThread& unirenderInstance_;
-
     std::mutex frameMutex_;
     std::condition_variable frameCV_;
     bool canUnblockMainThread = false;

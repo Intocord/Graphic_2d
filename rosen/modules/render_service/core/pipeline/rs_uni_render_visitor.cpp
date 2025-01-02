@@ -1408,7 +1408,6 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
 
 void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
 {
-    // RS_TRACE_NAME_FMT("chenh QuickPrepareChildren: id[%llu] ", node.GetId());
     MergeRemovedChildDirtyRegion(node, true);
     if (node.LastFrameSubTreeSkipped() && curSurfaceDirtyManager_) {
         node.ForceMergeSubTreeDirtyRegion(*curSurfaceDirtyManager_, prepareClipRect_);
@@ -3708,12 +3707,12 @@ void RSUniRenderVisitor::CollectNodeParentProperties(NodeOCInfo& nodeOCInfo,cons
             const NodeOCInfo& parentInfo = findParent->second;
             nodeOCInfo.fx *= parentInfo.scaleX;
             nodeOCInfo.fy *= parentInfo.scaleY;
-            if (std::isinf(parentInfo.fx) && parentInfo.fx < 0){
+            if (std::isinf(parentInfo.fx) && parentInfo.fx < 0) {
                 nodeOCInfo.fx += 0;
             } else {
                 nodeOCInfo.fx += parentInfo.fx;
             }
-            if (std::isinf(parentInfo.fy) && parentInfo.fy < 0){
+            if (std::isinf(parentInfo.fy) && parentInfo.fy < 0) {
                 nodeOCInfo.fy += 0;
             } else {
                 nodeOCInfo.fy += parentInfo.fy;
@@ -3741,7 +3740,7 @@ void RSUniRenderVisitor::CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo)
     nodeOCInfo.myZ = RSNodeOccluder::Instance()->nodeVec1.size() + RSNodeOccluder::Instance()->nodeVec0.size() + 1;
 }
 // 计算透明
-void RSUniRenderVisitor::CollectNodeOpaque(NodeOCInfo& nodeOCInfo,const RSProperties& renderProperties,
+void RSUniRenderVisitor::CollectNodeOpaque(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties,
     const RSRenderNode& node)
 {
     // 根据条件计算透明属性
@@ -3766,13 +3765,13 @@ void RSUniRenderVisitor::CollectNodePrepare(RSRenderNode& node)
     auto& renderProperties = node.GetRenderProperties();
     nodeOCInfo.id = node.GetId();
     // PART1 收集自身属性
-    CollectNodeSelfProperties(nodeOCInfo,renderProperties);
+    CollectNodeSelfProperties(nodeOCInfo, renderProperties);
     // PART2 收集父亲属性
-    CollectNodeParentProperties(nodeOCInfo,node);
+    CollectNodeParentProperties(nodeOCInfo, node);
     // PART3 属性裁切
     CollectNodeSelfClipProperties(nodeOCInfo);
     // PART4 计算透明属性
-    CollectNodeOpaque(nodeOCInfo,renderProperties,node);
+    CollectNodeOpaque(nodeOCInfo, renderProperties, node);
     // PART5 生成遮挡参数
     nodeOCInfo.FloatToUint();
     RSNodeOccluder::Instance()->nodeVec0.push_back(nodeOCInfo);

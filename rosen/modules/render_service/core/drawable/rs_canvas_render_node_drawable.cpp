@@ -46,7 +46,7 @@ RSRenderNodeDrawable::Ptr RSCanvasRenderNodeDrawable::OnGenerate(std::shared_ptr
 void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     if (RSNodeOccluder::Instance()->isHDOpened) {
-        const auto & cur_node = GetRenderNode();
+        const auto& cur_node = GetRenderNode();
         if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry()
             && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
             CollectNodeOnDraw(cur_node);

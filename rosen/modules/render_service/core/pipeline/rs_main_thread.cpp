@@ -2265,7 +2265,7 @@ pid_t RSMainThread::GetDesktopPidForRotationScene() const
 }
 
 void RSMainThread::Render()
-{   
+{
     RS_TRACE_NAME("chenh RSMainThread::Render" + std::to_string(curTime_));
     if (RSSystemParameters::GetRenderStop()) {
         return;
@@ -2353,7 +2353,7 @@ void RSMainThread::Render()
 }
 
 void RSMainThread::OnUniRenderDraw()
-{    
+{
     RS_TRACE_NAME("chenh RSMainThread::OnUniRenderDraw");
     if (!isUniRender_) {
         return;

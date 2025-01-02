@@ -23,7 +23,7 @@
 #include <sstream>
 #include <string>
 #include <iomanip>
-#include <stdio.h>
+#include <cstdio>
 #include "rs_trace.h"
 
 #include "pipeline/rs_node_occluder.h"
@@ -37,7 +37,8 @@ RSNodeOccluder* RSNodeOccluder::Instance()
 }
 bool RSNodeOccluder::isHDOpened = false;
 bool RSNodeOccluder::isFocusOnInstanceRoot = false;
-void RSNodeOccluder::HiddenDetectSweep(std::vector<NodeOCInfo>& uiNodes, std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes)
+void RSNodeOccluder::HiddenDetectSweep(std::vector<NodeOCInfo>& uiNodes,
+    std::unordered_map<uint64_t, NodeOCInfo>& hiddenNodes)
 {
     return;
 }
