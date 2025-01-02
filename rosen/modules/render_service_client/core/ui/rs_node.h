@@ -489,9 +489,7 @@ public:
     std::unordered_map<uint64_t, std::unordered_map<NodeId, SharedPtr>> canvasNodesListMap;
 
     // key: status : 1 appear, -1 invalid, value:symbol node animation config
-    std::unordered_map<int,
-        std::unordered_map<NodeId,
-            OHOS::Rosen::AnimationNodeConfig>> replaceNodesSwapMap;
+    std::unordered_map<int, std::vector<OHOS::Rosen::AnimationNodeConfig>> replaceNodesSwapMap;
 
     void SetInstanceId(int32_t instanceId);
     int32_t GetInstanceId() const

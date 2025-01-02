@@ -62,6 +62,9 @@ private:
         std::vector<Drawing::DrawingPiecewiseParameter>& parameters,
         const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig);
 
+    // Check the symbol is a mask symbol
+    bool IsMaskSymbol(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig);
+
     void InitSupportAnimationTable();
 
     // to start animations for one path group
@@ -123,11 +126,16 @@ private:
     bool SetDisappearConfig(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
         std::shared_ptr<TextEngine::SymbolAnimationConfig>& disappearConfig);
 
+    // Determine whether to create a node based on the existing canvasNodesListMap node
+    bool CreateSymbolNode(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
+        const Vector4f& offsets, uint32_t index);
+
     // process node before animation include clean invalid node and config info
     void NodeProcessBeforeAnimation(
         const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig);
     // pop invalid node before replace animation, replace animation have special rsnode lifecycle.
     void PopNodeFromReplaceList(uint64_t symbolSpanId);
+
     std::shared_ptr<RSNode> rsNode_ = nullptr;
     // scale symbol animation
     std::shared_ptr<RSAnimatableProperty<Vector2f>> scaleProperty_ = nullptr;
