@@ -358,6 +358,26 @@ bool RSSurfaceRenderNodeDrawable::IsHardwareEnabledTopSurface() const
 
 void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
+    auto focus_id = RSMainThread::Instance()->GetFocusNodeId();
+    RS_TRACE_NAME_FMT("chenh Surface::OnDraw with nodeid: %llu and focusid: %llu, name: %s",
+        nodeId_, focus_id, name_.c_str());
+    if (RSNodeOccluder::Instance()->isHDOpened) {
+        const auto& cur_node = GetRenderNode();
+        if (cur_node) {
+            auto focusid = RSMainThread::Instance()->GetFocusNodeId();
+            auto insrootid = cur_node->GetInstanceRootNodeId();
+            if (focusid == insrootid) {
+                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = true;
+            } else {
+                RSNodeOccluder::Instance()->isFocusOnInstanceRoot = false;
+            }
+            // collect node
+            if (cur_node->GetRenderProperties().GetBoundsGeometry()
+                && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
+                CollectNodeOnDraw(cur_node);
+            }
+        }
+    }
     SetDrawSkipType(DrawSkipType::NONE);
     if (!ShouldPaint()) {
         SetDrawSkipType(DrawSkipType::SHOULD_NOT_PAINT);

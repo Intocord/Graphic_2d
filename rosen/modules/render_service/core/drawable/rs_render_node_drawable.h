@@ -43,9 +43,19 @@ namespace DrawableV2 {
 class RSRenderNodeDrawable : public RSRenderNodeDrawableAdapter {
 public:
     ~RSRenderNodeDrawable() override;
-
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
-
+    void DoCollectNode();
+    // collect node
+    void CollectNodeOnDraw(const std::shared_ptr<const RSRenderNode>& node);
+    // 收集自身属性
+    void CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties);
+    // 收集父亲的属性并进行裁切
+    void CollectNodeParentProperties(NodeOCInfo& nodeOCInfo, const std::shared_ptr<const RSRenderNode>& cur_node);
+    // 自身属性进行裁切
+    void CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo);
+    // 计算透明度
+    void CollectNodeOpaque(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties,
+        const std::shared_ptr<const RSRenderNode>& cur_node);
     void Draw(Drawing::Canvas& canvas) override;
     virtual void OnDraw(Drawing::Canvas& canvas);
     virtual void OnCapture(Drawing::Canvas& canvas);
@@ -169,6 +179,7 @@ protected:
     void ClearCachedSurface();
 
     bool CheckIfNeedUpdateCache(RSRenderParams& params, int32_t& updateTimes);
+    void UpdateCachedStatus(const std::vector<std::shared_ptr<RSRenderNode>>& childrenList);
     void UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params);
     void TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas& canvas, const RSRenderParams& params);
 

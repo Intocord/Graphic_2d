@@ -67,6 +67,13 @@ static void ParseDfxSurfaceNamesString(const std::string& paramsStr,
     }
 }
 
+// 是否开启产品化开关
+bool RSSystemProperties::IsProductEnable()
+{
+    // 默认如果没有配置产品化开关是开启的，配置了则取产品化开关
+    return (system::GetParameter("persist.sys.graphic.Hidden_Rect_Dectect", "0") != "0");
+}
+
 bool RSSystemProperties::IsSceneBoardEnabled()
 {
     static bool isSCBEnabled =  SceneBoardJudgement::IsSceneBoardEnabled();

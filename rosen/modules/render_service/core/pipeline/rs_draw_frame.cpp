@@ -17,9 +17,7 @@
 
 #include <hitrace_meter.h>
 #include <parameters.h>
-
 #include "rs_trace.h"
-
 #include "memory/rs_memory_manager.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
@@ -27,7 +25,6 @@
 #include "pipeline/rs_uni_render_thread.h"
 #include "property/rs_filter_cache_manager.h"
 #include "rs_frame_report.h"
-
 #include "rs_profiler.h"
 
 namespace OHOS {
@@ -48,8 +45,8 @@ bool RSDrawFrame::debugTraceEnabled_ =
 
 void RSDrawFrame::RenderFrame()
 {
+    RS_TRACE_NAME("chenh RSDrawFrame::RenderFrame");
     HitracePerfScoped perfTrace(RSDrawFrame::debugTraceEnabled_, HITRACE_TAG_GRAPHIC_AGP, "OnRenderFramePerfCount");
-    RS_TRACE_NAME_FMT("RenderFrame");
     if (RsFrameReport::GetInstance().GetEnable()) {
         RsFrameReport::GetInstance().RSRenderStart();
     }
@@ -62,6 +59,9 @@ void RSDrawFrame::RenderFrame()
     RSMainThread::Instance()->ProcessUiCaptureTasks();
     RSUifirstManager::Instance().PostUifistSubTasks();
     UnblockMainThread();
+    if (RSNodeOccluder::Instance()->isHDOpened) {
+        UpdateOccluderNode();
+    }
     Render();
     ReleaseSelfDrawingNodeBuffer();
     NotifyClearGpuCache();
@@ -151,7 +151,7 @@ void RSDrawFrame::PostDirectCompositionJankStats(const JankDurationParams& rsPar
 
 void RSDrawFrame::Sync()
 {
-    RS_TRACE_NAME_FMT("Sync");
+    RS_TRACE_NAME_FMT("chenh Sync");
     RSMainThread::Instance()->GetContext().GetGlobalRootRenderNode()->Sync();
 
     auto& pendingSyncNodes = RSMainThread::Instance()->GetContext().pendingSyncNodes_;
@@ -164,19 +164,161 @@ void RSDrawFrame::Sync()
             }
         }
     }
+    // 同步prepare节点缓存到onDraw节点缓存，为遮挡剔除提供数据源
+    if (RSNodeOccluder::Instance()->isHDOpened) {
+        SyncOccluderNode();
+    }
     pendingSyncNodes.clear();
-
     unirenderInstance_.Sync(std::move(stagingRenderThreadParams_));
 }
 
 void RSDrawFrame::UnblockMainThread()
 {
-    RS_TRACE_NAME_FMT("UnlockMainThread");
+    RS_TRACE_NAME_FMT("chenh UnlockMainThread");
     std::unique_lock<std::mutex> frameLock(frameMutex_);
     if (!canUnblockMainThread) {
         canUnblockMainThread = true;
         frameCV_.notify_all();
     }
+}
+
+std::shared_ptr<RSRenderNode> RSDrawFrame::FindLastLeafNode(const std::shared_ptr<RSRenderNode>& node,
+    const std::vector<NodeOCInfo>& Vec1)
+{
+    auto childrenList = node->GetSortedChildren();
+    // 如果没有子节点，返回当前节点
+    if (childrenList->empty()) {
+        return node;
+    }
+    // 反向遍历 childrenList，找到第一个在 Vec1 中的节点
+    for (auto it = childrenList->rbegin(); it != childrenList->rend(); ++it) {
+        auto childNode = *it;
+        if (!childNode) {
+            continue;
+        }
+        auto childId = childNode->GetId();
+        auto findChild = std::find_if(Vec1.begin(), Vec1.end(),
+            [childId](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == childId;
+        });
+        if (findChild != Vec1.end()) {
+            // 递归调用，继续查找子节点链中的最后一个叶子节点
+            return FindLastLeafNode(childNode, Vec1);
+        }
+    }
+    // 如果没有找到符合条件的子节点，返回当前节点
+    return node;
+}
+// 找到正确的位置
+void RSDrawFrame::DoFindRightPositon(std::shared_ptr<OHOS::Rosen::RSRenderNode> lastNode, NodeOCInfo& nodeTemp,
+    std::vector<NodeOCInfo>& Vec1)
+{
+    auto lastNodeId = lastNode->GetId();
+    auto findLastNode = find_if(Vec1.begin(), Vec1.end(), [lastNodeId](const NodeOCInfo& nodeInfo) {
+        return nodeInfo.id == lastNodeId;
+    });
+    if (findLastNode != Vec1.end()) {
+        Vec1.insert(findLastNode + 1, nodeTemp);
+        auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == nodeTemp.id && !nodeInfo.inVec0;
+        });
+        if (it != Vec1.end()) {
+            Vec1.erase(it);
+        }
+    } else {
+        auto it = std::find_if(Vec1.begin(), Vec1.end(), [&nodeTemp](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == nodeTemp.id;
+        });
+        if (it != Vec1.end()) {
+            it->x = nodeTemp.x;
+            it->y = nodeTemp.y;
+            it->w = nodeTemp.w;
+            it->h = nodeTemp.h;
+            it->opaque = nodeTemp.opaque;
+        } else {
+            Vec1.push_back(nodeTemp);
+        }
+    }
+}
+void RSDrawFrame::DoSyncWithVec1NotEmpty()
+{
+    std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
+    for (auto& nodeTemp : RSNodeOccluder::Instance()->nodeVec0) {
+        RSNodeOccluder::Instance()->nodeVecMap1[nodeTemp.id] = nodeTemp;
+        nodeTemp.inVec0 = true;
+        auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(nodeTemp.id);
+        if (!node || !node->GetParent().lock()) {
+            continue;
+        }
+        auto nodeParentTemp = node->GetParent().lock();
+        auto childrenList = node->GetParent().lock()->GetSortedChildren();
+        auto findChild = std::find_if(childrenList->begin(), childrenList->end(),
+            [&nodeTemp](const std::shared_ptr<RSRenderNode>& ptr) {
+                return ptr && ptr->GetId() == nodeTemp.id;
+            });
+        std::shared_ptr<OHOS::Rosen::RSRenderNode> lastNode = nullptr;
+        if (findChild == childrenList->begin()) {
+            lastNode = nodeParentTemp;
+        } else if (findChild != childrenList->begin() && findChild != childrenList->end()) {
+            auto previousSibling = std::prev(findChild);
+            if (previousSibling != childrenList->end()) {
+                lastNode = FindLastLeafNode(*previousSibling, Vec1);
+            }
+        }
+        auto lastNodeId = lastNode->GetId();
+        auto findLastNode = find_if(Vec1.begin(), Vec1.end(), [lastNodeId](const NodeOCInfo& nodeInfo) {
+            return nodeInfo.id == lastNodeId;
+        });
+        // 找到正确的位置
+        DoFindRightPositon(lastNode, nodeTemp, Vec1);
+    }
+}
+
+void RSDrawFrame::SyncOccluderNode()
+{
+    RS_TRACE_NAME("chenh SyncOccluderNode2");
+    int sizeVec0 = RSNodeOccluder::Instance()->nodeVec0.size();
+    int sizeVec1 = RSNodeOccluder::Instance()->nodeVec1.size();
+    if (sizeVec1 == 0) {
+        RSNodeOccluder::Instance()->nodeVec1 = RSNodeOccluder::Instance()->nodeVec0;
+        RSNodeOccluder::Instance()->nodeVecMap1 = RSNodeOccluder::Instance()->nodeVecMap0;
+    } else {
+        DoSyncWithVec1NotEmpty();
+    }
+    RSNodeOccluder::Instance()->nodeVec0.clear();
+}
+
+bool RSDrawFrame::compareByMyZ(const NodeOCInfo& a, const NodeOCInfo& b)
+{
+    return a.myZ < b.myZ;
+}
+
+// 遮挡剔除
+void RSDrawFrame::UpdateOccluderNode()
+{
+    RS_TRACE_NAME("chenh RSDrawFrame::UpdateOccluderNode");
+    // 删除Vec1中当前不在树上的节点
+    std::vector<NodeOCInfo>& Vec1 = RSNodeOccluder::Instance()->nodeVec1;
+    auto vec1OldSize = Vec1.size();
+    for (auto it = Vec1.begin(); it != Vec1.end();) {
+        auto popUpChildNode = RSNodeOccluder::Instance()->nodeMap1.find(it->id);  // 删除不在树上的节点、和弹窗上的节点
+        if (popUpChildNode != RSNodeOccluder::Instance()->nodeMap1.end()) {
+            it = Vec1.erase(it);  // 删除 Vec1 中对应的 node
+        } else {
+            ++it;  // 当没有删除时增加迭代器
+        }
+    }
+    {
+        RS_TRACE_NAME("chenh RSDrawFrame::UpdateOccluderNode algorithm overhead");
+        // 使用算法找出被遮挡的节点
+        RSNodeOccluder::HiddenDetectSweep(RSNodeOccluder::Instance()->nodeVec1, RSNodeOccluder::Instance()->nodeMap2);
+        RS_TRACE_NAME_FMT("chenh Finish Calculation,the size of nodeVec1_old is %d ,nodeVec1_new is %d,nodeMap2 is %d",
+            vec1OldSize,
+            RSNodeOccluder::Instance()->nodeVec1.size(),
+            RSNodeOccluder::Instance()->nodeMap2.size());
+    }
+    RSNodeOccluder::Instance()->nodeVec1.clear();
+    RSNodeOccluder::Instance()->nodeMap1.clear();
 }
 
 void RSDrawFrame::Render()
