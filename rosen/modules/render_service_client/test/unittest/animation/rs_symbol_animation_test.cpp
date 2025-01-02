@@ -287,9 +287,8 @@ HWTEST_F(RSSymbolAnimationTest, SetDisappearConfig002, TestSize.Level1)
     auto disappearConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
     // init replaceNodesSwapMap
     OHOS::Rosen::AnimationNodeConfig animationNodeConfig;
-    std::unordered_map<NodeId, OHOS::Rosen::AnimationNodeConfig> nodeMap;
-    nodeMap.insert({1999, animationNodeConfig}); // 1999 is a nodeId
-    rootNode->replaceNodesSwapMap.insert({APPEAR_STATUS, nodeMap});
+    animationNodeConfig.nodeId = 1999;
+    rootNode->replaceNodesSwapMap.insert({APPEAR_STATUS, {animationNodeConfig}});
     /**
      * @tc.steps: step2. start test SetDisappearConfig
      */
@@ -526,9 +525,9 @@ HWTEST_F(RSSymbolAnimationTest, PopNodeFromReplaceListTest002, TestSize.Level1)
     TextEngine::SymbolNode symbolNode;
     symbolNode.symbolData = symbol;
     symbolNode.nodeBoundary = {100, 100, 50, 50};
-    AnimationNodeConfig appearNodeConfig = {symbolNode, symbolNode.animationIndex};
-    rootNode->replaceNodesSwapMap[1] = {{canvasNode->GetId(), appearNodeConfig}}; // APPEAR_STATUS = 1
-    rootNode->replaceNodesSwapMap[-1] = {{canvasNode->GetId(), appearNodeConfig}}; // INVALID_STATUS = -1
+    AnimationNodeConfig appearNodeConfig = {symbolNode, canvasNode->GetId(), symbolNode.animationIndex};
+    rootNode->replaceNodesSwapMap[1] = {appearNodeConfig}; // APPEAR_STATUS = 1
+    rootNode->replaceNodesSwapMap[-1] = {appearNodeConfig}; // INVALID_STATUS = -1
     symbolAnimation.PopNodeFromReplaceList(symbolSpanId);
     GTEST_LOG_(INFO) << "RSSymbolAnimationTest PopNodeFromReplaceListTest002 end";
 }

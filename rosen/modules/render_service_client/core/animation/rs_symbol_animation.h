@@ -123,6 +123,10 @@ private:
     bool SetDisappearConfig(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
         std::shared_ptr<TextEngine::SymbolAnimationConfig>& disappearConfig);
 
+    // Determine whether to create a node based on the existing canvasNodesListMap node.
+    bool CreateSymbolNode(const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
+        const Vector4f& offsets, uint32_t index);
+
     // process node before animation include clean invalid node and config info
     void NodeProcessBeforeAnimation(
         const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig);

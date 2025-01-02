@@ -113,11 +113,16 @@ bool RSSymbolAnimation::SetSymbolAnimation(
     }
 
     if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::NONE) {
+        rsNode_->replaceNodesSwapMap[INVALID_STATUS].clear();
+        rsNode_->replaceNodesSwapMap[APPEAR_STATUS].clear();
         NodeProcessBeforeAnimation(symbolAnimationConfig);
         return true; // pre code already clear nodes.
     }
 
     if (!symbolAnimationConfig->currentAnimationHasPlayed) {
+        if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::REPLACE_APPEAR) {
+            PopNodeFromReplaceList(symbolAnimationConfig->symbolSpanId);
+        }
         NodeProcessBeforeAnimation(symbolAnimationConfig);
     }
 
@@ -133,12 +138,6 @@ bool RSSymbolAnimation::SetSymbolAnimation(
 void RSSymbolAnimation::NodeProcessBeforeAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
-    if (symbolAnimationConfig->effectStrategy ==
-        Drawing::DrawingEffectStrategy::REPLACE_APPEAR) {
-        PopNodeFromReplaceList(symbolAnimationConfig->symbolSpanId);
-        return;
-    }
-
     {
         std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
         rsNode_->canvasNodesListMap.erase(symbolAnimationConfig->symbolSpanId);
@@ -153,18 +152,11 @@ void RSSymbolAnimation::PopNodeFromReplaceList(uint64_t symbolSpanId)
         rsNode_->canvasNodesListMap[symbolSpanId] = {};
     }
 
-    if (rsNode_->replaceNodesSwapMap.find(INVALID_STATUS) == rsNode_->replaceNodesSwapMap.end()) {
-        rsNode_->replaceNodesSwapMap[INVALID_STATUS] = {};
-    } else {
-        const auto& invalidNodes = rsNode_->replaceNodesSwapMap[INVALID_STATUS];
-        for (const auto& [id, config] : invalidNodes) {
-            rsNode_->canvasNodesListMap[symbolSpanId].erase(id);
+    if (rsNode_->replaceNodesSwapMap.count(INVALID_STATUS) != 0) {
+        for (const auto& config : rsNode_->replaceNodesSwapMap[INVALID_STATUS]) {
+            rsNode_->canvasNodesListMap[symbolSpanId].erase(config.nodeId);
         }
         rsNode_->replaceNodesSwapMap[INVALID_STATUS].clear();
-    }
-
-    if (rsNode_->replaceNodesSwapMap.find(APPEAR_STATUS) == rsNode_->replaceNodesSwapMap.end()) {
-        rsNode_->replaceNodesSwapMap[APPEAR_STATUS] = {};
     }
 }
 
@@ -182,7 +174,6 @@ bool RSSymbolAnimation::SetDisappearConfig(
         return false;
     }
 
-    auto disappearNodes = rsNode_->replaceNodesSwapMap[APPEAR_STATUS];
     disappearConfig->repeatCount = symbolAnimationConfig->repeatCount;
     disappearConfig->animationMode = symbolAnimationConfig->animationMode;
     disappearConfig->animationStart = symbolAnimationConfig->animationStart;
@@ -193,7 +184,7 @@ bool RSSymbolAnimation::SetDisappearConfig(
     // count node levels and animation levels
     uint32_t numNodes = 0;
     int animationLevelNum = -1; // -1 is initial value, that is no animation levels
-    for (const auto& [id, config] : disappearNodes) {
+    for (const auto& config : rsNode_->replaceNodesSwapMap[APPEAR_STATUS]) {
         TextEngine::SymbolNode symbolNode;
         symbolNode.animationIndex = config.symbolNode.animationIndex;
         disappearConfig->symbolNodes.push_back(symbolNode);
@@ -210,12 +201,13 @@ bool RSSymbolAnimation::SetDisappearConfig(
 bool RSSymbolAnimation::SetReplaceAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
-    auto disappearConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
-    if (SetDisappearConfig(symbolAnimationConfig, disappearConfig)) {
-        SetReplaceDisappear(disappearConfig);
+    if (!symbolAnimationConfig->currentAnimationHasPlayed) {
+        auto disappearConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
+        if (SetDisappearConfig(symbolAnimationConfig, disappearConfig)) {
+            SetReplaceDisappear(disappearConfig);
+        }
     }
-    SetReplaceAppear(symbolAnimationConfig,
-        !rsNode_->replaceNodesSwapMap[INVALID_STATUS].empty());
+    SetReplaceAppear(symbolAnimationConfig, !rsNode_->replaceNodesSwapMap[INVALID_STATUS].empty());
     return true;
 }
 
@@ -227,11 +219,10 @@ bool RSSymbolAnimation::SetReplaceDisappear(
         return false;
     }
 
-    auto& disappearNodes = rsNode_->replaceNodesSwapMap[APPEAR_STATUS];
     std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
     Drawing::DrawingEffectStrategy effectStrategy = Drawing::DrawingEffectStrategy::REPLACE_DISAPPEAR;
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters, effectStrategy);
-    for (const auto& [id, config] : disappearNodes) {
+    for (const auto& config : rsNode_->replaceNodesSwapMap[APPEAR_STATUS]) {
         if (!res || (config.symbolNode.animationIndex < 0)) {
             ROSEN_LOGD("[%{public}s] invalid initial parameter", __func__);
             continue;
@@ -241,7 +232,7 @@ bool RSSymbolAnimation::SetReplaceDisappear(
             ROSEN_LOGD("[%{public}s] invalid parameter", __func__);
             continue;
         }
-        auto canvasNode = rsNode_->canvasNodesListMap[symbolAnimationConfig->symbolSpanId][id];
+        auto canvasNode = rsNode_->canvasNodesListMap[symbolAnimationConfig->symbolSpanId][config.nodeId];
         SpliceAnimation(canvasNode, parameters[config.symbolNode.animationIndex],
             Drawing::DrawingEffectStrategy::DISAPPEAR);
     }
@@ -257,11 +248,11 @@ bool RSSymbolAnimation::SetReplaceAppear(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
     bool isStartAnimation)
 {
-    auto nodeNum = symbolAnimationConfig->numNodes;
     if (symbolAnimationConfig->symbolNodes.empty()) {
         ROSEN_LOGD("[%{public}s] symbol nodes is empty", __func__);
         return false;
     }
+
     auto symbolSpanId = symbolAnimationConfig->symbolSpanId;
     const auto& symbolFirstNode = symbolAnimationConfig->symbolNodes[0]; // calculate offset by the first node
     Vector4f offsets = CalculateOffset(symbolFirstNode.symbolData.path_,
@@ -271,31 +262,19 @@ bool RSSymbolAnimation::SetReplaceAppear(
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters,
         effectStrategy);
     for (uint32_t n = 0; n < nodeNum; n++) {
-        auto& symbolNode = symbolAnimationConfig->symbolNodes[n];
-        auto canvasNode = RSCanvasNode::Create();
-        {
-            std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
-            if (rsNode_->canvasNodesListMap.count(symbolSpanId) == 0) {
-                rsNode_->canvasNodesListMap.insert({symbolSpanId, {}});
-            }
-            rsNode_->canvasNodesListMap[symbolSpanId].insert((std::make_pair(canvasNode->GetId(), canvasNode)));
-            AnimationNodeConfig appearNodeConfig = {.symbolNode = symbolNode,
-                                                    .animationIndex = symbolNode.animationIndex};
-            rsNode_->replaceNodesSwapMap[APPEAR_STATUS].insert((std::make_pair(canvasNode->GetId(), appearNodeConfig)));
-        }
-        if (!SetSymbolGeometry(canvasNode, Vector4f(offsets[0], offsets[1], // 0: offsetX of newNode 1: offsetY
-            symbolNode.nodeBoundary[NODE_WIDTH], symbolNode.nodeBoundary[NODE_HEIGHT]))) {
-            continue;
-        }
-        rsNode_->AddChild(canvasNode, -1);
+        bool createNewNode = CreateSymbolNode(symbolAnimationConfig, offsets, n);
+        auto nodeId = rsNode_->replaceNodesSwapMap[APPEAR_STATUS][n].nodeId;
+        auto canvasNode = std::static_pointer_cast<RSCanvasNode>(rsNode_->canvasNodesListMap[symbolSpanId][nodeId]);
         GroupDrawing(canvasNode, symbolNode, offsets, nodeNum > 1);
-        if (!isStartAnimation || !res || (symbolNode.animationIndex < 0)) {
+        bool isInValid = !res || !isStartAnimation || symbolNode.animationIndex < 0 ||
+                         static_cast<int>(parameters.size()) <= symbolNode.animationIndex;
+        if (isInValid) {
+            ROSEN_LOGD("[%{public}s] invalid animationIndex or parameter", __func__);
             continue;
         }
-        if (static_cast<int>(parameters.size()) <= symbolNode.animationIndex ||
-            parameters[symbolNode.animationIndex].empty()) {
-            ROSEN_LOGD("[%{public}s] invalid parameter", __func__);
-            continue;
+        if (createNewNode) {
+            SpliceAnimation(canvasNode, parameters[symbolNode.animationIndex], Drawing::DrawingEffectStrategy::APPEAR);
+            canvasNode->MarkNodeGroup(!isMaskSymbol);
         }
         SpliceAnimation(canvasNode, parameters[symbolNode.animationIndex], Drawing::DrawingEffectStrategy::APPEAR);
     }
@@ -381,52 +360,29 @@ bool RSSymbolAnimation::ChooseAnimation(const std::shared_ptr<RSNode>& rsNode,
 bool RSSymbolAnimation::SetPublicAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
 {
-    uint32_t nodeNum = symbolAnimationConfig->numNodes;
     if (symbolAnimationConfig->symbolNodes.empty()) {
         ROSEN_LOGD("[%{public}s] symbol nodes is empty", __func__);
         return false;
     }
+
     auto symbolSpanId = symbolAnimationConfig->symbolSpanId;
     const auto& symbolFirstNode = symbolAnimationConfig->symbolNodes[0]; // calculate offset by the first node
-
     Vector4f offsets = CalculateOffset(symbolFirstNode.symbolData.path_, symbolFirstNode.nodeBoundary[0],
         symbolFirstNode.nodeBoundary[1]); // index 0 offsetX and 1 offsetY of layout
-
     std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
     bool res = GetAnimationGroupParameters(symbolAnimationConfig, parameters, symbolAnimationConfig->effectStrategy);
 
     for (uint32_t n = 0; n < nodeNum; n++) {
-        bool createNewNode = false;
-        auto& symbolNode = symbolAnimationConfig->symbolNodes[n];
-        auto symbolBounds = Vector4f(offsets[0], offsets[1], // 0: offsetX of newMode 1: offsetY
-            symbolNode.nodeBoundary[NODE_WIDTH], symbolNode.nodeBoundary[NODE_HEIGHT]);
-        {
-            std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
-            auto outerIter = rsNode_->canvasNodesListMap.find(symbolSpanId);
-            if (outerIter == rsNode_->canvasNodesListMap.end()) {
-                outerIter = rsNode_->canvasNodesListMap.insert({symbolSpanId,
-                    std::unordered_map<NodeId, std::shared_ptr<RSNode>>()}).first;
-                createNewNode = true;
-            }
-
-            if (createNewNode || outerIter->second.find(n) == outerIter->second.end()) {
-                auto childNode = RSCanvasNode::Create();
-                outerIter->second.insert({n, childNode});
-                SetSymbolGeometry(childNode, symbolBounds);
-                rsNode_->AddChild(childNode, -1);
-                createNewNode = true;
-            } else {
-                UpdateSymbolGeometry(rsNode_->canvasNodesListMap[symbolSpanId][n], symbolBounds);
-            }
-        }
+        bool createNewNode = CreateSymbolNode(symbolAnimationConfig, offsets, n);
         auto canvasNode = std::static_pointer_cast<RSCanvasNode>(rsNode_->canvasNodesListMap[symbolSpanId][n]);
+        auto& symbolNode = symbolAnimationConfig->symbolNodes[n];
         GroupDrawing(canvasNode, symbolNode, offsets, nodeNum > 1);
-
-        if (!res || symbolNode.animationIndex < 0 || static_cast<int>(parameters.size()) <= symbolNode.animationIndex) {
+        bool isInValid = !res || symbolNode.animationIndex < 0 ||
+                         static_cast<int>(parameters.size()) <= symbolNode.animationIndex;
+        if (isInValid) {
             ROSEN_LOGD("[%{public}s] invalid animationIndex or parameter", __func__);
             continue;
         }
-
         if (createNewNode) {
             ChooseAnimation(canvasNode, parameters[symbolNode.animationIndex], symbolAnimationConfig);
         }
