@@ -21,7 +21,7 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include <surface.h>
 #endif
-
+#include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 RSRootRenderNode::RSRootRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
@@ -89,6 +89,7 @@ void RSRootRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSRootRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
+    RS_TRACE_NAME("chenh RSRootRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }

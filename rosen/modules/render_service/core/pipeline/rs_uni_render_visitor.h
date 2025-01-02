@@ -144,6 +144,16 @@ public:
 
     using RenderParam = std::tuple<std::shared_ptr<RSRenderNode>, RSPaintFilterCanvas::CanvasStatus>;
 private:
+    // 计算透明属性
+    void CollectNodeOpaque(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties, const RSRenderNode& node);
+    // 属性裁切
+    void CollectNodeSelfClipProperties(NodeOCInfo& nodeOCInfo);
+    // collect node parent properties
+    void CollectNodeParentProperties(NodeOCInfo& nodeOCInfo, const RSRenderNode& node);
+    // collect node self properties
+    void CollectNodeSelfProperties(NodeOCInfo& nodeOCInfo, const RSProperties& renderProperties);
+    // collect node prepare
+    void CollectNodePrepare(RSRenderNode& node);
     const std::unordered_set<NodeId> GetCurrentBlackList() const;
     /* Prepare relevant calculation */
     // considering occlusion info for app surface as well as widget
