@@ -4709,7 +4709,7 @@ void RSRenderNode::SetOcclusionScene(int occlusionScene)
     } else {
         // 这里如果场景对应上了则取获取对应的产品化开关是否打开
         // 默认如果没有配置则是开启的，配置了则取产品化开关
-        RSNodeOccluder::Instance()->isHDOpened = true
+        RSNodeOccluder::Instance()->isHDOpened = true;
     }
 }
 
