@@ -1593,8 +1593,6 @@ void RSProfiler::CalcPerfNode(const ArgList& args)
 {
     NodeId nodeId = args.Uint64();
     uint32_t timeCount = args.Uint32(1);
-    const bool excludeDown = args.Uint32(2) > 0;
-
     if (timeCount < CALC_PERF_NODE_TIME_COUNT_MIN) {
         timeCount = CALC_PERF_NODE_TIME_COUNT_MAX;
     }
@@ -2198,7 +2196,7 @@ void RSProfiler::CalcPerfNodeUpdate()
 std::vector<std::pair<uint64_t, int64_t>> RSProfiler::AnimeGetStartTimesFlattened(double recordStartTime)
 {
     std::vector<std::pair<uint64_t, int64_t>> headerAnimeStartTimes;
-    std::unordered_map<AnimationId, std::vector<int64_t>> &headerAnimeStartTimesMap = AnimeGetStartTimes();
+    const auto& headerAnimeStartTimesMap = AnimeGetStartTimes();
     for (const auto& item : headerAnimeStartTimesMap) {
         for (const auto time : item.second) {
             headerAnimeStartTimes.push_back({

@@ -1069,7 +1069,6 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 
     constexpr uint32_t depthToAnalyze = 10;
     uint32_t drawCmdListCount = CalcNodeCmdListCount(*node);
-    uint32_t valuableChildrenCount = 0;
     if (node->GetSortedChildren()) {
         for (auto& child : *node->GetSortedChildren()) {
             if (child && child->GetType() != RSRenderNodeType::EFFECT_NODE && depth < depthToAnalyze) {
@@ -1079,7 +1078,6 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
         for (auto& child : *node->GetSortedChildren()) {
             if (child) {
                 drawCmdListCount += PerfTreeFlatten(child, nodeSet, mapNode2Count, depth + 1);
-                valuableChildrenCount++;
             }
         }
     }
@@ -1090,7 +1088,7 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
     return drawCmdListCount;
 }
 
-uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
+uint32_t RSProfiler::CalcNodeCmdListCount(const RSRenderNode& node)
 {
     if (!node.renderContent_) {
         return 0;
@@ -1200,7 +1198,12 @@ const void* RSProfiler::ReadParcelData(Parcel& parcel, size_t size, bool& isMall
         return RSMarshallingHelper::ReadFromAshmem(parcel, size, isMalloc);
     }
 
-    const uint64_t id = parcel.ReadUint64();
+    uint64_t id = 0;
+    if (!parcel.ReadUint64(id)) {
+        HRPE("Unable to read parcel_data_id");
+        return nullptr;
+    }
+
     if (auto data = GetCachedAshmemData(id)) {
         constexpr uint32_t skipBytes = 24u;
         parcel.SkipBytes(skipBytes);
@@ -1223,7 +1226,10 @@ bool RSProfiler::SkipParcelData(Parcel& parcel, size_t size)
         return false;
     }
 
-    [[maybe_unused]] const uint64_t id = parcel.ReadUint64();
+    uint64_t id = 0;
+    if (!parcel.ReadUint64(id)) {
+        return false;
+    }
 
     if (IsReadMode()) {
         constexpr uint32_t skipBytes = 24u;
