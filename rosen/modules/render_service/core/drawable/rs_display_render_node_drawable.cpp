@@ -324,9 +324,6 @@ bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProces
         }
         auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
         if (!surfaceParams) {
-            continue;
-        }
-        if (!surfaceParams) {
             RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer surfaceParams is null");
             continue;
         }
@@ -579,7 +576,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
     for (auto iter = hardCursorDrawables.begin(); iter != hardCursorDrawables.end(); ++iter) {
-        if (iter->first == GetId() && !iter->second && iter->second->GetRenderParams()) {
+        if (iter->first == GetId() && iter->second && iter->second->GetRenderParams()) {
             iter->second->GetRenderParams()->SetLayerCreated(false);
         }
     }
