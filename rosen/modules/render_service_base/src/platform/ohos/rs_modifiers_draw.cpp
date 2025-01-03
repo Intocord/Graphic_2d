@@ -116,7 +116,8 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
     }
     std::shared_ptr<Drawing::Surface> drawingSurface = Drawing::Surface::MakeFromBackendTexture(gpuContext.get(),
         backendTextureTmp.GetTextureInfo(), Drawing::TextureOrigin::TOP_LEFT, 1,
-        Drawing::ColorType::COLORTYPE_RGBA_8888, nullptr, NativeBufferUtils::DeleteVkImage, cleanUpHelper);
+        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(), NativeBufferUtils::DeleteVkImage,
+        cleanUpHelper);
     if (!drawingSurface) {
         delete cleanUpHelper;
         cleanUpHelper = nullptr;
@@ -130,7 +131,7 @@ void RSModifiersDraw::Playback(
     std::shared_ptr<Drawing::Surface>& surface, const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType)
 {
     auto canvas = surface->GetCanvas();
-    cmdList->Playback(*canvas, nullptr);
+    cmdList->Playback(*canvas);
     if (RSSystemProperties::GetHybridRenderDfxEnabled()) {
         auto matrix = canvas->GetTotalMatrix();
         auto scaleX = matrix.Get(Drawing::Matrix::Index::SCALE_X);
@@ -160,6 +161,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     auto objectHandle = Drawing::CmdListHelper::AddImageObjectToCmdList(*cmdList, object);
     Drawing::PaintHandle paintHandle;
     paintHandle.isAntiAlias = true;
+    paintHandle.blenderEnabled = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
     Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
     cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(
@@ -190,6 +192,7 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Dra
     Playback(surfaceAndPixelMap.first, cmdList, true);
     Media::InitializationOptions opts;
     opts.useDMA = true;
+    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
     auto pixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
     if (pixelMap == nullptr) {
         RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas Clone pixelMap fail, %{public}s",
@@ -284,6 +287,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(const int32_t w
     options.size.height = height;
     options.srcPixelFormat = Media::PixelFormat::RGBA_8888;
     options.pixelFormat = Media::PixelFormat::RGBA_8888;
+    options.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
     return Media::PixelMap::Create(options);
 }
 
@@ -325,6 +329,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
     }
     Media::InitializationOptions opts;
     opts.useDMA = true;
+    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
     auto pixelMap = Media::PixelMap::Create(*it->second.second.get(), opts);
     if (pixelMap == nullptr) {
         RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap fail");
