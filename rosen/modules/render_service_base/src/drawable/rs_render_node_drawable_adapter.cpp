@@ -32,7 +32,6 @@
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
-#include "rs_trace.h"
 #include <parameters.h>
 #ifdef ROSEN_OHOS
 #include "hisysevent.h"

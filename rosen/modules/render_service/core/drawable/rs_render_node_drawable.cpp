@@ -39,7 +39,6 @@ RSRenderNodeDrawable::Registrar RSRenderNodeDrawable::instance_;
 thread_local bool RSRenderNodeDrawable::drawBlurForCache_ = false;
 thread_local bool RSRenderNodeDrawable::isOpDropped_ = true;
 thread_local bool RSRenderNodeDrawable::isOffScreenWithClipHole_ = false;
-// bool RSRenderNodeDrawable::pass_sub_draw = false;
 
 namespace {
 constexpr int32_t DRAWING_CACHE_MAX_UPDATE_TIME = 3;

@@ -24,8 +24,6 @@
 #include <string>
 #include <iomanip>
 #include <cstdio>
-#include "rs_trace.h"
-
 #include "pipeline/rs_node_occluder.h"
 
 namespace OHOS::Rosen {

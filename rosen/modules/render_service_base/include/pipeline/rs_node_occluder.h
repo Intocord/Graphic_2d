@@ -27,7 +27,6 @@
 #include <unordered_map>
 #include "common/rs_macros.h"
 #include <mutex>
-#include "rs_trace.h"
 #include <list>
 //1260 pixels in X dimension 1261?
 #define XSIZE 1080

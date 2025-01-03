@@ -24,7 +24,6 @@
 #include "screen_manager/screen_types.h"
 #include "visitor/rs_node_visitor.h"
 #include "transaction/rs_render_service_client.h"
-#include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
@@ -58,7 +57,6 @@ void RSDisplayRenderNode::CollectSurface(
 
 void RSDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
-    RS_TRACE_NAME("chenh RSDisplayRenderNode::QuickPrepare");
     if (!visitor) {
         return;
     }
