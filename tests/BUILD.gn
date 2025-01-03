@@ -1,0 +1,19 @@
+#
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: hmfs_tools test
+#
+
+import("//build/test.gni")
+import("//third_party/hmfs_tools/local_filesystem_ext.gni")
+
+group("unittest") {
+  if (!defined(ohos_lite)) {
+    testonly = true
+    deps = [
+      "unittest/hmfs_tools/mkfs_test:mkfs_hmfs_multi_test",
+      "unittest/hmfs_tools/mkfs_test:mkfs_hmfs_single_test",
+      "unittest/hmfs_tools/resize_test:resize_hmfs_multi_test",
+      "unittest/hmfs_tools/resize_test:resize_hmfs_single_test",
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+#
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: hmfs_tools mkfs test
+#
+
+import("//build/test.gni")
+import("//third_party/hmfs_tools/local_filesystem_ext.gni")
+
+ohos_unittest("mkfs_hmfs_single_test") {
+  module_out_path = "${module_output_path}"
+  include_dirs = [
+    "${hmfs_tools_path}/common/include",
+    "${hmfs_tools_path}/mkfs/include",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils/binary_compare/include",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils",
+  ]
+
+  sources = [
+    "${hmfs_tools_path}/mkfs/src/mkfs_command.cpp",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/mkfs_test/mkfs_single_test.cpp",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils/hmfs_test_utils.cpp",
+  ]
+
+  sources += [
+    "../utils/binary_compare/src/compare.cpp",
+    "../utils/binary_compare/src/compare_check_point.cpp",
+    "../utils/binary_compare/src/io.cpp",
+    "../utils/binary_compare/src/compare_main_area.cpp",
+    "../utils/binary_compare/src/compare_nat.cpp",
+    "../utils/binary_compare/src/compare_sit.cpp",
+    "../utils/binary_compare/src/compare_ssa.cpp",
+    "../utils/binary_compare/src/compare_super_block.cpp",
+  ]
+
+  deps = [
+    "${hmfs_tools_path}/common:libhmfs",
+  ]
+  configs = [ "${hmfs_tools_path}:hmfs_config" ]
+  external_deps = [
+    "bounds_checking_function:libsec_shared",
+    "googletest:gmock",
+    "googletest:gtest",
+    "hilog:libhilog",
+  ]
+}
+
+ohos_unittest("mkfs_hmfs_multi_test") {
+  module_out_path = "${module_output_path}"
+  defines = [
+    "MKFS_MULTI_TEST",
+  ]
+
+  include_dirs = [
+    "${hmfs_tools_path}/common/include",
+    "${hmfs_tools_path}/mkfs/include",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils/binary_compare/include",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils",
+  ]
+
+  sources = [
+    "${hmfs_tools_path}/mkfs/src/mkfs_command.cpp",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/mkfs_test/mkfs_multi_test.cpp",
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils/hmfs_test_utils.cpp",
+  ]
+
+  sources += [
+    "../utils/binary_compare/src/compare.cpp",
+    "../utils/binary_compare/src/compare_check_point.cpp",
+    "../utils/binary_compare/src/io.cpp",
+    "../utils/binary_compare/src/compare_main_area.cpp",
+    "../utils/binary_compare/src/compare_nat.cpp",
+    "../utils/binary_compare/src/compare_sit.cpp",
+    "../utils/binary_compare/src/compare_ssa.cpp",
+    "../utils/binary_compare/src/compare_super_block.cpp",
+  ]
+
+  deps = [
+    "${hmfs_tools_path}/common:libhmfs",
+  ]
+  configs = [ "${hmfs_tools_path}:hmfs_config" ]
+  external_deps = [
+    "bounds_checking_function:libsec_shared",
+    "googletest:gmock",
+    "googletest:gtest",
+    "hilog:libhilog",
+  ]
+}
