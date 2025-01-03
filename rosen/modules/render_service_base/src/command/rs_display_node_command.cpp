@@ -74,9 +74,12 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
-        if (screenStatusNotifyTask_) {
-            RS_TRACE_NAME("set screenSwitchStatus false");
-            screenStatusNotifyTask_(false);
+        if (screenStatusNotifyTask_ && switchedScreenIdNotifyTask_) {
+            uint64_t switchedScreenId = switchedScreenIdNotifyTask_();
+            screenStatusNotifyTask_(switchedScreenId != screenId, switchedScreenId);
+            RS_TRACE_NAME_FMT("ScreenId: %" PRIu64 ", SwitchedScreenId: %" PRIu64, screenId, switchedScreenId);
+            ROSEN_LOGD("DisplayNodeCommandHelper::SetScreenId screenId:[%{public}" PRIu64 "],"
+                "switchedId:[%{public}" PRIu64 "]", screenId, switchedScreenId);
         }
     }
 }
@@ -149,6 +152,12 @@ void DisplayNodeCommandHelper::SetScbNodePid(RSContext& context, NodeId nodeId,
 void DisplayNodeCommandHelper::SetScreenStatusNotifyTask(ScreenStatusNotifyTask task)
 {
     screenStatusNotifyTask_ = task;
+}
+
+uint64_t DisplayNodeCommandHelper::SetSwitchedScreenIdNotifyTask(SwitchedScreenIdNotifyTask task)
+{
+    switchedScreenIdNotifyTask_ = task;
+    return task();
 }
 } // namespace Rosen
 } // namespace OHOS

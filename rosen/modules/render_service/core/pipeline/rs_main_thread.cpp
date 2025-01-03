@@ -645,13 +645,16 @@ void RSMainThread::Init()
 #endif
 
     RSDisplayRenderNode::SetReleaseTask(&impl::RSScreenManager::ReleaseScreenDmaBuffer);
-    DisplayNodeCommandHelper::SetScreenStatusNotifyTask([](bool status) {
-        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-        if (screenManager == nullptr) {
-            RS_LOGE("RSMainThread::Init screenManager is nullptr");
-            return;
-        }
-        screenManager->SetScreenSwitchStatus(status);
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("RSMainThread::Init screenManager is nullptr");
+        return;
+    }
+    DisplayNodeCommandHelper::SetScreenStatusNotifyTask([screenManager](bool status, uint64_t id) {
+        screenManager->SetScreenSwitchStatus(status, id);
+    });
+    DisplayNodeCommandHelper::SetSwitchedScreenIdNotifyTask([screenManager]() -> uint64_t {
+        return screenManager->GetSwitchedScreenId();
     });
     auto delegate = RSFunctionalDelegate::Create();
     delegate->SetRepaintCallback([this]() {

@@ -51,11 +51,14 @@ public:
     static void AddDisplayNodeToTree(RSContext&, NodeId);
     static void RemoveDisplayNodeFromTree(RSContext&, NodeId);
     static void SetScbNodePid(RSContext&, NodeId, const std::vector<int32_t>& oldScbPids, int32_t currentScbPid);
-    using ScreenStatusNotifyTask = std::function<void(bool)>;
+    using ScreenStatusNotifyTask = std::function<void(bool, uint64_t)>;
     static void SetScreenStatusNotifyTask(ScreenStatusNotifyTask task);
+    using SwitchedScreenIdNotifyTask = std::function<uint64_t()>;
+    static uint64_t SetSwitchedScreenIdNotifyTask(SwitchedScreenIdNotifyTask task);
 
 private:
     static inline ScreenStatusNotifyTask screenStatusNotifyTask_;
+    static inline SwitchedScreenIdNotifyTask switchedScreenIdNotifyTask_;
 };
 
 ADD_COMMAND(RSDisplayNodeCreate,

@@ -250,9 +250,11 @@ public:
 
     virtual bool IsScreenPoweringOn() const = 0;
 
-    virtual void SetScreenSwitchStatus(bool flag) = 0;
+    virtual void SetScreenSwitchStatus(bool flag, ScreenId id) = 0;
 
     virtual bool GetScreenSwitchStatus() = 0;
+
+    virtual ScreenId GetSwitchedScreenId() = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -491,9 +493,11 @@ public:
         return isScreenPoweringOn_;
     }
 
-    void SetScreenSwitchStatus(bool flag) override;
+    void SetScreenSwitchStatus(bool flag, ScreenId id) override;
 
     bool GetScreenSwitchStatus() override;
+
+    ScreenId GetSwitchedScreenId() override;
 
 private:
     RSScreenManager();
@@ -584,6 +588,7 @@ private:
     std::unordered_set<ScreenId> disableRenderControlScreens_ = {};
     bool isScreenPoweringOn_ = false;
     std::atomic<bool> isScreenSwitching_ = false;
+    ScreenId switchedScreenId_ = 0;
 
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     SensorUser user;
