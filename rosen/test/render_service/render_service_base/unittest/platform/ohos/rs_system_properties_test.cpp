@@ -460,18 +460,6 @@ HWTEST_F(RSSystemPropertiesTest, GetCacheEnabledForRotation, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetDefaultDeviceRotationOffset
- * @tc.desc: GetDefaultDeviceRotationOffset Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetDefaultDeviceRotationOffset, TestSize.Level1)
-{
-    RSSystemProperties::SetDefaultDeviceRotationOffset(90);
-    ASSERT_TRUE(RSSystemProperties::GetDefaultDeviceRotationOffset() == 90);
-}
-
-/**
  * @tc.name: GetPrepareParallelRenderingEnabled
  * @tc.desc: GetPrepareParallelRenderingEnabled Test
  * @tc.type:FUNC
@@ -777,28 +765,6 @@ HWTEST_F(RSSystemPropertiesTest, GetUIFirstEnabled, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, GetUIFirstDebugEnabled, TestSize.Level1)
 {
     ASSERT_FALSE(RSSystemProperties::GetUIFirstDebugEnabled());
-}
-
-/**
- * @tc.name: GetDebugTraceEnabled
- * @tc.desc: GetDebugTraceEnabled Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetDebugTraceEnabled, TestSize.Level1)
-{
-    ASSERT_FALSE(RSSystemProperties::GetDebugTraceEnabled());
-}
-
-/**
- * @tc.name: GetDebugTraceLevel
- * @tc.desc: GetDebugTraceLevel Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetDebugTraceLevel, TestSize.Level1)
-{
-    ASSERT_EQ(RSSystemProperties::GetDebugTraceLevel(), 0);
 }
 
 /**

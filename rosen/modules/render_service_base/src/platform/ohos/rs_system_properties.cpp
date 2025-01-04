@@ -355,11 +355,7 @@ bool RSSystemProperties::GetHighContrastStatus()
 
 bool RSSystemProperties::GetDrmEnabled()
 {
-    // The switch only works on PC, will remove the restriction in the future.
-    if (!IsPcType()) {
-        return true;
-    }
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.drm.enabled", "0");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.drm.enabled", "1");
     int changed = 0;
     const char *enabled = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enabled, 0) != 0;
@@ -464,16 +460,6 @@ void RSSystemProperties::SetScreenSwitchStatus(bool flag)
 bool RSSystemProperties::GetScreenSwitchStatus()
 {
     return isScreenSwitching_;
-}
-
-void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
-{
-    defaultDeviceRotationOffset_ = offset;
-}
-
-uint32_t RSSystemProperties::GetDefaultDeviceRotationOffset()
-{
-    return defaultDeviceRotationOffset_;
 }
 
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
@@ -737,7 +723,7 @@ bool RSSystemProperties::GetCacheOptimizeRotateEnable()
     return debugEnable;
 }
 
-CrossNodeOffScreenRenderDebugType RSSystemProperties::GetCrossNodeOffscreenDebugEnabled()
+CrossNodeOffScreenRenderDebugType RSSystemProperties::GetCrossNodeOffScreenStatus()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.crossnode.offscreen.render.enabled", "1");
     int chanded = 0;
@@ -1215,12 +1201,11 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
     return ConvertToInt(num, 0);
 }
 
-bool RSSystemProperties::GetDisableHebcEnabled()
+bool RSSystemProperties::GetHveFilterEnabled()
 {
-    // Dynamically disable unified rendering layer hecb if persist.sys.graphic.anco.disableHebc equal 1
-    static bool enable =
-        std::atoi((system::GetParameter("persist.sys.graphic.anco.disableHebc", "0")).c_str()) != 0;
-    return enable;
+    static bool hveFilterEnabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.HveFilterEnable", "1")).c_str()) != 0;
+    return hveFilterEnabled;
 }
 } // namespace Rosen
 } // namespace OHOS
