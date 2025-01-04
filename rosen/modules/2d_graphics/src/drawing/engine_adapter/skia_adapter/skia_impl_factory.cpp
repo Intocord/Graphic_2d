@@ -49,6 +49,13 @@
 #include "skia_adapter/skia_trace_memory_dump.h"
 #include "skia_adapter/skia_memory_stream.h"
 #include "skia_adapter/skia_oplist_handle.h"
+#include "skia_adapter/skia_picture_recorder.h"
+#include "skia_adapter/skia_serial_procs.h"
+#include "skia_adapter/skia_document.h"
+#include "skia_adapter/skia_file_w_stream.h"
+#include "skia_adapter/skia_multi_picture_document.h"
+#include "skia_adapter/skia_sharing_serial_context.h"
+
 
 namespace OHOS {
 namespace Rosen {
@@ -117,9 +124,34 @@ std::unique_ptr<ImageImpl> SkiaImplFactory::CreateImage(void* rawImg)
     return std::make_unique<SkiaImage>(*skImg);
 }
 
-std::unique_ptr<PictureImpl> SkiaImplFactory::CreatePicture()
+std::unique_ptr<PictureRecorderImpl> SkiaImplFactory::CreatePictureRecorder()
 {
-    return std::make_unique<SkiaPicture>();
+    return std::make_unique<SkiaPictureRecorder>();
+}
+
+std::unique_ptr<SerialProcsImpl> SkiaImplFactory::CreateSerialProcs()
+{
+    return std::make_unique<SkiaSerialProcs>();
+}
+
+std::unique_ptr<SharingSerialContextImpl> SkiaImplFactory::CreateSharingSerialContext()
+{
+    return std::make_unique<SkiaSharingSerialContext>();
+}
+
+std::unique_ptr<DocumentImpl> SkiaImplFactory::CreateDocument()
+{
+    return std::make_unique<SkiaDocument>();
+}
+
+std::unique_ptr<FileWStreamImpl> SkiaImplFactory::CreateFileWStream(const char path[])
+{
+    return std::make_unique<SkiaFileWStream>();
+}
+
+std::unique_ptr<MultiPictureDocument> SkiaImplFactory::CreateMultiPictureDocument(const char path[])
+{
+    return std::make_unique<SkiaMultiPictureDocument>();
 }
 
 std::unique_ptr<PathImpl> SkiaImplFactory::CreatePath()
