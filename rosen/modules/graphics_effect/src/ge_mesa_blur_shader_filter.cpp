@@ -136,11 +136,11 @@ bool GEMESABlurShaderFilter::SetBlurParamsHelper(NewBlurParams& bParam,
     float scale = 1.f;
     float w1;
     if (blurRadius_ < st) {
-        scale = blurRadius_ / st;
+        scale = blurRadius_ / (st > 0 ? st : 1));
         index = 0;
         w1 = 0;
     } else if (blurRadius_ > ed) {
-        scale = blurRadius_ / ed;
+        scale = blurRadius_ / (ed > 0 ? : ed : 1));
         index = offsetTable.size() - 1;
         w1 = 0;
     } else {
@@ -398,8 +398,7 @@ std::shared_ptr<Drawing::ShaderEffect> GEMESABlurShaderFilter::DownSamplingMoreX
         Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, linear, blurMatrixA));
     blurBuilder.SetUniform("in_blurOffset", BLUR_SCALE_1, BLUR_SCALE_1);
     Drawing::Matrix blurMatrix2 = BuildMiddleMatrix(scaledInfo, middleInfo2);
-    return ApplyFuzedFilter(canvas, blurBuilder, input, nullptr, middleInfo2, scaledInfo,
-            linear, blurMatrix2);
+    return ApplyFuzedFilter(canvas, blurBuilder, input, nullptr, middleInfo2, scaledInfo, linear, blurMatrix2);
 }
 
 std::shared_ptr<Drawing::Image> GEMESABlurShaderFilter::DownSamplingFuzedBlur(Drawing::Canvas& canvas,
