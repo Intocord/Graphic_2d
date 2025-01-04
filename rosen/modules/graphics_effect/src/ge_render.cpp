@@ -23,6 +23,7 @@
 #include "ge_magnifier_shader_filter.h"
 #include "ge_visual_effect_impl.h"
 #include "ge_water_ripple_filter.h"
+#include "ge_external_dynamic_loader.h"
 
 namespace OHOS {
 namespace GraphicsEffectEngine {
@@ -71,9 +72,9 @@ std::shared_ptr<Drawing::Image> GERender::ApplyImageEffect(Drawing::Canvas& canv
 std::shared_ptr<GEShaderFilter> GERender::GenerateExtShaderFilter(
     const std::shared_ptr<Drawing::GEVisualEffectImpl>& ve)
 {
-    auto type = ve->GetEffectType();
+    auto type = ve->GetFilterType();
     switch (type) {
-        case Drawing::GEVisualEffectImpl::EffectType::MESA_BLUR: {
+        case Drawing::GEVisualEffectImpl::FilterType::MESA_BLUR: {
             const auto& mesaParams = ve->GetMESAParams();
             auto object = GEExternalDynamicLoader::GetInstance().CreateGEXObjectByType(
                 (uint32_t)type, (void*)(mesaParams.get()));

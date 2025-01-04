@@ -23,7 +23,7 @@
 namespace OHOS {
 namespace Rosen {
 #ifdef GE_PLATFORM_UNIX
-namespace{
+namespace {
 const std::string GRAPHICS_EFFECT_EXT_LIB_PATH = "/system/lib64/libgraphics_effect_ext.z.so";
 const std::string GRAPHICS_EFFECT_EXT_INREFACE = "CreateGEXObjectByType";
 }
@@ -39,7 +39,7 @@ GEExternalDynamicLoader::GEExternalDynamicLoader()
         return;
     }
 
-    CreateObjectFunc_ = (CreateGEXObjectByTypeFunc)dlsym(GRAPHICS_EFFECT_EXT_INREFACE.c_str());
+    CreateObjectFunc_ = (CreateGEXObjectByTypeFunc)dlsym(libHandle_, GRAPHICS_EFFECT_EXT_INREFACE.c_str());
     if (!CreateObjectFunc_) {
         LOGE("GEExternalDynamicLoader CreateObjectFunc is null");
         return;
