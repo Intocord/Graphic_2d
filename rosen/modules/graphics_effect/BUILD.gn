@@ -61,6 +61,7 @@ ohos_source_set("graphics_effect_src") {
     "src/ge_visual_effect_container.cpp",
     "src/ge_visual_effect_impl.cpp",
     "src/ge_water_ripple_filter.cpp",
+    "src/ge_external_dynamic_loader.cpp",
   ]
 
   deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
@@ -79,9 +80,16 @@ ohos_source_set("graphics_effect_src") {
     ]
   }
 
+  defines = []
   if (current_os == "ohos") {
-    defines = [ "GE_OHOS" ]
+    defines += [ "GE_OHOS" ]
     external_deps += [ "init:libbegetutil" ]
+  }
+
+  if (is_mingw || is_win) {
+    defines += [ "GE_PLATFORM_WIN" ]
+  } else {
+    defines += [ "GE_PLATFORM_UNIX" ]
   }
 
   part_name = "graphic_2d"
