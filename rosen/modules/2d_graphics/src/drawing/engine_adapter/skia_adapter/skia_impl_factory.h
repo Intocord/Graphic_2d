@@ -48,6 +48,12 @@
 #include "impl_interface/vertices_impl.h"
 #include "impl_interface/trace_memory_dump_impl.h"
 #include "impl_interface/memory_stream_impl.h"
+#include "impl_interface/serial_procs_impl.h"
+#include "impl_interface/picture_recorder_impl.h"
+#include "impl_interface/document_impl.h"
+#include "impl_interface/file_w_stream_impl.h"
+#include "impl_interface/sharing_serial_context_impl.h"
+
 
 namespace OHOS {
 namespace Rosen {
@@ -69,6 +75,12 @@ public:
     static std::unique_ptr<ImageImpl> CreateImage();
     static std::unique_ptr<ImageImpl> CreateImage(void* rawImg);
     static std::unique_ptr<PictureImpl> CreatePicture();
+    static std::unique_ptr<PictureRecorderImpl> CreatePictureRecorder();
+    static std::unique_ptr<SerialProcsImpl> CreateSerialProcs();
+    static std::unique_ptr<SharingSerialContextImpl> CreateSharingSerialContext();
+    static std::unique_ptr<DocumentImpl> CreateDocument();
+    static std::unique_ptr<FileWStreamImpl> CreateFileWStream(const char path[]);
+    static std::unique_ptr<MultiPictureDocumentImpl> CreateMultiPictureDocument();
     static std::unique_ptr<PathImpl> CreatePath();
     static std::unique_ptr<ColorFilterImpl> CreateColorFilter();
     static std::unique_ptr<MaskFilterImpl> CreateMaskFilter();

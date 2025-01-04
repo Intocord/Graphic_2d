@@ -39,6 +39,8 @@
 #include "impl_interface/path_effect_impl.h"
 #include "impl_interface/path_impl.h"
 #include "impl_interface/picture_impl.h"
+#include "impl_interface/picture_recorder.h"
+#include "impl_interface/serial_procs.h"
 #include "impl_interface/region_impl.h"
 #include "impl_interface/resource_holder_impl.h"
 #include "impl_interface/runtime_blender_builder_impl.h"
@@ -49,6 +51,10 @@
 #include "impl_interface/text_blob_builder_impl.h"
 #include "impl_interface/trace_memory_dump_impl.h"
 #include "impl_interface/memory_stream_impl.h"
+#include "impl_interface/document_impl.h"
+#include "impl_interface/file_w_stream_impl.h"
+#include "impl_interface/multi_picture_document_impl.h"
+#include "impl_interface/sharing_serial_context_impl.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -74,6 +80,12 @@ public:
     static std::unique_ptr<MaskFilterImpl> CreateMaskFilterImpl();
     static std::unique_ptr<ImageFilterImpl> CreateImageFilterImpl();
     static std::unique_ptr<PictureImpl> CreatePictureImpl();
+    static std::unique_ptr<PictureRecorderImpl> CreatePictureRecorderImpl();
+    static std::unique_ptr<DocumentImpl> CreateDocumentImpl();
+    static std::unique_ptr<FileWStreamImpl> CreateFileWStreamImpl(const char path[]);
+    static std::unique_ptr<MultiPictureDocumentImpl> CreateMultiPictureDocumentImpl();
+    static std::unique_ptr<SerialProcsImpl> CreateSerialProcsImpl();
+    static std::unique_ptr<SharingSerialContextImpl> CreateSharingSerialContextImpl();
     static std::unique_ptr<ShaderEffectImpl> CreateShaderEffectImpl();
     static std::unique_ptr<BlenderImpl> CreateBlenderImpl();
     static std::unique_ptr<RuntimeEffectImpl> CreateRuntimeEffectImpl();
