@@ -987,6 +987,7 @@ HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
     EXPECT_FALSE(RSSystemProperties::GetSecurityPermissionCheckEnabled());
     EXPECT_TRUE(RSSystemProperties::GetEffectMergeEnabled());
     EXPECT_FALSE(RSSystemProperties::GetDumpUICaptureEnabled());
+    EXPECT_FALSE(RSSystemProperties::GetDumpXComponentTextureEnabled());
     EXPECT_FALSE(RSSystemProperties::GetDumpUIPixelmapEnabled());
     EXPECT_EQ(RSSystemProperties::GetVirtualScreenScaleModeDFX(), 2);
     ASSERT_EQ(RSSystemProperties::GetSubTreePrepareCheckType(), SubTreePrepareCheckType::ENABLED);

@@ -1091,6 +1091,13 @@ bool RSSystemProperties::GetDumpUICaptureEnabled()
     return dumpUICaptureEnabled;
 }
 
+bool RSSystemProperties::GetDumpXComponentTextureEnabled()
+{
+    bool dumpXComponentTextureEnabled =
+        std::atoi((system::GetParameter("rosen.dumpXComponentTextureEnabled.enabled", "0")).c_str()) != 0;
+    return dumpXComponentTextureEnabled;
+}
+
 bool RSSystemProperties::GetDumpUIPixelmapEnabled()
 {
     bool dumpUIPixelmapEnabled =

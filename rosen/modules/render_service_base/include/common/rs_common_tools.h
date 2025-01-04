@@ -18,15 +18,22 @@
 
 #include <memory>
 #include <string>
+#include "refbase.h"
 
 namespace OHOS {
 namespace Media {
 class PixelMap;
 }
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+class SurfaceBuffer;
+#endif
 namespace Rosen {
 namespace CommonTools {
 std::string GetLocalTime();
 void SavePixelmapToFile(const std::shared_ptr<Media::PixelMap>& pixelMap, const std::string& dst);
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+void SaveSurfaceBufferToFile(sptr<SurfaceBuffer> surfaceBuffer, const std::string& outPath);
+#endif
 } // namespace CommonTools
 } // namespace Rosen
 } // namespace OHOS

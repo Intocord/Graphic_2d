@@ -484,6 +484,11 @@ bool RSSystemProperties::GetDumpUIPixelmapEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetDumpXComponentTextureEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetTransactionTerminateEnabled()
 {
     return false;
