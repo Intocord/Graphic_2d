@@ -23,7 +23,6 @@
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
 #include "visitor/rs_node_visitor.h"
-
 namespace OHOS {
 namespace Rosen {
 

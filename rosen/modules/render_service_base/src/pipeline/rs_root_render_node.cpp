@@ -21,7 +21,6 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include <surface.h>
 #endif
-
 namespace OHOS {
 namespace Rosen {
 RSRootRenderNode::RSRootRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)

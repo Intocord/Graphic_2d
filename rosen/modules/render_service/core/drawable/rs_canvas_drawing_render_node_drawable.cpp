@@ -76,6 +76,14 @@ RSRenderNodeDrawable::Ptr RSCanvasDrawingRenderNodeDrawable::OnGenerate(std::sha
 
 void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
+    if (RSNodeOccluder::Instance()->isHDOpened) {
+        const auto& cur_node = GetRenderNode();
+        if (cur_node && cur_node->GetRenderProperties().GetBoundsGeometry()
+            && (RSNodeOccluder::Instance()->isFocusOnInstanceRoot)) {
+            CollectNodeOnDraw(cur_node);
+        }
+    }
+
     SetDrawSkipType(DrawSkipType::NONE);
     std::unique_lock<std::recursive_mutex> lock(drawableMutex_);
     if (!ShouldPaint()) {
