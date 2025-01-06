@@ -93,7 +93,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
     auto vkTextureInfo = backendTextureTmp.GetTextureInfo().GetVKTextureInfo();
     vkTextureInfo->imageUsageFlags = vkTextureInfo->imageUsageFlags | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
     auto cleanUpHelper = new NativeBufferUtils::VulkanCleanupHelperClient(
-        VulkanCleanupHelperClient::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
+        RsVulkanContextClient::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
     if (!cleanUpHelper) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
         RS_LOGE("RSModifiersDraw::CreateSurface::construct VulkanCleanupHelper fail.");
@@ -110,7 +110,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
 
     Drawing::GPUContextOptions options;
     auto handler = std::make_shared<MemoryHandler>();
-    std::string vulkanVersion = RsVulkanContext::GetSingleton().GetVulkanVersion();
+    std::string vulkanVersion = RsVulkanContextClient::GetSingleton().GetVulkanVersion();
     handler->ConfigureContext(&options, vulkanVersion.c_str(), vulkanVersion.size(),
         RSModifiersDrawThread::Instance().GetCacheDir(), false);
     std::shared_ptr<Drawing::Surface> drawingSurface = Drawing::Surface::MakeFromBackendTexture(gpuContext.get(),
