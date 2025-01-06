@@ -137,6 +137,7 @@ VsyncError VSyncConnection::RequestNextVSync(const std::string &fromWhom, int64_
         }
         if (isFirstRequestVsync_) {
             isFirstRequestVsync_ = false;
+            distributor->FirstRequestVsync();
             VLOGI("First vsync is requested, name: %{public}s", info_.name_.c_str());
         }
     }
@@ -600,6 +601,10 @@ void VSyncDistributor::OnDVSyncTrigger(int64_t now, int64_t period,
     uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate)
 {
     std::unique_lock<std::mutex> locker(mutex_);
+    if (isFirstRequest_) {
+        isFirstRequest_ = false;
+        VLOGI("First vsync OnDVSyncTrigger");
+    }
     vsyncMode_ = vsyncMode;
     dvsync_->RuntimeSwitch();
     if (IsDVsyncOn()) {
@@ -649,6 +654,10 @@ void VSyncDistributor::OnVSyncTrigger(int64_t now, int64_t period,
     {
         bool waitForVSync = false;
         std::lock_guard<std::mutex> locker(mutex_);
+        if (isFirstRequest_) {
+            isFirstRequest_ = false;
+            VLOGI("First vsync OnVSyncTrigger");
+        }
         event_.vsyncCount++;
         vsyncCount = event_.vsyncCount;
 #if defined(RS_ENABLE_DVSYNC)
@@ -1334,6 +1343,12 @@ void VSyncDistributor::SetHasNativeBuffer()
     std::unique_lock<std::mutex> locker(mutex_);
     dvsync_->SetHasNativeBuffer();
 #endif
+}
+
+void VSyncDistributor::FirstRequestVsync()
+{
+    std::unique_lock<std::mutex> locker(mutex_);
+    isFirstRequest_ = true;
 }
 }
 }
