@@ -227,7 +227,7 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForOther(const std::shared_ptr<Draw
     RS_TRACE_NAME_FMT("RSModifiersDraw W:%d, H:%d", width, height);
     auto pixelMap = CreatePixelMap(width, height);
     if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther Create pixelMa fail, %{public}s",
+        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther Create pixelMap fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
         return;
     }
@@ -327,6 +327,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
         RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId Get pixelMap from map null");
         return nullptr;
     }
+    InvalidateSurfaceCache(it->second.second);
     Media::InitializationOptions opts;
     opts.useDMA = useDMA;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
