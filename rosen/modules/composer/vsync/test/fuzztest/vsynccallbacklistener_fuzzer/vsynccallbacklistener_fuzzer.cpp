@@ -136,10 +136,11 @@ namespace OHOS {
         vsyncReceiver->SetUiDvsyncSwitch(uiDVSyncSwitch);
         vsyncReceiver->SetUiDvsyncConfig(bufferCount);
 
-        vsyncReceiver->fd_ = open("fuzztest", O_RDWR | O_CREAT);
-        int64_t dataTmp[3];
-        write(vsyncReceiver->fd_, dataTmp, sizeof(int64_t) * 3);
         vsyncReceiver->listener_->OnReadable(vsyncReceiver->fd_);
+        // clear
+        vsyncReceiver->looper_->RemoveFileDescriptorListener(vsyncReceiver->fd_);
+        vsyncReceiver->looper_ = nullptr;
+        vsyncReceiver->fd_ = -1;
         return true;
     }
 }
