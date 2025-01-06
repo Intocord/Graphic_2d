@@ -136,11 +136,11 @@ bool GEMESABlurShaderFilter::SetBlurParamsHelper(NewBlurParams& bParam,
     float scale = 1.f;
     float w1;
     if (blurRadius_ < st) {
-        scale = blurRadius_ / (st > 0 ? st : 1));
+        scale = blurRadius_ / (st > 0 ? st : 1);
         index = 0;
         w1 = 0;
     } else if (blurRadius_ > ed) {
-        scale = blurRadius_ / (ed > 0 ? : ed : 1));
+        scale = blurRadius_ / (ed > 0 ? : ed : 1);
         index = offsetTable.size() - 1;
         w1 = 0;
     } else {
