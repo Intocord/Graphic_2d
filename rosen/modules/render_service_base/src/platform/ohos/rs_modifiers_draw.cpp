@@ -100,13 +100,6 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
         return nullptr;
     }
     auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
-    Drawing::GPUContextOptions options;
-    auto handler = std::make_shared<MemoryHandler>();
-    std::string vulkanVersion = RsVulkanContext::GetSingleton().GetVulkanVersion();
-    auto size = vulkanVersion.size();
-    handler->ConfigureContext(&options, vulkanVersion.c_str(), size,
-        RSModifiersDrawThread::Instance().GetCacheDir(), false);
-
     if (!gpuContext) {
         RS_LOGE("RSModifiersDraw::CreateSurface::CreateDrawingContext fail.");
         delete cleanUpHelper;
@@ -114,6 +107,12 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
         return nullptr;
     }
+
+    Drawing::GPUContextOptions options;
+    auto handler = std::make_shared<MemoryHandler>();
+    std::string vulkanVersion = RsVulkanContext::GetSingleton().GetVulkanVersion();
+    handler->ConfigureContext(&options, vulkanVersion.c_str(), vulkanVersion.size(),
+        RSModifiersDrawThread::Instance().GetCacheDir(), false);
     std::shared_ptr<Drawing::Surface> drawingSurface = Drawing::Surface::MakeFromBackendTexture(gpuContext.get(),
         backendTextureTmp.GetTextureInfo(), Drawing::TextureOrigin::TOP_LEFT, 1,
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(), NativeBufferUtils::DeleteVkImage,
@@ -168,6 +167,23 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
         objectHandle, sampling, paintHandle);
 }
 
+void RSModifiersDraw::InvalidateSurfaceCache(std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSModifiersDraw::InvalidateSurfaceCache PixelMap null");
+        return;
+    }
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
+    if (surfaceBuffer == nullptr) {
+        RS_LOGE("RSModifiersDraw::InvalidateSurfaceCache SurfaceBuffer null");
+        return;
+    }
+    auto error = surfaceBuffer->InvalidateCache();
+    if (error != GSERROR_OK) {
+        RS_LOGE("RSModifiersDraw::InvalidateSurfaceCache InvalidateCache failed, error=%{public}d", error);
+    }
+}
+
 void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
     const NodeId nodeId)
 {
@@ -180,16 +196,17 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForCanvas(const std::shared_ptr<Dra
         surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     }
     if (surfaceAndPixelMap.second == nullptr) {
-        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas PixelMap Create fail, %{public}s",
+        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas Create pixelMap fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
         return;
     }
     if (surfaceAndPixelMap.first == nullptr) {
-        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas Surface Create fail, %{public}s",
+        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForCanvas Create surface fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
         return;
     }
     Playback(surfaceAndPixelMap.first, cmdList, true);
+    InvalidateSurfaceCache(surfaceAndPixelMap.second);
     Media::InitializationOptions opts;
     opts.useDMA = true;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
@@ -210,13 +227,13 @@ void RSModifiersDraw::MakePixelMapDrawCmdListForOther(const std::shared_ptr<Draw
     RS_TRACE_NAME_FMT("RSModifiersDraw W:%d, H:%d", width, height);
     auto pixelMap = CreatePixelMap(width, height);
     if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther PixelMap Create fail, %{public}s",
+        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther Create pixelMap fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
         return;
     }
     auto surface = CreateSurface(pixelMap, width, height);
     if (surface == nullptr) {
-        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther Surface Create fail, %{public}s",
+        RS_LOGE("RSModifiersDraw::MakePixelMapDrawCmdListForOther Create surface fail, %{public}s",
             cmdList->GetOpsWithDesc().c_str());
         return;
     }
@@ -291,23 +308,6 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(const int32_t w
     return Media::PixelMap::Create(options);
 }
 
-std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceByNodeId(
-    const int32_t width, const int32_t height, const NodeId nodeId)
-{
-    auto pixelMap = CreatePixelMap(width, height);
-    if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::CreateSurfaceByNodeId Create pixelMap fail, nodeId: %{public}" PRId64, nodeId);
-        return nullptr;
-    }
-    auto surface = CreateSurface(pixelMap, width, height);
-    if (surface == nullptr) {
-        RS_LOGE("RSModifiersDraw::CreateSurfaceByNodeId Create surface fail, nodeId: %{public}" PRId64, nodeId);
-        return nullptr;
-    }
-    SetSurfaceByNodeId(nodeId, surface, std::move(pixelMap));
-    return surface;
-}
-
 std::pair<std::shared_ptr<Drawing::Surface>,
     std::shared_ptr<Media::PixelMap>> RSModifiersDraw::GetSurfaceAndPixelMapByNodeId(NodeId nodeId)
 {
@@ -319,38 +319,24 @@ std::pair<std::shared_ptr<Drawing::Surface>,
     return std::make_pair(nullptr, nullptr);
 }
 
-std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId)
+std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId, bool useDMA)
 {
     std::lock_guard<std::mutex> lock(surfaceMutex_);
     auto it = surfaceMap_.find(nodeId);
     if (it == surfaceMap_.end() || it->second.second == nullptr) {
-        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap is nullptr");
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId Get pixelMap from map null");
         return nullptr;
     }
+    InvalidateSurfaceCache(it->second.second);
     Media::InitializationOptions opts;
-    opts.useDMA = true;
+    opts.useDMA = useDMA;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
     auto pixelMap = Media::PixelMap::Create(*it->second.second.get(), opts);
     if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId get pixelMap fail");
+        RS_LOGE("RSModifiersDraw::GetPixelMapByNodeId Clone pixelMap fail");
         return nullptr;
     }
     return pixelMap;
-}
-
-void RSModifiersDraw::SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
-    const std::shared_ptr<Media::PixelMap>& pixelMap)
-{
-    if (surface == nullptr) {
-        RS_LOGE("RSModifiersDraw::SetSurfaceByNodeId Surface is null.");
-        return;
-    }
-    if (pixelMap == nullptr) {
-        RS_LOGE("RSModifiersDraw::SetSurfaceByNodeId PixelMap is null.");
-        return;
-    }
-    std::lock_guard<std::mutex> lock(surfaceMutex_);
-    surfaceMap_.emplace(nodeId, std::make_pair(surface, pixelMap));
 }
 
 void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
@@ -374,11 +360,18 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
         return true;
     }
     RemoveSurfaceByNodeId(nodeId);
-    auto surface = CreateSurfaceByNodeId(width, height, nodeId);
-    if (surface == nullptr) {
-        RS_LOGE("RSModifiersDraw::ResetSurfaceByNodeId Create surface fail.");
+    auto pixelMap = CreatePixelMap(width, height);
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSModifiersDraw::ResetSurfaceByNodeId Create pixelMap fail, nodeId: %{public}" PRId64, nodeId);
         return false;
     }
+    auto surface = CreateSurface(pixelMap, width, height);
+    if (surface == nullptr) {
+        RS_LOGE("RSModifiersDraw::ResetSurfaceByNodeId Create surface fail, nodeId: %{public}" PRId64, nodeId);
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(surfaceMutex_);
+    surfaceMap_.emplace(nodeId, std::make_pair(surface, std::move(pixelMap)));
     return true;
 }
 } // namespace Rosen
