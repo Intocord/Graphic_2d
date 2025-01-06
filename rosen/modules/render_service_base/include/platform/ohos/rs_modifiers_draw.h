@@ -50,7 +50,7 @@ public:
 
     static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
 
-    static std::unique_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId);
+    static std::unique_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId, bool useDMA = false);
 
 private:
     static sptr<SurfaceBuffer> DmaMemAlloc(
@@ -62,6 +62,8 @@ private:
     static void Playback(std::shared_ptr<Drawing::Surface>& surface,
         const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
 
+    static void InvalidateSurfaceCache(std::shared_ptr<Media::PixelMap> pixelMap);
+
     static void AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
         std::shared_ptr<Media::PixelMap> pixelMap, int32_t width, int32_t height);
 
@@ -69,14 +71,8 @@ private:
 
     static std::unique_ptr<Media::PixelMap> CreatePixelMap(const int32_t width, const int32_t height);
 
-    static std::shared_ptr<Drawing::Surface> CreateSurfaceByNodeId(
-        const int32_t width, const int32_t height, const NodeId nodeId);
-
     static std::pair<std::shared_ptr<Drawing::Surface>,
         std::shared_ptr<Media::PixelMap>> GetSurfaceAndPixelMapByNodeId(NodeId nodeId);
-
-    static void SetSurfaceByNodeId(NodeId nodeId, std::shared_ptr<Drawing::Surface>& surface,
-        const std::shared_ptr<Media::PixelMap>& pixelMap);
 
     static std::unordered_map<NodeId, std::pair<std::shared_ptr<Drawing::Surface>,
         std::shared_ptr<Media::PixelMap>>> surfaceMap_;
