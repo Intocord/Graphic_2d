@@ -82,7 +82,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
         return nullptr;
     }
 
-    Drawing::BackendTexture backendTextureTmp = NativeBufferUtils::MakeBackendTextureFromNativeBuffer(
+    Drawing::BackendTexture backendTextureTmp = NativeBufferUtils::MakeBackendTextureFromNativeBufferClient(
         nativeWindowBufferTmp, surfaceBufferTmp->GetWidth(), surfaceBufferTmp->GetHeight());
     if (!backendTextureTmp.IsValid()) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
@@ -92,14 +92,14 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
 
     auto vkTextureInfo = backendTextureTmp.GetTextureInfo().GetVKTextureInfo();
     vkTextureInfo->imageUsageFlags = vkTextureInfo->imageUsageFlags | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-    auto cleanUpHelper = new NativeBufferUtils::VulkanCleanupHelper(
-        RsVulkanContext::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
+    auto cleanUpHelper = new NativeBufferUtils::VulkanCleanupHelperClient(
+        VulkanCleanupHelperClient::GetSingleton(), vkTextureInfo->vkImage, vkTextureInfo->vkAlloc.memory);
     if (!cleanUpHelper) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
         RS_LOGE("RSModifiersDraw::CreateSurface::construct VulkanCleanupHelper fail.");
         return nullptr;
     }
-    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
+    auto gpuContext = RsVulkanContextClient::GetSingleton().CreateDrawingContext();
     if (!gpuContext) {
         RS_LOGE("RSModifiersDraw::CreateSurface::CreateDrawingContext fail.");
         delete cleanUpHelper;
@@ -115,8 +115,8 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
         RSModifiersDrawThread::Instance().GetCacheDir(), false);
     std::shared_ptr<Drawing::Surface> drawingSurface = Drawing::Surface::MakeFromBackendTexture(gpuContext.get(),
         backendTextureTmp.GetTextureInfo(), Drawing::TextureOrigin::TOP_LEFT, 1,
-        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(), NativeBufferUtils::DeleteVkImage,
-        cleanUpHelper);
+        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(),
+        NativeBufferUtils::DeleteVkImageClient, cleanUpHelper);
     if (!drawingSurface) {
         delete cleanUpHelper;
         cleanUpHelper = nullptr;

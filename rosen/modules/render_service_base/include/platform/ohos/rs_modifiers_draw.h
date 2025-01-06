@@ -29,7 +29,7 @@
 #include "common/rs_optional_trace.h"
 #include "image/image.h"
 #include "pipeline/rs_draw_cmd.h"
-#include "platform/ohos/backend/native_buffer_utils.h"
+#include "platform/ohos/backend/native_buffer_utils_client.h"                                                                                                                                                                                                                  
 #include "transaction/rs_transaction_data.h"
 
 namespace OHOS {

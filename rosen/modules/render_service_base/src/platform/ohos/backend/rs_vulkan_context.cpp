@@ -22,6 +22,7 @@
 #include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"
 #include "render_context/memory_handler.h"
+#include "rs_vulkan_context_client.h"
 #include "include/gpu/vk/GrVkExtensions.h"
 #include "unistd.h"
 #include "vulkan/vulkan_core.h"
@@ -39,13 +40,6 @@ namespace Rosen {
 thread_local std::shared_ptr<Drawing::GPUContext> RsVulkanContext::drawingContext_ = nullptr;
 thread_local std::shared_ptr<Drawing::GPUContext> RsVulkanContext::protectedDrawingContext_ = nullptr;
 thread_local bool RsVulkanContext::isProtected_ = false;
-static RsVulkanInterface rsVulkanInterface;
-static RsVulkanInterface rsProtectedVulkanInterface;
-static RsVulkanInterface& GetRsVulkanInterfaceInternal(bool isProtected)
-{
-    return isProtected ? rsProtectedVulkanInterface : rsVulkanInterface;
-}
-
 static std::vector<const char*> gInstanceExtensions = {
     VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
 };
@@ -432,7 +426,8 @@ GrVkGetProc RsVulkanInterface::CreateSkiaGetProc() const
         if (device != VK_NULL_HANDLE) {
             std::string_view s{procName};
             if (s.find("vkQueueSubmit") == 0) {
-                return (PFN_vkVoidFunction)RsVulkanContext::HookedVkQueueSubmit;
+                return isClient_ ? (PFN_vkVoidFunction)RsVulkanContextClient::HookedVkQueueSubmit :
+                    (PFN_vkVoidFunction)RsVulkanContext::HookedVkQueueSubmit;
             }
             auto result = AcquireProc(procName, device);
             if (result != nullptr) {
@@ -559,17 +554,17 @@ std::shared_ptr<Drawing::GPUContext> RsVulkanInterface::CreateNewDrawingContext(
 
 RsVulkanContext::RsVulkanContext()
 {
-    rsVulkanInterface.Init();
+    rsVulkanInterface_.Init();
     // Init drawingContext_ bind to backendContext
-    drawingContext_ = rsVulkanInterface.CreateDrawingContext();
+    drawingContext_ = rsVulkanInterface_.CreateDrawingContext();
     isProtected_ = true;
-    rsProtectedVulkanInterface.Init(isProtected_);
+    rsProtectedVulkanInterface_.Init(isProtected_);
 #ifdef RS_ENABLE_VKQUEUE_PRIORITY
     // Init protectedDrawingContext_ bind to hbackendContext
-    protectedDrawingContext_ = rsProtectedVulkanInterface.CreateDrawingContext(
+    protectedDrawingContext_ = rsProtectedVulkanInterface_.CreateDrawingContext(
         RSSystemProperties::GetVkQueuePriorityEnable(), isProtected_);
 #else
-    protectedDrawingContext_ = rsProtectedVulkanInterface.CreateDrawingContext(
+    protectedDrawingContext_ = rsProtectedVulkanInterface_.CreateDrawingContext(
         false, isProtected_);
 #endif
     isProtected_ = false;
@@ -583,7 +578,7 @@ RsVulkanContext& RsVulkanContext::GetSingleton()
 
 RsVulkanInterface& RsVulkanContext::GetRsVulkanInterface()
 {
-    return GetRsVulkanInterfaceInternal(isProtected_);
+    return isProtected_ ? rsProtectedVulkanInterface_ : rsVulkanInterface_;
 }
 
 VKAPI_ATTR VkResult RsVulkanContext::HookedVkQueueSubmit(VkQueue queue, uint32_t submitCount,
