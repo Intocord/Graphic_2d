@@ -217,6 +217,7 @@ public:
     void DestroyAllSemaphoreFence();
 
 friend class RsVulkanContext;
+friend class RsVulkanContextClient;
 private:
     std::mutex vkMutex_;
     std::mutex graphicsQueueMutex_;
@@ -234,6 +235,7 @@ private:
     VkPhysicalDeviceSamplerYcbcrConversionFeatures ycbcrFeature_;
     GrVkExtensions skVkExtensions_;
     RsVulkanMemStat mVkMemStat;
+    bool isClient_ = false;
     
     std::shared_ptr<Drawing::GPUContext> hcontext_ = nullptr;
     // static thread_local GrVkBackendContext backendContext_;
@@ -357,6 +359,8 @@ private:
     static thread_local bool isProtected_;
     static thread_local std::shared_ptr<Drawing::GPUContext> drawingContext_;
     static thread_local std::shared_ptr<Drawing::GPUContext> protectedDrawingContext_;
+    RsVulkanInterface rsVulkanInterface_;
+    RsVulkanInterface rsProtectedVulkanInterface_;
 };
 
 } // namespace Rosen
