@@ -1364,17 +1364,7 @@ void RSSurfaceRenderNode::NeedClearBufferCache()
     if (!surfaceHandler_) {
         return;
     }
-
-    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
-    std::set<int32_t> bufferCacheSet;
-    if (auto buffer = surfaceHandler_->GetBuffer()) {
-        bufferCacheSet.insert(buffer->GetSeqNum());
-    }
-    if (auto preBuffer = surfaceHandler_->GetPreBuffer()) {
-        bufferCacheSet.insert(preBuffer->GetSeqNum());
-    }
-    surfaceParams->SetBufferClearCacheSet(bufferCacheSet);
-    AddToPendingSyncList();
+    surfaceHandler_->MarkBuffersToDelete();
 #endif
 }
 #endif

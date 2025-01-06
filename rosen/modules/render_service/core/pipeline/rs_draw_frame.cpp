@@ -85,6 +85,7 @@ void RSDrawFrame::NotifyClearGpuCache()
         unirenderInstance_.ClearMemoryCache(ClearMemoryMoment::FILTER_INVALID, true);
         RSFilterCacheManager::SetFilterInvalid(false);
     }
+    unirenderInstance_.ClearImageCache();
 }
 
 void RSDrawFrame::ReleaseSelfDrawingNodeBuffer()

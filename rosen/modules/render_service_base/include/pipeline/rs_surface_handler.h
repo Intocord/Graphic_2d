@@ -77,7 +77,35 @@ public:
         OnDeleteBufferFunc bufferDeleteCb_ = nullptr;
 #endif
         int64_t timestamp = 0;
+        bool needDelete = false;
     };
+
+    void MarkBuffersToDelete()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (buffer_.buffer) {
+            buffer_.needDelete = true;
+        }
+        if (preBuffer_.buffer) {
+            preBuffer_.needDelete = true;
+        }
+    }
+
+    // Deletes buffers that are marked for deletion.
+    // This function should be called to clean up buffers that are no longer needed.
+    void ExecuteBufferDelete()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto &entry : {std::ref(buffer_), std::ref(preBuffer_)}) {
+            auto &buf = entry.get();
+            if (buf.buffer && buf.needDelete) {
+                if (buf.bufferDeleteCb_) {
+                    buf.bufferDeleteCb_(buf.buffer->GetSeqNum());
+                }
+                buf.needDelete = false;
+            }
+        }
+    }
 
     void IncreaseAvailableBuffer();
     void ReduceAvailableBuffer();

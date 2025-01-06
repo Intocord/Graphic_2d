@@ -768,6 +768,29 @@ void RSUniRenderThread::DumpMem(DfxString& log)
     });
 }
 
+void RSUniRenderThread::ClearImageCache()
+{
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    const auto& displayNode = nodeMap.GetDisplayRenderNode();
+    if (!displayNode) {
+        return;
+    }
+
+    std::vector<RSBaseRenderNode::SharedPtr> curAllSurfaces;
+    displayNode->CollectSurface(displayNode, curAllSurfaces, true, false);
+
+    for (const auto& node : curAllSurfaces) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node);
+        if (!surfaceNode) {
+            continue;
+        }
+        auto surfaceHandler = surfaceNode->GetMutableRSSurfaceHandler();
+        if (surfaceHandler) {
+            surfaceHandler->ExecuteBufferDelete();
+        }
+    }
+}
+
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
 {
     if (!RSSystemProperties::GetReleaseResourceEnabled()) {

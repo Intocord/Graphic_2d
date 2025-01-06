@@ -62,6 +62,7 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
     if (!buffer.buffer) {
         return;
     }
+    // Only H266 Video need to set crop metadata.
     using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
     BufferHandleMetaRegion crop;
     if (MetadataHelper::GetCropRectMetadata(buffer.buffer, crop) == GSERROR_OK) {
