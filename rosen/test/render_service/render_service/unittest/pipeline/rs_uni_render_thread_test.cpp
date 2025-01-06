@@ -575,7 +575,7 @@ HWTEST_F(RSUniRenderThreadTest, IsHighContrastTextModeOn, TestSize.Level1)
  * @tc.name: GetActualTimestamp
  * @tc.desc: Test GetActualTimestamp
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderThreadTest, GetActualTimestamp, TestSize.Level1)
 {
@@ -593,7 +593,7 @@ HWTEST_F(RSUniRenderThreadTest, GetActualTimestamp, TestSize.Level1)
  * @tc.name: GetVsyncId
  * @tc.desc: Test GetVsyncId
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderThreadTest, GetVsyncId, TestSize.Level1)
 {
@@ -611,7 +611,7 @@ HWTEST_F(RSUniRenderThreadTest, GetVsyncId, TestSize.Level1)
  * @tc.name: GetForceRefreshFlag
  * @tc.desc: Test GetForceRefreshFlag
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderThreadTest, GetForceRefreshFlag, TestSize.Level1)
 {
