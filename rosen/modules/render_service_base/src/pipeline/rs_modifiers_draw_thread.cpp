@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,11 +15,7 @@
 
 #include "pipeline/rs_modifiers_draw_thread.h"
 
-#include "rs_trace.h"
-
-#include "command/rs_canvas_node_command.h" //RSCanvasNodeUpdateRecording
 #include "platform/common/rs_log.h"
-#include "platform/ohos/rs_modifiers_draw.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -67,6 +63,7 @@ void RSModifiersDrawThread::Start()
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
     runner_->Run();
     isStarted_ = true;
+    RS_LOGI("%{public}s RSModifiersDrawThread started", __func__);
 }
 
 void RSModifiersDrawThread::PostTask(const std::function<void()>&& task)

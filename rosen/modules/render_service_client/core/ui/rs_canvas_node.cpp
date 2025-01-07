@@ -229,6 +229,9 @@ void RSCanvasNode::CheckThread()
 #ifdef RS_ENABLE_HYBRID_RENDER
 bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
 {
+    if (!GetHybridRender()) {
+        return false;
+    }
     auto pixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());
     if (pixelMap == nullptr) {
         RS_LOGE("RSCanvasNode::GetBitmap pixelMap is nullptr");
@@ -246,6 +249,9 @@ bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::D
 bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
 {
+    if (!GetHybridRender()) {
+        return false;
+    }
     if (!pixelMap) {
         RS_LOGE("RSCanvasNode::GetPixelmap pixelMap is nullptr");
         return false;
@@ -267,6 +273,9 @@ bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
 
 bool RSCanvasNode::ResetSurface(int width, int height)
 {
+    if (!GetHybridRender()) {
+        return false;
+    }
     return RSModifiersDraw::ResetSurfaceByNodeId(width, height, this->GetId(), true);
 }
 #endif

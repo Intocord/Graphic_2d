@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,16 +15,14 @@
 
 #ifndef RS_MODIFIERS_DRAW_THREAD_H
 #define RS_MODIFIERS_DRAW_THREAD_H
+
 #include <future>
 #include <mutex>
-#include <thread>
 
 #include "event_handler.h"
 #include "refbase.h"
 
 #include "common/rs_common_def.h"
-#include "modifier/rs_modifier_type.h"
-#include "recording/draw_cmd_list.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -57,11 +55,17 @@ class RSB_EXPORT RSModifiersDrawThread final {
 public:
     static RSModifiersDrawThread& Instance();
 
-    typedef std::function<void(std::shared_ptr<Drawing::DrawCmdList>)> DrawCallback;
-
     void SetCacheDir(std::string& path);
-
     std::string& GetCacheDir();
+
+    void PostTask(const std::function<void()>&& task);
+    template<typename Task, typename Return = std::invoke_result_t<Task>>
+    std::future<Return> ScheduleTask(Task&& task)
+    {
+        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
+        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
+        return std::move(taskFuture);
+    }
 
 private:
     RSModifiersDrawThread();
@@ -79,17 +83,6 @@ private:
     bool isStarted_ = false;
 
     void Start();
-    void PostTask(const std::function<void()>&& task);
-    template<typename Task, typename Return = std::invoke_result_t<Task>>
-    std::future<Return> ScheduleTask(Task&& task)
-    {
-        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
-        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
-        return std::move(taskFuture);
-    }
-
-    friend class RSTransactionProxy;
-    friend class RSModifiersDraw;
 };
 } // namespace Rosen
 } // namespace OHOS

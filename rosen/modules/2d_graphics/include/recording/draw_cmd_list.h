@@ -29,6 +29,7 @@ public:
     enum class HybridRenderType {
         NONE,
         TEXT,
+        HMSymbol,
         SVG,
         CANVAS
     };
