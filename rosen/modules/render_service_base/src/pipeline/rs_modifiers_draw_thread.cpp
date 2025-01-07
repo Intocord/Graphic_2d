@@ -43,12 +43,12 @@ RSModifiersDrawThread& RSModifiersDrawThread::Instance()
     return instance;
 }
 
-void RSModifiersDrawThread::SetCacheDir(std::string& path)
+void RSModifiersDrawThread::SetCacheDir(const std::string& path)
 {
     shaderCacheDir_ = path;
 }
 
-std::string RSModifiersDrawThread::GetCacheDir() 
+const std::string RSModifiersDrawThread::GetCacheDir()
 {
     return shaderCacheDir_;
 }
@@ -75,7 +75,5 @@ void RSModifiersDrawThread::PostTask(const std::function<void()>&& task)
         handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
-
-
 } // namespace Rosen
 } // namespace OHOS

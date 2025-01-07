@@ -33,8 +33,8 @@ class ScheduledTask : public RefBase {
 public:
     static auto Create(Task&& task)
     {
-        sptr<ScheduledTask<Task>> t(new ScheduledTask(std::forward<Task&&>(task)));
-        return std::make_pair(t, t->task_.get_future());
+        sptr<ScheduledTask<Task>> scheduledTask(new ScheduledTask(std::forward<Task&&>(task)));
+        return std::make_pair(scheduledTask, scheduledTask->task_.get_future());
     }
 
     void Run()
@@ -55,15 +55,15 @@ class RSB_EXPORT RSModifiersDrawThread final {
 public:
     static RSModifiersDrawThread& Instance();
 
-    void SetCacheDir(std::string& path);
-    std::string& GetCacheDir();
+    void SetCacheDir(const std::string& path);
+    const std::string& GetCacheDir();
 
     void PostTask(const std::function<void()>&& task);
     template<typename Task, typename Return = std::invoke_result_t<Task>>
     std::future<Return> ScheduleTask(Task&& task)
     {
         auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
-        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
+        PostTask([scheduledTask_(std::move(scheduledTask))]() { scheduledTask_->Run(); });
         return std::move(taskFuture);
     }
 
