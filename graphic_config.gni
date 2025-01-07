@@ -160,7 +160,7 @@ if (graphic_2d_feature_rs_enable_eglimage || current_os == "android") {
 # use_texgine = graphic_2d_feature_use_texgine
 
 if (graphic_2d_feature_rs_enable_uni_render) {
-  graphic_2d_feature_enable_dvsync = true
+  graphic_2d_feature_enable_dvsync = false
   graphic_2d_feature_enable_sdf = true
   if (graphic_2d_feature_product == "phone") {
     graphic_2d_feature_enable_chipset_vsync = true
@@ -182,7 +182,7 @@ if (graphic_2d_feature_parallel_render_enable) {
 }
 
 if (graphic_2d_feature_enable_dvsync) {
-  gpu_defines += [ "RS_ENABLE_DVSYNC" ]
+  gpu_defines += [ "RS_ENABLE_DVSYNC_2" ]
 }
 if (graphic_2d_feature_enable_chipset_vsync) {
   gpu_defines += [ "RS_ENABLE_CHIPSET_VSYNC" ]
