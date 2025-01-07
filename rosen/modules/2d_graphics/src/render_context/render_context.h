@@ -139,7 +139,9 @@ public:
     sk_sp<SkColorSpace> ColorSpace() const { return color_space_; }
     bool UpdateStorageSizeIfNecessary();
     bool ResourceMakeCurrent();
+    static const EGLContext GetResourceContext();
 #endif
+
     static sk_sp<SkColorSpace> ConvertColorGamutToSkColorSpace(GraphicColorGamut colorGamut);
 
 protected:
@@ -155,6 +157,9 @@ protected:
 #ifdef ROSEN_IOS
     sk_sp<SkColorSpace> color_space_ = nullptr;
     void *layer_ = nullptr;
+    static EGLContext resourceContext;
+    static std::mutex resourceContextMutex;
+
     EGLContext resource_context_ = EGL_NO_CONTEXT;
     uint32_t framebuffer_ = 0;
     uint32_t colorbuffer_ = 0;
@@ -162,6 +167,7 @@ protected:
     int32_t storage_height_ = 0;
     bool valid_ = false;
 #endif
+
     EGLConfig config_;
     GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     int32_t pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
