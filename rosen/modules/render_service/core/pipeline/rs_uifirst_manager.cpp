@@ -1206,7 +1206,8 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
         }
         // 1: Planning: support multi appwindows
         isNeedAssignToSubThread = (isNeedAssignToSubThread || ROSEN_EQ(node.GetGlobalAlpha(), 0.0f) ||
-                node.GetForceUIFirst()) && !node.HasFilter() && !RSUifirstManager::Instance().rotationChanged_;
+                node.GetForceUIFirst()) && !node.HasFilter() && !RSUifirstManager::Instance().rotationChanged_ &&
+                RSUifirstManager::Instance().GetAncestorNodeShouldPaintState();
     }
 
     bool needFilterSCB = node.GetSurfaceWindowType() == SurfaceWindowType::SYSTEM_SCB_WINDOW;
@@ -1215,9 +1216,10 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
         return false;
     }
     RS_TRACE_NAME_FMT("IsLeashWindowCache: toSubThread[%d] IsScale[%d]"
-        " filter:[%d] rotate[%d] captured[%d]",
+        " filter:[%d] rotate[%d] captured[%d], Force[%d], shouldPaintState[%d]",
         isNeedAssignToSubThread, node.IsScale(),
-        node.HasFilter(), RSUifirstManager::Instance().rotationChanged_, node.IsNodeToBeCaptured());
+        node.HasFilter(), RSUifirstManager::Instance().rotationChanged_, node.IsNodeToBeCaptured(),
+        node.GetForceUIFirst(), RSUifirstManager::Instance().GetAncestorNodeShouldPaintState());
     return isNeedAssignToSubThread;
 }
 
@@ -1282,10 +1284,7 @@ void RSUifirstManager::UifirstFirstFrameCacheState(RSSurfaceRenderNode& node)
     if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::NONE &&
         !node.GetSubThreadAssignable()) {
         UifirstStateChange(node, MultiThreadCacheType::NONE); // mark as draw win in RT thread
-        auto drawable = GetSurfaceDrawableByID(node.GetId());
-        if (drawable && drawable->HasCache()) {
-            node.SetSubThreadAssignable(true); // mark as assignable to uifirst next frame
-        }
+        node.SetSubThreadAssignable(true); // mark as assignable to uifirst next frame
         node.SetNeedCacheSurface(true); // mark as that needs cache win in RT
         // disable HWC, to prevent the rect of self-drawing nodes in cache from becoming transparent
         node.SetHwcChildrenDisabledState();

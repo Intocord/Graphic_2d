@@ -324,6 +324,7 @@ private:
     bool isPartialRenderEnabled_ = false;
     bool isRegionDebugEnabled_ = false;
     bool ancestorNodeHasAnimation_ = false;
+    bool ancestorNodeShouldPaint_ = true;
     bool curDirty_ = false;
     uint64_t currentFocusedNodeId_ = 0;
     uint64_t focusedLeashWindowId_ = 0;

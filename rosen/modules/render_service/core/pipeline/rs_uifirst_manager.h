@@ -161,6 +161,16 @@ public:
         uifirstCacheState_.clear();
     }
 
+    bool GetAncestorNodeShouldPaintState() const
+    {
+        return ancestorNodeShouldPaint_;
+    }
+
+    void UpdateAncestorNodeShouldPaintState(bool shouldPaint)
+    {
+        ancestorNodeShouldPaint_ = shouldPaint;
+    }
+
     bool IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node);
     bool IsSubHighPriorityType(RSSurfaceRenderNode& node) const;
     void CheckHwcChildrenType(RSSurfaceRenderNode& node, SurfaceHwcNodeType& enabledType);
@@ -290,7 +300,7 @@ private:
     std::vector<NodeId> capturedNodes_;
     std::vector<NodeId> currentFrameDeletedCardNodes_;
     std::atomic<bool> isCurrentFrameHasCardNodeReCreate_ = false;
-
+    bool ancestorNodeShouldPaint_ = true;
     bool isFreeMultiWindowEnabled_ = false;
 };
 class RSB_EXPORT RSUiFirstProcessStateCheckerHelper {
