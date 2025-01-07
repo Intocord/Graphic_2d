@@ -551,7 +551,7 @@ public:
         srcRect_ = rect;
     }
 
-    void NeedClearBufferCache(std::set<uint32_t>& bufferCacheSet);
+    void NeedClearBufferCache();
 
     const RectI& GetSrcRect() const
     {
