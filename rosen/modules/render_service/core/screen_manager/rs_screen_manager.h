@@ -249,6 +249,8 @@ public:
     virtual bool GetDisplayPropertyForHardCursor(uint32_t screenId) = 0;
 
     virtual bool IsScreenPoweringOn() const = 0;
+
+    virtual void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -487,6 +489,7 @@ public:
         return isScreenPoweringOn_;
     }
 
+    void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) override;
 private:
     RSScreenManager();
     ~RSScreenManager() noexcept override;
