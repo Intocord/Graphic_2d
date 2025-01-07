@@ -79,7 +79,7 @@ HWTEST_F(GEExternalDynamicLoaderTest, DynamicLoaderTest001, TestSize.Level1)
         (uint32_t)Drawing::GEVisualEffectImpl::FilterType::NONE, (void*)nullptr);
     EXPECT_NE(object, nullptr);
 
-    auto mesaBlurParam = std::make_shared<GEMESABlurShaderFilterParams>();
+    auto mesaBlurParam = std::make_shared<Drawing::GEMESABlurShaderFilterParams>();
     auto mesaBlurObject = testLoader_->CreateGEXObjectByType(
         (uint32_t)Drawing::GEVisualEffectImpl::FilterType::MESA_BLUR, (void*)mesaBlurParam.get());
     EXPECT_NE(mesaBlurObject, nullptr);
