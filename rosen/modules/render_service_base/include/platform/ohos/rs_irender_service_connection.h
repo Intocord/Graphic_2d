@@ -25,6 +25,9 @@
 #include "ipc_callbacks/buffer_available_callback.h"
 #include "ipc_callbacks/buffer_clear_callback.h"
 #include "ipc_callbacks/iapplication_agent.h"
+#include "ipc_callbacks/rs_isurface_occlusion_change_callback.h"
+#include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_iframe_rate_linker_expected_fps_update_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
 #include "memory/rs_memory_graphic.h"
@@ -37,7 +40,9 @@
 #include "transaction/rs_transaction_data.h"
 #include "transaction/rs_render_service_client.h"
 #include "ivsync_connection.h"
+#include "ipc_callbacks/rs_ihgm_config_change_callback.h"
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
+#include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
 
 namespace OHOS {
@@ -56,16 +61,25 @@ public:
     virtual bool GetUniRenderEnabled() = 0;
 
     virtual bool CreateNode(const RSSurfaceRenderNodeConfig& config) = 0;
+    virtual bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) = 0;
     virtual sptr<Surface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config) = 0;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
-                                                         const sptr<VSyncIConnectionToken>& token = nullptr) = 0;
+                                                         const sptr<VSyncIConnectionToken>& token = nullptr,
+                                                         uint64_t id = 0,
+                                                         NodeId windowNodeId = 0,
+                                                         bool fromXcomponent = false) = 0;
+
+    virtual std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface,
+        const Rect &srcRect) = 0;
 
     virtual int32_t SetFocusAppInfo(
         int32_t pid, int32_t uid, const std::string &bundleName, const std::string &abilityName,
         uint64_t focusNodeId) = 0;
 
     virtual ScreenId GetDefaultScreenId() = 0;
+
+    virtual ScreenId GetActiveScreenId() = 0;
 
     virtual std::vector<ScreenId> GetAllScreenIds() = 0;
 
@@ -76,11 +90,38 @@ public:
         uint32_t height,
         sptr<Surface> surface,
         ScreenId mirrorId = 0,
-        int32_t flags = 0) = 0;
+        int32_t flags = 0,
+        std::vector<NodeId> whiteList = {}) = 0;
+
+    virtual int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
+
+    virtual int32_t AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
+    
+    virtual int32_t RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
+
+    virtual bool SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark) = 0;
+
+    virtual int32_t SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<NodeId>& securityExemptionList) = 0;
+
+    virtual int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) = 0;
+
+    virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
 
     virtual int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) = 0;
 
     virtual void RemoveVirtualScreen(ScreenId id) = 0;
+
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    virtual int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
+        int64_t interval, int32_t rangeSize) = 0;
+ 
+    virtual int32_t SetPointerColorInversionEnabled(bool enable) = 0;
+ 
+    virtual int32_t RegisterPointerLuminanceChangeCallback(sptr<RSIPointerLuminanceChangeCallback> callback) = 0;
+ 
+    virtual int32_t UnRegisterPointerLuminanceChangeCallback() = 0;
+#endif
 
     virtual int32_t SetScreenChangeCallback(sptr<RSIScreenChangeCallback> callback) = 0;
 
@@ -90,16 +131,42 @@ public:
 
     virtual void SetRefreshRateMode(int32_t refreshRateMode) = 0;
 
+    virtual void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
+        int32_t animatorExpectedFrameRate) = 0;
+
+    virtual void UnregisterFrameRateLinker(FrameRateLinkerId id) = 0;
+
     virtual uint32_t GetScreenCurrentRefreshRate(ScreenId id) = 0;
 
-    virtual std::vector<uint32_t> GetScreenSupportedRefreshRates(ScreenId id) = 0;
+    virtual int32_t GetCurrentRefreshRateMode() = 0;
+
+    virtual std::vector<int32_t> GetScreenSupportedRefreshRates(ScreenId id) = 0;
+
+    virtual bool GetShowRefreshRateEnabled() = 0;
+
+    virtual void SetShowRefreshRateEnabled(bool enable) = 0;
+
+    virtual std::string GetRefreshInfo(pid_t pid) = 0;
 
     virtual int32_t SetVirtualScreenResolution(ScreenId id, uint32_t width, uint32_t height) = 0;
 
+    virtual void MarkPowerOffNeedProcessOneFrame() = 0;
+
+    virtual void RepaintEverything() = 0;
+
+    virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
+
     virtual void SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status) = 0;
 
-    virtual void TakeSurfaceCapture(
-        NodeId id, sptr<RSISurfaceCaptureCallback> callback, float scaleX, float scaleY) = 0;
+    virtual void TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
+        const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam = {},
+        RSSurfaceCapturePermissions permissions = RSSurfaceCapturePermissions()) = 0;
+
+    virtual void SetWindowFreezeImmediately(NodeId id, bool isFreeze, sptr<RSISurfaceCaptureCallback> callback,
+        const RSSurfaceCaptureConfig& captureConfig) = 0;
+
+    virtual void SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+        float positionZ, float positionW) = 0;
 
     virtual void RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app) = 0;
 
@@ -117,6 +184,8 @@ public:
 
     virtual MemoryGraphic GetMemoryGraphic(int pid) = 0;
 
+    virtual bool GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize) = 0;
+
     virtual std::vector<MemoryGraphic> GetMemoryGraphics() = 0;
 
     virtual int32_t GetScreenBacklight(ScreenId id) = 0;
@@ -125,7 +194,7 @@ public:
 
     virtual void RegisterBufferAvailableListener(
         NodeId id, sptr<RSIBufferAvailableCallback> callback, bool isFromRenderThread) = 0;
-    
+
     virtual void RegisterBufferClearListener(
         NodeId id, sptr<RSIBufferClearCallback> callback) = 0;
 
@@ -139,27 +208,85 @@ public:
 
     virtual int32_t SetScreenGamutMap(ScreenId id, ScreenGamutMap mode) = 0;
 
+    virtual int32_t SetScreenCorrection(ScreenId id, ScreenRotation screenRotation) = 0;
+
+    virtual bool SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation) = 0;
+
+    virtual bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) = 0;
+
+    virtual bool SetGlobalDarkColorMode(bool isDark) = 0;
+
     virtual int32_t GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode) = 0;
 
     virtual int32_t GetScreenHDRCapability(ScreenId id, RSScreenHDRCapability& screenHdrCapability) = 0;
 
+    virtual int32_t GetPixelFormat(ScreenId id, GraphicPixelFormat& pixelFormat) = 0;
+
+    virtual int32_t SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat) = 0;
+
+    virtual int32_t GetScreenSupportedHDRFormats(ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats) = 0;
+
+    virtual int32_t GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat) = 0;
+
+    virtual int32_t SetScreenHDRFormat(ScreenId id, int32_t modeIdx) = 0;
+
+    virtual int32_t GetScreenSupportedColorSpaces(ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces) = 0;
+
+    virtual int32_t GetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType& colorSpace) = 0;
+
+    virtual int32_t SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace) = 0;
+
     virtual int32_t GetScreenType(ScreenId id, RSScreenType& screenType) = 0;
 
-#ifndef USE_ROSEN_DRAWING
-    virtual bool GetBitmap(NodeId id, SkBitmap& bitmap) = 0;
-#else
     virtual bool GetBitmap(NodeId id, Drawing::Bitmap& bitmap) = 0;
-#endif
+    virtual bool GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
+        const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList) = 0;
+    virtual bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) = 0;
+    virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
 
     virtual int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) = 0;
 
+    virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
+
+    virtual uint32_t SetScreenActiveRect(ScreenId id, const Rect& activeRect) = 0;
+
     virtual int32_t RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback) = 0;
+
+    virtual int32_t RegisterSurfaceOcclusionChangeCallback(
+        NodeId id, sptr<RSISurfaceOcclusionChangeCallback> callback, std::vector<float>& partitionPoints) = 0;
+
+    virtual int32_t UnRegisterSurfaceOcclusionChangeCallback(NodeId id) = 0;
+
+    virtual int32_t RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
+
+    virtual int32_t RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
 
     virtual void SetAppWindowNum(uint32_t num) = 0;
 
+    virtual int32_t RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
+
+    virtual int32_t RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
+        sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) = 0;
+
+    virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes) = 0;
+
     virtual void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) = 0;
 
+    virtual int32_t ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height) = 0;
+
     virtual void ReportJankStats() = 0;
+
+    virtual void NotifyLightFactorStatus(bool isSafe) = 0;
+
+    virtual void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
+
+    virtual void NotifyRefreshRateEvent(const EventInfo& eventInfo) = 0;
+
+    virtual void NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) = 0;
+
+    virtual void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
+
+    virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
 
     virtual void ReportEventResponse(DataBaseRs info) = 0;
 
@@ -167,7 +294,56 @@ public:
 
     virtual void ReportEventJankFrame(DataBaseRs info) = 0;
 
-    virtual void SetHardwareEnabled(NodeId id, bool isEnabled) = 0;
+    virtual void ReportGameStateData(GameStateData info) = 0;
+
+    virtual void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
+        bool dynamicHardwareEnable) = 0;
+
+    virtual uint32_t SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent) = 0;
+
+    virtual void SetCacheEnabledForRotation(bool isEnabled) = 0;
+
+    virtual void SetScreenSwitchStatus(bool flag) = 0;
+
+    virtual void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) = 0;
+
+    virtual void RunOnRemoteDiedCallback() = 0;
+
+    virtual void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) = 0;
+
+    virtual void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) = 0;
+
+    virtual void DropFrameByPid(const std::vector<int32_t> pidList) = 0;
+
+    virtual std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo() = 0;
+
+    virtual GlobalDirtyRegionInfo GetGlobalDirtyRegionInfo() = 0;
+
+    virtual LayerComposeInfo GetLayerComposeInfo() = 0;
+
+    virtual HwcDisabledReasonInfos GetHwcDisabledReasonInfo() = 0;
+
+    virtual int64_t GetHdrOnDuration() = 0;
+
+    virtual void SetVmaCacheStatus(bool flag) = 0;
+
+    virtual int32_t RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback) = 0;
+
+    virtual bool SetAncoForceDoDirect(bool direct) = 0;
+
+    virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
+
+    virtual void SetFreeMultiWindowStatus(bool enable) = 0;
+
+    virtual void SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
+#ifdef TP_FEATURE_ENABLE
+    virtual void SetTpFeatureConfig(int32_t feature, const char* config, TpFeatureConfigType tpFeatureConfigType) = 0;
+#endif
+
+    virtual void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
+        sptr<RSISurfaceBufferCallback> callback) = 0;
+
+    virtual void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

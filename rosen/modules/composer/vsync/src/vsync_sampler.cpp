@@ -17,6 +17,11 @@
 #include <cmath>
 #include "vsync_generator.h"
 #include "vsync_log.h"
+#include <cstdint>
+#include <mutex>
+#include <scoped_bytrace.h>
+#include <string>
+#include <rs_trace.h>
 
 namespace OHOS {
 namespace Rosen {
@@ -26,9 +31,12 @@ sptr<OHOS::Rosen::VSyncSampler> VSyncSampler::instance_ = nullptr;
 
 namespace {
 constexpr double PI = 3.1415926;
-constexpr int64_t g_errorThreshold = 40000000000; // 200 usec squared
-constexpr int32_t INVAILD_TIMESTAMP = -1;
+constexpr double ERROR_THRESHOLD = 160000000000.0; // 400 usec squared
+constexpr int32_t INVALID_TIMESTAMP = -1;
 constexpr uint32_t MINES_SAMPLE_NUMS = 3;
+constexpr uint32_t SAMPLES_INTERVAL_DIFF_NUMS = 2;
+constexpr int64_t MAX_IDLE_TIME_THRESHOLD = 900000000; // 900000000ns == 900ms
+constexpr double SAMPLE_VARIANCE_THRESHOLD = 250000000000.0; // 500 usec squared
 }
 sptr<OHOS::Rosen::VSyncSampler> VSyncSampler::GetInstance() noexcept
 {
@@ -65,16 +73,60 @@ void VSyncSampler::ResetErrorLocked()
     presentFenceTimeOffset_ = 0;
     error_ = 0;
     for (uint32_t i = 0; i < NUM_PRESENT; i++) {
-        presentFenceTime_[i] = INVAILD_TIMESTAMP;
+        presentFenceTime_[i] = INVALID_TIMESTAMP;
     }
+}
+
+void VSyncSampler::SetVsyncEnabledScreenId(uint64_t vsyncEnabledScreenId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    vsyncEnabledScreenId_ = vsyncEnabledScreenId;
+}
+
+void VSyncSampler::SetVsyncSamplerEnabled(bool enabled)
+{
+    RS_TRACE_NAME_FMT("HdiOutput::SetVsyncSamplerEnabled, enableVsyncSample_:%d", enabled);
+    VLOGI("Change enableVsyncSample_, value is %{public}d", enabled);
+    enableVsyncSample_.store(enabled);
+}
+
+bool VSyncSampler::GetVsyncSamplerEnabled()
+{
+    return enableVsyncSample_.load();
+}
+
+int32_t VSyncSampler::StartSample(bool forceReSample)
+{
+    RS_TRACE_NAME_FMT("HdiOutput::StartVSyncSampler, forceReSample:%d", forceReSample);
+    if (!enableVsyncSample_.load()) {
+        RS_TRACE_NAME_FMT("disabled vsyncSample");
+        return VSYNC_ERROR_API_FAILED;
+    }
+    bool alreadyStartSample = GetHardwareVSyncStatus();
+    if (!forceReSample && alreadyStartSample) {
+        VLOGD("Already Start Sample.");
+        return VSYNC_ERROR_OK;
+    }
+    VLOGD("Enable Screen Vsync");
+    SetScreenVsyncEnabledInRSMainThread(true);
+    BeginSample();
+    return VSYNC_ERROR_OK;
 }
 
 void VSyncSampler::BeginSample()
 {
+    ScopedBytrace func("BeginSample");
     std::lock_guard<std::mutex> lock(mutex_);
     numSamples_ = 0;
     modeUpdated_ = false;
     hardwareVSyncStatus_ = true;
+}
+
+void VSyncSampler::ClearAllSamples()
+{
+    ScopedBytrace func("ClearAllSamples");
+    std::lock_guard<std::mutex> lock(mutex_);
+    numSamples_ = 0;
 }
 
 void VSyncSampler::SetHardwareVSyncStatus(bool enabled)
@@ -91,101 +143,149 @@ bool VSyncSampler::GetHardwareVSyncStatus() const
 
 void VSyncSampler::RegSetScreenVsyncEnabledCallback(VSyncSampler::SetScreenVsyncEnabledCallback cb)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     setScreenVsyncEnabledCallback_ = cb;
 }
 
 void VSyncSampler::SetScreenVsyncEnabledInRSMainThread(bool enabled)
 {
-    if (setScreenVsyncEnabledCallback_ == nullptr) {
-        VLOGE("SetScreenVsyncEnabled:%{public}d failed, setScreenVsyncEnabledCallback_ is null", enabled);
+    SetScreenVsyncEnabledCallback cb;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        cb = setScreenVsyncEnabledCallback_;
+    }
+    SetScreenVsyncEnabledInRSMainThreadInternal(cb, enabled);
+}
+
+void VSyncSampler::SetScreenVsyncEnabledInRSMainThreadInternal(SetScreenVsyncEnabledCallback cb, bool enabled)
+{
+    if (cb == nullptr) {
+        VLOGE("SetScreenVsyncEnabled:%{public}d failed, cb is null", enabled);
         return;
     }
-    setScreenVsyncEnabledCallback_(enabled);
+    cb(enabled);
 }
 
 bool VSyncSampler::AddSample(int64_t timeStamp)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (numSamples_ == 0) {
-        phase_ = 0;
-        referenceTime_ = timeStamp;
-        CreateVSyncGenerator()->UpdateMode(period_, phase_, referenceTime_);
+    if (timeStamp < 0) {
+        return true;
     }
+    SetScreenVsyncEnabledCallback cb;
+    bool shouldDisableScreenVsync;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (numSamples_ > 0 && (timeStamp - samples_[(firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES] <= 0)) {
+            numSamples_ = 0;
+            return true;
+        }
 
-    if (numSamples_ < MAX_SAMPLES - 1) {
-        numSamples_++;
-    } else {
-        firstSampleIndex_ = (firstSampleIndex_ + 1) % MAX_SAMPLES;
+        if (numSamples_ < MAX_SAMPLES - 1) {
+            numSamples_++;
+        } else {
+            firstSampleIndex_ = (firstSampleIndex_ + 1) % MAX_SAMPLES;
+        }
+
+        if (firstSampleIndex_ + numSamples_ >= 1) {
+            uint32_t index = (firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES;
+            samples_[index] = timeStamp;
+        }
+        
+        UpdateReferenceTimeLocked();
+        UpdateModeLocked();
+
+        if (numResyncSamplesSincePresent_++ > MAX_SAMPLES_WITHOUT_PRESENT) {
+            ResetErrorLocked();
+        }
+
+        // 1/2 just a empirical value
+        shouldDisableScreenVsync = modeUpdated_ && (error_ < ERROR_THRESHOLD / 2);
+        cb = setScreenVsyncEnabledCallback_;
     }
-
-    uint32_t index = (firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES;
-    samples_[index] = timeStamp;
-
-    UpdateModeLocked();
-
-    if (numResyncSamplesSincePresent_++ > MAX_SAMPLES_WITHOUT_PRESENT) {
-        ResetErrorLocked();
-    }
-
-    // 1/2 just a empirical value
-    bool shouldDisableScreenVsync = modeUpdated_ && (error_ < g_errorThreshold / 2);
-
     if (shouldDisableScreenVsync) {
         // disabled screen vsync in rsMainThread
         VLOGD("Disable Screen Vsync");
-        SetScreenVsyncEnabledInRSMainThread(false);
+        SetScreenVsyncEnabledInRSMainThreadInternal(cb, false);
     }
 
     return !shouldDisableScreenVsync;
 }
 
+void VSyncSampler::UpdateReferenceTimeLocked()
+{
+    bool isFrameRateChanging = CreateVSyncGenerator()->GetFrameRateChaingStatus();
+    // update referenceTime at the first sample
+    if (!isFrameRateChanging && (numSamples_ == 1)) {
+        phase_ = 0;
+        referenceTime_ = samples_[firstSampleIndex_];
+        CheckIfFirstRefreshAfterIdleLocked();
+        CreateVSyncGenerator()->UpdateMode(0, phase_, referenceTime_);
+    } else if (isFrameRateChanging && (numSamples_ >= 2)) { // at least 2 samples
+        int64_t prevSample = samples_[(firstSampleIndex_ + numSamples_ - 2) % MAX_SAMPLES]; // at least 2 samples
+        int64_t latestSample = samples_[(firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES];
+        CheckIfFirstRefreshAfterIdleLocked();
+        CreateVSyncGenerator()->CheckAndUpdateReferenceTime(latestSample - prevSample, prevSample);
+    }
+}
 
 void VSyncSampler::UpdateModeLocked()
 {
-    if (numSamples_ >= MIN_SAMPLES_FOR_UPDATE) {
+    if (!CreateVSyncGenerator()->GetFrameRateChaingStatus() && (numSamples_ >= MIN_SAMPLES_FOR_UPDATE)) {
         int64_t sum = 0;
         int64_t min = INT64_MAX;
         int64_t max = 0;
+        int64_t diffPrev = 0;
+        int64_t diff = 0;
+        double variance = 0;
         for (uint32_t i = 1; i < numSamples_; i++) {
             int64_t prevSample = samples_[(firstSampleIndex_ + i - 1 + MAX_SAMPLES) % MAX_SAMPLES];
             int64_t currentSample = samples_[(firstSampleIndex_ + i) % MAX_SAMPLES];
-            int64_t diff = currentSample - prevSample;
+            diffPrev = diff;
+            diff = currentSample - prevSample;
+            if (diffPrev != 0) {
+                int64_t delta = diff - diffPrev;
+                variance += pow(static_cast<double>(delta), 2); // the 2nd power of delta
+            }
             min = min < diff ? min : diff;
             max = max > diff ? max : diff;
             sum += diff;
         }
+        variance /= (numSamples_ - SAMPLES_INTERVAL_DIFF_NUMS);
+        if (variance > SAMPLE_VARIANCE_THRESHOLD) {
+            // keep only the latest 5 samples, and sample the next timestamp.
+            firstSampleIndex_ = (firstSampleIndex_ + numSamples_ - MIN_SAMPLES_FOR_UPDATE + 1) % MAX_SAMPLES;
+            numSamples_ = MIN_SAMPLES_FOR_UPDATE - 1;
+            referenceTime_ = samples_[firstSampleIndex_];
+            return;
+        }
+
         sum -= min;
         sum -= max;
 
         period_ = sum / (int64_t)(numSamples_ - MINES_SAMPLE_NUMS);
-
-        double scale = 2.0 * PI / period_;
-        double deltaAvgX = 0;
-        double deltaAvgY = 0;
-        for (uint32_t i = 1; i < numSamples_; i++) {
-            double delta = (samples_[(firstSampleIndex_ + i) % MAX_SAMPLES] - referenceTime_) % period_ * scale;
-            deltaAvgX += cos(delta);
-            deltaAvgY += sin(delta);
+        if (period_ <= 0) {
+            return;
         }
 
-        deltaAvgX /= double(numSamples_ - 1);
-        deltaAvgY /= double(numSamples_ - 1);
+        referenceTime_ = samples_[firstSampleIndex_];
 
-        phase_ = int64_t(::atan2(deltaAvgY, deltaAvgX) / scale);
+        ComputePhaseLocked();
 
         modeUpdated_ = true;
+        CheckIfFirstRefreshAfterIdleLocked();
         CreateVSyncGenerator()->UpdateMode(period_, phase_, referenceTime_);
+        pendingPeriod_ = period_;
     }
 }
 
 void VSyncSampler::UpdateErrorLocked()
 {
-    if (!modeUpdated_) {
+    if (!modeUpdated_ || (period_ <= 0)) {
         return;
     }
 
     int numErrSamples = 0;
-    int64_t sqErrSum = 0;
+    double sqErrSum = 0;
 
     for (uint32_t i = 0; i < NUM_PRESENT; i++) {
         int64_t t = presentFenceTime_[i];
@@ -203,7 +303,7 @@ void VSyncSampler::UpdateErrorLocked()
         if (sampleErr > period_ / 2) {
             sampleErr -= period_;
         }
-        sqErrSum += sampleErr * sampleErr;
+        sqErrSum += pow(static_cast<double>(sampleErr), 2); // the 2nd power of sampleErr
         numErrSamples++;
     }
 
@@ -214,16 +314,56 @@ void VSyncSampler::UpdateErrorLocked()
     }
 }
 
-bool VSyncSampler::AddPresentFenceTime(int64_t timestamp)
+bool VSyncSampler::AddPresentFenceTime(uint32_t screenId, int64_t timestamp)
 {
+    if (timestamp < 0) {
+        return false;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
+    if (screenId != vsyncEnabledScreenId_) {
+        return false;
+    }
     presentFenceTime_[presentFenceTimeOffset_] = timestamp;
+
     presentFenceTimeOffset_ = (presentFenceTimeOffset_ + 1) % NUM_PRESENT;
     numResyncSamplesSincePresent_ = 0;
 
     UpdateErrorLocked();
+    if (error_ > ERROR_THRESHOLD) {
+        RS_TRACE_NAME_FMT("PresentFenceTime error_:%lf", error_);
+    }
 
-    return !modeUpdated_ || error_ > g_errorThreshold;
+    return !modeUpdated_ || error_ > ERROR_THRESHOLD;
+}
+
+void VSyncSampler::CheckIfFirstRefreshAfterIdleLocked()
+{
+    if (presentFenceTimeOffset_ + NUM_PRESENT < 1) {
+        return;
+    }
+    int64_t curFenceTimeStamp = presentFenceTime_[presentFenceTimeOffset_];
+    int64_t prevFenceTimeStamp = presentFenceTime_[(presentFenceTimeOffset_ + NUM_PRESENT - 1) % NUM_PRESENT];
+    if ((curFenceTimeStamp != INVALID_TIMESTAMP) && (prevFenceTimeStamp != INVALID_TIMESTAMP) &&
+        (curFenceTimeStamp - prevFenceTimeStamp > MAX_IDLE_TIME_THRESHOLD)) {
+        CreateVSyncGenerator()->StartRefresh();
+    }
+}
+
+void VSyncSampler::ComputePhaseLocked()
+{
+    double scale = 2.0 * PI / period_;
+    double deltaAvgX = 0;
+    double deltaAvgY = 0;
+    for (uint32_t i = 1; i < numSamples_; i++) {
+        double delta = (samples_[(firstSampleIndex_ + i) % MAX_SAMPLES] - referenceTime_) % period_ * scale;
+        deltaAvgX += cos(delta);
+        deltaAvgY += sin(delta);
+    }
+
+    deltaAvgX /= double(numSamples_ - 1);
+    deltaAvgY /= double(numSamples_ - 1);
+
+    phase_ = int64_t(::atan2(deltaAvgY, deltaAvgX) / scale);
 }
 
 int64_t VSyncSampler::GetPeriod() const
@@ -242,6 +382,49 @@ int64_t VSyncSampler::GetRefrenceTime() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return referenceTime_;
+}
+
+int64_t VSyncSampler::GetHardwarePeriod() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    int64_t period = period_;
+    if (!modeUpdated_ && pendingPeriod_ != 0) {
+        period = pendingPeriod_;
+    }
+    return period;
+}
+
+void VSyncSampler::SetPendingPeriod(int64_t period)
+{
+    if (period <= 0) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    pendingPeriod_ = period;
+    CreateVSyncGenerator()->SetFrameRateChangingStatus(true);
+}
+
+void VSyncSampler::Dump(std::string &result)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    result.append("\n-- VSyncSampler --");
+    result += "\nperiod:" + std::to_string(period_);
+    result += "\nphase:" + std::to_string(phase_);
+    result += "\nreferenceTime:" + std::to_string(referenceTime_);
+    result += "\nmodeUpdated:" + std::to_string(modeUpdated_);
+    result += "\nhardwareVSyncStatus:" + std::to_string(hardwareVSyncStatus_);
+    result += "\nnumSamples:" + std::to_string(numSamples_);
+    result += "\nsamples:[";
+    for (uint32_t i = 0; i < numSamples_; i++) {
+        result += std::to_string(samples_[(firstSampleIndex_ + i) % MAX_SAMPLES]) + ",";
+    }
+    result += "]";
+    result += "\npresentFenceTime:[";
+    for (uint32_t i = 0; i < NUM_PRESENT; i++) {
+        result += std::to_string(presentFenceTime_[i]) + ",";
+    }
+    result += "]";
+    result += "\npresentFenceTimeOffset:" + std::to_string(presentFenceTimeOffset_);
 }
 
 VSyncSampler::~VSyncSampler()

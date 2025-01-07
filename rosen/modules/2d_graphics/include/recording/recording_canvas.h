@@ -16,21 +16,28 @@
 #ifndef RECORDING_CANVAS_H
 #define RECORDING_CANVAS_H
 
+#include <optional>
+#include <stack>
+
 #include "draw/canvas.h"
-#include "recording/adaptive_image_helper.h"
+#include "image/gpu_context.h"
 #include "recording/draw_cmd_list.h"
+#include "recording/recording_handle.h"
+#ifdef ROSEN_OHOS
+#include "surface_buffer.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-/*
- * @brief  RecordingCanvas is an empty canvas, which does not act on any surface,
+/**
+ * @brief RecordingCanvas is an empty canvas, which does not act on any surface,
  * and is used to record the sequence of draw calls for the canvas.
  * Draw calls are kept in linear memory in DrawCmdList, Subsequent playback can be performed through DrawCmdList.
  */
-class RecordingCanvas : public Canvas {
+class DRAWING_API RecordingCanvas : public NoDrawCanvas {
 public:
-    RecordingCanvas(int width, int height);
+    RecordingCanvas(int32_t width, int32_t height, bool addDrawOpImmediate = true);
     ~RecordingCanvas() override = default;
 
     std::shared_ptr<DrawCmdList> GetDrawCmdList() const;
@@ -40,7 +47,23 @@ public:
         return DrawingType::RECORDING;
     }
 
+    void SetGrRecordingContext(std::shared_ptr<GPUContext> gpuContext)
+    {
+        gpuContext_ = gpuContext;
+    }
+
+#ifdef RS_ENABLE_GPU
+    std::shared_ptr<GPUContext> GetGPUContext() override
+    {
+        return gpuContext_;
+    }
+#endif
+
+    void Clear() const;
+    void Reset(int32_t width, int32_t height, bool addDrawOpImmediate = true);
+
     void DrawPoint(const Point& point) override;
+    void DrawPoints(PointMode mode, size_t count, const Point pts[]) override;
     void DrawLine(const Point& startPt, const Point& endPt) override;
     void DrawRect(const Rect& rect) override;
     void DrawRoundRect(const RoundRect& roundRect) override;
@@ -53,17 +76,38 @@ public:
     void DrawBackground(const Brush& brush) override;
     void DrawShadow(const Path& path, const Point3& planeParams, const Point3& devLightPos, scalar lightRadius,
         Color ambientColor, Color spotColor, ShadowFlags flag) override;
+    void DrawShadowStyle(const Path& path, const Point3& planeParams, const Point3& devLightPos, scalar lightRadius,
+        Color ambientColor, Color spotColor, ShadowFlags flag, bool isLimitElevation) override;
+    void DrawRegion(const Region& region) override;
+    void DrawPatch(const Point cubics[12], const ColorQuad colors[4],
+        const Point texCoords[4], BlendMode mode) override;
+    void DrawVertices(const Vertices& vertices, BlendMode mode) override;
 
+    void DrawImageNine(const Image* image, const RectI& center, const Rect& dst,
+        FilterMode filterMode, const Brush* brush = nullptr) override;
+    void DrawImageLattice(const Image* image, const Lattice& lattice, const Rect& dst,
+        FilterMode filterMode) override;
+
+    void DrawColor(ColorQuad color, BlendMode mode = BlendMode::SRC_OVER) override;
+
+    void DrawAtlas(const Image* atlas, const RSXform xform[], const Rect tex[], const ColorQuad colors[],
+        int count, BlendMode mode, const SamplingOptions& sampling, const Rect* cullRect) override;
     void DrawBitmap(const Bitmap& bitmap, const scalar px, const scalar py) override;
     void DrawImage(const Image& image, const scalar px, const scalar py, const SamplingOptions& sampling) override;
     void DrawImageRect(const Image& image, const Rect& src, const Rect& dst, const SamplingOptions& sampling,
         SrcRectConstraint constraint = SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT) override;
     void DrawImageRect(const Image& image, const Rect& dst, const SamplingOptions& sampling) override;
+    void DrawRecordCmd(const std::shared_ptr<RecordCmd> recordCmd, const Matrix* matrix, const Brush* brush) override;
     void DrawPicture(const Picture& picture) override;
+    void DrawTextBlob(const TextBlob* blob, const scalar x, const scalar y) override;
+    void DrawSymbol(const DrawingHMSymbolData& symbol, Point locate) override;
 
     void ClipRect(const Rect& rect, ClipOp op, bool doAntiAlias) override;
+    void ClipIRect(const RectI& rect, ClipOp op = ClipOp::INTERSECT) override;
     void ClipRoundRect(const RoundRect& roundRect, ClipOp op, bool doAntiAlias) override;
+    void ClipRoundRect(const Rect& rect, std::vector<Point>& pts, bool doAntiAlias) override;
     void ClipPath(const Path& path, ClipOp op, bool doAntiAlias) override;
+    void ClipRegion(const Region& region, ClipOp op = ClipOp::INTERSECT) override;
 
     void SetMatrix(const Matrix& matrix) override;
     void ResetMatrix() override;
@@ -75,24 +119,45 @@ public:
 
     void Flush() override;
     void Clear(ColorQuad color) override;
-    void Save() override;
+    uint32_t Save() override;
     void SaveLayer(const SaveLayerOps& saveLayerOps) override;
     void Restore() override;
+    uint32_t GetSaveCount() const override;
+    void Discard() override;
 
     void ClipAdaptiveRoundRect(const std::vector<Point>& radius);
-    void DrawImage(const std::shared_ptr<Image>& image, const std::shared_ptr<Data>& data,
-        const AdaptiveImageInfo& rsImageInfo, const SamplingOptions& smapling);
-    void DrawPixelMap(const std::shared_ptr<Media::PixelMap>& pixelMap,
-        const AdaptiveImageInfo& rsImageInfo, const SamplingOptions& smapling);
 
-    CoreCanvas& AttachPen(const Pen& pen) override;
-    CoreCanvas& AttachBrush(const Brush& brush) override;
-    CoreCanvas& DetachPen() override;
-    CoreCanvas& DetachBrush() override;
+    void SetIsCustomTextType(bool isCustomTextType);
+    bool IsCustomTextType() const;
+
+    void SetIsCustomTypeface(bool isCustomTypeface);
+    bool IsCustomTypeface() const;
+
+    void SetIsRecordCmd(bool isRecordCmd);
+
+    using DrawFunc = std::function<void(Drawing::Canvas* canvas, const Drawing::Rect* rect)>;
+protected:
+    bool addDrawOpImmediate_ = true;
+    std::shared_ptr<DrawCmdList> cmdList_ = nullptr;
 
 private:
-    std::shared_ptr<DrawCmdList> cmdList_ = nullptr;
-    int saveCount_ = 0;
+    template<typename T, typename... Args>
+    void AddDrawOpImmediate(Args&&... args);
+    template<typename T, typename... Args>
+    void AddDrawOpDeferred(Args&&... args);
+
+    enum SaveOpState { LazySaveOp, RealSaveOp };
+    void CheckForLazySave();
+    void GenerateCachedOpForTextblob(const TextBlob* blob, const scalar x, const scalar y);
+    void GenerateCachedOpForTextblob(const TextBlob* blob, const scalar x, const scalar y, Paint& paint);
+    bool isCustomTextType_ = false;
+    bool isCustomTypeface_ = false;
+    bool isRecordCmd_ = false;
+    std::optional<Brush> customTextBrush_ = std::nullopt;
+    std::optional<Pen> customTextPen_ = std::nullopt;
+    std::stack<SaveOpState> saveOpStateStack_;
+    std::shared_ptr<GPUContext> gpuContext_ = nullptr;
+    uint32_t opCount = 0;
 };
 } // namespace Drawing
 } // namespace Rosen

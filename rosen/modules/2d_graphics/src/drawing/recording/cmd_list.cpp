@@ -16,10 +16,8 @@
 #include "recording/cmd_list.h"
 
 #include <algorithm>
+#include <sstream>
 
-#ifdef SUPPORT_OHOS_PIXMAP
-#include "pixel_map.h"
-#endif
 #include "utils/log.h"
 
 namespace OHOS {
@@ -34,33 +32,33 @@ CmdList::CmdList(const CmdListData& cmdListData)
 
 CmdList::~CmdList()
 {
-#ifdef SUPPORT_OHOS_PIXMAP
-    pixelMapVec_.clear();
+#ifdef ROSEN_OHOS
+    surfaceBufferEntryVec_.clear();
 #endif
 }
 
-uint32_t CmdList::AddCmdListData(const CmdListData& data)
+size_t CmdList::AddCmdListData(const CmdListData& data)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     if (!lastOpItemOffset_.has_value()) {
         void* op = opAllocator_.Allocate<OpItem>(OPITEM_HEAD);
         if (op == nullptr) {
-            LOGE("add OpItem head failed!");
+            LOGD("add OpItem head failed!");
             return 0;
         }
         lastOpItemOffset_.emplace(opAllocator_.AddrToOffset(op));
     }
     void* addr = opAllocator_.Add(data.first, data.second);
     if (addr == nullptr) {
-        LOGE("CmdList AddCmdListData failed!");
+        LOGD("CmdList AddCmdListData failed!");
         return 0;
     }
     return opAllocator_.AddrToOffset(addr);
 }
 
-const void* CmdList::GetCmdListData(uint32_t offset) const
+const void* CmdList::GetCmdListData(size_t offset, size_t size) const
 {
-    return opAllocator_.OffsetToAddr(offset);
+    return opAllocator_.OffsetToAddr(offset, size);
 }
 
 CmdListData CmdList::GetData() const
@@ -73,20 +71,20 @@ bool CmdList::SetUpImageData(const void* data, size_t size)
     return imageAllocator_.BuildFromDataWithCopy(data, size);
 }
 
-uint32_t CmdList::AddImageData(const void* data, size_t size)
+size_t CmdList::AddImageData(const void* data, size_t size)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     void* addr = imageAllocator_.Add(data, size);
     if (addr == nullptr) {
-        LOGE("CmdList AddImageData failed!");
+        LOGD("CmdList AddImageData failed!");
         return 0;
     }
     return imageAllocator_.AddrToOffset(addr);
 }
 
-const void* CmdList::GetImageData(uint32_t offset) const
+const void* CmdList::GetImageData(size_t offset, size_t size) const
 {
-    return imageAllocator_.OffsetToAddr(offset);
+    return imageAllocator_.OffsetToAddr(offset, size);
 }
 
 CmdListData CmdList::GetAllImageData() const
@@ -94,55 +92,396 @@ CmdListData CmdList::GetAllImageData() const
     return std::make_pair(imageAllocator_.GetData(), imageAllocator_.GetSize());
 }
 
-uint32_t CmdList::AddPixelMap(const std::shared_ptr<Media::PixelMap>& pixelMap)
+OpDataHandle CmdList::AddImage(const Image& image)
 {
-#ifdef SUPPORT_OHOS_PIXMAP
-    std::lock_guard<std::mutex> lock(pixelMapMutex_);
-    pixelMapVec_.emplace_back(pixelMap);
-    return static_cast<uint32_t>(pixelMapVec_.size()) - 1;
-#else
-    return 0;
-#endif
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    OpDataHandle ret = {0, 0};
+    uint32_t uniqueId = image.GetUniqueID();
+
+    for (auto iter = imageHandleVec_.begin(); iter != imageHandleVec_.end(); iter++) {
+        if (iter->first == uniqueId) {
+            return iter->second;
+        }
+    }
+
+    auto data = image.Serialize();
+    if (data == nullptr || data->GetSize() == 0) {
+        LOGD("image is vaild");
+        return ret;
+    }
+    void* addr = imageAllocator_.Add(data->GetData(), data->GetSize());
+    if (addr == nullptr) {
+        LOGD("CmdList AddImageData failed!");
+        return ret;
+    }
+    size_t offset = imageAllocator_.AddrToOffset(addr);
+    imageHandleVec_.push_back(std::pair<size_t, OpDataHandle>(uniqueId, {offset, data->GetSize()}));
+
+    return {offset, data->GetSize()};
 }
 
-std::shared_ptr<Media::PixelMap> CmdList::GetPixelMap(uint32_t id)
+std::shared_ptr<Image> CmdList::GetImage(const OpDataHandle& imageHandle)
 {
-#ifdef SUPPORT_OHOS_PIXMAP
-    std::lock_guard<std::mutex> lock(pixelMapMutex_);
-    if (id >= pixelMapVec_.size()) {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    auto imageIt = imageMap_.find(imageHandle.offset);
+    if (imageIt != imageMap_.end()) {
+        return imageMap_[imageHandle.offset];
+    }
+
+    if (imageHandle.size == 0) {
+        LOGD("image is vaild");
         return nullptr;
     }
-    return pixelMapVec_[id];
-#else
-    return nullptr;
-#endif
+
+    const void* ptr = imageAllocator_.OffsetToAddr(imageHandle.offset, imageHandle.size);
+    if (ptr == nullptr) {
+        LOGD("get image data failed");
+        return nullptr;
+    }
+
+    auto imageData = std::make_shared<Data>();
+    imageData->BuildWithoutCopy(ptr, imageHandle.size);
+    auto image = std::make_shared<Image>();
+    if (image->Deserialize(imageData) == false) {
+        LOGD("image deserialize failed!");
+        return nullptr;
+    }
+    imageMap_[imageHandle.offset] = image;
+    return image;
 }
 
-uint32_t CmdList::GetAllPixelMap(std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapList)
+size_t CmdList::AddBitmapData(const void* data, size_t size)
 {
-#ifdef SUPPORT_OHOS_PIXMAP
-    std::lock_guard<std::mutex> lock(pixelMapMutex_);
-    for (const auto &pixelMap : pixelMapVec_) {
-        pixelMapList.emplace_back(pixelMap);
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    void* addr = bitmapAllocator_.Add(data, size);
+    if (addr == nullptr) {
+        LOGD("CmdList AddImageData failed!");
+        return 0;
     }
-    return pixelMapList.size();
-#else
-    return 0;
-#endif
+    return bitmapAllocator_.AddrToOffset(addr);
 }
 
-uint32_t CmdList::SetupPixelMap(const std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapList)
+const void* CmdList::GetBitmapData(size_t offset, size_t size) const
+{
+    return bitmapAllocator_.OffsetToAddr(offset, size);
+}
+
+bool CmdList::SetUpBitmapData(const void* data, size_t size)
+{
+    return bitmapAllocator_.BuildFromDataWithCopy(data, size);
+}
+
+CmdListData CmdList::GetAllBitmapData() const
+{
+    return std::make_pair(bitmapAllocator_.GetData(), bitmapAllocator_.GetSize());
+}
+
+uint32_t CmdList::AddExtendObject(const std::shared_ptr<ExtendObject>& object)
+{
+    std::lock_guard<std::mutex> lock(extendObjectMutex_);
+    extendObjectVec_.emplace_back(object);
+    return static_cast<uint32_t>(extendObjectVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendObject> CmdList::GetExtendObject(uint32_t index)
+{
+    std::lock_guard<std::mutex> lock(extendObjectMutex_);
+    if (index >= extendObjectVec_.size()) {
+        return nullptr;
+    }
+    return extendObjectVec_[index];
+}
+
+uint32_t CmdList::GetAllExtendObject(std::vector<std::shared_ptr<ExtendObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(extendObjectMutex_);
+    for (const auto &object : extendObjectVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupExtendObject(const std::vector<std::shared_ptr<ExtendObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(extendObjectMutex_);
+    for (const auto &object : objectList) {
+        extendObjectVec_.emplace_back(object);
+    }
+    return extendObjectVec_.size();
+}
+
+uint32_t CmdList::AddRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd)
+{
+    std::lock_guard<std::mutex> lock(recordCmdMutex_);
+    recordCmdVec_.emplace_back(recordCmd);
+    return static_cast<uint32_t>(recordCmdVec_.size()) - 1;
+}
+
+std::shared_ptr<RecordCmd> CmdList::GetRecordCmd(uint32_t index)
+{
+    std::lock_guard<std::mutex> lock(recordCmdMutex_);
+    if (index >= recordCmdVec_.size()) {
+        return nullptr;
+    }
+    return recordCmdVec_[index];
+}
+
+uint32_t CmdList::SetupRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList)
+{
+    std::lock_guard<std::mutex> lock(recordCmdMutex_);
+    for (const auto &recordCmd : recordCmdList) {
+        recordCmdVec_.emplace_back(recordCmd);
+    }
+    return recordCmdVec_.size();
+}
+
+uint32_t CmdList::GetAllRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList)
+{
+    std::lock_guard<std::mutex> lock(recordCmdMutex_);
+    for (const auto &recordCmd : recordCmdVec_) {
+        recordCmdList.emplace_back(recordCmd);
+    }
+    return recordCmdList.size();
+}
+
+uint32_t CmdList::AddImageObject(const std::shared_ptr<ExtendImageObject>& object)
+{
+    std::lock_guard<std::mutex> lock(imageObjectMutex_);
+    imageObjectVec_.emplace_back(object);
+    return static_cast<uint32_t>(imageObjectVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendImageObject> CmdList::GetImageObject(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(imageObjectMutex_);
+    if (id >= imageObjectVec_.size()) {
+        return nullptr;
+    }
+    return imageObjectVec_[id];
+}
+
+uint32_t CmdList::GetAllObject(std::vector<std::shared_ptr<ExtendImageObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageObjectMutex_);
+    for (const auto &object : imageObjectVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupObject(const std::vector<std::shared_ptr<ExtendImageObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageObjectMutex_);
+    for (const auto &object : objectList) {
+        imageObjectVec_.emplace_back(object);
+    }
+    return imageObjectVec_.size();
+}
+
+uint32_t CmdList::AddImageBaseObj(const std::shared_ptr<ExtendImageBaseObj>& object)
+{
+    std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+    imageBaseObjVec_.emplace_back(object);
+    return static_cast<uint32_t>(imageBaseObjVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendImageBaseObj> CmdList::GetImageBaseObj(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+    if (id >= imageBaseObjVec_.size()) {
+        return nullptr;
+    }
+    return imageBaseObjVec_[id];
+}
+
+uint32_t CmdList::GetAllBaseObj(std::vector<std::shared_ptr<ExtendImageBaseObj>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+    for (const auto &object : imageBaseObjVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupBaseObj(const std::vector<std::shared_ptr<ExtendImageBaseObj>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+    for (const auto &object : objectList) {
+        imageBaseObjVec_.emplace_back(object);
+    }
+    return imageBaseObjVec_.size();
+}
+
+void CmdList::CopyObjectTo(CmdList& other) const
 {
 #ifdef SUPPORT_OHOS_PIXMAP
-    std::lock_guard<std::mutex> lock(pixelMapMutex_);
-    for (const auto &pixelMap : pixelMapList) {
-        pixelMapVec_.emplace_back(pixelMap);
-    }
-    return pixelMapVec_.size();
-#else
-    return 0;
+    other.imageObjectVec_ = imageObjectVec_;
 #endif
+    other.imageBaseObjVec_ = imageBaseObjVec_;
 }
+
+uint32_t CmdList::GetOpCnt() const
+{
+    return opCnt_;
+}
+
+#ifdef ROSEN_OHOS
+uint32_t CmdList::AddSurfaceBufferEntry(const std::shared_ptr<SurfaceBufferEntry>& surfaceBufferEntry)
+{
+    std::lock_guard<std::mutex> lock(surfaceBufferEntryMutex_);
+    surfaceBufferEntryVec_.emplace_back(surfaceBufferEntry);
+    return static_cast<uint32_t>(surfaceBufferEntryVec_.size()) - 1;
+}
+
+std::shared_ptr<SurfaceBufferEntry> CmdList::GetSurfaceBufferEntry(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(surfaceBufferEntryMutex_);
+    if (id >= surfaceBufferEntryVec_.size()) {
+        return nullptr;
+    }
+    return surfaceBufferEntryVec_[id];
+}
+
+uint32_t CmdList::GetAllSurfaceBufferEntry(std::vector<std::shared_ptr<SurfaceBufferEntry>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(surfaceBufferEntryMutex_);
+    for (const auto &object : surfaceBufferEntryVec_) {
+        objectList.emplace_back(object);
+    }
+    return static_cast<uint32_t>(objectList.size());
+}
+
+uint32_t CmdList::SetupSurfaceBufferEntry(const std::vector<std::shared_ptr<SurfaceBufferEntry>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(surfaceBufferEntryMutex_);
+    for (const auto &object : objectList) {
+        surfaceBufferEntryVec_.emplace_back(object);
+    }
+    return static_cast<uint32_t>(surfaceBufferEntryVec_.size());
+}
+#endif
+
+uint32_t CmdList::AddDrawFuncOjb(const std::shared_ptr<ExtendDrawFuncObj> &object)
+{
+    std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
+    drawFuncObjVec_.emplace_back(object);
+    return static_cast<uint32_t>(drawFuncObjVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendDrawFuncObj> CmdList::GetDrawFuncObj(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
+    if (id >= drawFuncObjVec_.size()) {
+        return nullptr;
+    }
+    return drawFuncObjVec_[id];
+}
+
+std::string CmdList::ProfilerPushAllocators()
+{
+    std::stringstream stream;
+    size_t size;
+
+    {
+        std::lock_guard<std::recursive_mutex> lock(mutex_);
+
+        size = opAllocator_.GetSize();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+        stream.write(reinterpret_cast<const char*>(opAllocator_.GetData()), opAllocator_.GetSize());
+
+        size = imageAllocator_.GetSize();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+        stream.write(reinterpret_cast<const char*>(imageAllocator_.GetData()), imageAllocator_.GetSize());
+
+        size = bitmapAllocator_.GetSize();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+        stream.write(reinterpret_cast<const char*>(bitmapAllocator_.GetData()), bitmapAllocator_.GetSize());
+
+        size = imageHandleVec_.size();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(imageObjectMutex_);
+        size = imageObjectVec_.size();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+        size = imageBaseObjVec_.size();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(extendObjectMutex_);
+        size = extendObjectVec_.size();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
+        size = drawFuncObjVec_.size();
+        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+    }
+
+    return stream.str();
+}
+
+void CmdList::ProfilerPopAllocators(const std::string& data)
+{
+    std::vector<uint8_t> buffer;
+    size_t bufferSize;
+    std::stringstream stream(data);
+    size_t size;
+
+    {
+        std::lock_guard<std::recursive_mutex> lock(mutex_);
+
+        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
+        buffer.resize(bufferSize);
+        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
+        opAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
+
+        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
+        buffer.resize(bufferSize);
+        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
+        imageAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
+
+        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
+        buffer.resize(bufferSize);
+        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
+        bitmapAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
+
+        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+        imageHandleVec_.resize(size);
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(imageObjectMutex_);
+        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+        imageObjectVec_.resize(size);
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
+        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+        imageBaseObjVec_.resize(size);
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(extendObjectMutex_);
+        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+        extendObjectVec_.resize(size);
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
+        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+        drawFuncObjVec_.resize(size);
+    }
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

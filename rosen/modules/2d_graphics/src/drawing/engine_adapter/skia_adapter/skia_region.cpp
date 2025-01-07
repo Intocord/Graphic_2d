@@ -17,7 +17,10 @@
 
 #include "include/core/SkRegion.h"
 #include "include/core/SkRect.h"
+#include "src/core/SkReadBuffer.h"
+#include "src/core/SkWriteBuffer.h"
 
+#include "utils/data.h"
 #include "utils/region.h"
 #include "utils/log.h"
 #include "skia_path.h"
@@ -27,6 +30,11 @@ namespace Rosen {
 namespace Drawing {
 
 SkiaRegion::SkiaRegion() noexcept : skRegion_(std::make_shared<SkRegion>()) {}
+
+bool SkiaRegion::Contains(int32_t x, int32_t y) const
+{
+    return skRegion_->contains(x, y);
+}
 
 bool SkiaRegion::SetRect(const RectI& rectI)
 {
@@ -39,32 +47,107 @@ bool SkiaRegion::SetPath(const Path& path, const Region& clip)
     auto skPath = path.GetImpl<SkiaPath>()->GetPath();
     auto skRegion = clip.GetImpl<SkiaRegion>()->GetSkRegion();
     if (skRegion == nullptr) {
-        LOGE("SkiaRegion::SetPath, skRegion is nullptr");
+        LOGD("SkiaRegion::SetPath, skRegion is nullptr");
         return false;
     }
 
     return skRegion_->setPath(skPath, *skRegion);
 }
 
+bool SkiaRegion::GetBoundaryPath(Path* path) const
+{
+    if (!path) {
+        return skRegion_->getBoundaryPath(nullptr);
+    }
+    auto skiaPath = path->GetImpl<SkiaPath>();
+    if (!skiaPath) {
+        LOGD("SkiaRegion::GetBoundaryPath, skiaPath is nullptr");
+        return skRegion_->getBoundaryPath(nullptr);
+    }
+    SkPath skPath = skiaPath->GetPath();
+    bool res = skRegion_->getBoundaryPath(&skPath);
+    skiaPath->SetPath(skPath);
+    return res;
+}
+
 bool SkiaRegion::IsIntersects(const Region& other) const
 {
     auto skRegion = other.GetImpl<SkiaRegion>()->GetSkRegion();
     if (skRegion == nullptr) {
-        LOGE("SkiaRegion::SetPath, skRegion is nullptr");
+        LOGD("SkiaRegion::IsIntersects, skRegion is nullptr");
         return false;
     }
 
     return skRegion_->intersects(*skRegion);
 }
 
+bool SkiaRegion::IsEmpty() const
+{
+    return skRegion_->isEmpty();
+}
+
+bool SkiaRegion::IsRect() const
+{
+    return skRegion_->isRect();
+}
+
+bool SkiaRegion::IsRegionContained(const Region& other) const
+{
+    auto skRegion = other.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::IsRegionContained, skRegion is nullptr");
+        return false;
+    }
+
+    return skRegion_->contains(*skRegion);
+}
+
 bool SkiaRegion::Op(const Region& region, RegionOp op)
 {
     auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
     if (skRegion == nullptr) {
-        LOGE("SkiaRegion::SetPath, skRegion is nullptr");
+        LOGD("SkiaRegion::Op, skRegion is nullptr");
         return false;
     }
     return skRegion_->op(*skRegion, static_cast<SkRegion::Op>(op));
+}
+
+bool SkiaRegion::QuickReject(const RectI& rectI) const
+{
+    auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    return skRegion_->quickReject(skIRect);
+}
+
+void SkiaRegion::Clone(const Region& other)
+{
+    auto skRegion = other.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::Clone, skRegion is nullptr");
+        return;
+    }
+    *skRegion_ = *skRegion;
+}
+
+std::shared_ptr<Data> SkiaRegion::Serialize() const
+{
+    SkBinaryWriteBuffer writer;
+    writer.writeRegion(*skRegion_);
+    size_t length = writer.bytesWritten();
+    std::shared_ptr<Data> data = std::make_shared<Data>();
+    data->BuildUninitialized(length);
+    writer.writeToMemory(data->WritableData());
+    return data;
+}
+
+bool SkiaRegion::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaRegion::Deserialize, data is invalid!");
+        return false;
+    }
+    SkReadBuffer reader(data->GetData(), data->GetSize());
+    reader.readRegion(skRegion_.get());
+    return true;
 }
 
 std::shared_ptr<SkRegion> SkiaRegion::GetSkRegion() const

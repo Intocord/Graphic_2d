@@ -18,141 +18,130 @@
 
 #include "common/rs_macros.h"
 #include "property/rs_properties.h"
-#ifndef USE_ROSEN_DRAWING
-#include "pipeline/rs_draw_cmd_list.h"
-#else
 #include "recording/draw_cmd_list.h"
 #include "draw/surface.h"
-#endif
+#include "effect/runtime_shader_builder.h"
+#include "effect/runtime_blender_builder.h"
 
 namespace OHOS {
 namespace Rosen {
-#ifdef USE_ROSEN_DRAWING
-class RSDrawingFilter;
-#endif
+namespace {
+constexpr int MAX_LIGHT_SOURCES = 12;
+}
 class RSPaintFilterCanvas;
-enum FilterType {
+class RSDrawingFilter;
+class RSDrawingFilterOriginal;
+enum class FilterType {
     BACKGROUND_FILTER,
     FOREGROUND_FILTER,
 };
 class RSB_EXPORT RSPropertiesPainter {
 public:
-#ifndef USE_ROSEN_DRAWING
-    static void Clip(SkCanvas& canvas, RectF rect, bool isAntiAlias = true);
     static void SetBgAntiAlias(bool forceBgAntiAlias);
     static bool GetBgAntiAlias();
-    static void DrawBackground(const RSProperties& properties, RSPaintFilterCanvas& canvas, bool isAntiAlias = true);
-    static void DrawBorder(const RSProperties& properties, SkCanvas& canvas);
-    static void DrawFrame(const RSProperties& properties, RSPaintFilterCanvas& canvas, DrawCmdListPtr& drawCmdList);
+    static void DrawBackground(const RSProperties& properties, RSPaintFilterCanvas& canvas,
+        bool isAntiAlias = true, bool isSurfaceView = false);
     static void GetShadowDirtyRect(RectI& dirtyShadow, const RSProperties& properties,
-        const RRect* rrect = nullptr, bool isAbsCoordinate = true);
-    static void DrawShadow(const RSProperties& properties,
-        RSPaintFilterCanvas& canvas, const RRect* rrect = nullptr, bool isLeashWindow = false);
-    static void DrawFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas, FilterType filterType,
-        const std::optional<SkRect>& rect = std::nullopt);
-    static void DrawLinearGradientBlurFilter(
-        const RSProperties& properties, RSPaintFilterCanvas& canvas, const std::optional<SkRect>& rect = std::nullopt);
-    static void DrawForegroundColor(const RSProperties& properties, SkCanvas& canvas);
-    static void DrawMask(const RSProperties& properties, SkCanvas& canvas);
-    static void DrawMask(const RSProperties& properties, SkCanvas& canvas, SkRect maskBounds);
-    static bool GetGravityMatrix(Gravity gravity, RectF rect, float w, float h, SkMatrix& mat);
-    static SkRRect RRect2SkRRect(const RRect& rr);
-    static SkRect Rect2SkRect(const RectF& r);
+        const RRect* rrect = nullptr, bool isAbsCoordinate = true, bool radiusInclude = true);
+    static void GetForegroundEffectDirtyRect(RectI& dirtyForegroundEffect,
+        const RSProperties& properties, const bool isAbsCoordinate = true);
+    static void GetDistortionEffectDirtyRect(RectI& dirtyDistortionEffect, const RSProperties& properties);
+    static void DrawShadow(const RSProperties& properties, RSPaintFilterCanvas& canvas, const RRect* rrect = nullptr);
     static int GetAndResetBlurCnt();
-    static SkColor CalcAverageColor(sk_sp<SkImage> imageSnapshot);
-
+    static void GetOutlineDirtyRect(RectI& dirtyOutline,
+        const RSProperties& properties, const bool isAbsCoordinate = true);
+    static void GetDarkColor(RSColor& color);
+    // todo: doublecheck if calculate correct
+    static void GetPixelStretchDirtyRect(RectI& dirtyPixelStretch,
+        const RSProperties& properties, const bool isAbsCoordinate = true);
     static void DrawPixelStretch(const RSProperties& properties, RSPaintFilterCanvas& canvas);
-    // functions that are dedicated to driven render [start]
-    static RectF GetCmdsClipRect(DrawCmdListPtr& cmds);
-    static void DrawFrameForDriven(const RSProperties& properties, RSPaintFilterCanvas& canvas, DrawCmdListPtr& cmds);
-    // functions that are dedicated to driven render [end]
-    static void DrawSpherize(const RSProperties& properties, RSPaintFilterCanvas& canvas,
-        const sk_sp<SkSurface>& spherizeSurface);
-
-    // EffectView and useEffect
-    static void DrawBackgroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas, const SkIRect& rect);
     static void DrawForegroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
     static void ApplyBackgroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
 
     // Foreground Color filter
     static void DrawColorFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas);
 
+    static void DrawBinarizationShader(const RSProperties& properties, RSPaintFilterCanvas& canvas);
     static void DrawLightUpEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
     static void DrawDynamicLightUp(const RSProperties& properties, RSPaintFilterCanvas& canvas);
-private:
-    inline static int g_blurCnt = 0;
-    static void DrawColorfulShadowInner(const RSProperties& properties, RSPaintFilterCanvas& canvas, SkPath& path);
-    static void DrawShadowInner(const RSProperties& properties, RSPaintFilterCanvas& canvas, SkPath& path);
-#ifdef NEW_SKIA
-    static bool GetGradientDirectionPoints(SkPoint (&pts)[2],
-                                const SkRect& clipBounds, GradientDirection direction);
-    static void TransformGradientBlurDirection(uint8_t& direction, const uint8_t directionBias);
-    static sk_sp<SkShader> MakeAlphaGradientShader(const SkRect& clipBounds,
-                                const std::shared_ptr<RSLinearGradientBlurPara>& para, uint8_t directionBias);
-    static sk_sp<SkShader> MakeHorizontalMeanBlurShader(float radiusIn,
-                                            sk_sp<SkShader> shader, sk_sp<SkShader> gradientShader);
-    static sk_sp<SkShader> MakeVerticalMeanBlurShader(float radiusIn,
-                                            sk_sp<SkShader> shader, sk_sp<SkShader> gradientShader);
-    static sk_sp<SkShader> MakeLightUpEffectShader(float lightUpDeg, sk_sp<SkShader> imageShader);
-    static sk_sp<SkShader> MakeDynamicLightUpShader(
-        float dynamicLightUpRate, float dynamicLightUpDeg, sk_sp<SkShader> imageShader);
-    static void DrawHorizontalLinearGradientBlur(SkSurface* skSurface, RSPaintFilterCanvas& canvas,
-        float radius, sk_sp<SkShader> alphaGradientShader, const SkIRect& clipIPadding);
-    static void DrawVerticalLinearGradientBlur(SkSurface* skSurface, RSPaintFilterCanvas& canvas,
-        float radius, sk_sp<SkShader> alphaGradientShader, const SkIRect& clipIPadding);
-    static uint8_t CalcDirectionBias(const SkMatrix& mat);
-#endif
-#else
+    static void DrawDynamicDim(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+    static void DrawParticle(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+
+    // BlendMode
+    static bool IsDangerousBlendMode(int blendMode, int blendApplyType);
+
     static void Clip(Drawing::Canvas& canvas, RectF rect, bool isAntiAlias = true);
-    static void SetBgAntiAlias(bool forceBgAntiAlias);
-    static bool GetBgAntiAlias();
-    static void DrawBackground(const RSProperties& properties, RSPaintFilterCanvas& canvas, bool isAntiAlias = true);
     static void DrawBorder(const RSProperties& properties, Drawing::Canvas& canvas);
-    static void DrawFrame(const RSProperties& properties, RSPaintFilterCanvas& canvas,
-        Drawing::DrawCmdListPtr& drawCmdList);
-    static void GetShadowDirtyRect(RectI& dirtyShadow, const RSProperties& properties,
-        const RRect* rrect = nullptr, bool isAbsCoordinate = true);
-    static void DrawShadow(const RSProperties& properties,
-        RSPaintFilterCanvas& canvas, const RRect* rrect = nullptr, bool isLeashWindow = false);
+    static void DrawOutline(const RSProperties& properties, Drawing::Canvas& canvas);
+    static void DrawLight(const RSProperties& properties, Drawing::Canvas& canvas);
+    static void DrawFrame(
+        const RSProperties& properties, RSPaintFilterCanvas& canvas, Drawing::DrawCmdListPtr& drawCmdList);
     static void DrawFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas, FilterType filterType,
-        const std::optional<Drawing::Rect>& rect = std::nullopt);
-    static void DrawLinearGradientBlurFilter(const RSProperties& properties,
-        RSPaintFilterCanvas& canvas, const std::optional<Drawing::Rect>& rect = std::nullopt);
+        const std::optional<Drawing::Rect>& rect = std::nullopt,
+        const std::shared_ptr<RSFilter>& externalFilter = nullptr);
+    static void DrawForegroundFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas);
     static void DrawForegroundColor(const RSProperties& properties, Drawing::Canvas& canvas);
     static void DrawMask(const RSProperties& properties, Drawing::Canvas& canvas);
     static void DrawMask(const RSProperties& properties, Drawing::Canvas& canvas, Drawing::Rect maskBounds);
     static bool GetGravityMatrix(Gravity gravity, RectF rect, float w, float h, Drawing::Matrix& mat);
     static Drawing::RoundRect RRect2DrawingRRect(const RRect& rr);
     static Drawing::Rect Rect2DrawingRect(const RectF& r);
-    static int GetAndResetBlurCnt();
     static Drawing::ColorQuad CalcAverageColor(std::shared_ptr<Drawing::Image> imageSnapshot);
-
-    static void DrawPixelStretch(const RSProperties& properties, RSPaintFilterCanvas& canvas);
-    // functions that are dedicated to driven render [start]
-    static RectF GetCmdsClipRect(Drawing::DrawCmdListPtr& cmds);
-    static void DrawFrameForDriven(const RSProperties& properties, RSPaintFilterCanvas& canvas,
-        Drawing::DrawCmdListPtr& cmds);
-    // functions that are dedicated to driven render [end]
     static void DrawSpherize(const RSProperties& properties, RSPaintFilterCanvas& canvas,
         const std::shared_ptr<Drawing::Surface>& spherizeSurface);
+    static std::shared_ptr<Drawing::Blender> MakeDynamicBrightnessBlender(const RSDynamicBrightnessPara& params);
+    static std::shared_ptr<Drawing::RuntimeBlenderBuilder> MakeDynamicBrightnessBuilder();
+    static std::shared_ptr<Drawing::Blender> MakeDynamicLightUpBlender(
+        float dynamicLightUpRate, float dynamicLightUpDeg);
+    static std::shared_ptr<Drawing::Image> DrawGreyAdjustment(
+        Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image, const Vector2f& greyCoef);
+    static std::shared_ptr<Drawing::Blender> MakeLightUpEffectBlender(const float lightUpDeg);
 
     // EffectView and useEffect
-    static void DrawBackgroundEffect(
-        const RSProperties& properties, RSPaintFilterCanvas& canvas, const Drawing::RectI& rect);
-    static void DrawForegroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
-    static void ApplyBackgroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+    static void DrawBackgroundImageAsEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+    static void DrawBackgroundEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
 
-    // Foreground Color filter
-    static void DrawColorFilter(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+    static const bool BLUR_ENABLED;
+    static const bool FOREGROUND_FILTER_ENABLED;
 
-    static void DrawLightUpEffect(const RSProperties& properties, RSPaintFilterCanvas& canvas);
-    static void DrawDynamicLightUp(const RSProperties& properties, RSPaintFilterCanvas& canvas);
 private:
-    inline static int g_blurCnt = 0;
+    static void ApplyBackgroundEffectFallback(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+    static RRect GetRRectForDrawingBorder(const RSProperties& properties, const std::shared_ptr<RSBorder>& border,
+        const bool isOutline);
+    static RRect GetInnerRRectForDrawingBorder(const RSProperties& properties, const std::shared_ptr<RSBorder>& border,
+        const bool isOutline);
+    static void ClipVisibleCanvas(const RSProperties& properties, RSPaintFilterCanvas& canvas);
+
     static void DrawColorfulShadowInner(
         const RSProperties& properties, RSPaintFilterCanvas& canvas, Drawing::Path& path);
     static void DrawShadowInner(const RSProperties& properties, RSPaintFilterCanvas& canvas, Drawing::Path& path);
-#endif
+    static void DrawLightInner(const RSProperties& properties, Drawing::Canvas& canvas,
+        std::shared_ptr<Drawing::RuntimeShaderBuilder>& lightBuilder,
+        const std::vector<std::pair<std::shared_ptr<RSLightSource>, Vector4f>>& lightSourcesAndPosVec);
+    static void DrawContentLight(const RSProperties& properties, Drawing::Canvas& canvas,
+        std::shared_ptr<Drawing::RuntimeShaderBuilder>& lightBuilder, Drawing::Brush& brush,
+        const std::array<float, MAX_LIGHT_SOURCES>& lightIntensityArray);
+    static void DrawBorderLight(const RSProperties& properties, Drawing::Canvas& canvas,
+        std::shared_ptr<Drawing::RuntimeShaderBuilder>& lightBuilder, Drawing::Pen& pen,
+        const std::array<float, MAX_LIGHT_SOURCES>& lightIntensityArray);
+    static std::shared_ptr<Drawing::ShaderEffect> MakeDynamicDimShader(
+        float dynamicDimDeg, std::shared_ptr<Drawing::ShaderEffect> imageShader);
+    static std::shared_ptr<Drawing::ShaderEffect> MakeBinarizationShader(float low, float high,
+        float thresholdLow, float thresholdHigh,
+        std::shared_ptr<Drawing::ShaderEffect> imageShader);
+    static std::shared_ptr<Drawing::RuntimeEffect> MakeGreyAdjustmentEffect();
+
+    static void DrawBorderBase(const RSProperties& properties, Drawing::Canvas& canvas,
+        const std::shared_ptr<RSBorder>& border, const bool isOutline);
+    static const std::shared_ptr<Drawing::RuntimeShaderBuilder>& GetPhongShaderBuilder();
+
+    static std::shared_ptr<Drawing::RuntimeEffect> greyAdjustEffect_;
+    static std::shared_ptr<Drawing::RuntimeEffect> binarizationShaderEffect_;
+    static std::shared_ptr<Drawing::RuntimeEffect> lightUpEffectBlender_;
+    static std::shared_ptr<Drawing::RuntimeEffect> dynamicBrightnessBlenderEffect_;
+    static std::shared_ptr<Drawing::RuntimeEffect> dynamicLightUpBlenderEffect_;
+    static std::shared_ptr<Drawing::RuntimeEffect> dynamicDimShaderEffect_;
+    inline static int g_blurCnt = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

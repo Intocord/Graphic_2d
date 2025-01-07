@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -21,7 +21,7 @@
 
 namespace OHOS {
 namespace ColorManager {
-void JsColorSpace::Finalizer(NativeEngine* engine, void* data, void* hint)
+void JsColorSpace::Finalizer(napi_env env, void* data, void* hint)
 {
     auto jsColorSpace = std::unique_ptr<JsColorSpace>(static_cast<JsColorSpace*>(data));
     if (jsColorSpace == nullptr) {
@@ -35,99 +35,220 @@ void JsColorSpace::Finalizer(NativeEngine* engine, void* data, void* hint)
     }
 }
 
-NativeValue* JsColorSpace::GetColorSpaceName(NativeEngine* engine, NativeCallbackInfo* info)
+napi_value JsColorSpace::GetColorSpaceName(napi_env env, napi_callback_info info)
 {
-    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(engine, info);
+    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(env, info);
     if (me == nullptr) {
-        engine->Throw(CreateJsError(*engine,
-            static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Js color space object is nullptr."));
         return nullptr;
     }
-    return me->OnGetColorSpaceName(*engine, *info);
+    return me->OnGetColorSpaceName(env, info);
 }
 
-NativeValue* JsColorSpace::GetWhitePoint(NativeEngine* engine, NativeCallbackInfo* info)
+napi_value JsColorSpace::GetSendableColorSpaceName(napi_env env, napi_callback_info info)
 {
-    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(engine, info);
+    JsColorSpace* me = CheckSendableParamsAndGetThis<JsColorSpace>(env, info);
     if (me == nullptr) {
-        engine->Throw(CreateJsError(*engine,
-            static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Js color space object is nullptr."));
         return nullptr;
     }
-    return me->OnGetWhitePoint(*engine, *info);
+    return me->OnGetSendableColorSpaceName(env, info);
 }
 
-NativeValue* JsColorSpace::GetGamma(NativeEngine* engine, NativeCallbackInfo* info)
+napi_value JsColorSpace::GetWhitePoint(napi_env env, napi_callback_info info)
 {
-    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(engine, info);
+    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(env, info);
     if (me == nullptr) {
-        engine->Throw(CreateJsError(*engine,
-            static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Js color space object is nullptr."));
         return nullptr;
     }
-    return me->OnGetGamma(*engine, *info);
+    return me->OnGetWhitePoint(env, info);
 }
 
-NativeValue* JsColorSpace::OnGetColorSpaceName(NativeEngine& engine, NativeCallbackInfo& info)
+napi_value JsColorSpace::GetSendableWhitePoint(napi_env env, napi_callback_info info)
 {
+    JsColorSpace* me = CheckSendableParamsAndGetThis<JsColorSpace>(env, info);
+    if (me == nullptr) {
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Js color space object is nullptr."));
+        return nullptr;
+    }
+    return me->OnGetSendableWhitePoint(env, info);
+}
+
+napi_value JsColorSpace::GetGamma(napi_env env, napi_callback_info info)
+{
+    JsColorSpace* me = CheckParamsAndGetThis<JsColorSpace>(env, info);
+    if (me == nullptr) {
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Js color space object is nullptr."));
+        return nullptr;
+    }
+    return me->OnGetGamma(env, info);
+}
+
+napi_value JsColorSpace::GetSendableGamma(napi_env env, napi_callback_info info)
+{
+    JsColorSpace* me = CheckSendableParamsAndGetThis<JsColorSpace>(env, info);
+    if (me == nullptr) {
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Js color space object is nullptr."));
+        return nullptr;
+    }
+    return me->OnGetSendableGamma(env, info);
+}
+
+napi_value JsColorSpace::OnGetColorSpaceName(napi_env env, napi_callback_info info)
+{
+    napi_value value = nullptr;
     if (colorSpaceToken_ == nullptr) {
         CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
-        engine.Throw(CreateJsError(engine, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Native color space object is nullptr."));
-        return engine.CreateUndefined();
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+        return value;
     }
     ColorSpaceName csName = colorSpaceToken_->GetColorSpaceName();
-    if (NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.count(csName) != 0) {
+    auto iter = NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.find(csName);
+    if (iter != NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.end()) {
         CMLOGI("[NAPI]get color space name %{public}u, api type %{public}u",
-            csName, NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.at(csName));
-        return CreateJsValue(engine, NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.at(csName));
+            csName, iter->second);
+        return CreateJsValue(env, iter->second);
     }
     CMLOGE("[NAPI]get color space name %{public}u, but not in api type", csName);
-    engine.Throw(CreateJsError(engine,
-        static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_INVALID_PARAM)),
-        "Parameter check fails. Color space type " + std::to_string(static_cast<int32_t>(csName)) +
-        "does not in supported type list."));
-    return engine.CreateUndefined();
+    std::string errMsg = "BusinessError 401: Parameter error, the type of colorspace " +
+        std::to_string(static_cast<int32_t>(csName)) + "must be in supported type list.";
+    napi_throw(env,
+        CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_INVALID_PARAM)),
+        errMsg));
+    NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+    return value;
 }
 
-NativeValue* JsColorSpace::OnGetWhitePoint(NativeEngine& engine, NativeCallbackInfo& info)
+napi_value JsColorSpace::OnGetSendableColorSpaceName(napi_env env, napi_callback_info info)
 {
+    napi_value value = nullptr;
     if (colorSpaceToken_ == nullptr) {
         CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
-        engine.Throw(CreateJsError(engine, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Native color space object is nullptr."));
-        return engine.CreateUndefined();
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+        return value;
+    }
+    ColorSpaceName csName = colorSpaceToken_->GetColorSpaceName();
+    auto iter = NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.find(csName);
+    if (iter != NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.end()) {
+        CMLOGI("[NAPI]get color space name %{public}u, api type %{public}u",
+            csName, iter->second);
+        return CreateJsValue(env, iter->second);
+    }
+    CMLOGE("[NAPI]get color space name %{public}u, but not in api type", csName);
+    std::string errMsg = "BusinessError 401: Parameter error, the type of colorspace " +
+        std::to_string(static_cast<int32_t>(csName)) + "must be in supported type list.";
+    napi_throw(env,
+        CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_INVALID_PARAM)),
+        errMsg));
+    NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+    return value;
+}
+
+napi_value JsColorSpace::OnGetWhitePoint(napi_env env, napi_callback_info info)
+{
+    napi_value arrayValue = nullptr;
+    if (colorSpaceToken_ == nullptr) {
+        CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Native color space object is nullptr."));
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &arrayValue));
+        return arrayValue;
     }
     std::array<float, DIMES_2> wp = colorSpaceToken_->GetWhitePoint();
-    NativeValue* arrayValue = engine.CreateArray(DIMES_2);
-    NativeArray* array = ConvertNativeValueTo<NativeArray>(arrayValue);
+    NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_create_array_with_length(env, DIMES_2, &arrayValue));
     for (uint32_t i = 0; i < DIMES_2; i++) {
-        array->SetElement(i, CreateJsValue(engine, wp[i]));
+        napi_value eleValue = CreateJsValue(env, wp[i]);
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_set_element(env, arrayValue, i, eleValue));
     }
     return arrayValue;
 }
 
-NativeValue* JsColorSpace::OnGetGamma(NativeEngine& engine, NativeCallbackInfo& info)
+napi_value JsColorSpace::OnGetSendableWhitePoint(napi_env env, napi_callback_info info)
 {
+    napi_value arrayValue = nullptr;
     if (colorSpaceToken_ == nullptr) {
         CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
-        engine.Throw(CreateJsError(engine, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
             "Parameter check fails. Native color space object is nullptr."));
-        return engine.CreateUndefined();
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &arrayValue));
+        return arrayValue;
     }
-    float gamma = colorSpaceToken_->GetGamma();
-    return CreateJsValue(engine, gamma);
+    std::array<float, DIMES_2> wp = colorSpaceToken_->GetWhitePoint();
+    NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_create_sendable_array_with_length(env, DIMES_2, &arrayValue));
+    for (uint32_t i = 0; i < DIMES_2; i++) {
+        napi_value eleValue = CreateJsValue(env, wp[i]);
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_set_element(env, arrayValue, i, eleValue));
+    }
+    return arrayValue;
 }
 
-void BindFunctions(NativeEngine& engine, NativeObject* object)
+napi_value JsColorSpace::OnGetGamma(napi_env env, napi_callback_info info)
 {
-    const char *moduleName = "JsColorSpace";
-    BindNativeFunction(engine, *object, "getColorSpaceName", moduleName, JsColorSpace::GetColorSpaceName);
-    BindNativeFunction(engine, *object, "getWhitePoint", moduleName, JsColorSpace::GetWhitePoint);
-    BindNativeFunction(engine, *object, "getGamma", moduleName, JsColorSpace::GetGamma);
+    napi_value value = nullptr;
+    if (colorSpaceToken_ == nullptr) {
+        CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Native color space object is nullptr."));
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+        return value;
+    }
+    float gamma = colorSpaceToken_->GetGamma();
+    return CreateJsValue(env, gamma);
+}
+
+napi_value JsColorSpace::OnGetSendableGamma(napi_env env, napi_callback_info info)
+{
+    napi_value value = nullptr;
+    if (colorSpaceToken_ == nullptr) {
+        CMLOGE("[NAPI]colorSpaceToken_ is nullptr");
+        napi_throw(env,
+            CreateJsError(env, static_cast<int32_t>(JS_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_NULLPTR)),
+            "Parameter check fails. Native color space object is nullptr."));
+        NAPI_CALL_WITH_ERRCODE_DEFAULT(env, napi_get_undefined(env, &value));
+        return value;
+    }
+    float gamma = colorSpaceToken_->GetGamma();
+    return CreateJsValue(env, gamma);
+}
+
+napi_status BindFunctions(napi_env env, napi_value object)
+{
+    napi_status status = napi_ok;
+    status = BindNativeFunction(env, object, "getColorSpaceName", nullptr, JsColorSpace::GetColorSpaceName);
+    if (status != napi_ok) {
+        return status;
+    }
+    status = BindNativeFunction(env, object, "getWhitePoint", nullptr, JsColorSpace::GetWhitePoint);
+    if (status != napi_ok) {
+        return status;
+    }
+    status = BindNativeFunction(env, object, "getGamma", nullptr, JsColorSpace::GetGamma);
+    if (status != napi_ok) {
+        return status;
+    }
+    return status;
 }
 } // namespace ColorManager
 } // namespace OHOS

@@ -16,6 +16,7 @@
 #include "command/rs_base_node_command.h"
 
 #include "pipeline/rs_base_render_node.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -27,9 +28,13 @@ void BaseNodeCommandHelper::Destroy(RSContext& context, NodeId nodeId)
     if (node == nullptr) {
         return;
     }
+    auto parent = node->GetParent().lock();
     node->ClearChildren();
     node->RemoveFromTree();
     nodeMap.UnregisterRenderNode(node->GetId());
+    if (parent) {
+        parent->RemoveChildFromFulllist(node->GetId());
+    }
 }
 
 void BaseNodeCommandHelper::AddChild(RSContext& context, NodeId nodeId, NodeId childNodeId, int32_t index)
@@ -39,6 +44,8 @@ void BaseNodeCommandHelper::AddChild(RSContext& context, NodeId nodeId, NodeId c
     auto child = nodeMap.GetRenderNode(childNodeId);
     if (node && child) {
         node->AddChild(child, index);
+    } else if (child == nullptr) {
+        RS_LOGE("BaseNodeCommandHelper::AddChild child:%{public}" PRIu64 " not found in map", childNodeId);
     }
 }
 
@@ -81,6 +88,34 @@ void BaseNodeCommandHelper::RemoveCrossParentChild(RSContext& context, NodeId no
     auto newParent = nodeMap.GetRenderNode(newParentId);
     if (node && child && newParent) {
         node->RemoveCrossParentChild(child, newParent);
+    }
+}
+
+void BaseNodeCommandHelper::SetIsCrossNode(RSContext& context, NodeId nodeId, bool isCrossNode)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode(nodeId)) {
+        node->SetIsCrossNode(isCrossNode);
+    }
+}
+
+void BaseNodeCommandHelper::AddCrossScreenChild(RSContext& context, NodeId id, NodeId childId,
+    NodeId cloneNodeId, int32_t index)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode(id);
+    auto child = nodeMap.GetRenderNode(childId);
+    if (node) {
+        node->AddCrossScreenChild(child, cloneNodeId, index);
+    }
+}
+
+void BaseNodeCommandHelper::RemoveCrossScreenChild(RSContext& context, NodeId nodeId, NodeId childNodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode(nodeId);
+    auto child = nodeMap.GetRenderNode(childNodeId);
+    if (node) {
+        node->RemoveCrossScreenChild(child);
     }
 }
 

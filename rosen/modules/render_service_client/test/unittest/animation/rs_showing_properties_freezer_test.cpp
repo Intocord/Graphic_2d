@@ -17,7 +17,7 @@
 
 #include "common/rs_color.h"
 #include "modifier/rs_showing_properties_freezer.h"
-#include "render/rs_light_up_effect_filter.h"
+#include "render/rs_blur_filter.h"
 #include "ui/rs_canvas_node.h"
 
 using namespace testing;
@@ -197,6 +197,38 @@ HWTEST_F(RSShowingPropertiesFreezerTest, GetScaleTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetSkewTest
+ * @tc.desc: Verify the GetSkew
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSShowingPropertiesFreezerTest, GetSkewTest, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetSkewTest start";
+    auto canvasNode = RSCanvasNode::Create();
+    canvasNode->SetSkew(Vector2f(SHOWING_FLOAT_NUM, 0.f));
+    auto result = canvasNode->GetShowingProperties().GetSkew();
+    EXPECT_TRUE(result.has_value());
+    EXPECT_TRUE(result->x_ == SHOWING_FLOAT_NUM);
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetSkewTest end";
+}
+
+/**
+ * @tc.name: GetPerspTest
+ * @tc.desc: Verify the GetPersp
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSShowingPropertiesFreezerTest, GetPerspTest, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetPerspTest start";
+    auto canvasNode = RSCanvasNode::Create();
+    canvasNode->SetPersp(Vector2f(SHOWING_FLOAT_NUM, 0.f));
+    auto result = canvasNode->GetShowingProperties().GetPersp();
+    EXPECT_TRUE(result.has_value());
+    EXPECT_TRUE(result->x_ == SHOWING_FLOAT_NUM);
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetPerspTest end";
+}
+
+/**
  * @tc.name: GetAlphaTest
  * @tc.desc: Verify the GetAlpha
  * @tc.type:FUNC
@@ -315,17 +347,17 @@ HWTEST_F(RSShowingPropertiesFreezerTest, GetBorderTest, TestSize.Level1)
 HWTEST_F(RSShowingPropertiesFreezerTest, GetFilterTest, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetFilterTest start";
-    float lightUpDegree = 1.0f;
-    auto filter = std::make_shared<RSLightUpEffectFilter>(lightUpDegree);
-    auto canvasNode = RSCanvasNode::Create();
-    canvasNode->SetBackgroundFilter(filter);
-    auto result1 = canvasNode->GetShowingProperties().GetBackgroundFilter();
-    EXPECT_TRUE(result1.has_value());
-
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetFilter(filter);
-    auto result2 = canvasNode->GetShowingProperties().GetFilter();
-    EXPECT_TRUE(result2.has_value());
-
+    auto result1 = canvasNode->GetShowingProperties().GetFilter();
+    EXPECT_NE(result1, nullptr);
+ 
+    std::shared_ptr<RSFilter> backgroundFilter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
+    canvasNode->SetBackgroundFilter(backgroundFilter);
+    auto result2 = canvasNode->GetShowingProperties().GetBackgroundFilter();
+    EXPECT_NE(result2, nullptr);
+ 
     GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetFilterTest end";
 }
 
@@ -390,7 +422,41 @@ HWTEST_F(RSShowingPropertiesFreezerTest, GetDegreeTest, TestSize.Level1)
     EXPECT_TRUE(result2.has_value());
     EXPECT_TRUE(result2.value() == SHOWING_FLOAT_NUM);
 
+    canvasNode->SetDynamicDimDegree(SHOWING_FLOAT_NUM);
+    auto result3 = canvasNode->GetShowingProperties().GetDynamicDimDegree();
+    EXPECT_TRUE(result3.has_value());
+    EXPECT_TRUE(result3.value() == SHOWING_FLOAT_NUM);
     GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetDegreeTest end";
+}
+
+/**
+ * @tc.name: GetAttractionValueTest
+ * @tc.desc: Verify the GetAttractionValue
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSShowingPropertiesFreezerTest, GetAttractionValueTest, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetAttractionValueTest start";
+    auto canvasNode = RSCanvasNode::Create();
+    canvasNode->SetAttractionEffect(SHOWING_FLOAT_NUM, Vector2f(SHOWING_FLOAT_NUM, 0.f));
+    auto result1 = canvasNode->GetShowingProperties().GetAttractionFractionValue();
+    EXPECT_TRUE(result1.has_value());
+    EXPECT_TRUE(result1.value() == SHOWING_FLOAT_NUM);
+    auto result2 = canvasNode->GetShowingProperties().GetAttractionDstPointValue();
+    EXPECT_TRUE(result2.has_value());
+    EXPECT_TRUE(result2->x_ == SHOWING_FLOAT_NUM);
+
+    float showingFloatNumber = 200.f;
+    canvasNode->SetAttractionEffectFraction(showingFloatNumber);
+    auto result3 = canvasNode->GetShowingProperties().GetAttractionFractionValue();
+    EXPECT_TRUE(result3.has_value());
+    EXPECT_TRUE(result3.value() == showingFloatNumber);
+    
+    canvasNode->SetAttractionEffectDstPoint(Vector2f(showingFloatNumber, 0.f));
+    auto result4 = canvasNode->GetShowingProperties().GetAttractionDstPointValue();
+    EXPECT_TRUE(result4.has_value());
+    EXPECT_TRUE(result4->x_ == showingFloatNumber);
+    GTEST_LOG_(INFO) << "RSShowingPropertiesFreezerTest GetAttractionValueTest end";
 }
 } // namespace Rosen
 } // namespace OHOS

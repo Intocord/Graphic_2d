@@ -22,19 +22,29 @@ namespace Rosen {
 static constexpr float GRAYSCALE_PARAONE = 0.2126f;
 static constexpr float GRAYSCALE_PARATWO = 0.7152f;
 static constexpr float GRAYSCALE_PARATHREE = 0.0722f;
+static constexpr float RADIUS_THRESHOLD = 0.0f;
+static constexpr float BRIGHTNESS_MIN_THRESHOLD = 0.0f;
+static constexpr float BRIGHTNESS_MAX_THRESHOLD = 1.0f;
 
-sk_sp<SkImageFilter> SKImageFilterFactory::Blur(float radius)
+sk_sp<SkImageFilter> SKImageFilterFactory::Blur(float radius, SkTileMode tileMode)
 {
-    return SkImageFilters::Blur(radius, radius, nullptr);
+    if (radius < RADIUS_THRESHOLD) {
+        return nullptr;
+    }
+    return SkImageFilters::Blur(radius, radius, tileMode, nullptr);
 }
 
 sk_sp<SkImageFilter> SKImageFilterFactory::Brightness(float degree)
 {
+    if (degree < BRIGHTNESS_MIN_THRESHOLD || degree > BRIGHTNESS_MAX_THRESHOLD) {
+        return nullptr;
+    }
     float matrix[20] = {
-    1, 0, 0, 0, degree,
-    0, 1, 0, 0, degree,
-    0, 0, 1, 0, degree,
-    0, 0, 0, 1, 0      };
+        1, 0, 0, 0, degree,
+        0, 1, 0, 0, degree,
+        0, 0, 1, 0, degree,
+        0, 0, 0, 1, 0
+    };
 
     return SkImageFilters::ColorFilter(SkColorFilters::Matrix(matrix), nullptr);
 }
@@ -42,12 +52,31 @@ sk_sp<SkImageFilter> SKImageFilterFactory::Brightness(float degree)
 sk_sp<SkImageFilter> SKImageFilterFactory::Grayscale()
 {
     float matrix[20] = {
-    GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
-    GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
-    GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
-    0, 0, 0, 1, 0      };
+        GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
+        GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
+        GRAYSCALE_PARAONE, GRAYSCALE_PARATWO, GRAYSCALE_PARATHREE, 0, 0,
+        0, 0, 0, 1, 0
+    };
 
     return SkImageFilters::ColorFilter(SkColorFilters::Matrix(matrix), nullptr);
+}
+
+sk_sp<SkImageFilter> SKImageFilterFactory::Invert()
+{
+    /* invert matrix */
+    float matrix[20] = {
+        -1.0, 0, 0, 0, 1,
+        0, -1.0, 0, 0, 1,
+        0, 0, -1.0, 0, 1,
+        0, 0, 0, 1, 0
+    };
+
+    return SkImageFilters::ColorFilter(SkColorFilters::Matrix(matrix), nullptr);
+}
+
+sk_sp<SkImageFilter> SKImageFilterFactory::ApplyColorMatrix(const PixelColorMatrix &matrix)
+{
+    return SkImageFilters::ColorFilter(SkColorFilters::Matrix(matrix.val), nullptr);
 }
 } // namespcae Rosen
 } // namespace OHOS

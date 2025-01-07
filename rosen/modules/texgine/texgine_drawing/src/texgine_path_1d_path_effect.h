@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/effects/Sk1DPathEffect.h>
+#include "drawing.h"
 
 #include "texgine_path.h"
 #include "texgine_path_effect.h"
@@ -32,7 +32,6 @@ public:
         K_TRANSLATE_STYLE,
         K_ROTATE_STYLE,
         K_MORPH_STYLE,
-
         K_LASTENUM_STYLE = K_MORPH_STYLE,
     };
 

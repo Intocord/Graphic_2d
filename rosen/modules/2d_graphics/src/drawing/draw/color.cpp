@@ -15,6 +15,8 @@
 
 #include "draw/color.h"
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
 
 namespace OHOS {
 namespace Rosen {
@@ -95,7 +97,7 @@ scalar Color::GetAlphaF() const
     return static_cast<scalar>(alpha_) / RGB_MAX;
 }
 
-Color4f Color::GetColor4f()
+const Color4f& Color::GetColor4f()
 {
     color4f_.redF_ = GetRedF();
     color4f_.greenF_ = GetGreenF();
@@ -148,11 +150,6 @@ void Color::SetColorQuad(uint32_t c)
     blue_ = Color::ColorQuadGetB(c);
 }
 
-ColorQuad Color::CastToColorQuad() const
-{
-    return Color::ColorQuadSetARGB(red_, green_, blue_, alpha_);
-}
-
 bool operator==(const Color& c1, const Color& c2)
 {
     return c1.alpha_ == c2.alpha_ && c1.red_ == c2.red_ && c1.green_ == c2.green_ && c1.blue_ == c2.blue_;
@@ -160,6 +157,15 @@ bool operator==(const Color& c1, const Color& c2)
 bool operator!=(const Color& c1, const Color& c2)
 {
     return c1.alpha_ != c2.alpha_ || c1.red_ != c2.red_ || c1.green_ != c2.green_ || c1.blue_ != c2.blue_;
+}
+
+void Color::Dump(std::string& out) const
+{
+    constexpr int32_t colorStrWidth = 8;
+    std::stringstream ss;
+    ss << "[ARGB-0x" << std::hex << std::setfill('0') << std::setw(colorStrWidth) << std::uppercase;
+    ss << CastToColorQuad() << ']';
+    out += ss.str();
 }
 } // namespace Drawing
 } // namespace Rosen

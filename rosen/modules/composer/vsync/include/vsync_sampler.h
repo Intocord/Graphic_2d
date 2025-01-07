@@ -16,6 +16,7 @@
 #ifndef VSYNC_VSYNC_SAMPLER_H
 #define VSYNC_VSYNC_SAMPLER_H
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 
@@ -35,11 +36,19 @@ public:
     virtual int64_t GetPeriod() const = 0;
     virtual int64_t GetPhase() const = 0;
     virtual int64_t GetRefrenceTime() const = 0;
-    virtual bool AddPresentFenceTime(int64_t timestamp) = 0;
+    virtual bool AddPresentFenceTime(uint32_t screenId, int64_t timestamp) = 0;
     virtual void SetHardwareVSyncStatus(bool enabled) = 0;
     virtual bool GetHardwareVSyncStatus() const = 0;
     virtual void RegSetScreenVsyncEnabledCallback(SetScreenVsyncEnabledCallback cb) = 0;
     virtual void SetScreenVsyncEnabledInRSMainThread(bool enabled) = 0;
+    virtual int64_t GetHardwarePeriod() const = 0;
+    virtual void SetPendingPeriod(int64_t period) = 0;
+    virtual void Dump(std::string &result) = 0;
+    virtual void ClearAllSamples() = 0;
+    virtual void SetVsyncSamplerEnabled(bool enabled) = 0;
+    virtual bool GetVsyncSamplerEnabled() = 0;
+    virtual int32_t StartSample(bool forceReSample) = 0;
+    virtual void SetVsyncEnabledScreenId(uint64_t vsyncEnabledScreenId) = 0;
 protected:
     SetScreenVsyncEnabledCallback setScreenVsyncEnabledCallback_ = nullptr;
 };
@@ -60,11 +69,19 @@ public:
     virtual int64_t GetPeriod() const override;
     virtual int64_t GetPhase() const override;
     virtual int64_t GetRefrenceTime() const override;
-    virtual bool AddPresentFenceTime(int64_t timestamp) override;
+    virtual bool AddPresentFenceTime(uint32_t screenId, int64_t timestamp) override;
     virtual void SetHardwareVSyncStatus(bool enabled) override;
     virtual bool GetHardwareVSyncStatus() const override;
     virtual void RegSetScreenVsyncEnabledCallback(SetScreenVsyncEnabledCallback cb) override;
     virtual void SetScreenVsyncEnabledInRSMainThread(bool enabled) override;
+    virtual int64_t GetHardwarePeriod() const override;
+    virtual void SetPendingPeriod(int64_t period) override;
+    virtual void Dump(std::string &result) override;
+    virtual void ClearAllSamples() override;
+    virtual void SetVsyncSamplerEnabled(bool enabled) override;
+    virtual bool GetVsyncSamplerEnabled() override;
+    virtual int32_t StartSample(bool forceReSample) override;
+    virtual void SetVsyncEnabledScreenId(uint64_t vsyncEnabledScreenId) override;
 
 private:
     friend class OHOS::Rosen::VSyncSampler;
@@ -74,16 +91,20 @@ private:
     enum : uint32_t { NUM_PRESENT = 8 };
 
     VSyncSampler();
-    ~VSyncSampler() noexcept override;
+    ~VSyncSampler() override;
 
     void UpdateModeLocked();
     void UpdateErrorLocked();
     void ResetErrorLocked();
+    void UpdateReferenceTimeLocked();
+    void CheckIfFirstRefreshAfterIdleLocked();
+    void ComputePhaseLocked();
+    void SetScreenVsyncEnabledInRSMainThreadInternal(SetScreenVsyncEnabledCallback cb, bool enabled);
 
     int64_t period_;
     int64_t phase_;
     int64_t referenceTime_;
-    int64_t error_;
+    double error_;
     int64_t samples_[MAX_SAMPLES] = {0};
     int64_t presentFenceTime_[NUM_PRESENT] = {-1};
     uint32_t firstSampleIndex_;
@@ -97,6 +118,9 @@ private:
     static std::once_flag createFlag_;
     static sptr<OHOS::Rosen::VSyncSampler> instance_;
     bool hardwareVSyncStatus_ = true;
+    int64_t pendingPeriod_ = 0;
+    std::atomic<bool> enableVsyncSample_ = true;
+    uint64_t vsyncEnabledScreenId_ = UINT64_MAX;
 };
 } // impl
 } // namespace Rosen

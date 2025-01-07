@@ -13,47 +13,42 @@
  * limitations under the License.
  */
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "platform/drawing/rs_surface_converter.h"
-#if defined(NEW_RENDER_CONTEXT)
-#include "render_backend/ohos/rs_render_surface_ohos.h"
-#else
 #include "rs_surface_ohos.h"
 #include "platform/ohos/backend/rs_surface_ohos_raster.h"
+#ifdef RS_ENABLE_GPU
 #include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#endif
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
-#endif
 #endif
 
 namespace OHOS {
 namespace Rosen {
-#if defined(NEW_RENDER_CONTEXT)
-sptr<Surface> RSSurfaceConverter::ConvertToOhosSurface(std::shared_ptr<RSRenderSurface> surface)
-{
-    if (surface == nullptr) {
-        ROSEN_LOGE("nullptr input");
-        return nullptr;
-    }
-    auto derivedPtr = std::static_pointer_cast<RSRenderSurfaceOhos>(surface);
-    return derivedPtr->GetSurfaceOhos();
-}
-#else
 sptr<Surface> RSSurfaceConverter::ConvertToOhosSurface(std::shared_ptr<RSSurface> surface)
 {
     if (surface == nullptr) {
         ROSEN_LOGE("nullptr input");
         return nullptr;
     }
-#if defined(ACE_ENABLE_VK)
-    auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosVulkan>(surface); // gpu render
-#elif defined(ACE_ENABLE_GL)
-    auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosGl>(surface); // gpu render
-#else
-    auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosRaster>(surface); // cpu render
+#if defined(RS_ENABLE_VK)
+    if (RSSystemProperties::IsUseVulkan()) {
+        auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosVulkan>(surface); // gpu render
+        return derivedPtr->GetSurface();
+    }
 #endif
+
+#if defined(RS_ENABLE_GL)
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosGl>(surface); // gpu render
+        return derivedPtr->GetSurface();
+    }
+#endif
+
+    auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosRaster>(surface); // cpu render
     return derivedPtr->GetSurface();
 }
-#endif
 
 } // namespace Rosen
 } // namespace OHOS

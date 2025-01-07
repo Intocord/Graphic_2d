@@ -14,8 +14,14 @@
  */
 
 #include "gtest/gtest.h"
+#include "offscreen_render/rs_offscreen_render_thread.h"
 #include "pipeline/rs_uni_ui_capture.h"
 #include "pipeline/rs_main_thread.h"
+#include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
+#include "common/rs_singleton.h"
+#include "limit_number.h"
+
+#include "rs_test_util.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -29,7 +35,10 @@ public:
     void TearDown() override;
 };
 
-void RSUniUiCaptureTest::SetUpTestCase() {}
+void RSUniUiCaptureTest::SetUpTestCase()
+{
+    RSTestUtil::InitRenderNodeGC();
+}
 void RSUniUiCaptureTest::TearDownTestCase() {}
 void RSUniUiCaptureTest::SetUp() {}
 void RSUniUiCaptureTest::TearDown() {}
@@ -44,27 +53,75 @@ void RSUniUiCaptureTest::TearDown() {}
 HWTEST_F(RSUniUiCaptureTest, TakeLocalCapture001, TestSize.Level1)
 {
     NodeId nodeId = 0;
-    float scaleX = 0.0;
-    float scaleY = 0.0;
-    RSUniUICapture rsUniUICapture(nodeId, scaleX, scaleY);
-    EXPECT_EQ(nullptr, rsUniUICapture.TakeLocalCapture());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSUniUICapture rsUniUICapture1(nodeId, captureConfig);
+    EXPECT_EQ(nullptr, rsUniUICapture1.TakeLocalCapture());
+
+    captureConfig.scaleX = 1.f;
+    captureConfig.scaleY = 0.f;
+    RSUniUICapture rsUniUICapture2(nodeId, captureConfig);
+    EXPECT_EQ(nullptr, rsUniUICapture2.TakeLocalCapture());
+
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 1.f;
+    RSUniUICapture rsUniUICapture3(nodeId, captureConfig);
+    EXPECT_EQ(nullptr, rsUniUICapture3.TakeLocalCapture());
+
+    captureConfig.scaleX = -1.f;
+    captureConfig.scaleY = -1.f;
+    RSUniUICapture rsUniUICapture4(nodeId, captureConfig);
+    EXPECT_EQ(nullptr, rsUniUICapture4.TakeLocalCapture());
+
+    captureConfig.scaleX = 1.f;
+    captureConfig.scaleY = -1.f;
+    RSUniUICapture rsUniUICapture5(nodeId, captureConfig);
+    EXPECT_EQ(nullptr, rsUniUICapture5.TakeLocalCapture());
+}
+
+/**
+ * @tc.name: CopyDataToPixelMapTest
+ * @tc.desc: test CopyDataToPixelMap api
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, CopyDataToPixelMapTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    auto img = std::make_shared<Drawing::Image>();
+    auto pixelMap = std::make_shared<Media::PixelMap>();
+    EXPECT_FALSE(rsUniUICapture.CopyDataToPixelMap(img, pixelMap));
+
+    Media::ImageInfo imageInfo;
+    Media::Size infoSize;
+    infoSize.width = 1;
+    infoSize.height = 1;
+    imageInfo.size = infoSize;
+    imageInfo.pixelFormat = Media::PixelFormat::RGBA_8888;
+    pixelMap->SetImageInfo(imageInfo, true);
+    EXPECT_FALSE(rsUniUICapture.CopyDataToPixelMap(img, pixelMap));
 }
 
 /**
  * @tc.name: SetCanvasTest
- * @tc.desc:
- * @tc.type:
- * @tc.require:
- * @tc.author:
+ * @tc.desc: Test SetCanvasTest
+ * @tc.type: FUNC
+ * @tc.require: issueIATLPV
  */
 HWTEST_F(RSUniUiCaptureTest, SetCanvasTest, TestSize.Level1)
 {
     NodeId nodeId = 0;
-    float scaleX = 0.0;
-    float scaleY = 0.0;
-    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, scaleX, scaleY);
-    std::shared_ptr<RSRecordingCanvas> canvas = nullptr;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+    std::shared_ptr<ExtendRecordingCanvas> canvas = nullptr;
     rsUniUICaptureVisitor.SetCanvas(canvas);
+    ASSERT_EQ(rsUniUICaptureVisitor.canvas_, nullptr);
 }
 
 /**
@@ -77,10 +134,11 @@ HWTEST_F(RSUniUiCaptureTest, SetCanvasTest, TestSize.Level1)
 HWTEST_F(RSUniUiCaptureTest, ProcessRootRenderNodeTest, TestSize.Level1)
 {
     NodeId nodeId = 0;
-    float scaleX = 0.0;
-    float scaleY = 0.0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
     std::weak_ptr<RSContext> context;
-    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, scaleX, scaleY);
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
     RSRootRenderNode node(nodeId, context);
     rsUniUICaptureVisitor.ProcessRootRenderNode(node);
 }
@@ -95,10 +153,11 @@ HWTEST_F(RSUniUiCaptureTest, ProcessRootRenderNodeTest, TestSize.Level1)
 HWTEST_F(RSUniUiCaptureTest, ProcessCanvasRenderNodeTest, TestSize.Level1)
 {
     NodeId nodeId = 0;
-    float scaleX = 0.0;
-    float scaleY = 0.0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
     std::weak_ptr<RSContext> context;
-    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, scaleX, scaleY);
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
     RSRootRenderNode node(nodeId, context);
     rsUniUICaptureVisitor.ProcessCanvasRenderNode(node);
 }
@@ -113,10 +172,11 @@ HWTEST_F(RSUniUiCaptureTest, ProcessCanvasRenderNodeTest, TestSize.Level1)
 HWTEST_F(RSUniUiCaptureTest, ProcessSurfaceRenderNodeTest, TestSize.Level1)
 {
     NodeId nodeId = 0;
-    float scaleX = 0.0;
-    float scaleY = 0.0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
     std::weak_ptr<RSContext> context;
-    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, scaleX, scaleY);
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
     RSSurfaceRenderNode node(nodeId, context);
     rsUniUICaptureVisitor.ProcessSurfaceRenderNode(node);
 }
@@ -129,11 +189,251 @@ HWTEST_F(RSUniUiCaptureTest, ProcessSurfaceRenderNodeTest, TestSize.Level1)
  */
 HWTEST_F(RSUniUiCaptureTest, ProcessEffectRenderNode001, TestSize.Level1)
 {
-    NodeId id = 0;
-    RSEffectRenderNode node(id);
-    float scaleX = 0.0;
-    float scaleY = 0.0;
-    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(id, scaleX, scaleY);
+    NodeId nodeId = 0;
+    RSEffectRenderNode node(nodeId);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    std::weak_ptr<RSContext> context;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
     rsUniUICaptureVisitor.ProcessEffectRenderNode(node);
+}
+
+/**
+ * @tc.name: PrepareCanvasRenderNodeTest
+ * @tc.desc: Test RSUniUiCapture.PrepareCanvasRenderNode api
+ * @tc.type:
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, PrepareCanvasRenderNodeTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    std::weak_ptr<RSContext> context;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+    RSRootRenderNode node(nodeId, context);
+    rsUniUICaptureVisitor.PrepareCanvasRenderNode(node);
+}
+
+/**
+ * @tc.name: PrepareSurfaceRenderNodeTest
+ * @tc.desc: Test RSUniUiCapture.PrepareSurfaceRenderNode api
+ * @tc.type:
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, PrepareSurfaceRenderNodeTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    std::weak_ptr<RSContext> context;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+    RSSurfaceRenderNode node(nodeId, context);
+    rsUniUICaptureVisitor.PrepareSurfaceRenderNode(node);
+}
+
+/**
+ * @tc.name: PrepareRootRenderNodeTest
+ * @tc.desc: Test RSUniUiCapture.PrepareRootRenderNode api
+ * @tc.type:
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, PrepareRootRenderNodeTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    std::weak_ptr<RSContext> context;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+    RSRootRenderNode node(nodeId, context);
+    rsUniUICaptureVisitor.PrepareRootRenderNode(node);
+}
+
+/**
+ * @tc.name: PrepareEffectRenderNodeTest
+ * @tc.desc: Test RSUniUiCapture.PrepareEffectRenderNode api
+ * @tc.type:
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, PrepareEffectRenderNodeTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSEffectRenderNode node(nodeId);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+    rsUniUICaptureVisitor.PrepareEffectRenderNode(node);
+}
+
+/**
+ * @tc.name: CreateSurface
+ * @tc.desc:
+ * @tc.type:
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUniUiCaptureTest, CreateSurface, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    EXPECT_EQ(nullptr, rsUniUICapture.CreateSurface(pixelMap));
+
+    pixelMap = std::make_shared<Media::PixelMap>();
+    EXPECT_EQ(nullptr, rsUniUICapture.CreateSurface(pixelMap));
+
+    Media::ImageInfo info;
+    int32_t pixelMapWidth = 4;
+    int32_t pixelMapHeight = 3;
+    int32_t bytesPerPixel = 4;
+    info.size.width = pixelMapWidth;
+    info.size.height = pixelMapHeight;
+    info.pixelFormat = Media::PixelFormat::RGBA_8888;
+    info.colorSpace = Media::ColorSpace::SRGB;
+    pixelMap->SetImageInfo(info);
+    int32_t rowDataSize = pixelMapWidth * bytesPerPixel;
+    uint32_t bufferSize = rowDataSize * pixelMapHeight;
+    void *buffer = malloc(bufferSize);
+    EXPECT_NE(buffer, nullptr);
+    pixelMap->SetPixelsAddr(buffer, nullptr, bufferSize, Media::AllocatorType::HEAP_ALLOC, nullptr);
+    RSOffscreenRenderThread::Instance().handler_.reset();
+    EXPECT_NE(nullptr, rsUniUICapture.CreateSurface(pixelMap));
+}
+
+/**
+ * @tc.name: PostTaskToRSRecord
+ * @tc.desc:
+ * @tc.type:
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUniUiCaptureTest, PostTaskToRSRecord, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    std::shared_ptr<RSRenderNode> node = nullptr;
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    std::shared_ptr<RSUniUICapture::RSUniUICaptureVisitor> rsUniUICaptureVisitor =
+        std::make_shared<RSUniUICapture::RSUniUICaptureVisitor>(nodeId, captureConfig);
+    EXPECT_NE(rsUniUICaptureVisitor, nullptr);
+    
+    std::shared_ptr<ExtendRecordingCanvas> canvas = nullptr;
+    rsUniUICapture.PostTaskToRSRecord(canvas, node, rsUniUICaptureVisitor);
+}
+
+/**
+ * @tc.name: SetPaintFilterCanvas
+ * @tc.desc:
+ * @tc.type:
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUniUiCaptureTest, SetPaintFilterCanvas, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    std::shared_ptr<RSUniUICapture::RSUniUICaptureVisitor> rsUniUICaptureVisitor =
+        std::make_shared<RSUniUICapture::RSUniUICaptureVisitor>(nodeId, captureConfig);
+
+    std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
+    std::shared_ptr<RSPaintFilterCanvas> recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    EXPECT_NE(recordingCanvas, nullptr);
+    rsUniUICaptureVisitor->SetPaintFilterCanvas(recordingCanvas);
+
+    std::shared_ptr<RSPaintFilterCanvas> recordingCanvas1 = nullptr;
+    rsUniUICaptureVisitor->SetPaintFilterCanvas(recordingCanvas1);
+}
+
+/**
+ * @tc.name: ProcessRootRenderNode
+ * @tc.desc:
+ * @tc.type:
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUniUiCaptureTest, ProcessRootRenderNode, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+    RSUniUICapture::RSUniUICaptureVisitor rsUniUICaptureVisitor(nodeId, captureConfig);
+
+    constexpr NodeId nodeId1 = TestSrc::limitNumber::Uint64[1];
+    constexpr NodeId nodeId2 = TestSrc::limitNumber::Uint64[2];
+    RSRootRenderNode node1(nodeId1);
+    RSCanvasRenderNode node2(nodeId2);
+    rsUniUICaptureVisitor.ProcessRootRenderNode(node1);
+    rsUniUICaptureVisitor.ProcessCanvasRenderNode(node2);
+}
+
+/**
+ * @tc.name: ProcessSurfaceRenderNodeWithUni
+ * @tc.desc: Test ProcessSurfaceRenderNodeWithUni
+ * @tc.type: FUNC
+ * @tc.require: issueIATLPV
+ */
+HWTEST_F(RSUniUiCaptureTest, ProcessSurfaceRenderNodeWithUni, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    std::shared_ptr<RSUniUICapture::RSUniUICaptureVisitor> rsUniUICaptureVisitor =
+        std::make_shared<RSUniUICapture::RSUniUICaptureVisitor>(nodeId, captureConfig);
+    ASSERT_NE(rsUniUICaptureVisitor, nullptr);
+    std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
+    std::shared_ptr<RSPaintFilterCanvas> recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    rsUniUICaptureVisitor->SetPaintFilterCanvas(recordingCanvas);
+    
+    std::weak_ptr<RSContext> context;
+    RSSurfaceRenderNode node(nodeId, context);
+    rsUniUICaptureVisitor->ProcessSurfaceRenderNodeWithUni(node);
+}
+
+/**
+ * @tc.name: ProcessSurfaceRenderNodeWithoutUniTest
+ * @tc.desc: Test ProcessSurfaceRenderNodeWithoutUni
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniUiCaptureTest, ProcessSurfaceRenderNodeWithoutUniTest, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.0;
+    captureConfig.scaleY = 0.0;
+
+    RSUniUICapture rsUniUICapture(nodeId, captureConfig);
+    std::shared_ptr<RSUniUICapture::RSUniUICaptureVisitor> rsUniUICaptureVisitor =
+        std::make_shared<RSUniUICapture::RSUniUICaptureVisitor>(nodeId, captureConfig);
+    ASSERT_NE(rsUniUICaptureVisitor, nullptr);
+    std::weak_ptr<RSContext> context;
+    RSSurfaceRenderNode node(nodeId, context);
+    rsUniUICaptureVisitor->ProcessSurfaceViewWithoutUni(node);
+    ASSERT_EQ(rsUniUICaptureVisitor->canvas_, nullptr);
+
+    std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
+    std::shared_ptr<RSPaintFilterCanvas> recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    rsUniUICaptureVisitor->SetPaintFilterCanvas(recordingCanvas);
+    rsUniUICaptureVisitor->ProcessSurfaceViewWithoutUni(node);
+    ASSERT_NE(rsUniUICaptureVisitor->canvas_, nullptr);
 }
 } // namespace OHOS::Rosen

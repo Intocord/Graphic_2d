@@ -14,7 +14,8 @@
  */
 #include "egl_core.h"
 #include "egl_defs.h"
-#include "../wrapper_log.h"
+#include "wrapper_log.h"
+#include "thread_private_data_ctl.h"
 
 #undef CALL_HOOK_API
 #define CALL_HOOK_API(api, ...)                                         \
@@ -44,7 +45,23 @@
 
 extern "C" {
 #pragma GCC diagnostic ignored "-Wunused-parameter"
-#include "../egl_hook_entries.in"
+#include "egl_hook_entries.in"
+
+OHOS::GlHookTable *GetHookTable()
+{
+    auto hookTable = OHOS::ThreadPrivateDataCtl::GetGlHookTable();
+    if (__builtin_expect(hookTable == nullptr, 0)) {
+        OHOS::ThreadPrivateDataCtl::SetGlHookTable(&OHOS::gWrapperHook.gl);
+        return &OHOS::gWrapperHook.gl;
+    }
+    return hookTable;
+}
+
+pthread_key_t GetHookTableKey()
+{
+    return OHOS::ThreadPrivateDataCtl::GetGlHookTableKey();
+}
+
 #pragma GCC diagnostic warning "-Wunused-parameter"
 }
 
@@ -85,5 +102,6 @@ const std::map<std::string, EglWrapperFuncPointer> gExtensionMap = {
     { "eglStreamConsumerReleaseKHR", (EglWrapperFuncPointer)&eglStreamConsumerReleaseKHR },
     { "eglGetStreamFileDescriptorKHR", (EglWrapperFuncPointer)&eglGetStreamFileDescriptorKHR },
     { "eglCreateStreamFromFileDescriptorKHR", (EglWrapperFuncPointer)&eglCreateStreamFromFileDescriptorKHR },
+    { "eglGetNativeClientBufferANDROID", (EglWrapperFuncPointer)&eglGetNativeClientBufferANDROID },
 };
 }

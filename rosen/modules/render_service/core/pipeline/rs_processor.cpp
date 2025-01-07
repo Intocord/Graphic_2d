@@ -15,9 +15,17 @@
 
 #include "rs_processor.h"
 
-#include "common/rs_obj_abs_geometry.h"
-#include "platform/common/rs_log.h"
+#include <memory>
+
 #include "rs_base_render_util.h"
+#include "rs_main_thread.h"
+
+#include "common/rs_obj_abs_geometry.h"
+#include "drawable/rs_display_render_node_drawable.h"
+#include "params/rs_display_render_params.h"
+#include "pipeline/rs_display_render_node.h"
+#include "platform/common/rs_log.h"
+
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
@@ -29,114 +37,75 @@ using namespace FRAME_TRACE;
 
 namespace OHOS {
 namespace Rosen {
-namespace {
-constexpr uint32_t PERF_LEVEL_0 = 0;
-constexpr uint32_t PERF_LEVEL_1 = 1;
-constexpr uint32_t PERF_LEVEL_2 = 2;
-constexpr int32_t PERF_LEVEL_1_REQUESTED_CODE = 10013;
-constexpr int32_t PERF_LEVEL_2_REQUESTED_CODE = 10014;
-constexpr int32_t PERF_LEVEL_3_REQUESTED_CODE = 10015;
-constexpr int64_t PERF_TIME_OUT = 950;
-constexpr uint32_t PERF_LEVEL_INTERVAL = 10;
-constexpr uint32_t PERF_LAYER_START_NUM = 7;
-#ifdef FRAME_AWARE_TRACE
-constexpr uint32_t FRAME_TRACE_LAYER_NUM_1 = 11;
-constexpr uint32_t FRAME_TRACE_LAYER_NUM_2 = 13;
-constexpr int32_t FRAME_TRACE_PERF_REQUESTED_CODE = 10024;
-#endif
 
-void PerfRequest(int32_t perfRequestCode, bool onOffTag)
+bool RSProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenId mirroredId,
+    std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
-#ifdef SOC_PERF_ENABLE
-    OHOS::SOCPERF::SocPerfClient::GetInstance().PerfRequestEx(perfRequestCode, onOffTag, "");
-    RS_LOGD("RSProcessor::soc perf info [%d %d]", perfRequestCode, onOffTag);
-#endif
-}
-}
-
-#ifdef FRAME_AWARE_TRACE
-bool RSProcessor::FrameAwareTraceBoost(size_t layerNum)
-{
-    RenderFrameTrace& ft = RenderFrameTrace::GetInstance();
-    if (layerNum != FRAME_TRACE_LAYER_NUM_1 && layerNum != FRAME_TRACE_LAYER_NUM_2) {
-        if (ft.RenderFrameTraceIsOpen()) {
-            ft.RenderFrameTraceClose();
-            PerfRequest(FRAME_TRACE_PERF_REQUESTED_CODE, false);
-            RS_LOGI("RsDebug RSProcessor::Perf: FrameTrace 0");
-        }
+#ifdef RS_ENABLE_GPU
+    if (renderEngine == nullptr) {
+        RS_LOGE("renderEngine is nullptr");
         return false;
     }
-
-    static std::chrono::steady_clock::time_point lastRequestPerfTime = std::chrono::steady_clock::now();
-    auto currentTime = std::chrono::steady_clock::now();
-    bool isTimeOut = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - lastRequestPerfTime).
-        count() > PERF_TIME_OUT;
-    if (isTimeOut || !ft.RenderFrameTraceIsOpen()) {
-        if (!ft.RenderFrameTraceOpen()) {
-            return false;
-        }
-        PerfRequest(FRAME_TRACE_PERF_REQUESTED_CODE, true);
-        RS_LOGI("RsDebug RSProcessor::Perf: FrameTrace 1");
-        lastRequestPerfTime = currentTime;
+    auto& params = displayDrawable.GetRenderParams();
+    if (params == nullptr) {
+        RS_LOGE("RSProcessor::InitForRenderThread params is null!");
+        return false;
     }
-    return true;
-}
+    auto displayParams = static_cast<RSDisplayRenderParams*>(params.get());
+    offsetX_ = displayParams->GetDisplayOffsetX();
+    offsetY_ = displayParams->GetDisplayOffsetY();
+    mirroredId_ = mirroredId;
+    renderEngine_ = renderEngine;
+    screenInfo_ = displayParams->GetScreenInfo();
+    screenInfo_.rotation = displayParams->GetNodeRotation();
+
+    // CalculateScreenTransformMatrix
+    auto mirroredNodeDrawable = displayParams->GetMirrorSourceDrawable().lock();
+    if (!mirroredNodeDrawable) {
+        screenTransformMatrix_ = displayParams->GetMatrix();
+    } else if (mirroredNodeDrawable->GetRenderParams()) {
+        auto& mirrorNodeParam = mirroredNodeDrawable->GetRenderParams();
+        screenTransformMatrix_ = mirrorNodeParam->GetMatrix();
+        if (mirroredId_ != INVALID_SCREEN_ID) {
+            auto mirroredScreenInfo = mirrorNodeParam->GetScreenInfo();
+            CalculateMirrorAdaptiveCoefficient(
+                static_cast<float>(screenInfo_.width), static_cast<float>(screenInfo_.height),
+                static_cast<float>(mirroredScreenInfo.width), static_cast<float>(mirroredScreenInfo.height)
+            );
+        }
+    }
+
+    // set default render frame config
+    renderFrameConfig_ = RSBaseRenderUtil::GetFrameBufferRequestConfig(screenInfo_);
 #endif
-
-void RSProcessor::RequestPerf(uint32_t layerLevel, bool onOffTag)
-{
-    switch (layerLevel) {
-        case PERF_LEVEL_0: {
-            // do nothing
-            RS_LOGD("RsDebug RSProcessor::Perf: do nothing");
-            break;
-        }
-        case PERF_LEVEL_1: {
-            PerfRequest(PERF_LEVEL_1_REQUESTED_CODE, onOffTag);
-            RS_LOGD("RsDebug RSProcessor::Perf: level1 %d", onOffTag);
-            break;
-        }
-        case PERF_LEVEL_2: {
-            PerfRequest(PERF_LEVEL_2_REQUESTED_CODE, onOffTag);
-            RS_LOGD("RsDebug RSProcessor::Perf: level2 %d", onOffTag);
-            break;
-        }
-        default: {
-            PerfRequest(PERF_LEVEL_3_REQUESTED_CODE, onOffTag);
-            RS_LOGD("RsDebug RSProcessor::Perf: level3 %d", onOffTag);
-            break;
-        }
-    }
+    return true;
 }
 
 bool RSProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
-                       std::shared_ptr<RSBaseRenderEngine> renderEngine)
+    std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
-    offsetX_ = offsetX;
-    offsetY_ = offsetY;
-    mirroredId_ = mirroredId;
+    if (renderEngine == nullptr) {
+        RS_LOGE("renderEngine is nullptr");
+        return false;
+    }
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         RS_LOGE("RSPhysicalScreenProcessor::Init: ScreenManager is nullptr");
         return false;
     }
+    renderEngine_ = renderEngine;
+    offsetX_ = offsetX;
+    offsetY_ = offsetY;
+    mirroredId_ = mirroredId;
     screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
     screenInfo_.rotation = node.GetRotation();
     auto mirrorNode = node.GetMirrorSource().lock();
     CalculateScreenTransformMatrix(mirrorNode ? *mirrorNode : node);
 
-    renderEngine_ = renderEngine;
-    if (renderEngine_ == nullptr) {
-        RS_LOGE("renderEngine is nullptr");
-        return false;
-    }
-
     if (mirroredId_ != INVALID_SCREEN_ID) {
-        auto mirroredScreenInfo = screenManager->QueryScreenInfo(mirroredId_);
-        CalculateMirrorAdaptiveCoefficient(
-            static_cast<float>(screenInfo_.width), static_cast<float>(screenInfo_.height),
-            static_cast<float>(mirroredScreenInfo.width), static_cast<float>(mirroredScreenInfo.height)
-        );
+        mirroredScreenInfo_ = screenManager->QueryScreenInfo(mirroredId_);
+        mirroredScreenInfo_.rotation = mirrorNode->GetRotation();
+        CalculateMirrorAdaptiveMatrix();
     }
 
     // set default render frame config
@@ -149,6 +118,7 @@ void RSProcessor::SetMirrorScreenSwap(const RSDisplayRenderNode& node)
     auto mirroredNode = node.GetMirrorSource().lock();
     if (mirroredNode == nullptr) {
         RS_LOGE("RSProcessor::Init: Get mirroredNode failed");
+        return;
     }
     if (mirroredNode->GetRotation() == ScreenRotation::ROTATION_90 ||
         mirroredNode->GetRotation() == ScreenRotation::ROTATION_270) {
@@ -159,7 +129,7 @@ void RSProcessor::SetMirrorScreenSwap(const RSDisplayRenderNode& node)
 
 void RSProcessor::CalculateScreenTransformMatrix(const RSDisplayRenderNode& node)
 {
-    auto boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
+    auto& boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
     if (boundsGeoPtr != nullptr) {
         boundsGeoPtr->UpdateByMatrixFromSelf();
         screenTransformMatrix_ = boundsGeoPtr->GetMatrix();
@@ -176,30 +146,55 @@ void RSProcessor::CalculateMirrorAdaptiveCoefficient(float curWidth, float curHe
     mirrorAdaptiveCoefficient_ = std::min(curWidth / mirroredWidth, curHeight / mirroredHeight);
 }
 
-void RSProcessor::MultiLayersPerf(size_t layerNum)
+void RSProcessor::SetSecurityDisplay(bool isSecurityDisplay)
 {
-#ifdef FRAME_AWARE_TRACE
-    if (FrameAwareTraceBoost(layerNum)) {
-        return;
-    }
-#endif
-    static uint32_t lastLayerLevel = 0;
-    static std::chrono::steady_clock::time_point lastRequestPerfTime = std::chrono::steady_clock::now();
-    auto curLayerLevel = layerNum / PERF_LEVEL_INTERVAL;
-    if (curLayerLevel == 0 && layerNum >= PERF_LAYER_START_NUM) {
-        curLayerLevel = 1;
-    }
-    auto currentTime = std::chrono::steady_clock::now();
-    bool isTimeOut = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - lastRequestPerfTime).
-        count() > PERF_TIME_OUT;
-    if (curLayerLevel != lastLayerLevel || isTimeOut) {
-        if (!isTimeOut) {
-            RequestPerf(lastLayerLevel, false);
-        }
-        RequestPerf(curLayerLevel, true);
-        lastLayerLevel = curLayerLevel;
-        lastRequestPerfTime = currentTime;
-    }
+    isSecurityDisplay_ = isSecurityDisplay;
 }
+
+void RSProcessor::SetDisplayHasSecSurface(bool displayHasSecSurface)
+{
+    displayHasSecSurface_ = displayHasSecSurface;
+}
+
+void RSProcessor::CalculateMirrorAdaptiveMatrix()
+{
+    CalculateMirrorAdaptiveCoefficient(static_cast<float>(screenInfo_.GetRotatedWidth()),
+        static_cast<float>(screenInfo_.GetRotatedHeight()), static_cast<float>(mirroredScreenInfo_.GetRotatedWidth()),
+        static_cast<float>(mirroredScreenInfo_.GetRotatedHeight()));
+
+    float rotation = 0.0f;
+    float offsetX = 0.0f;
+    float offsetY = 0.0f;
+
+    switch (screenInfo_.rotation) {
+        case ScreenRotation::ROTATION_90:
+            rotation = -90.0f;
+            offsetX = screenInfo_.GetRotatedWidth() * -1.0f;
+            break;
+        case ScreenRotation::ROTATION_180:
+            rotation = -180.0f;
+            offsetX = screenInfo_.GetRotatedWidth() * -1.0f;
+            offsetY = screenInfo_.GetRotatedHeight() * -1.0f;
+            break;
+        case ScreenRotation::ROTATION_270:
+            rotation = -270.0f;
+            offsetY = screenInfo_.GetRotatedHeight() * -1.0f;
+            break;
+        default:
+            break;
+    }
+
+    // align center
+    offsetX +=
+        (screenInfo_.GetRotatedWidth() - mirroredScreenInfo_.GetRotatedWidth() * mirrorAdaptiveCoefficient_) / 2.0f;
+    offsetY +=
+        (screenInfo_.GetRotatedHeight() - mirroredScreenInfo_.GetRotatedHeight() * mirrorAdaptiveCoefficient_) /
+        2.0f;
+
+    mirrorAdaptiveMatrix_.PreRotate(rotation);
+    mirrorAdaptiveMatrix_.PreTranslate(offsetX, offsetY);
+    mirrorAdaptiveMatrix_.PreScale(mirrorAdaptiveCoefficient_, mirrorAdaptiveCoefficient_);
+}
+
 } // namespace Rosen
 } // namespace OHOS

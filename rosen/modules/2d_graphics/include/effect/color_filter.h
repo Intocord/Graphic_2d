@@ -21,13 +21,14 @@
 #include "draw/blend_mode.h"
 #include "draw/color.h"
 #include "drawing/engine_adapter/impl_interface/color_filter_impl.h"
+#include "utils/drawing_macros.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 class ColorFilterImpl;
 struct ColorFilterData;
-class ColorFilter {
+class DRAWING_API ColorFilter {
 public:
     enum class FilterType {
         NO_TYPE,
@@ -37,13 +38,23 @@ public:
         SRGB_GAMMA_TO_LINEAR,
         COMPOSE,
         LUMA,
+        OVER_DRAW,
     };
+
+    // Color matrix is a 4x5 float type matrix.
+    constexpr static int MATRIX_SIZE = 20;
+    constexpr static int OVER_DRAW_COLOR_NUM = 6;
 
     static std::shared_ptr<ColorFilter> CreateBlendModeColorFilter(ColorQuad c, BlendMode mode);
     static std::shared_ptr<ColorFilter> CreateComposeColorFilter(ColorFilter& f1, ColorFilter& f2);
-    static std::shared_ptr<ColorFilter> CreateMatrixColorFilter(const ColorMatrix& m);
+    static std::shared_ptr<ColorFilter> CreateComposeColorFilter(
+        const float (&f1)[MATRIX_SIZE], const float (&f2)[MATRIX_SIZE], Clamp clamp = Clamp::YES_CLAMP);
+    static std::shared_ptr<ColorFilter> CreateMatrixColorFilter(const ColorMatrix& m, Clamp clamp = Clamp::YES_CLAMP);
+    static std::shared_ptr<ColorFilter> CreateFloatColorFilter(const float (&f)[MATRIX_SIZE],
+        Clamp clamp = Clamp::YES_CLAMP);
     static std::shared_ptr<ColorFilter> CreateLinearToSrgbGamma();
     static std::shared_ptr<ColorFilter> CreateSrgbGammaToLinear();
+    static std::shared_ptr<ColorFilter> CreateOverDrawColorFilter(const ColorQuad colors[OVER_DRAW_COLOR_NUM]);
     /*
      * @brief   Create a ColorFilter that its type is luma.
      * @return  A shared pointer to ColorFilter that its type is luma.
@@ -64,15 +75,24 @@ public:
      */
     virtual void Compose(const ColorFilter& filter);
     template<typename T>
-    const std::shared_ptr<T> GetImpl() const
+    T* GetImpl() const
     {
         return impl_->DowncastingTo<T>();
     }
 
     ColorFilter(FilterType t, ColorQuad c, BlendMode mode) noexcept;
-    ColorFilter(FilterType t, const ColorMatrix& m) noexcept;
+    ColorFilter(FilterType t, const ColorMatrix& m, Clamp clamp = Clamp::YES_CLAMP) noexcept;
+    ColorFilter(FilterType t, const float f[MATRIX_SIZE], Clamp clamp = Clamp::YES_CLAMP) noexcept;
     ColorFilter(FilterType t, ColorFilter& f1, ColorFilter& f2) noexcept;
+    ColorFilter(FilterType t, const float f1[MATRIX_SIZE], const float f2[MATRIX_SIZE],
+        Clamp clamp = Clamp::YES_CLAMP) noexcept;
     ColorFilter(FilterType t) noexcept;
+    ColorFilter(FilterType t, const ColorQuad colors[OVER_DRAW_COLOR_NUM]) noexcept;
+    std::shared_ptr<Data> Serialize() const;
+    bool Deserialize(std::shared_ptr<Data> data);
+    bool AsAColorMatrix(scalar matrix[MATRIX_SIZE]) const;
+
+    void InitWithCompose(const float f1[MATRIX_SIZE], const float f2[MATRIX_SIZE], Clamp clamp = Clamp::YES_CLAMP);
 
 protected:
     ColorFilter() noexcept;

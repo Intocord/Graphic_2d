@@ -16,44 +16,118 @@
 #include "image/image.h"
 
 #include "impl_factory.h"
+#include "skia_adapter/skia_image.h"
+#include "static_factory.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+BackendTexture::BackendTexture() noexcept
+    : isValid_(false) {}
+
+BackendTexture::BackendTexture(bool isValid) noexcept
+    : isValid_(isValid) {}
+
+bool BackendTexture::IsValid() const
+{
+    return isValid_;
+}
+
+void BackendTexture::SetTextureInfo(const TextureInfo& textureInfo)
+{
+    textureInfo_ = textureInfo;
+}
+
+const TextureInfo& BackendTexture::GetTextureInfo() const
+{
+    return textureInfo_;
+}
+
 Image::Image() noexcept : imageImplPtr(ImplFactory::CreateImageImpl()) {}
+
+Image::Image(std::shared_ptr<ImageImpl> imageImpl) : imageImplPtr(imageImpl) {}
 
 Image::Image(void* rawImg) noexcept : imageImplPtr(ImplFactory::CreateImageImpl(rawImg)) {}
 
-Image* Image::BuildFromBitmap(const Bitmap& bitmap)
+bool Image::BuildFromBitmap(const Bitmap& bitmap)
 {
-    return static_cast<Image*>(imageImplPtr->BuildFromBitmap(bitmap));
+    return imageImplPtr->BuildFromBitmap(bitmap);
 }
 
-Image* Image::BuildFromPicture(const Picture& picture, const SizeI& dimensions, const Matrix& matrix,
-    const Brush& brush, BitDepth bitDepth, std::shared_ptr<ColorSpace> colorSpace)
+std::shared_ptr<Image> Image::MakeFromRaster(const Pixmap& pixmap,
+    RasterReleaseProc rasterReleaseProc, ReleaseContext releaseContext)
 {
-    return static_cast<Image*>(
-        imageImplPtr->BuildFromPicture(picture, dimensions, matrix, brush, bitDepth, colorSpace));
+    return StaticFactory::MakeFromRaster(pixmap, rasterReleaseProc, releaseContext);
 }
 
-#ifdef ACE_ENABLE_GPU
+std::shared_ptr<Image> Image::MakeRasterData(const ImageInfo& info, std::shared_ptr<Data> pixels,
+    size_t rowBytes)
+{
+    return StaticFactory::MakeRasterData(info, pixels, rowBytes);
+}
+
+#ifdef RS_ENABLE_GPU
+std::shared_ptr<Image> Image::MakeFromYUVAPixmaps(GPUContext& gpuContext, const YUVInfo& info, void* memory)
+{
+    return StaticFactory::MakeFromYUVAPixmaps(gpuContext, info, memory);
+}
+
 bool Image::BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap)
 {
     return imageImplPtr->BuildFromBitmap(gpuContext, bitmap);
 }
+#endif
 
-bool Image::BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
-    CompressedType type)
+bool Image::MakeFromEncoded(const std::shared_ptr<Data>& data)
 {
-    return imageImplPtr->BuildFromCompressed(gpuContext, data, width, height, type);
+#ifdef RS_ENABLE_GPU
+    return imageImplPtr->MakeFromEncoded(data);
+#else
+    return false;
+#endif
+}
+
+#ifdef RS_ENABLE_GPU
+bool Image::BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
+    CompressedType type, const std::shared_ptr<ColorSpace>& colorSpace)
+{
+    return imageImplPtr->BuildFromCompressed(gpuContext, data, width, height, type, colorSpace);
+}
+
+bool Image::BuildFromSurface(GPUContext& gpuContext, Surface& surface, TextureOrigin origin,
+    BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace)
+{
+    return imageImplPtr->BuildFromSurface(gpuContext, surface, origin, bitmapFormat, colorSpace);
 }
 
 bool Image::BuildFromTexture(GPUContext& gpuContext, const TextureInfo& info, TextureOrigin origin,
-    BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace)
+    BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace,
+    void (*deleteFunc)(void*), void* cleanupHelper)
 {
-    return imageImplPtr->BuildFromTexture(gpuContext, info, origin, bitmapFormat, colorSpace);
+    return imageImplPtr->BuildFromTexture(gpuContext, info, origin, bitmapFormat,
+        colorSpace, deleteFunc, cleanupHelper);
+}
+
+bool Image::BuildSubset(const std::shared_ptr<Image>& image, const RectI& rect, GPUContext& gpuContext)
+{
+    return imageImplPtr->BuildSubset(image, rect, gpuContext);
+}
+
+BackendTexture Image::GetBackendTexture(bool flushPendingGrContextIO, TextureOrigin* origin) const
+{
+    return imageImplPtr->GetBackendTexture(flushPendingGrContextIO, origin);
+}
+
+bool Image::IsValid(GPUContext* context) const
+{
+    return imageImplPtr->IsValid(context);
 }
 #endif
+
+bool Image::AsLegacyBitmap(Bitmap& bitmap) const
+{
+    return imageImplPtr->AsLegacyBitmap(bitmap);
+}
 
 int Image::GetWidth() const
 {
@@ -75,9 +149,19 @@ AlphaType Image::GetAlphaType() const
     return imageImplPtr->GetAlphaType();
 }
 
+std::shared_ptr<ColorSpace> Image::GetColorSpace() const
+{
+    return imageImplPtr->GetColorSpace();
+}
+
 uint32_t Image::GetUniqueID() const
 {
     return imageImplPtr->GetUniqueID();
+}
+
+ImageInfo Image::GetImageInfo()
+{
+    return imageImplPtr->GetImageInfo();
 }
 
 bool Image::ReadPixels(Bitmap& bitmap, int x, int y)
@@ -85,9 +169,60 @@ bool Image::ReadPixels(Bitmap& bitmap, int x, int y)
     return imageImplPtr->ReadPixels(bitmap, x, y);
 }
 
+bool Image::ReadPixels(Pixmap& pixmap, int x, int y)
+{
+    return imageImplPtr->ReadPixels(pixmap, x, y);
+}
+
+bool Image::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t dstRowBytes,
+    int32_t srcX, int32_t srcY) const
+{
+    return imageImplPtr->ReadPixels(dstInfo, dstPixels, dstRowBytes, srcX, srcY);
+}
+
 bool Image::IsTextureBacked() const
 {
     return imageImplPtr->IsTextureBacked();
+}
+
+bool Image::ScalePixels(const Bitmap& bitmap, const SamplingOptions& sampling, bool allowCachingHint) const
+{
+    return imageImplPtr->ScalePixels(bitmap, sampling, allowCachingHint);
+}
+
+std::shared_ptr<Data> Image::EncodeToData(EncodedImageFormat encodedImageFormat, int quality) const
+{
+    return imageImplPtr->EncodeToData(encodedImageFormat, quality);
+}
+
+bool Image::IsLazyGenerated() const
+{
+    return imageImplPtr->IsLazyGenerated();
+}
+
+bool Image::GetROPixels(Bitmap& bitmap) const
+{
+    return imageImplPtr->GetROPixels(bitmap);
+}
+
+std::shared_ptr<Image> Image::MakeRasterImage() const
+{
+    return imageImplPtr->MakeRasterImage();
+}
+
+bool Image::CanPeekPixels() const
+{
+    return imageImplPtr->CanPeekPixels();
+}
+
+bool Image::IsOpaque() const
+{
+    return imageImplPtr->IsOpaque();
+}
+
+void Image::HintCacheGpuResource() const
+{
+    imageImplPtr->HintCacheGpuResource();
 }
 
 std::shared_ptr<Data> Image::Serialize() const
@@ -99,7 +234,6 @@ bool Image::Deserialize(std::shared_ptr<Data> data)
 {
     return imageImplPtr->Deserialize(data);
 }
-
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -13,14 +13,59 @@
  * limitations under the License.
  */
 
-#include "../hook.h"
-#include "../thread_private_data_ctl.h"
-#include "../wrapper_log.h"
+#include <dlfcn.h>
+#include <string>
+
+#include "hook.h"
+#include "thread_private_data_ctl.h"
+#include "wrapper_log.h"
+
+using GetGlHookTableFunc = OHOS::GlHookTable* (*)();
+using GetGlHookTableKeyFunc = pthread_key_t(*)();
+template<typename Func = void*>
+Func GetEglApi(const char* procname)
+{
+#if (defined(__aarch64__) || defined(__x86_64__))
+    static const char* libEGL = "/system/lib64/libEGL.so";
+#else
+    static const char* libEGL = "/system/lib/platformsdk/libEGL.so";
+#endif
+    void* dlEglHandle = dlopen(libEGL, RTLD_NOW | RTLD_GLOBAL);
+    if (!dlEglHandle) {
+        WLOGE("Failed to load EGL library (%s) using dlopen", libEGL);
+        return nullptr;
+    }
+
+    void* func = dlsym(dlEglHandle, procname);
+    if (func) {
+        return reinterpret_cast<Func>(func);
+    };
+
+    return nullptr;
+}
+static GetGlHookTableFunc g_pfnGetGlHookTable = GetEglApi<GetGlHookTableFunc>("GetHookTable");
+static GetGlHookTableKeyFunc g_pfnGetGlHookTableKey = GetEglApi<GetGlHookTableKeyFunc>("GetHookTableKey");
+
+static pthread_key_t g_glHookTableKey = -1;
+
+__attribute__((__always_inline__))__inline__ static OHOS::GlHookTable *GetHookTable()
+{
+    if (__builtin_expect(g_glHookTableKey != static_cast<pthread_key_t>(-1), 1)) {
+        OHOS::GlHookTable *table = static_cast<OHOS::GlHookTable *>(pthread_getspecific(g_glHookTableKey));
+        if (__builtin_expect(table != nullptr, 1)) {
+            return table;
+        }
+    }
+
+    OHOS::GlHookTable *table = g_pfnGetGlHookTable();
+    g_glHookTableKey = g_pfnGetGlHookTableKey();
+    return table;
+}
 
 #undef CALL_HOOK_API
 #define CALL_HOOK_API(api, ...)                                                         \
     do {                                                                                \
-        OHOS::GlHookTable const *table = OHOS::ThreadPrivateDataCtl::GetGlHookTable();  \
+        OHOS::GlHookTable *table = GetHookTable();                               \
         if (table && table->table3.api) {                                               \
             table->table3.api(__VA_ARGS__);                                             \
         } else {                                                                        \
@@ -31,7 +76,7 @@
 
 #undef CALL_HOOK_API_RET
 #define CALL_HOOK_API_RET(api, ...) do {                                                \
-        OHOS::GlHookTable const *table = OHOS::ThreadPrivateDataCtl::GetGlHookTable();  \
+        OHOS::GlHookTable *table = GetHookTable();                               \
         if (table && table->table3.api) {                                               \
             return table->table3.api(__VA_ARGS__);                                      \
         } else {                                                                        \
@@ -45,6 +90,6 @@
 
 extern "C" {
 #pragma GCC diagnostic ignored "-Wunused-parameter"
-#include "../gl3_hook_entries.in"
+#include "gl3_hook_entries.in"
 #pragma GCC diagnostic warning "-Wunused-parameter"
 }

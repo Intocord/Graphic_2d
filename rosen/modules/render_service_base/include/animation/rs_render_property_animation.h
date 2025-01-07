@@ -29,6 +29,8 @@ class RSB_EXPORT RSRenderPropertyAnimation : public RSRenderAnimation {
 public:
     virtual ~RSRenderPropertyAnimation() = default;
 
+    void DumpAnimationInfo(std::string& out) const override;
+
     PropertyId GetPropertyId() const override;
 
     void SetAdditive(bool isAdditive);
@@ -40,6 +42,10 @@ public:
 protected:
     RSRenderPropertyAnimation(AnimationId id, const PropertyId& propertyId,
         const std::shared_ptr<RSRenderPropertyBase>& originValue);
+    RSRenderPropertyAnimation(AnimationId id, const PropertyId& propertyId) : RSRenderAnimation(id)
+    {
+        propertyId_ = propertyId;
+    }
     RSRenderPropertyAnimation() =default;
     bool ParseParam(Parcel& parcel) override;
     void SetPropertyValue(const std::shared_ptr<RSRenderPropertyBase>& value);
@@ -56,13 +62,22 @@ protected:
 
     void OnRemoveOnCompletion() override;
 
+    void RecordLastAnimateValue() override;
+
+    void UpdateAnimateVelocity(float frameInterval) override;
+
+    void ProcessAnimateVelocityUnderAngleRotation(float frameInterval) override;
+
     virtual void InitValueEstimator() {}
+
+    void DumpFraction(float fraction, int64_t time) override;
 
 protected:
     PropertyId propertyId_;
     std::shared_ptr<RSRenderPropertyBase> originValue_;
     std::shared_ptr<RSRenderPropertyBase> lastValue_;
     std::shared_ptr<RSRenderPropertyBase> property_;
+    std::shared_ptr<RSRenderPropertyBase> lastAnimateValue_;
     std::shared_ptr<RSValueEstimator> valueEstimator_;
 
 private:

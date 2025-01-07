@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkTextBlob.h>
+#include "drawing.h"
 
 #include "texgine_font.h"
 #include "texgine_text_blob.h"
@@ -28,26 +28,14 @@ namespace Rosen {
 namespace TextEngine {
 class TexgineTextBlobBuilder {
 public:
-    struct RunBuffer {
-        uint16_t* glyphs;
-        float* pos;
-        char* utf8Text;
-        uint32_t* clusters;
-    };
-
-    /*
-     * @brief Get the SkTextBlobBuilder.
-     *        SkTextBlobBuilder is helper class for constructing SkTextBlob
-     */
-    std::shared_ptr<SkTextBlobBuilder> GetTextBlobBuilder() const;
-
+    std::shared_ptr<RSTextBlobBuilder> GetTextBlobBuilder() const;
     /*
      * @brief Returns run with storage for glyphs and SkPoint positions
      * @param font SkFont used for this run
      * @param The count The number of glyphs
      * @return Writable glyph buffer and SkPoint buffer
      */
-    std::shared_ptr<RunBuffer> AllocRunPos(const TexgineFont &font, int count);
+    const RSTextBlobBuilder::RunBuffer& AllocRunPos(const TexgineFont &font, int count);
 
     /*
      * @brief Create TexgineTextBlob
@@ -55,8 +43,7 @@ public:
     std::shared_ptr<TexgineTextBlob> Make();
 
 private:
-    std::shared_ptr<SkTextBlobBuilder> textBlobBuilder_ = std::make_shared<SkTextBlobBuilder>();
-    std::shared_ptr<RunBuffer> buffer_ = std::make_shared<RunBuffer>();
+    std::shared_ptr<RSTextBlobBuilder> textBlobBuilder_ = std::make_shared<RSTextBlobBuilder>();
 };
 } // namespace TextEngine
 } // namespace Rosen

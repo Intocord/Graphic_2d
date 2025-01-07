@@ -14,18 +14,7 @@
  */
 
 #include "common/rs_obj_abs_geometry.h"
-
-#ifndef USE_ROSEN_DRAWING
-#include "include/utils/SkCamera.h"
-#ifdef NEW_SKIA
-#include "include/core/SkM44.h"
-#else
-#include "include/core/SkMatrix44.h"
-#endif
-#else // USE_ROSEN_DRAWING
 #include "utils/camera3d.h"
-#include "utils/matrix44.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -41,28 +30,17 @@ constexpr float DEGREE_TO_RADIAN = M_PI / 180;
 RSObjAbsGeometry::RSObjAbsGeometry() = default;
 RSObjAbsGeometry::~RSObjAbsGeometry() = default;
 
-#ifndef USE_ROSEN_DRAWING
-void RSObjAbsGeometry::ConcatMatrix(const SkMatrix& matrix)
-{
-    if (matrix.isIdentity()) {
-        return;
-    }
-    matrix_.preConcat(matrix);
-    if (absMatrix_.has_value()) {
-        absMatrix_->preConcat(matrix);
-    }
-    SetAbsRect();
-}
-#else
 void RSObjAbsGeometry::ConcatMatrix(const Drawing::Matrix& matrix)
 {
-    matrix_ = matrix_ * matrix;
+    if (matrix.IsIdentity()) {
+        return;
+    }
+    matrix_.PreConcat(matrix);
     if (absMatrix_.has_value()) {
-        *absMatrix_ = (*absMatrix_) * matrix;
+        absMatrix_->PreConcat(matrix);
     }
     SetAbsRect();
 }
-#endif
 
 /**
  * @brief Updates the matrix of the view with respect to its parent view.
@@ -71,44 +49,19 @@ void RSObjAbsGeometry::ConcatMatrix(const Drawing::Matrix& matrix)
  * @param offset The offset of the current view with respect to its parent.
  * @param clipRect The optional clipping rectangle of the current view.
  */
-#ifndef USE_ROSEN_DRAWING
-void RSObjAbsGeometry::UpdateMatrix(const std::shared_ptr<RSObjAbsGeometry>& parent,
-    const std::optional<SkPoint>& offset, const std::optional<SkRect>& clipRect)
-#else
-void RSObjAbsGeometry::UpdateMatrix(const std::shared_ptr<RSObjAbsGeometry>& parent,
-    const std::optional<Drawing::Point>& offset, const std::optional<Drawing::Rect>& clipRect)
-#endif
+void RSObjAbsGeometry::UpdateMatrix(const Drawing::Matrix* parentMatrix, const std::optional<Drawing::Point>& offset)
 {
     // Initialize the absolute matrix with the absolute matrix of the parent view if the parent view exists
-    if (parent == nullptr) {
+    if (parentMatrix == nullptr) {
         absMatrix_.reset();
     } else {
-#ifndef USE_ROSEN_DRAWING
-        absMatrix_ = parent->GetAbsMatrix();
-#else
-        absMatrix_ = Drawing::Matrix();
-        for (int i = 0; i < Drawing::Matrix::MATRIX_SIZE; i++) {
-            auto& matrix = parent->GetAbsMatrix();
-            absMatrix_->Set(static_cast<Drawing::Matrix::Index>(i), matrix.Get(i));
+        absMatrix_ = *parentMatrix;
+        if (offset.has_value()) {
+            absMatrix_->PreTranslate(offset->GetX(), offset->GetY());
         }
-#endif
     }
-#ifndef USE_ROSEN_DRAWING
-    if (absMatrix_.has_value() && offset.has_value() && !offset.value().isZero()) {
-        absMatrix_->preTranslate(offset->x(), offset->y());
-    }
-#else
-    if (absMatrix_.has_value() && offset.has_value() &&
-        !((offset.value().GetX() == 0) && (offset.value().GetY() == 0))) {
-        absMatrix_->PreTranslate(offset->GetX(), offset->GetY());
-    }
-#endif
     // Reset the matrix of the current view
-#ifndef USE_ROSEN_DRAWING
-    matrix_.reset();
-#else
-    matrix_ = Drawing::Matrix();
-#endif
+    matrix_.Reset();
     // filter invalid width and height
     if (IsEmpty()) {
         return;
@@ -122,79 +75,13 @@ void RSObjAbsGeometry::UpdateMatrix(const std::shared_ptr<RSObjAbsGeometry>& par
         // Otherwise, update the absolute matrix with 3D transformations
         UpdateAbsMatrix3D();
     }
-    // If the absolute matrix of the current view exists, update it with the context matrix and the current matrix
-    if (absMatrix_.has_value()) {
-#ifndef USE_ROSEN_DRAWING
-        if (contextMatrix_.has_value()) {
-            absMatrix_->preConcat(*contextMatrix_);
-        }
-        absMatrix_->preConcat(matrix_);
-#else
-        if (contextMatrix_.has_value()) {
-            *absMatrix_ = (*absMatrix_) * (*contextMatrix_);
-        }
-        *absMatrix_ = (*absMatrix_) * matrix_;
-#endif
-    }
-    // if clipRect is valid, update rect with clipRect
-#ifndef USE_ROSEN_DRAWING
-    if (clipRect.has_value() && !clipRect.value().isEmpty()) {
-#else
-    if (clipRect.has_value() && !clipRect.value().IsValid()) {
-#endif
-        auto mappedClipRect = clipRect.value();
-#ifndef USE_ROSEN_DRAWING
-        if (!matrix_.isIdentity()) {
-            SkMatrix invertMatrix;
-            if (matrix_.invert(&invertMatrix)) {
-                mappedClipRect = invertMatrix.mapRect(mappedClipRect);
-            }
-            // matrix_ already includes bounds offset, we need to revert it
-            mappedClipRect.offset(GetX(), GetY());
-        }
-
-#ifdef NEW_SKIA
-        if (!mappedClipRect.intersect({x_, y_, x_ + width_, y_ + height_})) {
-#else
-        if (!mappedClipRect.intersect(x_, y_, x_ + width_, y_ + height_)) {
-#endif
-            // No visible area
-            x_ = y_ = width_ = height_ = 0.0f;
-            return;
-        }
-        x_ = mappedClipRect.left();
-        y_ = mappedClipRect.top();
-        width_ = mappedClipRect.width();
-        height_ = mappedClipRect.height();
-#else
-        if (matrix_.Get(Drawing::Matrix::Index::SCALE_X) == 1 && matrix_.Get(Drawing::Matrix::Index::SCALE_Y) == 1 &&
-            matrix_.Get(Drawing::Matrix::Index::PERSP_2) == 1) {
-            Drawing::Matrix invertMatrix;
-            if (matrix_.Invert(invertMatrix)) {
-                invertMatrix.MapRect(mappedClipRect, mappedClipRect);
-            }
-            // matrix_ already includes bounds offset, we need to revert it
-            mappedClipRect.Offset(GetX(), GetY());
-        }
-
-        if (!mappedClipRect.Intersect({ x_, y_, x_ + width_, y_ + height_ })) {
-            // No visible area
-            x_ = y_ = width_ = height_ = 0.0f;
-            return;
-        }
-        x_ = mappedClipRect.GetLeft();
-        y_ = mappedClipRect.GetTop();
-        width_ = mappedClipRect.GetWidth();
-        height_ = mappedClipRect.GetHeight();
-#endif
-    }
     // If the context matrix of the current view exists, update the current matrix with it
     if (contextMatrix_.has_value()) {
-#ifndef USE_ROSEN_DRAWING
-        matrix_.preConcat(*contextMatrix_);
-#else
-        matrix_ = matrix_ * (*contextMatrix_);
-#endif
+        matrix_.PostConcat(*contextMatrix_);
+    }
+    // If the absolute matrix of the current view exists, update it with the context matrix and the current matrix
+    if (absMatrix_.has_value()) {
+        absMatrix_->PreConcat(matrix_);
     }
     // Update the absolute rectangle of the current view
     SetAbsRect();
@@ -206,11 +93,7 @@ void RSObjAbsGeometry::UpdateMatrix(const std::shared_ptr<RSObjAbsGeometry>& par
 void RSObjAbsGeometry::UpdateByMatrixFromSelf()
 {
     absMatrix_.reset();
-#ifndef USE_ROSEN_DRAWING
-    matrix_.reset();
-#else
-    matrix_ = Drawing::Matrix();
-#endif
+    matrix_.Reset();
 
     // If the view has no transformations or only 2D transformations, update the absolute matrix with 2D transformations
     if (!trans_ || (ROSEN_EQ(trans_->translateZ_, 0.f) && ROSEN_EQ(trans_->rotationX_, 0.f) &&
@@ -223,11 +106,7 @@ void RSObjAbsGeometry::UpdateByMatrixFromSelf()
 
     // If the context matrix of the view exists, update the current matrix with it
     if (contextMatrix_.has_value()) {
-#ifndef USE_ROSEN_DRAWING
-        matrix_.preConcat(*contextMatrix_);
-#else
-        matrix_ = matrix_ * (*contextMatrix_);
-#endif
+        matrix_.PostConcat(*contextMatrix_);
     }
 
     // Update the absolute rectangle of the view
@@ -243,44 +122,81 @@ bool RSObjAbsGeometry::IsNeedClientCompose() const
     return !ROSEN_EQ(std::remainder(trans_->rotation_, 90.f), 0.f, EPSILON);
 }
 
+namespace {
+    void ApplySkewToMatrix44(const RSTransform& trans, Drawing::Matrix44& m44, bool preConcat)
+    {
+        if (!ROSEN_EQ(trans.skewX_, 0.f, EPSILON) || !ROSEN_EQ(trans.skewY_, 0.f, EPSILON)) {
+            Drawing::Matrix44 skewM44 {};
+            skewM44.SetMatrix44RowMajor({1.f, trans.skewX_, 0.f, 0.f,
+                trans.skewY_, 1.f, 0.f, 0.f,
+                0.f, 0.f, 1.f, 0.f,
+                0.f, 0.f, 0.f, 1.f});
+            if (preConcat) {
+                m44 = skewM44 * m44;
+            } else {
+                m44 = m44 * skewM44;
+            }
+        }
+    }
+
+    void ApplyPerspToMatrix(const RSTransform& trans, Drawing::Matrix& m, bool preConcat)
+    {
+        if (!ROSEN_EQ(trans.perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans.perspY_, 0.f, EPSILON)) {
+            Drawing::Matrix perspM {};
+            perspM.SetMatrix(1.f, 0.f, 0.f,
+                0.f, 1.f, 0.f,
+                trans.perspX_, trans.perspY_, 1.f);
+            if (preConcat) {
+                m = perspM * m;
+            } else {
+                m = m * perspM;
+            }
+        }
+    }
+
+    void ApplyPerspToMatrix44(const RSTransform& trans, Drawing::Matrix44& m44, bool preConcat)
+    {
+        if (!ROSEN_EQ(trans.perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans.perspY_, 0.f, EPSILON)) {
+            Drawing::Matrix44 perspM44 {};
+            perspM44.SetMatrix44RowMajor({1.f, 0.f, 0.f, 0.f,
+                0.f, 1.f, 0.f, 0.f,
+                0.f, 0.f, 1.f, 0.f,
+                trans.perspX_, trans.perspY_, 0.f, 1.f});
+            if (preConcat) {
+                m44 = perspM44 * m44;
+            } else {
+                m44 = m44 * perspM44;
+            }
+        }
+    }
+}
+
 void RSObjAbsGeometry::UpdateAbsMatrix2D()
 {
     if (!trans_) {
-#ifndef USE_ROSEN_DRAWING
-        matrix_.preTranslate(x_, y_);
-#else
         matrix_.PreTranslate(x_, y_);
-#endif
     } else {
         // Translate
-        if ((x_ + trans_->translateX_ != 0) || (y_ + trans_->translateY_ != 0)) {
-#ifndef USE_ROSEN_DRAWING
-            matrix_.preTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_);
-#else
+        if (!ROSEN_EQ(x_ + trans_->translateX_, 0.f, EPSILON) || !ROSEN_EQ(y_ + trans_->translateY_, 0.f, EPSILON)) {
             matrix_.PreTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_);
-#endif
+        }
+        // Persp
+        if (!ROSEN_EQ(trans_->perspX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->perspY_, 0.f, EPSILON)) {
+            matrix_.PreTranslate(trans_->pivotX_ * width_, trans_->pivotY_ * height_);
+            ApplyPerspToMatrix(trans_.value(), matrix_, false);
+            matrix_.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_);
         }
         // rotation
         if (!ROSEN_EQ(trans_->rotation_, 0.f, EPSILON)) {
-#ifndef USE_ROSEN_DRAWING
-            matrix_.preRotate(trans_->rotation_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
-#else
-            Drawing::Matrix other;
-            other.Rotate(trans_->rotation_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
-            matrix_.PreConcat(other);
-#endif
+            matrix_.PreRotate(trans_->rotation_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
+        }
+        // Skew
+        if (!ROSEN_EQ(trans_->skewX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->skewY_, 0.f, EPSILON)) {
+            matrix_.PreSkew(trans_->skewX_, trans_->skewY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
         }
         // Scale
         if (!ROSEN_EQ(trans_->scaleX_, 1.f) || !ROSEN_EQ(trans_->scaleY_, 1.f)) {
-#ifndef USE_ROSEN_DRAWING
-            matrix_.preScale(trans_->scaleX_, trans_->scaleY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
-#else
-            if (!(1 == trans_->scaleX_ && 1 == trans_->scaleY_)) {
-                Drawing::Matrix other;
-                other.Scale(trans_->scaleX_, trans_->scaleY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
-                matrix_.PreConcat(other);
-            }
-#endif
+            matrix_.PreScale(trans_->scaleX_, trans_->scaleY_, trans_->pivotX_ * width_, trans_->pivotY_ * height_);
         }
     }
 }
@@ -292,109 +208,46 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
 {
     // If the view has a non-identity quaternion, apply 3D transformations
     if (!trans_->quaternion_.IsIdentity()) {
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-        SkM44 matrix3D;
-#else
-        SkMatrix44 matrix3D;
-#endif
-        // Translate
-        matrix3D.setTranslate(trans_->pivotX_ * width_ + x_ + trans_->translateX_,
-            trans_->pivotY_ * height_ + y_ + trans_->translateY_, z_ + trans_->translateZ_);
-#else // USE_ROSEN_DRAWING
         Drawing::Matrix44 matrix3D;
+        // Pivot
+        matrix3D.Translate(trans_->pivotX_ * width_, trans_->pivotY_ * height_, 0);
+        // Persp
+        ApplyPerspToMatrix44(trans_.value(), matrix3D, false);
         // Translate
-        matrix3D.Translate(trans_->pivotX_ * width_ + x_ + trans_->translateX_,
-            trans_->pivotY_ * height_ + y_ + trans_->translateY_, z_ + trans_->translateZ_);
-#endif
+        matrix3D.PreTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_, z_ + trans_->translateZ_);
         // Rotate
         float x = trans_->quaternion_[0];
         float y = trans_->quaternion_[1];
         float z = trans_->quaternion_[2];
         float w = trans_->quaternion_[3];
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-        SkScalar r[16] = {
-            1.f - 2.f * (y * y + z * z), 2.f * (x * y + z * w), 2.f * (x * z - y * w), 0,
-            2.f * (x * y - z * w), 1.f - 2.f * (x * x + z * z), 2.f * (y * z + x * w), 0,
-            2.f * (x * z + y * w), 2.f * (y * z - x * w), 1.f - 2.f * (x * x + y * y), 0,
-            0, 0, 0, 1
-        };
-        SkM44 matrix4 = SkM44::ColMajor(r);
-#else
-        SkMatrix44 matrix4;
-        matrix4.set3x3(
-            1.f - 2.f * (y * y + z * z), 2.f * (x * y + z * w), 2.f * (x * z - y * w),
-            2.f * (x * y - z * w), 1.f - 2.f * (x * x + z * z), 2.f * (y * z + x * w),
-            2.f * (x * z + y * w), 2.f * (y * z - x * w), 1.f - 2.f * (x * x + y * y));
-#endif
-#else // USE_ROSEN_DRAWING
         Drawing::Matrix44::Buffer buffer = {
             1.f - 2.f * (y * y + z * z), 2.f * (x * y + z * w), 2.f * (x * z - y * w), 0,   // m00 ~ m30
             2.f * (x * y - z * w), 1.f - 2.f * (x * x + z * z), 2.f * (y * z + x * w), 0,   // m01 ~ m31
             2.f * (x * z + y * w), 2.f * (y * z - x * w), 1.f - 2.f * (x * x + y * y), 0,   // m02 ~ m32
             0, 0, 0, 1 };                                                                   // m03 ~ m33
         Drawing::Matrix44 matrix4;
-        matrix4.SetMatrix44(buffer);
-#endif
+        matrix4.SetMatrix44ColMajor(buffer);
         matrix3D = matrix3D * matrix4;
+        // Skew
+        ApplySkewToMatrix44(trans_.value(), matrix3D, false);
         // Scale
         if (!ROSEN_EQ(trans_->scaleX_, 1.f) || !ROSEN_EQ(trans_->scaleY_, 1.f)) {
-#ifndef USE_ROSEN_DRAWING
-            matrix3D.preScale(trans_->scaleX_, trans_->scaleY_, 1.f);
-#else
-            Drawing::Matrix44 matrix44;
-            matrix44.Scale(trans_->scaleX_, trans_->scaleY_, 1.f);
-            matrix3D = matrix3D * matrix44;
-#endif
+            matrix3D.PreScale(trans_->scaleX_, trans_->scaleY_, 1.f);
         }
         // Translate
-#ifndef USE_ROSEN_DRAWING
-        matrix3D.preTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_, 0);
+        matrix3D.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_, 0);
 
         // Concatenate the 3D matrix with the 2D matrix
-#ifdef NEW_SKIA
-        matrix_.preConcat(matrix3D.asM33());
-#else
-        matrix_.preConcat(SkMatrix(matrix3D));
-#endif
-#else // USE_ROSEN_DRAWING
-        Drawing::Matrix44 drMatrix44;
-        drMatrix44.Translate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_, 0);
-        matrix3D = matrix3D * drMatrix44;
-        matrix_ = matrix_ * Drawing::Matrix(matrix3D);
-#endif
+        matrix_.PreConcat(matrix3D);
     } else {
-#ifndef USE_ROSEN_DRAWING
-        SkMatrix matrix3D;
-        Sk3DView camera;
-
-        // Z Position
-        camera.translate(0, 0, z_ + trans_->translateZ_);
-        // Set camera distance
-        if (trans_->cameraDistance_ == 0) {
-            float zOffSet = sqrt(width_ * width_ + height_ * height_) / 2;
-            camera.setCameraLocation(0, 0, camera.getCameraLocationZ() - zOffSet / INCH_TO_PIXEL);
-        } else {
-            camera.setCameraLocation(0, 0, trans_->cameraDistance_);
-        }
-
-        // Rotate
-        if (trans_->pivotZ_ != 0.f) {
-            camera.translate(sin(trans_->rotationY_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
-                sin(trans_->rotationX_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
-                (cos(trans_->rotationX_ * DEGREE_TO_RADIAN) + cos(trans_->rotationY_ * DEGREE_TO_RADIAN)) *
-                    trans_->pivotZ_);
-        }
-        camera.rotateX(-trans_->rotationX_);
-        camera.rotateY(-trans_->rotationY_);
-        camera.rotateZ(-trans_->rotation_);
-        camera.getMatrix(&matrix3D);
-#else
         Drawing::Matrix matrix3D;
         Drawing::Camera3D camera;
         // Z Position
-        camera.Translate(0, 0, z_ + trans_->translateZ_);
+        if (isZApplicableCamera3D_) {
+            camera.Translate(0, 0, z_ + trans_->translateZ_);
+        } else {
+            camera.Translate(0, 0, trans_->translateZ_);
+        }
 
         // Set camera distance
         if (trans_->cameraDistance_ == 0) {
@@ -404,44 +257,36 @@ void RSObjAbsGeometry::UpdateAbsMatrix3D()
             camera.SetCameraPos(0, 0, trans_->cameraDistance_);
         }
         // Rotate
-        if (trans_->pivotZ_ != 0.f) {
-            camera.Translate(sin(trans_->rotationY_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
-                sin(trans_->rotationX_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
-                (cos(trans_->rotationX_ * DEGREE_TO_RADIAN) + cos(trans_->rotationY_ * DEGREE_TO_RADIAN)) *
+        if (!ROSEN_EQ(trans_->pivotZ_, 0.f, EPSILON)) {
+            camera.Translate(-sin(trans_->rotationY_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
+                -sin(trans_->rotationX_ * DEGREE_TO_RADIAN) * trans_->pivotZ_,
+                (1 - cos(trans_->rotationX_ * DEGREE_TO_RADIAN) * cos(trans_->rotationY_ * DEGREE_TO_RADIAN)) *
                     trans_->pivotZ_);
         }
         camera.RotateXDegrees(-trans_->rotationX_);
         camera.RotateYDegrees(-trans_->rotationY_);
         camera.RotateZDegrees(-trans_->rotation_);
         camera.ApplyToMatrix(matrix3D);
-#endif
+        // Skew
+        if (!ROSEN_EQ(trans_->skewX_, 0.f, EPSILON) || !ROSEN_EQ(trans_->skewY_, 0.f, EPSILON)) {
+            matrix3D.PreSkew(trans_->skewX_, trans_->skewY_);
+        }
         // Scale
         if (!ROSEN_EQ(trans_->scaleX_, 1.f) || !ROSEN_EQ(trans_->scaleY_, 1.f)) {
-#ifndef USE_ROSEN_DRAWING
-            matrix3D.preScale(trans_->scaleX_, trans_->scaleY_);
-#else
             matrix3D.PreScale(trans_->scaleX_, trans_->scaleY_);
-#endif
         }
-        // Translate
-#ifndef USE_ROSEN_DRAWING
-        matrix3D.preTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_);
-
-        // Concatenate the 3D matrix with the 2D matrix
-        matrix3D.postTranslate(
-            trans_->pivotX_ * width_ + x_ + trans_->translateX_, trans_->pivotY_ * height_ + y_ + trans_->translateY_);
-        matrix_.preConcat(matrix3D);
-#else
+        // Pivot
         matrix3D.PreTranslate(-trans_->pivotX_ * width_, -trans_->pivotY_ * height_);
 
+        // Translate
+        matrix3D.PostTranslate(x_ + trans_->translateX_, y_ + trans_->translateY_);
+        // PostPersp
+        ApplyPerspToMatrix(trans_.value(), matrix3D, true);
+        // Pivot
+        matrix3D.PostTranslate(trans_->pivotX_ * width_, trans_->pivotY_ * height_);
+
         // Concatenate the 3D matrix with the 2D matrix
-        Drawing::Matrix matrix;
-        matrix = Drawing::Matrix();
-        matrix.Translate(
-            trans_->pivotX_ * width_ + x_ + trans_->translateX_, trans_->pivotY_ * height_ + y_ + trans_->translateY_);
-        matrix3D = matrix * matrix3D;
-        matrix_ = matrix_ * matrix3D;
-#endif
+        matrix_.PreConcat(matrix3D);
     }
 }
 
@@ -451,34 +296,27 @@ void RSObjAbsGeometry::SetAbsRect()
 }
 
 /**
- * Map the absolute rectangle
+ * Map the rectangle with specific matrix
+ * [planning] replaced by Drawing::MapRect
  * @param rect the rectangle to map
+ * @param matrix the specific to map
  * @return the mapped absolute rectangle
  */
-RectI RSObjAbsGeometry::MapAbsRect(const RectF& rect) const
+RectI RSObjAbsGeometry::MapRect(const RectF& rect, const Drawing::Matrix& matrix)
 {
     RectI absRect;
-    auto& matrix = GetAbsMatrix();
-#ifndef USE_ROSEN_DRAWING
     // Check if the matrix has skew or negative scaling
-    if (!ROSEN_EQ(matrix.getSkewX(), 0.f) || (matrix.getScaleX() < 0) ||
-        !ROSEN_EQ(matrix.getSkewY(), 0.f) || (matrix.getScaleY() < 0)) {
-        // Map the rectangle's points to the absolute matrix
-        SkPoint p[RECT_POINT_NUM];
-        p[LEFT_TOP_POINT].set(rect.left_, rect.top_);
-        p[RIGHT_TOP_POINT].set(rect.left_ + rect.width_, rect.top_);
-        p[RIGHT_BOTTOM_POINT].set(rect.left_ + rect.width_, rect.top_ + rect.height_);
-        p[LEFT_BOTTOM_POINT].set(rect.left_, rect.top_ + rect.height_);
-        matrix.mapPoints(p, RECT_POINT_NUM);
-
-        // Get the data range of the mapped points
-        Vector2f xRange = GetDataRange(p[LEFT_TOP_POINT].x(), p[RIGHT_TOP_POINT].x(),
-            p[RIGHT_BOTTOM_POINT].x(), p[LEFT_BOTTOM_POINT].x());
-        Vector2f yRange = GetDataRange(p[LEFT_TOP_POINT].y(), p[RIGHT_TOP_POINT].y(),
-            p[RIGHT_BOTTOM_POINT].y(), p[LEFT_BOTTOM_POINT].y());
-#else
-    // Check if the matrix has skew or negative scaling
-    if (!ROSEN_EQ(matrix.Get(Drawing::Matrix::SKEW_X), 0.f) || (matrix.Get(Drawing::Matrix::SCALE_X) < 0) ||
+    if (!ROSEN_EQ(matrix.Get(Drawing::Matrix::PERSP_0), 0.f, EPSILON) ||
+        !ROSEN_EQ(matrix.Get(Drawing::Matrix::PERSP_1), 0.f, EPSILON) ||
+        !ROSEN_EQ(matrix.Get(Drawing::Matrix::PERSP_2), 0.f, EPSILON)) {
+        Drawing::RectF src(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom());
+        Drawing::RectF dst;
+        matrix.MapRect(dst, src);
+        absRect.left_ = static_cast<int>(std::floor(dst.GetLeft()));
+        absRect.top_ = static_cast<int>(std::floor(dst.GetTop()));
+        absRect.width_ = static_cast<int>(std::ceil(dst.GetRight() - absRect.left_));
+        absRect.height_ = static_cast<int>(std::ceil(dst.GetBottom() - absRect.top_));
+    } else if (!ROSEN_EQ(matrix.Get(Drawing::Matrix::SKEW_X), 0.f) || (matrix.Get(Drawing::Matrix::SCALE_X) < 0) ||
         !ROSEN_EQ(matrix.Get(Drawing::Matrix::SKEW_Y), 0.f) || (matrix.Get(Drawing::Matrix::SCALE_Y) < 0)) {
         // Map the rectangle's points to the absolute matrix
         std::vector<Drawing::Point> p(RECT_POINT_NUM);
@@ -492,37 +330,39 @@ RectI RSObjAbsGeometry::MapAbsRect(const RectF& rect) const
             p[RIGHT_BOTTOM_POINT].GetX(), p[LEFT_BOTTOM_POINT].GetX());
         Vector2f yRange = GetDataRange(p[LEFT_TOP_POINT].GetY(), p[RIGHT_TOP_POINT].GetY(),
             p[RIGHT_BOTTOM_POINT].GetY(), p[LEFT_BOTTOM_POINT].GetY());
-#endif
 
         // Set the absolute rectangle's properties
-        absRect.left_ = static_cast<int>(xRange[0]);
-        absRect.top_ = static_cast<int>(yRange[0]);
+        absRect.left_ = static_cast<int>(std::floor(xRange[0]));
+        absRect.top_ = static_cast<int>(std::floor(yRange[0]));
         absRect.width_ = static_cast<int>(std::ceil(xRange[1] - absRect.left_));
         absRect.height_ = static_cast<int>(std::ceil(yRange[1] - absRect.top_));
     } else {
         // Calculate the absolute rectangle based on the matrix's translation and scaling
-#ifndef USE_ROSEN_DRAWING
-        absRect.left_ = static_cast<int>(rect.left_ + matrix.getTranslateX());
-        absRect.top_ = static_cast<int>(rect.top_ + matrix.getTranslateY());
-        float right = rect.left_ + matrix.getTranslateX() + rect.width_ * matrix.getScaleX();
-        float bottom = rect.top_ + matrix.getTranslateY() + rect.height_ * matrix.getScaleY();
+        Drawing::scalar transX = matrix.Get(Drawing::Matrix::TRANS_X);
+        Drawing::scalar transY = matrix.Get(Drawing::Matrix::TRANS_Y);
+        Drawing::scalar scaleX = matrix.Get(Drawing::Matrix::SCALE_X);
+        Drawing::scalar scaleY = matrix.Get(Drawing::Matrix::SCALE_Y);
+        absRect.left_ = static_cast<int>(std::floor(rect.left_ * scaleX + transX));
+        absRect.top_ = static_cast<int>(std::floor(rect.top_ * scaleY + transY));
+        float right = (rect.left_ + rect.width_) * scaleX + transX;
+        float bottom = (rect.top_ + rect.height_) * scaleY + transY;
         absRect.width_ = static_cast<int>(std::ceil(right - absRect.left_));
         absRect.height_ = static_cast<int>(std::ceil(bottom - absRect.top_));
-#else
-        absRect.left_ = static_cast<int>(rect.left_ + matrix.Get(Drawing::Matrix::TRANS_X));
-        absRect.top_ = static_cast<int>(rect.top_ + matrix.Get(Drawing::Matrix::TRANS_Y));
-        float right = rect.left_ + matrix.Get(Drawing::Matrix::TRANS_X) +
-            rect.width_ * matrix.Get(Drawing::Matrix::SCALE_X);
-        float bottom = rect.top_ + matrix.Get(Drawing::Matrix::TRANS_Y) +
-            rect.height_ * matrix.Get(Drawing::Matrix::SCALE_Y);
-        absRect.width_ = static_cast<int>(std::ceil(right - absRect.left_));
-        absRect.height_ = static_cast<int>(std::ceil(bottom - absRect.top_));
-#endif
     }
     return absRect;
 }
 
-Vector2f RSObjAbsGeometry::GetDataRange(float d0, float d1, float d2, float d3) const
+/**
+ * Map the absolute rectangle
+ * @param rect the rectangle to map
+ * @return the mapped absolute rectangle
+ */
+RectI RSObjAbsGeometry::MapAbsRect(const RectF& rect) const
+{
+    return MapRect(rect, GetAbsMatrix());
+}
+
+Vector2f RSObjAbsGeometry::GetDataRange(float d0, float d1, float d2, float d3)
 {
     float min = d0;
     float max = d0;
@@ -546,32 +386,20 @@ Vector2f RSObjAbsGeometry::GetDataRange(float d0, float d1, float d2, float d3) 
             max = d3;
         }
     }
-    return Vector2f(min, max);
+    return {min, max};
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSObjAbsGeometry::SetContextMatrix(const std::optional<SkMatrix>& matrix)
-#else
 void RSObjAbsGeometry::SetContextMatrix(const std::optional<Drawing::Matrix>& matrix)
-#endif
 {
     contextMatrix_ = matrix;
 }
 
-#ifndef USE_ROSEN_DRAWING
-const SkMatrix& RSObjAbsGeometry::GetMatrix() const
-#else
 const Drawing::Matrix& RSObjAbsGeometry::GetMatrix() const
-#endif
 {
     return matrix_;
 }
 
-#ifndef USE_ROSEN_DRAWING
-const SkMatrix& RSObjAbsGeometry::GetAbsMatrix() const
-#else
 const Drawing::Matrix& RSObjAbsGeometry::GetAbsMatrix() const
-#endif
 {
     // if absMatrix_ is empty, return matrix_ instead
     return absMatrix_ ? *absMatrix_ : matrix_;

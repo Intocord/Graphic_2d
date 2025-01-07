@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include "memory/rs_memory_snapshot.h"
 #include "render/rs_image_cache.h"
 #include "pixel_map.h"
 
@@ -26,15 +27,6 @@ RSImageCache& RSImageCache::Instance()
     return gRSImageCacheInstance;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSImageCache::CacheSkiaImage(uint64_t uniqueId, sk_sp<SkImage> img)
-{
-    if (img && uniqueId > 0) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        skiaImageCache_.emplace(uniqueId, std::make_pair(img, 0));
-    }
-}
-#else
 void RSImageCache::CacheDrawingImage(uint64_t uniqueId, std::shared_ptr<Drawing::Image> img)
 {
     if (img && uniqueId > 0) {
@@ -42,19 +34,7 @@ void RSImageCache::CacheDrawingImage(uint64_t uniqueId, std::shared_ptr<Drawing:
         drawingImageCache_.emplace(uniqueId, std::make_pair(img, 0));
     }
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkImage> RSImageCache::GetSkiaImageCache(uint64_t uniqueId) const
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = skiaImageCache_.find(uniqueId);
-    if (it != skiaImageCache_.end()) {
-        return it->second.first;
-    }
-    return nullptr;
-}
-#else
 std::shared_ptr<Drawing::Image> RSImageCache::GetDrawingImageCache(uint64_t uniqueId) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -64,18 +44,7 @@ std::shared_ptr<Drawing::Image> RSImageCache::GetDrawingImageCache(uint64_t uniq
     }
     return nullptr;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-void RSImageCache::IncreaseSkiaImageCacheRefCount(uint64_t uniqueId)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = skiaImageCache_.find(uniqueId);
-    if (it != skiaImageCache_.end()) {
-        it->second.second++;
-    }
-}
-#else
 void RSImageCache::IncreaseDrawingImageCacheRefCount(uint64_t uniqueId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -84,22 +53,7 @@ void RSImageCache::IncreaseDrawingImageCacheRefCount(uint64_t uniqueId)
         it->second.second++;
     }
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-void RSImageCache::ReleaseSkiaImageCache(uint64_t uniqueId)
-{
-    // release the skImage if no RSImage holds it
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = skiaImageCache_.find(uniqueId);
-    if (it != skiaImageCache_.end()) {
-        it->second.second--;
-        if (it->second.first == nullptr || it->second.second == 0) {
-            skiaImageCache_.erase(it);
-        }
-    }
-}
-#else
 void RSImageCache::ReleaseDrawingImageCache(uint64_t uniqueId)
 {
     // release the Drawing::Image if no RSImage holds it
@@ -112,13 +66,22 @@ void RSImageCache::ReleaseDrawingImageCache(uint64_t uniqueId)
         }
     }
 }
-#endif
 
 void RSImageCache::CachePixelMap(uint64_t uniqueId, std::shared_ptr<Media::PixelMap> pixelMap)
 {
     if (pixelMap && uniqueId > 0) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        pixelMapCache_.emplace(uniqueId, std::make_pair(pixelMap, 0));
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            pixelMapCache_.emplace(uniqueId, std::make_pair(pixelMap, 0));
+        }
+        auto type = pixelMap->GetAllocatorType();
+        pid_t pid = uniqueId >> 32; // right shift 32 bit to restore pid
+        if (type != Media::AllocatorType::DMA_ALLOC && pid) {
+            auto realSize = type == Media::AllocatorType::SHARE_MEM_ALLOC
+                ? pixelMap->GetCapacity() / 2 // rs only counts half of the SHARE_MEM_ALLOC memory
+                : pixelMap->GetCapacity();
+            MemorySnapshot::Instance().AddCpuMemory(pid, realSize);
+        }
     }
 }
 
@@ -141,85 +104,134 @@ void RSImageCache::IncreasePixelMapCacheRefCount(uint64_t uniqueId)
     }
 }
 
+void RSImageCache::CollectUniqueId(uint64_t uniqueId)
+{
+    std::unique_lock<std::mutex> lock(uniqueIdListMutex_);
+    uniqueIdList_.push_back(uniqueId);
+}
+
+void RSImageCache::ReleaseUniqueIdList()
+{
+    std::list<uint64_t> clearList;
+    {
+        std::unique_lock<std::mutex> lock(uniqueIdListMutex_);
+        uniqueIdList_.swap(clearList);
+    }
+    for (const auto& uniqueId : clearList) {
+        ReleasePixelMapCache(uniqueId);
+    }
+}
+
+bool RSImageCache::CheckUniqueIdIsEmpty()
+{
+    if (uniqueIdListMutex_.try_lock()) {
+        if (uniqueIdList_.empty()) {
+            uniqueIdListMutex_.unlock();
+            return true;
+        }
+        uniqueIdListMutex_.unlock();
+    }
+    return false;
+}
+
 void RSImageCache::ReleasePixelMapCache(uint64_t uniqueId)
 {
-    // release the pixelMap if no RSImage holds it
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = pixelMapCache_.find(uniqueId);
-    if (it != pixelMapCache_.end()) {
-        it->second.second--;
-        if (it->second.first == nullptr || it->second.second == 0) {
-            pixelMapCache_.erase(it);
-#ifndef USE_ROSEN_DRAWING
-            ReleaseSkiaImageCacheByPixelMapId(uniqueId);
-#else
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    {
+        // release the pixelMap if no RSImage holds it
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = pixelMapCache_.find(uniqueId);
+        if (it != pixelMapCache_.end()) {
+            it->second.second--;
+            if (it->second.first == nullptr || it->second.second == 0) {
+                pixelMap = it->second.first;
+                bool shouldCount = pixelMap && pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC;
+                pid_t pid = uniqueId >> 32; // right shift 32 bit to restore pid
+                if (shouldCount && pid) {
+                    auto realSize = pixelMap->GetAllocatorType() == Media::AllocatorType::SHARE_MEM_ALLOC
+                        ? pixelMap->GetCapacity() / 2 // rs only counts half of the SHARE_MEM_ALLOC memory
+                        : pixelMap->GetCapacity();
+                    MemorySnapshot::Instance().RemoveCpuMemory(pid, realSize);
+                }
+                pixelMapCache_.erase(it);
+                ReleaseDrawingImageCacheByPixelMapId(uniqueId);
+            }
+        } else {
             ReleaseDrawingImageCacheByPixelMapId(uniqueId);
-#endif
         }
     }
-#ifndef USE_ROSEN_DRAWING
-    auto itr = pixelMapIdRelatedSkiaImageCache_.find(uniqueId);
-    if (itr != pixelMapIdRelatedSkiaImageCache_.end()) {
-        pixelMapIdRelatedSkiaImageCache_.erase(itr);
-    }
-#else
-    auto itr = pixelMapIdRelatedDrawingImageCache_.find(uniqueId);
-    if (itr != pixelMapIdRelatedDrawingImageCache_.end()) {
-        pixelMapIdRelatedDrawingImageCache_.erase(itr);
-    }
-#endif
+    pixelMap.reset();
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSImageCache::CacheRenderSkiaImageByPixelMapId(uint64_t uniqueId, sk_sp<SkImage> img)
+int RSImageCache::CheckRefCntAndReleaseImageCache(uint64_t uniqueId, std::shared_ptr<Media::PixelMap>& pixelMapIn,
+                                                  const std::shared_ptr<Drawing::Image>& image)
+{
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    constexpr int IMAGE_USE_COUNT_FOR_PURGE = 2;
+    int refCount = IMAGE_USE_COUNT_FOR_PURGE;
+    if (!pixelMapIn || !image) {
+        return refCount;
+    }
+    {
+        // release the pixelMap if no RSImage holds it
+        std::lock_guard<std::mutex> lock(mutex_);
+        int originUseCount = static_cast<int>(image.use_count());
+        if (originUseCount > IMAGE_USE_COUNT_FOR_PURGE) {
+            return originUseCount;  // skip purge if multi object holds this image
+        }
+        auto it = pixelMapCache_.find(uniqueId);
+        if (it != pixelMapCache_.end()) {
+            if (it->second.second > 1) {
+                return it->second.second; // skip purge if multi object holds this pixelMap
+            }
+            pixelMap = it->second.first;
+            if (pixelMap != pixelMapIn) {
+                return refCount; // skip purge if pixelMap mismatch
+            }
+            bool shouldCount = pixelMap && pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC;
+            pid_t pid = uniqueId >> 32; // right shift 32 bit to restore pid
+            if (shouldCount && pid) {
+                auto realSize = pixelMap->GetAllocatorType() == Media::AllocatorType::SHARE_MEM_ALLOC
+                    ? pixelMap->GetCapacity() / 2 // rs only counts half of the SHARE_MEM_ALLOC memory
+                    : pixelMap->GetCapacity();
+                MemorySnapshot::Instance().RemoveCpuMemory(pid, realSize);
+            }
+            pixelMapCache_.erase(it);
+        }
+        ReleaseDrawingImageCacheByPixelMapId(uniqueId);
+        refCount = image.use_count();
+#ifdef ROSEN_OHOS
+        if (refCount == 1) { // purge pixelMap & image only if no more reference
+            pixelMapIn->UnMap();
+        }
+#endif
+    }
+    pixelMap.reset();
+    return refCount;
+}
+
+void RSImageCache::CacheRenderDrawingImageByPixelMapId(uint64_t uniqueId,
+    std::shared_ptr<Drawing::Image> img, pid_t tid)
 {
     if (uniqueId > 0 && img) {
         std::lock_guard<std::mutex> lock(mapMutex_);
-        pixelMapIdRelatedSkiaImageCache_.emplace(std::make_pair(uniqueId, img));
+        pixelMapIdRelatedDrawingImageCache_[uniqueId][tid] = img;
     }
 }
-#else
-void RSImageCache::CacheRenderDrawingImageByPixelMapId(uint64_t uniqueId, std::shared_ptr<Drawing::Image> img)
-{
-    if (uniqueId > 0 && img) {
-        std::lock_guard<std::mutex> lock(mapMutex_);
-        pixelMapIdRelatedDrawingImageCache_.emplace(std::make_pair(uniqueId, img));
-    }
-}
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkImage> RSImageCache::GetRenderSkiaImageCacheByPixelMapId(uint64_t uniqueId) const
-{
-    std::lock_guard<std::mutex> lock(mapMutex_);
-    auto it = pixelMapIdRelatedSkiaImageCache_.find(uniqueId);
-    if (it != pixelMapIdRelatedSkiaImageCache_.end()) {
-        return it->second;
-    }
-    return nullptr;
-}
-#else
-std::shared_ptr<Drawing::Image> RSImageCache::GetRenderDrawingImageCacheByPixelMapId(uint64_t uniqueId) const
+std::shared_ptr<Drawing::Image> RSImageCache::GetRenderDrawingImageCacheByPixelMapId(uint64_t uniqueId, pid_t tid) const
 {
     std::lock_guard<std::mutex> lock(mapMutex_);
     auto it = pixelMapIdRelatedDrawingImageCache_.find(uniqueId);
     if (it != pixelMapIdRelatedDrawingImageCache_.end()) {
-        return it->second;
+        auto innerIt = it->second.find(tid);
+        if (innerIt != it->second.end()) {
+            return innerIt->second;
+        }
     }
     return nullptr;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-void RSImageCache::ReleaseSkiaImageCacheByPixelMapId(uint64_t uniqueId)
-{
-    std::lock_guard<std::mutex> lock(mapMutex_);
-    auto it = pixelMapIdRelatedSkiaImageCache_.find(uniqueId);
-    if (it != pixelMapIdRelatedSkiaImageCache_.end()) {
-        pixelMapIdRelatedSkiaImageCache_.erase(it);
-    }
-}
-#else
 void RSImageCache::ReleaseDrawingImageCacheByPixelMapId(uint64_t uniqueId)
 {
     std::lock_guard<std::mutex> lock(mapMutex_);
@@ -228,6 +240,5 @@ void RSImageCache::ReleaseDrawingImageCacheByPixelMapId(uint64_t uniqueId)
         pixelMapIdRelatedDrawingImageCache_.erase(it);
     }
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS

@@ -16,9 +16,10 @@
 #include <sys/mman.h>
 
 #include "gtest/gtest.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkImage.h"
-#include "include/core/SkSurface.h"
+#include "draw/canvas.h"
+#include "draw/surface.h"
+#include "image/image.h"
+#include "image/image_info.h"
 #include "pixel_map.h"
 
 #include "transaction/rs_ashmem_helper.h"
@@ -144,16 +145,19 @@ HWTEST_F(RSAshmemTest, AshmemAllocatorWriteAndCopy001, Function | MediumTest | L
     free(copyData);
 }
 
-static sk_sp<SkImage> CreateSkImage(int width, int height)
+static std::shared_ptr<Drawing::Image> CreateDrawingImage(int width, int height)
 {
-    const SkImageInfo info = SkImageInfo::MakeN32(width, height, kOpaque_SkAlphaType);
-    auto surface(SkSurface::MakeRaster(info));
-    auto canvas = surface->getCanvas();
-    canvas->clear(SK_ColorYELLOW);
-    SkPaint paint;
-    paint.setColor(SK_ColorRED);
-    canvas->drawRect(SkRect::MakeXYWH(width / 4, height / 4, width / 2, height / 2), paint);
-    return surface->makeImageSnapshot();
+    const Drawing::ImageInfo info =
+        Drawing::ImageInfo(width, height, Drawing::COLORTYPE_N32, Drawing::ALPHATYPE_OPAQUE);
+    auto surface(Drawing::Surface::MakeRaster(info));
+    auto canvas = surface->GetCanvas();
+    canvas->Clear(Drawing::Color::COLOR_YELLOW);
+    Drawing::Brush brush;
+    brush.SetColor(Drawing::Color::COLOR_RED);
+    canvas->AttachBrush(brush);
+    canvas->DrawRect(Drawing::Rect(width / 4, height / 4, width / 2, height / 2));
+    canvas->DetachBrush();
+    return surface->GetImageSnapshot();
 }
 
 /**
@@ -170,14 +174,14 @@ HWTEST_F(RSAshmemTest, SkImageAshmem001, Function | MediumTest | Level2)
     int width = 200;
     int height = 300;
     int pixelBytes = 4;
-    auto skImage = CreateSkImage(width, height);
-    ASSERT_TRUE(skImage != nullptr);
+    auto drawingImage = CreateDrawingImage(width, height);
+    ASSERT_TRUE(drawingImage != nullptr);
 
     /**
      * @tc.steps: step2. serialize ashmem
      */
     MessageParcel parcel;
-    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, skImage));
+    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawingImage));
     ASSERT_TRUE(parcel.GetOffsetsSize() > 0);
     ASSERT_TRUE(parcel.GetDataSize() > 0);
     ASSERT_TRUE((int)parcel.GetDataSize() < width * height * pixelBytes);
@@ -193,14 +197,16 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
     if (address == nullptr) {
         return nullptr;
     }
-    SkImageInfo info =
-        SkImageInfo::Make(pixelmap->GetWidth(), pixelmap->GetHeight(), kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    auto surface = SkSurface::MakeRasterDirect(info, address, pixelmap->GetRowBytes());
-    auto canvas = surface->getCanvas();
-    canvas->clear(SK_ColorYELLOW);
-    SkPaint paint;
-    paint.setColor(SK_ColorRED);
-    canvas->drawRect(SkRect::MakeXYWH(width / 4, height / 4, width / 2, height / 2), paint);
+    const Drawing::ImageInfo info =
+        Drawing::ImageInfo(width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE);
+    auto surface(Drawing::Surface::MakeRasterDirect(info, address, pixelmap->GetRowBytes()));
+    auto canvas = surface->GetCanvas();
+    canvas->Clear(Drawing::Color::COLOR_YELLOW);
+    Drawing::Brush brush;
+    brush.SetColor(Drawing::Color::COLOR_RED);
+    canvas->AttachBrush(brush);
+    canvas->DrawRect(Drawing::Rect(width / 4, height / 4, width / 2, height / 2));
+    canvas->DetachBrush();
     return pixelmap;
 }
 
@@ -261,7 +267,9 @@ HWTEST_F(RSAshmemTest, CreateAshmemParcel001, Function | MediumTest | Level2)
 HWTEST_F(RSAshmemTest, ParseFromAshmemParcel001, Function | MediumTest | Level2)
 {
     MessageParcel ashmemParcel;
-    ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel) == nullptr);
+    std::unique_ptr<AshmemFdWorker> ashmemFdWorker = nullptr;
+    std::shared_ptr<AshmemFlowControlUnit> ashmemFlowControlUnit = nullptr;
+    ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel, ashmemFdWorker, ashmemFlowControlUnit) == nullptr);
     ashmemParcel.WriteInt32(0);
     ashmemParcel.WriteBool(true);   
     size_t size = 1024;
@@ -270,6 +278,6 @@ HWTEST_F(RSAshmemTest, ParseFromAshmemParcel001, Function | MediumTest | Level2)
     std::cout << fd << std::endl;
     ASSERT_TRUE(fd > 0);
     ASSERT_TRUE(ashmemParcel.WriteFileDescriptor(fd));
-    ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel) == nullptr);
+    ASSERT_TRUE(RSAshmemHelper::ParseFromAshmemParcel(&ashmemParcel, ashmemFdWorker, ashmemFlowControlUnit) == nullptr);
 }
 } // namespace OHOS::Rosen

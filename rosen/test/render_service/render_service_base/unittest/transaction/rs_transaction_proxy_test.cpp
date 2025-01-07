@@ -115,6 +115,7 @@ HWTEST_F(RSTransactionProxyTest, FlushImplicitTransaction001, TestSize.Level1)
 {
     uint64_t timestamp = 1;
     RSTransactionProxy::GetInstance()->FlushImplicitTransaction(timestamp);
+    EXPECT_EQ(RSTransactionProxy::GetInstance()->timestamp_, timestamp);
 }
 
 /**
@@ -144,6 +145,7 @@ HWTEST_F(RSTransactionProxyTest, FlushImplicitTransaction003, TestSize.Level1)
     RSTransactionProxy::GetInstance()->Begin();
     RSTransactionProxy::GetInstance()->StartSyncTransaction();
     RSTransactionProxy::GetInstance()->FlushImplicitTransaction(timestamp);
+    EXPECT_EQ(RSTransactionProxy::GetInstance()->timestamp_, timestamp);
 }
 
 /**
@@ -159,6 +161,24 @@ HWTEST_F(RSTransactionProxyTest, FlushImplicitTransaction004, TestSize.Level1)
     ASSERT_NE(renderThreadClient, nullptr);
     RSTransactionProxy::GetInstance()->SetRenderThreadClient(renderThreadClient);
     RSTransactionProxy::GetInstance()->FlushImplicitTransaction(timestamp);
+}
+
+/**
+ * @tc.name: IsEmpty001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionProxyTest, IsEmpty001, TestSize.Level1)
+{
+    auto rsTransactionProxy = RSTransactionProxy::GetInstance();
+    bool isCommonDataEmpty = rsTransactionProxy->implicitCommonTransactionData_->IsEmpty();
+    bool isRemoteDataEmpty = rsTransactionProxy->implicitRemoteTransactionData_->IsEmpty();
+    bool isCommonDataStackEmpty = rsTransactionProxy->implicitCommonTransactionDataStack_.empty();
+    bool isRemoteDataStackEmpty = rsTransactionProxy->implicitRemoteTransactionDataStack_.empty();
+
+    ASSERT_EQ(rsTransactionProxy->IsEmpty(),
+        isCommonDataEmpty & isRemoteDataEmpty & isCommonDataStackEmpty & isRemoteDataStackEmpty);
 }
 
 /**
@@ -202,6 +222,29 @@ HWTEST_F(RSTransactionProxyTest, FlushImplicitTransaction006, TestSize.Level1)
 }
 
 /**
+ * @tc.name: FlushImplicitTransaction007
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionProxyTest, FlushImplicitTransaction007, TestSize.Level1)
+{
+    uint64_t timestamp = 1;
+    auto renderThreadClient = CreateRenderThreadClient();
+    ASSERT_NE(renderThreadClient, nullptr);
+    auto renderServiceClient = std::make_shared<RSRenderServiceClient>();
+    renderServiceClient.reset();
+    ASSERT_EQ(renderServiceClient, nullptr);
+    RSTransactionProxy::GetInstance()->SetRenderThreadClient(renderThreadClient);
+    RSTransactionProxy::GetInstance()->SetRenderServiceClient(renderServiceClient);
+    FlushEmptyCallback callback = [](const uint64_t timestamp) -> bool {
+        return true;
+    };
+    RSTransactionProxy::GetInstance()->SetFlushEmptyCallback(callback);
+    RSTransactionProxy::GetInstance()->FlushImplicitTransaction(timestamp);
+}
+
+/**
  * @tc.name: FlushImplicitTransactionFromRT001
  * @tc.desc: test
  * @tc.type:FUNC
@@ -211,6 +254,7 @@ HWTEST_F(RSTransactionProxyTest, FlushImplicitTransactionFromRT001, TestSize.Lev
 {
     uint64_t timestamp = 1;
     RSTransactionProxy::GetInstance()->FlushImplicitTransactionFromRT(timestamp);
+    EXPECT_EQ(RSTransactionProxy::GetInstance()->timestamp_, timestamp);
 }
 
 /**
@@ -319,6 +363,7 @@ HWTEST_F(RSTransactionProxyTest, CommitSyncTransaction001, TestSize.Level1)
     uint64_t timestamp = 1;
     RSTransactionProxy::GetInstance()->Begin();
     RSTransactionProxy::GetInstance()->CommitSyncTransaction(timestamp, "abilityName");
+    EXPECT_EQ(RSTransactionProxy::GetInstance()->timestamp_, timestamp);
 }
 
 /**
@@ -757,6 +802,83 @@ HWTEST_F(RSTransactionProxyTest, ExecuteSynchronousTask006, TestSize.Level1)
     RSTransactionProxy::GetInstance()->SetRenderServiceClient(renderServiceClient);
     RSTransactionProxy::GetInstance()->ExecuteSynchronousTask(task, false);
     RSTransactionProxy::GetInstance()->ExecuteSynchronousTask(task, true);
+}
+
+/**
+ * @tc.name: AddCommonCommandTest
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionProxyTest, AddCommonCommandTest, TestSize.Level1)
+{
+    RSTransactionProxy::GetInstance()->Begin();
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, FINISHED);
+    command.reset();
+    bool isRenderServiceCommand = false;
+    auto renderThreadClient = CreateRenderThreadClient();
+    ASSERT_NE(renderThreadClient, nullptr);
+    RSTransactionProxy::GetInstance()->SetRenderThreadClient(renderThreadClient);
+    RSTransactionProxy::GetInstance()->AddCommand(command, isRenderServiceCommand, FollowType::FOLLOW_TO_PARENT, 1);
+}
+
+/**
+ * @tc.name: FlushImplicitTransactionFromRT004
+ * @tc.desc: Test FlushImplicitTransactionFromRT and Begin and SetSyncTransactionNum
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSTransactionProxyTest, FlushImplicitTransactionFromRT004, TestSize.Level1)
+{
+    uint64_t timestamp = 1;
+    auto renderServiceClient = std::make_shared<RSRenderServiceClient>();
+    renderServiceClient.reset();
+    ASSERT_EQ(renderServiceClient, nullptr);
+    RSTransactionProxy* instance = RSTransactionProxy::GetInstance();
+    instance->renderServiceClient_ = renderServiceClient;
+    instance->FlushImplicitTransactionFromRT(timestamp);
+    instance->SetSyncTransactionNum(0);
+    instance->StartSyncTransaction();
+    instance->Begin();
+    instance->SetSyncTransactionNum(0);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, FINISHED);
+    instance->AddCommonCommand(command);
+    instance->AddRemoteCommand(command, 1, FollowType::NONE);
+    while (!instance->implicitCommonTransactionDataStack_.empty() ||
+           !instance->implicitRemoteTransactionDataStack_.empty()) {
+        instance->implicitCommonTransactionDataStack_.pop();
+        instance->implicitRemoteTransactionDataStack_.pop();
+    }
+    instance->AddCommonCommand(command);
+    instance->AddRemoteCommand(command, 1, FollowType::NONE);
+    ASSERT_TRUE(instance->implicitCommonTransactionDataStack_.empty());
+    ASSERT_TRUE(instance->implicitRemoteTransactionDataStack_.empty());
+}
+
+/**
+ * @tc.name: StartCloseSyncTransactionFallbackTaskTest
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionProxyTest, StartCloseSyncTransactionFallbackTaskTest, TestSize.Level1)
+{
+    std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner = AppExecFwk::EventRunner::Create("runner");
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler = std::make_shared<AppExecFwk::EventHandler>(runner);
+
+    RSTransactionProxy* instance = RSTransactionProxy::GetInstance();
+
+    instance->StartCloseSyncTransactionFallbackTask(nullptr, true);
+    instance->StartCloseSyncTransactionFallbackTask(nullptr, false);
+    ASSERT_TRUE(instance->taskNames_.empty());
+
+    instance->StartCloseSyncTransactionFallbackTask(handler, true);
+    instance->StartCloseSyncTransactionFallbackTask(handler, false);
+    ASSERT_TRUE(instance->taskNames_.empty());
+
+    instance->StartCloseSyncTransactionFallbackTask(handler, true);
+    sleep(8);
+    ASSERT_TRUE(instance->taskNames_.empty());
 }
 } // namespace Rosen
 } // namespace OHOS

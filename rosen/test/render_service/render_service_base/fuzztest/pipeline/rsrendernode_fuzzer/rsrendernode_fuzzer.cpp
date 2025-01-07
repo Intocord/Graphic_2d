@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -25,7 +25,6 @@
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_draw_cmd_list.h"
-#include "pipeline/rs_frame_report.h"
 #include "pipeline/rs_occlusion_config.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 
@@ -80,6 +79,12 @@ std::string GetStringFromData(int strlen)
     return str;
 }
 
+struct DrawBuffer {
+    int32_t w;
+    int32_t h;
+};
+
+
 bool RSBaseRenderNodeFuzzTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -111,7 +116,7 @@ bool RSBaseRenderNodeFuzzTest(const uint8_t* data, size_t size)
     RectI r(left, top, width, height);
 
     // test
-    RSBaseRenderNode* node = new RSBaseRenderNode(id, isOnTheTree, context);
+    std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id, isOnTheTree, context);
     node->AddChild(child, index);
     node->MoveChild(child, index);
     node->RemoveChild(child, skipTransition);
@@ -124,8 +129,6 @@ bool RSBaseRenderNodeFuzzTest(const uint8_t* data, size_t size)
     node->HasDisappearingTransition(recursive);
     node->SetTunnelHandleChange(change);
     node->UpdateChildrenOutOfRectFlag(flag);
-
-    delete node;
 
     return true;
 }
@@ -143,13 +146,13 @@ bool RSCanvasRenderNodeFuzzTest(const uint8_t* data, size_t size)
 
     // getdata
     NodeId id = GetData<NodeId>();
-    int w = GetData<int>();
-    int h = GetData<int>();
-    std::shared_ptr<DrawCmdList> drawCmds = std::make_shared<DrawCmdList>(w, h);
+    DrawBuffer drawBuffer = GetData<DrawBuffer>();
     RSModifierType type = GetData<RSModifierType>();
-    SkCanvas skCanvas;
+    std::shared_ptr<Drawing::DrawCmdList> drawCmds = Drawing::DrawCmdList::CreateFromData(
+        { &drawBuffer, sizeof(DrawBuffer) }, true);
+    Drawing::Canvas tmpCanvas;
     float alpha = GetData<float>();
-    RSPaintFilterCanvas canvas(&skCanvas, alpha);
+    RSPaintFilterCanvas canvas(&tmpCanvas, alpha);
     RSCanvasRenderNode node(id);
 
     // test
@@ -193,6 +196,7 @@ bool RSDirtyRegionManagerFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     RSDirtyRegionManager manager;
+    manager.Clear();
     int left = GetData<int>();
     int top = GetData<int>();
     int width = GetData<int>();
@@ -247,6 +251,7 @@ bool RSDisplayRenderNodeFuzzTest(const uint8_t* data, size_t size)
     RSDisplayRenderNode::SharedPtr displayPtrNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
     bool isMirror = GetData<bool>();
     bool isSecurityDisplay = GetData<bool>();
+    uint32_t refreshRate = GetData<uint32_t>();
     uint32_t skipFrameInterval = GetData<uint32_t>();
     int32_t bufferage = GetData<int32_t>();
     int left = GetData<int>();
@@ -264,7 +269,7 @@ bool RSDisplayRenderNodeFuzzTest(const uint8_t* data, size_t size)
     displayNode.SetMirrorSource(displayPtrNode);
     displayNode.SetIsMirrorDisplay(isMirror);
     displayNode.SetSecurityDisplay(isSecurityDisplay);
-    displayNode.SkipFrame(skipFrameInterval);
+    displayNode.SkipFrame(refreshRate, skipFrameInterval);
     displayNode.UpdateDisplayDirtyManager(bufferage);
     displayNode.UpdateSurfaceNodePos(id, rect);
 
@@ -282,22 +287,21 @@ bool RSDrawCmdListFuzzTest(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    int w = GetData<int>();
-    int h = GetData<int>();
-    SkCanvas skCanvas;
+    DrawBuffer drawBuffer = GetData<DrawBuffer>();
     float fLeft = GetData<float>();
     float fTop = GetData<float>();
     float fRight = GetData<float>();
     float fBottom = GetData<float>();
-    SkRect rect = { fLeft, fTop, fRight, fBottom };
+    Drawing::Canvas drCanvas;
+    Drawing::Rect rect = { fLeft, fTop, fRight, fBottom };
     float alpha = GetData<float>();
-    RSPaintFilterCanvas canvas(&skCanvas, alpha);
+    RSPaintFilterCanvas canvas(&drCanvas, alpha);
 
     // test
-    DrawCmdList* list = new DrawCmdList(w, h);
-    list->Playback(skCanvas, &rect);
+    std::shared_ptr<Drawing::DrawCmdList> list = Drawing::DrawCmdList::CreateFromData(
+        { &drawBuffer, sizeof(DrawBuffer) }, true);
+    list->Playback(drCanvas, &rect);
     list->Playback(canvas, &rect);
-
     return true;
 }
 

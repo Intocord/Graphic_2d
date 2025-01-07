@@ -32,6 +32,8 @@ public:
 
     void SetIsCustom(const bool isCustom);
 
+    void DumpAnimationInfo(std::string& dumpInfo) const override;
+
 protected:
     RSPropertyAnimation(std::shared_ptr<RSPropertyBase> property);
 
@@ -54,6 +56,8 @@ protected:
     virtual void InitInterpolationValue();
 
     void OnUpdateStagingValue(bool isFirstStart) override;
+
+    void UpdateStagingValueOnInteractiveFinish(RSInteractiveAnimationPosition pos) override;
 
     void SetPropertyOnAllAnimationFinish() override;
 

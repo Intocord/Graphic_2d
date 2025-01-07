@@ -25,6 +25,11 @@
 #include "include/core/SkRect.h"
 #include "wm/window.h"
 
+#include "accesstoken_kit.h"
+#ifdef SUPPORT_ACCESS_TOKEN
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
+#endif
 #include "animation/rs_transition.h"
 #include "animation/rs_transition_effect.h"
 #include "modifier/rs_extended_modifier.h"
@@ -372,7 +377,8 @@ void Transition1()
     uint64_t timeStamp = START_NUMBER;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(timeStamp);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(timeStamp);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         timeStamp += INCREASE_NUMBER;
         usleep(SLEEP_TIME);
@@ -416,7 +422,8 @@ void Transition2()
     uint64_t timeStamp = START_NUMBER;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(timeStamp);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(timeStamp);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         timeStamp += INCREASE_NUMBER;
         usleep(SLEEP_TIME);
@@ -459,7 +466,8 @@ void Transition3()
     uint64_t timeStamp = START_NUMBER;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(timeStamp);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(timeStamp);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         timeStamp += INCREASE_NUMBER;
         usleep(SLEEP_TIME);
@@ -482,17 +490,42 @@ void Transition4()
     uint64_t timeStamp = START_NUMBER;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(timeStamp);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(timeStamp);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         timeStamp += INCREASE_NUMBER;
         usleep(SLEEP_TIME);
     }
 }
 
+void InitNativeTokenInfo()
+{
+#ifdef SUPPORT_ACCESS_TOKEN
+    uint64_t tokenId;
+    const char *perms[1];
+    perms[0] = "ohos.permission.SYSTEM_FLOAT_WINDOW";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "render_service_client_transition_demo",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+    std::cout << "init native token for float window" << std::endl;
+#endif
+}
+
 int main()
 {
+#ifdef SUPPORT_ACCESS_TOKEN
     std::cout << "transition demo start!" << std::endl;
-
+    InitNativeTokenInfo();
     // create window
     sptr<WindowOption> option = new WindowOption();
     option->SetWindowType(WindowType::WINDOW_TYPE_FLOAT);
@@ -500,6 +533,7 @@ int main()
     option->SetWindowRect({ 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT });
     auto window = Window::Create("transition", option);
     window->Show();
+    sleep(1);
     auto rect = window->GetRect();
     while (rect.width_ == 0 && rect.height_ == 0) {
         std::cout << "create window failed: " << rect.width_ << " " << rect.height_ << std::endl;
@@ -507,6 +541,7 @@ int main()
         window->Destroy();
         window = Window::Create("transition_demo", option);
         window->Show();
+        sleep(1);
         rect = window->GetRect();
     }
     std::cout << "create window " << rect.width_ << " " << rect.height_ << std::endl;
@@ -542,5 +577,6 @@ int main()
     std::cout << "transition demo end!" << std::endl;
     window->Hide();
     window->Destroy();
+#endif
     return 0;
 }

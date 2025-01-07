@@ -17,6 +17,7 @@
 #define REGION_H
 
 #include "impl_interface/region_impl.h"
+#include "utils/drawing_macros.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,52 +30,99 @@ enum class RegionOp {
     REVERSE_DIFFERENCE,
     REPLACE,
 };
-class Region {
+class DRAWING_API Region {
 public:
     Region();
+    Region(const Region& other);
+    Region& operator=(const Region& other);
     virtual ~Region() = default;
+
+    void Clone(const Region& other)
+    {
+        impl_->Clone(other);
+    }
 
     virtual DrawingType GetDrawingType() const
     {
         return DrawingType::COMMON;
     }
 
-    /*
-     * @brief        Constructs a rectangular Region matching the bounds of rect.
-     * @param rectI  Bounds of constructed Region.
-     * @return       If rectI is empty, constructs empty and returns false.
+    virtual bool Contains(int32_t x, int32_t y) const;
+
+    /**
+     * @brief Constructs a rectangular Region matching the bounds of rect.
+     * @param rectI Bounds of constructed Region.
+     * @return If rectI is empty, constructs empty and returns false.
      */
     virtual bool SetRect(const RectI& rectI);
 
-    /*
-     * @brief        Constructs Region to match outline of path within clip.
-     * @param &path  Providing outline
-     * @param &clip  Containing path.
-     * @return       Return true if constructed Region is not empty.
+    /**
+     * @brief Constructs Region to match outline of path within clip.
+     * @param path Providing outline.
+     * @param clip Containing path.
+     * @return Return true if constructed Region is not empty.
      */
     virtual bool SetPath(const Path& path, const Region& clip);
 
-    /*
-     * @brief         Determines whether it intersects other.
-     * @param &other  Other Region object.
-     * @return        If true indicates that other and Region have area in common.
+    /**
+     * @brief Appends outline of Region to path.
+     * @param path Path to append to.
+     * @return Return true if path changed.
+     */
+    bool GetBoundaryPath(Path* path) const;
+
+    /**
+     * @brief Determines whether it intersects other.
+     * @param other Other Region object.
+     * @return If true indicates that other and Region have area in common.
      */
     bool IsIntersects(const Region& other) const;
 
-    /*
-     * @brief          Replaces Region with the result of Region op region.
-     * @param &region  Operand.
-     * @param op       Operation type.
-     * @return         Returns true if replaced Region is not empty.
+    /**
+     * @brief Determines whether Region is empty.
+     * @return If true indicates that bounds has no width or height.
+     */
+    bool IsEmpty() const;
+
+    /**
+     * @brief Determines whether Region is one Rect with positive dimensions.
+     * @return If true indicates that Region contains one Rect.
+     */
+    bool IsRect() const;
+
+    /**
+     * @brief Determines whether other region is in the region.
+     * @param other Other region object.
+     * @return If true indicates that other and region have area in common.
+     */
+    virtual bool IsRegionContained(const Region& other) const;
+
+    /**
+     * @brief Replaces Region with the result of Region op region.
+     * @param region Operand.
+     * @param op     Operation type.
+     * @return Returns true if replaced Region is not empty.
      */
     virtual bool Op(const Region& region, RegionOp op);
 
-    /*
-     * @brief   Get the adaptation layer instance, called in the adaptation layer.
-     * @return  Adaptation Layer instance.
+     /**
+     * @brief Determines whether rect and region does not intersect.
+     * @param rectI RectI to intersect.
+     * @return Returns true if rect and region is not intersect.
+     */
+    virtual bool QuickReject(const RectI& rectI) const;
+
+    inline void Dump(std::string& out) const;
+
+    std::shared_ptr<Data> Serialize() const;
+    bool Deserialize(std::shared_ptr<Data> data);
+
+    /**
+     * @brief Get the adaptation layer instance, called in the adaptation layer.
+     * @return Adaptation Layer instance.
      */
     template<typename T>
-    const std::shared_ptr<T> GetImpl() const
+    T* GetImpl() const
     {
         return impl_->DowncastingTo<T>();
     }
@@ -82,6 +130,20 @@ public:
 private:
     std::shared_ptr<RegionImpl> impl_;
 };
+
+inline void Region::Dump(std::string& out) const
+{
+    out += '[';
+    if (impl_ != nullptr) {
+        out += "empty:" + std::string(impl_->IsEmpty() ? "true" : "false");
+        out += " isRect:" + std::string(impl_->IsRect() ? "true" : "false");
+        out += " BoundaryPath";
+        Path path;
+        impl_->GetBoundaryPath(&path);
+        path.Dump(out);
+    }
+    out += ']';
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

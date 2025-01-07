@@ -12,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#ifndef RENDER_SERVICE_BASE_CORE_COMMON_RS_OCCLUSION_REGION_HELPER_H
+#define RENDER_SERVICE_BASE_CORE_COMMON_RS_OCCLUSION_REGION_HELPER_H
 
 #include <limits.h>
 #include "common/rs_occlusion_region.h"
@@ -36,10 +38,10 @@ public:
 class Assembler {
 public:
     explicit Assembler(Region &r)
-        : storage_(r.GetRegionRects()), bound_(r.GetBoundRef()), lastRectRowBegin_(), end_(), cur_()
+        : storage_(r.GetRegionRectsRef()), bound_(r.GetBoundRef()), lastRectRowBegin_(), end_(), cur_()
     {
         storage_.clear();
-        bound_ = Rect{INT_MAX, INT_MAX, INT_MIN, INT_MIN};
+        bound_ = Rect{INT_MAX, INT_MAX, INT_MIN, INT_MIN, false};
     }
     void Insert(const Rect &r); // insert a Rect into span
     void FlushVerticalSpan();
@@ -109,3 +111,4 @@ public:
 }
 }
 }
+#endif //RENDER_SERVICE_BASE_CORE_COMMON_RS_OCCLUSION_REGION_HELPER_H

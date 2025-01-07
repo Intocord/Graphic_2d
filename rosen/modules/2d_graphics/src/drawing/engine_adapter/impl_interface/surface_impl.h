@@ -16,39 +16,59 @@
 #ifndef DRAWING_SURFACE_IMPL_H
 #define DRAWING_SURFACE_IMPL_H
 
-#include "base_impl.h"
-#include "utils/rect.h"
+#include <vector>
 
+#include "base_impl.h"
+#include "image/image_info.h"
+#include "utils/rect.h"
+#ifdef RS_ENABLE_GL
+#include "include/gpu/gl/GrGLTypes.h"
+#endif
+#ifdef RS_ENABLE_VK
+#include "vulkan/vulkan.h"
+#endif
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+class BackendTexture;
 class Bitmap;
 class Canvas;
 class Image;
-#ifdef ACE_ENABLE_GPU
+class Surface;
+struct FlushInfo;
+#ifdef RS_ENABLE_GPU
 struct FrameBuffer;
 #endif
+enum class BackendAccess;
 
 class SurfaceImpl : public BaseImpl {
 public:
-    static inline constexpr AdapterType TYPE = AdapterType::BASE_INTERFACE;
     SurfaceImpl() {};
     ~SurfaceImpl() override {};
 
-    AdapterType GetType() const override
-    {
-        return AdapterType::BASE_INTERFACE;
-    }
-
     virtual bool Bind(const Bitmap& bitmap) = 0;
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     virtual bool Bind(const Image& image) = 0;
     virtual bool Bind(const FrameBuffer& frameBuffer) = 0;
 #endif
-
     virtual std::shared_ptr<Canvas> GetCanvas() const = 0;
     virtual std::shared_ptr<Image> GetImageSnapshot() const = 0;
-    virtual std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds) const = 0;
+    virtual std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds, bool allowRefCache = true) const = 0;
+    virtual std::shared_ptr<Surface> MakeSurface(int width, int height) const = 0;
+    virtual std::shared_ptr<Surface> MakeSurface(const ImageInfo& imageInfo) const = 0;
+    virtual BackendTexture GetBackendTexture(BackendAccess access) const = 0;
+    virtual void FlushAndSubmit(bool syncCpu) = 0;
+    virtual void Flush(FlushInfo *drawingflushInfo = nullptr) = 0;
+#ifdef RS_ENABLE_GL
+    virtual void Wait(const std::vector<GrGLsync>& syncs) {};
+#endif
+#ifdef RS_ENABLE_VK
+    virtual void Wait(int32_t time, const VkSemaphore& semaphore) = 0;
+    virtual void SetDrawingArea(const std::vector<RectI>& rects) = 0;
+    virtual void ClearDrawingArea() = 0;
+#endif
+    virtual int Width() const = 0;
+    virtual int Height() const = 0;
 };
 } // namespace Drawing
 } // namespace Rosen

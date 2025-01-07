@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkFontMgr.h>
+#include "drawing.h"
 
 #include "texgine_font_style.h"
 #include "texgine_string.h"
@@ -29,7 +29,7 @@ namespace Rosen {
 namespace TextEngine {
 class TexgineFontStyleSet {
 public:
-    explicit TexgineFontStyleSet(SkFontStyleSet *set);
+    explicit TexgineFontStyleSet(RSFontStyleSet *set);
     ~TexgineFontStyleSet();
 
     /*
@@ -58,20 +58,15 @@ public:
     std::shared_ptr<TexgineTypeface> MatchStyle(const std::shared_ptr<TexgineFontStyle> pattern);
 
     /*
-     * @brief To create an empty TexgineFontStyleSet
-     */
-    static std::shared_ptr<TexgineFontStyleSet> CreateEmpty();
-
-    /*
      * @brief Returns the SkFontStyleSet in TexgineFontStyleSet
      */
-    SkFontStyleSet *GetFontStyleSet() const
+    RSFontStyleSet *GetFontStyleSet() const
     {
         return set_;
     }
 
 private:
-    SkFontStyleSet *set_ = nullptr;
+    RSFontStyleSet *set_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

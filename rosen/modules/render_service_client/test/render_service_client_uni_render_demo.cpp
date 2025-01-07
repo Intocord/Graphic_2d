@@ -16,15 +16,12 @@
 #include <iostream>
 #include <surface.h>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkTextBlob.h"
-#include "include/core/SkTypeface.h"
-#endif
-#include "wm/window.h"
+#include "window.h"
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#include "include/core/SkImageInfo.h"
+#include "accesstoken_kit.h"
+#ifdef SUPPORT_ACCESS_TOKEN
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
 #endif
 #include "platform/common/rs_system_properties.h"
 #include "render/rs_filter.h"
@@ -48,11 +45,7 @@ static void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int heig
     rootNode = RSRootNode::Create();
     rootNode->SetBounds(0, 0, width, height);
     rootNode->SetFrame(0, 0, width, height);
-#ifndef USE_ROSEN_DRAWING
-    rootNode->SetBackgroundColor(SK_ColorRED);
-#else
     rootNode->SetBackgroundColor(Drawing::Color::COLOR_RED);
-#endif
 
     canvasNode = RSCanvasNode::Create();
     canvasNode->SetBounds(100, 100, 300, 200);
@@ -64,8 +57,33 @@ static void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int heig
     rsUiDirector->SetRoot(rootNode->GetId());
 }
 
+void InitNativeTokenInfo()
+{
+#ifdef SUPPORT_ACCESS_TOKEN
+    uint64_t tokenId;
+    const char *perms[1];
+    perms[0] = "ohos.permission.SYSTEM_FLOAT_WINDOW";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "rs_uni_render_pixelmap_demo",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+#endif
+}
+
 int main()
 {
+#ifdef SUPPORT_ACCESS_TOKEN
+    InitNativeTokenInfo();
+
     std::cout << "rs uni render demo start!" << std::endl;
     RSSystemProperties::GetUniRenderEnabled();
     sptr<WindowOption> option = new WindowOption();
@@ -75,6 +93,7 @@ int main()
     auto window = Window::Create("uni_render_demo", option);
 
     window->Show();
+    sleep(2);
     auto rect = window->GetRect();
     while (rect.width_ == 0 && rect.height_ == 0) {
         std::cout << "rs uni render demo create window failed: " << rect.width_ << " " << rect.height_ << std::endl;
@@ -104,20 +123,7 @@ int main()
     sleep(1);
 
     std::cout << "rs uni render demo stage 2 drawTextBlob" << std::endl;
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkTypeface> tf = SkTypeface::MakeFromName(nullptr, SkFontStyle::BoldItalic());
-    SkFont font;
-    font.setSize(35);
-    font.setTypeface(tf);
-    sk_sp<SkTextBlob> textBlob = SkTextBlob::MakeFromString("UniRenderDemo", font);
-    auto canvas = canvasNode->BeginRecording(rect.width_, rect.height_);
-    SkPaint paint;
-    paint.setColor(SK_ColorGREEN);
-    paint.setAntiAlias(true);
-    canvas->drawTextBlob(textBlob, 25.f, 100.f, paint);
-#else
     std::cout << "Drawing does not support TextBlob" << std::endl;
-#endif
     canvasNode->FinishRecording();
     rsUiDirector->SendMessages();
     sleep(2);
@@ -137,5 +143,6 @@ int main()
     std::cout << "rs uni render demo end!" << std::endl;
     window->Hide();
     window->Destroy();
+#endif
     return 0;
 }

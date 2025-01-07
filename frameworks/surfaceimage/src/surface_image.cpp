@@ -20,8 +20,11 @@
 
 #include "securec.h"
 #include "sandbox_utils.h"
+#include "surface_utils.h"
 
+#include <cinttypes>
 #include <atomic>
+#include "metadata_helper.h"
 #include <sync_fence.h>
 #include <unistd.h>
 #include <window.h>
@@ -31,13 +34,15 @@
 #include <GLES/gl.h>
 #include <GLES/glext.h>
 
+using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
+
 namespace OHOS {
 namespace {
 // Get a uniqueID in a process
 static int GetProcessUniqueId()
 {
-    static std::atomic<int> g_counter { 0 };
-    return g_counter.fetch_add(1);
+    static std::atomic<int> counter { 0 };
+    return counter.fetch_add(1, std::memory_order_relaxed);
 }
 }
 
@@ -48,9 +53,17 @@ SurfaceImage::SurfaceImage(uint32_t textureId, uint32_t textureTarget)
       updateSurfaceImage_(false),
       eglDisplay_(EGL_NO_DISPLAY),
       eglContext_(EGL_NO_CONTEXT),
-      currentSurfaceImage_(0),
+      currentSurfaceImage_(UINT_MAX),
       currentSurfaceBuffer_(nullptr),
-      currentSurfaceBufferFence_(-1), // -1 invalid
+      currentTimeStamp_(0)
+{
+    InitSurfaceImage();
+}
+
+SurfaceImage::SurfaceImage()
+    : ConsumerSurface("SurfaceImageConsumer-" + std::to_string(GetRealPid()) +
+    "-" + std::to_string(GetProcessUniqueId())),
+      currentSurfaceBuffer_(nullptr),
       currentTimeStamp_(0)
 {
     InitSurfaceImage();
@@ -58,77 +71,77 @@ SurfaceImage::SurfaceImage(uint32_t textureId, uint32_t textureTarget)
 
 SurfaceImage::~SurfaceImage()
 {
+    for (auto it = imageCacheSeqs_.begin(); it != imageCacheSeqs_.end(); it++) {
+        DestroyEGLImage(it->second.eglImage_);
+        DestroyEGLSync(it->second.eglSync_);
+    }
 }
 
 void SurfaceImage::InitSurfaceImage()
 {
     std::string name = "SurfaceImage-" + std::to_string(GetRealPid()) + "-" + std::to_string(GetProcessUniqueId());
     auto ret = ConsumerSurface::Init();
-    BLOGI("surfaceimage init");
-    if (ret != SURFACE_ERROR_OK) {
-        BLOGE("init surfaceimage failed");
-    }
+    uniqueId_ = GetUniqueId();
+    BLOGI("InitSurfaceImage Init ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
     surfaceImageName_ = name;
 }
 
-SurfaceError SurfaceImage::SetDefaultSize(int32_t width, int32_t height)
+void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t timestamp)
 {
-    return ConsumerSurface::SetDefaultWidthAndHeight(width, height);
+    currentSurfaceBuffer_ = buffer;
+    currentTimeStamp_ = timestamp;
+    preBufferProperties_ = bufferProperties_;
+    bufferProperties_ = {
+        GetBufferCropRegion(buffer),
+        ConsumerSurface::GetTransform(),
+        buffer->GetWidth(),
+        buffer->GetHeight()
+    };
 }
 
-std::array<float, 16> SurfaceImage::MatrixProduct(const std::array<float, 16>& lMat, const std::array<float, 16>& rMat)
+void SurfaceImage::UpdateSurfaceInfo(sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
+                                     int64_t timestamp, const Rect& damage)
 {
-    return std::array<float, 16> {lMat[0] * rMat[0] + lMat[4] * rMat[1] + lMat[8] * rMat[2] + lMat[12] * rMat[3],
-                                  lMat[1] * rMat[0] + lMat[5] * rMat[1] + lMat[9] * rMat[2] + lMat[13] * rMat[3],
-                                  lMat[2] * rMat[0] + lMat[6] * rMat[1] + lMat[10] * rMat[2] + lMat[14] * rMat[3],
-                                  lMat[3] * rMat[0] + lMat[7] * rMat[1] + lMat[11] * rMat[2] + lMat[15] * rMat[3],
+    // release old buffer
+    int releaseFence = -1;
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end() && iter->second.eglSync_ != EGL_NO_SYNC_KHR) {
+        releaseFence = eglDupNativeFenceFDANDROID(eglDisplay_, iter->second.eglSync_);
+    }
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    ReleaseBuffer(currentSurfaceBuffer_, releaseFence);
 
-                                  lMat[0] * rMat[4] + lMat[4] * rMat[5] + lMat[8] * rMat[6] + lMat[12] * rMat[7],
-                                  lMat[1] * rMat[4] + lMat[5] * rMat[5] + lMat[9] * rMat[6] + lMat[13] * rMat[7],
-                                  lMat[2] * rMat[4] + lMat[6] * rMat[5] + lMat[10] * rMat[6] + lMat[14] * rMat[7],
-                                  lMat[3] * rMat[4] + lMat[7] * rMat[5] + lMat[11] * rMat[6] + lMat[15] * rMat[7],
+    currentSurfaceImage_ = buffer->GetSeqNum();
+    UpdateBasicInfo(buffer, timestamp);
 
-                                  lMat[0] * rMat[8] + lMat[4] * rMat[9] + lMat[8] * rMat[10] + lMat[12] * rMat[11],
-                                  lMat[1] * rMat[8] + lMat[5] * rMat[9] + lMat[9] * rMat[10] + lMat[13] * rMat[11],
-                                  lMat[2] * rMat[8] + lMat[6] * rMat[9] + lMat[10] * rMat[10] + lMat[14] * rMat[11],
-                                  lMat[3] * rMat[8] + lMat[7] * rMat[9] + lMat[11] * rMat[10] + lMat[15] * rMat[11],
+    auto utils = SurfaceUtils::GetInstance();
+    utils->ComputeTransformMatrix(currentTransformMatrix_, TRANSFORM_MATRIX_ELE_COUNT,
+        currentSurfaceBuffer_, bufferProperties_.transformType, damage);
+    utils->ComputeTransformMatrixV2(currentTransformMatrixV2_, TRANSFORM_MATRIX_ELE_COUNT,
+        currentSurfaceBuffer_, bufferProperties_.transformType, damage);
+    if (preBufferProperties_ != bufferProperties_) {
+        utils->ComputeBufferMatrix(currentBufferMatrix_, TRANSFORM_MATRIX_ELE_COUNT,
+            currentSurfaceBuffer_, bufferProperties_.transformType, bufferProperties_.crop);
+    }
 
-                                  lMat[0] * rMat[12] + lMat[4] * rMat[13] + lMat[8] * rMat[14] + lMat[12] * rMat[15],
-                                  lMat[1] * rMat[12] + lMat[5] * rMat[13] + lMat[9] * rMat[14] + lMat[13] * rMat[15],
-                                  lMat[2] * rMat[12] + lMat[6] * rMat[13] + lMat[10] * rMat[14] + lMat[14] * rMat[15],
-                                  lMat[3] * rMat[12] + lMat[7] * rMat[13] + lMat[11] * rMat[14] + lMat[15] * rMat[15]};
+    // wait on this acquireFence.
+    if (acquireFence != nullptr) {
+        acquireFence->Wait(-1);
+    }
 }
 
-void SurfaceImage::ComputeTransformMatrix()
+Rect SurfaceImage::GetBufferCropRegion(const sptr<OHOS::SurfaceBuffer>& buffer)
 {
-    static const std::array<float, 16> rotate90 = {0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1};
+    BufferHandleMetaRegion cropRegion{0, 0, 0, 0};
 
-    std::array<float, TRANSFORM_MATRIX_ELE_COUNT> transformMatrix = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
-    float tx = 0.f;
-    float ty = 0.f;
-    float sx = 1.f;
-    float sy = 1.f;
-    if (currentTransformType_ == GraphicTransformType::GRAPHIC_ROTATE_90) {
-        transformMatrix = MatrixProduct(transformMatrix, rotate90);
+    if (MetadataHelper::GetCropRectMetadata(buffer, cropRegion) == GSERROR_OK) {
+        BLOGD("GetCropRectMetadata success,"
+            "left: %{public}d, top: %{public}d, width: %{public}d, height: %{public}d",
+            cropRegion.left, cropRegion.top, cropRegion.width, cropRegion.height);
+        return {cropRegion.left, cropRegion.top, cropRegion.width, cropRegion.height};
     }
-    float bufferWidth = currentSurfaceBuffer_->GetWidth();
-    float bufferHeight = currentSurfaceBuffer_->GetHeight();
-    if (currentCrop_.w < bufferWidth) {
-        tx = (float(currentCrop_.x) / bufferWidth);
-        sx = (float(currentCrop_.w) / bufferWidth);
-    }
-    if (currentCrop_.h < bufferHeight) {
-        ty = (float(bufferHeight - currentCrop_.y) / bufferHeight);
-        sy = (float(currentCrop_.h) / bufferHeight);
-    }
-    static const std::array<float, 16> cropMatrix = {sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1};
-    transformMatrix = MatrixProduct(cropMatrix, transformMatrix);
 
-    auto ret = memcpy_s(currentTransformMatrix_.data(), sizeof(transformMatrix),
-                        transformMatrix.data(), sizeof(transformMatrix));
-    if (ret != EOK) {
-        BLOGE("ComputeTransformMatrix: transformMatrix memcpy_s failed");
-    }
+    return {0, 0, buffer->GetWidth(), buffer->GetHeight()};
 }
 
 SurfaceError SurfaceImage::UpdateSurfaceImage()
@@ -143,121 +156,74 @@ SurfaceError SurfaceImage::UpdateSurfaceImage()
 
     // acquire buffer
     sptr<SurfaceBuffer> buffer = nullptr;
-    int32_t fence;
-    int64_t timestamp;
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    int64_t timestamp = 0;
     Rect damage;
-
-    ret = AcquireBuffer(buffer, fence, timestamp, damage);
+    ret = AcquireBuffer(buffer, acquireFence, timestamp, damage);
     if (ret != SURFACE_ERROR_OK) {
-        if (ret == SURFACE_ERROR_NO_BUFFER) {
-            glBindTexture(textureTarget_, textureId_);
-            BLOGE("AcquireBuffer no buffer");
-        } else {
-            BLOGE("AcquireBuffer failed");
-        }
         return ret;
     }
 
-    uint32_t seqNum = buffer->GetSeqNum();
-    BLOGI("seqNum %{public}d", seqNum);
-    EGLImageKHR img = imageCacheSeqs_[seqNum].eglImage_;
-    glBindTexture(textureTarget_, textureId_);
-    glEGLImageTargetTexture2DOES(textureTarget_, static_cast<GLeglImageOES>(img));
-
-    while (glGetError() != GL_NO_ERROR) {
-        BLOGE("glEGLImageTargetTexture2DOES error");
-        ret = SURFACE_ERROR_API_FAILED;
-    }
-
-    if (ret == SURFACE_ERROR_OK) {
-        ret = WaitReleaseEGLSync(eglDisplay_);
-    }
-
+    ret = UpdateEGLImageAndTexture(buffer);
     if (ret != SURFACE_ERROR_OK) {
         ReleaseBuffer(buffer, -1);
         return ret;
     }
-    
-    if (seqNum != currentSurfaceImage_) {
-        ret = ReleaseBuffer(currentSurfaceBuffer_, -1);
-        if (ret != SURFACE_ERROR_OK) {
-            BLOGE("release currentSurfaceBuffer_ failed %{public}d", ret);
-        }
-    }
 
-    currentSurfaceImage_ = seqNum;
-    currentSurfaceBuffer_ = buffer;
-    currentSurfaceBufferFence_ = fence;
-    currentTimeStamp_ = timestamp;
-    currentCrop_ = damage;
-    currentTransformType_ = ConsumerSurface::GetTransform();
-
-    ComputeTransformMatrix();
-
-    ret = WaitOnFence();
-    return ret;
+    UpdateSurfaceInfo(buffer, acquireFence, timestamp, damage);
+    return SURFACE_ERROR_OK;
 }
 
 SurfaceError SurfaceImage::AttachContext(uint32_t textureId)
 {
     std::lock_guard<std::mutex> lockGuard(opMutex_);
-    if (isAttached) {
-        BLOGI("SurfaceImage is already attached");
-        return SURFACE_ERROR_OK;
-    }
-    if (imageCacheSeqs_[currentSurfaceImage_].eglImage_ == EGL_NO_IMAGE_KHR) {
-        BLOGE("AttachContext failed, no eglImage");
-        return SURFACE_ERROR_ERROR;
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
     }
 
-    EGLImageKHR img = imageCacheSeqs_[currentSurfaceImage_].eglImage_;
-    EGLDisplay disp = eglGetCurrentDisplay();
-    EGLContext context = eglGetCurrentContext();
-    if (disp == EGL_NO_DISPLAY || context == EGL_NO_CONTEXT) {
-        BLOGE("AttachContext failed, EGLDisplay or EGLContext is invalid");
-        return SURFACE_ERROR_INIT;
-    }
-
-    glBindTexture(textureTarget_, textureId);
     textureId_ = textureId;
-    glEGLImageTargetTexture2DOES(textureTarget_, static_cast<GLeglImageOES>(img));
-    eglDisplay_ = disp;
-    eglContext_ = context;
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end()) {
+        glBindTexture(textureTarget_, textureId);
+        GLenum error = glGetError();
+        if (error != GL_NO_ERROR) {
+            BLOGE("glBindTexture failed, textureTarget:%{public}d, textureId_:%{public}d, error:%{public}d,"
+                "uniqueId: %{public}" PRIu64 ".", textureTarget_, textureId_, error, uniqueId_);
+            return SURFACE_ERROR_EGL_API_FAILED;
+        }
+        glEGLImageTargetTexture2DOES(textureTarget_, static_cast<GLeglImageOES>(iter->second.eglImage_));
+        error = glGetError();
+        if (error != GL_NO_ERROR) {
+            BLOGE("glEGLImageTargetTexture2DOES failed, textureTarget:%{public}d, error:%{public}d"
+                "uniqueId: %{public}" PRIu64 ".", textureTarget_, error, uniqueId_);
+            return SURFACE_ERROR_EGL_API_FAILED;
+        }
+    }
 
-    isAttached = true;
+    // If there is no EGLImage, we cannot simply return an error.
+    // Developers can call OH_NativeImage_UpdateSurfaceImage later to achieve their purpose.
     return SURFACE_ERROR_OK;
 }
 
 SurfaceError SurfaceImage::DetachContext()
 {
     std::lock_guard<std::mutex> lockGuard(opMutex_);
-    if (!isAttached) {
-        BLOGI("SurfaceImage is already detached");
-        return SURFACE_ERROR_OK;
-    }
-    EGLDisplay disp = eglGetCurrentDisplay();
-    EGLContext context = eglGetCurrentContext();
-
-    if ((eglDisplay_ != disp && eglDisplay_ != EGL_NO_DISPLAY) || (disp == EGL_NO_DISPLAY)) {
-        BLOGE("EGLDisplay is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
-    }
-    if ((eglContext_ != context && eglContext_ != EGL_NO_CONTEXT) || (context == EGL_NO_CONTEXT)) {
-        BLOGE("EGLContext is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
-    }
-
-    SurfaceError ret = WaitReleaseEGLSync(eglDisplay_);
-    if (ret == SURFACE_ERROR_OK) {
-        glDeleteTextures(1, &textureId_);
-    } else {
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
         return ret;
     }
 
-    eglDisplay_ = EGL_NO_DISPLAY;
-    eglContext_ = EGL_NO_CONTEXT;
-
-    isAttached = false;
+    textureId_ = 0;
+    glBindTexture(textureTarget_, 0);
+    GLenum error = glGetError();
+    if (error != GL_NO_ERROR) {
+        BLOGE("glBindTexture failed, textureTarget:%{public}d, textureId:%{public}d, error:%{public}d"
+            "uniqueId: %{public}" PRIu64 ".", textureTarget_, textureId_, error, uniqueId_);
+        return SURFACE_ERROR_EGL_API_FAILED;
+    }
     return SURFACE_ERROR_OK;
 }
 
@@ -267,57 +233,39 @@ int64_t SurfaceImage::GetTimeStamp()
     return currentTimeStamp_;
 }
 
-SurfaceError SurfaceImage::GetTransformMatrix(float matrix[16])
+SurfaceError SurfaceImage::GetTransformMatrix(float matrix[TRANSFORM_MATRIX_ELE_COUNT])
 {
     std::lock_guard<std::mutex> lockGuard(opMutex_);
-    auto ret = memcpy_s(matrix, sizeof(currentTransformMatrix_),
-                        currentTransformMatrix_.data(), sizeof(currentTransformMatrix_));
+    auto ret = memcpy_s(matrix, sizeof(float) * TRANSFORM_MATRIX_ELE_COUNT,
+                        currentTransformMatrix_, sizeof(currentTransformMatrix_));
     if (ret != EOK) {
-        BLOGE("GetTransformMatrix: currentTransformMatrix_ memcpy_s failed");
-        return SURFACE_ERROR_ERROR;
+        BLOGE("memcpy_s failed ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return SURFACE_ERROR_UNKOWN;
     }
     return SURFACE_ERROR_OK;
 }
 
-SurfaceError SurfaceImage::AcquireBuffer(sptr<SurfaceBuffer>& buffer, int32_t &fence,
-                                         int64_t &timestamp, Rect &damage)
+SurfaceError SurfaceImage::GetTransformMatrixV2(float matrix[TRANSFORM_MATRIX_ELE_COUNT])
 {
-    SurfaceError ret = ConsumerSurface::AcquireBuffer(buffer, fence, timestamp, damage);
-    if (ret != SURFACE_ERROR_OK) {
-        BLOGE("AcquireBuffer error");
-        return ret;
-    }
-    // get seq num
-    uint32_t seqNum = buffer->GetSeqNum();
-
-    if (buffer != nullptr) {
-        if (imageCacheSeqs_[seqNum].eglImage_ != EGL_NO_IMAGE_KHR) {
-            eglDestroyImageKHR(eglDisplay_, imageCacheSeqs_[seqNum].eglImage_);
-            imageCacheSeqs_[seqNum].eglImage_ = EGL_NO_IMAGE_KHR;
-        }
-    }
-
-    // create image
-    if (imageCacheSeqs_[seqNum].eglImage_ == EGL_NO_IMAGE_KHR) {
-        EGLImageKHR eglImage = CreateEGLImage(eglDisplay_, buffer);
-        if (eglImage == EGL_NO_IMAGE_KHR) {
-            return SURFACE_ERROR_INIT;
-        }
-        imageCacheSeqs_[seqNum].eglImage_ = eglImage;
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    auto ret = memcpy_s(matrix, sizeof(float) * TRANSFORM_MATRIX_ELE_COUNT,
+                        currentTransformMatrixV2_, sizeof(currentTransformMatrixV2_));
+    if (ret != EOK) {
+        BLOGE("memcpy_s failed ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return SURFACE_ERROR_UNKOWN;
     }
     return SURFACE_ERROR_OK;
 }
 
-SurfaceError SurfaceImage::ReleaseBuffer(sptr<SurfaceBuffer>& buffer, int32_t fence)
+SurfaceError SurfaceImage::GetBufferMatrix(float matrix[TRANSFORM_MATRIX_ELE_COUNT])
 {
-    SurfaceError error = ConsumerSurface::ReleaseBuffer(buffer, fence);
-    if (error != SURFACE_ERROR_OK) {
-        BLOGE("ReleaseBuffer error");
-        return error;
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    auto ret = memcpy_s(matrix, sizeof(float) * TRANSFORM_MATRIX_ELE_COUNT,
+                        currentBufferMatrix_, sizeof(currentBufferMatrix_));
+    if (ret != EOK) {
+        BLOGE("memcpy_s failed ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return SURFACE_ERROR_MEM_OPERATION_ERROR;
     }
-    uint32_t seqNum = buffer->GetSeqNum();
-
-    imageCacheSeqs_[seqNum].eglSync_ = EGL_NO_SYNC_KHR;
     return SURFACE_ERROR_OK;
 }
 
@@ -327,12 +275,14 @@ SurfaceError SurfaceImage::ValidateEglState()
     EGLContext context = eglGetCurrentContext();
 
     if ((eglDisplay_ != disp && eglDisplay_ != EGL_NO_DISPLAY) || (disp == EGL_NO_DISPLAY)) {
-        BLOGE("EGLDisplay is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
+        BLOGE("EGLDisplay is invalid, errno : 0x%{public}x, uniqueId: %{public}" PRIu64 ".",
+            eglGetError(), uniqueId_);
+        return SURFACE_ERROR_EGL_STATE_UNKONW;
     }
     if ((eglContext_ != context && eglContext_ != EGL_NO_CONTEXT) || (context == EGL_NO_CONTEXT)) {
-        BLOGE("EGLContext is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
+        BLOGE("EGLContext is invalid, errno : 0x%{public}x, uniqueId: %{public}" PRIu64 ".",
+            eglGetError(), uniqueId_);
+        return SURFACE_ERROR_EGL_STATE_UNKONW;
     }
 
     eglDisplay_ = disp;
@@ -353,57 +303,132 @@ EGLImageKHR SurfaceImage::CreateEGLImage(EGLDisplay disp, const sptr<SurfaceBuff
     EGLImageKHR img = eglCreateImageKHR(disp, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_OHOS, nBuffer, attrs);
     if (img == EGL_NO_IMAGE_KHR) {
         EGLint error = eglGetError();
-        BLOGE("failed, error %{public}d", error);
+        BLOGE("failed, error %{public}d, uniqueId: %{public}" PRIu64 ".", error, uniqueId_);
         eglTerminate(disp);
     }
+    DestroyNativeWindowBuffer(nBuffer);
     return img;
 }
 
-SurfaceError SurfaceImage::WaitReleaseEGLSync(EGLDisplay disp)
+void SurfaceImage::CheckImageCacheNeedClean(uint32_t seqNum)
 {
-    // check fence extension
-    EGLSyncKHR fence = imageCacheSeqs_[currentSurfaceImage_].eglSync_;
-    if (fence != EGL_NO_SYNC_KHR) {
-        EGLint ret = eglClientWaitSyncKHR(disp, fence, 0, 1000000000);
-        if (ret == EGL_FALSE) {
-            BLOGE("eglClientWaitSyncKHR error 0x%{public}x", eglGetError());
-            return SURFACE_ERROR_ERROR;
-        } else if (ret == EGL_TIMEOUT_EXPIRED_KHR) {
-            BLOGE("eglClientWaitSyncKHR timeout");
-            return SURFACE_ERROR_ERROR;
+    for (auto it = imageCacheSeqs_.begin(); it != imageCacheSeqs_.end();) {
+        bool result = true;
+        if (seqNum == it->first) {
+            it++;
+            continue;
         }
-        eglDestroySyncKHR(disp, fence);
+        if (IsSurfaceBufferInCache(it->first, result) == SURFACE_ERROR_OK && !result) {
+            DestroyEGLImage(it->second.eglImage_);
+            DestroyEGLSync(it->second.eglSync_);
+            it = imageCacheSeqs_.erase(it);
+        } else {
+            it++;
+        }
     }
-    fence = eglCreateSyncKHR(disp, EGL_SYNC_FENCE_KHR, NULL);
-    if (fence == EGL_NO_SYNC_KHR) {
-        BLOGE("eglCreateSyncKHR error 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_ERROR;
+}
+
+void SurfaceImage::DestroyEGLImage(EGLImageKHR &eglImage)
+{
+    if (eglImage != EGL_NO_IMAGE_KHR) {
+        eglDestroyImageKHR(eglDisplay_, eglImage);
+        eglImage = EGL_NO_IMAGE_KHR;
     }
-    glFlush();
-    imageCacheSeqs_[currentSurfaceImage_].eglSync_ = fence;
+}
+
+void SurfaceImage::DestroyEGLSync(EGLSyncKHR &eglSync)
+{
+    if (eglSync != EGL_NO_SYNC_KHR) {
+        eglDestroySyncKHR(eglDisplay_, eglSync);
+        eglSync = EGL_NO_SYNC_KHR;
+    }
+}
+
+void SurfaceImage::DestroyEGLImageBySeq(uint32_t seqNum)
+{
+    auto iter = imageCacheSeqs_.find(seqNum);
+    if (iter != imageCacheSeqs_.end()) {
+        DestroyEGLImage(iter->second.eglImage_);
+        imageCacheSeqs_.erase(seqNum);
+    }
+}
+
+void SurfaceImage::NewBufferDestroyEGLImage(bool isNewBuffer, uint32_t seqNum)
+{
+    if (isNewBuffer) {
+        DestroyEGLImageBySeq(seqNum);
+    }
+}
+
+SurfaceError SurfaceImage::UpdateEGLImageAndTexture(const sptr<SurfaceBuffer>& buffer)
+{
+    bool isNewBuffer = false;
+    // private function, buffer is always valid.
+    uint32_t seqNum = buffer->GetSeqNum();
+    // If there was no eglImage binding to this buffer, we create a new one.
+    if (imageCacheSeqs_.find(seqNum) == imageCacheSeqs_.end()) {
+        isNewBuffer = true;
+        EGLImageKHR eglImage = CreateEGLImage(eglDisplay_, buffer);
+        if (eglImage == EGL_NO_IMAGE_KHR) {
+            return SURFACE_ERROR_EGL_API_FAILED;
+        }
+        imageCacheSeqs_[seqNum].eglImage_ = eglImage;
+    }
+
+    auto &image = imageCacheSeqs_[seqNum];
+    glBindTexture(textureTarget_, textureId_);
+    GLenum error = glGetError();
+    if (error != GL_NO_ERROR) {
+        NewBufferDestroyEGLImage(isNewBuffer, seqNum);
+        BLOGE("glBindTexture failed, textureTarget:%{public}d, textureId_:%{public}d, error:%{public}d"
+            "uniqueId: %{public}" PRIu64 ".", textureTarget_, textureId_, error, uniqueId_);
+        return SURFACE_ERROR_EGL_API_FAILED;
+    }
+    glEGLImageTargetTexture2DOES(textureTarget_, static_cast<GLeglImageOES>(image.eglImage_));
+    error = glGetError();
+    if (error != GL_NO_ERROR) {
+        NewBufferDestroyEGLImage(isNewBuffer, seqNum);
+        BLOGE("glEGLImageTargetTexture2DOES failed, textureTarget:%{public}d, error:%{public}d"
+            "uniqueId: %{public}" PRIu64 ".", textureTarget_, error, uniqueId_);
+        return SURFACE_ERROR_EGL_API_FAILED;
+    }
+
+    // Create fence object for current image
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end()) {
+        auto &currentImage = iter->second;
+        auto preSync = currentImage.eglSync_;
+        if (preSync != EGL_NO_SYNC_KHR) {
+            eglDestroySyncKHR(eglDisplay_, preSync);
+        }
+        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+        glFlush();
+    }
+
+    if (isNewBuffer) {
+        CheckImageCacheNeedClean(seqNum);
+    }
     return SURFACE_ERROR_OK;
 }
 
-SurfaceError SurfaceImage::WaitOnFence()
+SurfaceError SurfaceImage::SetOnBufferAvailableListener(void *context, OnBufferAvailableListener listener)
 {
-    // check ret error code
-    EGLDisplay disp = eglGetCurrentDisplay();
-    EGLContext context = eglGetCurrentContext();
-    if ((eglDisplay_ != disp && eglDisplay_ != EGL_NO_DISPLAY) || (disp == EGL_NO_DISPLAY)) {
-        BLOGE("EGLDisplay is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
-    }
-    if ((eglContext_ != context && eglContext_ != EGL_NO_CONTEXT) || (context == EGL_NO_CONTEXT)) {
-        BLOGE("EGLContext is invalid, errno : 0x%{public}x", eglGetError());
-        return SURFACE_ERROR_INIT;
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    if (listener == nullptr) {
+        BLOGE("listener is nullptr, uniqueId: %{public}" PRIu64 ".", uniqueId_);
+        return SURFACE_ERROR_INVALID_PARAM;
     }
 
-    // check EGL_FENCE_KHR
-    if (currentSurfaceBufferFence_ != -1) {
-        BLOGE("currentSurfaceBufferFence_ fd - %{public}d", currentSurfaceBufferFence_);
-        sptr<SyncFence> fence = new SyncFence(currentSurfaceBufferFence_);
-        fence->Wait(-1);
-    }
+    listener_ = listener;
+    context_ = context;
+    return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::UnsetOnBufferAvailableListener()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    listener_ = nullptr;
+    context_ = nullptr;
     return SURFACE_ERROR_OK;
 }
 
@@ -415,7 +440,7 @@ SurfaceImageListener::~SurfaceImageListener()
 
 void SurfaceImageListener::OnBufferAvailable()
 {
-    BLOGE("SurfaceImageListener::OnBufferAvailable");
+    BLOGD("enter OnBufferAvailable");
     auto surfaceImage = surfaceImage_.promote();
     if (surfaceImage == nullptr) {
         BLOGE("surfaceImage promote failed");
@@ -424,5 +449,82 @@ void SurfaceImageListener::OnBufferAvailable()
 
     // check here maybe a messagequeue, flag instead now
     surfaceImage->OnUpdateBufferAvailableState(true);
+    if (surfaceImage->listener_ != nullptr) {
+        surfaceImage->listener_(surfaceImage->context_);
+    }
+}
+
+SurfaceError SurfaceImage::AcquireNativeWindowBuffer(OHNativeWindowBuffer** nativeWindowBuffer, int32_t* fenceFd)
+{
+    if (nativeWindowBuffer == nullptr || fenceFd == nullptr) {
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    int64_t timestamp;
+    Rect damage;
+    SurfaceError ret = AcquireBuffer(buffer, acquireFence, timestamp, damage);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("AcquireBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+
+    UpdateBasicInfo(buffer, timestamp);
+
+    auto utils = SurfaceUtils::GetInstance();
+    utils->ComputeTransformMatrixV2(currentTransformMatrixV2_, TRANSFORM_MATRIX_ELE_COUNT,
+        currentSurfaceBuffer_, bufferProperties_.transformType, damage);
+    if (bufferProperties_ != preBufferProperties_) {
+        utils->ComputeBufferMatrix(currentBufferMatrix_, TRANSFORM_MATRIX_ELE_COUNT,
+            currentSurfaceBuffer_, bufferProperties_.transformType, bufferProperties_.crop);
+    }
+
+    *fenceFd = acquireFence->Dup();
+    OHNativeWindowBuffer *nwBuffer = new(std::nothrow) OHNativeWindowBuffer();
+    if (nwBuffer == nullptr) {
+        return SURFACE_ERROR_NOMEM;
+    }
+    nwBuffer->sfbuffer = buffer;
+    NativeObjectReference(nwBuffer);
+    *nativeWindowBuffer = nwBuffer;
+
+    return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::ReleaseNativeWindowBuffer(OHNativeWindowBuffer* nativeWindowBuffer, int32_t fenceFd)
+{
+    if (nativeWindowBuffer == nullptr) {
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    SurfaceError ret = ReleaseBuffer(nativeWindowBuffer->sfbuffer, fenceFd);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+    NativeObjectUnreference(nativeWindowBuffer);
+    return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::SetDefaultUsage(uint64_t usage)
+{
+    SurfaceError ret = ConsumerSurface::SetDefaultUsage(usage);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("SetDefaultUsage failed: %{public}d, uniqueId: %{public}" PRIu64 ", usage: %{public}" PRIu64 ".", ret,
+            uniqueId_, usage);
+    }
+    return ret;
+}
+
+SurfaceError SurfaceImage::SetDefaultSize(int32_t width, int32_t height)
+{
+    SurfaceError ret = SetDefaultWidthAndHeight(width, height);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("SetDefaultWidthAndHeight failed: %{public}d, uniqueId: %{public}" PRIu64 ", width: %{public}d, "
+            "height: %{public}d", ret, uniqueId_, width, height);
+    }
+    return ret;
 }
 } // namespace OHOS

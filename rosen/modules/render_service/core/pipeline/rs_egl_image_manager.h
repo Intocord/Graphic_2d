@@ -50,6 +50,15 @@ public:
         return textureId_;
     }
 
+    pid_t GetThreadIndex() const
+    {
+        return threadIndex_;
+    }
+
+    void SetThreadIndex(const pid_t threadIndex)
+    {
+        threadIndex_ = threadIndex;
+    }
 private:
     // generate a texture and bind eglImage to it.
     bool BindToTexture();
@@ -58,6 +67,7 @@ private:
     EGLImageKHR eglImage_ = EGL_NO_IMAGE_KHR;
     EGLClientBuffer eglClientBuffer_ = nullptr;
     GLuint textureId_ = 0;
+    pid_t threadIndex_ = 0;
 };
 
 class RSEglImageManager {
@@ -66,15 +76,16 @@ public:
     ~RSEglImageManager() noexcept = default;
 
     GLuint MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
-        const sptr<SyncFence>& acquireFence);
+        const sptr<SyncFence>& acquireFence, pid_t threadIndex);
     void UnMapEglImageFromSurfaceBuffer(int32_t seqNum);
     void UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum);
-    void ShrinkCachesIfNeeded(bool isForUniRedraw = false);
+    void ShrinkCachesIfNeeded(bool isForUniRedraw = false); // only used for divided_render
     std::unique_ptr<ImageCacheSeq> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence);
 private:
     void WaitAcquireFence(const sptr<SyncFence>& acquireFence);
-    GLuint CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer);
+    GLuint CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
+        const pid_t threadIndex);
 
     mutable std::mutex opMutex_;
     static constexpr size_t MAX_CACHE_SIZE = 16;

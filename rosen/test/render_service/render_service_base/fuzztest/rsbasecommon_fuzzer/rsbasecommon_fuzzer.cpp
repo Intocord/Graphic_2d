@@ -125,8 +125,7 @@ bool RSObjAbsGeometryFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // getdata
-    SkMatrix matrix;
-    std::shared_ptr<RSObjAbsGeometry> parent = std::make_shared<RSObjAbsGeometry>();
+    Drawing::Matrix matrix;
     float offsetX = GetData<float>();
     float offsetY = GetData<float>();
     RectF rect;
@@ -134,7 +133,7 @@ bool RSObjAbsGeometryFuzzTest(const uint8_t* data, size_t size)
     // Test
     RSObjAbsGeometry rsobjabsgeometry;
     rsobjabsgeometry.ConcatMatrix(matrix);
-    rsobjabsgeometry.UpdateMatrix(parent, SkPoint::Make(offsetX, offsetY), std::nullopt);
+    rsobjabsgeometry.UpdateMatrix(&matrix, Drawing::Point(offsetX, offsetY));
     (void)rsobjabsgeometry.MapAbsRect(rect);
 
     return true;

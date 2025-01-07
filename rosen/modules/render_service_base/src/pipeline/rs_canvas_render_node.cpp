@@ -20,11 +20,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_common_def.h"
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#else
 #include "recording/recording_canvas.h"
-#endif
 #include "memory/rs_memory_track.h"
 #include "memory/rs_tag_tracker.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -33,6 +29,7 @@
 #include "render/rs_light_up_effect_filter.h"
 #include "platform/common/rs_log.h"
 #include "visitor/rs_node_visitor.h"
+#include "property/rs_property_drawable.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,44 +37,48 @@ namespace {
 constexpr PropertyId ANONYMOUS_MODIFIER_ID = 0;
 }
 
-RSCanvasRenderNode::RSCanvasRenderNode(NodeId id, std::weak_ptr<RSContext> context) : RSRenderNode(id, context)
+RSCanvasRenderNode::RSCanvasRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
+    : RSRenderNode(id, context, isTextureExportNode)
 {
+#ifndef ROSEN_ARKUI_X
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
+#endif
+    MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
 
 RSCanvasRenderNode::~RSCanvasRenderNode()
 {
+#ifndef ROSEN_ARKUI_X
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
+#endif
+    MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSCanvasRenderNode::UpdateRecording(std::shared_ptr<DrawCmdList> drawCmds, RSModifierType type)
+void RSCanvasRenderNode::UpdateRecording(std::shared_ptr<Drawing::DrawCmdList> drawCmds,
+    RSModifierType type, bool isSingleFrameComposer)
 {
-    if (!drawCmds || drawCmds->GetSize() == 0) {
-        return;
-    }
-    auto renderProperty = std::make_shared<RSRenderProperty<DrawCmdListPtr>>(drawCmds, ANONYMOUS_MODIFIER_ID);
-    auto renderModifier = std::make_shared<RSDrawCmdListRenderModifier>(renderProperty);
-    renderModifier->SetType(type);
-    AddModifier(renderModifier);
-}
-#else
-void RSCanvasRenderNode::UpdateRecording(std::shared_ptr<Drawing::DrawCmdList> drawCmds, RSModifierType type)
-{
-    if (!drawCmds || drawCmds->GetData().second == 0) {
+    if (!drawCmds || drawCmds->IsEmpty()) {
         return;
     }
     auto renderProperty = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(drawCmds, ANONYMOUS_MODIFIER_ID);
     auto renderModifier = std::make_shared<RSDrawCmdListRenderModifier>(renderProperty);
     renderModifier->SetType(type);
-    AddModifier(renderModifier);
+    AddModifier(renderModifier, isSingleFrameComposer);
 }
-#endif
 
 void RSCanvasRenderNode::ClearRecording()
 {
     RemoveModifier(ANONYMOUS_MODIFIER_ID);
+}
+
+void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+{
+    if (!visitor) {
+        return;
+    }
+    ApplyModifiers();
+    visitor->QuickPrepareCanvasRenderNode(*this);
 }
 
 void RSCanvasRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
@@ -85,12 +86,42 @@ void RSCanvasRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
+    ApplyModifiers();
     visitor->PrepareCanvasRenderNode(*this);
+}
+
+void RSCanvasRenderNode::OnTreeStateChanged()
+{
+    if (!IsOnTheTree()) {
+        // clear node groups cache when node is removed from tree
+        if (GetCacheType() == CacheType::CONTENT) {
+            SetCacheType(CacheType::NONE);
+            ClearCacheSurfaceInThread();
+            SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
+        }
+        needClearSurface_ = true;
+        AddToPendingSyncList();
+    }
+    RSRenderNode::OnTreeStateChanged();
+}
+
+bool RSCanvasRenderNode::OpincGetNodeSupportFlag()
+{
+    const auto& property = GetRenderProperties();
+    if (GetSharedTransitionParam() ||
+        property.IsSpherizeValid() ||
+        property.IsAttractionValid() ||
+        property.NeedFilter() ||
+        property.GetUseEffect() ||
+        property.GetColorBlend().has_value() ||
+        IsSelfDrawingNode()) {
+        return false;
+    }
+    return true && RSRenderNode::OpincGetNodeSupportFlag();
 }
 
 void RSCanvasRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
-    std::unique_lock<std::mutex> lock(canvasNodeProcessMutex_);
     if (!visitor) {
         return;
     }
@@ -100,220 +131,164 @@ void RSCanvasRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSCanvasRenderNode::ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas)
 {
-    RSRenderNode::ProcessTransitionBeforeChildren(canvas);
+    DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::MASK, canvas);
 }
 
-void RSCanvasRenderNode::ProcessAnimatePropertyBeforeChildren(RSPaintFilterCanvas& canvas)
+void RSCanvasRenderNode::ProcessShadowBatching(RSPaintFilterCanvas& canvas)
 {
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
+    RSAutoCanvasRestore acr(&canvas);
+    DrawPropertyDrawableRange(RSPropertyDrawableSlot::BOUNDS_MATRIX, RSPropertyDrawableSlot::TRANSITION, canvas);
+    DrawPropertyDrawable(RSPropertyDrawableSlot::SHADOW, canvas);
+}
+
+void RSCanvasRenderNode::DrawShadow(RSModifierContext& context, RSPaintFilterCanvas& canvas)
+{
     ApplyDrawCmdModifier(context, RSModifierType::TRANSITION);
     ApplyDrawCmdModifier(context, RSModifierType::ENV_FOREGROUND_COLOR);
-    RSPropertiesPainter::DrawShadow(GetRenderProperties(), canvas);
-    // In NEW_SKIA version, L96 code will cause dump if the 3rd parameter is true.
-#ifdef NEW_SKIA
-    RSPropertiesPainter::DrawBackground(GetRenderProperties(), canvas, false);
-#else
-    RSPropertiesPainter::DrawBackground(GetRenderProperties(), canvas);
-#endif
 
-    if (GetRenderProperties().GetUseEffect()) {
-        RSPropertiesPainter::ApplyBackgroundEffect(GetRenderProperties(), canvas);
+    auto parent = GetParent().lock();
+    if (!(parent && parent->GetRenderProperties().GetUseShadowBatching())) {
+        RSPropertiesPainter::DrawShadow(GetRenderProperties(), canvas);
+        RSPropertiesPainter::DrawOutline(GetRenderProperties(), canvas);
     }
-    RSPropertiesPainter::DrawFilter(GetRenderProperties(), canvas, FilterType::BACKGROUND_FILTER);
+}
 
-    ApplyDrawCmdModifier(context, RSModifierType::BACKGROUND_STYLE);
-
-    if (GetRenderProperties().IsDynamicLightUpValid()) {
-        RSPropertiesPainter::DrawDynamicLightUp(GetRenderProperties(), canvas);
+void RSCanvasRenderNode::PropertyDrawableRender(RSPaintFilterCanvas& canvas, bool includeProperty)
+{
+    auto parent = GetParent().lock();
+    if (parent &&
+        parent->GetRenderProperties().GetUseShadowBatching()) {
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::TRANSITION, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
+        if (includeProperty) {
+            // Just need to skip RSPropertyDrawableSlot::SHADOW
+            DrawPropertyDrawableRange(
+                RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+        } else {
+            DrawPropertyDrawableRange(
+                RSPropertyDrawableSlot::SAVE_FRAME, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+        }
+    } else {
+        if (includeProperty) {
+            DrawPropertyDrawableRange(RSPropertyDrawableSlot::TRANSITION, RSPropertyDrawableSlot::CLIP_TO_FRAME,
+                canvas);
+        } else {
+            DrawPropertyDrawableRange(RSPropertyDrawableSlot::TRANSITION, RSPropertyDrawableSlot::OUTLINE, canvas);
+            DrawPropertyDrawableRange(
+                RSPropertyDrawableSlot::SAVE_FRAME, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+        }
     }
-    
-#ifndef USE_ROSEN_DRAWING
-    canvasNodeSaveCount_ = canvas.Save();
-#else
-    canvasNodeSaveCount_ = canvas.SaveAllStatus();
-#endif
-    ApplyDrawCmdModifier(context, RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
-#ifndef USE_ROSEN_DRAWING
-    canvas.translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
-#else
-    canvas.Translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
-#endif
+}
 
-    if (GetRenderProperties().GetClipToFrame()) {
-    // In NEW_SKIA version, L116 code will cause dump if the 3rd parameter is true.
-#ifdef NEW_SKIA
-        RSPropertiesPainter::Clip(canvas, GetRenderProperties().GetFrameRect(), false);
-#else
-        RSPropertiesPainter::Clip(canvas, GetRenderProperties().GetFrameRect());
-#endif
-    }
+void RSCanvasRenderNode::ProcessAnimatePropertyBeforeChildren(RSPaintFilterCanvas& canvas, bool includeProperty)
+{
+    PropertyDrawableRender(canvas, includeProperty);
 }
 
 void RSCanvasRenderNode::ProcessRenderContents(RSPaintFilterCanvas& canvas)
 {
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    ApplyDrawCmdModifier(context, RSModifierType::CONTENT_STYLE);
+    DrawPropertyDrawable(RSPropertyDrawableSlot::CONTENT_STYLE, canvas);
 }
 
 void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas)
 {
-    ProcessTransitionBeforeChildren(canvas);
-    ProcessAnimatePropertyBeforeChildren(canvas);
+    auto parent = GetParent().lock();
+    if (parent &&
+        parent->GetRenderProperties().GetUseShadowBatching()) {
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
+        // Just need to skip RSPropertyDrawableSlot::SHADOW
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
+    } else {
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
+    }
 }
 
 void RSCanvasRenderNode::ProcessAnimatePropertyAfterChildren(RSPaintFilterCanvas& canvas)
 {
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    ApplyDrawCmdModifier(context, RSModifierType::FOREGROUND_STYLE);
-    RSPropertiesPainter::DrawColorFilter(GetRenderProperties(), canvas);
-
-    canvas.RestoreStatus(canvasNodeSaveCount_);
-    if (GetRenderProperties().IsLightUpEffectValid()) {
-        RSPropertiesPainter::DrawLightUpEffect(GetRenderProperties(), canvas);
-    }
-    RSPropertiesPainter::DrawFilter(GetRenderProperties(), canvas, FilterType::FOREGROUND_FILTER);
-    auto para = GetRenderProperties().GetLinearGradientBlurPara();
-    RSPropertiesPainter::DrawLinearGradientBlurFilter(GetRenderProperties(), canvas);
-
-    RSPropertiesPainter::DrawBorder(GetRenderProperties(), canvas);
-    ApplyDrawCmdModifier(context, RSModifierType::OVERLAY_STYLE);
-    RSPropertiesPainter::DrawForegroundColor(GetRenderProperties(), canvas);
+    DrawPropertyDrawableRange(
+        RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::PARTICLE_EFFECT, canvas);
 }
 
 void RSCanvasRenderNode::ProcessTransitionAfterChildren(RSPaintFilterCanvas& canvas)
 {
-    RSPropertiesPainter::DrawPixelStretch(GetRenderProperties(), canvas);
-    RSRenderNode::ProcessRenderAfterChildren(canvas);
+    DrawPropertyDrawableRange(RSPropertyDrawableSlot::PIXEL_STRETCH, RSPropertyDrawableSlot::RESTORE_ALL, canvas);
 }
 
 void RSCanvasRenderNode::ProcessRenderAfterChildren(RSPaintFilterCanvas& canvas)
 {
-    ProcessAnimatePropertyAfterChildren(canvas);
-    ProcessTransitionAfterChildren(canvas);
-    canvas.RestoreEnv();
+    DrawPropertyDrawableRange(RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::RESTORE_ALL, canvas);
 }
 
-void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type) const
+void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type)
 {
-    auto itr = drawCmdModifiers_.find(type);
-    if (itr == drawCmdModifiers_.end() || itr->second.empty()) {
+    // temporary workaround, PLANNING: refactor single frame compose without modifing draw cmd list
+    auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(GetDrawCmdModifiers());
+    auto itr = drawCmdModifiers.find(type);
+    if (itr == drawCmdModifiers.end() || itr->second.empty()) {
         return;
     }
-    for (const auto& modifier : itr->second) {
-        modifier->Apply(context);
-    }
-}
 
-void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas)
-{
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-#ifndef USE_ROSEN_DRAWING
-    canvas.translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
-#else
-    canvas.Translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
-#endif
-
-    if (GetRenderProperties().GetClipToFrame()) {
-        RSPropertiesPainter::Clip(canvas, GetRenderProperties().GetFrameRect());
-    }
-    ApplyDrawCmdModifier(context, RSModifierType::CONTENT_STYLE);
-
-    // temporary solution for drawing children
-    for (auto& child : GetSortedChildren()) {
-        if (auto canvasChild = ReinterpretCast<RSCanvasRenderNode>(child)) {
-            canvasChild->InternalDrawContent(canvas);
+    if (RSSystemProperties::GetSingleFrameComposerEnabled()) {
+        bool needSkip = false;
+        if (GetNodeIsSingleFrameComposer() && singleFrameComposer_ != nullptr) {
+            needSkip = singleFrameComposer_->SingleFrameModifierAddToList(type, itr->second);
         }
-    }
-}
-
-void RSCanvasRenderNode::OnApplyModifiers()
-{
-    GetMutableRenderProperties().backref_ = ReinterpretCastTo<RSRenderNode>();
-}
-
-void RSCanvasRenderNode::ProcessDrivenBackgroundRender(RSPaintFilterCanvas& canvas)
-{
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    RSRenderNode::ProcessRenderBeforeChildren(canvas);
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    ApplyDrawCmdModifier(context, RSModifierType::TRANSITION);
-    ApplyDrawCmdModifier(context, RSModifierType::ENV_FOREGROUND_COLOR);
-
-    RSPropertiesPainter::DrawShadow(GetRenderProperties(), canvas);
-    RSPropertiesPainter::DrawBackground(GetRenderProperties(), canvas);
-    RSPropertiesPainter::DrawFilter(GetRenderProperties(), canvas, FilterType::BACKGROUND_FILTER);
-    ApplyDrawCmdModifier(context, RSModifierType::BACKGROUND_STYLE);
-    RSRenderNode::ProcessRenderAfterChildren(canvas);
-#endif
-}
-
-void RSCanvasRenderNode::ProcessDrivenContentRender(RSPaintFilterCanvas& canvas)
-{
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    canvasNodeSaveCount_ = canvas.Save();
-    canvas.translate(GetRenderProperties().GetFrameOffsetX(), GetRenderProperties().GetFrameOffsetY());
-    DrawDrivenContent(canvas);
-#endif
-}
-
-void RSCanvasRenderNode::ProcessDrivenContentRenderAfterChildren(RSPaintFilterCanvas& canvas)
-{
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // Unresolvable bug: Driven render do not support DrawFilter/DrawBorder/FOREGROUND_STYLE/OVERLAY_STYLE
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    ApplyDrawCmdModifier(context, RSModifierType::FOREGROUND_STYLE);
-
-    GetMutableRenderProperties().ResetBounds();
-    canvas.RestoreStatus(canvasNodeSaveCount_);
-#endif
-}
-
-RectF RSCanvasRenderNode::GetDrivenContentClipFrameRect() const
-{
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // temporary solution for driven content clip
-    RectF rect;
-    auto itr = drawCmdModifiers_.find(RSModifierType::CONTENT_STYLE);
-    if (itr == drawCmdModifiers_.end() || itr->second.empty()) {
-        return rect;
-    }
-    if (!itr->second.empty()) {
-        auto drawCmdModifier = std::static_pointer_cast<RSDrawCmdListRenderModifier>(itr->second.front());
-        if (drawCmdModifier != nullptr) {
-            rect = drawCmdModifier->GetCmdsClipRect();
-        }
-    }
-    return rect;
-#else
-    return RectF { 0.0f, 0.0f, 0.0f, 0.0f };
-#endif
-}
-
-void RSCanvasRenderNode::DrawDrivenContent(RSPaintFilterCanvas& canvas)
-{
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
-    auto itr = drawCmdModifiers_.find(RSModifierType::CONTENT_STYLE);
-    if (itr == drawCmdModifiers_.end() || itr->second.empty()) {
-        return;
-    }
-    int32_t index = 0;
-    for (const auto& modifier : itr->second) {
-        if (index == 0) {
-            // temporary solution for driven content clip
-            auto drawCmdModifier = std::static_pointer_cast<RSDrawCmdListRenderModifier>(modifier);
-            if (drawCmdModifier != nullptr) {
-                drawCmdModifier->ApplyForDrivenContent(context);
-                index++;
+        for (const auto& modifier : itr->second) {
+            if (singleFrameComposer_ != nullptr && singleFrameComposer_->SingleFrameIsNeedSkip(needSkip, modifier)) {
                 continue;
             }
-        }
-        if (modifier != nullptr) {
             modifier->Apply(context);
         }
-        index++;
+    } else {
+        for (const auto& modifier : itr->second) {
+            modifier->Apply(context);
+        }
     }
-#endif
 }
+
+void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix)
+{
+    RSModifierContext context = { GetMutableRenderProperties(), &canvas };
+
+    if (needApplyMatrix) {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CONTENT_STYLE, canvas);
+    } else {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::OUTLINE, RSPropertyDrawableSlot::CONTENT_STYLE, canvas);
+    }
+
+    for (auto& child : *GetSortedChildren()) {
+        if (auto canvasChild = ReinterpretCast<RSCanvasRenderNode>(child)) {
+            canvasChild->InternalDrawContent(canvas, true);
+        }
+    }
+
+    if (needApplyMatrix) {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::RESTORE_ALL,
+            canvas);
+    } else {
+        DrawPropertyDrawableRange(RSPropertyDrawableSlot::FOREGROUND_STYLE, RSPropertyDrawableSlot::PIXEL_STRETCH,
+            canvas);
+    }
+}
+
+void RSCanvasRenderNode::SetHDRPresent(bool hasHdrPresent)
+{
+    if (hasHdrPresent_ == hasHdrPresent) {
+        return;
+    }
+    if (IsOnTheTree()) {
+        SetHdrNum(hasHdrPresent, GetInstanceRootNodeId());
+    }
+    hasHdrPresent_ = hasHdrPresent;
+}
+
+bool RSCanvasRenderNode::GetHDRPresent() const
+{
+    return hasHdrPresent_;
+}
+
 } // namespace Rosen
 } // namespace OHOS

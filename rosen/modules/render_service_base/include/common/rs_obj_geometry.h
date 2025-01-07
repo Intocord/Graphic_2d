@@ -21,16 +21,20 @@
 #include "common/rs_vector4.h"
 namespace OHOS {
 namespace Rosen {
-class Transform {
+class RSTransform {
 public:
-    Transform() = default;
-    Transform(const Transform& other) = default;
-    ~Transform() = default;
+    RSTransform() = default;
+    RSTransform(const RSTransform& other) = default;
+    ~RSTransform() = default;
     float pivotX_ { 0.5f };
     float pivotY_ { 0.5f };
     float pivotZ_ { 0.0f };
     float scaleX_ { 1.0f };
     float scaleY_ { 1.0f };
+    float skewX_ {0.0f};
+    float skewY_ {0.0f};
+    float perspX_ {0.0f};
+    float perspY_ {0.0f};
     float rotation_ { 0.0f };
     float rotationX_ { 0.0f };
     float rotationY_ { 0.0f };
@@ -43,7 +47,8 @@ public:
 
 class RSObjGeometry {
 public:
-    RSObjGeometry() : x_(-INFINITY), y_(-INFINITY), z_(0.0f), width_(-INFINITY), height_(-INFINITY) {}
+    RSObjGeometry() : x_(-INFINITY), y_(-INFINITY), z_(0.0f), width_(-INFINITY), height_(-INFINITY),
+        isZApplicableCamera3D_(true) {}
 
     virtual ~RSObjGeometry() = default;
 
@@ -85,21 +90,21 @@ public:
     void SetPivotX(float x)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->pivotX_ = x;
     }
     void SetPivotY(float y)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->pivotY_ = y;
     }
     void SetPivotZ(float z)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->pivotZ_ = z;
     }
@@ -111,14 +116,14 @@ public:
     void SetScaleX(float x)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->scaleX_ = x;
     }
     void SetScaleY(float y)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->scaleY_ = y;
     }
@@ -127,45 +132,83 @@ public:
         SetScaleX(x);
         SetScaleY(y);
     }
+    void SetSkewX(float x)
+    {
+        if (!trans_) {
+            trans_ = std::make_optional<RSTransform>();
+        }
+        trans_->skewX_ = x;
+    }
+    void SetSkewY(float y)
+    {
+        if (!trans_) {
+            trans_ = std::make_optional<RSTransform>();
+        }
+        trans_->skewY_ = y;
+    }
+    void SetSkew(float x, float y)
+    {
+        SetSkewX(x);
+        SetSkewY(y);
+    }
+    void SetPerspX(float x)
+    {
+        if (!trans_) {
+            trans_ = std::make_optional<RSTransform>();
+        }
+        trans_->perspX_ = x;
+    }
+    void SetPerspY(float y)
+    {
+        if (!trans_) {
+            trans_ = std::make_optional<RSTransform>();
+        }
+        trans_->perspY_ = y;
+    }
+    void SetPersp(float x, float y)
+    {
+        SetPerspX(x);
+        SetPerspY(y);
+    }
     void SetRotation(float rotation)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->rotation_ = rotation;
     }
     void SetRotationX(float rotationX)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->rotationX_ = rotationX;
     }
     void SetRotationY(float rotationY)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->rotationY_ = rotationY;
     }
     void SetTranslateX(float translateX)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->translateX_ = translateX;
     }
     void SetTranslateY(float translateY)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->translateY_ = translateY;
     }
     void SetTranslateZ(float translateZ)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         if (!ROSEN_EQ(trans_->translateZ_, translateZ)) {
             trans_->translateZ_ = translateZ;
@@ -174,16 +217,20 @@ public:
     void SetCameraDistance(float cameraDistance)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->cameraDistance_ = cameraDistance;
     }
     void SetQuaternion(const Quaternion& quaternion)
     {
         if (!trans_) {
-            trans_ = std::make_optional<Transform>();
+            trans_ = std::make_optional<RSTransform>();
         }
         trans_->quaternion_ = quaternion;
+    }
+    void SetZApplicableCamera3D(bool isApplicable)
+    {
+        isZApplicableCamera3D_ = isApplicable;
     }
 
     float GetX() const
@@ -226,6 +273,22 @@ public:
     {
         return trans_ ? trans_->scaleY_ : 1.f;
     }
+    float GetSkewX() const
+    {
+        return trans_ ? trans_->skewX_ : 0.f;
+    }
+    float GetSkewY() const
+    {
+        return trans_ ? trans_->skewY_ : 0.f;
+    }
+    float GetPerspX() const
+    {
+        return trans_ ? trans_->perspX_ : 0.f;
+    }
+    float GetPerspY() const
+    {
+        return trans_ ? trans_->perspY_ : 0.f;
+    }
     float GetRotation() const
     {
         return trans_ ? trans_->rotation_ : 0.f;
@@ -262,6 +325,15 @@ public:
     {
         return width_ <= 0 && height_ <= 0;
     }
+    bool GetZApplicableCamera3D() const
+    {
+        return isZApplicableCamera3D_;
+    }
+    void Round()
+    {
+        x_ = std::floor(x_);
+        y_ = std::floor(y_);
+    }
     RSObjGeometry& operator=(const RSObjGeometry& geo)
     {
         if (&geo != this) {
@@ -271,15 +343,6 @@ public:
         }
         return *this;
     }
-    virtual void Reset()
-    {
-        x_ = -INFINITY;
-        y_ = -INFINITY;
-        z_ = 0.0f;
-        width_ = -INFINITY;
-        height_ = -INFINITY;
-        trans_.reset();
-    }
 
 protected:
     float x_;
@@ -287,7 +350,8 @@ protected:
     float z_;
     float width_;
     float height_;
-    std::optional<Transform> trans_;
+    bool isZApplicableCamera3D_;
+    std::optional<RSTransform> trans_;
 };
 } // namespace Rosen
 } // namespace OHOS

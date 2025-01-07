@@ -16,29 +16,27 @@
 #include "texgine_font_manager.h"
 
 #include <mutex>
+
 #include "texgine_font_style_set.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-TexgineFontManager::TexgineFontManager()
-{
-    fontMgr_ = SkFontMgr::RefDefault();
-}
+TexgineFontManager::TexgineFontManager() : fontMgr_(RSFontMgr::CreateDefaultFontMgr()) {}
 
 std::shared_ptr<TexgineFontManager> TexgineFontManager::RefDefault()
 {
     auto manager = std::make_shared<TexgineFontManager>();
-    manager->SetFontMgr(SkFontMgr::RefDefault());
+    manager->SetFontMgr(RSFontMgr::CreateDefaultFontMgr());
     return manager;
 }
 
-sk_sp<SkFontMgr> TexgineFontManager::GetFontMgr() const
+std::shared_ptr<RSFontMgr> TexgineFontManager::GetFontMgr() const
 {
     return fontMgr_;
 }
 
-void TexgineFontManager::SetFontMgr(const sk_sp<SkFontMgr> mgr)
+void TexgineFontManager::SetFontMgr(const std::shared_ptr<RSFontMgr> mgr)
 {
     fontMgr_ = mgr;
 }
@@ -50,7 +48,7 @@ std::shared_ptr<TexgineTypeface> TexgineFontManager::MatchFamilyStyleCharacter(c
         return nullptr;
     }
 
-    auto tf = fontMgr_->matchFamilyStyleCharacter(familyName.c_str(),
+    RSTypeface* tf = fontMgr_->MatchFamilyStyleCharacter(familyName.c_str(),
         *style.GetFontStyle(), bcp47, bcp47Count, character);
     return std::make_shared<TexgineTypeface>(tf);
 }
@@ -61,8 +59,28 @@ std::shared_ptr<TexgineFontStyleSet> TexgineFontManager::MatchFamily(const std::
         return nullptr;
     }
 
-    auto set = fontMgr_->matchFamily(familyName.c_str());
+    RSFontStyleSet* set = fontMgr_->MatchFamily(familyName.c_str());
     return std::make_shared<TexgineFontStyleSet>(set);
+}
+
+std::shared_ptr<TexgineTypeface> TexgineFontManager::MatchFamilyStyle(const std::string &familyName,
+    const TexgineFontStyle &style)
+{
+    if (fontMgr_ == nullptr) {
+        return nullptr;
+    }
+    RSTypeface* rsTypeface = nullptr;
+    if (familyName != "") {
+        rsTypeface = fontMgr_->MatchFamilyStyle(familyName.c_str(), *style.GetFontStyle());
+    } else {
+        rsTypeface = fontMgr_->MatchFamilyStyle(nullptr, *style.GetFontStyle());
+    }
+
+    if (!rsTypeface) {
+        return nullptr;
+    }
+    std::shared_ptr<RSTypeface> typeface(rsTypeface);
+    return std::make_shared<TexgineTypeface>(typeface);
 }
 } // namespace TextEngine
 } // namespace Rosen

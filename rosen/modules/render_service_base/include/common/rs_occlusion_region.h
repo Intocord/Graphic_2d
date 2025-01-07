@@ -22,10 +22,14 @@
 
 #include "rs_rect.h"
 #include "common/rs_macros.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Occlusion {
+
+constexpr int MAX_REGION_VALUE = 1000000;       // normal region value should not exceed 1000000
+constexpr int MIN_REGION_VALUE = -1000000;      // normal region value should not less than -1000000
 class Rect {
 public:
     // assumption: left-top is [0,0]
@@ -33,12 +37,41 @@ public:
     int top_ = 0;
     int right_ = 0;
     int bottom_ = 0;
-    static Rect _s_empty_rect_;
-    static Rect _s_invalid_rect_;
 
     Rect() : left_(0), top_(0), right_(0), bottom_(0) {}
-    Rect(int l, int t, int r, int b) : left_(l), top_(t), right_(r), bottom_(b) {}
-    Rect(const RectI& r) : left_(r.left_), top_(r.top_), right_(r.GetRight()), bottom_(r.GetBottom()) {}
+    Rect(int l, int t, int r, int b, bool checkValue = true)
+        : left_(l), top_(t), right_(r), bottom_(b)
+    {
+        if (checkValue) {
+            CheckAndCorrectValue();
+            if (left_ != l || top_ != t || right_ != r || bottom_ != b) {
+                RS_LOGE("Occlusion::Rect initialized with invalid value, ltrb[%{public}d, %{public}d, %{public}d, "
+                    "%{public}d], should in range [%{public}d, %{public}d]",
+                    l, t, t, b, MIN_REGION_VALUE, MAX_REGION_VALUE);
+            }
+        }
+    }
+
+    Rect(const RectI& r, bool checkValue = true)
+        : left_(r.left_), top_(r.top_), right_(r.GetRight()), bottom_(r.GetBottom())
+    {
+        if (checkValue) {
+            CheckAndCorrectValue();
+            if (left_ != r.left_ || top_ != r.top_ || right_ != r.GetRight() || bottom_ != r.GetBottom()) {
+                RS_LOGE("Occlusion::Rect initialized with invalid value, ltrb[%{public}d, %{public}d, %{public}d, "
+                    "%{public}d], should in range [%{public}d, %{public}d]",
+                    r.left_, r.top_, r.GetRight(), r.GetBottom(), MIN_REGION_VALUE, MAX_REGION_VALUE);
+            }
+        }
+    }
+
+    void SetEmpty()
+    {
+        left_ = 0;
+        top_ = 0;
+        right_ = 0;
+        bottom_ = 0;
+    }
 
     bool IsEmpty() const
     {
@@ -89,6 +122,32 @@ public:
     RectI ToRectI() const
     {
         return RectI{left_, top_, right_ - left_, bottom_ - top_};
+    }
+
+    int Area() const
+    {
+        if (IsEmpty()) {
+            return 0;
+        }
+        return (right_ - left_) * (bottom_ - top_);
+    }
+
+    int IntersectArea(const Rect& r) const
+    {
+        Rect res = this->Intersect(r);
+        return res.Area();
+    }
+
+private:
+    void CheckAndCorrectValue()
+    {
+        left_ = std::max(left_, MIN_REGION_VALUE);
+        top_ = std::max(top_, MIN_REGION_VALUE);
+        right_ = std::min(right_, MAX_REGION_VALUE);
+        bottom_ = std::min(bottom_, MAX_REGION_VALUE);
+        if (IsEmpty()) {
+            SetEmpty();
+        }
     }
 };
 
@@ -196,15 +255,31 @@ public:
     Region(const Region& reg) : rects_(reg.rects_), bound_(reg.bound_) {}
     ~Region() {}
 
-    std::vector<Rect> GetRegionRects() const
+    void Reset()
+    {
+        rects_.clear();
+        bound_ = Rect {};
+    }
+
+    std::vector<Rect>& GetRegionRectsRef()
     {
         return rects_;
     }
 
-    std::vector<Rect>& GetRegionRects()
+    const std::vector<Rect>& GetRegionRects() const
     {
         return rects_;
     }
+
+    std::vector<RectI> GetRegionRectIs() const
+    {
+        std::vector<RectI> rectIs;
+        for (const auto& rect : rects_) {
+            rectIs.emplace_back(rect.ToRectI());
+        }
+        return rectIs;
+    }
+
     int GetSize() const
     {
         return rects_.size();
@@ -219,18 +294,18 @@ public:
     }
     bool IsEmpty() const
     {
-        return rects_.size() == 0;
+        return rects_.size() == 0 || bound_.IsEmpty();
     }
     std::string GetRegionInfo() const
     {
         std::string info;
-        if (rects_.size() > 0) {
+        if (IsEmpty()) {
+            info = "Region [Empty]";
+        } else {
             info = "Region " + std::to_string(rects_.size()) + ": ";
             for (auto& r : rects_) {
                 info.append(r.GetRectInfo());
             }
-        } else {
-            info = "Region [Empty]";
         }
         return info;
     }
@@ -294,6 +369,11 @@ public:
     Region Xor(Region& r);
     // return region belongs to Region(lhs) but not Region(rhs)
     Region Sub(Region& r);
+
+    // get current region's area, return the sum of the areas of all rectangles (as they are not intersect each other)
+    int Area() const;
+    // return the area of the region where the current region intersects the rectangle
+    int IntersectArea(const Rect& r) const;
 
 private:
     class Rects {

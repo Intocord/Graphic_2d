@@ -16,9 +16,9 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_COMMAND_TEMPLATES_H
 #define ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_COMMAND_TEMPLATES_H
 
+#include <cinttypes>
 #include "command/rs_command.h"
 #include "command/rs_command_factory.h"
-#include "platform/common/rs_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -41,12 +41,18 @@ class RSUIDirector;
 #define ADD_COMMAND(ALIAS, TYPE) using ALIAS = RSCommandTemplate<TYPE>;
 #endif
 
-template<uint16_t commandType, uint16_t commandSubType, auto processFunc, typename... Params>
+template<RSCommandPermissionType permissionType, uint16_t commandType, uint16_t commandSubType, auto processFunc,
+    typename... Params>
 class RSCommandTemplate : public RSCommand {
 public:
     RSCommandTemplate(const Params&... params) : params_(params...) {}
     RSCommandTemplate(std::tuple<Params...>&& params) : params_(std::move(params)) {}
     ~RSCommandTemplate() override = default;
+
+    RSCommandPermissionType GetAccessPermission() const override
+    {
+        return permissionType;
+    }
 
     uint16_t GetType() const override
     {
@@ -55,6 +61,22 @@ public:
     uint16_t GetSubType() const override
     {
         return commandSubType;
+    }
+
+    std::shared_ptr<Drawing::DrawCmdList> GetDrawCmdList() const override
+    {
+        if constexpr (std::tuple_size<decltype(params_)>::value > 1) {
+            using ptrType = typename std::tuple_element<1, decltype(params_)>::type;
+            if constexpr (std::is_same<std::shared_ptr<Drawing::DrawCmdList>, ptrType>::value) {
+                return std::get<1>(params_);
+            } else if constexpr (std::is_same<std::shared_ptr<RSRenderModifier>, ptrType>::value) {
+                auto& modifier = std::get<1>(params_);
+                if (modifier) {
+                    return modifier->GetPropertyDrawCmdList();
+                }
+            }
+        }
+        return nullptr;
     }
 
     NodeId GetNodeId() const override
@@ -94,6 +116,29 @@ public:
 
 private:
     std::tuple<Params...> params_;
+
+#ifdef RS_PROFILER_ENABLED
+    void Patch(PatchFunction function) override
+    {
+        PatchParameters(function, params_, std::make_index_sequence<std::tuple_size_v<decltype(params_)>> {});
+    }
+
+    template<typename T, std::size_t... Index>
+    static void PatchParameters(PatchFunction function, T& params, std::index_sequence<Index...>)
+    {
+        (PatchParameter(function, std::get<Index>(params)), ...);
+    }
+
+    template<typename T>
+    static void PatchParameter(PatchFunction function, T& value)
+    {
+        if (std::is_same<NodeId, T>::value || std::is_same<AnimationId, T>::value ||
+            std::is_same<PropertyId, T>::value) {
+            auto& id = reinterpret_cast<NodeId&>(value);
+            id = function(id);
+        }
+    }
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

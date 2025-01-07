@@ -18,6 +18,7 @@
 #include <cstring>
 
 #include <gtest/gtest.h>
+#include "platform/common/rs_system_properties.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -47,6 +48,10 @@ void ShaderCacheTest::TearDown() {}
 HWTEST_F(ShaderCacheTest, instance_test_001, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest instance_test_001 start";
     /**
      * @tc.steps: step1. initialize a shader cache with empty cache directory
@@ -55,12 +60,12 @@ HWTEST_F(ShaderCacheTest, instance_test_001, TestSize.Level1)
     std::string testedFileDir = "";
     cache.SetFilePath(testedFileDir);
     const char* identity = nullptr;
-    sk_sp<SkData> fakeData = SkData::MakeEmpty();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
     /**
      * @tc.steps: step2. test initialization function
      */
     cache.InitShaderCache(identity, 0, false);
-    EXPECT_EQ(nullptr, cache.load(*fakeData));
+    EXPECT_EQ(nullptr, cache.Load(*fakeData));
 #endif
 }
 
@@ -74,22 +79,26 @@ HWTEST_F(ShaderCacheTest, instance_test_001, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, initialization_test_001, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest initialization_test_001 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and prepare parameters
      */
     auto &cache = ShaderCache::Instance();
     const char* identity = nullptr;
-    sk_sp<SkData> fakeData = SkData::MakeEmpty();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
     /**
      * @tc.steps: step2. test initialization function
      */
     cache.InitShaderCache(identity, 0, false);
-    EXPECT_EQ(nullptr, cache.load(*fakeData));
+    EXPECT_EQ(nullptr, cache.Load(*fakeData));
 #endif
 }
 
- 
+
 /**
  * @tc.name: initialization_test_002
  * @tc.desc: Verify the file directory setting function of shader cache
@@ -100,6 +109,10 @@ HWTEST_F(ShaderCacheTest, initialization_test_001, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, initialization_test_002, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest initialization_test_002 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and set the file dir
@@ -109,12 +122,13 @@ HWTEST_F(ShaderCacheTest, initialization_test_002, TestSize.Level1)
     cache.SetFilePath(testedFileDir);
     const char* identity = nullptr;
     const char* fakeBuffer = "testStr";
-    sk_sp<SkData> fakeData = SkData::MakeWithCopy(fakeBuffer, 8);
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
+    fakeData->BuildWithCopy(fakeBuffer, 8);
     /**
      * @tc.steps: step2. test if the file direction is correctly set
      */
     cache.InitShaderCache(identity, 0, false);
-    EXPECT_EQ(nullptr, cache.load(*fakeData));
+    EXPECT_EQ(nullptr, cache.Load(*fakeData));
 #endif
 }
 
@@ -128,6 +142,10 @@ HWTEST_F(ShaderCacheTest, initialization_test_002, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, store_test_001, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest store_test_001 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and prepare parameters
@@ -136,14 +154,14 @@ HWTEST_F(ShaderCacheTest, store_test_001, TestSize.Level1)
     std::string testedFileDir = "TemporalFilePath";
     cache.SetFilePath(testedFileDir);
     const char* identity = nullptr;
-    sk_sp<SkData> fakeKey = SkData::MakeEmpty();
-    sk_sp<SkData> fakeData = SkData::MakeEmpty();
+    std::shared_ptr<Drawing::Data> fakeKey = std::make_shared<Drawing::Data>();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
     /**
      * @tc.steps: step2. test the store function with given parameters
      */
     cache.InitShaderCache(identity, 0, false);
-    cache.store(*fakeKey, *fakeData);
-    EXPECT_EQ(nullptr, cache.load(*fakeKey));
+    cache.Store(*fakeKey, *fakeData);
+    EXPECT_EQ(nullptr, cache.Load(*fakeKey));
 #endif
 }
 
@@ -157,6 +175,10 @@ HWTEST_F(ShaderCacheTest, store_test_001, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, store_test_002, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest store_test_002 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and prepare parameters
@@ -165,14 +187,14 @@ HWTEST_F(ShaderCacheTest, store_test_002, TestSize.Level1)
     std::string testedFileDir = "";
     cache.SetFilePath(testedFileDir);
     const char* identity = nullptr;
-    sk_sp<SkData> fakeKey = SkData::MakeEmpty();
-    sk_sp<SkData> fakeData = SkData::MakeEmpty();
+    std::shared_ptr<Drawing::Data> fakeKey = std::make_shared<Drawing::Data>();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
     /**
      * @tc.steps: step2. test the store function with given parameters
      */
     cache.InitShaderCache(identity, 0, false);
-    cache.store(*fakeKey, *fakeData);
-    EXPECT_EQ(nullptr, cache.load(*fakeKey));
+    cache.Store(*fakeKey, *fakeData);
+    EXPECT_EQ(nullptr, cache.Load(*fakeKey));
 #endif
 }
 
@@ -186,6 +208,10 @@ HWTEST_F(ShaderCacheTest, store_test_002, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, writing_test_001, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest writing_test_001 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and prepare parameters
@@ -195,14 +221,16 @@ HWTEST_F(ShaderCacheTest, writing_test_001, TestSize.Level1)
     cache.SetFilePath(testedFileDir);
     const char* identity = nullptr;
     const char* fakeBuffer = "testStr";
-    sk_sp<SkData> fakeKey = SkData::MakeWithCopy(fakeBuffer, 8);
-    sk_sp<SkData> fakeData = SkData::MakeWithCopy(fakeBuffer, 8);
+    std::shared_ptr<Drawing::Data> fakeKey = std::make_shared<Drawing::Data>();
+    fakeKey->BuildWithCopy(fakeBuffer, 8);
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
+    fakeData->BuildWithCopy(fakeBuffer, 8);
     /**
      * @tc.steps: step2. verify the empty result of writeToDisk function
      */
     cache.InitShaderCache(identity, 0, false);
-    cache.store(*fakeKey, *fakeData);
-    EXPECT_EQ(fakeData->size(), cache.load(*fakeKey)->size());
+    cache.Store(*fakeKey, *fakeData);
+    EXPECT_EQ(fakeData->GetSize(), cache.Load(*fakeKey)->GetSize());
 
 #endif
 }
@@ -217,6 +245,10 @@ HWTEST_F(ShaderCacheTest, writing_test_001, TestSize.Level1)
 HWTEST_F(ShaderCacheTest, writing_test_002, TestSize.Level1)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     GTEST_LOG_(INFO) << "ShaderCacheTest writing_test_002 start";
     /**
      * @tc.steps: step1. initialize a shader cache instance and prepare parameters
@@ -226,15 +258,116 @@ HWTEST_F(ShaderCacheTest, writing_test_002, TestSize.Level1)
     cache.SetFilePath(testedFileDir);
     const char* identity = "testIdentity";
     const char* fakeBuffer = "testStr";
-    sk_sp<SkData> fakeKey = SkData::MakeWithCopy(fakeBuffer, 8);
-    sk_sp<SkData> fakeData = SkData::MakeWithCopy(fakeBuffer, 8);
+    std::shared_ptr<Drawing::Data> fakeKey = std::make_shared<Drawing::Data>();
+    fakeKey->BuildWithCopy(fakeBuffer, 8);
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
+    fakeData->BuildWithCopy(fakeBuffer, 8);
     /**
      * @tc.steps: step2. verify the non-empty result of writeToDisk function
      */
     cache.InitShaderCache(identity, 16, false);
-    cache.store(*fakeKey, *fakeData);
-    EXPECT_EQ(fakeData->size(), cache.load(*fakeKey)->size());
+    cache.Store(*fakeKey, *fakeData);
+    EXPECT_EQ(fakeData->GetSize(), cache.Load(*fakeKey)->GetSize());
 #endif
+}
+
+/**
+ * @tc.name: load_test_001
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, load_test_001, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
+    EXPECT_EQ(nullptr, cache.Load(*fakeData));
+}
+
+/**
+ * @tc.name: cleanAllShaders_test_001
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, cleanAllShaders_test_001, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    cache.CleanAllShaders();
+    const char* identity = nullptr;
+    cache.InitShaderCache(identity, 0, false);
+    cache.CleanAllShaders();
+}
+
+/**
+ * @tc.name: querryShaderNum_test_001
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, querryShaderNum_test_001, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    cache.QuerryShaderNum();
+    const char* identity = nullptr;
+    cache.InitShaderCache(identity, 0, false);
+    cache.QuerryShaderNum();
+}
+
+/**
+ * @tc.name: storeShader_test_001
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, storeShader_test_001, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    std::string testedFileDir = "testFilePath";
+    cache.SetFilePath(testedFileDir);
+    const char* identity = nullptr;
+    std::shared_ptr<Drawing::Data> fakeKey = std::make_shared<Drawing::Data>();
+    std::shared_ptr<Drawing::Data> fakeData = std::make_shared<Drawing::Data>();
+    cache.InitShaderCache(identity, 0, false);
+    cache.Store(*fakeKey, *fakeData);
+    EXPECT_EQ(nullptr, cache.Load(*fakeKey));
+    cache.cacheData_ = nullptr;
+    cache.Store(*fakeKey, *fakeData);
+    cache.Load(*fakeKey);
+}
+
+/**
+ * @tc.name: InitShaderCacheTest
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, InitShaderCacheTest, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    cache.filePath_ = "";
+    cache.InitShaderCache(nullptr, 0, false);
+}
+
+/**
+ * @tc.name: StoreTest
+ * @tc.desc: Imporve Coverage
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ShaderCacheTest, StoreTest, TestSize.Level1)
+{
+    auto &cache = ShaderCache::Instance();
+    cache.initialized_ = false;
+    Drawing::Data key;
+    Drawing::Data value;
+    cache.Store(key, value);
 }
 } // namespace Rosen
 } // namespace OHOS

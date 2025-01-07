@@ -55,10 +55,22 @@ public:
 
     // close implicit animation and return all animations
     std::vector<std::shared_ptr<RSAnimation>> CloseImplicitAnimation();
+    // close implicit cancel animation and return whether the synchronization was successful
+    bool CloseImplicitCancelAnimation();
+
+    // open implicit animation with given animation options and finish callback
+    int OpenInterActiveImplicitAnimation(bool isAddImplictAnimation, const RSAnimationTimingProtocol& timingProtocol,
+        const RSAnimationTimingCurve& timingCurve, std::shared_ptr<AnimationFinishCallback>&& finishCallback);
+    // interactive animator close implicit animation and return all animations
+    std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> CloseInterActiveImplicitAnimation(
+        bool isAddImplictAnimation);
 
     void BeginImplicitKeyFrameAnimation(float fraction, const RSAnimationTimingCurve& timingCurve);
     void BeginImplicitKeyFrameAnimation(float fraction);
     void EndImplicitKeyFrameAnimation();
+
+    void BeginImplicitDurationKeyFrameAnimation(int duration, const RSAnimationTimingCurve& timingCurve);
+    void EndImplicitDurationKeyFrameAnimation();
 
     void BeginImplicitTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn);
     void EndImplicitTransition();
@@ -68,21 +80,29 @@ public:
 
     bool NeedImplicitAnimation();
 
-    void CreateImplicitAnimation(const std::shared_ptr<RSNode>& target,
-        std::shared_ptr<RSPropertyBase> property, const std::shared_ptr<RSPropertyBase>& startValue,
-        const std::shared_ptr<RSPropertyBase>& endValue);
+    void CreateImplicitAnimation(const std::shared_ptr<RSNode>& target, std::shared_ptr<RSPropertyBase> property,
+        const std::shared_ptr<RSPropertyBase>& startValue, const std::shared_ptr<RSPropertyBase>& endValue);
+
+    void CreateImplicitAnimationWithInitialVelocity(const std::shared_ptr<RSNode>& target,
+        const std::shared_ptr<RSPropertyBase>& property, const std::shared_ptr<RSPropertyBase>& startValue,
+        const std::shared_ptr<RSPropertyBase>& endValue, const std::shared_ptr<RSPropertyBase>& velocity);
 
     void CreateImplicitTransition(RSNode& target);
+    void CancelImplicitAnimation(
+        const std::shared_ptr<RSNode>& target, const std::shared_ptr<RSPropertyBase>& property);
 
 private:
     void EndImplicitAnimation();
     void BeginImplicitCurveAnimation();
     void BeginImplicitSpringAnimation();
     void BeginImplicitInterpolatingSpringAnimation();
-    
+    void BeginImplicitCancelAnimation();
+
+    void CloseImplicitAnimationInner();
+    void ProcessEmptyAnimations(const std::shared_ptr<AnimationFinishCallback>& finishCallback);
+
     void PushImplicitParam(const std::shared_ptr<RSImplicitAnimationParam>& implicitParam);
     void PopImplicitParam();
-    void CreateEmptyAnimation();
 
     void SetPropertyValue(std::shared_ptr<RSPropertyBase> property, const std::shared_ptr<RSPropertyBase>& value);
 
@@ -94,8 +114,12 @@ private:
     std::stack<std::shared_ptr<RSImplicitAnimationParam>> implicitAnimationParams_;
     std::stack<std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>>> implicitAnimations_;
     std::stack<std::map<std::pair<NodeId, PropertyId>, std::shared_ptr<RSAnimation>>> keyframeAnimations_;
+    std::stack<std::tuple<bool, int, int>> durationKeyframeParams_;
 
     bool implicitAnimationDisabled_ { false };
+
+    std::stack<std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>>> interactiveImplicitAnimations_;
+    bool isAddInteractiveAnimator_ { false };
     friend class RSNode;
 };
 } // namespace Rosen

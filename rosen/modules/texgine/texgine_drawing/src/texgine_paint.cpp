@@ -18,49 +18,67 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-TexginePaint::TexginePaint(): paint_(std::make_shared<SkPaint>())
+TexginePaint::TexginePaint()
+    : style_(Style::FILL), brush_(std::make_shared<RSBrush>()), pen_(std::make_shared<RSPen>()) {}
+
+RSBrush TexginePaint::GetBrush() const
 {
+    return *brush_.get();
 }
 
-SkPaint TexginePaint::GetPaint() const
+RSPen TexginePaint::GetPen() const
 {
-    return *paint_.get();
+    return *pen_.get();
 }
 
-void TexginePaint::SetPaint(const SkPaint &paint)
+TexginePaint::Style TexginePaint::GetStyle() const
 {
-    *paint_ = paint;
+    return style_;
+}
+
+void TexginePaint::SetBrush(const RSBrush &brush)
+{
+    *brush_ = brush;
+}
+
+void TexginePaint::SetPen(const RSPen &pen)
+{
+    *pen_ = pen;
 }
 
 void TexginePaint::SetColor(const uint32_t color)
 {
-    paint_->setColor(color);
+    brush_->SetColor(color);
+    pen_->SetColor(color);
 }
 
 void TexginePaint::SetAlphaf(const float alpha)
 {
-    paint_->setAlphaf(alpha);
+    brush_->SetAlphaF(alpha);
+    pen_->SetAlphaF(alpha);
 }
 
 void TexginePaint::SetStrokeWidth(const double width)
 {
-    paint_->setStrokeWidth(width);
+    pen_->SetWidth(width);
 }
 
 void TexginePaint::SetAntiAlias(const bool aa)
 {
-    paint_->setAntiAlias(aa);
+    brush_->SetAntiAlias(aa);
+    pen_->SetAntiAlias(aa);
 }
 
 void TexginePaint::SetARGB(const unsigned int a, const unsigned int r,
     const unsigned int g, const unsigned int b)
 {
-    paint_->setARGB(a, r, g, b);
+    brush_->SetARGB(a, r, g, b);
+    pen_->SetARGB(a, r, g, b);
 }
 
 void TexginePaint::SetStyle(Style style)
 {
-    paint_->setStyle(static_cast<SkPaint::Style>(style));
+    style_ = style;
 }
 
 void TexginePaint::SetPathEffect(const std::shared_ptr<TexginePathEffect> pathEffect)
@@ -68,8 +86,7 @@ void TexginePaint::SetPathEffect(const std::shared_ptr<TexginePathEffect> pathEf
     if (pathEffect == nullptr) {
         return;
     }
-
-    paint_->setPathEffect(pathEffect->GetPathEffect());
+    pen_->SetPathEffect(pathEffect->GetPathEffect());
 }
 
 void TexginePaint::SetMaskFilter(const std::shared_ptr<TexgineMaskFilter> maskFilter)
@@ -77,23 +94,27 @@ void TexginePaint::SetMaskFilter(const std::shared_ptr<TexgineMaskFilter> maskFi
     if (maskFilter == nullptr) {
         return;
     }
-
-    paint_->setMaskFilter(maskFilter->GetMaskFilter());
+    RSFilter filter;
+    filter.SetMaskFilter(maskFilter->GetMaskFilter());
+    brush_->SetFilter(filter);
+    pen_->SetFilter(filter);
 }
 
 void TexginePaint::SetAlpha(const unsigned int alpha)
 {
-    paint_->setAlpha(alpha);
+    brush_->SetAlpha(alpha);
+    pen_->SetAlpha(alpha);
 }
 
 void TexginePaint::SetBlendMode(TexgineBlendMode mode)
 {
-    paint_->setBlendMode(static_cast<SkBlendMode>(mode));
+    brush_->SetBlendMode(static_cast<Drawing::BlendMode>(mode));
+    pen_->SetBlendMode(static_cast<Drawing::BlendMode>(mode));
 }
 
 bool TexginePaint::operator ==(const TexginePaint &rhs) const
 {
-    return *paint_ == rhs.GetPaint();
+    return style_ == rhs.GetStyle() && *brush_ == rhs.GetBrush() && *pen_ == rhs.GetPen();
 }
 } // namespace TextEngine
 } // namespace Rosen

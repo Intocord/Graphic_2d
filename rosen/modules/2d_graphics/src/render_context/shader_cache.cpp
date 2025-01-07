@@ -17,11 +17,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <openssl/sha.h>
 #include <random>
 #include <thread>
+#include <tuple>
 #include "rs_trace.h"
-#include "utils/log.h"
+#include "render_context_log.h"
+#ifdef PRELOAD_SHADER_CACHE
+#include "shader_cache_utils.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -33,7 +38,7 @@ ShaderCache& ShaderCache::Instance()
 
 ShaderCache::~ShaderCache()
 {
-    LOGE("ShaderCache: destroying Shadercache");
+    LOGD("ShaderCache: destroying Shadercache");
 }
 
 void ShaderCache::InitShaderCache(const char* identity, const size_t size, bool isUni)
@@ -41,7 +46,7 @@ void ShaderCache::InitShaderCache(const char* identity, const size_t size, bool 
     std::lock_guard<std::mutex> lock(mutex_);
 
     if (filePath_.length() <= 0) {
-        LOGE("abandon, illegal cacheDir length");
+        LOGD("abandon, illegal cacheDir length");
         return;
     }
     cacheData_.reset();
@@ -49,7 +54,7 @@ void ShaderCache::InitShaderCache(const char* identity, const size_t size, bool 
     cacheData_ = std::make_unique<CacheData>(MAX_KEY_SIZE, MAX_VALUE_SIZE, totalSize, filePath_);
     cacheData_->ReadFromFile();
     if (identity == nullptr || size == 0) {
-        LOGE("abandon, illegal cacheDir length");
+        LOGD("abandon, illegal cacheDir length");
         cacheData_->Clear();
     }
 
@@ -61,106 +66,103 @@ void ShaderCache::InitShaderCache(const char* identity, const size_t size, bool 
     std::array<uint8_t, SHA256_DIGEST_LENGTH> shaArray;
     auto key = ID_KEY;
 
-    auto loaded = cacheData_->Get(&key, sizeof(key), shaArray.data(), shaArray.size());
+    auto [errorCode, loaded] = cacheData_->Get(&key, sizeof(key), shaArray.data(), shaArray.size());
     if (!(loaded && std::equal(shaArray.begin(), shaArray.end(), idHash_.begin()))) {
         cacheData_->Clear();
-        LOGW("abandon, bad hash value, cleared for future regeneration");
+        LOGD("abandon, bad hash value, cleared for future regeneration");
     }
 
-    LOGI("shadercache initiation success");
+    LOGD("shadercache initiation success");
     initialized_ = true;
 }
 
 void ShaderCache::SetFilePath(const std::string& filename)
 {
     if (filename.size() == 0) {
-        LOGE("abandon, empty filename");
+        LOGD("abandon, empty filename");
         return;
     }
     std::lock_guard<std::mutex> lock(mutex_);
     filePath_ = filename + "/shader_cache";
+#ifdef PRELOAD_SHADER_CACHE
+    ShaderCacheUtils::SetPreloadCacheDir(filePath_);
+#endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkData> ShaderCache::load(const SkData& key)
-#else
 std::shared_ptr<Drawing::Data> ShaderCache::Load(const Drawing::Data& key)
-#endif
 {
-#ifndef USE_ROSEN_DRAWING
-    RS_TRACE_NAME("load shader");
-    size_t keySize = key.size();
-#else
     RS_TRACE_NAME("Load shader");
     size_t keySize = key.GetSize();
-#endif
-    std::lock_guard<std::mutex> lock(mutex_);
+    OptionalLockGuard lock(mutex_);
+    if (!lock.status) {
+        LOGD("load: locked_ failed");
+        return nullptr;
+    }
     if (!initialized_) {
-        LOGW("load: failed because ShaderCache is not initialized");
+        LOGD("load: failed because ShaderCache is not initialized");
         return nullptr;
     }
 
     void* valueBuffer = malloc(bufferSize_);
     if (!valueBuffer) {
-        LOGE("load: failed because unable to map memory");
+        LOGD("load: failed because unable to map memory");
         return nullptr;
     }
     if (!cacheData_) {
-        LOGE("load: cachedata has been destructed");
+        LOGD("load: cachedata has been destructed");
         free(valueBuffer);
         valueBuffer = nullptr;
         return nullptr;
     }
-
-#ifndef USE_ROSEN_DRAWING
-    size_t valueSize = cacheData_->Get(key.data(), keySize, valueBuffer, bufferSize_);
-#else
-    size_t valueSize = cacheData_->Get(key.GetData(), keySize, valueBuffer, bufferSize_);
-#endif
-    if (!valueSize) {
+    CacheData::ErrorCode errorCode = CacheData::ErrorCode::NO_ERR;
+    size_t valueSize = 0;
+    std::tuple<CacheData::ErrorCode, size_t> res = {errorCode, valueSize};
+    res = cacheData_->Get(key.GetData(), keySize, valueBuffer, bufferSize_);
+    errorCode = std::get<0>(res);
+    valueSize = std::get<1>(res);
+    if (errorCode == CacheData::ErrorCode::VALUE_SIZE_TOO_SAMLL) {
         free(valueBuffer);
         valueBuffer = nullptr;
-        void* newValueBuffer = realloc(valueBuffer, MAX_VALUE_SIZE);
+        if (valueSize <= 0) {
+            LOGD("valueSize size error");
+            return nullptr;
+        }
+        void* newValueBuffer = malloc(valueSize);
         if (!newValueBuffer) {
-            LOGE("load: failed to reallocate maxValueSize");
+            LOGD("load: failed to reallocate valueSize:%zu", valueSize);
             return nullptr;
         }
         valueBuffer = newValueBuffer;
-#ifndef USE_ROSEN_DRAWING
-        valueSize = cacheData_->Get(key.data(), keySize, valueBuffer, bufferSize_);
-#else
-        valueSize = cacheData_->Get(key.GetData(), keySize, valueBuffer, bufferSize_);
-#endif
+        // Get key data with updated valueSize
+        res = cacheData_->Get(key.GetData(), keySize, valueBuffer, valueSize);
+        // update res after realloc and Get key
+        errorCode = std::get<0>(res);
     }
 
-    if (!valueSize || valueSize > bufferSize_) {
-        LOGE("load: failed to get the cache value with the given key");
+    if (errorCode != CacheData::ErrorCode::NO_ERR) {
+        LOGD("load: failed to get the cache value with the given key");
         free(valueBuffer);
         valueBuffer = nullptr;
         return nullptr;
     }
-#ifndef USE_ROSEN_DRAWING
-    return SkData::MakeFromMalloc(valueBuffer, valueSize);
-#else
     auto data = std::make_shared<Drawing::Data>();
     if (!data->BuildFromMalloc(valueBuffer, valueSize)) {
-        LOGE("load: failed to build drawing data");
+        LOGD("load: failed to build drawing data");
         free(valueBuffer);
         valueBuffer = nullptr;
         return nullptr;
     }
     return data;
-#endif
 }
 
 void ShaderCache::WriteToDisk()
 {
     if (!(initialized_ && cacheData_ && savePending_)) {
-        LOGE("abandon: failed to check prerequisites");
+        LOGD("abandon: failed to check prerequisites");
         return;
     }
     if (!idHash_.size()) {
-        LOGE("abandon: illegal hash size");
+        LOGD("abandon: illegal hash size");
         return;
     }
     auto key = ID_KEY;
@@ -169,52 +171,40 @@ void ShaderCache::WriteToDisk()
     savePending_ = false;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void ShaderCache::store(const SkData& key, const SkData& data)
-{
-    RS_TRACE_NAME("store shader");
-#else
 void ShaderCache::Store(const Drawing::Data& key, const Drawing::Data& data)
 {
     RS_TRACE_NAME("Store shader");
-#endif
-    std::lock_guard<std::mutex> lock(mutex_);
+    OptionalLockGuard lock(mutex_);
+    if (!lock.status) {
+        LOGD("load: locked_ failed");
+        return;
+    }
 
     if (!initialized_) {
-        LOGW("stored: failed because ShaderCache is not initialized");
+        LOGD("stored: failed because ShaderCache is not initialized");
         return;
     }
 
-#ifndef USE_ROSEN_DRAWING
-    size_t valueSize = data.size();
-    size_t keySize = key.size();
-#else
     size_t valueSize = data.GetSize();
     size_t keySize = key.GetSize();
-#endif
     if (keySize == 0 || valueSize == 0 || valueSize >= MAX_VALUE_SIZE) {
-        LOGE("store: failed because of illegal cache sizes");
+        LOGD("store: failed because of illegal cache sizes");
         return;
     }
 
-#ifndef USE_ROSEN_DRAWING
-    const void* value = data.data();
-#else
     const void* value = data.GetData();
-#endif
     cacheDirty_ = true;
     if (!cacheData_) {
-        LOGE("store: cachedata has been destructed");
+        LOGD("store: cachedata has been destructed");
         return;
     }
-#ifndef USE_ROSEN_DRAWING
-    cacheData_->Rewrite(key.data(), keySize, value, valueSize);
-#else
+    RS_TRACE_BEGIN("Rewrite valueSize = " + std::to_string(valueSize) + ", keySize = " + std::to_string(keySize));
     cacheData_->Rewrite(key.GetData(), keySize, value, valueSize);
-#endif
+    RS_TRACE_END();
 
     if (!savePending_ && saveDelaySeconds_ > 0) {
         savePending_ = true;
+        RS_TRACE_NAME("Post Writing Task");
         std::thread deferredSaveThread([this]() {
             sleep(saveDelaySeconds_);
             std::lock_guard<std::mutex> lock(mutex_);
@@ -222,6 +212,30 @@ void ShaderCache::Store(const Drawing::Data& key, const Drawing::Data& data)
             cacheDirty_ = false;
         });
         deferredSaveThread.detach();
+    }
+}
+size_t ShaderCache::QuerryShaderSize() const
+{
+    if (!cacheData_) {
+        LOGD("QuerryShaderSize: cachedata has been destructed");
+        return 0;
+    }
+    return cacheData_->GetTotalSize();
+}
+
+size_t ShaderCache::QuerryShaderNum() const
+{
+    if (!cacheData_) {
+        LOGD("QuerryShaderNum: cachedata has been destructed");
+        return 0;
+    }
+    return cacheData_->GetShaderNum();
+}
+
+void ShaderCache::CleanAllShaders() const
+{
+    if (cacheData_) {
+        cacheData_->Clear();
     }
 }
 }   // namespace Rosen

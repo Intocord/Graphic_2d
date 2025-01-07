@@ -37,6 +37,30 @@ void RSNodeMapTest::SetUp() {}
 void RSNodeMapTest::TearDown() {}
 
 /**
+ * @tc.name: MutableInstanceTest
+ * @tc.desc: test results of MutableInstance
+ * @tc.type:FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSNodeMapTest, MutableInstance001, TestSize.Level1)
+{
+    RSNodeMap::MutableInstance();
+    EXPECT_TRUE(true);
+}
+
+/**
+ * @tc.name: InstanceTest
+ * @tc.desc: test results of Instance
+ * @tc.type:FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSNodeMapTest, Instance001, TestSize.Level1)
+{
+    RSNodeMap::Instance();
+    EXPECT_TRUE(true);
+}
+
+/**
  * @tc.name: RSNodeMapTest
  * @tc.desc: test results of RegisterNode
  * @tc.type:FUNC
@@ -44,11 +68,26 @@ void RSNodeMapTest::TearDown() {}
  */
 HWTEST_F(RSNodeMapTest, RegisterNode001, TestSize.Level1)
 {
-    /**
-     * @tc.steps: step1. RSNodeMap001
-     */
-    RSCanvasNode::SharedPtr node = RSCanvasNode::Create();
-    ASSERT_FALSE(RSNodeMap::MutableInstance().RegisterNode(node));
+    RSBaseNode::SharedPtr nodePtr = std::make_shared<RSNode>(0);
+    nodePtr->id_ = 0;
+    bool res = RSNodeMap::MutableInstance().RegisterNode(nodePtr);
+    EXPECT_TRUE(res == false);
+
+    nodePtr->id_ = 3;
+    res = RSNodeMap::MutableInstance().RegisterNode(nodePtr);
+    EXPECT_TRUE(res);
+}
+
+/**
+ * @tc.name: RSNodeMapTest
+ * @tc.desc: test results of RegisterNodeInstanceId
+ * @tc.type:FUNC
+ * @tc.require: issueI9TXX3
+ */
+HWTEST_F(RSNodeMapTest, RegisterNodeInstanceId001, TestSize.Level1)
+{
+    bool res = RSNodeMap::MutableInstance().RegisterNodeInstanceId(1, 1);
+    EXPECT_TRUE(res);
 }
 
 /**
@@ -64,6 +103,9 @@ HWTEST_F(RSNodeMapTest, UnregisterNode001, TestSize.Level1)
      */
     RSSurfaceNodeConfig config;
     RSSurfaceNode::SharedPtr node = RSSurfaceNode::Create(config);
+    if (node == nullptr) {
+        return;
+    }
     RSNodeMap::MutableInstance().UnregisterNode(node->GetId());
 }
 
@@ -75,11 +117,64 @@ HWTEST_F(RSNodeMapTest, UnregisterNode001, TestSize.Level1)
  */
 HWTEST_F(RSNodeMapTest, GetNode001, TestSize.Level1)
 {
+    auto nodeone = RSNodeMap::MutableInstance().GetNode(1);
+    EXPECT_EQ(nodeone, nullptr);
+
+    RSBaseNode::SharedPtr nodePtr = std::make_shared<RSNode>(3);
+    nodePtr->id_ = 3;
+    RSNodeMap::MutableInstance().RegisterNode(nodePtr);
+    nodeone = RSNodeMap::MutableInstance().GetNode(3);
+    EXPECT_NE(nodeone, nullptr);
+}
+
+/**
+ * @tc.name: RSNodeMapTest
+ * @tc.desc: test results of GetNodeInstanceId
+ * @tc.type:FUNC
+ * @tc.require: issueI9TXX3
+ */
+HWTEST_F(RSNodeMapTest, GetNodeInstanceId001, TestSize.Level1)
+{
+    RSNodeMap::MutableInstance().RegisterNodeInstanceId(1, 1);
+    auto res = RSNodeMap::MutableInstance().GetNodeInstanceId(1);
+    EXPECT_EQ(res, 1);
+
+    res = RSNodeMap::MutableInstance().GetNodeInstanceId(0);
+    EXPECT_EQ(res, -1);
+}
+
+/**
+ * @tc.name: GetInstanceIdForReleasedNodeTest
+ * @tc.desc: test results of GetInstanceIdForReleasedNode
+ * @tc.type: FUNC
+ * @tc.require: issueIA5FLZ
+ */
+HWTEST_F(RSNodeMapTest, GetInstanceIdForReleasedNodeTest, TestSize.Level1)
+{
+    AnimationId animationId = 1;
+    NodeId nodeId = 1;
+    RSNodeMap::MutableInstance().animationNodeIdInstanceIdMap_.insert(
+        std::make_pair(animationId, std::make_pair(nodeId, 1)));
+    int32_t res = RSNodeMap::MutableInstance().GetInstanceIdForReleasedNode(1);
+    EXPECT_EQ(res, 1);
+
+    res = RSNodeMap::MutableInstance().GetInstanceIdForReleasedNode(0);
+    EXPECT_EQ(res, -1);
+}
+
+/**
+ * @tc.name: GetAnimationFallbackNodeTest
+ * @tc.desc: test results of GetAnimationFallbackNode
+ * @tc.type:FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSNodeMapTest, GetAnimationFallbackNode001, TestSize.Level1)
+{
     /**
      * @tc.steps: step1. RSNodeMap001
      */
     RSCanvasNode::SharedPtr node = RSCanvasNode::Create();
-    auto nodeone = RSNodeMap::MutableInstance().GetNode(node->GetId());
-    ASSERT_NE(nodeone, nullptr);
+    auto rsNode = RSNodeMap::MutableInstance().GetAnimationFallbackNode();
+    EXPECT_NE(rsNode, nullptr);
 }
 } // namespace OHOS::Rosen

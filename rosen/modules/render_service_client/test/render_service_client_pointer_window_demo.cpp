@@ -18,16 +18,12 @@
 #include "dm/display_manager.h"
 #include "securec.h"
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkBitmap.h"
-#include "include/core/SkTextBlob.h"
-#else
 #include "draw/canvas.h"
 #include "image/bitmap.h"
-#endif
 
 #include "transaction/rs_transaction.h"
 #include "ui/rs_surface_node.h"
+#include "transaction/rs_interfaces.h"
 
 using namespace OHOS;
 using namespace OHOS::Rosen;
@@ -39,6 +35,7 @@ constexpr uint32_t POINTER_WINDOW_INIT_SIZE = 64;
 std::shared_ptr<RSSurfaceNode> surfaceNode;
 uint64_t screenId = 0;
 
+namespace {
 void Resize(std::shared_ptr<RSSurfaceNode> surfaceNode, int32_t width, int32_t height)
 {
     width = (width / POINTER_WINDOW_INIT_SIZE + 1) * POINTER_WINDOW_INIT_SIZE;
@@ -74,30 +71,13 @@ sptr<SurfaceBuffer> GetSurfaceBuffer(sptr<Surface> ohosSurface, int32_t width, i
 
 void DoDraw(uint8_t* addr, uint32_t width, uint32_t height)
 {
-#ifndef USE_ROSEN_DRAWING
-    SkImageInfo imageInfo = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    static constexpr uint32_t stride = 4;
-    auto canvas = SkCanvas::MakeRasterDirect(imageInfo, static_cast<void*>(addr), width * stride);
-    canvas->clear(SK_ColorTRANSPARENT);
-
-    SkPaint paint;
-    paint.setAntiAlias(true);
-    paint.setStyle(SkPaint::kFill_Style);
-    paint.setStrokeWidth(1);
-    paint.setStrokeJoin(SkPaint::kRound_Join);
-    paint.setColor(SK_ColorRED);
-
-    std::string textInfo = "<>";
-    sk_sp<SkTextBlob> infoTextBlob = SkTextBlob::MakeFromString(textInfo.c_str(), SkFont(nullptr, 30.0f, 1.0f, 0.0f));
-    canvas->drawTextBlob(infoTextBlob, 10, 30, paint);
-#else
     Drawing::Bitmap bitmap;
     Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
     bitmap.Build(width, height, format);
 
     Drawing::Canvas canvas;
     canvas.Bind(bitmap);
-    canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
+    canvas.Clear(Drawing::Color::COLOR_GREEN);
     Drawing::Pen pen;
     pen.SetAntiAlias(true);
     pen.SetColor(Drawing::Color::COLOR_RED);
@@ -110,7 +90,6 @@ void DoDraw(uint8_t* addr, uint32_t width, uint32_t height)
     static constexpr uint32_t stride = 4;
     uint32_t addrSize = width * height * stride;
     memcpy_s(addr, addrSize, bitmap.GetPixels(), addrSize);
-#endif
 }
 
 void InitSurfaceStyle(std::shared_ptr<RSSurfaceNode> surfaceNode)
@@ -135,14 +114,20 @@ void InitSurfaceStyle(std::shared_ptr<RSSurfaceNode> surfaceNode)
     ohosSurface->FlushBuffer(buffer, -1, flushConfig);
 }
 
-void InitSurface()
+bool InitSurface()
 {
+    std::cout << "InitSurface" << std::endl;
     DisplayId displayId = DisplayManager::GetInstance().GetDefaultDisplayId();
     RSSurfaceNodeConfig surfaceNodeConfig;
     surfaceNodeConfig.SurfaceNodeName = "pointer window";
     RSSurfaceNodeType surfaceNodeType = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    std::cout << "RSSurfaceNode::Create" <<std::endl;
     surfaceNode = RSSurfaceNode::Create(surfaceNodeConfig, surfaceNodeType);
+    if (!surfaceNode) {
+        return false;
+    }
 
+    std::cout << "SetFrameGravity" <<std::endl;
     surfaceNode->SetFrameGravity(Gravity::RESIZE_ASPECT_FILL);
     surfaceNode->SetPositionZ(RSSurfaceNode::POINTER_WINDOW_POSITION_Z);
     int width = (POINTER_WIDTH / POINTER_WINDOW_INIT_SIZE + 1) * POINTER_WINDOW_INIT_SIZE;
@@ -154,16 +139,31 @@ void InitSurface()
     // DisplayManager::GetInstance().AddSurfaceNodeToDisplay(displayId, surfaceNode);
 
     // Attach RSSurfaceNode to RSDisplayNode through the AttachToDisplay interface of RSSurfaceNode
+    std::cout << "GetDisplayById: " << std::endl;
     screenId = DisplayManager::GetInstance().GetDisplayById(displayId)->GetId();
     std::cout << "ScreenId: " << screenId << std::endl;
     surfaceNode->AttachToDisplay(screenId);
 
+    std::cout << "RSTranscation::FlushImplicitTransaction" << std::endl;
     RSTransaction::FlushImplicitTransaction();
     sleep(SLEEP_TIME);
+    return true;
+}
+
+bool isRemote = true;
+
+void PrintCallback()
+{
+    std::cout << "OnRemoteDied Callback" << std::endl;
+    isRemote = false;
+}
 }
 
 int main()
 {
+    OnRemoteDiedCallback callback = PrintCallback;
+    RSInterfaces::GetInstance().SetOnRemoteDiedCallback(callback);
+
     std::cout << "rs pointer window demo start!" << std::endl;
     std::cout << "rs pointer window demo stage 1 Init" << std::endl;
     InitSurface();
@@ -201,17 +201,23 @@ int main()
     RSTransaction::FlushImplicitTransaction();
     sleep(SLEEP_TIME);
 
-    // MoveTo
-    std::cout << "rs pointer window demo stage 7 MoveTo" << std::endl;
-    MoveTo(surfaceNode, 0, 0);
-    RSTransaction::FlushImplicitTransaction();
-    sleep(SLEEP_TIME);
-    MoveTo(surfaceNode, 100, 160);
-    RSTransaction::FlushImplicitTransaction();
-    sleep(SLEEP_TIME);
-    MoveTo(surfaceNode, 320, 640);
-    RSTransaction::FlushImplicitTransaction();
-    sleep(SLEEP_TIME);
+    std::cout << "rs pointer window demo stage MoveTo" << std::endl;
+    while (isRemote) {
+        // MoveTo
+        MoveTo(surfaceNode, 0, 0);
+        RSTransaction::FlushImplicitTransaction();
+        sleep(SLEEP_TIME);
+        MoveTo(surfaceNode, 100, 160);
+        RSTransaction::FlushImplicitTransaction();
+        sleep(SLEEP_TIME);
+        MoveTo(surfaceNode, 320, 640);
+        RSTransaction::FlushImplicitTransaction();
+        sleep(SLEEP_TIME);
+        while (!isRemote) {
+            std::cout << "ReInitSurface" << std::endl;
+            isRemote = InitSurface();
+        }
+    }
 
     std::cout << "rs pointer window demo end!" << std::endl;
     return 0;

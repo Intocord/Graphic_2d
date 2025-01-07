@@ -15,6 +15,7 @@
 
 #include "animation/rs_property_animation.h"
 
+#include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_render_animation.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property.h"
@@ -22,6 +23,7 @@
 
 namespace OHOS {
 namespace Rosen {
+static constexpr int NUMBER_FOR_HALF = 2;
 
 RSPropertyAnimation::RSPropertyAnimation(std::shared_ptr<RSPropertyBase> property) : property_(property)
 {
@@ -84,7 +86,7 @@ void RSPropertyAnimation::OnStart()
 
 void RSPropertyAnimation::SetOriginValue(const std::shared_ptr<RSPropertyBase>& originValue)
 {
-    if (!hasOriginValue_) {
+    if (!hasOriginValue_ && originValue != nullptr) {
         originValue_ = originValue->Clone();
         hasOriginValue_ = true;
     }
@@ -110,20 +112,36 @@ void RSPropertyAnimation::OnUpdateStagingValue(bool isFirstStart)
     auto byValue = endValue - startValue;
     auto targetValue = endValue;
     if (isFirstStart) {
-        if (GetAutoReverse() && GetRepeatCount() % 2 == 0) {
+        if (GetAutoReverse() && GetRepeatCount() % NUMBER_FOR_HALF == 0) {
             targetValue = startValue;
         } else {
             targetValue = endValue;
         }
     } else {
         auto currentValue = GetPropertyValue();
-        if (GetAutoReverse() && GetRepeatCount() % 2 == 0) {
+        if (GetAutoReverse() && GetRepeatCount() % NUMBER_FOR_HALF == 0) {
             targetValue = IsReversed() ? currentValue + byValue : currentValue - byValue;
         } else {
             targetValue = IsReversed() ? currentValue - byValue : currentValue + byValue;
         }
     }
 
+    SetPropertyValue(targetValue);
+}
+
+void RSPropertyAnimation::UpdateStagingValueOnInteractiveFinish(RSInteractiveAnimationPosition pos)
+{
+    auto targetValue = endValue_;
+    if (pos ==RSInteractiveAnimationPosition::START) {
+        targetValue = startValue_;
+    } else if (pos ==RSInteractiveAnimationPosition::END) {
+        targetValue = endValue_;
+    } else if (pos ==RSInteractiveAnimationPosition::CURRENT) {
+        if (IsUiAnimation() && property_ != nullptr) {
+            property_->SetValueFromRender(property_->GetRenderProperty());
+            return;
+        }
+    }
     SetPropertyValue(targetValue);
 }
 
@@ -146,6 +164,24 @@ void RSPropertyAnimation::InitAdditiveMode()
             break;
         default:
             break;
+    }
+}
+
+void RSPropertyAnimation::DumpAnimationInfo(std::string& dumpInfo) const
+{
+    dumpInfo += ", isCustom:" + std::to_string(isCustom_);
+    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    if (property_) {
+        type = property_->GetPropertyType();
+        dumpInfo += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->type_));
+    }
+    if (startValue_) {
+        dumpInfo += ", StartValue: " +
+            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(startValue_->GetRenderProperty(), type);
+    }
+    if (endValue_) {
+        dumpInfo += ", EndValue: " +
+            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(endValue_->GetRenderProperty(), type);
     }
 }
 } // namespace Rosen

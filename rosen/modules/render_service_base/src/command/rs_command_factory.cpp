@@ -23,7 +23,9 @@
 #include "command/rs_base_node_command.h"
 #include "command/rs_canvas_drawing_node_command.h"
 #include "command/rs_canvas_node_command.h"
+#ifndef ROSEN_ARKUI_X
 #include "command/rs_display_node_command.h"
+#endif
 #include "command/rs_effect_node_command.h"
 #include "command/rs_node_command.h"
 #include "command/rs_proxy_node_command.h"
@@ -33,6 +35,8 @@
 #include "command/rs_animation_command.h"
 // read showing property commands
 #include "command/rs_node_showing_command.h"
+
+#include "command/rs_frame_rate_linker_command.h"
 
 #undef ROSEN_INSTANTIATE_COMMAND_TEMPLATE
 
@@ -57,8 +61,8 @@ void RSCommandFactory::Register(uint16_t type, uint16_t subtype, UnmarshallingFu
 {
     auto result = unmarshallingFuncLUT_.try_emplace(MakeKey(type, subtype), func);
     if (!result.second) {
-        ROSEN_LOGE("RSCommandFactory::Register, Duplicate command & sub_command detected! type: %d subtype: %d", type,
-            subtype);
+        ROSEN_LOGD("RSCommandFactory::Register, Duplicate command & sub_command detected!"
+            " type: %{public}d subtype: %{public}d", type, subtype);
     }
 }
 
@@ -66,7 +70,8 @@ UnmarshallingFunc RSCommandFactory::GetUnmarshallingFunc(uint16_t type, uint16_t
 {
     auto it = unmarshallingFuncLUT_.find(MakeKey(type, subtype));
     if (it == unmarshallingFuncLUT_.end()) {
-        ROSEN_LOGE("RSCommandFactory::GetUnmarshallingFunc, Func is not found, type=%d subtype=%d", type, subtype);
+        ROSEN_LOGE("RSCommandFactory::GetUnmarshallingFunc, Func is not found,"
+            " type=%{public}d subtype=%{public}d", type, subtype);
         return nullptr;
     }
     return it->second;

@@ -18,30 +18,26 @@
 #include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen {
-ReleaseGpuResourceType RSTagTracker::releaseGpuResourceEnable_ = ReleaseGpuResourceType::DISABLED;
-#if defined(NEW_SKIA)
-RSTagTracker::RSTagTracker(GrDirectContext* grContext, RSTagTracker::TAGTYPE tagType)
-#else
-RSTagTracker::RSTagTracker(GrContext* grContext, RSTagTracker::TAGTYPE tagType)
-#endif
-    : grContext_(grContext)
+namespace {
+static std::atomic<bool> g_releaseResourceEnabled_ = true;
+}
+RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, RSTagTracker::TAGTYPE tagType) : gpuContext_(gpuContext)
 {
-    if (!grContext_) {
-        RS_LOGE("RSTagTracker tag fail, grContext is nullptr");
+    if (!gpuContext_) {
         return;
     }
-    if (releaseGpuResourceEnable_ == ReleaseGpuResourceType::DISABLED) {
+    if (!g_releaseResourceEnabled_) {
         return;
     }
-#ifdef RS_ENABLE_GL
-    GrGpuResourceTag tag(0, 0, 0, tagType);
-    grContext_->setCurrentGrResourceTag(tag);
+#if defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+    Drawing::GPUResourceTag tag(0, 0, 0, tagType, TagType2String(tagType));
+    gpuContext_->SetCurrentGpuResourceTag(tag);
 #endif
 }
 
-void RSTagTracker::UpdateReleaseGpuResourceEnable(ReleaseGpuResourceType releaseResEnable)
+void RSTagTracker::UpdateReleaseResourceEnabled(bool releaseResEnabled)
 {
-    releaseGpuResourceEnable_ = releaseResEnable;
+    g_releaseResourceEnabled_ = releaseResEnabled;
 }
 
 std::string RSTagTracker::TagType2String(TAGTYPE type)
@@ -63,9 +59,6 @@ std::string RSTagTracker::TagType2String(TAGTYPE type)
         case TAG_CAPTURE :
             tagType = "capture";
             break;
-        case TAG_COLD_START :
-            tagType = "cold_start";
-            break;
         case TAG_SUB_THREAD :
             tagType = "sub_thread";
             break;
@@ -78,6 +71,9 @@ std::string RSTagTracker::TagType2String(TAGTYPE type)
         case TAG_DRAW_SURFACENODE :
             tagType = "draw_surface_node";
             break;
+        case TAG_UNTAGGED :
+            tagType = "untagged";
+            break;
         default :
             tagType = "";
             break;
@@ -85,71 +81,60 @@ std::string RSTagTracker::TagType2String(TAGTYPE type)
     return tagType;
 }
 
-#if defined(NEW_SKIA)
-RSTagTracker::RSTagTracker(GrDirectContext* grContext, NodeId nodeId, RSTagTracker::TAGTYPE tagType)
-#else
-RSTagTracker::RSTagTracker(GrContext* grContext, NodeId nodeId, RSTagTracker::TAGTYPE tagType)
-#endif
-    : grContext_(grContext)
+RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, NodeId nodeId,
+    RSTagTracker::TAGTYPE tagType, const std::string& name)
+    : gpuContext_(gpuContext)
 {
-    if (!grContext_) {
-        RS_LOGE("RSTagTracker tag fail, grContext is nullptr");
+    if (!gpuContext_) {
         return;
     }
-    if (releaseGpuResourceEnable_ == ReleaseGpuResourceType::DISABLED) {
+    if (!g_releaseResourceEnabled_) {
         return;
     }
-#ifdef RS_ENABLE_GL
-    GrGpuResourceTag tag(ExtractPid(nodeId), 0, nodeId, tagType);
-    grContext_->setCurrentGrResourceTag(tag);
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    Drawing::GPUResourceTag tag(ExtractPid(nodeId), 0, nodeId, tagType, name);
+    gpuContext_->SetCurrentGpuResourceTag(tag);
 #endif
 }
 
-#if defined(NEW_SKIA)
-RSTagTracker::RSTagTracker(GrDirectContext* grContext, GrGpuResourceTag& tag)
-#else
-RSTagTracker::RSTagTracker(GrContext* grContext, GrGpuResourceTag& tag)
-#endif
-    : grContext_(grContext)
+RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, Drawing::GPUResourceTag& tag) : gpuContext_(gpuContext)
 {
-    if (!grContext_) {
-        RS_LOGE("RSTagTracker tag fail, grContext is nullptr");
+    if (!gpuContext_) {
         return;
     }
-    if (releaseGpuResourceEnable_ == ReleaseGpuResourceType::DISABLED) {
+    if (!g_releaseResourceEnabled_) {
         return;
     }
-#ifdef RS_ENABLE_GL
-    grContext_->setCurrentGrResourceTag(tag);
+#if defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+    gpuContext_->SetCurrentGpuResourceTag(tag);
 #endif
 }
 
 void RSTagTracker::SetTagEnd()
 {
-    if (!grContext_) {
-        RS_LOGE("RSTagTracker tag fail, grContext is nullptr");
+    if (!gpuContext_) {
         return;
     }
-    if (releaseGpuResourceEnable_ == ReleaseGpuResourceType::DISABLED) {
+    if (!g_releaseResourceEnabled_) {
         return;
     }
     isSetTagEnd_ = true;
-#ifdef RS_ENABLE_GL
-    GrGpuResourceTag tagEnd;
-    grContext_->setCurrentGrResourceTag(tagEnd);
+#if defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+    Drawing::GPUResourceTag tagEnd(0, 0, 0, 0, "SetTagEnd");
+    gpuContext_->SetCurrentGpuResourceTag(tagEnd);
 #endif
 }
 
 RSTagTracker::~RSTagTracker()
 {
-    if (releaseGpuResourceEnable_ == ReleaseGpuResourceType::DISABLED) {
+    if (!g_releaseResourceEnabled_) {
         return;
     }
-#ifdef RS_ENABLE_GL
+#if defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)
     // Set empty tag to notify skia that the tag is complete
-    if (!isSetTagEnd_ && grContext_) {
-        GrGpuResourceTag tagEnd;
-        grContext_->setCurrentGrResourceTag(tagEnd);
+    if (!isSetTagEnd_ && gpuContext_) {
+        Drawing::GPUResourceTag tagEnd(0, 0, 0, 0, "~RSTagTracker");
+        gpuContext_->SetCurrentGpuResourceTag(tagEnd);
     }
 #endif
 }

@@ -32,6 +32,7 @@ public:
     static inline MockSys::HdiDeviceMock* mockDevice_ = nullptr;
     static inline std::vector<LayerInfoPtr> layerInfos_;
     static inline std::shared_ptr<HdiLayerContext> hdiLayerTemp_;
+    static inline std::vector<std::string> paramKey_{};
 };
 
 void HdiOutputSysTest::SetUpTestCase()
@@ -59,6 +60,7 @@ void HdiOutputSysTest::SetUpTestCase()
 
     mockDevice_ = MockSys::HdiDeviceMock::GetInstance();
     hdiOutput_->SetHdiOutputDevice(mockDevice_);
+    EXPECT_CALL(*mockDevice_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
 }
 
 void HdiOutputSysTest::TearDownTestCase() {}
@@ -74,21 +76,15 @@ namespace {
 */
 HWTEST_F(HdiOutputSysTest, PreProcessLayersComp001, Function | MediumTest| Level1)
 {
-    bool needFlush = false;
     // layerIdMap is null in hdiouput
-    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(needFlush), GRAPHIC_DISPLAY_PARAM_ERR);
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(), GRAPHIC_DISPLAY_PARAM_ERR);
 
     // layerIdMap is not nullptr in hdiouput
     HdiOutputSysTest::hdiOutput_->SetLayerInfo(layerInfos_);
     EXPECT_CALL(*mockDevice_, PrepareScreenLayers(_, _)).WillRepeatedly(testing::Return(1));
-    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(needFlush), GRAPHIC_DISPLAY_FAILURE);
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(), GRAPHIC_DISPLAY_SUCCESS);
 
-    EXPECT_CALL(*mockDevice_, PrepareScreenLayers(_, _)).WillRepeatedly(testing::Return(0));
-    EXPECT_CALL(*mockDevice_, GetScreenCompChange(_, _, _)).WillRepeatedly(testing::Return(1));
-    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(needFlush), 1);
-
-    HdiOutputSysTest::hdiOutput_->SetLayerCompCapacity(1);
-    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(needFlush), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(HdiOutputSysTest::hdiOutput_->PreProcessLayersComp(), GRAPHIC_DISPLAY_SUCCESS);
 }
 
 /*
@@ -193,11 +189,7 @@ HWTEST_F(HdiOutputSysTest, SetHdiOutputDevice001, Function | MediumTest| Level3)
 HWTEST_F(HdiOutputSysTest, FlushScreen002, Function | MediumTest| Level1)
 {
     std::vector<LayerPtr> compClientLayers;
-    const std::unordered_map<uint32_t, LayerPtr> &layersMap = HdiOutputSysTest::hdiOutput_->GetLayers();
-    for (auto iter = layersMap.begin(); iter != layersMap.end(); ++iter) {
-        const LayerPtr &layer = iter->second;
-        compClientLayers.emplace_back(layer);
-    }
+    HdiOutputSysTest::hdiOutput_->GetComposeClientLayers(compClientLayers);
     // frame buffer is nullptr
     ASSERT_EQ(HdiOutputSysTest::hdiOutput_->FlushScreen(compClientLayers), -1);
 
@@ -236,7 +228,7 @@ HWTEST_F(HdiOutputSysTest, FlushScreen002, Function | MediumTest| Level1)
 HWTEST_F(HdiOutputSysTest, ReleaseFramebuffer002, Function | MediumTest| Level1)
 {
     // last frame buffer is nullptr
-    sptr<SyncFence> releaseFence = SyncFence::INVALID_FENCE;;
+    sptr<SyncFence> releaseFence = SyncFence::INVALID_FENCE;
     ASSERT_EQ(HdiOutputSysTest::hdiOutput_->ReleaseFramebuffer(releaseFence), 0);
 
     // last frame buffer is not nullptr
@@ -285,13 +277,29 @@ HWTEST_F(HdiOutputSysTest, TestHdiOutput001, Function | MediumTest| Level3)
 */
 HWTEST_F(HdiOutputSysTest, GetLayersReleaseFence002, Function | MediumTest| Level3)
 {
-    EXPECT_CALL(*mockDevice_, GetScreenReleaseFence(_, _, _)).WillRepeatedly(testing::Return(1));
     std::map<LayerInfoPtr, sptr<SyncFence>> res = HdiOutputSysTest::hdiOutput_->GetLayersReleaseFence();
     ASSERT_EQ(res.size(), 0);
 
-    EXPECT_CALL(*mockDevice_, GetScreenReleaseFence(_, _, _)).WillRepeatedly(testing::Return(0));
     res = HdiOutputSysTest::hdiOutput_->GetLayersReleaseFence();
     ASSERT_EQ(res.size(), 0);
+}
+
+/*
+* Function: UpdateInfosAfterCommit002
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call UpdateInfosAfterCommit() with nullptr param
+*                  2. check ret
+*/
+HWTEST_F(HdiOutputSysTest, UpdateInfosAfterCommit002, Function | MediumTest| Level1)
+{
+    std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(0);
+    ASSERT_NE(output, nullptr);
+    ASSERT_EQ(output->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(output->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(output->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_SUCCESS);
+    ASSERT_EQ(output->UpdateInfosAfterCommit(nullptr), GRAPHIC_DISPLAY_NULL_PTR);
 }
 } // namespace
 } // namespace Rosen

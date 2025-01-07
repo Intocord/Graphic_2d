@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,32 +22,47 @@
 
 #include "animation/rs_animation_fraction.h"
 #include "command/rs_surface_node_command.h"
+#include "common/rs_background_thread.h"
 #include "delegate/rs_functional_delegate.h"
 #include "pipeline/rs_draw_cmd_list.h"
-#include "pipeline/rs_frame_report.h"
 #include "pipeline/rs_node_map.h"
 #include "pipeline/rs_render_node_map.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_property_trace.h"
+#include "render/rs_image_cache.h"
+#include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"
+#include "rs_frame_report.h"
 #include "transaction/rs_render_service_client.h"
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_director.h"
-
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
 #ifdef OHOS_RSS_CLIENT
 #include "res_sched_client.h"
 #include "res_type.h"
 #endif
+
+#ifdef RES_CLINET_SCHED_ENABLE
+#include "qos.h"
+#endif
+
+#ifdef ROSEN_PREVIEW
+#include "glfw_render_context.h"
+#endif
+
 #ifdef ROSEN_OHOS
 #include <unistd.h>
 #include "frame_collector.h"
 #include "render_frame_trace.h"
 #include "platform/ohos/overdraw/rs_overdraw_controller.h"
-
 #ifdef ACCESSIBILITY_ENABLE
 #include "accessibility_config.h"
 #include "platform/common/rs_accessibility.h"
@@ -90,6 +105,11 @@ RSRenderThread& RSRenderThread::Instance()
 
 RSRenderThread::RSRenderThread()
 {
+    static std::function<std::shared_ptr<Drawing::Typeface> (uint64_t)> customTypefaceQueryfunc =
+    [] (uint64_t globalUniqueId) -> std::shared_ptr<Drawing::Typeface> {
+        return RSTypefaceCache::Instance().GetDrawingTypefaceCache(globalUniqueId);
+    };
+    Drawing::DrawOpItem::SetTypefaceQueryCallBack(customTypefaceQueryfunc);
     mainFunc_ = [&]() {
         uint64_t renderStartTimeStamp = jankDetector_->GetSysTimeNs();
         RS_TRACE_BEGIN("RSRenderThread DrawFrame: " + std::to_string(timestamp_));
@@ -98,18 +118,29 @@ RSRenderThread::RSRenderThread()
 #endif
         prevTimestamp_ = timestamp_;
         ProcessCommands();
-        ROSEN_LOGD("RSRenderThread DrawFrame(%" PRIu64 ") in %s", prevTimestamp_, renderContext_ ? "GPU" : "CPU");
+#ifdef RS_ENABLE_GPU
+        ROSEN_LOGD("RSRenderThread DrawFrame(%{public}" PRIu64 ") in %{public}s",
+            prevTimestamp_, renderContext_ ? "GPU" : "CPU");
+#endif
         Animate(prevTimestamp_);
         Render();
         SendCommands();
+        {
+            std::lock_guard<std::mutex> lock(context_->activeNodesInRootMutex_);
+            context_->activeNodesInRoot_.clear();
+        }
+        RSRenderNodeGC::Instance().ReleaseNodeMemory();
+        ReleasePixelMapInBackgroundThread();
+        context_->pendingSyncNodes_.clear();
 #ifdef ROSEN_OHOS
         FRAME_TRACE::RenderFrameTrace::GetInstance().RenderEndFrameTrace(RT_INTERVAL_NAME);
 #endif
         jankDetector_->CalculateSkippedFrame(renderStartTimeStamp, jankDetector_->GetSysTimeNs());
+        RSTypefaceCache::Instance().HandleDelayDestroyQueue();
         RS_TRACE_END();
     };
-
     context_ = std::make_shared<RSContext>();
+    context_->Initialize();
     jankDetector_ = std::make_shared<RSJankDetector>();
 #ifdef ACCESSIBILITY_ENABLE
     RSAccessibility::GetInstance().ListenHighContrastChange([](bool newHighContrast) {
@@ -122,12 +153,41 @@ RSRenderThread::RSRenderThread()
         thread.detach();
     });
 #endif
+#ifdef ROSEN_OHOS
+    Drawing::DrawSurfaceBufferOpItem::RegisterSurfaceBufferCallback({
+        .OnFinish = RSSurfaceBufferCallbackManager::Instance().GetOnFinishCb(),
+        .OnAfterAcquireBuffer = RSSurfaceBufferCallbackManager::Instance().GetOnAfterAcquireBufferCb(),
+    });
+    Drawing::DrawSurfaceBufferOpItem::SetIsUniRender(false);
+    Drawing::DrawSurfaceBufferOpItem::RegisterGetRootNodeIdFuncForRT(
+        [this]() {
+            if (visitor_) {
+                return visitor_->GetActiveSubtreeRootId();
+            }
+            return INVALID_NODEID;
+        }
+    );
+#endif
+    RSSurfaceBufferCallbackManager::Instance().SetIsUniRender(false);
+    RSSurfaceBufferCallbackManager::Instance().SetVSyncFuncs({
+        .requestNextVsync = []() {
+            RSRenderThread::Instance().RequestNextVSync();
+        },
+        .isRequestedNextVSync = [this]() {
+#ifdef __OHOS__
+            if (receiver_ != nullptr) {
+                return receiver_->IsRequestedNextVSync();
+            }
+#endif
+            return false;
+        },
+    });
 }
 
 RSRenderThread::~RSRenderThread()
 {
     Stop();
-#ifndef NEW_RENDER_CONTEXT
+#ifdef RS_ENABLE_GPU
     if (renderContext_ != nullptr) {
         ROSEN_LOGD("Destroy renderContext!!");
         delete renderContext_;
@@ -140,8 +200,17 @@ void RSRenderThread::Start()
 {
     ROSEN_LOGD("RSRenderThread start.");
     running_.store(true);
+    std::unique_lock<std::mutex> cmdLock(rtMutex_);
     if (thread_ == nullptr) {
-        thread_ = std::make_unique<std::thread>(&RSRenderThread::RenderLoop, this);
+        thread_ = std::make_unique<std::thread>([this] { this->RSRenderThread::RenderLoop(); });
+    }
+}
+
+void RSRenderThread::ReleasePixelMapInBackgroundThread()
+{
+    if (!RSImageCache::Instance().CheckUniqueIdIsEmpty()) {
+        static std::function<void()> task = []() -> void { RSImageCache::Instance().ReleaseUniqueIdList(); };
+        RSBackgroundThread::Instance().PostTask(task);
     }
 }
 
@@ -187,7 +256,8 @@ void RSRenderThread::RequestNextVSync()
         SendFrameEvent(true);
         VSyncReceiver::FrameCallback fcb = {
             .userData_ = this,
-            .callback_ = std::bind(&RSRenderThread::OnVsync, this, std::placeholders::_1),
+            .callbackWithId_ = [this](uint64_t timestamp, int64_t frameCount,
+                                   void* arg) { this->OnVsync(timestamp, frameCount); },
         };
         if (receiver_ != nullptr) {
             receiver_->RequestNextVSync(fcb);
@@ -206,33 +276,27 @@ int32_t RSRenderThread::GetTid()
 
 void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
-#if defined(NEW_RENDER_CONTEXT)
-#if !defined(ROSEN_PREVIEW)
-    if (renderContext_ == nullptr) {
-        renderContext_ = RenderContextBaseFactory::CreateRenderContext();
-        drawingContext_ = std::make_shared<Rosen::DrawingContext>(renderContext_->GetRenderType());
-        RS_TRACE_NAME("Init Context");
-        renderContext_->Init(); // init egl context on RT
-        if (!cacheDir_.empty()) {
-            ShaderCache::Instance().SetFilePath(cacheDir_);
-        }
-        ROSEN_LOGD("Create and Init RenderContext");
-    }
-#endif
-#else
-#if defined(RS_ENABLE_GL) && !defined(ROSEN_PREVIEW)
+#if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
         renderContext_ = new RenderContext();
         ROSEN_LOGD("Create RenderContext");
-        RS_TRACE_NAME("InitializeEglContext");
 #ifdef ROSEN_OHOS
-        renderContext_->InitializeEglContext(); // init egl context on RT
-        if (!cacheDir_.empty()) {
-            renderContext_->SetCacheDir(cacheDir_);
+#ifdef RS_ENABLE_GL
+        if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+            RS_TRACE_NAME("InitializeEglContext");
+            renderContext_->InitializeEglContext(); // init egl context on RT
+            if (!cacheDir_.empty()) {
+                renderContext_->SetCacheDir(cacheDir_);
+            }
         }
 #endif
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        renderContext_->SetUpGpuContext(nullptr);
     }
 #endif
+#endif
+    }
 #endif
 }
 
@@ -245,7 +309,7 @@ void RSRenderThread::RenderLoop()
     payload["uid"] = std::to_string(getuid());
     payload["pid"] = std::to_string(GetRealPid());
     ResourceSchedule::ResSchedClient::GetInstance().ReportData(
-        ResourceSchedule::ResType::RES_TYPE_REPORT_RENDER_THREAD, gettid(), payload);
+        ResourceSchedule::ResType::RES_TYPE_REPORT_RENDER_THREAD, getproctid(), payload);
 #endif
 #ifdef ROSEN_OHOS
     tid_ = gettid();
@@ -265,13 +329,31 @@ void RSRenderThread::RenderLoop()
         hasSkipVsync_ = false;
         RSRenderThread::Instance().RequestNextVSync();
     }
+#ifdef ROSEN_PREVIEW
+    static auto onSizeChange = [&](int width, int height) {
+        if (isRunning_) {
+            RSRenderThread::Instance().RequestNextVSync();
+        }
+    };
+    GlfwRenderContext::GetGlobal()->OnSizeChanged(onSizeChange);
+#endif
 
 #ifdef ROSEN_OHOS
     FrameCollector::GetInstance().SetRepaintCallback([this]() { this->RequestNextVSync(); });
-
     auto delegate = RSFunctionalDelegate::Create();
-    delegate->SetRepaintCallback([this]() { this->RequestNextVSync(); });
+    delegate->SetRepaintCallback([this]() {
+        bool isOverDrawEnabled = RSOverdrawController::GetInstance().IsEnabled();
+        PostTask([this, isOverDrawEnabled]() {
+            isOverDrawEnabledOfCurFrame_ = isOverDrawEnabled;
+            RequestNextVSync();
+        });
+    });
     RSOverdrawController::GetInstance().SetDelegate(delegate);
+#endif
+
+#ifdef RES_CLINET_SCHED_ENABLE
+    auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
+    RS_LOGI("RSRenderThread: SetThreadQos retcode = %{public}d", ret);
 #endif
 
     if (runner_) {
@@ -279,9 +361,12 @@ void RSRenderThread::RenderLoop()
     }
 }
 
-void RSRenderThread::OnVsync(uint64_t timestamp)
+void RSRenderThread::OnVsync(uint64_t timestamp, int64_t frameCount)
 {
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderThread::OnVsync");
+#ifdef ROSEN_PREVIEW
+    isRunning_ = true;
+#endif
     SendFrameEvent(false);
     mValue = (mValue + 1) % 2; // 1 and 2 is Calculated parameters
     RS_TRACE_INT("Vsync-client", mValue);
@@ -289,6 +374,9 @@ void RSRenderThread::OnVsync(uint64_t timestamp)
     if (activeWindowCnt_.load() > 0) {
         mainFunc_(); // start render-loop now
     }
+#ifdef ROSEN_PREVIEW
+    isRunning_ = false;
+#endif
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
 }
 
@@ -299,7 +387,8 @@ void RSRenderThread::UpdateWindowStatus(bool active)
     } else {
         activeWindowCnt_--;
     }
-    ROSEN_LOGD("RSRenderThread UpdateWindowStatus %d, cur activeWindowCnt_ %d", active, activeWindowCnt_.load());
+    ROSEN_LOGD("RSRenderThread UpdateWindowStatus %{public}d, cur activeWindowCnt_ %{public}d",
+        active, activeWindowCnt_.load());
 }
 
 void RSRenderThread::ProcessCommands()
@@ -338,7 +427,7 @@ void RSRenderThread::ProcessCommands()
         uiTimestamp_ = prevTimestamp_ - 1;
     }
 
-    ROSEN_LOGD("RSRenderThread ProcessCommands size: %lu\n", cmds_.size());
+    ROSEN_LOGD("RSRenderThread ProcessCommands size: %{public}lu\n", (unsigned long)cmds_.size());
     std::vector<std::unique_ptr<RSTransactionData>> cmds;
     std::swap(cmds, cmds_);
     cmdLock.unlock();
@@ -354,18 +443,6 @@ void RSRenderThread::ProcessCommands()
     uint64_t uiEndTimeStamp = jankDetector_->GetSysTimeNs();
     for (auto& cmdData : cmds) {
         std::string str = "ProcessCommands ptr:" + std::to_string(reinterpret_cast<uintptr_t>(cmdData.get()));
-#if defined (ROSEN_CROSS_PLATFORM)  && !defined(ROSEN_PREVIEW)
-        if (cmdData->GetTimestamp() >= timestamp_) {
-            str += " SKIP!!!";
-            ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, str.c_str());
-            std::unique_lock<std::mutex> cmdLock(cmdMutex_);
-            cmds_.emplace_back(std::move(cmdData));
-            cmdLock.unlock();
-            RequestNextVSync();
-            ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
-            continue;
-        }
-#endif
         ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, str.c_str());
         // only set transactionTimestamp_ in UniRender mode
         context_->transactionTimestamp_ = RSSystemProperties::GetUniRenderEnabled() ? cmdData->GetTimestamp() : 0;
@@ -390,21 +467,27 @@ void RSRenderThread::Animate(uint64_t timestamp)
     }
 
     bool needRequestNextVsync = false;
+    // isCalculateAnimationValue is embedded modify for stat animate frame drop
+    bool isCalculateAnimationValue = false;
     // iterate and animate all animating nodes, remove if animation finished
     EraseIf(context_->animatingNodeList_,
-        [timestamp, &needRequestNextVsync](const auto& iter) -> bool {
+        [timestamp, &needRequestNextVsync, &isCalculateAnimationValue](const auto& iter) -> bool {
         auto node = iter.second.lock();
         if (node == nullptr) {
             ROSEN_LOGD("RSRenderThread::Animate removing expired animating node");
             return true;
         }
-        auto result = node->Animate(timestamp);
-        if (!result.first) {
-            ROSEN_LOGD("RSRenderThread::Animate removing finished animating node %" PRIu64, node->GetId());
+        auto [hasRunningAnimation, nodeNeedRequestNextVsync, nodeCalculateAnimationValue] = node->Animate(timestamp);
+        if (!hasRunningAnimation) {
+            ROSEN_LOGD("RSRenderThread::Animate removing finished animating node %{public}" PRIu64, node->GetId());
         }
-        needRequestNextVsync = needRequestNextVsync || result.second;
-        return !result.first;
+        needRequestNextVsync = needRequestNextVsync || nodeNeedRequestNextVsync;
+        isCalculateAnimationValue = isCalculateAnimationValue || nodeCalculateAnimationValue;
+        return !hasRunningAnimation;
     });
+    if (!isCalculateAnimationValue && needRequestNextVsync) {
+        RS_TRACE_NAME("Animation running empty");
+    }
 
     if (needRequestNextVsync) {
         RSRenderThread::Instance().RequestNextVSync();
@@ -418,7 +501,7 @@ void RSRenderThread::Render()
     }
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderThread::Render");
     if (RsFrameReport::GetInstance().GetEnable()) {
-        RsFrameReport::GetInstance().RenderStart();
+        RsFrameReport::GetInstance().RenderStart(timestamp_);
     }
     std::unique_lock<std::mutex> lock(mutex_);
     const auto& rootNode = context_->GetGlobalRootRenderNode();
@@ -431,9 +514,14 @@ void RSRenderThread::Render()
         visitor_ = std::make_shared<RSRenderThreadVisitor>();
     }
     // get latest partial render status from system properties and set it to RTvisitor_
-    visitor_->SetPartialRenderStatus(RSSystemProperties::GetPartialRenderEnabled(), isRTRenderForced_);
+    visitor_->SetPartialRenderStatus(RSSystemProperties::GetPartialRenderEnabled(),
+        isRTRenderForced_ || (isOverDrawEnabledOfLastFrame_ != isOverDrawEnabledOfCurFrame_) ||
+        IsHighContrastChanged());
+    ResetHighContrastChanged();
     rootNode->Prepare(visitor_);
     rootNode->Process(visitor_);
+    RSSurfaceBufferCallbackManager::Instance().RunSurfaceBufferCallback();
+    isOverDrawEnabledOfLastFrame_ = isOverDrawEnabledOfCurFrame_;
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
 }
 

@@ -23,20 +23,23 @@
 #include "surface_type.h"
 #include "surface_frame.h"
 #include "surface_frame_ohos.h"
+#include "draw/canvas.h"
+
+#include "engine_adapter/skia_adapter/skia_surface.h"
 
 namespace OHOS {
 namespace Rosen {
 class SurfaceFrameOhosVulkan : public SurfaceFrameOhos {
 public:
-    SurfaceFrameOhosVulkan(sk_sp<SkSurface> surface, int32_t width, int32_t height);
+    SurfaceFrameOhosVulkan(std::shared_ptr<Drawing::Surface> surface, int32_t width, int32_t height);
     ~SurfaceFrameOhosVulkan() override;
     void SetDamageRegion(int32_t left, int32_t top, int32_t width, int32_t height) override {};
     void SetColorSpace(GraphicColorGamut colorSpace) override;
     GraphicColorGamut GetColorSpace() const override;
-    SkCanvas* GetCanvas();
-    sk_sp<SkSurface> GetSurface();
+    Drawing::Canvas* GetCanvas();
+    Drawing::Surface* GetSurface();
 private:
-    sk_sp<SkSurface> surface_;
+    std::shared_ptr<Drawing::Surface> surface_;
     GraphicColorGamut colorSpace_;
 };
 } // namespace Rosen

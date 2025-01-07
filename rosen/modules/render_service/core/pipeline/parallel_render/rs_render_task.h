@@ -24,6 +24,9 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_surface_render_node.h"
 
+#include "drawable/rs_render_node_drawable.h"
+#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 namespace OHOS {
 namespace Rosen {
 class RSRenderTaskBase {
@@ -45,7 +48,7 @@ public:
 
 private:
     std::shared_ptr<RSBaseRenderNode> node_;
-    uint64_t loadId_;
+    uint64_t loadId_ = 0;
 };
 
 class RSRenderTask : public RSRenderTaskBase {
@@ -64,7 +67,7 @@ public:
         return stage_;
     }
 private:
-    RenderNodeStage stage_;
+    RenderNodeStage stage_ = RenderNodeStage::PREPARE;
 };
 
 class RSSuperRenderTask : public RSRenderTaskBase {

@@ -28,26 +28,11 @@
 #include "GLES3/gl32.h"
 #endif
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/GrBackendSurface.h"
-#if defined(NEW_SKIA)
-#include "include/gpu/GrDirectContext.h"
-#else
-#include "include/gpu/GrContext.h"
-#endif
-#include "include/gpu/gl/GrGLInterface.h"
-#else
 #include "draw/surface.h"
 #include "image/gpu_context.h"
-#endif
 #include "memory_handler.h"
-#ifndef ROSEN_CROSS_PLATFORM
 #include "surface_type.h"
-#endif
+#include "effect/color_space.h"
 
 #define GLES_VERSION 2
 namespace OHOS {
@@ -57,42 +42,27 @@ public:
     RenderContext();
     virtual ~RenderContext();
     void CreateCanvas(int width, int height);
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkSurface> AcquireSurface(int width, int height);
-#else
     std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height);
-#endif
 
     void InitializeEglContext();
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-    GrDirectContext* GetGrContext() const
-    {
-        return grContext_.get();
-    }
-#else
-    GrContext* GetGrContext() const
-    {
-        return grContext_.get();
-    }
-#endif
-    sk_sp<SkSurface> GetSurface() const
-    {
-        return skSurface_;
-    }
-
-    bool SetUpGrContext();
-#else
     Drawing::GPUContext* GetDrGPUContext() const
     {
         return drGPUContext_.get();
+    }
+
+    std::shared_ptr<Drawing::GPUContext> GetSharedDrGPUContext() const
+    {
+        return drGPUContext_;
     }
 
     std::shared_ptr<Drawing::Surface> GetSurface() const
     {
         return surface_;
     }
-    bool SetUpGpuContext();
+    virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr);
+
+#ifdef RS_ENABLE_VK
+    void AbandonContext();
 #endif
 
     EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow);
@@ -107,6 +77,7 @@ public:
     void CreatePbufferSurface();
     void ShareMakeCurrent(EGLContext shareContext);
     void ShareMakeCurrentNoSurface(EGLContext shareContext);
+    void SetAndMakeCurrentShareContex(EGLContext shareContext);
     void MakeSelfCurrent();
     EGLSurface GetEGLSurface() const
     {
@@ -123,11 +94,25 @@ public:
         return eglDisplay_;
     }
 
-#ifndef ROSEN_CROSS_PLATFORM
-    void SetColorSpace(GraphicColorGamut colorSpace);
+    void SetColorSpace(GraphicColorGamut colorSpace)
+    {
+        colorSpace_ = colorSpace;
+    }
+
     GraphicColorGamut GetColorSpace() const
     {
         return colorSpace_;
+    }
+
+#ifndef ROSEN_CROSS_PLATFORM
+    void SetPixelFormat(int32_t pixelFormat)
+    {
+        pixelFormat_ = pixelFormat;
+    }
+
+    int32_t GetPixelFormat() const
+    {
+        return pixelFormat_;
     }
 #endif
 
@@ -145,36 +130,23 @@ public:
     {
         isUniRenderMode_ = isUni;
     }
-#ifdef RS_ENABLE_GL
-    std::string GetShaderCacheSize() const
-    {
-        return mHandler_->QuerryShader();
-    }
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    virtual std::string GetShaderCacheSize() const;
 
-    std::string CleanAllShaderCache() const
-    {
-        return mHandler_->ClearShader();
-    }
+    virtual std::string CleanAllShaderCache() const;
 #endif
     EGLContext CreateShareContext();
-#ifdef ROSEN_IOS    
-    sk_sp<SkColorSpace> ColorSpace() const { return color_space_; }
+#ifdef ROSEN_IOS
+    std::shared_ptr<Drawing::ColorSpace> ColorSpace() const { return color_space_; }
     bool UpdateStorageSizeIfNecessary();
     bool ResourceMakeCurrent();
-#endif    
-
-private:
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-    sk_sp<GrDirectContext> grContext_;
-#else
-    sk_sp<GrContext> grContext_;
+    static const EGLContext GetResourceContext();
 #endif
-    sk_sp<SkSurface> skSurface_;
-#else
+    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
+
+protected:
     std::shared_ptr<Drawing::GPUContext> drGPUContext_ = nullptr;
     std::shared_ptr<Drawing::Surface> surface_ = nullptr;
-#endif
 
     EGLNativeWindowType nativeWindow_;
 
@@ -183,25 +155,30 @@ private:
     EGLSurface eglSurface_ = EGL_NO_SURFACE;
     EGLSurface pbufferSurface_= EGL_NO_SURFACE;
 #ifdef ROSEN_IOS
-    sk_sp<SkColorSpace> color_space_ = nullptr;
+    std::shared_ptr<Drawing::ColorSpace> color_space_ = nullptr;
     void *layer_ = nullptr;
-    EGLContext resource_context_ = EGL_NO_CONTEXT;
+    static EGLContext resourceContext;
+    static std::mutex resourceContextMutex;
+
     uint32_t framebuffer_ = 0;
     uint32_t colorbuffer_ = 0;
     int32_t storage_width_ = 0;
     int32_t storage_height_ = 0;
     bool valid_ = false;
-#endif   
-    EGLConfig config_;
-#ifndef ROSEN_CROSS_PLATFORM
-    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
 #endif
+    EGLConfig config_;
+    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    int32_t pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
 
     bool isUniRenderMode_ = false;
     const std::string UNIRENDER_CACHE_DIR = "/data/service/el0/render_service";
     std::string cacheDir_;
     std::shared_ptr<MemoryHandler> mHandler_;
     std::mutex shareContextMutex_;
+
+#ifdef RS_ENABLE_GL
+    void InitGrContextOptions(Drawing::GPUContextOptions &options);
+#endif
 };
 
 class RenderContextFactory {

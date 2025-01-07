@@ -15,17 +15,33 @@
 
 #include "hgm_screen.h"
 
+#include <cmath>
 #include "hgm_log.h"
+#include "hgm_task_handle_thread.h"
 
 namespace OHOS::Rosen {
 HgmScreen::HgmScreen() {}
 
-HgmScreen::HgmScreen(ScreenId id, int32_t mode)
-    : id_(id), activeModeId_(mode) {}
+HgmScreen::HgmScreen(ScreenId id, int32_t mode, ScreenSize& screenSize)
+    : id_(id), activeModeId_(mode), width_(screenSize.width), height_(screenSize.height),
+    phyWidth_(screenSize.phyWidth), phyHeight_(screenSize.phyHeight)
+{
+    auto screenLength = sqrt(pow(screenSize.width, 2) + pow(screenSize.height, 2));
+    auto phyScreenLength = sqrt(pow(screenSize.phyWidth, 2) + pow(screenSize.phyHeight, 2));
+    if (phyScreenLength != 0) {
+        ppi_ = screenLength / (phyScreenLength / INCH_2_MM);
+    }
+    if (screenSize.phyWidth != 0) {
+        xDpi_ = screenSize.width / (screenSize.phyWidth / INCH_2_MM);
+    }
+    if (screenSize.phyHeight != 0) {
+        yDpi_ = screenSize.height / (screenSize.phyHeight / INCH_2_MM);
+    }
+}
 
 HgmScreen::~HgmScreen() {}
 
-uint32_t HgmScreen::GetActiveRefreshRate()
+uint32_t HgmScreen::GetActiveRefreshRate() const
 {
     auto profilePtr = GetModeViaId(activeModeId_);
     if (!profilePtr) {
@@ -78,6 +94,7 @@ int32_t HgmScreen::SetRefreshRateRange(uint32_t minRate, uint32_t maxRate)
 
 int32_t HgmScreen::AddScreenModeInfo(int32_t width, int32_t height, uint32_t rate, int32_t modeId)
 {
+    HgmTaskHandleThread::Instance().DetectMultiThreadingCalls();
     if (supportedModeIds_.find(modeId) == supportedModeIds_.end()) {
         supportedModeIds_.emplace(modeId);
     } else {
@@ -95,7 +112,7 @@ int32_t HgmScreen::AddScreenModeInfo(int32_t width, int32_t height, uint32_t rat
 
 void HgmScreen::SetActiveModeId(int32_t modeId)
 {
-    HGM_LOGI("HgmScreen setting activeModeId to %{public}d", modeId);
+    HGM_LOGD("HgmScreen setting activeModeId to %{public}d", modeId);
     activeModeId_ = modeId;
 }
 
@@ -112,28 +129,29 @@ std::shared_ptr<HgmScreen::ScreenProfile> HgmScreen::GetModeViaId(int32_t id) co
     return nullptr;
 }
 
-bool HgmScreen::IfSwitchToRate(int32_t screenId, uint32_t rate) const
+bool HgmScreen::IfSwitchToRate(int32_t sceneId, uint32_t rate) const
 {
     // decides if a refreshrate switch will be accepted or not
     auto profilePtr = GetModeViaId(activeModeId_);
     bool ifSwitch = false;
 
+    // switch screen need force update
+    if (sceneId == SWITCH_SCREEN_SCENE) {
+        ifSwitch = true;
+        return ifSwitch;
+    }
+
     if (!profilePtr) {
         return ifSwitch;
     }
 
-    if (rate == profilePtr->GetRate() || screenId < 0) {
+    if (rate == profilePtr->GetRate()) {
         HGM_LOGI("HgmScreen Set framerate to %{public}u is rejected!!!", rate);
         return ifSwitch;
     }
 
-    if (rate < minRefreshRateRange_ || rate > maxRefreshRateRange_) {
-        HGM_LOGI("HgmScreen Set framerate to %{public}u is rejected, rate does not belong to range", rate);
-        return ifSwitch;
-    }
-
     ifSwitch = true;
-    HGM_LOGI("HgmScreen Set framerate to %{public}u is accepted", rate);
+    HGM_LOGD("HgmScreen Set framerate to %{public}u is accepted", rate);
     return ifSwitch;
 }
 
@@ -152,7 +170,7 @@ int32_t HgmScreen::GetModeIdViaRate(uint32_t rate) const
         return HGM_ERROR;
     }
 
-    HGM_LOGI("HgmScreen getting a new mode with the resolution of current mode : %{public}d", activeModeId_);
+    HGM_LOGD("HgmScreen getting a new mode with the resolution of current mode : %{public}d", activeModeId_);
     int32_t mode = GetModeIdViaResolutionAndRate(profilePtr->GetWidth(), profilePtr->GetHeight(), rate);
     return mode;
 }
@@ -160,12 +178,12 @@ int32_t HgmScreen::GetModeIdViaRate(uint32_t rate) const
 int32_t HgmScreen::GetModeIdViaResolutionAndRate(int32_t width, int32_t height, uint32_t rate) const
 {
     // get the corresponding mode id with the given resolution and refreshrate
-    for (auto& mode : screenModeInfos_) {
+    for (const auto& mode : screenModeInfos_) {
         if (mode->GetRate() != rate || mode->GetWidth() != width || mode->GetHeight() != height) {
             continue;
         }
         int32_t modeIdFound = mode->GetModeId();
-        HGM_LOGI("HgmScreen mode : %{public}d is found for w : %{public}d, h : %{public}d, rate : %{public}u",
+        HGM_LOGD("HgmScreen mode : %{public}d is found for w : %{public}d, h : %{public}d, rate : %{public}u",
             modeIdFound, width, height, rate);
         return modeIdFound;
     }

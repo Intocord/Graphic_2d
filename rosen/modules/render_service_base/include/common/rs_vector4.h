@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +26,7 @@ namespace Rosen {
 template<typename T>
 class Vector4 {
 public:
+    static constexpr uint32_t V4SIZE = 4;
     union {
         struct {
             T x_;
@@ -38,6 +39,7 @@ public:
 
     Vector4();
     Vector4(T value);
+    Vector4(const Vector4<T>& value);
     Vector4(T x, T y, T z, T w);
     explicit Vector4(const T* array);
     ~Vector4();
@@ -53,6 +55,7 @@ public:
     bool IsZero() const;
     void SetValues(T x, T y, T z, T w);
     void SetZero();
+    uint32_t Size();
     Vector4 operator-() const;
     Vector4 operator-(const Vector4<T>& other) const;
     Vector4 operator+(const Vector4<T>& other) const;
@@ -63,6 +66,7 @@ public:
     Vector4& operator=(const Vector4<T>& other);
     bool operator==(const Vector4& other) const;
     bool operator!=(const Vector4& other) const;
+    bool IsNearEqual(const Vector4& other, T threshold = std::numeric_limits<T>::epsilon()) const;
 
     T operator[](int index) const;
     T& operator[](int index);
@@ -72,7 +76,6 @@ public:
     void Sub(const Vector4<T>& arg);
     void Add(const Vector4<T>& arg);
     void Multiply(const Vector4<T>& arg);
-    void Div(const Vector4<T>& arg);
     void Negate();
     void Absolute();
     static void Min(const Vector4<T>& a, const Vector4<T>& b, Vector4<T>& result);
@@ -109,6 +112,14 @@ Vector4<T>::Vector4(T value)
     data_[1] = value;
     data_[2] = value;
     data_[3] = value;
+}
+
+template<typename T>
+Vector4<T>::Vector4(const Vector4<T>& value)
+{
+    for (uint32_t i = 0; i < Size(); i++) {
+        data_[i] = value[i];
+    }
 }
 
 template<typename T>
@@ -302,6 +313,12 @@ void Vector4<T>::SetZero()
 }
 
 template<typename T>
+uint32_t Vector4<T>::Size()
+{
+    return V4SIZE;
+}
+
+template<typename T>
 Vector4<T> Vector4<T>::operator-(const Vector4<T>& other) const
 {
     const T* otherData = other.data_;
@@ -342,7 +359,7 @@ Vector4<T> Vector4<T>::operator*(float scale) const
 template<typename T>
 Vector4<T> Vector4<T>::operator*(const Vector4<T>& other) const
 {
-    Vector4<T> rMult;
+    Vector4<T> rMult(data_);
     return rMult *= other;
 }
 
@@ -381,6 +398,15 @@ template<typename T>
 inline bool Vector4<T>::operator!=(const Vector4& other) const
 {
     return !operator==(other);
+}
+
+template<typename T>
+bool Vector4<T>::IsNearEqual(const Vector4& other, T threshold) const
+{
+    const T* value = other.data_;
+
+    return (ROSEN_EQ<T>(data_[0], value[0], threshold)) && (ROSEN_EQ<T>(data_[1], value[1], threshold)) &&
+           (ROSEN_EQ<T>(data_[2], value[2], threshold)) && (ROSEN_EQ<T>(data_[3], value[3], threshold));
 }
 
 template<typename T>
@@ -438,16 +464,6 @@ void Vector4<T>::Multiply(const Vector4<T>& arg)
     data_[2] *= argData[2];
     data_[1] *= argData[1];
     data_[0] *= argData[0];
-}
-
-template<typename T>
-void Vector4<T>::Div(const Vector4<T>& arg)
-{
-    const T* argData = arg.data_;
-    data_[3] /= argData[3];
-    data_[2] /= argData[2];
-    data_[1] /= argData[1];
-    data_[0] /= argData[0];
 }
 
 template<typename T>

@@ -29,8 +29,8 @@ public:
 
     void SetDamageRegion(int32_t left, int32_t top, int32_t width, int32_t height) override;
     int32_t GetBufferAge() const override;
-    SkCanvas* GetCanvas() override;
-    sk_sp<SkSurface> GetSurface() override;
+    Drawing::Canvas* GetCanvas() override;
+    std::shared_ptr<Drawing::Surface> GetSurface() override;
     void SetRenderContext(RenderContext* context) override;
 
 private:
@@ -43,7 +43,7 @@ private:
     int32_t width_ = 0;
     int32_t height_ = 0;
     int32_t bpp_ = 0;
-    sk_sp<SkSurface> surface_ = nullptr;
+    std::shared_ptr<Drawing::Surface> surface_ = nullptr;
 };
 
 } // namespace Rosen

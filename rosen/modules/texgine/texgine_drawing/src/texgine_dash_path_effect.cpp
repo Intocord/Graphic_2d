@@ -15,12 +15,14 @@
 
 #include "texgine_dash_path_effect.h"
 
+#include "drawing.h"
+
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
 std::shared_ptr<TexginePathEffect> TexgineDashPathEffect::Make(const float intervals[], int count, float phase)
 {
-    auto effect = SkDashPathEffect::Make(intervals, count, phase);
+    std::shared_ptr<RSPathEffect> effect = RSPathEffect::CreateDashPathEffect(intervals, count, phase);
     auto pathEffect = std::make_shared<TexginePathEffect>();
     pathEffect->SetPathEffect(effect);
     return pathEffect;

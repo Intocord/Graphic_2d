@@ -22,15 +22,18 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSB_EXPORT RSRenderSpringAnimation : public RSRenderPropertyAnimation,
-    public RSSpringModel<std::shared_ptr<RSRenderPropertyBase>> {
+class RSB_EXPORT RSRenderSpringAnimation : public RSRenderPropertyAnimation {
 public:
     explicit RSRenderSpringAnimation(AnimationId id, const PropertyId& propertyId,
         const std::shared_ptr<RSRenderPropertyBase>& originValue,
         const std::shared_ptr<RSRenderPropertyBase>& startValue,
         const std::shared_ptr<RSRenderPropertyBase>& endValue);
 
+    void DumpAnimationInfo(std::string& out) const override;
     void SetSpringParameters(float response, float dampingRatio, float blendDuration = 0.0f);
+    void SetZeroThreshold(float zeroThreshold);
+    void SetInitialVelocity(const std::shared_ptr<RSRenderPropertyBase>& velocity);
+    void InheritSpringAnimation(const std::shared_ptr<RSRenderAnimation>& prevAnimation);
 
     ~RSRenderSpringAnimation() override = default;
 
@@ -39,12 +42,12 @@ public:
     [[nodiscard]] static RSRenderSpringAnimation* Unmarshalling(Parcel& parcel);
 #endif
 protected:
-    void OnSetFraction(float fraction) override;
     void OnAnimate(float fraction) override;
 
     void OnAttach() override;
     void OnDetach() override;
     void OnInitialize(int64_t time) override;
+    void InitValueEstimator() override;
 
 private:
 #ifdef ROSEN_OHOS
@@ -55,15 +58,30 @@ private:
     // status inherited related
     float prevMappedTime_ = 0.0f;
     // return current <value, velocity> as a tuple
-    std::tuple<std::shared_ptr<RSRenderPropertyBase>, std::shared_ptr<RSRenderPropertyBase>> GetSpringStatus() const;
-    void InheritSpringStatus(const RSRenderSpringAnimation* from);
+    std::tuple<std::shared_ptr<RSRenderPropertyBase>, std::shared_ptr<RSRenderPropertyBase>,
+        std::shared_ptr<RSRenderPropertyBase>> GetSpringStatus() const;
+    bool InheritSpringStatus(const RSRenderSpringAnimation* from);
+    std::shared_ptr<RSRenderPropertyBase> CalculateVelocity(float time) const;
+    bool GetNeedLogicallyFinishCallback() const;
+    void CallLogicallyFinishCallback() const;
+
+    // spring model related
+    float response_ = 0.0f;
+    float dampingRatio_ = 0.0f;
 
     // blend related
     uint64_t blendDuration_ = 0;
-    float finalResponse_ = 0.0f;
 
     std::shared_ptr<RSRenderPropertyBase> startValue_;
     std::shared_ptr<RSRenderPropertyBase> endValue_;
+    std::shared_ptr<RSRenderPropertyBase> initialVelocity_;
+    std::shared_ptr<RSSpringValueEstimatorBase> springValueEstimator_;
+    bool needLogicallyFinishCallback_ = false;
+
+    // used to determine whether the animation is near finish
+    float zeroThreshold_ = 0.0f;
+
+    friend class RSSpringAnimation;
 };
 } // namespace Rosen
 } // namespace OHOS

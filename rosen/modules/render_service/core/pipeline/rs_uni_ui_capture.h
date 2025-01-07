@@ -16,22 +16,13 @@
 #ifndef RS_UNI_UI_CAPTURE
 #define RS_UNI_UI_CAPTURE
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#include "include/core/SkMatrix.h"
-#include "include/core/SkSurface.h"
-#endif
 #include "pixel_map.h"
 #include "rs_base_render_engine.h"
 
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_effect_render_node.h"
-#ifndef USE_ROSEN_DRAWING
 #include "pipeline/rs_recording_canvas.h"
-#else
-#include "recording/recording_canvas.h"
-#endif
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "visitor/rs_node_visitor.h"
@@ -41,8 +32,7 @@ namespace Rosen {
 
 class RSUniUICapture {
 public:
-    RSUniUICapture(NodeId nodeId, float scaleX, float scaleY)
-        : nodeId_(nodeId), scaleX_(scaleX), scaleY_(scaleY) {}
+    RSUniUICapture(NodeId nodeId, const RSSurfaceCaptureConfig& captureConfig);
     ~RSUniUICapture() = default;
 
     std::shared_ptr<Media::PixelMap> TakeLocalCapture();
@@ -50,7 +40,7 @@ public:
 private:
     class RSUniUICaptureVisitor : public RSNodeVisitor {
     public:
-        RSUniUICaptureVisitor(NodeId nodeId, float scaleX, float scaleY);
+        RSUniUICaptureVisitor(NodeId nodeId, const RSSurfaceCaptureConfig& captureConfig);
         ~RSUniUICaptureVisitor() noexcept override = default;
         void PrepareChildren(RSRenderNode& node) override;
         void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override;
@@ -68,11 +58,8 @@ private:
         void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override;
         void ProcessEffectRenderNode(RSEffectRenderNode& node) override;
 
-#ifndef USE_ROSEN_DRAWING
-        void SetCanvas(std::shared_ptr<RSRecordingCanvas> canvas);
-#else
-        void SetCanvas(std::shared_ptr<Drawing::RecordingCanvas> canvas);
-#endif
+        void SetCanvas(std::shared_ptr<ExtendRecordingCanvas> canvas);
+        void SetPaintFilterCanvas(std::shared_ptr<RSPaintFilterCanvas> canvas);
 
     private:
         void ProcessSurfaceRenderNodeWithUni(RSSurfaceRenderNode& node);
@@ -80,32 +67,24 @@ private:
         void ProcessSurfaceViewWithoutUni(RSSurfaceRenderNode& node);
         std::shared_ptr<RSPaintFilterCanvas> canvas_ = nullptr;
 
-        NodeId nodeId_;
-        float scaleX_ = 1.0f;
-        float scaleY_ = 1.0f;
+        NodeId nodeId_ = INVALID_NODEID;
+        RSSurfaceCaptureConfig captureConfig_;
 
-#ifndef USE_ROSEN_DRAWING
-        SkMatrix captureMatrix_ = SkMatrix::I();
-        bool isUniRender_ = false;
-        std::shared_ptr<RSBaseRenderEngine> renderEngine_;
-    };
-    sk_sp<SkSurface> CreateSurface(const std::shared_ptr<Media::PixelMap>& pixelmap) const;
-    void PostTaskToRSRecord(std::shared_ptr<RSRecordingCanvas> canvas, std::shared_ptr<RSRenderNode> node,
-        std::shared_ptr<RSUniUICaptureVisitor> visitor);
-#else
         Drawing::Matrix captureMatrix_ = Drawing::Matrix();
         bool isUniRender_ = false;
         std::shared_ptr<RSBaseRenderEngine> renderEngine_;
     };
-    std::shared_ptr<Drawing::Surface> CreateSurface(const std::shared_ptr<Media::PixelMap>& pixelmap) const;
-    void PostTaskToRSRecord(std::shared_ptr<Drawing::RecordingCanvas> canvas, std::shared_ptr<RSRenderNode> node,
+    std::shared_ptr<Drawing::Surface> CreateSurface(const std::shared_ptr<Media::PixelMap>& pixelmap);
+    void PostTaskToRSRecord(std::shared_ptr<ExtendRecordingCanvas> canvas, std::shared_ptr<RSRenderNode> node,
         std::shared_ptr<RSUniUICaptureVisitor> visitor);
-#endif
+    bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img,
+        std::shared_ptr<Media::PixelMap> pixelmap);
     std::shared_ptr<Media::PixelMap> CreatePixelMapByNode(std::shared_ptr<RSRenderNode> node) const;
 
     NodeId nodeId_;
-    float scaleX_;
-    float scaleY_;
+    RSSurfaceCaptureConfig captureConfig_;
+    bool isUniRender_ = false;
+    bool isUseCpuSurface_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

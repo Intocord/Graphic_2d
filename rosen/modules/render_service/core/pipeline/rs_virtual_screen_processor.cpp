@@ -18,10 +18,8 @@
 
 #include <ctime>
 
+#include "draw/color.h"
 #include "platform/common/rs_log.h"
-#ifndef NEW_RENDER_CONTEXT
-#include "platform/ohos/backend/rs_surface_frame_ohos_raster.h"
-#endif
 #include "rs_base_render_util.h"
 #include "rs_divided_render_util.h"
 #include "rs_trace.h"
@@ -40,9 +38,11 @@ RSVirtualScreenProcessor::~RSVirtualScreenProcessor() noexcept
 bool RSVirtualScreenProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
                                     std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
+#ifdef RS_ENABLE_GPU
     if (!RSProcessor::Init(node, offsetX, offsetY, mirroredId, renderEngine)) {
         return false;
     }
+#endif
 
     if (mirroredId != INVALID_SCREEN_ID) {
         SetMirrorScreenSwap(node);
@@ -51,10 +51,15 @@ bool RSVirtualScreenProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, 
     renderFrameConfig_.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
 
     auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("RSVirtualScreenProcessor::Init for Screen(id %{public}" PRIu64 "): screenManager is null!",
+            node.GetScreenId());
+        return false;
+    }
     producerSurface_ = screenManager->GetProducerSurface(node.GetScreenId());
     if (producerSurface_ == nullptr) {
-        RS_LOGE(
-            "RSVirtualScreenProcessor::Init for Screen(id %" PRIu64 "): ProducerSurface is null!", node.GetScreenId());
+        RS_LOGE("RSVirtualScreenProcessor::Init for Screen(id %{public}" PRIu64 "): ProducerSurface is null!",
+            node.GetScreenId());
         return false;
     }
 
@@ -68,35 +73,29 @@ bool RSVirtualScreenProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, 
     if (canvas_ == nullptr) {
         return false;
     }
-#ifndef USE_ROSEN_DRAWING
-    canvas_->concat(screenTransformMatrix_);
-#else
     canvas_->ConcatMatrix(screenTransformMatrix_);
-#endif
 
     return true;
 }
 
 void RSVirtualScreenProcessor::PostProcess()
 {
-    if (producerSurface_ == nullptr) {
-        RS_LOGE("RSVirtualScreenProcessor::PostProcess surface is null!");
+    if (renderFrame_ == nullptr || canvas_ == nullptr || renderEngine_ == nullptr) {
+        RS_LOGE("RSVirtualScreenProcessor::PostProcess renderFrame or canvas or renderEngine is nullptr");
         return;
     }
-    auto surfaceId = producerSurface_->GetUniqueId();
-    renderEngine_->SetUiTimeStamp(renderFrame_, surfaceId);
-
-    if (renderFrame_ == nullptr) {
-        RS_LOGE("RSVirtualScreenProcessor::PostProcess renderFrame_ is null.");
-        return;
+    if (isSecurityDisplay_ && displayHasSecSurface_) {
+        canvas_->Clear(Drawing::Color::COLOR_BLACK);
     }
+    auto surfaceOhos = renderFrame_->GetSurface();
+    RSBaseRenderEngine::SetUiTimeStamp(renderFrame_, surfaceOhos);
     renderFrame_->Flush();
 }
 
 void RSVirtualScreenProcessor::ProcessSurface(RSSurfaceRenderNode& node)
 {
-    if (canvas_ == nullptr) {
-        RS_LOGE("RSVirtualScreenProcessor::ProcessSurface: Canvas is null!");
+    if (canvas_ == nullptr || renderEngine_ == nullptr) {
+        RS_LOGE("RSVirtualScreenProcessor::ProcessSurface canvas or renderEngine is nullptr");
         return;
     }
 
@@ -109,18 +108,12 @@ void RSVirtualScreenProcessor::ProcessSurface(RSSurfaceRenderNode& node)
     // clipHole: false.
     // forceCPU: true.
     auto params = RSDividedRenderUtil::CreateBufferDrawParam(node, false, false, false);
-#ifndef USE_ROSEN_DRAWING
-    const float adaptiveDstWidth = params.dstRect.width() * mirrorAdaptiveCoefficient_;
-    const float adaptiveDstHeight = params.dstRect.height() * mirrorAdaptiveCoefficient_;
-    params.dstRect.setWH(adaptiveDstWidth, adaptiveDstHeight);
-#else
     const float adaptiveDstWidth = params.dstRect.GetWidth() * mirrorAdaptiveCoefficient_;
     const float adaptiveDstHeight = params.dstRect.GetHeight() * mirrorAdaptiveCoefficient_;
     params.dstRect.SetLeft(0);
     params.dstRect.SetTop(0);
     params.dstRect.SetRight(adaptiveDstWidth);
     params.dstRect.SetBottom(adaptiveDstHeight);
-#endif
     renderEngine_->DrawSurfaceNodeWithParams(*canvas_, node, params);
 }
 
@@ -129,9 +122,9 @@ void RSVirtualScreenProcessor::ProcessDisplaySurface(RSDisplayRenderNode& node)
     RS_LOGI("RSVirtualScreenProcessor::ProcessDisplaySurface() is not supported.");
 }
 
-void RSVirtualScreenProcessor::ProcessDrivenSurface(RSDrivenSurfaceRenderNode& node)
+void RSVirtualScreenProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
 {
-    RS_LOGI("RSVirtualScreenProcessor::ProcessDrivenSurface() is not supported.");
+    RS_LOGI("RSVirtualScreenProcessor::ProcessRcdSurface() is not supported.");
 }
 } // namespace Rosen
 } // namespace OHOS

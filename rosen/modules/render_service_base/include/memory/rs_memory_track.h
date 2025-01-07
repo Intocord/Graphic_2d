@@ -24,6 +24,7 @@
 #include "common/rs_rect.h"
 #include "memory/rs_dfx_string.h"
 #include "memory/rs_memory_graphic.h"
+#include "pixel_map.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -38,7 +39,10 @@ struct MemoryInfo {
     size_t size = 0;
     int pid = 0;
     uint64_t nid = 0;
-    MEMORY_TYPE type;
+    uint64_t uid = 0;
+    MEMORY_TYPE type = MEMORY_TYPE::MEM_PIXELMAP;
+    OHOS::Media::AllocatorType allocType;
+    std::weak_ptr<OHOS::Media::PixelMap> pixelMap;
 };
 
 class MemoryNodeOfPid {
@@ -47,6 +51,7 @@ public:
     ~MemoryNodeOfPid() = default;
     MemoryNodeOfPid(size_t size, NodeId id);
     size_t GetMemSize();
+    void SetMemSize(size_t size);
     bool operator==(const MemoryNodeOfPid& other);
 private:
     size_t nodeSize_ = 0;
@@ -64,6 +69,8 @@ public:
     void UpdatePictureInfo(const void* addr, NodeId nodeId, pid_t pid);
     // count memory for hidumper
     MemoryGraphic CountRSMemory(const pid_t pid);
+    float GetAppMemorySizeInMB();
+    const std::unordered_map<NodeId, MemoryInfo>& GetMemNodeMap() { return memNodeMap_; }
 private:
     MemoryTrack() = default;
     ~MemoryTrack() = default;
@@ -72,11 +79,14 @@ private:
     MemoryTrack& operator=(const MemoryTrack&) = delete;
     MemoryTrack& operator=(const MemoryTrack&&) = delete;
     const char* MemoryType2String(MEMORY_TYPE type);
+    const std::string PixelMapInfo2String(MemoryInfo info);
+    const std::string AllocatorType2String(OHOS::Media::AllocatorType);
     std::string GenerateDumpTitle();
     std::string GenerateDetail(MemoryInfo info, uint64_t windowId, std::string& windowName, RectI& nodeFrameRect);
     void DumpMemoryNodeStatistics(DfxString& log);
     void DumpMemoryPicStatistics(DfxString& log,
-        std::function<std::tuple<uint64_t, std::string, RectI> (uint64_t)> func);
+        std::function<std::tuple<uint64_t, std::string, RectI> (uint64_t)> func,
+        const std::vector<MemoryInfo>& memPicRecord = {});
     bool RemoveNodeFromMap(const NodeId id, pid_t& pid, size_t& size);
     void RemoveNodeOfPidFromMap(const pid_t pid, const size_t size, const NodeId id);
     std::mutex mutex_;

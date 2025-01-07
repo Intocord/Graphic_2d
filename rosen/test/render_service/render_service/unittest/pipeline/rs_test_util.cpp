@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "rs_test_util.h"
+#include "pipeline/rs_render_node_gc.h"
 
 namespace OHOS::Rosen {
 NodeId RSTestUtil::id = 0;
@@ -24,7 +25,8 @@ std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNode()
     config.name += std::to_string(id);
     auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
     csurf = IConsumerSurface::Create(config.name);
-    rsSurfaceRenderNode->SetConsumer(csurf);
+    rsSurfaceRenderNode->GetRSSurfaceHandler()->SetConsumer(csurf);
+    rsSurfaceRenderNode->InitRenderParams();
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(rsSurfaceRenderNode);
     sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
     csurf->RegisterConsumerListener(listener);
@@ -34,7 +36,7 @@ std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNode()
 std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNodeWithBuffer()
 {
     auto rsSurfaceRenderNode = CreateSurfaceNode();
-    const auto& surfaceConsumer = rsSurfaceRenderNode->GetConsumer();
+    const auto& surfaceConsumer = rsSurfaceRenderNode->GetRSSurfaceHandler()->GetConsumer();
     auto producer = surfaceConsumer->GetProducer();
     psurf = Surface::CreateSurfaceAsProducer(producer);
     psurf->SetQueueSize(1);
@@ -48,8 +50,21 @@ std::shared_ptr<RSSurfaceRenderNode> RSTestUtil::CreateSurfaceNodeWithBuffer()
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int64_t timestamp = 0;
     ret = surfaceConsumer->AcquireBuffer(cbuffer, acquireFence, timestamp, damage);
-    auto& surfaceHandler = static_cast<RSSurfaceHandler&>(*(rsSurfaceRenderNode.get()));
+    auto& surfaceHandler = *rsSurfaceRenderNode->GetRSSurfaceHandler();
     surfaceHandler.SetBuffer(cbuffer, acquireFence, damage, timestamp);
+    auto drGPUContext = std::make_shared<Drawing::GPUContext>();
+    rsSurfaceRenderNode->SetDrawingGPUContext(drGPUContext.get());
     return rsSurfaceRenderNode;
+}
+
+void RSTestUtil::InitRenderNodeGC()
+{
+    auto& renderNodeGC = RSRenderNodeGC::Instance();
+    renderNodeGC.nodeBucket_ = std::queue<std::vector<RSRenderNode*>>();
+    renderNodeGC.drawableBucket_ = std::queue<std::vector<DrawableV2::RSRenderNodeDrawableAdapter*>>();
+    auto& memTrack = MemoryTrack::Instance();
+    memTrack.memNodeMap_ = std::unordered_map<NodeId, MemoryInfo>();
+    auto& memorySnapshot = MemorySnapshot::Instance();
+    memorySnapshot.appMemorySnapshots_ = std::unordered_map<pid_t, MemorySnapshotInfo>();
 }
 }

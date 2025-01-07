@@ -18,37 +18,53 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-TexgineFontStyle::TexgineFontStyle(): fontStyle_(std::make_shared<SkFontStyle>())
+TexgineFontStyle::TexgineFontStyle(): fontStyle_(std::make_shared<RSFontStyle>())
 {
 }
 
 TexgineFontStyle::TexgineFontStyle(
     int weight, int width, Slant slant): fontStyle_(
-        std::make_shared<SkFontStyle>(weight, width, static_cast<SkFontStyle::Slant>(slant)))
+        std::make_shared<RSFontStyle>(weight, width, static_cast<RSFontStyle::Slant>(slant)))
 {
 }
 
-TexgineFontStyle::TexgineFontStyle(std::shared_ptr<SkFontStyle> style)
+TexgineFontStyle::TexgineFontStyle(std::shared_ptr<RSFontStyle> style)
 {
     fontStyle_ = style;
 }
 
-std::shared_ptr<SkFontStyle> TexgineFontStyle::GetFontStyle() const
+std::shared_ptr<RSFontStyle> TexgineFontStyle::GetFontStyle() const
 {
     return fontStyle_;
 }
 
-void TexgineFontStyle::SetFontStyle(const std::shared_ptr<SkFontStyle> fontStyle)
+void TexgineFontStyle::SetFontStyle(const std::shared_ptr<RSFontStyle> fontStyle)
 {
     fontStyle_ = fontStyle;
 }
 
-void TexgineFontStyle::SetStyle(const SkFontStyle &style)
+void TexgineFontStyle::SetStyle(const RSFontStyle &style)
 {
     if (fontStyle_ == nullptr) {
         return;
     }
     *fontStyle_ = style;
+}
+
+int TexgineFontStyle::GetWeight() const
+{
+    if (fontStyle_ == nullptr) {
+        return 0;
+    }
+    return fontStyle_->GetWeight();
+}
+
+int TexgineFontStyle::GetWidth() const
+{
+    if (fontStyle_ == nullptr) {
+        return 0;
+    }
+    return fontStyle_->GetWidth();
 }
 } // namespace TextEngine
 } // namespace Rosen

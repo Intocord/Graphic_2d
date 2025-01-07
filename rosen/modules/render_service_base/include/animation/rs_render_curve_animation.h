@@ -31,6 +31,8 @@ public:
 
     virtual ~RSRenderCurveAnimation() = default;
 
+    void DumpAnimationInfo(std::string& out) const override;
+
     void SetInterpolator(const std::shared_ptr<RSInterpolator>& interpolator);
 
     const std::shared_ptr<RSInterpolator>& GetInterpolator() const;
@@ -38,8 +40,11 @@ public:
     bool Marshalling(Parcel& parcel) const override;
 
     [[nodiscard]] static RSRenderCurveAnimation* Unmarshalling(Parcel& parcel);
+
 protected:
     void OnSetFraction(float fraction) override;
+
+    void UpdateFractionAfterContinue() override;
 
     void OnAnimate(float fraction) override;
 

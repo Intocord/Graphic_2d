@@ -17,7 +17,8 @@
 
 namespace OHOS {
 namespace Rosen {
-SurfaceFrameOhosVulkan::SurfaceFrameOhosVulkan(sk_sp<SkSurface> surface, int32_t width, int32_t height)
+
+SurfaceFrameOhosVulkan::SurfaceFrameOhosVulkan(std::shared_ptr<Drawing::Surface> surface, int32_t width, int32_t height)
     : SurfaceFrameOhos(width, height), surface_(surface), colorSpace_(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB)
 {
 }
@@ -36,14 +37,14 @@ GraphicColorGamut SurfaceFrameOhosVulkan::GetColorSpace() const
     return colorSpace_;
 }
 
-SkCanvas* SurfaceFrameOhosVulkan::GetCanvas()
+Drawing::Canvas* SurfaceFrameOhosVulkan::GetCanvas()
 {
-    return surface_ != nullptr ? surface_->GetCanvas() : nullptr;
+    return surface_ != nullptr ? surface_->GetCanvas().get() : nullptr;
 }
 
-sk_sp<SkSurface> SurfaceFrameOhosVulkan::GetSurface()
+Drawing::Surface* SurfaceFrameOhosVulkan::GetSurface()
 {
-    return surface_;
+    return surface_ != nullptr ? surface_.get() : nullptr;
 }
 } // namespace Rosen
 } // namespace OHOS

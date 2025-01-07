@@ -15,7 +15,7 @@
 
 #include "draw/pen.h"
 
-#include "impl_interface/path_effect_impl.h"
+#include "static_factory.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -49,24 +49,29 @@ void Pen::SetColor(const Color& c)
     brush_.SetColor(c);
 }
 
-void Pen::SetColor(int c)
+void Pen::SetColor(uint32_t c)
 {
     brush_.SetColor(c);
 }
 
-void Pen::SetARGB(int r, int g, int b, int a)
+void Pen::SetARGB(int a, int r, int g, int b)
 {
-    return brush_.SetARGB(r, g, b, a);
+    return brush_.SetARGB(a, r, g, b);
 }
 
-Color4f Pen::GetColor4f()
+const Color4f& Pen::GetColor4f()
 {
     return brush_.GetColor4f();
 }
 
-std::shared_ptr<ColorSpace> Pen::GetColorSpace() const
+const std::shared_ptr<ColorSpace> Pen::GetColorSpace() const
 {
     return brush_.GetColorSpace();
+}
+
+const ColorSpace* Pen::GetColorSpacePtr() const
+{
+    return brush_.GetColorSpacePtr();
 }
 
 void Pen::SetColor(const Color4f& cf, std::shared_ptr<ColorSpace> s)
@@ -77,6 +82,11 @@ void Pen::SetColor(const Color4f& cf, std::shared_ptr<ColorSpace> s)
 uint32_t Pen::GetAlpha() const
 {
     return brush_.GetAlpha();
+}
+
+scalar Pen::GetAlphaF() const
+{
+    return brush_.GetAlphaF();
 }
 
 void Pen::SetAlpha(uint32_t a)
@@ -139,6 +149,26 @@ void Pen::SetBlendMode(BlendMode mode)
     return brush_.SetBlendMode(mode);
 }
 
+void Pen::SetBlender(std::shared_ptr<Blender> blender)
+{
+    brush_.SetBlender(blender);
+}
+
+void Pen::SetBlenderEnabled(bool blenderEnabled)
+{
+    blenderEnabled_ = blenderEnabled;
+}
+
+std::shared_ptr<Blender> Pen::GetBlender() const
+{
+    return brush_.GetBlender();
+}
+
+const Blender* Pen::GetBlenderPtr() const
+{
+    return brush_.GetBlenderPtr();
+}
+
 bool Pen::IsAntiAlias() const
 {
     return brush_.IsAntiAlias();
@@ -159,14 +189,24 @@ std::shared_ptr<PathEffect> Pen::GetPathEffect() const
     return pathEffect_;
 }
 
+const PathEffect* Pen::GetPathEffectPtr() const
+{
+    return pathEffect_.get();
+}
+
 void Pen::SetFilter(const Filter& filter)
 {
     brush_.SetFilter(filter);
 }
 
-Filter Pen::GetFilter() const
+const Filter& Pen::GetFilter() const
 {
     return brush_.GetFilter();
+}
+
+bool Pen::HasFilter() const
+{
+    return brush_.HasFilter();
 }
 
 void Pen::SetShaderEffect(std::shared_ptr<ShaderEffect> e)
@@ -179,9 +219,29 @@ std::shared_ptr<ShaderEffect> Pen::GetShaderEffect() const
     return brush_.GetShaderEffect();
 }
 
+const ShaderEffect* Pen::GetShaderEffectPtr() const
+{
+    return brush_.GetShaderEffectPtr();
+}
+
 void Pen::Reset()
 {
     *this = Pen();
+}
+
+void Pen::SetLooper(std::shared_ptr<BlurDrawLooper> blurDrawLooper)
+{
+    brush_.SetLooper(blurDrawLooper);
+}
+
+std::shared_ptr<BlurDrawLooper> Pen::GetLooper() const
+{
+    return brush_.GetLooper();
+}
+
+bool Pen::GetFillPath(const Path& src, Path& dst, const Rect* rect, const Matrix& matrix)
+{
+    return StaticFactory::GetFillPath(*this, src, dst, rect, matrix);
 }
 
 bool operator==(const Pen& p1, const Pen& p2)
@@ -192,8 +252,21 @@ bool operator==(const Pen& p1, const Pen& p2)
 
 bool operator!=(const Pen& p1, const Pen& p2)
 {
-    return p1.width_ != p2.width_ || p1.miterLimit_ != p2.miterLimit_ || p1.join_ != p2.join_ || p1.cap_ != p2.cap_ ||
-        p1.pathEffect_ != p2.pathEffect_ || p1.brush_ != p2.brush_;
+    return !(p1 == p2);
+}
+
+void Pen::Dump(std::string& out) const
+{
+    out += "[brush";
+    brush_.Dump(out);
+    out += " width:" + std::to_string(width_) + " miterLimit:" + std::to_string(miterLimit_);
+    out += " joinStyle:" + std::to_string(static_cast<int>(join_));
+    out += " capStyle:" + std::to_string(static_cast<int>(cap_));
+    if (pathEffect_ != nullptr) {
+        out += " pathEffect:" + std::to_string(static_cast<int>(pathEffect_->GetType()));
+    }
+    out += " blenderEnabled:" + std::string(blenderEnabled_ ? "true" : "false");
+    out += ']';
 }
 } // namespace Drawing
 } // namespace Rosen

@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("../../../../graphic_config.gni")
 
 config("window_animation_config") {
   include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/animation/window_animation/include" ]
@@ -29,17 +30,19 @@ ohos_shared_library("window_animation") {
 
   public_configs = [ ":window_animation_config" ]
 
+  branch_protector_ret = "pac_ret"
+
   cflags_cc = [ "-std=c++17" ]
 
-  public_deps = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:librender_service_client" ]
+  deps = [ "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
+    "c_utils:utils",
     "eventhandler:libeventhandler",
     "hilog:libhilog",
     "ipc:ipc_core",
   ]
 
-  innerapi_tags = [ "platformsdk" ]
   part_name = "graphic_2d"
   subsystem_name = "graphic"
 }

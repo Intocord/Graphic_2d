@@ -19,49 +19,64 @@
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
+#include <algorithm>
 
 #ifdef ENABLE_IPC_SECURITY
+#include "accesstoken_kit.h"
+#include "access_token.h"
 #include "ipc_skeleton.h"
-#include "tokenid_kit.h"
 #endif
 
 #include "common/rs_macros.h"
 #include "ipc_security/rs_ipc_interface_code_underlying_type.h"
+#include "ipc_security/rs_ipc_interface_permission_type.h"
+
+#include "nocopyable.h"
 
 namespace OHOS {
 namespace Rosen {
-using TokenIdType = uint64_t;
-
 class RSB_EXPORT RSInterfaceCodeAccessVerifierBase {
 public:
     virtual ~RSInterfaceCodeAccessVerifierBase() noexcept = default;
 
-    bool IsInterfaceCodeAccessible(CodeUnderlyingType code, const std::string& caller);
+    bool IsInterfaceCodeAccessible(CodeUnderlyingType code);
+    virtual bool IsAccessTimesVerificationPassed(CodeUnderlyingType code, uint32_t times) const;
+    static void GetAccessType(bool& isTokenTypeValid, bool& isNonSystemAppCalling);
 
-    /* specify the initialization of accessMap_ in the derived class */
-    virtual void InitializeAccessMap() = 0;
-
+    static bool IsSystemCalling(const std::string& callingCode);
 protected:
     /* this class cannot be instantiated */
     RSInterfaceCodeAccessVerifierBase() = default;
 
     /* specify the exclusive verification rules in the derived class */
-    virtual bool IsExtraVerificationPassed(CodeUnderlyingType code, const std::string& caller) = 0;
+    virtual bool IsExclusiveVerificationPassed(CodeUnderlyingType code) = 0;
 
     /* specify tools for verifying the access right */
-    TokenIdType GetCallingFullTokenID() const;
-    bool IsSystemApp() const;
+#ifdef ENABLE_IPC_SECURITY
+    static Security::AccessToken::ATokenTypeEnum GetTokenType();
+    Security::AccessToken::AccessTokenID GetTokenID() const;
+    bool CheckNativePermission(const Security::AccessToken::AccessTokenID tokenID, const std::string& permission) const;
+    bool CheckHapPermission(const Security::AccessToken::AccessTokenID tokenID, const std::string& permission) const;
+    std::string PermissionEnumToString(PermissionType permission) const;
+    bool AddPermission(CodeUnderlyingType interfaceName, const std::string& newPermission);
+    std::vector<std::string> GetPermissions(CodeUnderlyingType interfaceName) const;
+    int GetInterfacePermissionSize() const;
 
-    std::unordered_map<CodeUnderlyingType, std::unordered_set<TokenIdType>> accessMap_;
+    static bool IsSystemApp();
+#endif
+    bool IsAncoCalling(const std::string& callingCode) const;
+    bool IsFoundationCalling(const std::string& callingCode) const;
+    bool CheckPermission(CodeUnderlyingType code) const;
+    bool IsStylusServiceCalling(const std::string& callingCode) const;
 
 private:
-    RSInterfaceCodeAccessVerifierBase(const RSInterfaceCodeAccessVerifierBase&) = delete;
-    RSInterfaceCodeAccessVerifierBase& operator=(const RSInterfaceCodeAccessVerifierBase&) = delete;
-    RSInterfaceCodeAccessVerifierBase(RSInterfaceCodeAccessVerifierBase&&) = delete;
-    RSInterfaceCodeAccessVerifierBase& operator=(RSInterfaceCodeAccessVerifierBase&&) = delete;
+    DISALLOW_COPY_AND_MOVE(RSInterfaceCodeAccessVerifierBase);
 
     /* specify the communal verification rules in the base class */
-    bool IsCommonVerificationPassed(CodeUnderlyingType code, const std::string& caller);
+    bool IsCommonVerificationPassed(CodeUnderlyingType code);
+    std::unordered_map<CodeUnderlyingType, std::vector<std::string>> interfacePermissions_;
+
 };
 } // namespace Rosen
 } // namespace OHOS

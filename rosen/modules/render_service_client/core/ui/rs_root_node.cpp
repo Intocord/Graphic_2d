@@ -18,27 +18,73 @@
 #include "command/rs_root_node_command.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
+#include "transaction/rs_interfaces.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_director.h"
 
 namespace OHOS {
 namespace Rosen {
-std::shared_ptr<RSNode> RSRootNode::Create(bool isRenderServiceNode)
+namespace {
+bool RegisterTypefaceCallback()
 {
-    std::shared_ptr<RSRootNode> node(new RSRootNode(isRenderServiceNode));
+    static std::once_flag flag;
+    std::call_once(flag, []() {
+        std::function<bool (std::shared_ptr<Drawing::Typeface>)> registerTypefaceFunc =
+            [] (std::shared_ptr<Drawing::Typeface> typeface) -> bool {
+                static Rosen::RSInterfaces& interface = Rosen::RSInterfaces::GetInstance();
+                return interface.RegisterTypeface(typeface);
+            };
+        Drawing::Typeface::RegisterCallBackFunc(registerTypefaceFunc);
+
+        std::function<bool (std::shared_ptr<Drawing::Typeface>)> unregisterTypefaceFunc =
+            [] (std::shared_ptr<Drawing::Typeface> typeface) -> bool {
+                static Rosen::RSInterfaces& interface = Rosen::RSInterfaces::GetInstance();
+                return interface.UnRegisterTypeface(typeface);
+            };
+        Drawing::Typeface::UnRegisterCallBackFunc(unregisterTypefaceFunc);
+    });
+    return true;
+}
+
+class TypefaceAutoRegister {
+public:
+    TypefaceAutoRegister()
+    {
+        RegisterTypefaceCallback();
+    }
+
+    ~TypefaceAutoRegister()
+    {
+        Drawing::Typeface::RegisterCallBackFunc(nullptr);
+        Drawing::Typeface::UnRegisterCallBackFunc(nullptr);
+    }
+};
+
+#ifndef ARKUI_X_ENABLE
+// Prohibiting resigter the callback function in advance when arkui-x use custom's font
+TypefaceAutoRegister g_typefaceAutoRegister;
+#endif
+}
+
+std::shared_ptr<RSNode> RSRootNode::Create(bool isRenderServiceNode, bool isTextureExportNode)
+{
+    RegisterTypefaceCallback();
+
+    std::shared_ptr<RSRootNode> node(new RSRootNode(isRenderServiceNode, isTextureExportNode));
     RSNodeMap::MutableInstance().RegisterNode(node);
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
         return node;
     }
-    std::unique_ptr<RSCommand> command = std::make_unique<RSRootNodeCreate>(node->GetId());
+    std::unique_ptr<RSCommand> command = std::make_unique<RSRootNodeCreate>(node->GetId(), isTextureExportNode);
     transactionProxy->AddCommand(command, node->IsRenderServiceNode());
     return node;
 }
 
-RSRootNode::RSRootNode(bool isRenderServiceNode) : RSCanvasNode(isRenderServiceNode) {}
+RSRootNode::RSRootNode(bool isRenderServiceNode, bool isSamelayerRender)
+    : RSCanvasNode(isRenderServiceNode, isSamelayerRender) {}
 
 void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode) const
 {
@@ -46,7 +92,7 @@ void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode)
     if (transactionProxy == nullptr) {
         return;
     }
-    if (!IsUniRenderEnabled()) {
+    if (!IsUniRenderEnabled() || isTextureExportNode_) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSRootNodeAttachRSSurfaceNode>(GetId(),
             surfaceNode->GetId());
         transactionProxy->AddCommand(command, false);
@@ -65,12 +111,14 @@ void RSRootNode::SetEnableRender(bool flag) const
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSRootNodeSetEnableRender>(GetId(), flag);
     transactionProxy->AddCommand(command, IsRenderServiceNode());
-    transactionProxy->FlushImplicitTransaction();
+    if (!isTextureExportNode_) {
+        transactionProxy->FlushImplicitTransaction();
+    }
 }
 
 void RSRootNode::OnBoundsSizeChanged() const
 {
-    if (IsUniRenderEnabled()) {
+    if (IsUniRenderEnabled() && !isTextureExportNode_) {
         return;
     }
     // Planning: we should use frame size instead of bounds size to calculate the surface size.

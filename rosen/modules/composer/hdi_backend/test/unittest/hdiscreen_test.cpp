@@ -30,6 +30,7 @@ public:
 
     static inline std::unique_ptr<HdiScreen> hdiScreen_;
     static inline Mock::HdiDeviceMock* mockDevice_;
+    static constexpr const int32_t WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS = 5;
 };
 
 void HdiScreenTest::SetUpTestCase()
@@ -42,6 +43,7 @@ void HdiScreenTest::SetUpTestCase()
     EXPECT_CALL(*mockDevice_, GetScreenSupportedModes(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, GetScreenMode(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, SetScreenMode(_, _)).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*mockDevice_, SetScreenOverlayResolution(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, GetScreenPowerStatus(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, SetScreenPowerStatus(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, GetScreenBacklight(_, _)).WillRepeatedly(testing::Return(0));
@@ -55,9 +57,13 @@ void HdiScreenTest::SetUpTestCase()
     EXPECT_CALL(*mockDevice_, GetSupportedMetaDataKey(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, SetScreenVsyncEnabled(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockDevice_, SetScreenColorTransform(_, _)).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*mockDevice_, SetScreenConstraint(_, _, _, _)).WillRepeatedly(testing::Return(0));
 }
 
-void HdiScreenTest::TearDownTestCase() {}
+void HdiScreenTest::TearDownTestCase()
+{
+    sleep(WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS);
+}
 
 namespace {
 /*
@@ -77,6 +83,9 @@ HWTEST_F(HdiScreenTest, CheckDeviceNull001, Function | MediumTest| Level3)
     uint32_t modeId = 0;
     ASSERT_EQ(hdiScreen_->GetScreenMode(modeId), GRAPHIC_DISPLAY_NULL_PTR);
     ASSERT_EQ(hdiScreen_->SetScreenMode(modeId), GRAPHIC_DISPLAY_NULL_PTR);
+    uint32_t width = 1080;
+    uint32_t height = 1920;
+    ASSERT_EQ(hdiScreen_->SetScreenOverlayResolution(width, height), GRAPHIC_DISPLAY_NULL_PTR);
     GraphicDispPowerStatus status = GRAPHIC_POWER_STATUS_ON;
     ASSERT_EQ(hdiScreen_->GetScreenPowerStatus(status), GRAPHIC_DISPLAY_NULL_PTR);
     ASSERT_EQ(hdiScreen_->SetScreenPowerStatus(status), GRAPHIC_DISPLAY_NULL_PTR);
@@ -99,6 +108,10 @@ HWTEST_F(HdiScreenTest, CheckDeviceNull001, Function | MediumTest| Level3)
     ASSERT_EQ(hdiScreen_->GetHDRCapabilityInfos(infos), GRAPHIC_DISPLAY_NULL_PTR);
     std::vector<GraphicHDRMetadataKey> keys;
     ASSERT_EQ(hdiScreen_->GetSupportedMetaDataKey(keys), GRAPHIC_DISPLAY_NULL_PTR);
+    uint64_t frameId = 0;
+    uint64_t timestamp = 10000000;
+    uint32_t type = 0;
+    ASSERT_EQ(hdiScreen_->SetScreenConstraint(frameId, timestamp, type), GRAPHIC_DISPLAY_NULL_PTR);
 }
 
 /*
@@ -177,6 +190,21 @@ HWTEST_F(HdiScreenTest, SetScreenMode001, Function | MediumTest| Level3)
 {
     uint32_t modeId = 0;
     ASSERT_EQ(HdiScreenTest::hdiScreen_->SetScreenMode(modeId), 0);
+}
+
+/*
+* Function: SetScreenOverlayResolution001
+* Type: Function
+* Rank: Important(3)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetScreenOverlayResolution
+*                  2. check ret
+*/
+HWTEST_F(HdiScreenTest, SetScreenOverlayResolution001, Function | MediumTest| Level3)
+{
+    uint32_t width = 1080;
+    uint32_t height = 1920;
+    ASSERT_EQ(HdiScreenTest::hdiScreen_->SetScreenOverlayResolution(width, height), 0);
 }
 
 /*
@@ -368,6 +396,36 @@ HWTEST_F(HdiScreenTest, GetSupportedMetaDataKey001, Function | MediumTest | Leve
     ASSERT_EQ(HdiScreenTest::hdiScreen_->GetSupportedMetaDataKey(keys), 0);
 }
 
+/*
+* Function: SetScreenConstraint001
+* Type: Function
+* Rank: Important(3)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetScreenConstraint
+*                  2. check ret
+ */
+HWTEST_F(HdiScreenTest, SetScreenConstraint001, Function | MediumTest | Level3)
+{
+    uint64_t frameId = 0;
+    uint64_t timestamp = 10000000;
+    uint32_t type = 0;
+    ASSERT_EQ(HdiScreenTest::hdiScreen_->SetScreenConstraint(frameId, timestamp, type), 0);
+}
+
+/*
+ * Function: GetDisplayPropertyForHardCursor001
+ * Type: Function
+ * Rank: Important(3)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call GetDisplayPropertyForHardCursor
+ *                  2. check ret
+ */
+HWTEST_F(HdiScreenTest, GetDisplayPropertyForHardCursor001, Function | MediumTest | Level3)
+{
+    uint32_t screenId = 0;
+    bool res = hdiScreen_->GetDisplayPropertyForHardCursor(screenId);
+    EXPECT_FALSE(res);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS

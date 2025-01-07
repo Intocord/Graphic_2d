@@ -20,6 +20,7 @@
 #include "animation/rs_spring_interpolator.h"
 #include "animation/rs_steps_interpolator.h"
 #include "common/rs_common_def.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -63,9 +64,9 @@ RSAnimationTimingCurve::RSAnimationTimingCurve(float response, float dampingRati
 {}
 
 RSAnimationTimingCurve::RSAnimationTimingCurve(
-    float response, float dampingRatio, float initialVelocity, CurveType curveType)
+    float response, float dampingRatio, float initialVelocity, CurveType curveType, float minimumAmplitudeRatio)
     : type_(curveType), response_(response), dampingRatio_(dampingRatio), initialVelocity_(initialVelocity),
-      interpolator_(nullptr), customCurveFunc_(nullptr)
+      minimumAmplitudeRatio_(minimumAmplitudeRatio), interpolator_(nullptr), customCurveFunc_(nullptr)
 {}
 
 RSAnimationTimingCurve RSAnimationTimingCurve::CreateCustomCurve(const std::function<float(float)>& customCurveFunc)
@@ -81,17 +82,29 @@ RSAnimationTimingCurve RSAnimationTimingCurve::CreateCubicCurve(float ctrlX1, fl
 RSAnimationTimingCurve RSAnimationTimingCurve::CreateSpringCurve(
     float velocity, float mass, float stiffness, float damping)
 {
+    if (stiffness <= 0.0f || mass * stiffness <= 0.0f) {
+        ROSEN_LOGE("RSAnimationTimingCurve::CreateSpringCurve, invalid parameters.");
+        return RSAnimationTimingCurve(std::make_shared<RSSpringInterpolator>(
+            DEFAULT_RESPONSE, DEFAULT_DAMPING_RATIO, velocity));
+    }
     float response = 2 * PI * sqrt(mass / stiffness);
     float dampingRatio = (damping / (2 * sqrt(mass * stiffness)));
     return RSAnimationTimingCurve(std::make_shared<RSSpringInterpolator>(response, dampingRatio, velocity));
 }
 
 RSAnimationTimingCurve RSAnimationTimingCurve::CreateInterpolatingSpring(
-    float mass, float stiffness, float damping, float velocity)
+    float mass, float stiffness, float damping, float velocity, float minimumAmplitudeRatio)
 {
+    if (stiffness <= 0.0f || mass * stiffness <= 0.0f) {
+        ROSEN_LOGE("RSAnimationTimingCurve::CreateInterpolatingSpring, invalid parameters.");
+        return RSAnimationTimingCurve(
+            DEFAULT_RESPONSE, DEFAULT_DAMPING_RATIO, velocity,
+            CurveType::INTERPOLATING_SPRING, minimumAmplitudeRatio);
+    }
     float response = 2 * PI * sqrt(mass / stiffness);
     float dampingRatio = (damping / (2 * sqrt(mass * stiffness)));
-    return RSAnimationTimingCurve(response, dampingRatio, velocity, CurveType::INTERPOLATING_SPRING);
+    return RSAnimationTimingCurve(
+        response, dampingRatio, velocity, CurveType::INTERPOLATING_SPRING, minimumAmplitudeRatio);
 }
 
 RSAnimationTimingCurve RSAnimationTimingCurve::CreateStepsCurve(int32_t steps, StepsCurvePosition position)

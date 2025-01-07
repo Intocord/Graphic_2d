@@ -19,10 +19,12 @@
 #include <list>
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier/rs_modifier_type.h"
+#include "rs_animation_rate_decider.h"
 #include "rs_frame_rate_range.h"
 
 namespace OHOS {
@@ -42,13 +44,17 @@ public:
     RSAnimationManager& operator=(const RSAnimationManager&&) = delete;
     ~RSAnimationManager() = default;
 
+    void DumpAnimations(std::string& out) const;
     void AddAnimation(const std::shared_ptr<RSRenderAnimation>& animation);
     void RemoveAnimation(AnimationId keyId);
     void CancelAnimationByPropertyId(PropertyId id);
+    void AttemptCancelAnimationByAnimationId(const std::vector<AnimationId>& animations);
     const std::shared_ptr<RSRenderAnimation> GetAnimation(AnimationId id) const;
     void FilterAnimationByPid(pid_t pid);
+    uint32_t GetAnimationsSize();
+    pid_t GetAnimationPid() const;
 
-    std::pair<bool, bool> Animate(int64_t time, bool nodeIsOnTheTree);
+    std::tuple<bool, bool, bool> Animate(int64_t time, bool nodeIsOnTheTree, RSSurfaceNodeAbilityState abilityState);
 
     // spring animation related
     void RegisterSpringAnimation(PropertyId propertyId, AnimationId animId);
@@ -58,8 +64,17 @@ public:
     void RegisterPathAnimation(PropertyId propertyId, AnimationId animId);
     void UnregisterPathAnimation(PropertyId propertyId, AnimationId animId);
     std::shared_ptr<RSRenderAnimation> QueryPathAnimation(PropertyId propertyId);
+    // particle animation related
+    void RegisterParticleAnimation(PropertyId propertyId, AnimationId animId);
+    void UnregisterParticleAnimation(PropertyId propertyId, AnimationId animId);
+    const std::unordered_map<PropertyId, AnimationId>& GetParticleAnimations();
+    std::shared_ptr<RSRenderAnimation> GetParticleAnimation();
 
-    FrameRateRange GetFrameRateRangeFromRSAnimations();
+    const FrameRateRange& GetFrameRateRange() const;
+    const FrameRateRange& GetDecideFrameRateRange() const;
+
+    void SetRateDeciderEnable(bool enabled, const FrameRateGetFunc& func);
+    void SetRateDeciderScaleSize(float width, float height);
 
 private:
     void OnAnimationFinished(const std::shared_ptr<RSRenderAnimation>& animation);
@@ -67,9 +82,16 @@ private:
     std::unordered_map<AnimationId, std::shared_ptr<RSRenderAnimation>> animations_;
     std::unordered_map<PropertyId, AnimationId> springAnimations_;
     std::unordered_map<PropertyId, AnimationId> pathAnimations_;
+    std::unordered_map<PropertyId, AnimationId> particleAnimations_;
+    std::vector<AnimationId> pendingCancelAnimation_;
     friend class RSRenderNode;
+#ifdef RS_PROFILER_ENABLED
+    friend class RSProfiler;
+#endif
 
     FrameRateRange rsRange_ = {0, 0, 0};
+    RSAnimationRateDecider rateDecider_;
+    FrameRateGetFunc frameRateGetFunc_;
 };
 } // namespace Rosen
 } // namespace OHOS

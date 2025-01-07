@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkFontStyle.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -32,25 +32,38 @@ public:
     };
 
     TexgineFontStyle();
+
     TexgineFontStyle(int weight, int width, Slant slant);
-    explicit TexgineFontStyle(const std::shared_ptr<SkFontStyle> style);
+
+    explicit TexgineFontStyle(const std::shared_ptr<RSFontStyle> style);
+
+    /*
+     * @brief Sets SkFontStyle to TexgineFontStyle
+     */
+    void SetStyle(const RSFontStyle &style);
+
+    /*
+     * @brief Sets SkFontStyle to TexgineFontStyle
+     */
+    void SetFontStyle(const std::shared_ptr<RSFontStyle> fontStyle);
+
     /*
      * @brief Returns SkFontStyle
      */
-    std::shared_ptr<SkFontStyle> GetFontStyle() const;
+    std::shared_ptr<RSFontStyle> GetFontStyle() const;
 
     /*
-     * @brief Sets SkFontStyle to TexgineFontStyle
+     * @brief Returns weight
      */
-    void SetFontStyle(const std::shared_ptr<SkFontStyle> fontStyle);
+    int GetWeight() const;
 
     /*
-     * @brief Sets SkFontStyle to TexgineFontStyle
+     * @brief Returns width
      */
-    void SetStyle(const SkFontStyle &style);
+    int GetWidth() const;
 
 private:
-    std::shared_ptr<SkFontStyle> fontStyle_ = nullptr;
+    std::shared_ptr<RSFontStyle> fontStyle_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

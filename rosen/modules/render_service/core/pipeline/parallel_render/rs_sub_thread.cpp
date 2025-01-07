@@ -14,67 +14,71 @@
  */
 
 #define EGL_EGLEXT_PROTOTYPES
+
 #include "rs_sub_thread.h"
 
 #include <string>
+
+#include "drawable/rs_render_node_drawable.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 #include "GLES3/gl3.h"
 #include "include/core/SkCanvas.h"
+
+#include "memory/rs_memory_graphic.h"
+#include "memory/rs_memory_manager.h"
 #include "memory/rs_tag_tracker.h"
-#include "rs_trace.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "pipeline/rs_main_thread.h"
-#include "memory/rs_memory_manager.h"
+#include "pipeline/rs_surface_render_node.h"
+#include "pipeline/rs_uifirst_manager.h"
+#include "pipeline/rs_uni_render_thread.h"
 #include "pipeline/rs_uni_render_util.h"
 #include "pipeline/rs_uni_render_visitor.h"
-#include "pipeline/rs_surface_render_node.h"
+#include "rs_trace.h"
+
 #ifdef RES_SCHED_ENABLE
-#include "res_type.h"
-#include "res_sched_client.h"
+#include "qos.h"
 #endif
 
 namespace OHOS::Rosen {
-namespace {
-#ifdef RES_SCHED_ENABLE
-    const uint32_t RS_SUB_QOS_LEVEL = 7;
-    constexpr const char* RS_BUNDLE_NAME = "render_service";
-#endif
-}
 RSSubThread::~RSSubThread()
 {
-    RS_LOGI("~RSSubThread():%d", threadIndex_);
-    PostTask([this]() {
+    RS_LOGI("~RSSubThread():%{public}d", threadIndex_);
+    PostSyncTask([this]() {
         DestroyShareEglContext();
     });
 }
 
-void RSSubThread::Start()
+pid_t RSSubThread::Start()
 {
-    RS_LOGI("RSSubThread::Start():%d", threadIndex_);
+    RS_LOGI("RSSubThread::Start():%{public}d", threadIndex_);
     std::string name = "RSSubThread" + std::to_string(threadIndex_);
     runner_ = AppExecFwk::EventRunner::Create(name);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    pid_t tid;
+    PostSyncTask([&tid]() {
+        tid = gettid();
+    });
     PostTask([this]() {
 #ifdef RES_SCHED_ENABLE
-        std::string strBundleName = RS_BUNDLE_NAME;
-        std::string strPid = std::to_string(getpid());
-        std::string strTid = std::to_string(gettid());
-        std::string strQos = std::to_string(RS_SUB_QOS_LEVEL);
-        std::unordered_map<std::string, std::string> mapPayload;
-        mapPayload["pid"] = strPid;
-        mapPayload[strTid] = strQos;
-        mapPayload["bundleName"] = strBundleName;
-        uint32_t type = OHOS::ResourceSchedule::ResType::RES_TYPE_THREAD_QOS_CHANGE;
-        int64_t value = 0;
-        OHOS::ResourceSchedule::ResSchedClient::GetInstance().ReportData(type, value, mapPayload);
+        auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
+        RS_LOGI("RSSubThread%{public}d: SetThreadQos retcode = %{public}d", threadIndex_, ret);
 #endif
         grContext_ = CreateShareGrContext();
+        if (grContext_ == nullptr) {
+            return;
+        }
+        grContext_->RegisterPostFunc([this](const std::function<void()>& task) {
+            PostTask(task);
+        });
     });
+    return tid;
 }
 
-void RSSubThread::PostTask(const std::function<void()>& task)
+void RSSubThread::PostTask(const std::function<void()>& task, const std::string& name)
 {
     if (handler_) {
-        handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+        handler_->PostImmediateTask(task, name);
     }
 }
 
@@ -85,18 +89,46 @@ void RSSubThread::PostSyncTask(const std::function<void()>& task)
     }
 }
 
+void RSSubThread::RemoveTask(const std::string& name)
+{
+    if (handler_) {
+        handler_->RemoveTask(name);
+    }
+}
+
 void RSSubThread::DumpMem(DfxString& log)
 {
-    PostSyncTask([&log, this]() {
-        MemoryManager::DumpDrawingGpuMemory(log, grContext_.get());
+    std::vector<std::pair<NodeId, std::string>> nodeTags;
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    nodeMap.TraverseSurfaceNodes([&nodeTags](const std::shared_ptr<RSSurfaceRenderNode> node) {
+        if (node == nullptr) {
+            return;
+        }
+        std::string name = node->GetName() + " " + std::to_string(node->GetId());
+        nodeTags.push_back({node->GetId(), name});
     });
+    PostSyncTask([&log, &nodeTags, this]() {
+        MemoryManager::DumpDrawingGpuMemory(log, grContext_.get(), nodeTags);
+    });
+}
+
+float RSSubThread::GetAppGpuMemoryInMB()
+{
+    float total = 0.f;
+    PostSyncTask([&total, this]() {
+        total = MemoryManager::GetAppGpuMemoryInMB(grContext_.get());
+    });
+    return total;
 }
 
 void RSSubThread::CreateShareEglContext()
 {
-#ifdef RS_ENABLE_GL
     if (renderContext_ == nullptr) {
         RS_LOGE("renderContext_ is nullptr");
+        return;
+    }
+#ifdef RS_ENABLE_GL
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
         return;
     }
     eglShareContext_ = renderContext_->CreateShareContext();
@@ -114,6 +146,9 @@ void RSSubThread::CreateShareEglContext()
 void RSSubThread::DestroyShareEglContext()
 {
 #ifdef RS_ENABLE_GL
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
     if (renderContext_ != nullptr) {
         eglDestroyContext(renderContext_->GetEGLDisplay(), eglShareContext_);
         eglShareContext_ = EGL_NO_CONTEXT;
@@ -124,151 +159,353 @@ void RSSubThread::DestroyShareEglContext()
 
 void RSSubThread::RenderCache(const std::shared_ptr<RSSuperRenderTask>& threadTask)
 {
+    RS_TRACE_NAME("RSSubThread::RenderCache");
     if (threadTask == nullptr) {
+        RS_LOGE("RSSubThread::RenderCache threadTask is nullptr");
+        return;
+    }
+    if (threadTask->GetTaskSize() == 0) {
+        RS_LOGE("RSSubThread::RenderCache no task");
         return;
     }
     if (grContext_ == nullptr) {
         grContext_ = CreateShareGrContext();
         if (grContext_ == nullptr) {
-            RS_LOGI("grContext is null");
             return;
         }
     }
     auto visitor = std::make_shared<RSUniRenderVisitor>();
     visitor->SetSubThreadConfig(threadIndex_);
-#ifdef RS_ENABLE_GL
+    visitor->SetFocusedNodeId(RSMainThread::Instance()->GetFocusNodeId(),
+        RSMainThread::Instance()->GetFocusLeashWindowId());
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        RS_LOGE("RSSubThread::RenderCache screenManager is nullptr");
+        return;
+    }
+    visitor->SetScreenInfo(screenManager->QueryScreenInfo(screenManager->GetDefaultScreenId()));
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    bool needRequestVsync = false;
     while (threadTask->GetTaskSize() > 0) {
         auto task = threadTask->GetNextRenderTask();
         if (!task || (task->GetIdx() == 0)) {
-            RS_LOGE("renderTask is nullptr");
             continue;
         }
-        auto node = task->GetNode();
-        if (!node) {
-            RS_LOGE("surfaceNode is nullptr");
+        auto nodeDrawable = task->GetNode();
+        if (!nodeDrawable) {
             continue;
         }
-        auto surfaceNodePtr = node->ReinterpretCastTo<RSSurfaceRenderNode>();
+        auto surfaceNodePtr = std::static_pointer_cast<RSSurfaceRenderNode>(nodeDrawable);
         if (!surfaceNodePtr) {
-            RS_LOGE("RenderCache ReinterpretCastTo fail");
             continue;
         }
         // flag CacheSurfaceProcessed is used for cacheCmdskippedNodes collection in rs_mainThread
         surfaceNodePtr->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
-
         if (RSMainThread::Instance()->GetFrameCount() != threadTask->GetFrameCount()) {
             surfaceNodePtr->SetCacheSurfaceProcessedStatus(CacheProcessStatus::WAITING);
             continue;
         }
 
-        RS_TRACE_NAME_FMT("draw cache render node: [%s, %llu]", surfaceNodePtr->GetName().c_str(),
+        RS_TRACE_NAME_FMT("draw cache render nodeDrawable: [%s, %llu]", surfaceNodePtr->GetName().c_str(),
             surfaceNodePtr->GetId());
-        if (surfaceNodePtr->GetCacheSurface(threadIndex_, true) == nullptr) {
-            RSRenderNode::ClearCacheSurfaceFunc func = std::bind(&RSUniRenderUtil::ClearNodeCacheSurface,
-                std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+        if (surfaceNodePtr->GetCacheSurface(threadIndex_, true) == nullptr || surfaceNodePtr->NeedInitCacheSurface()) {
+            RSRenderNode::ClearCacheSurfaceFunc func = &RSUniRenderUtil::ClearNodeCacheSurface;
             surfaceNodePtr->InitCacheSurface(grContext_.get(), func, threadIndex_);
         }
-#ifndef USE_ROSEN_DRAWING
+
         RSTagTracker nodeProcessTracker(grContext_.get(), surfaceNodePtr->GetId(),
-            RSTagTracker::TAGTYPE::TAG_SUB_THREAD);
-#endif
+            RSTagTracker::TAGTYPE::TAG_SUB_THREAD, surfaceNodePtr->GetName());
         bool needNotify = !surfaceNodePtr->HasCachedTexture();
-        node->Process(visitor);
-#ifndef USE_ROSEN_DRAWING
+        nodeDrawable->Process(visitor);
         nodeProcessTracker.SetTagEnd();
-#ifndef NEW_SKIA
-        auto skCanvas = surfaceNodePtr->GetCacheSurface(threadIndex_, true) ?
-            surfaceNodePtr->GetCacheSurface(threadIndex_, true)->getCanvas() : nullptr;
-        if (skCanvas) {
-            RS_TRACE_NAME_FMT("render cache flush, %s", surfaceNodePtr->GetName().c_str());
-            skCanvas->flush();
-        } else {
-            RS_LOGE("skCanvas is nullptr, flush failed");
-        }
-#else
-        if (surfaceNodePtr && surfaceNodePtr->GetCacheSurface(threadIndex_, true)) {
-            RS_TRACE_NAME_FMT("Render cache skSurface flush and submit");
+        auto cacheSurface = surfaceNodePtr->GetCacheSurface(threadIndex_, true);
+        if (cacheSurface) {
+            RS_TRACE_NAME_FMT("Rendercache skSurface flush and submit");
             RSTagTracker nodeFlushTracker(grContext_.get(), surfaceNodePtr->GetId(),
-                RSTagTracker::TAGTYPE::TAG_SUB_THREAD);
-            surfaceNodePtr->GetCacheSurface(threadIndex_, true)->flushAndSubmit(true);
+                RSTagTracker::TAGTYPE::TAG_SUB_THREAD, surfaceNodePtr->GetName());
+            cacheSurface->FlushAndSubmit(true);
             nodeFlushTracker.SetTagEnd();
         }
-#endif
-#else
-        auto canvas = surfaceNodePtr->GetCacheSurface(threadIndex_, true) ?
-            surfaceNodePtr->GetCacheSurface(threadIndex_, true)->GetCanvas() : nullptr;
-        if (canvas) {
-            RS_TRACE_NAME_FMT("render cache flush, %s", surfaceNodePtr->GetName().c_str());
-            canvas->Flush();
-        } else {
-            RS_LOGE("skCanvas is nullptr, flush failed");
-        }
-#endif
         surfaceNodePtr->UpdateBackendTexture();
+        RSMainThread::Instance()->PostTask([]() {
+            RSMainThread::Instance()->SetIsCachedSurfaceUpdated(true);
+        });
         surfaceNodePtr->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DONE);
+        surfaceNodePtr->SetCacheSurfaceNeedUpdated(true);
+        needRequestVsync = true;
 
         if (needNotify) {
-            RSSubThreadManager::Instance()->NodeTaskNotify(node->GetId());
+            RSSubThreadManager::Instance()->NodeTaskNotify(nodeDrawable->GetId());
         }
     }
-    eglCreateSyncKHR(renderContext_->GetEGLDisplay(), EGL_SYNC_FENCE_KHR, nullptr);
+    if (needRequestVsync) {
+        RSMainThread::Instance()->RequestNextVSync();
+    }
 #endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-sk_sp<GrDirectContext> RSSubThread::CreateShareGrContext()
-#else
-sk_sp<GrContext> RSSubThread::CreateShareGrContext()
-#endif
+void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
 {
-    RS_TRACE_NAME("CreateShareGrContext");
-    CreateShareEglContext();
-    const GrGLInterface *grGlInterface = GrGLCreateNativeInterface();
-    sk_sp<const GrGLInterface> glInterface(grGlInterface);
-    if (glInterface.get() == nullptr) {
-        RS_LOGE("CreateShareGrContext failed");
-        return nullptr;
+    if (grContext_ == nullptr) {
+        grContext_ = CreateShareGrContext();
+        if (grContext_ == nullptr) {
+            RS_LOGE("RSSubThread::RenderCache DrawableCache grContext is null");
+            return;
+        }
+    }
+    if (!nodeDrawable) {
+        return;
     }
 
-    GrContextOptions options = {};
-    options.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
-    options.fPreferExternalImagesOverES3 = true;
-    options.fDisableDistanceFieldPaths = true;
+    NodeId nodeId = nodeDrawable->GetId();
+    nodeDrawable->SetSubThreadSkip(false);
 
-    auto handler = std::make_shared<MemoryHandler>();
-    auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-    auto size = glesVersion ? strlen(glesVersion) : 0;
-    /* /data/service/el0/render_service is shader cache dir*/
-    handler->ConfigureContext(&options, glesVersion, size, "/data/service/el0/render_service", true);
+    RS_TRACE_NAME_FMT("RSSubThread::DrawableCache [%s]", nodeDrawable->GetName().c_str());
+    RSTagTracker tagTracker(grContext_.get(), nodeId, RSTagTracker::TAGTYPE::TAG_SUB_THREAD, nodeDrawable->GetName());
 
-#ifdef NEW_SKIA
-    sk_sp<GrDirectContext> grContext = GrDirectContext::MakeGL(std::move(glInterface), options);
-#else
-    sk_sp<GrContext> grContext = GrContext::MakeGL(std::move(glInterface), options);
-#endif
-    if (grContext == nullptr) {
-        RS_LOGE("nullptr grContext is null");
-        return nullptr;
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
+    if (UNLIKELY(!surfaceParams)) {
+        return;
     }
-    return grContext;
+    // set cur firstlevel node in subThread
+    RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
+        surfaceParams->GetFirstLevelNodeId(), surfaceParams->GetUifirstRootNodeId(), surfaceParams->GetId());
+    nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
+    if (nodeDrawable->HasCachedTexture() &&
+        nodeDrawable->GetTaskFrameCount() != RSUniRenderThread::Instance().GetFrameCount()) {
+        RS_TRACE_NAME_FMT("subthread skip node id %llu", nodeId);
+        nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::SKIPPED);
+        nodeDrawable->SetSubThreadSkip(true);
+        doingCacheProcessNum_--;
+        return;
+    }
+    if (nodeDrawable->UseDmaBuffer()) {
+        DrawableCacheWithDma(nodeDrawable);
+    } else {
+        DrawableCacheWithSkImage(nodeDrawable);
+    }
+
+    RSMainThread::Instance()->PostTask([]() {
+        RSMainThread::Instance()->SetIsCachedSurfaceUpdated(true);
+    });
+
+    nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DONE);
+    nodeDrawable->SetCacheSurfaceNeedUpdated(true);
+
+    RSSubThreadManager::Instance()->NodeTaskNotify(nodeId);
+
+    RSMainThread::Instance()->RequestNextVSync("subthread");
+
+    // mark nodedrawable can release
+    RSUifirstManager::Instance().AddProcessDoneNode(nodeId);
+    doingCacheProcessNum_--;
 }
-#else
+
 std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
 {
-    ROSEN_LOGE("[%s:%d] Drawing is not supported", __func__, __LINE__);
+    RS_TRACE_NAME("CreateShareGrContext");
+#ifdef RS_ENABLE_GL
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        CreateShareEglContext();
+        auto gpuContext = std::make_shared<Drawing::GPUContext>();
+        Drawing::GPUContextOptions options;
+        auto handler = std::make_shared<MemoryHandler>();
+        auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        auto size = glesVersion ? strlen(glesVersion) : 0;
+        handler->ConfigureContext(&options, glesVersion, size);
+
+        if (!gpuContext->BuildFromGL(options)) {
+            RS_LOGE("nullptr gpuContext is null");
+            return nullptr;
+        }
+        return gpuContext;
+    }
+#endif
+
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        auto gpuContext = std::make_shared<Drawing::GPUContext>();
+        Drawing::GPUContextOptions options;
+        auto handler = std::make_shared<MemoryHandler>();
+        std::string vulkanVersion = RsVulkanContext::GetSingleton().GetVulkanVersion();
+        auto size = vulkanVersion.size();
+        handler->ConfigureContext(&options, vulkanVersion.c_str(), size);
+        bool useHBackendContext = false;
+#ifdef RS_ENABLE_VKQUEUE_PRIORITY
+        if (!RSSystemProperties::IsPcType() || threadIndex_ != 0) {
+            useHBackendContext = RSSystemProperties::GetVkQueuePriorityEnable();
+        }
+#endif
+        if (!gpuContext->BuildFromVK(RsVulkanContext::GetSingleton().GetGrVkBackendContext(useHBackendContext),
+            options)) {
+            RS_LOGE("nullptr gpuContext is null");
+            return nullptr;
+        }
+        MemoryManager::SetGpuMemoryLimit(gpuContext.get());
+        return gpuContext;
+    }
+#endif
     return nullptr;
 }
-#endif
+
+void RSSubThread::DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
+{
+    if (!nodeDrawable) {
+        RS_LOGE("RSSubThread::DrawableCacheWithSkImage nodeDrawable is nullptr");
+        return;
+    }
+    auto cacheSurface = nodeDrawable->GetCacheSurface(threadIndex_, true);
+    bool isHdrSurface = false;
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
+    if (surfaceParams != nullptr) {
+        isHdrSurface = surfaceParams->GetHDRPresent();
+    }
+    bool isScRGBEnable = RSSystemParameters::IsNeedScRGBForP3(nodeDrawable->GetTargetColorGamut()) &&
+        RSMainThread::Instance()->IsUIFirstOn();
+    bool isNeedFP16 = isHdrSurface || isScRGBEnable;
+    bool bufferFormatNeedUpdate = nodeDrawable->BufferFormatNeedUpdate(cacheSurface, isNeedFP16);
+    if (!cacheSurface || nodeDrawable->NeedInitCacheSurface() || bufferFormatNeedUpdate) {
+        DrawableV2::RSSurfaceRenderNodeDrawable::ClearCacheSurfaceFunc func = &RSUniRenderUtil::ClearNodeCacheSurface;
+        nodeDrawable->InitCacheSurface(grContext_.get(), func, threadIndex_, isNeedFP16);
+        cacheSurface = nodeDrawable->GetCacheSurface(threadIndex_, true);
+    }
+
+    if (!cacheSurface) {
+        RS_LOGE("RSSubThread::DrawableCacheWithSkImage cacheSurface is nullptr");
+        return;
+    }
+
+    auto rscanvas = std::make_shared<RSPaintFilterCanvas>(cacheSurface.get());
+    if (rscanvas == nullptr) {
+        RS_LOGE("RSSubThread::DrawableCacheWithSkImage canvas is nullptr");
+        return;
+    }
+    SetHighContrastIfEnabled(*rscanvas);
+    rscanvas->SetIsParallelCanvas(true);
+    rscanvas->SetDisableFilterCache(true);
+    rscanvas->SetParallelThreadIdx(threadIndex_);
+    rscanvas->SetScreenId(nodeDrawable->GetScreenId());
+    rscanvas->SetTargetColorGamut(nodeDrawable->GetTargetColorGamut());
+    rscanvas->SetHdrOn(nodeDrawable->GetHDRPresent());
+    rscanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    nodeDrawable->SubDraw(*rscanvas);
+    bool optFenceWait = RSMainThread::Instance()->GetDeviceType() == DeviceType::PC ? false : true;
+    RSUniRenderUtil::OptimizedFlushAndSubmit(cacheSurface, grContext_.get(), optFenceWait);
+    nodeDrawable->UpdateBackendTexture();
+
+    // uifirst_debug dump img, run following commands to grant permissions before dump, otherwise dump maybe fail:
+    // 1. hdc shell mount -o rw,remount /
+    // 2. hdc shell setenforce 0 # close selinux temporarily
+    // 3. hdc shell chmod 0777 /data
+    RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(cacheSurface, nodeDrawable->GetName());
+}
+
+void RSSubThread::DrawableCacheWithDma(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
+{
+    RS_TRACE_NAME("DrawableCacheWithDma");
+    if (!nodeDrawable) {
+        RS_LOGE("RSSubThread::DrawableCache nodeDrawable is nullptr");
+        return;
+    }
+    if (!nodeDrawable->IsSurfaceCreated()) {
+        nodeDrawable->CreateSurface();
+    }
+    auto renderFrame = nodeDrawable->RequestFrame(renderContext_, grContext_);
+    if (!renderFrame) {
+        RS_LOGE("RSSubThread::DrawableCache renderFrame is nullptr");
+        return;
+    }
+    auto drSurface = renderFrame->GetFrame()->GetSurface();
+    if (!drSurface) {
+        RS_LOGE("RSSubThread::DrawableCache DrawingSurface is null");
+        return;
+    }
+    auto rsCanvas = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
+    if (rsCanvas == nullptr) {
+        RS_LOGE("RSSubThread::DrawableCache canvas is nullptr");
+        return;
+    }
+    SetHighContrastIfEnabled(*rsCanvas);
+    rsCanvas->SetIsParallelCanvas(true);
+    rsCanvas->SetDisableFilterCache(true);
+    rsCanvas->SetParallelThreadIdx(threadIndex_);
+    rsCanvas->SetScreenId(nodeDrawable->GetScreenId());
+    rsCanvas->SetTargetColorGamut(nodeDrawable->GetTargetColorGamut());
+    nodeDrawable->ClipRoundRect(*rsCanvas);
+    rsCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    nodeDrawable->SubDraw(*rsCanvas);
+    bool optFenceWait = RSMainThread::Instance()->GetDeviceType() == DeviceType::PC ? false : true;
+    RS_TRACE_BEGIN("FlushFrame");
+    RSUniRenderUtil::OptimizedFlushAndSubmit(drSurface, grContext_.get(), optFenceWait);
+    renderFrame->Flush();
+    RS_TRACE_END();
+    // uifirst_debug dump img, run following commands to grant permissions before dump, otherwise dump maybe fail:
+    // 1. hdc shell mount -o rw,remount /
+    // 2. hdc shell setenforce 0 # close selinux temporarily
+    // 3. hdc shell chmod 0777 /data
+    RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(drSurface, nodeDrawable->GetName());
+}
 
 void RSSubThread::ResetGrContext()
 {
-    RS_TRACE_NAME("ResetGrContext release resource");
+    RS_TRACE_NAME_FMT("subthread ResetGrContext release resource");
     if (grContext_ == nullptr) {
         return;
     }
-#ifndef USE_ROSEN_DRAWING
-    grContext_->purgeUnlockedResources(false);
-#endif
+    grContext_->FlushAndSubmit(true);
+    grContext_->FreeGpuResources();
+}
+
+void RSSubThread::ThreadSafetyReleaseTexture()
+{
+    if (grContext_ == nullptr) {
+        return;
+    }
+    grContext_->FreeGpuResources();
+}
+
+void RSSubThread::ReleaseSurface()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    while (tmpSurfaces_.size() > 0) {
+        auto tmp = tmpSurfaces_.front();
+        tmpSurfaces_.pop();
+        tmp = nullptr;
+    }
+}
+
+void RSSubThread::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    tmpSurfaces_.push(std::move(surface));
+}
+
+MemoryGraphic RSSubThread::CountSubMem(int pid)
+{
+    MemoryGraphic memoryGraphic;
+    PostSyncTask([&pid, &memoryGraphic, this]() {
+        memoryGraphic = MemoryManager::CountPidMemory(pid, grContext_.get());
+    });
+    return memoryGraphic;
+}
+
+void RSSubThread::ReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
+{
+    if (!nodeDrawable) {
+        return;
+    }
+    const auto& param = nodeDrawable->GetRenderParams();
+    if (!param) {
+        return;
+    }
+    nodeDrawable->ClearCacheSurfaceOnly();
+}
+
+void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
+{
+    auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+    if (renderEngine) {
+        canvas.SetHighContrast(renderEngine->IsHighContrastEnabled());
+    }
 }
 }

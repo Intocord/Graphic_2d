@@ -24,19 +24,43 @@ namespace OHOS {
 namespace Rosen {
 class RSUniRenderProcessor : public RSProcessor {
 public:
+    static inline constexpr RSProcessorType Type = RSProcessorType::UNIRENDER_PROCESSOR;
+    RSProcessorType GetType() const override
+    {
+        return Type;
+    }
+    
     RSUniRenderProcessor();
     ~RSUniRenderProcessor() noexcept override;
 
     bool Init(RSDisplayRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
               std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
+    void CreateLayer(const RSSurfaceRenderNode& node, RSSurfaceRenderParams& params) override;
     void ProcessSurface(RSSurfaceRenderNode& node) override;
     void ProcessDisplaySurface(RSDisplayRenderNode& node) override;
-    void ProcessDrivenSurface(RSDrivenSurfaceRenderNode& node) override;
+    void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    std::vector<LayerInfoPtr> GetLayers() const;
+#endif
+
+    // called by render thread
+    bool InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenId mirroredId,
+        std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
+    void CreateUIFirstLayer(DrawableV2::RSSurfaceRenderNodeDrawable& drawable, RSSurfaceRenderParams& params) override;
+    void CreateLayerForRenderThread(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) override;
+    void ProcessSurfaceForRenderThread(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) override;
+    void ProcessDisplaySurfaceForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable) override;
+
 private:
+    bool GetForceClientForDRM(RSSurfaceRenderParams& params);
+    LayerInfoPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
+        sptr<SurfaceBuffer>& prebuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence);
+    void ProcessLayerSetCropRect(LayerInfoPtr& layerInfoPtr, RSLayerInfo& layerInfo, sptr<SurfaceBuffer> buffer);
+    void CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRenderParams& params);
     std::unique_ptr<RSUniRenderComposerAdapter> uniComposerAdapter_;
     std::vector<LayerInfoPtr> layers_;
-    size_t layerNum = 0;
+    bool isPhone_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

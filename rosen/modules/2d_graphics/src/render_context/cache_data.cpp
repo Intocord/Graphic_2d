@@ -20,110 +20,222 @@
 #include <sys/stat.h>
 #include <cstring>
 #include <securec.h>
-#include "utils/log.h"
+#include "render_context_log.h"
+#ifdef PRELOAD_SHADER_CACHE
+#include "shader_cache_utils.h"
+#endif
 
 namespace OHOS {
+const char* RS_CACHE_MAGIC_HEAD = "OHRS";
+const int RS_CACHE_MAGIC_HEAD_LEN = 4;
+const int RS_CACHE_HEAD_LEN = 8;
+const int RS_BYTE_SIZE = 8;
 namespace Rosen {
-CacheData::CacheData (const size_t maxKeySize, const size_t maxValueSize,
+CacheData::CacheData(const size_t maxKeySize, const size_t maxValueSize,
     const size_t maxTotalSize, const std::string& fileName)
     : maxKeySize_(maxKeySize),
     maxValueSize_(maxValueSize),
     maxTotalSize_(maxTotalSize),
     cacheDir_(fileName) {}
 
-CacheData::~CacheData()
+CacheData::~CacheData() {}
+
+uint32_t CacheData::CrcGen(const uint8_t *buffer, size_t bufferSize)
 {
-    LOGE("CacheData: destroying CacheData");
+    const uint32_t polynoimal = 0xEDB88320;
+    uint32_t crc = 0xFFFFFFFF;
+
+    for (size_t i = 0; i < bufferSize ; ++i) {
+        crc ^= (static_cast<uint32_t>(buffer[i]));
+        for (size_t j = 0; j < RS_BYTE_SIZE; ++j) {
+            if (crc & 0x01) {
+                crc = (crc >> 1) ^ polynoimal;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    return crc ^ 0xFFFFFFFF;
 }
 
-void CacheData::ReadFromFile()
+bool CacheData::IsValidFile(uint8_t *buffer, size_t bufferSize)
+{
+    if (memcmp(buffer, RS_CACHE_MAGIC_HEAD, RS_CACHE_MAGIC_HEAD_LEN) != 0) {
+        LOGE("abandon, because of mismatched RS_CACHE_MAGIC_HEAD");
+        return false;
+    }
+
+    uint32_t* storedCrc = reinterpret_cast<uint32_t*>(buffer + RS_CACHE_MAGIC_HEAD_LEN);
+    uint32_t computedCrc = CrcGen(buffer + RS_CACHE_HEAD_LEN, bufferSize - RS_CACHE_HEAD_LEN);
+    if (computedCrc != *storedCrc) {
+        LOGE("abandon, because of mismatched crc code");
+        DumpAbnormalCacheToFile(buffer, bufferSize);
+        return false;
+    }
+
+    return true;
+}
+
+void CacheData::DumpAbnormalCacheToFile(uint8_t *buffer, size_t bufferSize)
 {
     if (cacheDir_.length() <= 0) {
-        LOGE("abandon, because of empty filename.");
+        LOGE("dump abnormal cache failed, because of empty filename");
+        return;
+    }
+    std::string abnormalCacheDir = cacheDir_ + "_abnormal";
+    int fd = open(abnormalCacheDir.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
+    if (fd == ERR_NUMBER) {
+        if (errno == EEXIST) {
+            if (unlink(abnormalCacheDir.c_str()) == ERR_NUMBER) {
+                LOGE("dump abnormal cache failed, because unlinking the existing file fails");
+                return;
+            }
+            fd = open(abnormalCacheDir.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
+        }
+        if (fd == ERR_NUMBER) {
+            LOGE("dump abnormal cache failed, because the file creation fails");
+            return;
+        }
+    }
+
+    std::time_t curTime = time(nullptr);
+    char timestamp[TIME_MAX_LEN] = {0};
+    std::strftime(timestamp, TIME_MAX_LEN, "%Y-%m-%d %H:%M:%S", std::localtime(&curTime));
+    if (write(fd, timestamp, TIME_MAX_LEN) == ERR_NUMBER) {
+        LOGE("dump abnormal cache failed, because fail to write timestamp to disk");
+        close(fd);
+        unlink(abnormalCacheDir.c_str());
         return;
     }
 
-    int fd = open(cacheDir_.c_str(), O_RDONLY, 0);
+    if (write(fd, buffer, bufferSize) == ERR_NUMBER) {
+        LOGE("dump abnormal cache failed, because fail to write data to disk");
+        close(fd);
+        unlink(abnormalCacheDir.c_str());
+        return;
+    }
+    fchmod(fd, S_IRUSR);
+    close(fd);
+    return;
+}
+
+void CacheData::CacheReadFromFile(const std::string filePath)
+{
+    if (filePath.length() <= 0) {
+        LOGD("abandon, because of empty filename.");
+        return;
+    }
+
+    int fd = open(filePath.c_str(), O_RDONLY, 0);
     if (fd == ERR_NUMBER) {
         if (errno != ENOENT) {
-            LOGE("abandon, because fail to open file");
+            LOGD("abandon, because fail to open file");
         }
         return;
     }
     struct stat statBuf;
     if (fstat(fd, &statBuf) == ERR_NUMBER) {
-        LOGE("abandon, because fail to get the file status");
+        LOGD("abandon, because fail to get the file status");
         close(fd);
         return;
     }
     if (statBuf.st_size < 0) {
-        LOGE("abandon, negative file size");
+        LOGD("abandon, negative file size");
         close(fd);
         return;
     }
 
     size_t fileSize = static_cast<size_t>(statBuf.st_size);
-    if (fileSize == 0 || fileSize > maxTotalSize_ * MAX_MULTIPLE_SIZE) {
+    if (fileSize < RS_CACHE_HEAD_LEN || fileSize > maxTotalSize_ * maxMultipleSize_ + RS_CACHE_HEAD_LEN) {
         LOGE("abandon, illegal file size");
         close(fd);
         return;
     }
-    void *buffer = mmap(nullptr, fileSize, PROT_READ, MAP_PRIVATE, fd, 0);
+    uint8_t *buffer = reinterpret_cast<uint8_t*>(mmap(nullptr, fileSize, PROT_READ, MAP_PRIVATE, fd, 0));
     if (buffer == MAP_FAILED) {
-        LOGE("abandon, because of mmap failure:");
+        LOGD("abandon, because of mmap failure:");
         close(fd);
         return;
     }
-    uint8_t *shaderBuffer = reinterpret_cast<uint8_t*>(buffer);
-    if (DeSerialize(shaderBuffer, fileSize) < 0) {
+
+    if (!IsValidFile(buffer, fileSize)) {
+        LOGE("abandon, invalid file");
+        munmap(buffer, fileSize);
+        close(fd);
+        return;
+    }
+
+    uint8_t *shaderBuffer = reinterpret_cast<uint8_t*>(buffer + RS_CACHE_HEAD_LEN);
+    if (DeSerialize(shaderBuffer, fileSize - RS_CACHE_HEAD_LEN) < 0) {
         LOGE("abandon, because fail to read file contents");
     }
     munmap(buffer, fileSize);
     close(fd);
 }
 
+void CacheData::ReadFromFile()
+{
+#ifdef PRELOAD_SHADER_CACHE
+    // read cache from preload cache dir
+    CacheReadFromFile(ShaderCacheUtils::GetPreloadCacheDir());
+#endif
+    // read cache from user data dir
+    CacheReadFromFile(cacheDir_);
+}
+
 void CacheData::WriteToFile()
 {
     if (cacheDir_.length() <= 0) {
-        LOGE("abandon, because of empty filename.");
+        LOGD("abandon, because of empty filename.");
         return;
     }
     int fd = open(cacheDir_.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
     if (fd == ERR_NUMBER) {
         if (errno == EEXIST) {
             if (unlink(cacheDir_.c_str()) == ERR_NUMBER) {
-                LOGE("abandon, because unlinking the existing file fails");
+                LOGD("abandon, because unlinking the existing file fails");
                 return;
             }
             fd = open(cacheDir_.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
         }
         if (fd == ERR_NUMBER) {
-            LOGE("abandon, because the file creation fails");
+            LOGD("abandon, because the file creation fails");
             return;
         }
     }
     size_t cacheSize = SerializedSize();
     if (cacheSize <= 0) {
-        LOGE("abandon, illegal serialized size");
+        LOGD("abandon, illegal serialized size");
         close(fd);
         return;
     }
-    uint8_t *buffer = new uint8_t[cacheSize];
+    size_t bufferSize = cacheSize + RS_CACHE_HEAD_LEN;
+    uint8_t *buffer = new uint8_t[bufferSize];
     if (!buffer) {
-        LOGE("abandon, because fail to allocate buffer for cache content");
+        LOGD("abandon, because fail to allocate buffer for cache content");
         close(fd);
         unlink(cacheDir_.c_str());
         return;
     }
-    if (Serialize(buffer, cacheSize) < 0) {
-        LOGE("abandon, because fail to serialize the CacheData:");
+    if (Serialize(buffer + RS_CACHE_HEAD_LEN, cacheSize) < 0) {
+        LOGD("abandon, because fail to serialize the CacheData:");
         delete[] buffer;
         close(fd);
         unlink(cacheDir_.c_str());
         return;
     }
-    if (write(fd, buffer, cacheSize) == ERR_NUMBER) {
-        LOGE("abandon, because fail to write to disk");
+
+    // Write the file rs magic head and CRC code
+    if (memcpy_s(buffer, bufferSize, RS_CACHE_MAGIC_HEAD, RS_CACHE_MAGIC_HEAD_LEN) != 0) {
+        delete[] buffer;
+        close(fd);
+        return;
+    }
+    uint32_t *crc = reinterpret_cast<uint32_t*>(buffer + RS_CACHE_MAGIC_HEAD_LEN);
+    *crc = CrcGen(buffer + RS_CACHE_HEAD_LEN, cacheSize);
+
+    if (write(fd, buffer, bufferSize) == ERR_NUMBER) {
+        LOGD("abandon, because fail to write to disk");
         delete[] buffer;
         close(fd);
         unlink(cacheDir_.c_str());
@@ -136,12 +248,11 @@ void CacheData::WriteToFile()
 
 void CacheData::Rewrite(const void *key, const size_t keySize, const void *value, const size_t valueSize)
 {
-    if (maxKeySize_ < keySize || maxValueSize_ < valueSize || maxTotalSize_ < keySize + valueSize
-        || keySize == 0 || valueSize <= 0) {
-        LOGE("abandon, because of illegal content size");
+    if (maxKeySize_ < keySize || maxValueSize_ < valueSize ||
+        maxTotalSize_ < keySize + valueSize || keySize == 0 || valueSize <= 0) {
+        LOGD("abandon, because of illegal content size");
         return;
     }
-
     std::shared_ptr<DataPointer> fakeDataPointer(std::make_shared<DataPointer>(key, keySize, false));
     ShaderPointer fakeShaderPointer(fakeDataPointer, nullptr);
     bool isShaderFound = false;
@@ -187,30 +298,31 @@ void CacheData::Rewrite(const void *key, const size_t keySize, const void *value
     cleanThreshold_ = 0;
 }
 
-size_t CacheData::Get(const void *key, const size_t keySize, void *value, const size_t valueSize)
+std::tuple<CacheData::ErrorCode, size_t> CacheData::Get(const void *key, const size_t keySize,
+    void *value, const size_t valueSize)
 {
     if (maxKeySize_ < keySize) {
-        LOGE("abandon, because the key is too large");
-        return 0;
+        LOGD("abandon, because the key is too large");
+        return {ErrorCode::VALUE_SIZE_OVER_MAX_SIZE, 0};
     }
     std::shared_ptr<DataPointer> fakeDataPointer(std::make_shared<DataPointer>(key, keySize, false));
     ShaderPointer fakeShaderPointer(fakeDataPointer, nullptr);
     auto index = std::lower_bound(shaderPointers_.begin(), shaderPointers_.end(), fakeShaderPointer);
     if (index == shaderPointers_.end() || fakeShaderPointer < *index) {
-        LOGE("abandon, because no key is found");
-        return 0;
+        LOGD("abandon, because no key is found");
+        return {ErrorCode::KEY_NOT_FOUND, 0};
     }
     std::shared_ptr <DataPointer> valuePointer(index->GetValuePointer());
     size_t valuePointerSize = valuePointer->GetSize();
     if (valuePointerSize > valueSize) {
-        LOGE("abandon, because of insufficient buffer space");
-        return 0;
+        LOGD("abandon, because of insufficient buffer space");
+        return {ErrorCode::VALUE_SIZE_TOO_SAMLL, valuePointerSize};
     }
     if (memcpy_s(value, valueSize, valuePointer->GetData(), valuePointerSize)) {
-        LOGE("abandon, failed to copy content");
-        return 0;
+        LOGD("abandon, failed to copy content");
+        return {ErrorCode::COPY_FAILED, 0};
     }
-    return valuePointerSize;
+    return {ErrorCode::NO_ERR, valuePointerSize};
 }
 
 size_t CacheData::SerializedSize() const
@@ -227,12 +339,13 @@ size_t CacheData::SerializedSize() const
 int CacheData::Serialize(uint8_t *buffer, const size_t size) const
 {
     if (size < sizeof(Header)) {
-        LOGE("abandon because of insufficient buffer space.");
+        LOGD("abandon because of insufficient buffer space.");
         return -EINVAL;
     }
     Header *header = reinterpret_cast<Header *>(buffer);
     header->numShaders_ = shaderPointers_.size();
     size_t byteOffset = Align4(sizeof(Header));
+    size_t headSize = sizeof(ShaderData);
 
     uint8_t *byteBuffer = reinterpret_cast<uint8_t *>(buffer);
     for (const ShaderPointer &p: shaderPointers_) {
@@ -243,26 +356,27 @@ int CacheData::Serialize(uint8_t *buffer, const size_t size) const
         size_t pairSize = sizeof(ShaderData) + keySize + valueSize;
         size_t alignedSize = Align4(pairSize);
         if (byteOffset + alignedSize > size) {
-            LOGE("abandon because of insufficient buffer space.");
+            LOGD("abandon because of insufficient buffer space.");
             return -EINVAL;
         }
 
         ShaderData *shaderBuffer = reinterpret_cast<ShaderData *>(&byteBuffer[byteOffset]);
         shaderBuffer->keySize_ = keySize;
         shaderBuffer->valueSize_ = valueSize;
-        if (memcpy_s(shaderBuffer->data_, keySize, keyPointer->GetData(), keySize)) {
-            LOGE("abandon, failed to copy key");
+        size_t sizeLeft = size - byteOffset - headSize;
+        if (memcpy_s(shaderBuffer->data_, sizeLeft, keyPointer->GetData(), keySize)) {
+            LOGD("abandon, failed to copy key");
             return -EINVAL;
         }
-        if (memcpy_s(shaderBuffer->data_ + keySize, valueSize, valuePointer->GetData(), valueSize)) {
-            LOGE("abandon, failed to copy value");
+        if (memcpy_s(shaderBuffer->data_ + keySize, sizeLeft - keySize, valuePointer->GetData(), valueSize)) {
+            LOGD("abandon, failed to copy value");
             return -EINVAL;
         }
         if (alignedSize > pairSize) {
             auto ret = memset_s(shaderBuffer->data_ + keySize + valueSize, alignedSize - pairSize, 0,
                 alignedSize - pairSize);
             if (ret != EOK) {
-                LOGE("abandon, failed to memset_s");
+                LOGD("abandon, failed to memset_s");
                 return -EINVAL;
             }
         }
@@ -275,9 +389,13 @@ int CacheData::DeSerialize(uint8_t const *buffer, const size_t size)
 {
     shaderPointers_.clear();
     if (size < sizeof(Header)) {
-        LOGE("abandon, not enough room for cache header");
+        LOGD("abandon, not enough room for cache header");
     }
 
+    if (buffer == nullptr) {
+        LOGD("abandon, buffer is null");
+        return -EINVAL;
+    }
     const Header *header = reinterpret_cast<const Header *>(buffer);
     size_t numShaders = header->numShaders_;
     size_t byteOffset = Align4(sizeof(Header));
@@ -286,7 +404,7 @@ int CacheData::DeSerialize(uint8_t const *buffer, const size_t size)
     for (size_t i = 0; i < numShaders; i++) {
         if (byteOffset + sizeof(ShaderData) > size) {
             shaderPointers_.clear();
-            LOGE("abandon because of insufficient buffer space");
+            LOGD("abandon because of insufficient buffer space");
             return -EINVAL;
         }
         const ShaderData *shaderBuffer = reinterpret_cast<const ShaderData *>(&byteBuffer[byteOffset]);
@@ -296,7 +414,7 @@ int CacheData::DeSerialize(uint8_t const *buffer, const size_t size)
         size_t alignedSize = Align4(pairSize);
         if (byteOffset + alignedSize > size) {
             shaderPointers_.clear();
-            LOGE("abandon, not enough room for cache headers");
+            LOGD("abandon, not enough room for cache headers");
             return -EINVAL;
         }
 
@@ -319,9 +437,9 @@ bool CacheData::IfSizeValidate(const size_t newSize, const size_t addedSize) con
 bool CacheData::IfSkipClean(const size_t addedSize) const
 {
     // check if the new shader is still too large after cleaning
-    size_t maxPermittedSize = maxTotalSize_ - maxTotalSize_ / CLEAN_LEVEL;
+    size_t maxPermittedSize = maxTotalSize_ - maxTotalSize_ / cleanLevel_;
     if (addedSize > maxPermittedSize) {
-        LOGW("new shader is too large, abandon insert");
+        LOGD("new shader is too large, abandon insert");
         return true;
     }
     return false;
@@ -330,10 +448,10 @@ bool CacheData::IfSkipClean(const size_t addedSize) const
 bool CacheData::IfCleanFinished()
 {
     if (!cleanThreshold_) {
-        RandClean(maxTotalSize_ / CLEAN_LEVEL);
+        RandClean(maxTotalSize_ / cleanLevel_);
         return true;
     } else {
-        LOGE("abandon, failed to clean the shaders");
+        LOGD("abandon, failed to clean the shaders");
         return false;
     }
 }
@@ -341,20 +459,20 @@ bool CacheData::IfCleanFinished()
 void CacheData::RandClean(const size_t cleanThreshold)
 {
     if (cleanThreshold == 0) {
-        LOGE("CleanThreshold must be > 0");
+        LOGD("CleanThreshold must be > 0");
         return;
     }
     if (cleanThreshold_ == 0) {
         auto now = std::chrono::steady_clock::now().time_since_epoch().count();
         if (now < 0) {
-            LOGE("abandon, illegal negative now value");
+            LOGD("abandon, illegal negative now value");
             return;
         }
         unsigned long currentTime = static_cast<unsigned long>(now);
-        for (int indexRand = 0; indexRand < RAND_LENGTH; ++indexRand) {
-            cleanInit_[indexRand] = (currentTime >> (indexRand * RAND_SHIFT)) & 0xFFFF;
-            cleanInit_[indexRand] = (currentTime >> (indexRand * RAND_SHIFT)) & 0xFFFF;
-            cleanInit_[indexRand] = (currentTime >> (indexRand * RAND_SHIFT)) & 0xFFFF;
+        for (int indexRand = 0; indexRand < randLength_; ++indexRand) {
+            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
+            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
+            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
         }
     }
     cleanThreshold_ = cleanThreshold;
@@ -362,18 +480,18 @@ void CacheData::RandClean(const size_t cleanThreshold)
     while (totalSize_ > cleanThreshold_) {
         long int randIndex = nrand48(cleanInit_);
         if (randIndex < 0) {
-            LOGE("abandon, illegal negative randIndex value");
+            LOGD("abandon, illegal negative randIndex value");
             break;
         }
         size_t sizeRandIndex = static_cast<size_t>(randIndex);
         size_t currentSize = shaderPointers_.size();
         if (currentSize == 0) {
-            LOGW("abandon, shader is empty, nothing to clean");
+            LOGD("abandon, shader is empty, nothing to clean");
             break;
         }
         size_t removeIndex = sizeRandIndex % (currentSize);
         if (!Clean(removeIndex)) {
-            LOGE("abandon, cleaned nothing");
+            LOGD("abandon, cleaned nothing");
             break;
         }
     }
@@ -382,7 +500,7 @@ void CacheData::RandClean(const size_t cleanThreshold)
 size_t CacheData::Clean(const size_t removeIndex)
 {
     if (removeIndex >= shaderPointers_.size()) {
-        LOGE("illegal shader index, abandon cleaning");
+        LOGD("illegal shader index, abandon cleaning");
         return 0;
     }
     const ShaderPointer &shader(shaderPointers_[removeIndex]);
@@ -405,7 +523,7 @@ CacheData::DataPointer::DataPointer(const void *data, size_t size, bool ifOccupy
 
     if (data != nullptr && ifOccupy) {
         if (memcpy_s(const_cast<void *>(pointer_), size, data, size)) {
-            LOGE("abandon: failed to copy data");
+            LOGD("abandon: failed to copy data");
             return;
         }
     }

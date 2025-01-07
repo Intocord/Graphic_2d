@@ -18,6 +18,7 @@
 #include "common/rs_macros.h"
 #include "modifier/rs_modifier_type.h"
 #include "pipeline/rs_render_node.h"
+#include "screen_manager/screen_types.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -31,29 +32,77 @@ public:
         return Type;
     }
 
-    explicit RSEffectRenderNode(NodeId id, std::weak_ptr<RSContext> context = {});
-    virtual ~RSEffectRenderNode();
+    bool OpincGetNodeSupportFlag() override
+    {
+        return false;
+    }
+
+    ~RSEffectRenderNode() override;
 
     void ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas) override;
-    void ProcessRenderAfterChildren(RSPaintFilterCanvas& canvas) override;
 
+    void QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     void Prepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     void Process(const std::shared_ptr<RSNodeVisitor>& visitor) override;
-#ifndef USE_ROSEN_DRAWING
-    void SetEffectRegion(const std::optional<SkPath>& region);
-#else
-    void SetEffectRegion(const std::optional<Drawing::Path>& region);
-#endif
+    void CheckBlurFilterCacheNeedForceClearOrSave(bool rotationChanged = false,
+        bool rotationStatusChanged = false) override;
+    std::optional<Drawing::RectI> InitializeEffectRegion() const { return Drawing::RectI(); }
+    void SetEffectRegion(const std::optional<Drawing::RectI>& effectRegion);
+    // record if there is filter cache for occlusion before this effect node
+    void SetVisitedFilterCacheStatus(bool isEmpty)
+    {
+        isVisitedOcclusionFilterCacheEmpty_ = isEmpty;
+    }
+
+    bool IsVisitedFilterCacheEmpty() const
+    {
+        return isVisitedOcclusionFilterCacheEmpty_;
+    }
+
+    void SetRotationChanged(bool isRotationChanged);
+    bool GetRotationChanged() const;
+
+    void SetCurrentAttachedScreenId(uint64_t screenId);
+    uint64_t GetCurrentAttachedScreenId() const;
+    void SetFoldStatusChanged(bool foldStatusChanged);
+
+    bool CheckFilterCacheNeedForceClear();
+    bool CheckFilterCacheNeedForceSave();
+
+    // planning: delte when freeze enabled for all nodes.
+    bool IsStaticCached() const override
+    {
+        return isStaticCached_;
+    }
+    void InitRenderParams() override;
+    void MarkFilterHasEffectChildren() override;
+    virtual bool EffectNodeShouldPaint() const override;
+    void OnFilterCacheStateChanged() override;
+    bool FirstFrameHasEffectChildren() const override;
+    void MarkClearFilterCacheIfEffectChildrenChanged() override;
 
 protected:
     RectI GetFilterRect() const override;
-
-private:
-#ifndef USE_ROSEN_DRAWING
-    std::optional<SkPath> effectRegion_ = std::nullopt;
-#else
-    std::optional<Drawing::Path> effectRegion_ = std::nullopt;
+    void UpdateFilterCacheWithSelfDirty() override;
+#ifdef RS_ENABLE_GPU
+    void MarkFilterCacheFlags(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable,
+        RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync) override;
 #endif
+    
+private:
+    explicit RSEffectRenderNode(NodeId id, const std::weak_ptr<RSContext>& context = {},
+        bool isTextureExportNode = false);
+    bool FirstFrameHasNoEffectChildren() const;
+
+    bool isVisitedOcclusionFilterCacheEmpty_ = true;
+    bool isRotationChanged_ = false;
+    bool preRotationStatus_ = false;
+    bool preStaticStatus_ = false;
+
+    uint64_t currentAttachedScreenId_ = INVALID_SCREEN_ID; // the current screen this node attached.
+    bool foldStatusChanged_ = false; // fold or expand screen.
+
+    friend class EffectNodeCommandHelper;
 };
 } // namespace Rosen
 } // namespace OHOS

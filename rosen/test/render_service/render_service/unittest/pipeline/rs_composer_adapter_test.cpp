@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
+#include "drawable/rs_display_render_node_drawable.h"
 #include "pipeline/rs_composer_adapter.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "rs_test_util.h"
@@ -52,13 +53,12 @@ uint32_t RSComposerAdapterTest::screenId_ = 0;
 
 void RSComposerAdapterTest::SetUpTestCase()
 {
+    RSTestUtil::InitRenderNodeGC();
     hdiOutput_ = HdiOutput::CreateHdiOutput(screenId_);
     rsScreen_ = std::make_unique<impl::RSScreen>(screenId_, true, hdiOutput_, nullptr);
     screenManager_ = CreateOrGetScreenManager();
     screenManager_->MockHdiScreenConnected(rsScreen_);
     hdiDeviceMock_ = Mock::HdiDeviceMock::GetInstance();
-    std::vector<uint32_t> layersId = {0};
-    EXPECT_CALL(*hdiDeviceMock_, GetScreenReleaseFence(_, layersId, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, RegHotPlugCallback(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, RegHwcDeadCallback(_, _)).WillRepeatedly(testing::Return(false));
 }
@@ -81,6 +81,8 @@ void RSComposerAdapterTest::CreateComposerAdapterWithScreenInfo(uint32_t width, 
     auto info = screenManager_->QueryScreenInfo(screenId_);
     info.width = width;
     info.height = height;
+    info.phyWidth = width;
+    info.phyHeight = height;
     info.colorGamut = colorGamut;
     info.state = state;
     info.rotation = rotation;
@@ -109,7 +111,6 @@ HWTEST_F(RSComposerAdapterTest, CommitLayersTest001, Function | SmallTest | Leve
     layers.emplace_back(infoPtr1);
     layers.emplace_back(infoPtr2);
     composerAdapter_->CommitLayers(layers);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -125,15 +126,18 @@ HWTEST_F(RSComposerAdapterTest, CommitLayersTest002, Function | SmallTest | Leve
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     std::vector<std::shared_ptr<HdiLayerInfo>> layers;
     auto surfaceNode1 = RSTestUtil::CreateSurfaceNode();
-    auto& consumer = surfaceNode1->GetConsumer();
+    ASSERT_NE(surfaceNode1, nullptr);
+    ASSERT_NE(surfaceNode1->GetRSSurfaceHandler(), nullptr);
+    auto consumer = surfaceNode1->GetRSSurfaceHandler()->GetConsumer();
+    ASSERT_NE(consumer, nullptr);
     GraphicExtDataHandle handle;
     handle.fd = -1;
     handle.reserveInts = 1;
     consumer->SetTunnelHandle(&handle);
     auto infoPtr = composerAdapter_->CreateLayer(*surfaceNode1);
+    ASSERT_EQ(infoPtr, nullptr);
     layers.emplace_back(infoPtr);
     composerAdapter_->CommitLayers(layers);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -158,7 +162,6 @@ HWTEST_F(RSComposerAdapterTest, CommitLayersTest003, Function | SmallTest | Leve
     layers.emplace_back(infoPtr2);
     RSHardwareThread::Instance().Start();
     composerAdapter_->CommitLayers(layers);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -186,7 +189,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest001, Function | SmallTest | Leve
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
     auto infoPtr2 = composerAdapter_->CreateLayer(*surfaceNode2);
     auto infoPtr3 = composerAdapter_->CreateLayer(*surfaceNode3);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -217,7 +219,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest002, Function | SmallTest | Leve
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
     auto infoPtr2 = composerAdapter_->CreateLayer(*surfaceNode2);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -240,7 +241,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest003, Function | SmallTest | Leve
         ScreenRotation::ROTATION_90);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -263,7 +263,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest004, Function | SmallTest | Leve
         ScreenRotation::ROTATION_180);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -286,7 +285,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest005, Function | SmallTest | Leve
         ScreenRotation::ROTATION_270);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -306,13 +304,12 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest006, Function | SmallTest | Leve
     auto& property = surfaceNode1->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 200, 400 });
-    surfaceNode1->GetConsumer()->SetScalingMode(surfaceNode1->GetBuffer()->GetSeqNum(),
-        ScalingMode::SCALING_MODE_SCALE_CROP);
+    surfaceNode1->GetRSSurfaceHandler()->GetConsumer()->SetScalingMode(
+        surfaceNode1->GetRSSurfaceHandler()->GetBuffer()->GetSeqNum(), ScalingMode::SCALING_MODE_SCALE_CROP);
     CreateComposerAdapterWithScreenInfo(2160, 1080, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN,
         ScreenRotation::ROTATION_180);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -332,7 +329,8 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest007, Function | SmallTest | Leve
     metaData.key = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_GREEN_PRIMARY_X;
     metaData.value = 1.0f;
     std::vector<uint8_t> metaDataVec(2, 128); // mock virtual metaData;
-    surfaceNode1->GetConsumer()->SetMetaData(surfaceNode1->GetBuffer()->GetSeqNum(), {{metaData}});
+    surfaceNode1->GetRSSurfaceHandler()->GetConsumer()->SetMetaData(
+        surfaceNode1->GetRSSurfaceHandler()->GetBuffer()->GetSeqNum(), { { metaData } });
     auto& property = surfaceNode1->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 200, 400 });
@@ -340,7 +338,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest007, Function | SmallTest | Leve
         ScreenRotation::ROTATION_180);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -360,7 +357,8 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest008, Function | SmallTest | Leve
     metaData.key = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_GREEN_PRIMARY_X;
     metaData.value = 1.0f;
     std::vector<uint8_t> metaDataVec(2, 128); // mock virtual metaData;
-    surfaceNode1->GetConsumer()->SetMetaData(surfaceNode1->GetBuffer()->GetSeqNum(), {{metaData}});
+    surfaceNode1->GetRSSurfaceHandler()->GetConsumer()->SetMetaData(
+        surfaceNode1->GetRSSurfaceHandler()->GetBuffer()->GetSeqNum(), { { metaData } });
     auto& property = surfaceNode1->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 200, 400 });
@@ -370,7 +368,6 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest008, Function | SmallTest | Leve
         ScreenRotation::ROTATION_180);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
 }
 
 /**
@@ -390,13 +387,32 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest009, Function | SmallTest | Leve
     auto& property = surfaceNode1->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 200, 400 });
-    surfaceNode1->GetConsumer()->SetScalingMode(surfaceNode1->GetBuffer()->GetSeqNum(),
-        ScalingMode::SCALING_MODE_SCALE_CROP);
+    surfaceNode1->GetRSSurfaceHandler()->GetConsumer()->SetScalingMode(
+        surfaceNode1->GetRSSurfaceHandler()->GetBuffer()->GetSeqNum(), ScalingMode::SCALING_MODE_SCALE_CROP);
     CreateComposerAdapterWithScreenInfo(2160, 1080, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN,
         ScreenRotation::ROTATION_180);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
     auto infoPtr1 = composerAdapter_->CreateLayer(*surfaceNode1);
-    composerAdapter_ = nullptr;
+}
+
+/**
+ * @tc.name: CreateLayersTest010
+ * @tc.desc: CreateLayers (DisplayNode)
+ * @tc.type: FUNC
+ * @tc.require: issueI60QXK
+ */
+HWTEST_F(RSComposerAdapterTest, CreateLayersTest010, Function | SmallTest | Level2)
+{
+    uint32_t width = 2160;
+    uint32_t height = 1080;
+    CreateComposerAdapterWithScreenInfo(
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+    composerAdapter_->output_ = nullptr;
+    RSDisplayNodeConfig config;
+    NodeId id = 1;
+    RSDisplayRenderNode node(id, config);
+    auto infoPtr = composerAdapter_->CreateLayer(node);
+    ASSERT_EQ(infoPtr, nullptr);
 }
 
 /**
@@ -407,37 +423,87 @@ HWTEST_F(RSComposerAdapterTest, CreateLayersTest009, Function | SmallTest | Leve
  */
 HWTEST_F(RSComposerAdapterTest, CreateLayer, Function | SmallTest | Level2)
 {
+    uint32_t width = 2160;
+    uint32_t height = 1080;
     CreateComposerAdapterWithScreenInfo(
-        2160, 1080, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
     RSDisplayNodeConfig config;
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSDisplayRenderNode node(nodeId, config);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
-    node.SetConsumer(consumer);
+    std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(
+        node->GetRenderDrawable())->GetRSSurfaceHandlerOnDraw()->SetConsumer(consumer);
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int64_t timestamp = 0;
     Rect damage;
     sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
-    node.SetBuffer(buffer, acquireFence, damage, timestamp);
-    composerAdapter_->CreateLayer(node);
+    std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(
+        node->GetRenderDrawable())->GetRSSurfaceHandlerOnDraw()->SetBuffer(buffer, acquireFence, damage, timestamp);
+    ASSERT_NE(composerAdapter_->CreateLayer(*node), nullptr);
 }
 
 /**
- * @tc.name: LayerPresentTimestamp
- * @tc.desc: RSComposerAdapter.LayerPresentTimestamp test
+ * @tc.name: LayerPresentTimestamp001
+ * @tc.desc: RSComposerAdapter.LayerPresentTimestamp test, not SupportedPresentTimestamp
  * @tc.type: FUNC
  * @tc.require: issueI7HDVG
  */
-HWTEST_F(RSComposerAdapterTest, LayerPresentTimestamp, Function | SmallTest | Level2)
+HWTEST_F(RSComposerAdapterTest, LayerPresentTimestamp001, Function | SmallTest | Level2)
 {
+    uint32_t width = 2160;
+    uint32_t height = 1080;
     CreateComposerAdapterWithScreenInfo(
-        2160, 1080, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
     auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
     ASSERT_NE(surfaceNode, nullptr);
-    auto buffer = surfaceNode->GetBuffer();
+    auto buffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    layer->SetBuffer(buffer, surfaceNode->GetAcquireFence());
+    layer->SetBuffer(buffer, surfaceNode->GetRSSurfaceHandler()->GetAcquireFence());
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    layer->IsSupportedPresentTimestamp_ = false;
+    composerAdapter_->LayerPresentTimestamp(layer, consumer);
+}
+
+/**
+ * @tc.name: LayerPresentTimestamp002
+ * @tc.desc: RSComposerAdapter.LayerPresentTimestamp test, SupportedPresentTimestamp
+ * @tc.type: FUNC
+ * @tc.require: issueI7HDVG
+ */
+HWTEST_F(RSComposerAdapterTest, LayerPresentTimestamp002, Function | SmallTest | Level2)
+{
+    uint32_t width = 2160;
+    uint32_t height = 1080;
+    CreateComposerAdapterWithScreenInfo(
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+    auto buffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
+    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    layer->SetBuffer(buffer, surfaceNode->GetRSSurfaceHandler()->GetAcquireFence());
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    layer->IsSupportedPresentTimestamp_ = true;
+    composerAdapter_->LayerPresentTimestamp(layer, consumer);
+}
+
+/**
+ * @tc.name: LayerPresentTimestamp003
+ * @tc.desc: RSComposerAdapter.LayerPresentTimestamp test with null buffer
+ * @tc.type: FUNC
+ * @tc.require: issueI7HDVG
+ */
+HWTEST_F(RSComposerAdapterTest, LayerPresentTimestamp003, Function | SmallTest | Level2)
+{
+    uint32_t width = 2160;
+    uint32_t height = 1080;
+    CreateComposerAdapterWithScreenInfo(
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    ASSERT_NE(layer, nullptr);
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    ASSERT_NE(consumer, nullptr);
+    layer->IsSupportedPresentTimestamp_ = true;
     composerAdapter_->LayerPresentTimestamp(layer, consumer);
 }
 
@@ -449,11 +515,14 @@ HWTEST_F(RSComposerAdapterTest, LayerPresentTimestamp, Function | SmallTest | Le
  */
 HWTEST_F(RSComposerAdapterTest, OnPrepareComplete, Function | SmallTest | Level2)
 {
+    uint32_t width = 2160;
+    uint32_t height = 1080;
     CreateComposerAdapterWithScreenInfo(
-        2160, 1080, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+        width, height, ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
     PrepareCompleteParam para;
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
-    const auto& surfaceConsumer = rsSurfaceRenderNode->GetConsumer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    const auto& surfaceConsumer = rsSurfaceRenderNode->GetRSSurfaceHandler()->GetConsumer();
     auto producer = surfaceConsumer->GetProducer();
     sptr<Surface> sProducer = Surface::CreateSurfaceAsProducer(producer);
     composerAdapter_->OnPrepareComplete(sProducer, para, nullptr);

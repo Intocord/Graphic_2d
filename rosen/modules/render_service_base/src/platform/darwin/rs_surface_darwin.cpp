@@ -31,11 +31,9 @@ RSSurfaceDarwin::RSSurfaceDarwin(OnRenderFunc onRender)
 
 RSSurfaceDarwin::~RSSurfaceDarwin()
 {
-#if defined(NEW_SKIA)
     if (grContext_) {
-        grContext_->releaseResourcesAndAbandonContext();
+        grContext_->ReleaseResourcesAndAbandonContext();
     }
-#endif
     grContext_ = nullptr;
 }
 
@@ -49,41 +47,36 @@ void RSSurfaceDarwin::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& fram
 }
 
 std::unique_ptr<RSSurfaceFrame> RSSurfaceDarwin::RequestFrame(
-    int32_t width, int32_t height, uint64_t uiTimestamp, bool useAFBC)
+    int32_t width, int32_t height, uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
     if (onRender_ == nullptr) {
         ROSEN_LOGE("RSSurfaceDarwin::RequestFrame, producer is nullptr");
         return nullptr;
     }
-
     auto frame = std::make_unique<RSSurfaceFrameDarwin>(width, height);
     if (SetupGrContext() == false) {
         return frame;
     }
-
-    constexpr auto colorType = kRGBA_8888_SkColorType;
-#if defined(NEW_SKIA)
-    SkSurfaceProps surfaceProps(0, kRGB_H_SkPixelGeometry);
-#else
-    SkSurfaceProps surfaceProps = SkSurfaceProps::kLegacyFontHost_InitType;
-#endif
-    constexpr uint32_t format = 0x8058; // GL_RGBA8
-    GrBackendRenderTarget backendRenderTarget(
-        frame->width_, frame->height_, 0, 8, {.fFBOID = 0, .fFormat = format});
-    frame->surface_ = SkSurface::MakeFromBackendRenderTarget(grContext_.get(),
-                                                             backendRenderTarget,
-                                                             kTopLeft_GrSurfaceOrigin,
-                                                             colorType, skColorSpace_, &surfaceProps);
+    struct Drawing::FrameBuffer bufferInfo;
+    bufferInfo.width = frame->width_;
+    bufferInfo.height = frame->height_;
+    bufferInfo.FBOID = 0;
+    bufferInfo.Format = 0x8058; // GL_RGBA8;
+    bufferInfo.gpuContext = grContext_;
+    bufferInfo.colorSpace = drColorSpace_;
+    bufferInfo.colorType = Drawing::COLORTYPE_RGBA_8888;
+    frame->surface_ = std::make_shared<Drawing::Surface>();
+    if (!frame->surface_->Bind(bufferInfo)) {
+        ROSEN_LOGE("RSSurfaceDarwin::RequestFrame, surface bind failed");
+        return frame;
+    }
 #ifdef USE_GLFW_WINDOW
-    if (frame->surface_ != nullptr) {
-        const auto &canvas = frame->surface_->getCanvas();
-        if (canvas != nullptr) {
-            canvas->translate(0, frame->height_);
-            canvas->scale(1, -1);
-        }
+    const auto canvas = frame->surface_->GetCanvas();
+    if (canvas != nullptr) {
+        canvas->Translate(0, frame->height_);
+        canvas->Scale(1, -1);
     }
 #endif
-
     return frame;
 }
 
@@ -105,16 +98,16 @@ bool RSSurfaceDarwin::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_
         addr = frameDarwin->addr_.get();
     }
 
-    constexpr auto colorType = kRGBA_8888_SkColorType;
-    SkBitmap bitmap;
-    bitmap.setInfo(SkImageInfo::Make(frameDarwin->width_,
-                                     frameDarwin->height_,
-                                     colorType, kPremul_SkAlphaType));
-    bitmap.setPixels(addr);
+    Drawing::BitmapFormat format = { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    Drawing::Bitmap bitmap;
+    bitmap.Build(frameDarwin->width_, frameDarwin->height_, format);
+    bitmap.SetPixels(addr);
     if (frameDarwin->surface_ != nullptr) {
-        frameDarwin->surface_->readPixels(bitmap, 0, 0);
+        auto image = frameDarwin->surface_->GetImageSnapshot();
+        if (image) {
+            image->ReadPixels(bitmap, 0, 0);
+        }
     }
-
 #ifdef USE_GLFW_WINDOW
     if (frameDarwin->surface_ != nullptr) {
         YInvert(addr, frameDarwin->width_, frameDarwin->height_);
@@ -124,7 +117,7 @@ bool RSSurfaceDarwin::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_
     int32_t width = frameDarwin->width_;
     int32_t height = frameDarwin->height_;
     int32_t size = width * height * 0x4;
-    onRender_(addr, size, width, height);
+    onRender_(addr, size, width, height, uiTimestamp);
 
 #ifdef USE_GLFW_WINDOW
     GlfwRenderContext::GetGlobal()->SwapBuffers();
@@ -175,26 +168,12 @@ bool RSSurfaceDarwin::SetupGrContext()
     }
 
     GlfwRenderContext::GetGlobal()->MakeCurrent();
-    sk_sp<const GrGLInterface> glinterface{GrGLCreateNativeInterface()};
-    if (glinterface == nullptr) {
-        ROSEN_LOGE("glinterface is nullptr");
+    auto grContext = std::make_shared<Drawing::GPUContext>();
+    Drawing::GPUContextOptions options;
+    if (!grContext->BuildFromGL(options)) {
+        RS_LOGE("grContext is nullptr");
         return false;
     }
-
-    GrContextOptions options;
-    options.fPreferExternalImagesOverES3 = true;
-    options.fDisableDistanceFieldPaths = true;
-    options.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
-#if defined(NEW_SKIA)
-    const auto &grContext = GrDirectContext::MakeGL(glinterface, options);
-#else
-    const auto &grContext = GrContext::MakeGL(glinterface, options);
-#endif
-    if (grContext == nullptr) {
-        ROSEN_LOGE("grContext is nullptr");
-        return false;
-    }
-
     grContext_ = grContext;
     return true;
 }

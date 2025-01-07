@@ -17,17 +17,13 @@
 #include <random>
 #include <string>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkColor.h"
-#include "include/core/SkTextBlob.h"
-#endif
 
 #include "refbase.h"
 #include "render_context/render_context.h"
 #include "transaction/rs_transaction.h"
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
-#include "wm/window.h"
+#include "window.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -56,10 +52,10 @@ class RsSurfaceNodeScaleTestDemo {
 public:
     RsSurfaceNodeScaleTestDemo()
     {
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
         renderContext_ = std::make_unique<RenderContext>();
         renderContext_->InitializeEglContext();
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
         sptr<WindowOption> option(new WindowOption());
         option->SetDisplayId(DEFAULT_DISPLAY_ID);
@@ -98,11 +94,11 @@ public:
             return;
         }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
         if (renderContext_ != nullptr) {
             rsSurface->SetRenderContext(renderContext_.get());
         }
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
         // test 50 frames.
         for (int i = 0; i < 50; ++i) {
@@ -113,7 +109,7 @@ public:
             // default pivot: center
             float pivotX = 0.5f; // centerX: 0.5
             float pivotY = 0.5f; // centerY: 0.5
-            std::string pivotInfo = "Pivot: centor(0.5, 0.5)";
+            std::string pivotInfo;
             // make pivot to start point if (i % 2 == 0)
             if (i % 2 == 0) {
                 pivotX = 0.0f;
@@ -133,27 +129,8 @@ public:
                 std::cout << "Failed to create canvas!" << std::endl;
                 return;
             }
-#ifndef USE_ROSEN_DRAWING
-            canvas->clear(SK_ColorWHITE);
-            SkPaint paint;
-            paint.setAntiAlias(true);
-            paint.setStyle(SkPaint::kFill_Style);
-            paint.setStrokeWidth(20); // line width: 20
-            paint.setStrokeJoin(SkPaint::kRound_Join);
-            paint.setColor(SK_ColorBLUE);
-            std::string scaleInfo;
-            scaleInfo += ("ScaleX: " + std::to_string(scaleX) + "\n");
-            scaleInfo += ("ScaleY: " + std::to_string(scaleY) + "\n");
-            sk_sp<SkTextBlob> scaleInfoTextBlob = SkTextBlob::MakeFromString(
-                scaleInfo.c_str(), SkFont(nullptr, 16.0f, 1.0f, 0.0f)); // font size: 16
-            canvas->drawTextBlob(scaleInfoTextBlob.get(), 20, 50, paint); // start point is (20, 50)
-            sk_sp<SkTextBlob> pivotInfoTextBlob = SkTextBlob::MakeFromString(
-                pivotInfo.c_str(), SkFont(nullptr, 16.0f, 1.0f, 0.0f)); // font size: 16
-            canvas->drawTextBlob(pivotInfoTextBlob.get(), 20, 100, paint); // start point is (20, 100)
-#else
-            canvas->clear(Drawing::Color::COLOR_WHITE);
+            canvas->Clear(Drawing::Color::COLOR_WHITE);
             std::cout << "Drawing does not support TextBlob" << std::endl;
-#endif
             frame->SetDamageRegion(0, 0, BUFFER_WIDTH, BUFFER_HEIGHT);
             rsSurface->FlushFrame(frame);
 
@@ -162,9 +139,9 @@ public:
     }
 
 private:
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     std::unique_ptr<RenderContext> renderContext_;
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
     sptr<Window> window_;
     std::shared_ptr<RSSurfaceNode> surfaceNode_;

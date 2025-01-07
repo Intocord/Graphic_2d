@@ -14,7 +14,8 @@
 #####################hydra-fuzz###################
 import("//build/config/features.gni")
 import("//build/test.gni")
-module_output_path = "graphic_2d/composer"
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("VsyncDistributorFuzzTest") {
@@ -30,6 +31,8 @@ ohos_fuzztest("VsyncDistributorFuzzTest") {
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
   sources = [ "vsyncdistributor_fuzzer.cpp" ]
   deps = [
@@ -37,6 +40,10 @@ ohos_fuzztest("VsyncDistributorFuzzTest") {
     "//foundation/graphic/graphic_2d/utils:socketpair",
   ]
   external_deps = [ "c_utils:utils" ]
+  defines = []
+  if (graphic_2d_feature_enable_dvsync) {
+    defines += [ "RS_ENABLE_DVSYNC_2" ]
+  }
 }
 
 ###############################################################################

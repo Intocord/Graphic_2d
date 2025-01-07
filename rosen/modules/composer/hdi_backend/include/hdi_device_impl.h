@@ -17,7 +17,7 @@
 #define HDI_BACKEND_HDI_DEVICE_IMPL_H
 
 #include "hdi_device.h"
-#include "v1_0/include/idisplay_composer_interface.h"
+#include "v1_2/include/idisplay_composer_interface.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -25,15 +25,21 @@ class HdiDeviceImpl : public HdiDevice {
 public:
     HdiDeviceImpl();
     virtual ~HdiDeviceImpl();
-    RosenError Init();
+    bool Init();
     /* set & get device screen info begin */
     int32_t RegHotPlugCallback(HotPlugCallback callback, void *data) override;
+    int32_t RegRefreshCallback(RefreshCallback callback, void *data) override;
     int32_t RegScreenVBlankCallback(uint32_t screenId, VBlankCallback callback, void *data) override;
     bool RegHwcDeadCallback(OnHwcDeadCallback callback, void *data) override;
+    int32_t RegScreenVBlankIdleCallback(OnVBlankIdleCallback callback, void *data) override;
+    int32_t SetScreenConstraint(uint32_t screenId, uint64_t frameId, uint64_t timestamp, uint32_t type) override;
+    int32_t GetDisplayProperty(uint32_t screenId, uint32_t propertyId, uint64_t& propertyValue) override;
     int32_t GetScreenCapability(uint32_t screenId, GraphicDisplayCapability &info) override;
     int32_t GetScreenSupportedModes(uint32_t screenId, std::vector<GraphicDisplayModeInfo> &modes) override;
     int32_t GetScreenMode(uint32_t screenId, uint32_t &modeId) override;
     int32_t SetScreenMode(uint32_t screenId, uint32_t modeId) override;
+    int32_t SetScreenActiveRect(uint32_t screenId, const GraphicIRect& activeRect) override;
+    int32_t SetScreenOverlayResolution(uint32_t screenId, uint32_t width, uint32_t height) override;
     int32_t GetScreenPowerStatus(uint32_t screenId, GraphicDispPowerStatus &status) override;
     int32_t SetScreenPowerStatus(uint32_t screenId, GraphicDispPowerStatus status) override;
     int32_t GetScreenBacklight(uint32_t screenId, uint32_t &level) override;
@@ -46,8 +52,6 @@ public:
     int32_t SetScreenClientBufferCacheCount(uint32_t screen, uint32_t count) override;
     int32_t SetScreenClientDamage(uint32_t screenId, const std::vector<GraphicIRect> &damageRect) override;
     int32_t SetScreenVsyncEnabled(uint32_t screenId, bool enabled) override;
-    int32_t GetScreenReleaseFence(uint32_t screenId, std::vector<uint32_t> &layersId,
-                                  std::vector<sptr<SyncFence>> &fences) override;
     int32_t GetScreenSupportedColorGamuts(uint32_t screenId, std::vector<GraphicColorGamut> &gamuts) override;
     int32_t SetScreenColorGamut(uint32_t screenId, GraphicColorGamut gamut) override;
     int32_t GetScreenColorGamut(uint32_t screenId, GraphicColorGamut &gamut) override;
@@ -57,6 +61,8 @@ public:
     int32_t GetHDRCapabilityInfos(uint32_t screenId, GraphicHDRCapability &info) override;
     int32_t GetSupportedMetaDataKey(uint32_t screenId, std::vector<GraphicHDRMetadataKey> &keys) override;
     int32_t Commit(uint32_t screenId, sptr<SyncFence> &fence) override;
+    int32_t CommitAndGetReleaseFence(uint32_t screenId, sptr<SyncFence> &fence, int32_t &skipState, bool &needFlush,
+        std::vector<uint32_t>& layers, std::vector<sptr<SyncFence>>& fences, bool isValidated) override;
     /* set & get device screen info end */
 
     /* set & get device layer info begin */
@@ -73,6 +79,7 @@ public:
     int32_t SetLayerCrop(uint32_t screenId, uint32_t layerId, const GraphicIRect &crop) override;
     int32_t SetLayerZorder(uint32_t screenId, uint32_t layerId, uint32_t zorder) override;
     int32_t SetLayerPreMulti(uint32_t screenId, uint32_t layerId, bool isPreMulti) override;
+    int32_t SetLayerColor(uint32_t screenId, uint32_t layerId, GraphicLayerColor layerColor) override;
     int32_t SetLayerColorTransform(uint32_t screenId, uint32_t layerId, const std::vector<float> &matrix) override;
     int32_t SetLayerColorDataSpace(uint32_t screenId, uint32_t layerId, GraphicColorDataSpace colorSpace) override;
     int32_t GetLayerColorDataSpace(uint32_t screenId, uint32_t layerId, GraphicColorDataSpace &colorSpace) override;
@@ -80,6 +87,11 @@ public:
                              const std::vector<GraphicHDRMetaData> &metaData) override;
     int32_t SetLayerMetaDataSet(uint32_t screenId, uint32_t layerId, GraphicHDRMetadataKey key,
                                 const std::vector<uint8_t> &metaData) override;
+    std::vector<std::string>& GetSupportedLayerPerFrameParameterKey() override;
+    int32_t SetLayerPerFrameParameter(uint32_t devId, uint32_t layerId, const std::string& key,
+                                      const std::vector<int8_t>& value) override;
+    int32_t SetLayerPerFrameParameterSmq(uint32_t devId, uint32_t layerId, const std::string& key,
+                                         const std::vector<int8_t>& value) override;
     int32_t SetLayerTunnelHandle(uint32_t screenId, uint32_t layerId, GraphicExtDataHandle *handle) override;
     int32_t GetSupportedPresentTimestampType(uint32_t screenId, uint32_t layerId,
                                              GraphicPresentTimestampType &type) override;
@@ -90,6 +102,8 @@ public:
     int32_t CreateLayer(uint32_t screenId, const GraphicLayerInfo &layerInfo, uint32_t cacheCount,
                         uint32_t &layerId) override;
     int32_t CloseLayer(uint32_t screenId, uint32_t layerId) override;
+    int32_t ClearLayerBuffer(uint32_t screenId, uint32_t layerId) override;
+    int32_t ClearClientBuffer(uint32_t screenId) override;
     void Destroy() override;
 
 private:
@@ -97,6 +111,9 @@ private:
     HdiDeviceImpl& operator=(const HdiDeviceImpl& rhs) = delete;
     HdiDeviceImpl(HdiDeviceImpl&& rhs) = delete;
     HdiDeviceImpl& operator=(HdiDeviceImpl&& rhs) = delete;
+
+    std::once_flag layerPerFrameParameterKeyCreateFlag_;
+    std::vector<std::string> layerPerFrameParameterKeys_{};
 };
 
 } // namespace Rosen

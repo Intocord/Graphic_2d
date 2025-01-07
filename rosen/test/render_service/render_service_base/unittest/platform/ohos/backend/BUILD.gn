@@ -1,4 +1,4 @@
-# Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+# Copyright (c) 2022-2024 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -12,11 +12,11 @@
 # limitations under the License.
 
 import("//build/test.gni")
-import("//foundation/arkui/ace_engine/ace_config.gni")
+import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 module_output_path =
-    "graphic/rosen_engine/render_service_base/platform/ohos/backend"
+    "graphic_2d/rosen_engine/render_service_base/platform/ohos/backend"
 
 ##############################  RSRenderServiceBaseBackendTest  ##################################
 ohos_unittest("RSRenderServiceBaseBackendTest") {
@@ -25,14 +25,29 @@ ohos_unittest("RSRenderServiceBaseBackendTest") {
   sources = [
     "rs_surface_frame_ohos_gl_test.cpp",
     "rs_surface_frame_ohos_raster_test.cpp",
+    "rs_surface_frame_ohos_vulkan_test.cpp",
     "rs_surface_ohos_gl_test.cpp",
     "rs_surface_ohos_raster_test.cpp",
   ]
 
+  sources += [ "$graphic_2d_root/rosen/modules/render_service_base/src/platform/ohos/backend/rs_surface_frame_ohos_vulkan.cpp" ]
+
+  if (graphic_2d_feature_enable_vulkan) {
+    sources += [
+      "native_buffer_utils_test.cpp",
+      "rs_surface_ohos_vulkan_test.cpp",
+      "rs_vulkan_context_test.cpp",
+    ]
+  }
+
   configs = [
     ":render_test",
-    "$ace_root:ace_test_config",
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
 
   include_dirs = [
@@ -45,18 +60,19 @@ ohos_unittest("RSRenderServiceBaseBackendTest") {
   ]
 
   deps = [
+    "$graphic_2d_root:libvulkan",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-  }
 
   external_deps = [
     "c_utils:utils",
+    "hitrace:hitrace_meter",
     "init:libbegetutil",
+    "skia:skia_canvaskit",
+    "vulkan-headers:vulkan_headers",
   ]
 
   subsystem_name = "graphic"

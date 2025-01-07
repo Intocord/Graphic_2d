@@ -17,11 +17,12 @@
 #define COLOR_MATRIX_H
 
 #include "utils/scalar.h"
+#include "utils/drawing_macros.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class ColorMatrix {
+class DRAWING_API ColorMatrix {
 public:
     enum Index {
         SCALE_FACTOR_FOR_R = 0,
@@ -56,7 +57,7 @@ public:
 
     void SetIdentity();
     void SetArray(const scalar src[MATRIX_SIZE]);
-    void GetArray(scalar dst[MATRIX_SIZE]) const;
+    void GetArray(scalar (&dst)[MATRIX_SIZE]) const;
     void SetConcat(const ColorMatrix& m1, const ColorMatrix& m2);
     void PreConcat(const ColorMatrix& m);
     void PostConcat(const ColorMatrix& m);

@@ -19,6 +19,8 @@
 #include <unistd.h>
 
 #include "rs_test_util.h"
+#include "surface_buffer_impl.h"
+#include "drawable/rs_display_render_node_drawable.h"
 #include "pipeline/rs_surface_capture_task.h"
 #include "pipeline/rs_base_render_node.h"
 #include "pipeline/rs_display_render_node.h"
@@ -27,11 +29,14 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "transaction/rs_interfaces.h"
 #include "ui/rs_surface_extractor.h"
+#include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "platform/common/rs_system_properties.h"
 
 using namespace testing::ext;
+using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS {
 namespace Rosen {
@@ -39,13 +44,16 @@ using namespace HiviewDFX;
 using DisplayId = ScreenId;
 namespace {
     constexpr HiLogLabel LOG_LABEL = { LOG_CORE, 0xD001400, "RSSurfaceCaptureTaskTest" };
+    constexpr uint32_t MAX_TIME_WAITING_FOR_CALLBACK = 200; // 10ms
+    constexpr uint32_t SLEEP_TIME_IN_US = 10000; // 10ms
     constexpr uint32_t SLEEP_TIME_FOR_PROXY = 100000; // 100ms
     constexpr float DEFAULT_BOUNDS_WIDTH = 100.f;
     constexpr float DEFAULT_BOUNDS_HEIGHT = 200.f;
     constexpr uint32_t DEFAULT_CANVAS_WIDTH = 800;
     constexpr uint32_t DEFAULT_CANVAS_HEIGHT = 600;
     constexpr float DEFAULT_CANVAS_SCALE = 1.0f;
-    std::shared_ptr<SkCanvas> skCanvas_;
+    constexpr NodeId DEFAULT_NODEID = 0;
+    std::shared_ptr<Drawing::Canvas> drawingCanvas_;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor_;
 }
 
@@ -96,7 +104,9 @@ public:
 
     static std::shared_ptr<RSSurfaceNode> CreateSurface(std::string surfaceNodeName = "DefaultSurfaceNode");
     static void InitRenderContext();
-    static void FillSurface(std::shared_ptr<RSSurfaceNode> surfaceNode, const SkColor color = SK_ColorWHITE);
+    static void FillSurface(std::shared_ptr<RSSurfaceNode> surfaceNode,
+        const Drawing::Color color = Drawing::Color::COLOR_WHITE);
+    bool CheckSurfaceCaptureCallback();
 
     static RSInterfaces* rsInterfaces_;
     static RenderContext* renderContext_;
@@ -114,16 +124,19 @@ std::shared_ptr<CustomizedSurfaceCapture> RSSurfaceCaptureTaskTest::surfaceCaptu
 
 void RSSurfaceCaptureTaskTest::SetUp()
 {
+    if (RSUniRenderJudgement::IsUniRender()) {
+        auto& uniRenderThread = RSUniRenderThread::Instance();
+        uniRenderThread.uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
+    }
     surfaceCaptureCb_->Reset();
     bool isUnirender = RSUniRenderJudgement::IsUniRender();
-    visitor_ = std::make_shared<RSSurfaceCaptureVisitor>(DEFAULT_CANVAS_SCALE, DEFAULT_CANVAS_SCALE, isUnirender);
+    RSSurfaceCaptureConfig captureConfig;
+    visitor_ = std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, isUnirender);
     if (visitor_ == nullptr) {
         return;
     }
-    skCanvas_ = std::make_shared<SkCanvas>(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
-    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(skCanvas_.get());
-    visitor_->renderEngine_ = std::make_shared<RSUniRenderEngine>();
-    visitor_->renderEngine_->Init();
+    drawingCanvas_ = std::make_shared<Drawing::Canvas>(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(drawingCanvas_.get());
 }
 
 void RSSurfaceCaptureTaskTest::TearDown()
@@ -133,6 +146,7 @@ void RSSurfaceCaptureTaskTest::TearDown()
 
 void RSSurfaceCaptureTaskTest::SetUpTestCase()
 {
+    RSTestUtil::InitRenderNodeGC();
     rsInterfaces_ = &(RSInterfaces::GetInstance());
     if (rsInterfaces_ == nullptr) {
         HiLog::Error(LOG_LABEL, "%s: rsInterfaces_ == nullptr", __func__);
@@ -147,13 +161,16 @@ void RSSurfaceCaptureTaskTest::SetUpTestCase()
     mirrorConfig_.mirrorNodeId = screenId;
 
     surfaceNode_ = CreateSurface("SurfaceCaptureTestNode");
+    surfaceNode_->SetBounds(0, 0, 1, 1);
     RSTransactionProxy::GetInstance()->FlushImplicitTransaction();
     usleep(SLEEP_TIME_FOR_PROXY);
     if (surfaceNode_ == nullptr) {
         HiLog::Error(LOG_LABEL, "%s: surfaceNode_ == nullptr", __func__);
         return;
     }
-    FillSurface(surfaceNode_);
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        FillSurface(surfaceNode_);
+    }
     surfaceCaptureCb_ = std::make_shared<CustomizedSurfaceCapture>(surfaceNode_);
     if (surfaceCaptureCb_ == nullptr) {
         HiLog::Error(LOG_LABEL, "%s: surfaceCaptureCb_ == nullptr", __func__);
@@ -183,6 +200,10 @@ std::shared_ptr<RSSurfaceNode> RSSurfaceCaptureTaskTest::CreateSurface(std::stri
 void RSSurfaceCaptureTaskTest::InitRenderContext()
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     if (renderContext_ == nullptr) {
         HiLog::Info(LOG_LABEL, "%s: init renderContext_", __func__);
         renderContext_ = RenderContextFactory::GetInstance().CreateEngine();
@@ -191,7 +212,7 @@ void RSSurfaceCaptureTaskTest::InitRenderContext()
 #endif // ACE_ENABLE_GL
 }
 
-void RSSurfaceCaptureTaskTest::FillSurface(std::shared_ptr<RSSurfaceNode> surfaceNode, const SkColor color)
+void RSSurfaceCaptureTaskTest::FillSurface(std::shared_ptr<RSSurfaceNode> surfaceNode, const Drawing::Color color)
 {
     Vector4f bounds = { 0.0f, 0.0f, DEFAULT_BOUNDS_WIDTH, DEFAULT_BOUNDS_HEIGHT};
     surfaceNode->SetBounds(bounds); // x, y, w, h
@@ -201,23 +222,44 @@ void RSSurfaceCaptureTaskTest::FillSurface(std::shared_ptr<RSSurfaceNode> surfac
         return;
     }
 #ifdef ACE_ENABLE_GL
-    HiLog::Info(LOG_LABEL, "ACE_ENABLE_GL");
-    InitRenderContext();
-    rsSurface->SetRenderContext(renderContext_);
+    if (!RSSystemProperties::IsUseVulkan()) {
+        HiLog::Info(LOG_LABEL, "ACE_ENABLE_GL");
+        InitRenderContext();
+        rsSurface->SetRenderContext(renderContext_);
+    }
 #endif // ACE_ENABLE_GL
     auto frame = rsSurface->RequestFrame(DEFAULT_BOUNDS_WIDTH, DEFAULT_BOUNDS_HEIGHT);
     std::unique_ptr<RSSurfaceFrame> framePtr = std::move(frame);
     auto canvas = framePtr->GetCanvas();
-
-    auto skRect = SkRect::MakeXYWH(0.0f, 0.0f, DEFAULT_BOUNDS_WIDTH, DEFAULT_BOUNDS_HEIGHT);
-    SkPaint paint;
-    paint.setStyle(SkPaint::kFill_Style);
-    paint.setColor(color);
-    canvas->drawRect(skRect, paint);
+    auto rect = Drawing::Rect(0.0f, 0.0f, DEFAULT_BOUNDS_WIDTH, DEFAULT_BOUNDS_HEIGHT);
+    Drawing::Brush brush;
+    brush.SetColor(color);
+    canvas->AttachBrush(brush);
+    canvas->DrawRect(rect);
+    canvas->DetachBrush();
     framePtr->SetDamageRegion(0.0f, 0.0f, DEFAULT_BOUNDS_WIDTH, DEFAULT_BOUNDS_HEIGHT);
     auto framePtr1 = std::move(framePtr);
     rsSurface->FlushFrame(framePtr1);
     usleep(SLEEP_TIME_FOR_PROXY); // wait for finishing flush
+}
+
+bool RSSurfaceCaptureTaskTest::CheckSurfaceCaptureCallback()
+{
+    if (surfaceCaptureCb_ == nullptr) {
+        HiLog::Error(LOG_LABEL, "%s: surfaceCaptureCb_ is nullptr", __func__);
+        return false;
+    }
+    uint32_t times = 0;
+    do {
+        if (surfaceCaptureCb_->IsCallbackCalled()) {
+            HiLog::Info(LOG_LABEL, "%s: get callback at times %d", __func__, times);
+            return true;
+        }
+        usleep(SLEEP_TIME_IN_US);
+        ++times;
+    } while (times <= MAX_TIME_WAITING_FOR_CALLBACK);
+    HiLog::Error(LOG_LABEL, "%s: fail to get callback in time", __func__);
+    return false;
 }
 
 /*
@@ -229,10 +271,11 @@ void RSSurfaceCaptureTaskTest::FillSurface(std::shared_ptr<RSSurfaceNode> surfac
 HWTEST_F(RSSurfaceCaptureTaskTest, Run001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -244,10 +287,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run001, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, Run002, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = DEFAULT_CANVAS_SCALE;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -259,10 +302,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run002, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, Run003, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = DEFAULT_BOUNDS_HEIGHT;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -274,10 +317,9 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run003, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, Run004, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = DEFAULT_CANVAS_SCALE;
-    float scaleY = DEFAULT_CANVAS_SCALE;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -289,10 +331,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run004, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, Run005, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = -1.0f;
-    float scaleY = DEFAULT_CANVAS_SCALE;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = -1.0f;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -304,10 +346,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run005, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, Run007, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = DEFAULT_CANVAS_SCALE;
-    float scaleY = -1.0f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
-    ASSERT_EQ(nullptr, task.Run());
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleY = -1.0f;
+    RSSurfaceCaptureTask task(id, captureConfig);
+    ASSERT_EQ(false, task.Run(nullptr));
 }
 
 /*
@@ -319,9 +361,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, Run007, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapByDisplayNode001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     ASSERT_EQ(nullptr, task.CreatePixelMapByDisplayNode(nullptr));
 }
 
@@ -334,9 +377,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapByDisplayNode001, Function | Sm
 HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     ASSERT_EQ(nullptr, task.CreatePixelMapBySurfaceNode(nullptr, false));
 }
 
@@ -349,9 +393,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode001, Function | Sm
 HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode002, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     ASSERT_EQ(nullptr, task.CreatePixelMapBySurfaceNode(nullptr, true));
 }
 
@@ -364,9 +409,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode002, Function | Sm
 HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode003, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     RSSurfaceRenderNodeConfig config;
     auto node = std::make_shared<RSSurfaceRenderNode>(config);
     ASSERT_EQ(nullptr, task.CreatePixelMapBySurfaceNode(node, false));
@@ -381,9 +427,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode003, Function | Sm
 HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode004, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     RSSurfaceRenderNodeConfig config;
     auto node = std::make_shared<RSSurfaceRenderNode>(config);
     ASSERT_EQ(nullptr, task.CreatePixelMapBySurfaceNode(node, true));
@@ -398,9 +445,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreatePixelMapBySurfaceNode004, Function | Sm
 HWTEST_F(RSSurfaceCaptureTaskTest, CreateSurface001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     ASSERT_EQ(nullptr, task.CreateSurface(nullptr));
 }
 
@@ -413,9 +461,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreateSurface001, Function | SmallTest | Leve
 HWTEST_F(RSSurfaceCaptureTaskTest, CreateSurface002, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
-    RSSurfaceCaptureTask task(id, scaleX, scaleY);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
+    RSSurfaceCaptureTask task(id, captureConfig);
     std::unique_ptr<Media::PixelMap> pixelmap = nullptr;
     ASSERT_EQ(nullptr, task.CreateSurface(pixelmap));
 }
@@ -428,10 +477,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, CreateSurface002, Function | SmallTest | Leve
 */
 HWTEST_F(RSSurfaceCaptureTaskTest, SetSurface, Function | SmallTest | Level2)
 {
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     visitor->canvas_ = nullptr;
     visitor->SetSurface(nullptr);
@@ -447,10 +497,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, SetSurface, Function | SmallTest | Level2)
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessRootRenderNode001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     visitor->canvas_ = nullptr;
     visitor->SetSurface(nullptr);
@@ -468,10 +519,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessRootRenderNode001, Function | SmallTes
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessCanvasRenderNode001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     RSCanvasRenderNode node(id);
     visitor->isUniRender_ = true;
@@ -487,10 +539,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessCanvasRenderNode001, Function | SmallT
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessCanvasRenderNode002, Function | SmallTest | Level2)
 {
     NodeId id = 0;
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     RSCanvasRenderNode node(id);
     visitor->isUniRender_ = false;
@@ -505,10 +558,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessCanvasRenderNode002, Function | SmallT
 */
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNode001, Function | SmallTest | Level2)
 {
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode node(config);
@@ -524,14 +578,15 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNode001, Function | Small
 */
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNode002, Function | SmallTest | Level2)
 {
-    float scaleX = 0.f;
-    float scaleY = 0.f;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 0.f;
+    captureConfig.scaleY = 0.f;
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor =
-        std::make_shared<RSSurfaceCaptureVisitor>(scaleX, scaleY, false);
+        std::make_shared<RSSurfaceCaptureVisitor>(captureConfig, false);
     ASSERT_NE(nullptr, visitor);
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode node(config);
-    node.renderProperties_.SetAlpha(0.0f);
+    node.GetMutableRenderProperties().SetAlpha(0.0f);
     visitor->ProcessSurfaceRenderNode(node);
 }
 
@@ -546,10 +601,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNode004, Function | Small
     ASSERT_NE(nullptr, visitor_);
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode node(config);
-    node.renderProperties_.SetAlpha(0.0f);
+    node.GetMutableRenderProperties().SetAlpha(0.0f);
     visitor_->IsDisplayNode(true);
-    SkCanvas skCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
-    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&skCanvas);
+    Drawing::Canvas drawingCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&drawingCanvas);
     visitor_->ProcessSurfaceRenderNodeWithoutUni(node);
 }
 
@@ -564,25 +619,11 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNode005, Function | Small
     ASSERT_NE(nullptr, visitor_);
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode node(config);
-    node.renderProperties_.SetAlpha(0.0f);
+    node.GetMutableRenderProperties().SetAlpha(0.0f);
     visitor_->IsDisplayNode(true);
-    SkCanvas skCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
-    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&skCanvas);
+    Drawing::Canvas drawingCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&drawingCanvas);
     visitor_->ProcessSurfaceRenderNodeWithoutUni(node);
-}
-
-/*
- * @tc.name: AdjustZOrderAndDrawSurfaceNode001
- * @tc.desc: Test RSSurfaceCaptureTaskTest.AdjustZOrderAndDrawSurfaceNode
- * @tc.type: FUNC
- * @tc.require: issueI794H6
-*/
-HWTEST_F(RSSurfaceCaptureTaskTest, AdjustZOrderAndDrawSurfaceNode001, Function | SmallTest | Level2)
-{
-    ASSERT_NE(nullptr, visitor_);
-    RSSurfaceRenderNodeConfig config;
-    auto node = std::make_shared<RSSurfaceRenderNode>(config);
-    visitor_->AdjustZOrderAndDrawSurfaceNode();
 }
 
 /*
@@ -595,8 +636,8 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessRootRenderNode002, Function | SmallTes
 {
     ASSERT_NE(nullptr, visitor_);
     RSRootRenderNode node(0);
-    node.renderProperties_.SetVisible(true);
-    node.renderProperties_.SetAlpha(DEFAULT_CANVAS_SCALE);
+    node.GetMutableRenderProperties().SetVisible(true);
+    node.GetMutableRenderProperties().SetAlpha(DEFAULT_CANVAS_SCALE);
     visitor_->ProcessRootRenderNode(node);
     visitor_->ProcessCanvasRenderNode(node);
 }
@@ -611,8 +652,8 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessRootRenderNode003, Function | SmallTes
 {
     ASSERT_NE(nullptr, visitor_);
     RSRootRenderNode node(0);
-    node.renderProperties_.SetVisible(true);
-    node.renderProperties_.SetAlpha(DEFAULT_CANVAS_SCALE);
+    node.GetMutableRenderProperties().SetVisible(true);
+    node.GetMutableRenderProperties().SetAlpha(DEFAULT_CANVAS_SCALE);
     visitor_->canvas_ = nullptr;
     visitor_->ProcessRootRenderNode(node);
     visitor_->ProcessCanvasRenderNode(node);
@@ -628,8 +669,8 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessRootRenderNode004, Function | SmallTes
 {
     ASSERT_NE(nullptr, visitor_);
     RSRootRenderNode node(0);
-    node.renderProperties_.SetVisible(true);
-    node.renderProperties_.SetAlpha(.0f);
+    node.GetMutableRenderProperties().SetVisible(true);
+    node.GetMutableRenderProperties().SetAlpha(.0f);
     visitor_->ProcessRootRenderNode(node);
     visitor_->ProcessCanvasRenderNode(node);
 }
@@ -712,10 +753,10 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessSurfaceRenderNodeWithoutUni001, Functi
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessEffectRenderNode, Function | SmallTest | Level2)
 {
     ASSERT_NE(nullptr, visitor_);
-    NodeId id = 0;
+    NodeId id = DEFAULT_NODEID;
     RSEffectRenderNode node(id);
-    SkCanvas skCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
-    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&skCanvas);
+    Drawing::Canvas drawingCanvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    visitor_->canvas_ = std::make_unique<RSPaintFilterCanvas>(&drawingCanvas);
     visitor_->ProcessEffectRenderNode(node);
 }
 
@@ -728,12 +769,169 @@ HWTEST_F(RSSurfaceCaptureTaskTest, ProcessEffectRenderNode, Function | SmallTest
 HWTEST_F(RSSurfaceCaptureTaskTest, ProcessDisplayRenderNode, Function | SmallTest | Level2)
 {
     ASSERT_NE(nullptr, visitor_);
-    NodeId id = 0;
+    NodeId id = DEFAULT_NODEID;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
-    (visitor_->hardwareEnabledNodes_).emplace_back(surfaceNode);
     RSDisplayNodeConfig config;
     RSDisplayRenderNode node(id, config);
     visitor_->ProcessDisplayRenderNode(node);
+}
+
+/*
+ * @tc.name: ProcessCanvasRenderNode
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessCanvasRenderNode
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessCanvasRenderNode, Function | SmallTest | Level2)
+{
+    ASSERT_NE(nullptr, visitor_);
+    auto isUniRender = visitor_->isUniRender_;
+    visitor_->isUniRender_ = true;
+    NodeId id = 1;
+    RSCanvasRenderNode node1(id);
+    node1.shouldPaint_ = false;
+    visitor_->ProcessCanvasRenderNode(node1);
+    id = 2;
+    RSCanvasRenderNode node2(id);
+    node2.shouldPaint_ = true;
+    node2.GetMutableRenderProperties().isSpherizeValid_ = true;
+    visitor_->ProcessCanvasRenderNode(node2);
+    id = 3;
+    RSCanvasRenderNode node3(id);
+    node3.shouldPaint_ = true;
+    node3.GetMutableRenderProperties().isSpherizeValid_ = false;
+    node3.SetCacheType(CacheType::CONTENT);
+    visitor_->ProcessCanvasRenderNode(node3);
+    visitor_->isUniRender_ = isUniRender;
+}
+
+/*
+ * @tc.name: ProcessDisplayRenderNode002
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessDisplayRenderNode002
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessDisplayRenderNode002, Function | SmallTest | Level2)
+{
+    ASSERT_NE(nullptr, visitor_);
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    config.isMirrored = true;
+    RSDisplayRenderNode node(id, config);
+    visitor_->ProcessDisplayRenderNode(node);
+}
+
+/*
+ * @tc.name: ProcessDisplayRenderNode003
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessDisplayRenderNode003
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessDisplayRenderNode003, Function | SmallTest | Level2)
+{
+    ASSERT_NE(nullptr, visitor_);
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    RSDisplayRenderNode node(id, config);
+    visitor_->ProcessDisplayRenderNode(node);
+}
+
+/*
+ * @tc.name: ProcessDisplayRenderNode004
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessDisplayRenderNode004
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessDisplayRenderNode004, Function | SmallTest | Level2)
+{
+    ASSERT_NE(nullptr, visitor_);
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config);
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    auto displayDrawable =
+        static_cast<RSDisplayRenderNodeDrawable*>(RSDisplayRenderNodeDrawable::OnGenerate(node));
+    ASSERT_NE(nullptr, displayDrawable);
+    auto surfaceHandler = displayDrawable->GetMutableRSSurfaceHandlerOnDraw();
+    surfaceHandler->SetConsumer(consumer);
+    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
+    int64_t timestamp = 0;
+    Rect damage;
+    sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
+    surfaceHandler->SetBuffer(buffer, acquireFence, damage, timestamp);
+    visitor_->ProcessDisplayRenderNode(*node);
+}
+
+/*
+ * @tc.name: ProcessChildren001
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessChildren001
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessChildren001, Function | SmallTest | Level2)
+{
+    ASSERT_NE(nullptr, visitor_);
+    NodeId id = 1;
+    auto node = std::make_shared<RSSurfaceRenderNode>(id);
+    visitor_->ProcessChildren(*node);
+}
+
+/*
+ * @tc.name: ProcessDisplayRenderNode005
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.ProcessDisplayRenderNode while curtain screen is on
+ * @tc.type: FUNC
+ * @tc.require: issueI7G9F0
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, ProcessDisplayRenderNode005, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
+
+    RSMainThread::Instance()->SetCurtainScreenUsingStatus(true);
+
+    ASSERT_NE(visitor_, nullptr);
+    visitor_->isUniRender_ =true;
+    visitor_->ProcessDisplayRenderNode(*displayNode);
+    // restore curtain screen status
+    RSMainThread::Instance()->SetCurtainScreenUsingStatus(false);
+}
+
+/*
+ * @tc.name: TakeSurfaceCaptureWithBlurTest
+ * @tc.desc: Test RSSurfaceCaptureTaskTest.TakeSurfaceCaptureWithBlur
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceCaptureTaskTest, TakeSurfaceCaptureWithBlurTest, Function | SmallTest | Level2)
+{
+    RSSurfaceCaptureConfig captureConfig;
+
+    // test blurRadius is negative
+    float blurRadius = -10;
+    bool ret = rsInterfaces_->TakeSurfaceCaptureWithBlur(surfaceNode_, surfaceCaptureCb_, captureConfig, blurRadius);
+    ASSERT_EQ(ret, true);
+    ASSERT_EQ(CheckSurfaceCaptureCallback(), true);
+#if defined(RS_ENABLE_UNI_RENDER)
+    ASSERT_EQ(surfaceCaptureCb_->IsTestSuccess(), true);
+#endif
+
+    blurRadius = 10;
+    ret = rsInterfaces_->TakeSurfaceCaptureWithBlur(surfaceNode_, surfaceCaptureCb_, captureConfig, blurRadius);
+    ASSERT_EQ(ret, true);
+    ASSERT_EQ(CheckSurfaceCaptureCallback(), true);
+#if defined(RS_ENABLE_UNI_RENDER)
+    ASSERT_EQ(surfaceCaptureCb_->IsTestSuccess(), true);
+#endif
+
+
+    // test blurRadius is large
+    blurRadius = 100000;
+    ret = rsInterfaces_->TakeSurfaceCaptureWithBlur(surfaceNode_, surfaceCaptureCb_, captureConfig, blurRadius);
+    ASSERT_EQ(ret, true);
+    ASSERT_EQ(CheckSurfaceCaptureCallback(), true);
+#if defined(RS_ENABLE_UNI_RENDER)
+    ASSERT_EQ(surfaceCaptureCb_->IsTestSuccess(), true);
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

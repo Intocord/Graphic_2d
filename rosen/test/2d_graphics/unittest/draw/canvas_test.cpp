@@ -105,7 +105,21 @@ HWTEST_F(CanvasTest, CanvasGetDeviceClipBoundsTest001, TestSize.Level1)
     EXPECT_TRUE(rect != nullptr);
 }
 
-#ifdef ACE_ENABLE_GPU
+/**
+ * @tc.name: CanvasGetRoundInDeviceClipBoundsTest001
+ * @tc.desc: Test for geting bounds of clip in device corrdinates.
+ * @tc.type: FUNC
+ * @tc.require: I719NQ
+ */
+HWTEST_F(CanvasTest, CanvasGetRoundInDeviceClipBoundsTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    auto rect = std::make_unique<RectI>(canvas->GetRoundInDeviceClipBounds());
+    EXPECT_TRUE(rect != nullptr);
+}
+
+#ifdef RS_ENABLE_GPU
 /**
  * @tc.name: CanvasGetGPUContextTest001
  * @tc.desc: Test for geting gpu context.
@@ -325,6 +339,23 @@ HWTEST_F(CanvasTest, CanvasDrawShadowTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CanvasDrawShadowStyleTest001
+ * @tc.desc: Test for DrawShadowStyle function.
+ * @tc.type: FUNC
+ * @tc.require: I719NQ
+ */
+HWTEST_F(CanvasTest, CanvasDrawShadowStyleTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    Path path;
+    Point3 planeParams(1.0f, 0.0f, 0.0f);
+    Point3 devLightPos(1.0f, 1.0f, 1.0f);
+    canvas->DrawShadowStyle(
+        path, planeParams, devLightPos, 1.0f, Color::COLOR_BLACK, Color::COLOR_BLUE, ShadowFlags::NONE, true);
+}
+
+/**
  * @tc.name: CanvasDrawRegionTest001
  * @tc.desc: Test for drawing Region on the Canvas.
  * @tc.type: FUNC
@@ -336,6 +367,40 @@ HWTEST_F(CanvasTest, CanvasDrawRegionTest001, TestSize.Level1)
     ASSERT_TRUE(canvas != nullptr);
     Region region;
     canvas->DrawRegion(region);
+}
+
+/**
+ * @tc.name: CanvasDrawAtlasTest001
+ * @tc.desc: Test for drawing Atlas on the Canvas.
+ * @tc.type: FUNC
+ * @tc.require: I719R9
+ */
+HWTEST_F(CanvasTest, CanvasDrawAtlasTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    Bitmap bitmap;
+    BitmapFormat format {ColorType::COLORTYPE_RGBA_8888, ALPHATYPE_OPAQUE};
+    bitmap.Build(200, 200, format);
+    bitmap.ClearWithColor(Color::COLOR_WHITE);
+    RSXform xform[] = { {25, 36, 2, 5}, {7, 8, 9, 12} };
+    Rect rect[] = { {0, 0, 50, 50}, {50, 50, 100, 100}};
+    canvas->DrawAtlas(bitmap.MakeImage().get(), xform, rect, nullptr, 2,
+        BlendMode::SRC, SamplingOptions(), nullptr);
+    ColorQuad colors[] = {0xffffffff, 0xff000000};
+    Rect cullRect(0, 0, 100, 100);
+    canvas->DrawAtlas(bitmap.MakeImage().get(), nullptr, rect, colors, 2,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
+    canvas->DrawAtlas(bitmap.MakeImage().get(), xform, nullptr, colors, 2,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
+    canvas->DrawAtlas(bitmap.MakeImage().get(), xform, rect, colors, 2,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
+    canvas->DrawAtlas(bitmap.MakeImage().get(), xform, rect, colors, -10,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
+    canvas->DrawAtlas(bitmap.MakeImage().get(), xform, rect, colors, 5000,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
+    canvas->DrawAtlas(nullptr, xform, rect, colors, 2,
+        BlendMode::SRC, SamplingOptions(), &cullRect);
 }
 
 /**
@@ -711,6 +776,94 @@ HWTEST_F(CanvasTest, CanvasAttachAndDetachBrushTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetOffscreenTest001
+ * @tc.desc: Test for SetOffscreen functions.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(CanvasTest, SetOffscreenTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    canvas->SetOffscreen(true);
+    bool state = canvas->GetOffscreen();
+    ASSERT_TRUE(state);
+}
+
+/**
+ * @tc.name: SetUICaptureTest001
+ * @tc.desc: Test for SetUICapture functions.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(CanvasTest, SetUICaptureTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    canvas->SetUICapture(true);
+    bool state = canvas->GetUICapture();
+    ASSERT_TRUE(state);
+}
+
+/**
+ * @tc.name: GetRecordingStateTest001
+ * @tc.desc: Test for GetRecordingState functions.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, GetRecordingStateTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    canvas->SetRecordingState(true);
+    bool state = canvas->GetRecordingState();
+    ASSERT_TRUE(state);
+}
+
+/**
+ * @tc.name: SetRecordingStateTest001
+ * @tc.desc: Test for SetRecordingState functions.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, SetRecordingStateTest001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    canvas->SetRecordingState(false);
+    bool state = canvas->GetRecordingState();
+    ASSERT_TRUE(!state);
+}
+
+/**
+ * @tc.name: GetDrawingTypeTest001
+ * @tc.desc: Test for GetDrawingType functions.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, GetDrawingTypeTest001, TestSize.Level1)
+{
+    std::shared_ptr<Drawing::OverDrawCanvas> overDrawCanvas;
+    DrawingType type = overDrawCanvas->GetDrawingType();
+    ASSERT_TRUE(type == DrawingType::OVER_DRAW);
+    overDrawCanvas->SetGrContext(nullptr);
+    EXPECT_EQ(overDrawCanvas->GetGPUContext(), nullptr);
+}
+
+/**
+ * @tc.name: GetDrawingTypeTest002
+ * @tc.desc: Test for GetDrawingType NoDrawCanvas functions.
+ * @tc.type: FUNC
+ * @tc.require: I719U5
+ */
+HWTEST_F(CanvasTest, GetDrawingTypeTest002, TestSize.Level1)
+{
+    std::shared_ptr<Drawing::NoDrawCanvas> noDrawCanvas;
+    DrawingType type = noDrawCanvas->GetDrawingType();
+    ASSERT_TRUE(type == DrawingType::NO_DRAW);
+}
+
+/**
  * @tc.name: GetBounds001
  * @tc.desc: Test for geting the bounds of layer.
  * @tc.type: FUNC
@@ -721,8 +874,7 @@ HWTEST_F(CanvasTest, GetBounds001, TestSize.Level1)
     Rect rect(0.0f, 0.0f, 10.0f, 20.0f);
     Brush brush;
     uint32_t saveLayerFlags = 0;
-    ImageFilter imageFilter(ImageFilter::FilterType::BLUR, 10.0f, 10.0f, nullptr);
-    SaveLayerOps saveLayerRec(&rect, &brush, &imageFilter, saveLayerFlags);
+    SaveLayerOps saveLayerRec(&rect, &brush, saveLayerFlags);
     auto ret = saveLayerRec.GetBounds();
     EXPECT_EQ(ret->GetLeft(), 0.0f);
     EXPECT_EQ(ret->GetBottom(), 20.0f);
@@ -739,26 +891,8 @@ HWTEST_F(CanvasTest, GetBrush001, TestSize.Level1)
     Rect rect(0.0f, 0.0f, 10.0f, 20.0f);
     Brush brush;
     uint32_t saveLayerFlags = 0;
-    ImageFilter imageFilter(ImageFilter::FilterType::BLUR, 10.0f, 10.0f, nullptr);
-    SaveLayerOps saveLayerRec(&rect, &brush, &imageFilter, saveLayerFlags);
+    SaveLayerOps saveLayerRec(&rect, &brush, saveLayerFlags);
     auto ret = saveLayerRec.GetBrush();
-    EXPECT_TRUE(ret != nullptr);
-}
-
-/**
- * @tc.name: GetImageFilter001
- * @tc.desc: Test for geting the image filter of layer.
- * @tc.type: FUNC
- * @tc.require: I719U5
- */
-HWTEST_F(CanvasTest, GetImageFilter001, TestSize.Level1)
-{
-    Rect rect(0.0f, 0.0f, 10.0f, 20.0f);
-    Brush brush;
-    uint32_t saveLayerFlags = 0;
-    ImageFilter imageFilter(ImageFilter::FilterType::BLUR, 10.0f, 10.0f, nullptr);
-    SaveLayerOps saveLayerRec(&rect, &brush, &imageFilter, saveLayerFlags);
-    auto ret = saveLayerRec.GetImageFilter();
     EXPECT_TRUE(ret != nullptr);
 }
 
@@ -773,8 +907,7 @@ HWTEST_F(CanvasTest, GetSaveLayerFlags001, TestSize.Level1)
     Rect rect(0.0f, 0.0f, 10.0f, 20.0f);
     Brush brush;
     uint32_t saveLayerFlags = 0;
-    ImageFilter imageFilter(ImageFilter::FilterType::BLUR, 10.0f, 10.0f, nullptr);
-    SaveLayerOps saveLayerRec(&rect, &brush, &imageFilter, saveLayerFlags);
+    SaveLayerOps saveLayerRec(&rect, &brush, saveLayerFlags);
     auto ret = saveLayerRec.GetSaveLayerFlags();
     EXPECT_EQ(ret, 0);
 }

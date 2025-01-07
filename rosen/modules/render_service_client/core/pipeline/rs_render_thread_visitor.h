@@ -17,6 +17,7 @@
 #define RENDER_SERVICE_CLIENT_CORE_RENDER_RS_RENDER_THREAD_VISITOR_H
 
 #include <memory>
+#include <map>
 #include <set>
 
 #include "pipeline/rs_dirty_region_manager.h"
@@ -24,11 +25,9 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "visitor/rs_node_visitor.h"
 
-#ifdef USE_ROSEN_DRAWING
 #include "draw/brush.h"
 #include "draw/color.h"
 #include "draw/pen.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -57,31 +56,30 @@ public:
     void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override;
     void ProcessEffectRenderNode(RSEffectRenderNode& node) override;
 
+    void AddSurfaceChangedCallBack(uint64_t id,
+        const std::function<void(float, float, float, float)>& callback) override;
+    void RemoveSurfaceChangedCallBack(uint64_t id) override;
+
     // Partial render status and renderForce flag should be updated by rt thread
     void SetPartialRenderStatus(PartialRenderType status, bool isRenderForced);
+
+    NodeId GetActiveSubtreeRootId();
 private:
-#ifndef USE_ROSEN_DRAWING
-    void DrawRectOnCanvas(const RectI& dirtyRect, const SkColor color, const SkPaint::Style fillType, float alpha,
-        int strokeWidth = 6);
-#else
     enum class RSPaintStyle {
         FILL,
         STROKE
     };
     void DrawRectOnCanvas(const RectI& dirtyRect, const Drawing::ColorQuad color, RSPaintStyle fillType, float alpha,
         int strokeWidth = 6);
-#endif // USE_ROSEN_DRAWING
     void DrawDirtyRegion();
     // Update damageRegion based on buffer age, and then set it through egl api
-#ifdef NEW_RENDER_CONTEXT
-    void UpdateDirtyAndSetEGLDamageRegion(std::shared_ptr<RSRenderSurface>& surface);
-#else
     void UpdateDirtyAndSetEGLDamageRegion(std::unique_ptr<RSSurfaceFrame>& surfaceFrame);
-#endif
     // Reset and update children node's info like outOfParent and isRemoveChild
     void ResetAndPrepareChildrenNode(RSRenderNode& node, std::shared_ptr<RSBaseRenderNode> nodeParent);
+    void ProcessSurfaceViewInRT(RSSurfaceRenderNode& node);
 
     bool UpdateAnimatePropertyCacheSurface(RSRenderNode& node);
+    void ProcessShadowFirst(RSRenderNode& node);
 
     std::shared_ptr<RSDirtyRegionManager> curDirtyManager_;
     bool isRenderForced_ = false;
@@ -95,20 +93,25 @@ private:
     std::shared_ptr<RSPaintFilterCanvas> canvas_ = nullptr;
     uint32_t queueSize_ = 0;
     uint64_t uiTimestamp_ = 0;
+    NodeId activeSubtreeRootId_ = INVALID_NODEID;
 
     void ClipHoleForSurfaceNode(RSSurfaceRenderNode& node);
 
+    RectF surfaceNodeParentBoundsRect_;
     std::vector<NodeId> childSurfaceNodeIds_;
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix parentSurfaceNodeMatrix_;
-    std::optional<SkPath> effectRegion_ = std::nullopt;
-#else
     Drawing::Matrix parentSurfaceNodeMatrix_;
-    std::optional<Drawing::Path> effectRegion_ = std::nullopt;
-#endif // USE_ROSEN_DRAWING
+    // record parent surfaceNode to update absMatrix
+    std::shared_ptr<RSRenderNode> parentSurfaceNode_ = nullptr;
+    std::optional<Drawing::RectI> effectRegion_ = std::nullopt;
+    std::vector<std::shared_ptr<Drawing::DrawCmdList>> drawCmdListVector_;
+
+    std::map<NodeId, std::function<void(float, float, float, float)>> surfaceCallbacks_;
 
     static void SendCommandFromRT(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType);
     static bool IsValidRootRenderNode(RSRootRenderNode& node);
+private:
+    void ProcessTextureSurfaceRenderNode(RSSurfaceRenderNode& node);
+    void ProcessOtherSurfaceRenderNode(RSSurfaceRenderNode& node);
 };
 } // namespace Rosen
 } // namespace OHOS

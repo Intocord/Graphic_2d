@@ -20,56 +20,57 @@
 #include <limits>
 #include <memory>
 #include <tuple>
+#include <queue>
 
-#include "memory/rs_memory_track.h"
+#include "surface_type.h"
 
 #include "common/rs_macros.h"
 #include "common/rs_occlusion_region.h"
 #include "common/rs_vector4.h"
 #include "ipc_callbacks/buffer_available_callback.h"
 #include "ipc_callbacks/buffer_clear_callback.h"
+#include "memory/rs_memory_track.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_handler.h"
+#include "pipeline/rs_uni_render_judgement.h"
+#include "platform/common/rs_surface_ext.h"
+#include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
 #include "screen_manager/screen_types.h"
 #include "transaction/rs_occlusion_data.h"
+#include "luminance/rs_luminance_control.h"
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkRect.h"
-#include "include/core/SkRefCnt.h"
-#ifdef NEW_SKIA
-#include "include/gpu/GrDirectContext.h"
-#else
-#include "include/gpu/GrContext.h"
-#include "refbase.h"
+#ifndef ROSEN_CROSS_PLATFORM
+#include "surface_buffer.h"
+#include "sync_fence.h"
 #endif
-#endif
+#include "ipc_security/rs_ipc_interface_code_access_verifier_base.h"
 
 namespace OHOS {
 namespace Rosen {
 class RSCommand;
 class RSDirtyRegionManager;
-class RSB_EXPORT RSSurfaceRenderNode : public RSRenderNode, public RSSurfaceHandler {
+class RSSurfaceHandler;
+class RSB_EXPORT RSSurfaceRenderNode : public RSRenderNode {
 public:
     using WeakPtr = std::weak_ptr<RSSurfaceRenderNode>;
     using SharedPtr = std::shared_ptr<RSSurfaceRenderNode>;
+    using TreeStateChangeCallback = std::function<void(RSSurfaceRenderNode&)>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::SURFACE_NODE;
     RSRenderNodeType GetType() const override
     {
         return Type;
     }
 
-    explicit RSSurfaceRenderNode(NodeId id, std::weak_ptr<RSContext> context = {});
-    explicit RSSurfaceRenderNode(const RSSurfaceRenderNodeConfig& config, std::weak_ptr<RSContext> context = {});
     ~RSSurfaceRenderNode() override;
 
     void PrepareRenderBeforeChildren(RSPaintFilterCanvas& canvas);
     void PrepareRenderAfterChildren(RSPaintFilterCanvas& canvas);
 
-#ifdef OHOS_PLATFORM
-    void SetIsOnTheTree(bool flag) override;
-#endif
+    void SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId = INVALID_NODEID,
+        NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
+        NodeId uifirstRootNodeId = INVALID_NODEID, NodeId displayNodeId = INVALID_NODEID) override;
     bool IsAppWindow() const
     {
         return nodeType_ == RSSurfaceNodeType::APP_WINDOW_NODE;
@@ -78,6 +79,13 @@ public:
     bool IsStartingWindow() const
     {
         return nodeType_ == RSSurfaceNodeType::STARTING_WINDOW_NODE;
+    }
+
+    void ResetRenderParams();
+
+    ScreenId GetScreenId() const
+    {
+        return screenId_;
     }
 
     bool IsAbilityComponent() const
@@ -90,16 +98,130 @@ public:
         return nodeType_ == RSSurfaceNodeType::LEASH_WINDOW_NODE;
     }
 
+    bool IsRosenWeb() const
+    {
+        return GetName().find("RosenWeb") != std::string::npos;
+    }
+
+    bool IsSubHighPriorityType() const
+    {
+        return GetName().find("hipreview") != std::string::npos;
+    }
+
+    bool IsScbScreen() const
+    {
+        return nodeType_ == RSSurfaceNodeType::SCB_SCREEN_NODE;
+    }
+
+    void SetNodeDirty(bool isNodeDirty)
+    {
+        isNodeDirty_ = isNodeDirty || isNodeDirtyInLastFrame_;
+        isNodeDirtyInLastFrame_ = isNodeDirty;
+    }
+
+    bool IsNodeDirty() const
+    {
+        return isNodeDirty_;
+    }
+
+    bool IsHardwareEnabledTopSurface() const;
+    void SetHardCursorStatus(bool status);
+    bool GetHardCursorStatus() const;
+    bool GetHardCursorLastStatus() const;
+
+    void SetLayerTop(bool isTop);
+
+    bool IsLayerTop() const
+    {
+        return isLayerTop_;
+    }
+
+    void SetHardwareEnableHint(bool enable)
+    {
+        if (isHardwareEnableHint_ == enable) {
+            return;
+        }
+        isHardwareEnableHint_ = enable;
+        SetContentDirty();
+    }
+
+    bool IsHardwareEnableHint() const
+    {
+        return isHardwareEnableHint_;
+    }
+
+    void SetExistTransparentHardwareEnabledNode(bool exist)
+    {
+        existTransparentHardwareEnabledNode_ = exist;
+    }
+    
+    bool ExistTransparentHardwareEnabledNode() const
+    {
+        return existTransparentHardwareEnabledNode_;
+    }
+
     // indicate if this node type can enable hardware composer
     bool IsHardwareEnabledType() const
     {
-        return nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_;
+        if (IsRosenWeb() && !(RSSystemProperties::IsPhoneType() || RSSystemProperties::IsTabletType() ||
+            RSSystemProperties::IsPcType())) {
+            return false;
+        }
+        return (nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_) ||
+            IsLayerTop();
     }
 
-    void SetHardwareEnabled(bool isEnabled)
+    void SetPreSubHighPriorityType(bool priorityType);
+
+    bool IsDynamicHardwareEnable() const
+    {
+        return dynamicHardwareEnable_;
+    }
+    void SetHardwareEnabled(bool isEnabled, SelfDrawingNodeType selfDrawingType = SelfDrawingNodeType::DEFAULT,
+        bool dynamicHardwareEnable = true)
     {
         isHardwareEnabledNode_ = isEnabled;
+        selfDrawingType_ = selfDrawingType;
+        dynamicHardwareEnable_ = dynamicHardwareEnable;
     }
+
+    void SetForceHardwareAndFixRotation(bool flag);
+    bool GetFixRotationByUser() const;
+    bool IsInFixedRotation() const;
+    void SetInFixedRotation(bool isRotating);
+
+    SelfDrawingNodeType GetSelfDrawingNodeType() const
+    {
+        return selfDrawingType_;
+    }
+
+    bool NeedBilinearInterpolation() const
+    {
+        return nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_ &&
+            (name_ == "SceneViewer Model0" || name_ == "RosenWeb" || name_ == "VMWinXComponentSurface" ||
+                name_ == "VMLinuxXComponentSurface" || name_.find("oh_flutter") != std::string::npos ||
+                name_.find("HwStylusFeature") != std::string::npos);
+    }
+
+    void SetSubNodeShouldPaint()
+    {
+        hasSubNodeShouldPaint_ = true;
+    }
+
+    void ResetSubNodeShouldPaint()
+    {
+        hasSubNodeShouldPaint_ = false;
+    }
+
+    bool HasSubNodeShouldPaint() const
+    {
+        return hasSubNodeShouldPaint_;
+    }
+
+#ifndef ROSEN_CROSS_PLATFORM
+    void UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect,
+        const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer);
+#endif
 
     bool IsLastFrameHardwareEnabled() const
     {
@@ -111,9 +233,29 @@ public:
         return isCurrentFrameHardwareEnabled_;
     }
 
+    void SetCurrentFrameHardwareEnabled(bool enable)
+    {
+        isCurrentFrameHardwareEnabled_ = enable;
+    }
+
     void MarkCurrentFrameHardwareEnabled()
     {
         isCurrentFrameHardwareEnabled_ = true;
+    }
+
+    void SetIsRotating(bool isRotating)
+    {
+        isRotating_ = isRotating;
+    }
+
+    bool IsRotating() const
+    {
+        return isRotating_;
+    }
+
+    void ResetRotateState()
+    {
+        isRotating_ = false;
     }
 
     void ResetCurrentFrameHardwareEnabledState()
@@ -133,6 +275,16 @@ public:
         isHardwareForcedDisabled_ = forcesDisabled;
     }
 
+    void SetNodeHasBackgroundColorAlpha(bool forcesDisabled)
+    {
+        isHardwareForcedByBackgroundAlpha_ = forcesDisabled;
+    }
+
+    bool IsNodeHasBackgroundColorAlpha() const
+    {
+        return isHardwareForcedByBackgroundAlpha_;
+    }
+
     void SetHardwareDisabledByCache(bool disabledByCache)
     {
         isHardwareDisabledByCache_ = disabledByCache;
@@ -143,24 +295,102 @@ public:
         isHardwareForcedDisabledByFilter_ = forcesDisabled;
     }
 
+    void ResetMakeImageState()
+    {
+        intersectWithAIBar_ = false;
+        hardwareNeedMakeImage_ = false;
+    }
+
+    void SetHardwareNeedMakeImage(bool needMakeImage)
+    {
+        hardwareNeedMakeImage_ = needMakeImage;
+    }
+
+    bool IsHardwareNeedMakeImage() const
+    {
+        if (isProtectedLayer_) {
+            return false;
+        }
+        return hardwareNeedMakeImage_;
+    }
+
+    void SetIntersectWithAIBar(bool flag)
+    {
+        intersectWithAIBar_ = flag;
+    }
+
+    bool GetIntersectWithAIBar() const
+    {
+        return intersectWithAIBar_;
+    }
+
     bool IsHardwareForcedDisabledByFilter() const
     {
         return isHardwareForcedDisabledByFilter_;
     }
 
+    void ResetHardwareForcedDisabledBySrcRect()
+    {
+        isHardwareForcedDisabledBySrcRect_ = false;
+    }
+
     bool IsHardwareForcedDisabled() const
     {
-        return isHardwareForcedDisabled_ || isHardwareDisabledByCache_ ||
+        // a protected node not on the tree need to release buffer when producer produce buffers
+        // release buffer in ReleaseSelfDrawingNodeBuffer function
+        if (isProtectedLayer_ && IsOnTheTree()) {
+            constexpr float DRM_MIN_ALPHA = 0.1f;
+            return GetGlobalAlpha() < DRM_MIN_ALPHA; // if alpha less than 0.1, drm layer display black background.
+        }
+        return isHardwareForcedDisabled_ ||
             GetDstRect().GetWidth() <= 1 || GetDstRect().GetHeight() <= 1; // avoid fallback by composer
+    }
+
+    bool IsLeashOrMainWindow() const
+    {
+        return nodeType_ <= RSSurfaceNodeType::LEASH_WINDOW_NODE;
     }
 
     bool IsMainWindowType() const
     {
         // a mainWindowType surfacenode will not mounted under another mainWindowType surfacenode
         // including app main window, starting window, and selfdrawing window
-        return nodeType_ == RSSurfaceNodeType::APP_WINDOW_NODE ||
-               nodeType_ == RSSurfaceNodeType::STARTING_WINDOW_NODE ||
-               nodeType_ == RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+        return nodeType_ <= RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    }
+
+    bool GetIsLastFrameHwcEnabled() const
+    {
+        return isLastFrameHwcEnabled_;
+    }
+
+    void SetIsLastFrameHwcEnabled(bool enable)
+    {
+        isLastFrameHwcEnabled_ = enable;
+    }
+
+    bool GetNeedCollectHwcNode() const
+    {
+        return needCollectHwcNode_;
+    }
+
+    void SetNeedCollectHwcNode(bool needCollect)
+    {
+        needCollectHwcNode_ = needCollect;
+    }
+
+    void ResetNeedCollectHwcNode()
+    {
+        needCollectHwcNode_ = false;
+    }
+
+    bool GetCalcRectInPrepare() const
+    {
+        return calcRectInPrepare_;
+    }
+
+    void SetCalcRectInPrepare(bool calc)
+    {
+        calcRectInPrepare_ = calc;
     }
 
     bool IsSelfDrawingType() const
@@ -171,33 +401,36 @@ public:
                nodeType_ == RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
     }
 
-    // used to determine whether the layer-1 surfacenodes can be skipped in the subthread of focus-first framework
-    bool IsCurrentFrameStatic();
+    bool IsUIFirstSelfDrawCheck();
+    bool IsVisibleDirtyEmpty(DeviceType deviceType);
+    bool IsCurFrameStatic(DeviceType deviceType);
     void UpdateCacheSurfaceDirtyManager(int bufferAge = 2);
+
+    bool GetNeedSubmitSubThread() const
+    {
+        return isNeedSubmitSubThread_;
+    }
+
+    void SetNeedSubmitSubThread(bool needSubmitSubThread)
+    {
+        isNeedSubmitSubThread_ = needSubmitSubThread;
+    }
 
     RSSurfaceNodeType GetSurfaceNodeType() const
     {
         return nodeType_;
     }
 
-    void SetSurfaceNodeType(RSSurfaceNodeType nodeType)
-    {
-        if (nodeType_ != RSSurfaceNodeType::ABILITY_COMPONENT_NODE) {
-            nodeType_ = nodeType;
-        }
-    }
+    void SetSurfaceNodeType(RSSurfaceNodeType nodeType);
 
     void MarkUIHidden(bool isHidden);
     bool IsUIHidden() const;
 
-    std::string GetName() const
+    bool IsLeashWindowSurfaceNodeVisible();
+
+    const std::string& GetName() const
     {
         return name_;
-    }
-
-    std::string GetBundleName() const
-    {
-        return bundleName_;
     }
 
     void SetOffSetX(int32_t offset)
@@ -205,7 +438,12 @@ public:
         offsetX_ = offset;
     }
 
-    int32_t GetOffSetX()
+    enum SurfaceWindowType GetSurfaceWindowType() const
+    {
+        return surfaceWindowType_;
+    }
+
+    int32_t GetOffSetX() const
     {
         return offsetX_;
     }
@@ -215,7 +453,7 @@ public:
         offsetY_ = offset;
     }
 
-    int32_t GetOffSetY()
+    int32_t GetOffSetY() const
     {
         return offsetY_;
     }
@@ -226,36 +464,43 @@ public:
         offsetY_ = offsetY;
     }
 
+    bool GetArsrTag() const
+    {
+        return arsrTag_;
+    }
+
+    void SetArsrTag(bool arsrTag)
+    {
+        arsrTag_ = arsrTag;
+    }
+
     void CollectSurface(const std::shared_ptr<RSBaseRenderNode>& node, std::vector<RSBaseRenderNode::SharedPtr>& vec,
         bool isUniRender, bool onlyFirstLevel) override;
+    void QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
+    // keep specified nodetype preparation
+    virtual bool IsSubTreeNeedPrepare(bool filterInGloba, bool isOccluded = false) override;
     void Prepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     void Process(const std::shared_ptr<RSNodeVisitor>& visitor) override;
 
     void ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas) override {}
-    void ProcessAnimatePropertyBeforeChildren(RSPaintFilterCanvas& canvas) override;
+    void ProcessAnimatePropertyBeforeChildren(RSPaintFilterCanvas& canvas, bool includeProperty) override;
     void ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas) override;
 
     void ProcessTransitionAfterChildren(RSPaintFilterCanvas& canvas) override {}
     void ProcessAnimatePropertyAfterChildren(RSPaintFilterCanvas& canvas) override;
     void ProcessRenderAfterChildren(RSPaintFilterCanvas& canvas) override;
+    bool IsSCBNode() const;
+    void UpdateHwcNodeLayerInfo(GraphicTransformType transform, bool isHardCursorEnable = false);
+    void UpdateHardwareDisabledState(bool disabled);
+    void SetHwcChildrenDisabledState();
 
     void SetContextBounds(const Vector4f bounds);
+    bool CheckParticipateInOcclusion();
 
     void OnApplyModifiers() override;
 
-#ifndef USE_ROSEN_DRAWING
-    void SetTotalMatrix(const SkMatrix& totalMatrix)
-#else
-    void SetTotalMatrix(const Drawing::Matrix& totalMatrix)
-#endif
-    {
-        totalMatrix_ = totalMatrix;
-    }
-#ifndef USE_ROSEN_DRAWING
-    const SkMatrix& GetTotalMatrix() const
-#else
+    void SetTotalMatrix(const Drawing::Matrix& totalMatrix);
     const Drawing::Matrix& GetTotalMatrix() const
-#endif
     {
         return totalMatrix_;
     }
@@ -266,31 +511,99 @@ public:
     // - All three variables are relative to their parent node.
     // - Alpha can be processed as an absolute value, as its parent (surface) node's alpha should always be 1.0f.
     // - The matrix and clipRegion should be applied according to the parent node's matrix.
-#ifndef USE_ROSEN_DRAWING
-    void SetContextMatrix(const std::optional<SkMatrix>& transform, bool sendMsg = true);
-    void SetContextAlpha(float alpha, bool sendMsg = true);
-    void SetContextClipRegion(const std::optional<SkRect>& clipRegion, bool sendMsg = true);
-    std::optional<SkRect> GetContextClipRegion() const override;
-#else
     void SetContextMatrix(const std::optional<Drawing::Matrix>& transform, bool sendMsg = true);
     void SetContextAlpha(float alpha, bool sendMsg = true);
     void SetContextClipRegion(const std::optional<Drawing::Rect>& clipRegion, bool sendMsg = true);
     std::optional<Drawing::Rect> GetContextClipRegion() const override;
-#endif
+
+    void SetBootAnimation(bool isBootAnimation) override;
+    bool GetBootAnimation() const override;
+
+    void SetGlobalPositionEnabled(bool isEnabled);
+    bool GetGlobalPositionEnabled() const override;
 
     void SetSecurityLayer(bool isSecurityLayer);
+    void SetLeashPersistentId(uint64_t leashPersistentId);
+    void SetSkipLayer(bool isSkipLayer);
+    void SetSnapshotSkipLayer(bool isSnapshotSkipLayer);
+    void SetProtectedLayer(bool isProtectedLayer);
+
+    // get whether it is a security/skip layer itself
     bool GetSecurityLayer() const;
+    bool GetSkipLayer() const;
+    bool GetSnapshotSkipLayer() const;
+    bool GetProtectedLayer() const;
+    LeashPersistentId GetLeashPersistentId() const;
+
+    // set ability state that surfaceNode belongs to as foreground or background
+    void SetAbilityState(RSSurfaceNodeAbilityState abilityState);
+    RSSurfaceNodeAbilityState GetAbilityState() const override;
+
+    // get whether it and it's subtree contain security layer
+    bool GetHasSecurityLayer() const;
+    bool GetHasSkipLayer() const;
+    bool GetHasSnapshotSkipLayer() const;
+    bool GetHasProtectedLayer() const;
+    bool GetHasPrivacyContentLayer() const;
+
+    void ResetSpecialLayerChangedFlag()
+    {
+        specialLayerChanged_ = false;
+    }
+
+    bool IsSpecialLayerChanged() const
+    {
+        return specialLayerChanged_;
+    }
+
+    void SyncSecurityInfoToFirstLevelNode();
+    void SyncSkipInfoToFirstLevelNode();
+    void SyncOnTheTreeInfoToFirstLevelNode();
+    void SyncSnapshotSkipInfoToFirstLevelNode();
+    void SyncProtectedInfoToFirstLevelNode();
+    void SyncPrivacyContentInfoToFirstLevelNode();
 
     void SetFingerprint(bool hasFingerprint);
     bool GetFingerprint() const;
 
-    std::shared_ptr<RSDirtyRegionManager> GetDirtyManager() const;
+    void SetForceUIFirst(bool forceUIFirst);
+    bool GetForceUIFirst() const;
+
+    void SetUIFirstIsPurge(bool IsPurge)
+    {
+        UIFirstIsPurge_ = IsPurge;
+    }
+
+    bool GetUIFirstIsPurge() const
+    {
+        return UIFirstIsPurge_;
+    }
+    void SetUifirstUseStarting(NodeId id); // only cache app window, first frame not wait
+
+    void SetForceUIFirstChanged(bool forceUIFirstChanged);
+    bool GetForceUIFirstChanged();
+
+    static void SetAncoForceDoDirect(bool direct);
+    static bool GetOriAncoForceDoDirect();
+    bool GetAncoForceDoDirect() const;
+    void SetAncoFlags(uint32_t flags);
+    uint32_t GetAncoFlags() const;
+
+    void SetHDRPresent(bool hasHdrPresent);
+    bool GetHDRPresent() const;
+
+    void IncreaseHDRNum();
+    void ReduceHDRNum();
+
+    const std::shared_ptr<RSDirtyRegionManager>& GetDirtyManager() const;
     std::shared_ptr<RSDirtyRegionManager> GetCacheSurfaceDirtyManager() const;
 
     void SetSrcRect(const RectI& rect)
     {
         srcRect_ = rect;
     }
+
+    void NeedClearBufferCache(std::set<uint32_t>& bufferCacheSet);
 
     const RectI& GetSrcRect() const
     {
@@ -310,9 +623,29 @@ public:
         return dstRect_;
     }
 
+    const RectI& GetOriginalDstRect() const
+    {
+        return originalDstRect_;
+    }
+
+    const RectI& GetOriginalSrcRect() const
+    {
+        return originalSrcRect_;
+    }
+
     Occlusion::Region& GetTransparentRegion()
     {
         return transparentRegion_;
+    }
+
+    const Occlusion::Region& GetRoundedCornerRegion() const
+    {
+        return roundedCornerRegion_;
+    }
+
+    const Occlusion::Region& GetOpaqueRegion() const
+    {
+        return opaqueRegion_;
     }
 
     Occlusion::Region& GetOpaqueRegion()
@@ -329,19 +662,36 @@ public:
         alphaChanged_ = true;
     }
 
-    void SetOcclusionVisible(bool visible)
-    {
-        isOcclusionVisible_ = visible;
-    }
+    void SetOcclusionVisible(bool visible);
 
     bool GetOcclusionVisible() const
     {
         return isOcclusionVisible_;
     }
 
+    void SetOcclusionVisibleWithoutFilter(bool visible)
+    {
+        isOcclusionVisibleWithoutFilter_ = visible;
+    }
+
+    void SetOcclusionInSpecificScenes(bool isOcclusionInSpecificScenes)
+    {
+        isOcclusionInSpecificScenes_ = isOcclusionInSpecificScenes;
+    }
+
     const Occlusion::Region& GetVisibleRegion() const
     {
         return visibleRegion_;
+    }
+
+    const Occlusion::Region& GetVisibleRegionInVirtual() const
+    {
+        return visibleRegionInVirtual_;
+    }
+
+    const Occlusion::Region& GetVisibleRegionForCallBack() const
+    {
+        return visibleRegionForCallBack_;
     }
 
     void SetAbilityBGAlpha(uint8_t alpha)
@@ -361,53 +711,38 @@ public:
         qosPidCal_ = qosPidCal;
     }
 
+    bool IsSurfaceInStartingWindowStage() const;
+
+    WINDOW_LAYER_INFO_TYPE GetVisibleLevelForWMS(RSVisibleLevel visibleLevel);
+
     void SetVisibleRegionRecursive(
-        const Occlusion::Region& region, VisibleData& visibleVec, std::map<uint32_t, bool>& pidVisMap);
+        const Occlusion::Region& region,
+        VisibleData& visibleVec,
+        std::map<NodeId, RSVisibleLevel>& pidVisMap,
+        bool needSetVisibleRegion = true,
+        RSVisibleLevel visibleLevel = RSVisibleLevel::RS_UNKNOW_VISIBLE_LEVEL,
+        bool isSystemAnimatedScenes = false);
 
-    const Occlusion::Region& GetVisibleDirtyRegion() const
+    void SetLeashWindowVisibleRegionEmpty(bool isLeashWindowVisibleRegionEmpty)
     {
-        return visibleDirtyRegion_;
+        if (!IsLeashWindow()) {
+            return;
+        }
+        isLeashWindowVisibleRegionEmpty_ = isLeashWindowVisibleRegionEmpty;
+        SetLeashWindowVisibleRegionEmptyParam();
     }
 
-    void SetVisibleDirtyRegion(const Occlusion::Region& region)
+    bool GetLeashWindowVisibleRegionEmpty() const
     {
-        visibleDirtyRegion_ = region;
+        return isLeashWindowVisibleRegionEmpty_;
     }
 
-    void SetAlignedVisibleDirtyRegion(const Occlusion::Region& alignedRegion)
-    {
-        alignedVisibleDirtyRegion_ = alignedRegion;
-    }
-
-    const Occlusion::Region& GetAlignedVisibleDirtyRegion()
-    {
-        return alignedVisibleDirtyRegion_;
-    }
+    void SetLeashWindowVisibleRegionEmptyParam();
 
     void SetExtraDirtyRegionAfterAlignment(const Occlusion::Region& region)
     {
         extraDirtyRegionAfterAlignment_ = region;
         extraDirtyRegionAfterAlignmentIsEmpty_ = extraDirtyRegionAfterAlignment_.IsEmpty();
-    }
-
-    void SetDirtyRegionAlignedEnable(bool enable)
-    {
-        isDirtyRegionAlignedEnable_ = enable;
-    }
-
-    const Occlusion::Region& GetDirtyRegionBelowCurrentLayer() const
-    {
-        return dirtyRegionBelowCurrentLayer_;
-    }
-
-    void SetDirtyRegionBelowCurrentLayer(Occlusion::Region& region)
-    {
-#ifndef ROSEN_CROSS_PLATFORM
-        Occlusion::Rect dirtyRect { GetOldDirtyInSurface() };
-        Occlusion::Region dirtyRegion { dirtyRect };
-        dirtyRegionBelowCurrentLayer_ = dirtyRegion.And(region);
-        dirtyRegionBelowCurrentLayerIsEmpty_ = dirtyRegionBelowCurrentLayer_.IsEmpty();
-#endif
     }
 
     bool GetDstRectChanged() const
@@ -430,25 +765,19 @@ public:
         alphaChanged_ = false;
     }
 
-    void SetGlobalDirtyRegion(const RectI& rect)
-    {
-        Occlusion::Rect tmpRect { rect.left_, rect.top_, rect.GetRight(), rect.GetBottom() };
-        Occlusion::Region region { tmpRect };
-        globalDirtyRegion_ = visibleRegion_.And(region);
-        globalDirtyRegionIsEmpty_ = globalDirtyRegion_.IsEmpty();
-    }
-
-    const Occlusion::Region& GetGlobalDirtyRegion() const
-    {
-        return globalDirtyRegion_;
-    }
-
     void SetLocalZOrder(float localZOrder);
     float GetLocalZOrder() const;
 
-#ifndef ROSEN_CROSS_PLATFORM
     void SetColorSpace(GraphicColorGamut colorSpace);
     GraphicColorGamut GetColorSpace() const;
+    // Only call this if the node is first level node.
+    GraphicColorGamut GetFirstLevelNodeColorGamut() const;
+    void SetFirstLevelNodeColorGamut(bool changeToP3);
+
+    // Only call this if the node is self-drawing surface node.
+    void UpdateColorSpaceWithMetadata();
+
+#ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(const sptr<IConsumerSurface>& consumer);
     void SetBlendType(GraphicBlendType blendType);
     GraphicBlendType GetBlendType();
@@ -465,7 +794,7 @@ public:
     // Only SurfaceNode in RT calls "ConnectToNodeInRenderService" to send callback method to RS
     void ConnectToNodeInRenderService();
 
-    void NotifyRTBufferAvailable();
+    void NotifyRTBufferAvailable(bool isTextureExportNode = false);
     bool IsNotifyRTBufferAvailable() const;
     bool IsNotifyRTBufferAvailablePre() const;
 
@@ -499,11 +828,29 @@ public:
         return visibleRegion_.IsIntersectWith(nodeRect);
     }
 
+    bool CheckIfOcclusionReusable(std::queue<NodeId>& surfaceNodesIds) const;
+    bool CheckIfOcclusionChanged() const;
+
+    void SetVisibleRegion(const Occlusion::Region& region)
+    {
+        visibleRegion_ = region;
+    }
+
+    void SetVisibleRegionInVirtual(const Occlusion::Region& region)
+    {
+        visibleRegionInVirtual_ = region;
+    }
+
+    inline bool IsEmptyAppWindow() const
+    {
+        return IsAppWindow() && (GetChildrenCount() == 0 || HasOnlyOneRootNode());
+    }
+
     inline bool IsTransparent() const
     {
         const uint8_t opacity = 255;
         return !(GetAbilityBgAlpha() == opacity && ROSEN_EQ(GetGlobalAlpha(), 1.0f)) ||
-            (IsAppWindow() && GetChildrenCount() == 0);
+            (IsEmptyAppWindow() && RSUniRenderJudgement::IsUniRender()) || NeedDrawBehindWindow();
     }
 
     inline bool IsCurrentNodeInTransparentRegion(const Occlusion::Rect& nodeRect) const
@@ -511,11 +858,16 @@ public:
         return transparentRegion_.IsIntersectWith(nodeRect);
     }
 
-    bool SubNodeIntersectWithDirty(const RectI& r) const;
+    // Used when the node is opaque, but not calculate in occlusion
+    void SetTreatedAsTransparent(bool isOcclusion)
+    {
+        isTreatedAsTransparent_ = isOcclusion;
+    }
 
-    // judge if a rect r is intersect with existing dirtyregion, include current surfacenode's dirtyregion, display
-    // dirtyregion, and dirtyregion from other surfacenode because of 32/64 bits alignment.
-    bool SubNodeNeedDraw(const RectI& r, PartialRenderType opDropType) const;
+    bool IsTreatedAsTransparent() const
+    {
+        return isTreatedAsTransparent_;
+    }
 
     bool GetZorderChanged() const
     {
@@ -529,8 +881,9 @@ public:
 
     void UpdatePositionZ()
     {
-        zOrderChanged_ = !ROSEN_EQ(GetRenderProperties().GetPositionZ(), positionZ_);
-        positionZ_ = GetRenderProperties().GetPositionZ();
+        const auto& zProperties = GetRenderProperties().GetPositionZ();
+        zOrderChanged_ = !ROSEN_EQ(zProperties, positionZ_);
+        positionZ_ = zProperties;
     }
 
     inline bool HasContainerWindow() const
@@ -538,9 +891,16 @@ public:
         return containerConfig_.hasContainerWindow_;
     }
 
-    void SetContainerWindow(bool hasContainerWindow, float density)
+    void SetContainerWindow(bool hasContainerWindow, RRect rrect);
+
+    std::string GetContainerConfigDump() const
     {
-        containerConfig_.Update(hasContainerWindow, density);
+        return "[outR: " + std::to_string(containerConfig_.outR_) +
+               " inR: " + std::to_string(containerConfig_.inR_) +
+               " x: " + std::to_string(containerConfig_.innerRect_.left_) +
+               " y: " + std::to_string(containerConfig_.innerRect_.top_) +
+               " w: " + std::to_string(containerConfig_.innerRect_.width_) +
+               " h: " + std::to_string(containerConfig_.innerRect_.height_) + "]";
     }
 
     bool IsOpaqueRegionChanged() const
@@ -548,80 +908,62 @@ public:
         return opaqueRegionChanged_;
     }
 
+    void CleanOpaqueRegionChanged()
+    {
+        opaqueRegionChanged_ = false;
+    }
+
     // [planning] Remove this after skia is upgraded, the clipRegion is supported
     void ResetChildrenFilterRects();
-    void UpdateChildrenFilterRects(const RectI& rect);
+    void UpdateChildrenFilterRects(std::shared_ptr<RSRenderNode> filternode, const RectI& rect, bool cacheValid);
     const std::vector<RectI>& GetChildrenNeedFilterRects() const;
+    const std::vector<bool>& GetChildrenNeedFilterRectsCacheValid() const;
+    const std::vector<std::shared_ptr<RSRenderNode>>& GetChildrenFilterNodes() const;
+    std::vector<RectI> GetChildrenNeedFilterRectsWithoutCacheValid();
 
     // manage abilities' nodeid info
+    void UpdateAbilityNodeIds(NodeId id, bool isAdded);
+    const std::unordered_set<NodeId>& GetAbilityNodeIds() const;
+    void AddAbilityComponentNodeIds(std::unordered_set<NodeId>& nodeIds);
     void ResetAbilityNodeIds();
-    void UpdateAbilityNodeIds(NodeId id);
-    const std::vector<NodeId>& GetAbilityNodeIds() const;
 
     // manage appWindowNode's child hardware enabled nodes info
     void ResetChildHardwareEnabledNodes();
     void AddChildHardwareEnabledNode(WeakPtr childNode);
-    std::vector<WeakPtr> GetChildHardwareEnabledNodes() const;
+    const std::vector<WeakPtr>& GetChildHardwareEnabledNodes() const;
 
-    bool IsFocusedWindow(pid_t focusedWindowPid)
+    bool IsFocusedNode(uint64_t focusedNodeId)
     {
-        return ExtractPid(GetNodeId()) == focusedWindowPid;
+        return GetId() == focusedNodeId;
     }
 
-    void ResetSurfaceOpaqueRegion(
-        const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation, const bool isFocusWindow);
+    void CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
+        const bool isFocusWindow);
+
+    void ResetSurfaceOpaqueRegion(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
+        const bool isFocusWindow, const Vector4<int>& cornerRadius);
     Occlusion::Region ResetOpaqueRegion(
         const RectI& absRect, const ScreenRotation screenRotation, const bool isFocusWindow) const;
     Occlusion::Region SetUnfocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
     Occlusion::Region SetFocusedWindowOpaqueRegion(const RectI& absRect, const ScreenRotation screenRotation) const;
-    Occlusion::Region SetCornerRadiusOpaqueRegion(const RectI& absRect, float radius) const;
+    void SetCornerRadiusOpaqueRegion(const RectI& absRect, const Vector4<int>& cornerRadius);
     void ResetSurfaceContainerRegion(const RectI& screeninfo, const RectI& absRect,
         const ScreenRotation screenRotation);
-    bool CheckOpaqueRegionBaseInfo(
-        const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation, const bool isFocusWindow);
-    void SetOpaqueRegionBaseInfo(
-        const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation, const bool isFocusWindow);
-
+    bool CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
+        const bool isFocusWindow, const Vector4<int>& cornerRadius);
+    void SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
+        const bool isFocusWindow, const Vector4<int>& cornerRadius);
     bool IsStartAnimationFinished() const;
     void SetStartAnimationFinished();
-#ifndef USE_ROSEN_DRAWING
-    void SetCachedImage(sk_sp<SkImage> image)
-#else
-    void SetCachedImage(std::shared_ptr<Drawing::Image> image)
-#endif
-    {
-        SetContentDirty();
-        std::lock_guard<std::mutex> lock(cachedImageMutex_);
-        cachedImage_ = image;
-    }
-
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkImage> GetCachedImage() const
-#else
-    std::shared_ptr<Drawing::Image> GetCachedImage() const
-#endif
-    {
-        std::lock_guard<std::mutex> lock(cachedImageMutex_);
-        return cachedImage_;
-    }
-
-    void ClearCachedImage()
-    {
-        std::lock_guard<std::mutex> lock(cachedImageMutex_);
-        cachedImage_ = nullptr;
-    }
-
     // if surfacenode's buffer has been consumed, it should be set dirty
     bool UpdateDirtyIfFrameBufferConsumed();
 
-#ifndef USE_ROSEN_DRAWING
-    void UpdateSrcRect(const RSPaintFilterCanvas& canvas, const SkIRect& dstRect);
-#else
-    void UpdateSrcRect(const RSPaintFilterCanvas& canvas, const Drawing::RectI& dstRect);
-#endif
+    void UpdateSrcRect(const Drawing::Canvas& canvas, const Drawing::RectI& dstRect, bool hasRotation = false);
+    void UpdateHwcDisabledBySrcRect(bool hasRotation);
 
     // if a surfacenode's dstrect is empty, its subnodes' prepare stage can be skipped
     bool ShouldPrepareSubnodes();
+    void StoreMustRenewedInfo() override;
 
     void SetNodeCost(int32_t cost)
     {
@@ -640,26 +982,33 @@ public:
     void ResetAnimateState() {
         animateState_ = false;
     }
-    bool GetAnimateState() const{
+    bool GetAnimateState() const
+    {
         return animateState_;
     }
-    bool LeashWindowRelatedAppWindowOccluded(std::shared_ptr<RSSurfaceRenderNode>& appNode);
+    bool IsParentLeashWindowInScale() const;
+
+    Occlusion::Rect GetSurfaceOcclusionRect(bool isUniRender);
+
+    void AccumulateOcclusionRegion(Occlusion::Region& accumulatedRegion,
+        Occlusion::Region& curRegion,
+        bool& hasFilterCacheOcclusion,
+        bool isUniRender,
+        bool filterCacheOcclusionEnabled);
+
+    bool LeashWindowRelatedAppWindowOccluded(std::vector<std::shared_ptr<RSSurfaceRenderNode>>& appNode);
+
+    void FindScreenId();
 
     void OnTreeStateChanged() override;
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    void SetGrContext(GrDirectContext* grContext)
-#else
-    void SetGrContext(GrContext* grContext)
-#endif
-#else
     void SetDrawingGPUContext(Drawing::GPUContext* grContext)
-#endif
     {
         grContext_ = grContext;
     }
     // UIFirst
+    void UpdateUIFirstFrameGravity();
+
     void SetSubmittedSubThreadIndex(uint32_t index)
     {
         submittedSubThreadIndex_ = index;
@@ -670,10 +1019,16 @@ public:
         return submittedSubThreadIndex_;
     }
 
+    bool IsWaitUifirstFirstFrame() const;
+    void SetWaitUifirstFirstFrame(bool wait);
+
     void SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus);
     CacheProcessStatus GetCacheSurfaceProcessedStatus() const;
-    bool NodeIsUsedBySubThread() const override;
 
+    void RegisterTreeStateChangeCallback(TreeStateChangeCallback callback);
+    void NotifyTreeStateChange();
+
+    /* For filter cache occlusion calculation */
     bool GetFilterCacheFullyCovered() const
     {
         return isFilterCacheFullyCovered_;
@@ -684,85 +1039,479 @@ public:
         isFilterCacheFullyCovered_ = val;
     }
 
+    bool GetFilterCacheValidForOcclusion() const
+    {
+        return isFilterCacheValidForOcclusion_;
+    }
+
+    // mark if any valid filter cache within surface fully cover targer range
+    void CheckValidFilterCacheFullyCoverTarget(const RSRenderNode& filterNode, const RectI& targetRect);
+    void CalcFilterCacheValidForOcclusion();
+    // mark occluded by upper filtercache
+    void UpdateOccludedByFilterCache(bool val);
+    bool IsOccludedByFilterCache() const;
+
+    bool IsFilterCacheStatusChanged() const
+    {
+        return isFilterCacheStatusChanged_;
+    }
+
     void ResetFilterNodes()
     {
         filterNodes_.clear();
     }
     void UpdateFilterNodes(const std::shared_ptr<RSRenderNode>& nodePtr);
     // update static node's back&front-ground filter cache status
-    void UpdateFilterCacheStatusIfNodeStatic(const RectI& clipRect);
+    void UpdateFilterCacheStatusWithVisible(bool visible);
+    void UpdateFilterCacheStatusIfNodeStatic(const RectI& clipRect, bool isRotationChanged);
+    void UpdateDrawingCacheNodes(const std::shared_ptr<RSRenderNode>& nodePtr);
+    // reset static node's drawing cache status as not changed and get filter rects
+    void ResetDrawingCacheStatusIfNodeStatic(std::unordered_map<NodeId, std::unordered_set<NodeId>>& allRects);
 
     void SetNotifyRTBufferAvailable(bool isNotifyRTBufferAvailable);
 
+    // whether the subtree has only one root node
+    bool HasOnlyOneRootNode() const;
+
+    bool GetHwcDelayDirtyFlag() const noexcept
+    {
+        return hwcDelayDirtyFlag_;
+    }
+
+    void SetHwcDelayDirtyFlag(bool hwcDelayDirtyFlag)
+    {
+        hwcDelayDirtyFlag_ = hwcDelayDirtyFlag;
+    }
+
+    bool GetSurfaceCacheContentStatic()
+    {
+        return surfaceCacheContentStatic_;
+    }
+
+    void UpdateSurfaceCacheContentStatic();
+
+    void UpdateSurfaceCacheContentStatic(
+        const std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>>& activeNodeIds);
+    // temperory limit situation:
+    // subtree no drawingcache and geodirty
+    // contentdirty 1 specifically for buffer update
+    bool IsContentDirtyNodeLimited() const
+    {
+        return drawingCacheNodes_.empty() && dirtyGeoNodeNum_ == 0 && dirtyContentNodeNum_ <= 1;
+    }
+
+    size_t GetLastFrameChildrenCnt()
+    {
+        return lastFrameChildrenCnt_;
+    }
+
+    void SetLastFrameChildrenCnt(size_t childrenCnt)
+    {
+        lastFrameChildrenCnt_ = childrenCnt;
+    }
+
+    bool IsUIFirstCacheReusable(DeviceType deviceType);
+
+    bool GetUifirstSupportFlag() override
+    {
+        return RSRenderNode::GetUifirstSupportFlag();
+    }
+
+    bool OpincGetNodeSupportFlag() override
+    {
+        return false;
+    }
+
+    void UpdateSurfaceCacheContentStaticFlag(bool isAccessibilityChanged);
+
+    void UpdateSurfaceSubTreeDirtyFlag();
+
+    void MergeOldDirtyRect() override
+    {
+        if (IsAppWindow()) {
+            this->GetDirtyManager()->MergeDirtyRect(this->GetOldDirtyInSurface());
+        }
+    }
+
+#ifdef USE_SURFACE_TEXTURE
+    std::shared_ptr<RSSurfaceTexture> GetSurfaceTexture() const { return surfaceTexture_; };
+    void SetSurfaceTexture(const std::shared_ptr<RSSurfaceTexture> &texture) { surfaceTexture_ = texture; }
+#endif
+
+    void SetForeground(bool isForeground)
+    {
+        isForeground_ = isForeground;
+    }
+
+    void SetSurfaceId(SurfaceId surfaceId)
+    {
+        surfaceId_ = surfaceId;
+    }
+
+    SurfaceId GetSurfaceId() const
+    {
+        return surfaceId_;
+    }
+
+    bool GetIsForeground() const
+    {
+        return isForeground_;
+    }
+    bool GetNodeIsSingleFrameComposer() const override;
+
+    void SetAncestorDisplayNode(const RSBaseRenderNode::WeakPtr& ancestorDisplayNode)
+    {
+        ancestorDisplayNode_ = ancestorDisplayNode;
+    }
+
+    void SetUifirstNodeEnableParam(MultiThreadCacheType b);
+
+    void SetIsParentUifirstNodeEnableParam(bool b);
+
+    void SetUifirstChildrenDirtyRectParam(RectI rect);
+
+    void SetUifirstStartTime(int64_t startTime)
+    {
+        uifirstStartTime_ = startTime;
+    }
+
+    int64_t GetUifirstStartTime() const
+    {
+        return uifirstStartTime_;
+    }
+
+    RSBaseRenderNode::WeakPtr GetAncestorDisplayNode() const
+    {
+        return ancestorDisplayNode_;
+    }
+    bool QuerySubAssignable(bool isRotation);
+    bool QueryIfAllHwcChildrenForceDisabledByFilter();
+    bool GetHasSharedTransitionNode() const;
+    void SetHasSharedTransitionNode(bool hasSharedTransitionNode);
+    Vector2f GetGravityTranslate(float imgWidth, float imgHeight);
+    void UpdateTransparentSurface();
+    bool GetHasTransparentSurface() const;
+    void UpdatePartialRenderParams();
+    // This function is used for extending visibleRegion by dirty blurfilter node half-obscured
+    void UpdateExtendVisibleRegion(Occlusion::Region& region);
+    void UpdateAncestorDisplayNodeInRenderParams();
+
+    void SetNeedDrawFocusChange(bool needDrawFocusChange)
+    {
+        needDrawFocusChange_ = needDrawFocusChange;
+    }
+
+    bool GetNeedDrawFocusChange() const
+    {
+        return needDrawFocusChange_;
+    }
+
+    bool HasWindowCorner()
+    {
+        Vector4f cornerRadius;
+        Vector4f::Max(GetWindowCornerRadius(), GetGlobalCornerRadius(), cornerRadius);
+        return !cornerRadius.IsZero();
+    }
+    void SetBufferRelMatrix(const Drawing::Matrix& matrix)
+    {
+        bufferRelMatrix_ = matrix;
+    }
+
+    const Drawing::Matrix& GetBufferRelMatrix() const
+    {
+        return bufferRelMatrix_;
+    }
+
+    void SetGpuOverDrawBufferOptimizeNode(bool overDrawNode)
+    {
+        isGpuOverDrawBufferOptimizeNode_ = overDrawNode;
+    }
+    bool IsGpuOverDrawBufferOptimizeNode() const
+    {
+        return isGpuOverDrawBufferOptimizeNode_;
+    }
+
+    void SetOverDrawBufferNodeCornerRadius(const Vector4f& radius)
+    {
+        overDrawBufferNodeCornerRadius_ = radius;
+    }
+    const Vector4f& GetOverDrawBufferNodeCornerRadius() const
+    {
+        return overDrawBufferNodeCornerRadius_;
+    }
+
+    bool HasSubSurfaceNodes() const;
+    void SetIsSubSurfaceNode(bool isSubSurfaceNode);
+    bool IsSubSurfaceNode() const;
+    const std::map<NodeId, RSSurfaceRenderNode::WeakPtr>& GetChildSubSurfaceNodes() const;
+    void GetAllSubSurfaceNodes(std::vector<std::pair<NodeId, RSSurfaceRenderNode::WeakPtr>>& allSubSurfaceNodes) const;
+    std::string SubSurfaceNodesDump() const;
+
+    void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
+    bool IsNodeToBeCaptured() const;
+
+    void SetDoDirectComposition(bool flag)
+    {
+        doDirectComposition_ = flag;
+    }
+
+    bool GetDoDirectComposition() const
+    {
+        return doDirectComposition_;
+    }
+
+    void SetHardWareDisabledByReverse(bool isHardWareDisabledByReverse)
+    {
+        isHardWareDisabledByReverse_ = isHardWareDisabledByReverse;
+    }
+
+    bool GetHardWareDisabledByReverse() const
+    {
+        return isHardWareDisabledByReverse_;
+    }
+
+    void SetSkipDraw(bool skip);
+    bool GetSkipDraw() const;
+    void SetHidePrivacyContent(bool needHidePrivacyContent);
+    void SetNeedOffscreen(bool needOffscreen);
+    void SetSdrNit(float sdrNit);
+    void SetDisplayNit(float displayNit);
+    void SetBrightnessRatio(float brightnessRatio);
+    static const std::unordered_map<NodeId, NodeId>& GetSecUIExtensionNodes();
+    bool IsSecureUIExtension() const
+    {
+        return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
+    }
+
+    bool IsUIExtension() const
+    {
+        return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE ||
+               nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
+    }
+
+    void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadius);
+    void SetForceDisableClipHoleForDRM(bool isForceDisable);
+    const std::vector<float>& GetCornerRadiusInfoForDRM() const
+    {
+        return drmCornerRadiusInfo_;
+    }
+
+    const std::shared_ptr<RSSurfaceHandler> GetRSSurfaceHandler() const
+    {
+        return surfaceHandler_;
+    }
+
+    std::shared_ptr<RSSurfaceHandler> GetMutableRSSurfaceHandler()
+    {
+        return surfaceHandler_;
+    }
+
+    void CheckContainerDirtyStatusAndUpdateDirty(bool containerDirty)
+    {
+        if (!IsLeashWindow()) {
+            return;
+        }
+        dirtyStatus_ = containerDirty ? NodeDirty::DIRTY : dirtyStatus_;
+    }
+
+    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
+    const std::unordered_map<std::string, bool>& GetWatermark() const;
+    bool IsWatermarkEmpty() const;
+
+    template<class... Args>
+    void SetIntersectedRoundCornerAABBs(Args&& ...args)
+    {
+        std::vector<RectI>(std::forward<Args>(args)...).swap(intersectedRoundCornerAABBs_);
+    }
+
+    const std::vector<RectI>& GetIntersectedRoundCornerAABBs() const
+    {
+        return intersectedRoundCornerAABBs_;
+    }
+
+    size_t GetIntersectedRoundCornerAABBsSize() const
+    {
+        return intersectedRoundCornerAABBs_.size();
+    }
+
+    void SetNeedCacheSurface(bool needCacheSurface);
+    bool GetSubThreadAssignable() const
+    {
+        return subThreadAssignable_;
+    }
+    void SetSubThreadAssignable(bool subThreadAssignable)
+    {
+        subThreadAssignable_ = subThreadAssignable;
+    }
+
+    bool NeedUpdateDrawableBehindWindow() const override;
+    void SetOldNeedDrawBehindWindow(bool val);
+    bool NeedDrawBehindWindow() const override;
+    bool GetBehindWindowFilterEnabled() const;
+    void AddChildBlurBehindWindow(NodeId id) override;
+    void RemoveChildBlurBehindWindow(NodeId id) override;
+    void CalDrawBehindWindowRegion() override;
+    RectI GetFilterRect() const override;
+    void SetUifirstStartingFlag(bool flag);
+    void UpdateCrossNodeSkippedDisplayOffset(NodeId displayId, int32_t offsetX, int32_t offsetY)
+    {
+        crossNodeSkippedDisplayOffsets_[displayId] = { offsetX, offsetY };
+    }
+    void ClearCrossNodeSkippedDisplayOffset()
+    {
+        crossNodeSkippedDisplayOffsets_.clear();
+    }
+    bool GetHdrVideo() const
+    {
+        return hasHdrVideoSurface_;
+    }
+
+    HDR_TYPE GetHdrVideoType() const
+    {
+        return hdrVideoType_;
+    }
+
+    void SetHdrVideo(bool hasHdrVideoSurface, HDR_TYPE hdrVideoType)
+    {
+        hasHdrVideoSurface_ = hasHdrVideoSurface;
+        hdrVideoType_ = hdrVideoType;
+    }
+
+    void SetApiCompatibleVersion(uint32_t apiCompatibleVersion);
+    uint32_t GetApiCompatibleVersion()
+    {
+        return apiCompatibleVersion_;
+    }
+
+    bool GetIsHwcPendingDisabled() const
+    {
+        return isHwcPendingDisabled_;
+    }
+
+    void SetIsHwcPendingDisabled(bool isHwcPendingDisabled)
+    {
+        isHwcPendingDisabled_ = isHwcPendingDisabled;
+    }
+
+    void ResetIsBufferFlushed();
+
+protected:
+    void OnSync() override;
+
+    // rotate corner by rotation degreee. Every 90 degrees clockwise rotation, the vector
+    // of corner radius loops one element to the right
+    void RotateCorner(int rotationDegree, Vector4<int>& cornerRadius) const;
+
 private:
+    explicit RSSurfaceRenderNode(NodeId id, const std::weak_ptr<RSContext>& context = {},
+        bool isTextureExportNode = false);
+    explicit RSSurfaceRenderNode(const RSSurfaceRenderNodeConfig& config, const std::weak_ptr<RSContext>& context = {});
     void OnResetParent() override;
-    void ClearChildrenCache(const std::shared_ptr<RSBaseRenderNode>& node);
-    bool SubNodeIntersectWithExtraDirtyRegion(const RectI& r) const;
+    void ClearChildrenCache();
     Vector4f GetWindowCornerRadius();
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> GetLeashWindowNestedSurfaces();
+    bool IsHistoryOccludedDirtyRegionNeedSubmit();
+    void ClearHistoryUnSubmittedDirtyInfo();
+    void UpdateHistoryUnsubmittedDirtyInfo();
+    inline bool IsHardwareDisabledBySrcRect() const
+    {
+        return isHardwareForcedDisabledBySrcRect_;
+    }
+    void OnSubSurfaceChanged();
+    void UpdateChildSubSurfaceNodes(RSSurfaceRenderNode::SharedPtr node, bool isOnTheTree);
+    bool IsYUVBufferFormat() const;
+    void InitRenderParams() override;
+    void UpdateRenderParams() override;
+    void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
+    std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
+    bool IsCurFrameSwitchToPaint();
 
     std::mutex mutexRT_;
     std::mutex mutexUI_;
     std::mutex mutexClear_;
     std::mutex mutex_;
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    GrDirectContext* grContext_ = nullptr;
-#else
-    GrContext* grContext_ = nullptr;
-#endif
-#else
+    std::mutex mutexHDR_;
     Drawing::GPUContext* grContext_ = nullptr;
-#endif
     std::mutex parallelVisitMutex_;
 
+    ScreenId screenId_ = INVALID_SCREEN_ID;
+
     float contextAlpha_ = 1.0f;
-#ifndef USE_ROSEN_DRAWING
-    std::optional<SkMatrix> contextMatrix_;
-    std::optional<SkRect> contextClipRect_;
-#else
     std::optional<Drawing::Matrix> contextMatrix_;
     std::optional<Drawing::Rect> contextClipRect_;
-#endif
 
     bool isSecurityLayer_ = false;
+    bool isSkipLayer_ = false;
+    bool isSnapshotSkipLayer_ = false;
+    bool isProtectedLayer_ = false;
+    std::set<NodeId> skipLayerIds_= {};
+    std::set<NodeId> snapshotSkipLayerIds_= {};
+    std::set<NodeId> securityLayerIds_= {};
+    std::set<NodeId> protectedLayerIds_= {};
+    std::set<NodeId> privacyContentLayerIds_ = {};
+    bool specialLayerChanged_ = false;
+    bool isGlobalPositionEnabled_ = false;
+
     bool hasFingerprint_ = false;
-    bool isReportFirstFrame_ = false;
+    // Count the number of hdr pictures. If hdrNum_ > 0, it means there are hdr pictures
+    int hdrNum_ = 0;
+    // hdr video
+    bool hasHdrVideoSurface_ = false;
+    HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;
     RectI srcRect_;
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix totalMatrix_;
-#else
     Drawing::Matrix totalMatrix_;
-#endif
+    std::vector<RectI> intersectedRoundCornerAABBs_;
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     float positionZ_ = 0.0f;
     bool zOrderChanged_ = false;
     bool qosPidCal_ = false;
+    SurfaceId surfaceId_ = 0;
+    RSSurfaceNodeAbilityState abilityState_ = RSSurfaceNodeAbilityState::FOREGROUND;
+    std::vector<float> drmCornerRadiusInfo_;
 
     std::string name_;
-    std::string bundleName_;
     RSSurfaceNodeType nodeType_ = RSSurfaceNodeType::DEFAULT;
-#ifndef ROSEN_CROSS_PLATFORM
+    bool isLayerTop_ = false;
+    // Specifying hardware enable is only a 'hint' to RS that
+    // the self-drawing node use hardware composer in some condition,
+    // such as transparent background.
+    bool isHardwareEnableHint_ = false;
+    const enum SurfaceWindowType surfaceWindowType_ = SurfaceWindowType::DEFAULT_WINDOW;
+    // This variable can be set in two cases:
+    // 1. The upper-layer IPC interface directly sets window colorspace.
+    // 2. If it is a self-drawing node, the colorspace will be refreshed after hardware-enable calculation.
     GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+#ifndef ROSEN_CROSS_PLATFORM
     GraphicBlendType blendType_ = GraphicBlendType::GRAPHIC_BLEND_SRCOVER;
 #endif
     bool isNotifyRTBufferAvailablePre_ = false;
     std::atomic<bool> isNotifyRTBufferAvailable_ = false;
     std::atomic<bool> isNotifyUIBufferAvailable_ = true;
     std::atomic_bool isBufferAvailable_ = false;
-    sptr<RSIBufferAvailableCallback> callbackFromRT_;
-    sptr<RSIBufferAvailableCallback> callbackFromUI_;
-    sptr<RSIBufferClearCallback> clearBufferCallback_;
+    sptr<RSIBufferAvailableCallback> callbackFromRT_ = nullptr;
+    sptr<RSIBufferAvailableCallback> callbackFromUI_ = nullptr;
+    sptr<RSIBufferClearCallback> clearBufferCallback_ = nullptr;
     bool isRefresh_ = false;
     std::vector<NodeId> childSurfaceNodeIds_;
     friend class RSRenderThreadVisitor;
     RectI clipRegionFromParent_;
+    uint64_t leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
+    /*
+        visibleRegion: appwindow visible region after occlusion, used for rs opdrop and other optimization.
+        visibleRegionForCallBack: appwindow visible region after occlusion (no filtercache occlusion), used in
+    windowmanager, and web surfacenode visibility callback.
+        These two values are the same in most cases. If there are filter cache occlusion, this two values will be
+    different under filter cache surfacenode layer.
+    */
     Occlusion::Region visibleRegion_;
-    Occlusion::Region visibleDirtyRegion_;
-    bool isDirtyRegionAlignedEnable_ = false;
-    Occlusion::Region alignedVisibleDirtyRegion_;
+    Occlusion::Region extendVisibleRegion_;
+    Occlusion::Region visibleRegionInVirtual_;
+    Occlusion::Region visibleRegionForCallBack_;
+    bool isLeashWindowVisibleRegionEmpty_ = false;
     bool isOcclusionVisible_ = true;
+    bool isOcclusionVisibleWithoutFilter_ = true;
+    bool isOcclusionInSpecificScenes_ = false;
     std::shared_ptr<RSDirtyRegionManager> dirtyManager_ = nullptr;
     std::shared_ptr<RSDirtyRegionManager> cacheSurfaceDirtyManager_ = nullptr;
     RectI dstRect_;
@@ -770,32 +1519,43 @@ private:
     uint8_t abilityBgAlpha_ = 0;
     bool alphaChanged_ = false;
     bool isUIHidden_ = false;
-    Occlusion::Region globalDirtyRegion_;
+
+    // is hwc node disabled by filter rect
+    bool isHwcPendingDisabled_ = false;
+
     // dirtyRegion caused by surfaceNode visible region after alignment
     Occlusion::Region extraDirtyRegionAfterAlignment_;
     bool extraDirtyRegionAfterAlignmentIsEmpty_ = true;
 
-    bool globalDirtyRegionIsEmpty_ = false;
-    // if a there a dirty layer under transparent clean layer, transparent layer should refreshed
-    Occlusion::Region dirtyRegionBelowCurrentLayer_;
-    bool dirtyRegionBelowCurrentLayerIsEmpty_ = false;
-
+    // region of rounded corner
+    Occlusion::Region roundedCornerRegion_;
     // opaque region of the surface
     Occlusion::Region opaqueRegion_;
     bool opaqueRegionChanged_ = false;
     // [planning] Remove this after skia is upgraded, the clipRegion is supported
     std::vector<RectI> childrenFilterRects_;
-    std::vector<NodeId> abilityNodeIds_;
+    std::vector<bool> childrenFilterRectsCacheValid_;
+    std::vector<std::shared_ptr<RSRenderNode>> childrenFilterNodes_;
+    std::unordered_set<NodeId> abilityNodeIds_;
+    size_t dirtyContentNodeNum_ = 0;
+    size_t dirtyGeoNodeNum_ = 0;
+    size_t dirtynodeNum_ = 0;
     // transparent region of the surface, floating window's container window is always treated as transparent
     Occlusion::Region transparentRegion_;
 
     Occlusion::Region containerRegion_;
     bool isFilterCacheFullyCovered_ = false;
-    std::unordered_map<NodeId, std::shared_ptr<RSRenderNode>>
-        filterNodes_; // valid filter nodes within, including itself
+    bool isFilterCacheValidForOcclusion_ = false;
+    bool isOccludedByFilterCache_ = false;
+    bool isFilterCacheStatusChanged_ = false;
+    bool isTreatedAsTransparent_ = false;
+    // valid filter nodes within, including itself
+    std::vector<std::shared_ptr<RSRenderNode>> filterNodes_;
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> drawingCacheNodes_;
 
-    //<screenRect, absRect, screenRotation, isFocusWindow>
-    std::tuple<RectI, RectI, ScreenRotation, bool> OpaqueRegionBaseInfo_;
+    // hdr
+    int32_t displayNit_ = 500; // default sdr luminance
+    float brightnessRatio_ = 1.0f; // no ratio by default
 
     /*
         ContainerWindow configs acquired from arkui, including container window state, screen density, container border
@@ -803,7 +1563,16 @@ private:
     */
     class ContainerConfig {
     public:
-        void Update(bool hasContainer, float density);
+        // rrect means content region, including padding to left and top, inner radius;
+        void Update(bool hasContainer, RRect rrect);
+
+        bool operator==(const ContainerConfig& config)
+        {
+            return hasContainerWindow_ == config.hasContainerWindow_ &&
+                outR_ == config.outR_ &&
+                inR_ == config.inR_ &&
+                innerRect_ == config.innerRect_;
+        }
     private:
         inline int RoundFloor(float length)
         {
@@ -811,55 +1580,155 @@ private:
             return std::abs(length - std::round(length)) < 0.05f ? std::round(length) : std::floor(length);
         }
     public:
-        // temporary const value from ACE container_modal_constants.h, will be replaced by uniform interface
-        const static int CONTAINER_TITLE_HEIGHT = 37;   // container title height = 37 vp
-        const static int CONTENT_PADDING = 4;           // container <--> content distance 4 vp
-        const static int CONTAINER_BORDER_WIDTH = 1;    // container border width 2 vp
-        const static int CONTAINER_OUTER_RADIUS = 16;   // container outer radius 16 vp
-        const static int CONTAINER_INNER_RADIUS = 14;   // container inner radius 14 vp
-
-        bool hasContainerWindow_ = false;               // set to false as default, set by arkui
-        float density = 2.0f;                           // The density default value is 2
-        int outR = 32;                                  // outer radius (int value)
-        int inR = 28;                                   // inner radius (int value)
-        int bp = 10;                                    // border width + padding (int value)
-        int bt = 76;                                    // border width + title (int value)
+        bool hasContainerWindow_ = false;                // set to false as default, set by arkui
+        int outR_ = 0;                                   // outer radius (int value)
+        int inR_ = 0;                                    // inner radius (int value)
+        RectI innerRect_ = {};                           // inner rect, value relative to outerRect
     };
 
     ContainerConfig containerConfig_;
+    ContainerConfig GetAbsContainerConfig() const;
+
+    struct OpaqueRegionBaseInfo
+    {
+        RectI screenRect_;
+        RectI absRect_;
+        RectI oldDirty_;
+        ScreenRotation screenRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
+        bool isFocusWindow_ = false;
+        bool isTransparent_ = false;
+        bool hasContainerWindow_ = false;
+        Vector4<int> cornerRadius_;
+        ContainerConfig containerConfig_;
+    };
+
+    //<screenRect, absRect, screenRotation, isFocusWindow, isTransparent, hasContainerWindow>
+    OpaqueRegionBaseInfo opaqueRegionBaseInfo_;
 
     bool startAnimationFinished_ = false;
-    mutable std::mutex cachedImageMutex_;
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkImage> cachedImage_;
-#else
-    std::shared_ptr<Drawing::Image> cachedImage_;
-#endif
 
+    // only used in hardware enabled pointer window, when gpu -> hardware composer
+    bool isNodeDirtyInLastFrame_ = true;
+    bool isNodeDirty_ = true;
     // used for hardware enabled nodes
     bool isHardwareEnabledNode_ = false;
+    bool dynamicHardwareEnable_ = true;
+    bool isFixRotationByUser_ = false;
+    bool isInFixedRotation_ = false;
+    RectI originalDstRect_;
+    RectI originalSrcRect_;
+    SelfDrawingNodeType selfDrawingType_ = SelfDrawingNodeType::DEFAULT;
     bool isCurrentFrameHardwareEnabled_ = false;
     bool isLastFrameHardwareEnabled_ = false;
+    bool isLastFrameHwcEnabled_ = false;
+    bool needCollectHwcNode_ = false;
+    bool intersectByFilterInApp_ = false;
+    bool calcRectInPrepare_ = false;
+    bool hasSubNodeShouldPaint_ = false;
     // mark if this self-drawing node is forced not to use hardware composer
     // in case where this node's parent window node is occluded or is appFreeze, this variable will be marked true
     bool isHardwareForcedDisabled_ = false;
+    bool hardwareNeedMakeImage_ = false;
+    bool intersectWithAIBar_ = false;
     bool isHardwareForcedDisabledByFilter_ = false;
+    // For certain buffer format(YUV), dss restriction on src : srcRect % 2 == 0
+    // To avoid switch between gpu and dss during sliding, we disable dss when srcHeight != bufferHeight
+    bool isHardwareForcedDisabledBySrcRect_ = false;
     bool isHardwareDisabledByCache_ = false;
     float localZOrder_ = 0.0f;
     std::vector<WeakPtr> childHardwareEnabledNodes_;
+    // Mark if the leash or main window node has transparent self-drawing node
+    bool existTransparentHardwareEnabledNode_ = false;
     int32_t nodeCost_ = 0;
 
     bool animateState_ = false;
+    bool isRotating_ = false;
+    bool isParentScaling_ = false;
 
     bool needDrawAnimateProperty_ = false;
+    bool prevVisible_ = false;
+    bool isHardWareDisabledByReverse_ = false;
+
+    uint32_t processZOrder_ = -1;
+
+    // mark if this self-drawing node do not consume buffer when gpu -> hwc
+    bool hwcDelayDirtyFlag_ = false;
+
+    std::shared_ptr<RSSurfaceHandler> surfaceHandler_;
 
     // UIFirst
+    int64_t uifirstStartTime_ = -1;
     uint32_t submittedSubThreadIndex_ = INT_MAX;
     std::atomic<CacheProcessStatus> cacheProcessStatus_ = CacheProcessStatus::WAITING;
+    std::atomic<bool> isNeedSubmitSubThread_ = true;
+#ifdef USE_SURFACE_TEXTURE
+    std::shared_ptr<RSSurfaceTexture> surfaceTexture_ {};
+#endif
+    bool isForeground_ = false;
+    bool UIFirstIsPurge_ = false;
+    // whether to wait uifirst first frame finished when buffer available callback invoked.
+    std::atomic<bool> isWaitUifirstFirstFrame_ = false;
+    bool isTargetUIFirstDfxEnabled_ = false;
+    uint32_t wideColorGamutInChildNodeCount_ = 0;
 
+    TreeStateChangeCallback treeStateChangeCallback_;
+    RSBaseRenderNode::WeakPtr ancestorDisplayNode_;
+    bool hasSharedTransitionNode_ = false;
+    size_t lastFrameChildrenCnt_ = 0;
+    bool lastFrameShouldPaint_ = true;
+    // node only have translate and scale changes
+    bool surfaceCacheContentStatic_ = false;
+
+    // point window
+    bool isHardCursor_ = false;
+    bool isLastHardCursor_ = false;
+
+    bool needDrawFocusChange_ = false;
+
+    std::atomic<bool> hasUnSubmittedOccludedDirtyRegion_ = false;
+    RectI historyUnSubmittedOccludedDirtyRegion_;
+    bool forceUIFirstChanged_ = false;
+    Drawing::Matrix bufferRelMatrix_ = Drawing::Matrix();
+    bool forceUIFirst_ = false;
+    bool hasTransparentSurface_ = false;
+
+    std::atomic<uint32_t> ancoFlags_ = 0;
+    static inline std::atomic<bool> ancoForceDoDirect_ = false;
+
+    bool isGpuOverDrawBufferOptimizeNode_ = false;
+    Vector4f overDrawBufferNodeCornerRadius_;
+
+    std::map<NodeId, RSSurfaceRenderNode::WeakPtr> childSubSurfaceNodes_;
+    bool isSubSurfaceNode_ = false;
+    bool isNodeToBeCaptured_ = false;
+
+    bool doDirectComposition_ = true;
+    bool isSkipDraw_ = false;
+    bool needHidePrivacyContent_ = false;
+
+    bool isHardwareForcedByBackgroundAlpha_ = false;
+    std::unordered_map<std::string, bool> watermarkHandles_ = {};
+
+    bool arsrTag_ = true;
+
+    bool subThreadAssignable_ = false;
+    bool oldNeedDrawBehindWindow_ = false;
+    std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
+    RectI drawBehindWindowRegion_;
+    std::unordered_map<NodeId, Vector2<int32_t>> crossNodeSkippedDisplayOffsets_ = {};
+
+    uint32_t apiCompatibleVersion_ = 0;
+
+    // UIExtension record, <UIExtension, hostAPP>
+    inline static std::unordered_map<NodeId, NodeId> secUIExtensionNodes_ = {};
+    friend class SurfaceNodeCommandHelper;
+    friend class RSUifirstManager;
     friend class RSUniRenderVisitor;
     friend class RSRenderNode;
     friend class RSRenderService;
+#ifdef RS_PROFILER_ENABLED
+    friend class RSProfiler;
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

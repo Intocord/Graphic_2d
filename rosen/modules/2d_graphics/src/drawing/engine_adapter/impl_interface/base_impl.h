@@ -19,20 +19,17 @@
 #include <memory>
 
 #include "adapter_type.h"
+#include "utils/drawing_macros.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class BaseImpl : public std::enable_shared_from_this<BaseImpl> {
+class BaseImpl {
 public:
-    static inline constexpr AdapterType TYPE = AdapterType::NONE;
     BaseImpl() noexcept {}
     virtual ~BaseImpl() {}
 
-    virtual AdapterType GetType() const
-    {
-        return AdapterType::NONE;
-    }
+    virtual AdapterType GetType() const = 0;
 
     template<typename T>
     bool IsInstanceOf()
@@ -41,9 +38,9 @@ public:
     }
 
     template<typename T>
-    std::shared_ptr<T> DowncastingTo()
+    T* DowncastingTo()
     {
-        return (IsInstanceOf<T>()) ? std::static_pointer_cast<T>(shared_from_this()) : nullptr;
+        return (IsInstanceOf<T>()) ? reinterpret_cast<T*>(this) : nullptr;
     }
 };
 } // namespace Drawing

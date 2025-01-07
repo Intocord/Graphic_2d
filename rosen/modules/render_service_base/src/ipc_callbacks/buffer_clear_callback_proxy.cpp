@@ -29,11 +29,6 @@ RSBufferClearCallbackProxy::RSBufferClearCallbackProxy(const sptr<IRemoteObject>
 
 void RSBufferClearCallbackProxy::OnBufferClear()
 {
-    constexpr auto interfaceCode = RSIBufferClearCallbackInterfaceCode::ON_BUFFER_CLEAR;
-    if (!securityManager_.IsInterfaceCodeAccessible(interfaceCode, callerPrefix_ + __func__)) {
-        return;
-    }
-
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -43,14 +38,18 @@ void RSBufferClearCallbackProxy::OnBufferClear()
     }
 
     option.SetFlags(MessageOption::TF_ASYNC);
-    uint32_t code = static_cast<uint32_t>(interfaceCode);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    uint32_t code = static_cast<uint32_t>(RSIBufferClearCallbackInterfaceCode::ON_BUFFER_CLEAR);
+    
+    auto  remote = Remote();
+    if (remote == nullptr) {
+        ROSEN_LOGE("RSBufferClearCallbackProxy::remote is null!");
+        return;
+    }
+
+    int32_t err = remote->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("RSBufferClearCallbackProxy::OnBufferClear error = %d", err);
+        ROSEN_LOGE("RSBufferClearCallbackProxy::OnBufferClear error = %{public}d", err);
     }
 }
-
-const RSInterfaceCodeSecurityManager<RSIBufferClearCallbackInterfaceCode> \
-    RSBufferClearCallbackProxy::securityManager_ = CreateRSIBufferClearCallbackInterfaceCodeSecurityManager();
 } // namespace Rosen
 } // namespace OHOS

@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkTextBlob.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -28,15 +28,19 @@ public:
     /*
      * @brief Return the pointer of SkTextBlob to prepare the paint info
      */
-    sk_sp<SkTextBlob> GetTextBlob() const;
+    std::shared_ptr<RSTextBlob> GetTextBlob() const;
 
     /*
      * @brief Sets SkTextBlob to TexgineTextBlob
      */
-    void SetTextBlob(const sk_sp<SkTextBlob> textBlob);
+    void SetTextBlob(const std::shared_ptr<RSTextBlob> textBlob);
+
+    void GetGlyphIDs(std::vector<uint16_t>& glyphIds);
+
+    RSPath GetPathbyGlyphID(const uint16_t& glyphId);
 
 private:
-    sk_sp<SkTextBlob> textBlob_ = nullptr;
+    std::shared_ptr<RSTextBlob> textBlob_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

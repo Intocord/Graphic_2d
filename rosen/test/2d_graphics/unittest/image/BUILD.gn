@@ -20,12 +20,13 @@ ohos_unittest("2d_graphics_image_test") {
   module_out_path = module_output_path
 
   sources = [
-    "bitmap_test.cpp",
+    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
     "image_test.cpp",
     "picture_test.cpp",
+    "trace_memory_dump_test.cpp",
   ]
 
-  if (ace_enable_gpu) {
+  if (rs_enable_gpu) {
     sources += [ "gpu_context_test.cpp" ]
   }
 
@@ -36,20 +37,25 @@ ohos_unittest("2d_graphics_image_test") {
   ]
 
   deps = [
-    "$graphic_2d_root:libgl",
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+    "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics:2d_graphics",
     "//third_party/googletest:gtest_main",
   ]
 
   defines = [ "ROSEN_OHOS" ]
-  if (ace_enable_gpu) {
-    defines += [ "ACE_ENABLE_GPU" ]
+  if (rs_enable_gpu) {
+    defines += [ "RS_ENABLE_GPU" ]
   }
+  defines += gpu_defines
 
   subsystem_name = "graphic"
   external_deps = [
     "c_utils:utils",
+    "graphic_2d:librender_service_base",
     "hilog:libhilog",
+    "image_framework:image_native",
+    "init:libbegetutil",
   ]
 }
 

@@ -24,27 +24,27 @@ namespace Drawing {
 class OpItem {
 public:
     explicit OpItem(uint32_t type) : type_(type) {}
-    ~OpItem() = default;
+    virtual ~OpItem() = default;
 
-    /*
+    /**
      * @brief Gets the offset of next OpItem.
      */
-    uint32_t GetNextOpItemOffset() const
+    size_t GetNextOpItemOffset() const
     {
         return nextOpItem_;
     }
 
-    /*
-     * @brief         Sets the offset of next OpItem.
+    /**
+     * @brief Sets the offset of next OpItem.
      * @param offset  The offset of next OpItem.
      */
-    void SetNextOpItemOffset(uint32_t offset)
+    void SetNextOpItemOffset(size_t offset)
     {
         nextOpItem_ = offset;
     }
 
-    /*
-     * @brief   Gets the type of OpItem.
+    /**
+     * @brief Gets the type of OpItem.
      */
     uint32_t GetType() const
     {
@@ -56,7 +56,7 @@ public:
     OpItem& operator=(OpItem&&) = delete;
     OpItem& operator=(const OpItem&) = default;
 private:
-    uint32_t nextOpItem_ = 0;
+    size_t nextOpItem_ = 0;
     uint32_t type_;
 };
 } // namespace Drawing

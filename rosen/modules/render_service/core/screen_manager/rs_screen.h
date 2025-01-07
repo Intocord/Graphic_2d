@@ -17,11 +17,15 @@
 #define RS_SCREEN
 
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <unordered_set>
 
+#include <common/rs_rect.h>
 #include <surface_type.h>
 #include <hdi_output.h>
 #include <hdi_screen.h>
+#include <hdi_display_type.h>
 #include <screen_manager/screen_types.h>
 
 namespace OHOS {
@@ -33,7 +37,10 @@ struct VirtualScreenConfigs {
     uint32_t width = 0;
     uint32_t height = 0;
     sptr<Surface> surface = nullptr;
+    GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888;
     int32_t flags = 0; // reserve flag.
+    std::unordered_set<uint64_t> whiteList = {};
+    std::unordered_set<uint64_t> blackListSet = {};
 };
 
 class RSScreen {
@@ -47,36 +54,81 @@ public:
     virtual const std::string& Name() const = 0;
     virtual uint32_t Width() const = 0;
     virtual uint32_t Height() const = 0;
+    virtual uint32_t PhyWidth() const = 0;
+    virtual uint32_t PhyHeight() const = 0;
+    virtual RectI GetActiveRect() const = 0;
     virtual bool IsEnable() const = 0;
     virtual bool IsVirtual() const = 0;
     virtual void SetActiveMode(uint32_t modeId) = 0;
+    virtual uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) = 0;
     virtual void SetResolution(uint32_t width, uint32_t height) = 0;
+    virtual void SetRogResolution(uint32_t width, uint32_t height) = 0;
     virtual void SetPowerStatus(uint32_t powerStatus) = 0;
     virtual std::optional<GraphicDisplayModeInfo> GetActiveMode() const = 0;
     virtual const std::vector<GraphicDisplayModeInfo>& GetSupportedModes() const = 0;
     virtual const GraphicDisplayCapability& GetCapability() const = 0;
-    virtual uint32_t GetPowerStatus() const = 0;
+    virtual uint32_t GetPowerStatus() = 0;
     virtual std::shared_ptr<HdiOutput> GetOutput() const = 0;
     virtual sptr<Surface> GetProducerSurface() const = 0;
     virtual void SetProducerSurface(sptr<Surface> producerSurface) = 0;
+    virtual bool GetAndResetVirtualSurfaceUpdateFlag() = 0;
     virtual void DisplayDump(int32_t screenIndex, std::string& dumpString) = 0;
     virtual void SurfaceDump(int32_t screenIndex, std::string& dumpString) = 0;
     virtual void FpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) = 0;
     virtual void ClearFpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) = 0;
+    virtual void HitchsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) = 0;
     virtual void SetScreenBacklight(uint32_t level) = 0;
     virtual int32_t GetScreenBacklight() const = 0;
+    virtual void ResizeVirtualScreen(uint32_t width, uint32_t height) = 0;
     virtual int32_t GetScreenSupportedColorGamuts(std::vector<ScreenColorGamut> &mode) const = 0;
     virtual int32_t GetScreenSupportedMetaDataKeys(std::vector<ScreenHDRMetadataKey> &keys) const = 0;
+    virtual bool GetCanvasRotation() const = 0;
+    virtual ScreenScaleMode GetScaleMode() const = 0;
     virtual int32_t GetScreenColorGamut(ScreenColorGamut &mode) const = 0;
     virtual int32_t SetScreenColorGamut(int32_t modeIdx) = 0;
     virtual int32_t SetScreenGamutMap(ScreenGamutMap mode) = 0;
+    virtual ScreenRotation GetScreenCorrection() const = 0;
     virtual int32_t GetScreenGamutMap(ScreenGamutMap &mode) const = 0;
     virtual int32_t GetActiveModePosByModeId(int32_t modeId) const = 0;
     virtual const GraphicHDRCapability& GetHDRCapability() = 0;
     virtual const RSScreenType& GetScreenType() const = 0;
+    virtual void SetScreenCorrection(ScreenRotation screenRotation) = 0;
     virtual void SetScreenSkipFrameInterval(uint32_t skipFrameInterval) = 0;
     virtual uint32_t GetScreenSkipFrameInterval() const = 0;
+    virtual void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate) = 0;
+    virtual uint32_t GetScreenExpectedRefreshRate() const = 0;
+    virtual SkipFrameStrategy GetScreenSkipFrameStrategy() const = 0;
+    virtual void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) = 0;
+    virtual bool GetEqualVsyncPeriod() const = 0;
     virtual void SetScreenVsyncEnabled(bool enabled) const = 0;
+    virtual bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) = 0;
+    virtual bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) = 0;
+    virtual int32_t GetScreenSupportedHDRFormats(std::vector<ScreenHDRFormat>& hdrFormats) const = 0;
+    virtual int32_t GetScreenHDRFormat(ScreenHDRFormat& hdrFormat) const = 0;
+    virtual int32_t SetScreenHDRFormat(int32_t modeIdx) = 0;
+    virtual int32_t GetPixelFormat(GraphicPixelFormat& pixelFormat) const = 0;
+    virtual int32_t SetPixelFormat(GraphicPixelFormat pixelFormat) = 0;
+    virtual int32_t GetScreenSupportedColorSpaces(std::vector<GraphicCM_ColorSpaceType>& colorSpaces) const = 0;
+    virtual int32_t GetScreenColorSpace(GraphicCM_ColorSpaceType& colorSpace) const = 0;
+    virtual int32_t SetScreenColorSpace(GraphicCM_ColorSpaceType colorSpace) = 0;
+    virtual const std::unordered_set<uint64_t>& GetWhiteList() const = 0;
+    virtual void SetBlackList(const std::unordered_set<uint64_t>& blackList) = 0;
+    virtual void AddBlackList(const std::vector<uint64_t>& blackList) = 0;
+    virtual void RemoveBlackList(const std::vector<uint64_t>& blackList) = 0;
+    virtual void SetCastScreenEnableSkipWindow(bool enable) = 0;
+    virtual const std::unordered_set<uint64_t>& GetBlackList() const = 0;
+    virtual bool GetCastScreenEnableSkipWindow() = 0;
+    virtual int32_t SetScreenConstraint(uint64_t frameId, uint64_t timestamp, ScreenConstraintType type) = 0;
+    virtual bool SetVirtualScreenStatus(VirtualScreenStatus screenStatus) = 0;
+    virtual VirtualScreenStatus GetVirtualScreenStatus() const = 0;
+    virtual bool GetDisplayPropertyForHardCursor() = 0;
+    virtual void SetDisplayPropertyForHardCursor() = 0;
+    virtual void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) = 0;
+    virtual const std::vector<uint64_t>& GetSecurityExemptionList() const = 0;
+    virtual void SetEnableVisibleRect(bool enable) = 0;
+    virtual bool GetEnableVisibleRect() const = 0;
+    virtual void SetMainScreenVisibleRect(const Rect& mainScreenRect) = 0;
+    virtual Rect GetMainScreenVisibleRect() const = 0;
 };
 
 namespace impl {
@@ -97,50 +149,99 @@ public:
     ScreenId MirrorId() const override;
     void SetMirror(ScreenId mirrorId) override;
     const std::string& Name() const override;
+    // render resolution
     uint32_t Width() const override;
     uint32_t Height() const override;
+    // physical screen resolution
+    uint32_t PhyWidth() const override;
+    uint32_t PhyHeight() const override;
+    RectI GetActiveRect() const override;
     bool IsEnable() const override;
     bool IsVirtual() const override;
     void SetActiveMode(uint32_t modeId) override;
+    uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) override;
     void SetResolution(uint32_t width, uint32_t height) override;
+    void SetRogResolution(uint32_t width, uint32_t height) override;
     void SetPowerStatus(uint32_t powerStatus) override;
     std::optional<GraphicDisplayModeInfo> GetActiveMode() const override;
     const std::vector<GraphicDisplayModeInfo>& GetSupportedModes() const override;
     const GraphicDisplayCapability& GetCapability() const override;
-    uint32_t GetPowerStatus() const override;
+    uint32_t GetPowerStatus() override;
     std::shared_ptr<HdiOutput> GetOutput() const override;
     sptr<Surface> GetProducerSurface() const override;
     void SetProducerSurface(sptr<Surface> producerSurface) override;
+    bool GetAndResetVirtualSurfaceUpdateFlag() override;
     void DisplayDump(int32_t screenIndex, std::string& dumpString) override;
     void SurfaceDump(int32_t screenIndex, std::string& dumpString) override;
     void FpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) override;
     void ClearFpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) override;
+    void HitchsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) override;
+    void ResizeVirtualScreen(uint32_t width, uint32_t height) override;
     void SetScreenBacklight(uint32_t level) override;
     int32_t GetScreenBacklight() const override;
     int32_t GetScreenSupportedColorGamuts(std::vector<ScreenColorGamut> &mode) const override;
     int32_t GetScreenSupportedMetaDataKeys(std::vector<ScreenHDRMetadataKey> &keys) const override;
+    bool GetCanvasRotation() const override;
+    ScreenScaleMode GetScaleMode() const override;
     int32_t GetScreenColorGamut(ScreenColorGamut &mode) const override;
     int32_t SetScreenColorGamut(int32_t modeIdx) override;
     int32_t SetScreenGamutMap(ScreenGamutMap mode) override;
+    void SetScreenCorrection(ScreenRotation screenRotation) override;
+    ScreenRotation GetScreenCorrection() const override;
     int32_t GetScreenGamutMap(ScreenGamutMap &mode) const override;
     int32_t GetActiveModePosByModeId(int32_t modeId) const override;
     const GraphicHDRCapability& GetHDRCapability() override;
     const RSScreenType& GetScreenType() const override;
     void SetScreenSkipFrameInterval(uint32_t skipFrameInterval) override;
     uint32_t GetScreenSkipFrameInterval() const override;
+    void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate) override;
+    uint32_t GetScreenExpectedRefreshRate() const override;
+    SkipFrameStrategy GetScreenSkipFrameStrategy() const override;
+    void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) override;
+    bool GetEqualVsyncPeriod() const override;
     void SetScreenVsyncEnabled(bool enabled) const override;
+    bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) override;
+    bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) override;
+    int32_t GetScreenSupportedHDRFormats(std::vector<ScreenHDRFormat>& hdrFormats) const override;
+    int32_t GetScreenHDRFormat(ScreenHDRFormat& hdrFormat) const override;
+    int32_t SetScreenHDRFormat(int32_t modeIdx) override;
+    int32_t GetPixelFormat(GraphicPixelFormat& pixelFormat) const override;
+    int32_t SetPixelFormat(GraphicPixelFormat pixelFormat) override;
+    int32_t GetScreenSupportedColorSpaces(std::vector<GraphicCM_ColorSpaceType>& colorSpaces) const override;
+    int32_t GetScreenColorSpace(GraphicCM_ColorSpaceType& colorSpace) const override;
+    int32_t SetScreenColorSpace(GraphicCM_ColorSpaceType colorSpace) override;
+    const std::unordered_set<uint64_t>& GetWhiteList() const override;
+    void SetBlackList(const std::unordered_set<uint64_t>& blackList) override;
+    void AddBlackList(const std::vector<uint64_t>& blackList) override;
+    void RemoveBlackList(const std::vector<uint64_t>& blackList) override;
+    void SetCastScreenEnableSkipWindow(bool enable) override;
+    const std::unordered_set<uint64_t>& GetBlackList() const override;
+    bool GetCastScreenEnableSkipWindow() override;
+    int32_t SetScreenConstraint(uint64_t frameId, uint64_t timestamp, ScreenConstraintType type) override;
+    bool SetVirtualScreenStatus(VirtualScreenStatus screenStatus) override;
+    VirtualScreenStatus GetVirtualScreenStatus() const override;
+    bool GetDisplayPropertyForHardCursor() override;
+    void SetDisplayPropertyForHardCursor() override;
+    void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) override;
+    const std::vector<uint64_t>& GetSecurityExemptionList() const override;
+    void SetEnableVisibleRect(bool enable) override;
+    bool GetEnableVisibleRect() const override;
+    void SetMainScreenVisibleRect(const Rect& mainScreenRect) override;
+    Rect GetMainScreenVisibleRect() const override;
 
 private:
     // create hdiScreen and get some information from drivers.
     void PhysicalScreenInit() noexcept;
     void ScreenCapabilityInit() noexcept;
 
+    void VirtualScreenInit() noexcept;
     void ModeInfoDump(std::string& dumpString);
     void CapabilityDump(std::string& dumpString);
     void PropDump(std::string& dumpString);
     void PowerStatusDump(std::string& dumpString);
     void CapabilityTypeDump(GraphicInterfaceType capabilityType, std::string& dumpString);
     void ScreenTypeDump(std::string& dumpString);
+    void WriteHisyseventEpsLcdInfo(GraphicDisplayModeInfo& activeMode);
 
     // ScreenId for this screen.
     ScreenId id_ = INVALID_SCREEN_ID;
@@ -149,17 +250,24 @@ private:
 
     std::string name_;
 
-    int32_t width_ = 0;
-    int32_t height_ = 0;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
+    uint32_t phyWidth_ = 0;
+    uint32_t phyHeight_ = 0;
+    int32_t screenBacklightLevel_ = INVALID_BACKLIGHT_VALUE;
+    VirtualScreenStatus screenStatus_ = VIRTUAL_SCREEN_PLAY;
+    RectI activeRect_;
 
     bool isVirtual_ = true;
-    std::shared_ptr<HdiOutput> hdiOutput_; // has value if the screen is physical
-    std::unique_ptr<HdiScreen> hdiScreen_; // has value if the screen is physical
+    bool isVirtualSurfaceUpdateFlag_ = false;
+    std::shared_ptr<HdiOutput> hdiOutput_ = nullptr; // has value if the screen is physical
+    std::unique_ptr<HdiScreen> hdiScreen_ = nullptr; // has value if the screen is physical
     std::vector<GraphicDisplayModeInfo> supportedModes_;
     GraphicDisplayCapability capability_ = {"test1", GRAPHIC_DISP_INTF_HDMI, 1921, 1081, 0, 0, true, 0};
     GraphicHDRCapability hdrCapability_;
-    sptr<Surface> producerSurface_;  // has value if the screen is virtual
-    GraphicDispPowerStatus powerStatus_ = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON;
+    sptr<Surface> producerSurface_ = nullptr;  // has value if the screen is virtual
+    ScreenPowerStatus powerStatus_ = ScreenPowerStatus::INVALID_POWER_STATUS;
+    GraphicPixelFormat pixelFormat_;
 
     std::vector<ScreenColorGamut> supportedVirtualColorGamuts_ = {
         COLOR_GAMUT_SRGB,
@@ -169,8 +277,31 @@ private:
     int32_t currentVirtualColorGamutIdx_ = 0;
     int32_t currentPhysicalColorGamutIdx_ = 0;
     ScreenGamutMap currentVirtualGamutMap_ = GAMUT_MAP_CONSTANT;
+    int32_t currentVirtualHDRFormatIdx_ = 0;
+    int32_t currentPhysicalHDRFormatIdx_ = 0;
+    std::vector<ScreenHDRFormat> supportedVirtualHDRFormats_ = {
+        NOT_SUPPORT_HDR };
+    std::vector<ScreenHDRFormat> supportedPhysicalHDRFormats_;
     RSScreenType screenType_ = RSScreenType::UNKNOWN_TYPE_SCREEN;
     uint32_t skipFrameInterval_ = DEFAULT_SKIP_FRAME_INTERVAL;
+    uint32_t expectedRefreshRate_ = INVALID_EXPECTED_REFRESH_RATE;
+    SkipFrameStrategy skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
+    bool isEqualVsyncPeriod_ = true;
+    ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
+    bool canvasRotation_ = false; // just for virtual screen to use
+    ScreenScaleMode scaleMode_ = ScreenScaleMode::UNISCALE_MODE; // just for virtual screen to use
+    static std::map<GraphicColorGamut, GraphicCM_ColorSpaceType> RS_TO_COMMON_COLOR_SPACE_TYPE_MAP;
+    static std::map<GraphicCM_ColorSpaceType, GraphicColorGamut> COMMON_COLOR_SPACE_TYPE_TO_RS_MAP;
+    static std::map<GraphicHDRFormat, ScreenHDRFormat> HDI_HDR_FORMAT_TO_RS_MAP;
+    static std::map<ScreenHDRFormat, GraphicHDRFormat> RS_TO_HDI_HDR_FORMAT_MAP;
+    std::unordered_set<uint64_t> whiteList_ = {};
+    std::unordered_set<uint64_t> blackList_ = {};
+    std::vector<uint64_t> securityExemptionList_ = {};
+    bool enableVisibleRect_ = false;
+    Rect mainScreenVisibleRect_ = {};
+    std::atomic<bool> skipWindow_ = false;
+    bool isHardCursorSupport_ = false;
+    mutable std::mutex skipFrameMutex_;
 };
 } // namespace impl
 } // namespace Rosen

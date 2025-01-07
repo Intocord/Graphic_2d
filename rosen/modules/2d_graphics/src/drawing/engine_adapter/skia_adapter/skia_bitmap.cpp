@@ -14,66 +14,64 @@
  */
 
 #include "skia_bitmap.h"
+#include "skia_pixmap.h"
 
 #include "include/core/SkImageInfo.h"
 
+#include "skia_image_info.h"
+
 #include "image/bitmap.h"
+#include "image/image.h"
+#include "SkImagePriv.h"
+#include "skia_image.h"
+#include "src/core/SkAutoMalloc.h"
+#include "src/core/SkReadBuffer.h"
+#include "src/core/SkWriteBuffer.h"
+#include "utils/data.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 SkiaBitmap::SkiaBitmap() : skiaBitmap_() {}
 
-static inline SkColorType ConvertToSkColorType(const ColorType& format)
+static inline SkImageInfo MakeSkImageInfo(const int width, const int height,
+    const BitmapFormat& format, std::shared_ptr<Drawing::ColorSpace> colorSpace)
 {
-    switch (format) {
-        case COLORTYPE_UNKNOWN:
-            return kUnknown_SkColorType;
-        case COLORTYPE_ALPHA_8:
-            return kAlpha_8_SkColorType;
-        case COLORTYPE_RGB_565:
-            return kRGB_565_SkColorType;
-        case COLORTYPE_ARGB_4444:
-            return kARGB_4444_SkColorType;
-        case COLORTYPE_RGBA_8888:
-            return kRGBA_8888_SkColorType;
-        case COLORTYPE_BGRA_8888:
-            return kBGRA_8888_SkColorType;
-        case COLORTYPE_N32:
-            return kN32_SkColorType;
-        default:
-            return kUnknown_SkColorType;
+    sk_sp<SkColorSpace> skColorSpace = nullptr;
+    if (colorSpace != nullptr) {
+        auto colorSpaceImpl = colorSpace->GetImpl<SkiaColorSpace>();
+        skColorSpace = colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr;
     }
-}
 
-static inline SkAlphaType ConvertToSkAlphaType(const AlphaType& format)
-{
-    switch (format) {
-        case ALPHATYPE_UNKNOWN:
-            return kUnknown_SkAlphaType;
-        case ALPHATYPE_OPAQUE:
-            return kOpaque_SkAlphaType;
-        case ALPHATYPE_PREMUL:
-            return kPremul_SkAlphaType;
-        case ALPHATYPE_UNPREMUL:
-            return kUnpremul_SkAlphaType;
-        default:
-            return kUnknown_SkAlphaType;
-    }
-}
-
-static inline SkImageInfo MakeSkImageInfo(const int width, const int height, const BitmapFormat& format)
-{
-    auto imageInfo = SkImageInfo::Make(
-        width, height, ConvertToSkColorType(format.colorType), ConvertToSkAlphaType(format.alphaType));
+    auto imageInfo = SkImageInfo::Make(width, height,
+                                       SkiaImageInfo::ConvertToSkColorType(format.colorType),
+                                       SkiaImageInfo::ConvertToSkAlphaType(format.alphaType),
+                                       skColorSpace);
     return imageInfo;
 }
 
-void SkiaBitmap::Build(int32_t width, int32_t height, const BitmapFormat& format, int32_t stride)
+bool SkiaBitmap::Build(int32_t width, int32_t height, const BitmapFormat& format,
+    int32_t stride, std::shared_ptr<Drawing::ColorSpace> colorSpace)
 {
-    auto imageInfo = MakeSkImageInfo(width, height, format);
-    skiaBitmap_.setInfo(imageInfo, stride);
-    skiaBitmap_.allocPixels();
+    auto imageInfo = MakeSkImageInfo(width, height, format, colorSpace);
+    bool isBuildSuccess = skiaBitmap_.setInfo(imageInfo, stride) && skiaBitmap_.tryAllocPixels();
+    if (!isBuildSuccess) {
+        LOGE("SkiaBitmap::Build failed, the format is incorrect");
+        return false;
+    }
+    return true;
+}
+
+bool SkiaBitmap::Build(const ImageInfo& imageInfo, int32_t stride)
+{
+    auto skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
+    bool isBuildSuccess = skiaBitmap_.setInfo(skImageInfo, stride) && skiaBitmap_.tryAllocPixels();
+    if (!isBuildSuccess) {
+        LOGE("SkiaBitmap::Build failed, the format is incorrect");
+        return false;
+    }
+    return true;
 }
 
 int SkiaBitmap::GetWidth() const
@@ -86,6 +84,35 @@ int SkiaBitmap::GetHeight() const
     return skiaBitmap_.height();
 }
 
+int SkiaBitmap::GetRowBytes() const
+{
+    return skiaBitmap_.rowBytes();
+}
+
+ColorType SkiaBitmap::GetColorType() const
+{
+    return SkiaImageInfo::ConvertToColorType(skiaBitmap_.colorType());
+}
+
+AlphaType SkiaBitmap::GetAlphaType() const
+{
+    return SkiaImageInfo::ConvertToAlphaType(skiaBitmap_.alphaType());
+}
+
+bool SkiaBitmap::ExtractSubset(Bitmap& dst, const Rect& subset) const
+{
+    const SkBitmap& subBitmap = dst.GetImpl<SkiaBitmap>()->ExportSkiaBitmap();
+    SkIRect subRect = SkIRect::MakeLTRB(subset.GetLeft(), subset.GetTop(), subset.GetRight(), subset.GetBottom());
+    return skiaBitmap_.extractSubset(const_cast<SkBitmap*>(&subBitmap), subRect);
+}
+
+bool SkiaBitmap::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t dstRowBytes,
+                            int32_t srcX, int32_t srcY) const
+{
+    SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(dstInfo);
+    return skiaBitmap_.readPixels(skImageInfo, dstPixels, dstRowBytes, srcX, srcY);
+}
+
 void* SkiaBitmap::GetPixels() const
 {
     return skiaBitmap_.getPixels();
@@ -96,24 +123,49 @@ void SkiaBitmap::SetPixels(void* pixels)
     skiaBitmap_.setPixels(pixels);
 }
 
+bool SkiaBitmap::InstallPixels(const ImageInfo& info, void* pixels, size_t rowBytes,
+                               ReleaseProc releaseProc, void* context)
+{
+    SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(info);
+    return skiaBitmap_.installPixels(skImageInfo, pixels, rowBytes, releaseProc, context);
+}
+
+bool SkiaBitmap::PeekPixels(Pixmap& pixmap) const
+{
+    const SkPixmap& skiaPixmap = pixmap.GetImpl<SkiaPixmap>()->ExportSkiaPixmap();
+    return skiaBitmap_.peekPixels(const_cast<SkPixmap*>(&skiaPixmap));
+}
+
+size_t SkiaBitmap::ComputeByteSize() const
+{
+    return skiaBitmap_.computeByteSize();
+}
+
 const SkBitmap& SkiaBitmap::ExportSkiaBitmap() const
 {
     return skiaBitmap_;
 }
 
-void SkiaBitmap::CopyPixels(Bitmap& dst, int srcLeft, int srcTop, int width, int height) const
+void SkiaBitmap::CopyPixels(Bitmap& dst, int srcLeft, int srcTop) const
 {
-    int w = dst.GetWidth();
-    int h = dst.GetHeight();
-    BitmapFormat format = dst.GetFormat();
+    ImageInfo imageInfo = dst.GetImageInfo();
     void* dstPixels = dst.GetPixels();
 
-    SkImageInfo imageInfo = MakeSkImageInfo(w, h, format);
+    SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(imageInfo);
     int srcX = srcLeft;
     int srcY = srcTop;
-    size_t dstRowBytes = static_cast<size_t>(width * height);
 
-    skiaBitmap_.readPixels(imageInfo, dstPixels, dstRowBytes, srcX, srcY);
+    skiaBitmap_.readPixels(skImageInfo, dstPixels, dst.GetRowBytes(), srcX, srcY);
+}
+
+bool SkiaBitmap::IsImmutable()
+{
+    return skiaBitmap_.isImmutable();
+}
+
+void SkiaBitmap::SetImmutable()
+{
+    skiaBitmap_.setImmutable();
 }
 
 void SkiaBitmap::ClearWithColor(const ColorQuad& color) const
@@ -124,8 +176,7 @@ void SkiaBitmap::ClearWithColor(const ColorQuad& color) const
 
 ColorQuad SkiaBitmap::GetColor(int x, int y) const
 {
-    SkColor color;
-    color = skiaBitmap_.getColor(x, y);
+    SkColor color = skiaBitmap_.getColor(x, y);
     return static_cast<ColorQuad>(color);
 }
 
@@ -138,6 +189,143 @@ bool SkiaBitmap::IsValid() const
 {
     return skiaBitmap_.drawsNothing();
 }
+
+bool SkiaBitmap::IsEmpty() const
+{
+    return skiaBitmap_.empty();
+}
+
+Pixmap SkiaBitmap::GetPixmap() const
+{
+    SkPixmap skPixmap = skiaBitmap_.pixmap();
+    Pixmap pixmap;
+    pixmap.GetImpl<SkiaPixmap>()->ImportSkiaPixmap(skPixmap);
+    return pixmap;
+}
+
+std::shared_ptr<Image> SkiaBitmap::MakeImage() const
+{
+    SkBitmap skiaBitmap(skiaBitmap_);
+    sk_sp<SkImage> skiaImage = SkMakeImageFromRasterBitmap(skiaBitmap, kNever_SkCopyPixelsMode);
+    if (!skiaImage) {
+        return nullptr;
+    }
+    std::shared_ptr<Image> image = std::make_shared<Image>();
+    image->GetImpl<SkiaImage>()->SetSkImage(skiaImage);
+    return image;
+}
+
+void SkiaBitmap::SetInfo(const ImageInfo& info)
+{
+    SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(info);
+    skiaBitmap_.setInfo(skImageInfo);
+}
+
+bool SkiaBitmap::TryAllocPixels(const ImageInfo& info)
+{
+    SkImageInfo skImageInfo = SkiaImageInfo::ConvertToSkImageInfo(info);
+    return skiaBitmap_.tryAllocPixels(skImageInfo);
+}
+
+void SkiaBitmap::SetSkBitmap(const SkBitmap& skBitmap)
+{
+    skiaBitmap_ = skBitmap;
+}
+
+SkBitmap& SkiaBitmap::GetSkBitmap()
+{
+    return skiaBitmap_;
+}
+
+std::shared_ptr<Data> SkiaBitmap::Serialize() const
+{
+    SkBinaryWriteBuffer writer;
+    size_t rb = skiaBitmap_.rowBytes();
+    int width = skiaBitmap_.width();
+    int height = skiaBitmap_.height();
+    const void *addr = skiaBitmap_.pixmap().addr();
+    size_t pixmapSize = skiaBitmap_.computeByteSize();
+
+    writer.writeUInt(pixmapSize);
+    if (addr == nullptr) {
+        return nullptr;
+    }
+    writer.writeByteArray(addr, pixmapSize);
+
+    writer.writeUInt(rb);
+    writer.writeInt(width);
+    writer.writeInt(height);
+
+    writer.writeUInt(skiaBitmap_.colorType());
+    writer.writeUInt(skiaBitmap_.alphaType());
+
+    if (skiaBitmap_.colorSpace() == nullptr) {
+        writer.writeUInt(0);
+    } else {
+        auto skBitmapData = skiaBitmap_.colorSpace()->serialize();
+        if (skBitmapData == nullptr) {
+            writer.writeUInt(0);
+        } else {
+            writer.writeUInt(skBitmapData->size());
+            writer.writeByteArray(skBitmapData->data(), skBitmapData->size());
+        }
+    }
+    size_t length = writer.bytesWritten();
+    std::shared_ptr<Data> data = std::make_shared<Data>();
+    data->BuildUninitialized(length);
+    writer.writeToMemory(data->WritableData());
+    return data;
+}
+
+bool SkiaBitmap::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    SkReadBuffer reader(data->GetData(), data->GetSize());
+
+    size_t pixmapSize = reader.readUInt();
+    if (pixmapSize == 0) {
+        return false;
+    }
+    SkAutoMalloc pixBuffer(pixmapSize);
+    if (!reader.readByteArray(pixBuffer.get(), pixmapSize)) {
+        return false;
+    }
+
+    size_t rb = reader.readUInt();
+    int width = reader.readInt();
+    int height = reader.readInt();
+
+    SkColorType colorType = static_cast<SkColorType>(reader.readUInt());
+    SkAlphaType alphaType = static_cast<SkAlphaType>(reader.readUInt());
+    sk_sp<SkColorSpace> colorSpace;
+
+    size_t size = reader.readUInt();
+    if (size == 0) {
+        colorSpace = nullptr;
+    } else {
+        SkAutoMalloc colorBuffer(size);
+        if (!reader.readByteArray(colorBuffer.get(), size)) {
+            return false;
+        }
+        colorSpace = SkColorSpace::Deserialize(colorBuffer.get(), size);
+    }
+
+    SkImageInfo imageInfo = SkImageInfo::Make(width, height, colorType, alphaType, colorSpace);
+    auto releaseProc = [] (void* addr, void* context) -> void {
+        free(addr);
+        addr = nullptr;
+    };
+    skiaBitmap_.installPixels(imageInfo, const_cast<void*>(pixBuffer.release()), rb, releaseProc, nullptr);
+    return true;
+}
+
+ImageInfo SkiaBitmap::GetImageInfo()
+{
+    return SkiaImageInfo::ConvertToRSImageInfo(skiaBitmap_.info());
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

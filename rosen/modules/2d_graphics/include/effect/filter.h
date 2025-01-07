@@ -16,15 +16,17 @@
 #ifndef FILTER_H
 #define FILTER_H
 
+#include "common/rs_macros.h"
 #include "effect/image_filter.h"
 #include "effect/mask_filter.h"
 #include "effect/path_effect.h"
+#include "utils/drawing_macros.h"
 #include "utils/scalar.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class Filter {
+class DRAWING_API Filter {
 public:
     enum class FilterQuality {
         NONE,
@@ -38,18 +40,25 @@ public:
 
     void SetColorFilter(std::shared_ptr<ColorFilter> colorFilter);
     std::shared_ptr<ColorFilter> GetColorFilter() const;
+    const ColorFilter* GetColorFilterPtr() const;
 
     void SetImageFilter(std::shared_ptr<ImageFilter> imageFilter);
     std::shared_ptr<ImageFilter> GetImageFilter() const;
+    const ImageFilter* GetImageFilterPtr() const;
 
     void SetMaskFilter(std::shared_ptr<MaskFilter> maskFilter);
     std::shared_ptr<MaskFilter> GetMaskFilter() const;
+    const MaskFilter* GetMaskFilterPtr() const;
 
     FilterQuality GetFilterQuality() const;
     void SetFilterQuality(FilterQuality fq);
 
+    void Reset();
+
     friend bool operator==(const Filter& f1, const Filter& f2);
     friend bool operator!=(const Filter& f1, const Filter& f2);
+
+    void Dump(std::string& out) const;
 
 private:
     std::shared_ptr<ColorFilter> colorFilter_;

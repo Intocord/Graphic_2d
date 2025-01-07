@@ -26,25 +26,25 @@
 #include "surface_type.h"
 #endif
 
-#ifdef NEW_RENDER_CONTEXT
-#include "rs_render_surface.h"
-#else
-#include "platform/drawing/rs_surface.h"
+#ifndef ROSEN_CROSS_PLATFORM
+#include "surface_delegate.h"
 #endif
+
+#include "platform/drawing/rs_surface.h"
+#include "platform/common/rs_surface_ext.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 
-#ifndef USE_ROSEN_DRAWING
-class SkCanvas;
-#endif
 
 namespace OHOS {
 namespace Rosen {
-
-using BufferAvailableCallback = std::function<void()>;
 struct RSSurfaceNodeConfig {
     std::string SurfaceNodeName = "SurfaceNode";
     void* additionalData = nullptr;
+    bool isTextureExportNode = false;
+    SurfaceId surfaceId = 0;
+    bool isSync = true;
+    enum SurfaceWindowType surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW;
 };
 
 class RSC_EXPORT RSSurfaceNode : public RSNode {
@@ -77,13 +77,22 @@ public:
 
     void SetSecurityLayer(bool isSecurityLayer);
     bool GetSecurityLayer() const;
+    void SetLeashPersistentId(LeashPersistentId leashPersistentId);
+    LeashPersistentId GetLeashPersistentId() const;
+    void SetSkipLayer(bool isSkipLayer);
+    bool GetSkipLayer() const;
+    void SetSnapshotSkipLayer(bool isSnapshotSkipLayer);
+    bool GetSnapshotSkipLayer() const;
     void SetFingerprint(bool hasFingerprint);
     bool GetFingerprint() const;
     void SetAbilityBGAlpha(uint8_t alpha);
     void SetIsNotifyUIBufferAvailable(bool available);
     void MarkUIHidden(bool isHidden);
 
+    using BufferAvailableCallback = std::function<void()>;
     bool SetBufferAvailableCallback(BufferAvailableCallback callback);
+    bool IsBufferAvailable() const;
+    void SetBoundsChangedCallback(BoundsChangedCallback callback) override;
     void SetAnimationFinished();
 
     bool Marshalling(Parcel& parcel) const;
@@ -92,37 +101,63 @@ public:
     static RSNode::SharedPtr UnmarshallingAsProxyNode(Parcel& parcel);
 
     FollowType GetFollowType() const override;
-    
+
     void AttachToDisplay(uint64_t screenId);
     void DetachToDisplay(uint64_t screenId);
-    void SetHardwareEnabled(bool isEnabled);
+    void SetHardwareEnabled(bool isEnabled, SelfDrawingNodeType selfDrawingType = SelfDrawingNodeType::DEFAULT,
+        bool dynamicHardwareEnable = true);
+    void SetForceHardwareAndFixRotation(bool flag);
+    void SetBootAnimation(bool isBootAnimation);
+    bool GetBootAnimation() const;
+    void SetTextureExport(bool isTextureExportNode) override;
+    void SetGlobalPositionEnabled(bool isEnabled);
+    bool GetGlobalPositionEnabled() const;
 
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<OHOS::Surface> GetSurface() const;
-
+#endif
     void SetColorSpace(GraphicColorGamut colorSpace);
     GraphicColorGamut GetColorSpace()
     {
         return colorSpace_;
     }
-#endif
-    std::string GetName() const
+
+    inline std::string GetName() const
     {
         return name_;
     }
 
-    const std::string GetBundleName() const
-    {
-        return bundleName_;
-    }
-
     void ResetContextAlpha() const;
 
-    void SetContainerWindow(bool hasContainerWindow, float density);
+    void SetContainerWindow(bool hasContainerWindow, RRect rrect);
     void SetWindowId(uint32_t windowId);
 
     void SetFreeze(bool isFreeze) override;
+    // codes for arkui-x
+#ifdef USE_SURFACE_TEXTURE
+    void SetSurfaceTexture(const RSSurfaceExtConfig& config);
+    void MarkUiFrameAvailable(bool available);
+    void SetSurfaceTextureAttachCallBack(const RSSurfaceTextureAttachCallBack& attachCallback);
+    void SetSurfaceTextureUpdateCallBack(const RSSurfaceTextureUpdateCallBack& updateCallback);
+    void SetSurfaceTextureInitTypeCallBack(const RSSurfaceTextureInitTypeCallBack& initTypeCallback);
+#endif
+    void SetForeground(bool isForeground);
+    // Force enable UIFirst when set TRUE
+    void SetForceUIFirst(bool forceUIFirst);
+    void SetAncoFlags(uint32_t flags);
+    static void SetHDRPresent(bool hdrPresent, NodeId id);
+    void SetSkipDraw(bool skip);
+    bool GetSkipDraw() const;
+    void SetAbilityState(RSSurfaceNodeAbilityState abilityState);
+    RSSurfaceNodeAbilityState GetAbilityState() const;
 
+    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
+
+    RSInterfaceErrorCode SetHidePrivacyContent(bool needHidePrivacyContent);
+    // Specifying hardware enable is only a 'hint' to RS that
+    // the self-drawing node use hardware composer in some condition,
+    // such as transparent background.
+    void SetHardwareEnableHint(bool enable);
 protected:
     bool NeedForcedSendToRemote() const override;
     RSSurfaceNode(const RSSurfaceNodeConfig& config, bool isRenderServiceNode);
@@ -133,31 +168,43 @@ protected:
     RSSurfaceNode& operator=(const RSSurfaceNode&&) = delete;
 
 private:
-    bool CreateNode(const RSSurfaceRenderNodeConfig& config);
-    bool CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config);
-    void OnBoundsSizeChanged() const override;
-    std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
-#ifdef NEW_RENDER_CONTEXT
-    std::shared_ptr<RSRenderSurface> surface_;
-#else
-    std::shared_ptr<RSSurface> surface_;
+#ifdef USE_SURFACE_TEXTURE
+    void CreateSurfaceExt(const RSSurfaceExtConfig& config);
 #endif
+    bool CreateNode(const RSSurfaceRenderNodeConfig& config);
+    bool CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId = 0);
+    void OnBoundsSizeChanged() const override;
+    // this function is only used in texture export
+    void SetSurfaceIdToRenderNode();
+    void CreateRenderNodeForTextureExportSwitch() override;
+    void SetIsTextureExportNode(bool isTextureExportNode);
+    std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
+    std::shared_ptr<RSSurface> surface_;
     std::string name_;
     std::string bundleName_;
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     BufferAvailableCallback callback_;
-#ifndef ROSEN_CROSS_PLATFORM
+    bool bufferAvailable_ = false;
+    BoundsChangedCallback boundsChangedCallback_;
     GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-#endif
     bool isSecurityLayer_ = false;
+    bool isSkipLayer_ = false;
+    bool isSnapshotSkipLayer_ = false;
     bool hasFingerprint_ = false;
     bool isChildOperationDisallowed_ { false };
+    bool isBootAnimation_ = false;
+    bool isSkipDraw_ = false;
+    RSSurfaceNodeAbilityState abilityState_ = RSSurfaceNodeAbilityState::FOREGROUND;
+    bool isGlobalPositionEnabled_ = false;
+    LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
 
     uint32_t windowId_ = 0;
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<SurfaceDelegate> surfaceDelegate_;
     sptr<SurfaceDelegate::ISurfaceCallback> surfaceCallback_;
 #endif
+
+    std::mutex apiInitMutex_;
 
     friend class RSUIDirector;
     friend class RSAnimation;

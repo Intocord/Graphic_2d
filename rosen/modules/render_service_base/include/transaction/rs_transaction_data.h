@@ -38,10 +38,11 @@ public:
         : payload_(std::move(other.payload_)), timestamp_(std::move(other.timestamp_)),
           abilityName_(std::move(other.abilityName_)), pid_(other.pid_), index_(other.index_)
     {}
-    ~RSTransactionData() noexcept override;
+    ~RSTransactionData() override;
 
     [[nodiscard]] static RSTransactionData* Unmarshalling(Parcel& parcel);
     bool Marshalling(Parcel& parcel) const override;
+    void AlarmRsNodeLog() const;
 
     unsigned long GetCommandCount() const
     {
@@ -54,6 +55,8 @@ public:
     }
 
     void Process(RSContext& context);
+    void ProcessBySingleFrameComposer(RSContext& context);
+    static void AddAlarmLog(std::function<void(uint64_t, int, int)> func);
 
     void Clear();
 
@@ -157,11 +160,27 @@ public:
         return syncId_;
     }
 
+    void SetParentPid(const int32_t parentPid)
+    {
+        parentPid_ = parentPid;
+    }
+
+    int32_t GetParentPid() const
+    {
+        return parentPid_;
+    }
+
+    bool IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap) const;
+
 private:
     void AddCommand(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType);
     void AddCommand(std::unique_ptr<RSCommand>&& command, NodeId nodeId, FollowType followType);
 
     bool UnmarshallingCommand(Parcel& parcel);
+
+    std::string PrintCommandMapDesc(
+        const std::unordered_map<NodeId, std::set<std::pair<uint16_t, uint16_t>>>& commandTypeMap) const;
+
     std::vector<std::tuple<NodeId, FollowType, std::unique_ptr<RSCommand>>> payload_ = {};
     uint64_t timestamp_ = 0;
     std::string abilityName_;
@@ -172,11 +191,14 @@ private:
     bool needCloseSync_ { false };
     bool isCached_ { false };
     int32_t syncTransactionCount_ { 0 };
+    int32_t parentPid_ { -1 };
     uint64_t syncId_ { 0 };
-    std::mutex commandMutex_;
+    static std::function<void(uint64_t, int, int)> alarmLogFunc;
+    mutable std::mutex commandMutex_;
 
     friend class RSTransactionProxy;
     friend class RSMessageProcessor;
+    friend class RSMainThread;
 };
 using TransactionDataMap = std::unordered_map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>>;
 } // namespace Rosen

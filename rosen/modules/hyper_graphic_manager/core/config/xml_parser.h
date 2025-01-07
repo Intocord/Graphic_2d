@@ -28,7 +28,7 @@
 namespace OHOS::Rosen {
 class XMLParser {
 public:
-    int32_t LoadConfiguration();
+    int32_t LoadConfiguration(const char* fileDir);
     int32_t Parse();
     void Destroy();
 
@@ -39,26 +39,37 @@ public:
         Destroy();
     }
 
-    std::unique_ptr<ParsedConfigData> GetParsedData()
+    std::unique_ptr<PolicyConfigData> GetParsedData()
     {
         return std::move(mParsedData_);
     }
 
+    static bool IsNumber(const std::string& str);
+
 private:
-    int32_t GetHgmXmlNodeAsInt(xmlNode &node) const;
+    static int32_t GetHgmXmlNodeAsInt(xmlNode &node);
     bool ParseInternal(xmlNode &node);
     int32_t ParseParam(xmlNode &node);
     int32_t ParseParams(xmlNode &node);
-    int32_t ParseSetting(xmlNode &node, std::unordered_map<std::string, std::string> &config);
-    int32_t ParserAnimationDynamicSetting(xmlNode &node);
-    int32_t ParseStrat(xmlNode &node);
+    int32_t ParseStrategyConfig(xmlNode &node);
+    int32_t ParseScreenConfig(xmlNode &node);
+    int32_t ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenSetting& screenSetting);
+    int32_t ParseSimplex(xmlNode &node, std::unordered_map<std::string, std::string> &config,
+                         const std::string &valueName = "value", const std::string &keyName = "name");
+    int32_t ParsePowerStrategy(xmlNode &node, std::unordered_map<std::string, int32_t> &powerConfig);
+    int32_t ParserDynamicSetting(xmlNode &node, PolicyConfigData::DynamicSettingMap &dynamicSettingMap);
+    int32_t ParseSceneList(xmlNode &node, PolicyConfigData::SceneConfigMap &sceneList);
+    int32_t ParseSupportedModeConfig(xmlNode &node, PolicyConfigData::SupportedModeConfig &supportedModeConfig);
+    int32_t ParseMultiAppStrategy(xmlNode &node, PolicyConfigData::ScreenSetting &screenSetting);
+    int32_t ParseAppTypes(xmlNode &node, std::unordered_map<int32_t, std::string> &appTypes);
+    int32_t ParseVideoFrameVoteConfig(xmlNode &node);
     std::string ExtractPropertyValue(const std::string &propName, xmlNode &node);
-    static bool IsNumber(const std::string &str);
-
-    xmlDoc *xmlDocument_;
-    static constexpr char CONFIG_FILE[] = "/system/etc/graphic/hgm_policy_config.xml";
-    std::unordered_map<std::string, int> hgmXmlLabel_;
-    std::unique_ptr<ParsedConfigData> mParsedData_ = nullptr;
+    static std::vector<uint32_t> StringToVector(const std::string &str, const std::string &pattern = " ");
+    void ParseBufferStrategyList(xmlNode &node, PolicyConfigData::StrategyConfig &strategy);
+    int32_t ParseSubSequentParams(xmlNode &node, std::string &paraName);
+    void ParseAppBufferList(xmlNode &node);
+    xmlDoc *xmlDocument_ = nullptr;
+    std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
 };
 } // namespace OHOS::Rosen
 #endif // HGM_XML_PARSER_H

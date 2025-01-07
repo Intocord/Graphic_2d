@@ -20,10 +20,9 @@
 #include "EGL/egl.h"
 #include "EGL/eglext.h"
 #include "include/core/SkSurface.h"
-#if defined(NEW_SKIA)
 #include "include/gpu/GrDirectContext.h"
-#else
-#include "include/gpu/GrContext.h"
+#ifdef RS_ENABLE_VK
+#include "include/gpu/vk/GrVkBackendContext.h"
 #endif
 #include "pipeline/parallel_render/rs_render_task.h"
 #include "render_context/render_context.h"
@@ -35,39 +34,52 @@ public:
     RSSubThread(RenderContext* context, uint32_t threadIndex) : threadIndex_(threadIndex), renderContext_(context) {}
     ~RSSubThread();
 
-    void Start();
-    void PostTask(const std::function<void()>& task);
+    pid_t Start();
+    void PostTask(const std::function<void()>& task, const std::string& name = std::string());
     void PostSyncTask(const std::function<void()>& task);
+    void RemoveTask(const std::string& name);
     void RenderCache(const std::shared_ptr<RSSuperRenderTask>& threadTask);
+    void DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    void ReleaseSurface();
+    void ReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface);
     void ResetGrContext();
+    void ThreadSafetyReleaseTexture();
     void DumpMem(DfxString& log);
+    MemoryGraphic CountSubMem(int pid);
+    float GetAppGpuMemoryInMB();
+    unsigned int GetDoingCacheProcessNum()
+    {
+        return doingCacheProcessNum_.load();
+    }
+    inline void DoingCacheProcessNumInc()
+    {
+        doingCacheProcessNum_++;
+    }
+    void DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    void DrawableCacheWithDma(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    std::shared_ptr<Drawing::GPUContext> GetGrContext() const
+    {
+        return grContext_;
+    }
+
 private:
     void CreateShareEglContext();
     void DestroyShareEglContext();
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    sk_sp<GrDirectContext> CreateShareGrContext();
-#else
-    sk_sp<GrContext> CreateShareGrContext();
-#endif
-#else
     std::shared_ptr<Drawing::GPUContext> CreateShareGrContext();
-#endif
+    void SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas);
 
-    uint32_t threadIndex_;
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
+    uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX;
     RenderContext *renderContext_ = nullptr;
+#ifdef RS_ENABLE_GL
     EGLContext eglShareContext_ = EGL_NO_CONTEXT;
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    sk_sp<GrDirectContext> grContext_ = nullptr;
-#else
-    sk_sp<GrContext> grContext_ = nullptr;
 #endif
-#else
     std::shared_ptr<Drawing::GPUContext> grContext_ = nullptr;
-#endif
+    std::mutex mutex_;
+    std::queue<std::shared_ptr<Drawing::Surface>> tmpSurfaces_;
+    std::atomic<unsigned int> doingCacheProcessNum_ = 0;
 };
 }
 #endif // RENDER_SERVICE_CORE_PIPELINE_PARALLEL_RENDER_RS_SUB_THREAD_H

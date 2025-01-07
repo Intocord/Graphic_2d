@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkFontMetrics.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -26,16 +26,9 @@ namespace TextEngine {
 class TexgineFontMetrics {
 public:
     TexgineFontMetrics();
-    /*
-     * @brief Returns SkFontMetrics
-     */
-    std::shared_ptr<SkFontMetrics> GetFontMetrics() const;
+    std::shared_ptr<RSFontMetrics> GetFontMetrics() const;
 
-    /*
-     * @brief Sets SkFontMetrics to TexgineFontMetrics
-     */
-    void SetFontMetrics(const std::shared_ptr<SkFontMetrics> metrics);
-
+    void SetFontMetrics(const std::shared_ptr<RSFontMetrics> metrics);
     uint32_t *fFlags_ = nullptr;
     float *fTop_ = nullptr;
     float *fAscent_ = nullptr;
@@ -54,7 +47,7 @@ public:
     float *fStrikeoutPosition_ = nullptr;
 
 private:
-    std::shared_ptr<SkFontMetrics> fontMetrics_ = std::make_shared<SkFontMetrics>();
+    std::shared_ptr<RSFontMetrics> fontMetrics_ = std::make_shared<RSFontMetrics>();
 };
 } // namespace TextEngine
 } // namespace Rosen

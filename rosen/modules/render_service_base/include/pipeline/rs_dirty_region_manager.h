@@ -41,25 +41,25 @@ enum DirtyRegionType {
     SHADOW_RECT,
     PREPARE_CLIP_RECT,
     REMOVE_CHILD_RECT,
+    RENDER_PROPERTIES_RECT,
+    CANVAS_NODE_SKIP_RECT,
+    OUTLINE_RECT,
+    SUBTREE_SKIP_RECT,
+    SUBTREE_SKIP_OUT_OF_PARENT_RECT,
     TYPE_AMOUNT
 };
 
-const std::map<DirtyRegionType, std::string> DIRTY_REGION_TYPE_MAP {
-    { DirtyRegionType::UPDATE_DIRTY_REGION, "UPDATE_DIRTY_REGION" },
-    { DirtyRegionType::OVERLAY_RECT, "OVERLAY_RECT" },
-    { DirtyRegionType::FILTER_RECT, "FILTER_RECT" },
-    { DirtyRegionType::SHADOW_RECT, "SHADOW_RECT" },
-    { DirtyRegionType::PREPARE_CLIP_RECT, "PREPARE_CLIP_RECT" },
-    { DirtyRegionType::REMOVE_CHILD_RECT, "REMOVE_CHILD_RECT" },
-};
-
 class RSB_EXPORT RSDirtyRegionManager final {
+    friend class RSFilterCacheManager;
 public:
     static constexpr int32_t ALIGNED_BITS = 32;
     RSDirtyRegionManager();
+    RSDirtyRegionManager(bool isDisplayDirtyManager);
     ~RSDirtyRegionManager() = default;
     // update/expand current frame dirtyregion
-    void MergeDirtyRect(const RectI& rect);
+    void MergeDirtyRect(const RectI& rect, bool isDebugRect = false);
+    // update/expand current frame dirtyregion if intersect
+    bool MergeDirtyRectIfIntersect(const RectI& rect);
     // update/expand dirtyregion after merge history
     void MergeDirtyRectAfterMergeHistory(const RectI& rect);
     // clip dirtyregion in current frame
@@ -68,17 +68,36 @@ public:
     void ClipDirtyRectWithinSurface();
     // clear allinfo except dirtyregion history
     void Clear();
-    
+    // record hwc region for virtual screen
+    void MergeHwcDirtyRect(const RectI& rect);
+
     // update current frame's visited dirtyregion
     void UpdateVisitedDirtyRects(const std::vector<RectI>& rects);
     RectI GetIntersectedVisitedDirtyRect(const RectI& absRect) const;
     void UpdateCacheableFilterRect(const RectI& rect);
     bool IfCacheableFilterRectFullyCover(const RectI& targetRect);
+    bool IsCacheableFilterRectEmpty() const
+    {
+        return cacheableFilterRects_.empty();
+    }
+
+    void InvalidateFilterCacheRect()
+    {
+        isFilterCacheRectValid_ = false;
+    }
+
+    bool IsFilterCacheRectValid()
+    {
+        return isFilterCacheRectValid_;
+    }
 
     // return current frame dirtyregion, can be changed in prepare and process (displaynode) stage
     const RectI& GetCurrentFrameDirtyRegion();
     // return merged historical region
     const RectI& GetDirtyRegion() const;
+    // return mapAbs dirtyRegion
+    const RectI& GetCurrentFrameMpsAbsDirtyRect() const;
+    void SetCurrentFrameDirtyRect(const RectI& dirtyRect);
     /*  return merged historical region upside down in left-bottom origin coordinate
         reason: when use OpenGL SetDamageRegion, coordinate system conversion exists.
     */
@@ -98,7 +117,43 @@ public:
     // align current frame dirtyregion before merge history
     void UpdateDirtyByAligned(int32_t alignedBits = ALIGNED_BITS);
     bool SetBufferAge(const int age);
-    bool SetSurfaceSize(const int32_t width, const int32_t height);
+
+    void SetActiveSurfaceRect(const RectI& rect)
+    {
+        auto dstRect = surfaceRect_.IntersectRect(rect);
+        lastActiveSurfaceRect_ = activeSurfaceRect_;
+        activeSurfaceRect_ = dstRect;
+    }
+
+    bool IsActiveSurfaceRectChanged() const
+    {
+        return lastActiveSurfaceRect_ != activeSurfaceRect_;
+    }
+
+    const RectI& GetLastActiveSurfaceRect() const
+    {
+        return lastActiveSurfaceRect_;
+    }
+
+    const RectI& GetActiveSurfaceRect() const
+    {
+        return activeSurfaceRect_;
+    }
+
+    bool SetSurfaceRect(const RectI& rect)
+    {
+        if (rect.IsEmpty()) {
+            return false;
+        }
+        surfaceRect_ = rect;
+        return true;
+    }
+
+    bool SetSurfaceSize(const int32_t width, const int32_t height)
+    {
+        return SetSurfaceRect(RectI(0, 0, width, height));
+    }
+
     RectI GetSurfaceRect() const
     {
         return surfaceRect_;
@@ -116,6 +171,8 @@ public:
         }
         return false;
     }
+    // OnSync must be Executed after UpdateDirty API
+    void OnSync(std::shared_ptr<RSDirtyRegionManager> targetManager);
 
     // added for dirty region dfx
     void UpdateDirtyRegionInfoForDfx(NodeId id, RSRenderNodeType nodeType = RSRenderNodeType::CANVAS_NODE,
@@ -137,6 +194,26 @@ public:
     void SetOffset(int offsetX, int offsetY);
     RectI GetOffsetedDirtyRegion() const;
 
+    const std::vector<RectI>& GetMergedDirtyRegions() const
+    {
+        return mergedDirtyRegions_;
+    }
+
+    void MergeDirtyHistoryInVirtual(unsigned int age)
+    {
+        mergedDirtyInVirtualScreen_ = MergeHistory(age, currentFrameDirtyRegion_);
+    }
+
+    RectI GetDirtyRegionInVirtual() const
+    {
+        return mergedDirtyInVirtualScreen_;
+    }
+
+    RectI GetHwcDirtyRegion() const
+    {
+        return hwcDirtyRegion_;
+    }
+
 private:
     RectI MergeHistory(unsigned int age, RectI rect) const;
     void PushHistory(RectI rect);
@@ -144,11 +221,17 @@ private:
     RectI GetHistory(unsigned int i) const;
     void AlignHistory();
 
-    RectI surfaceRect_;             // dirtyregion clipbounds
+    RectI lastActiveSurfaceRect_;   // active rect of the canvas surface in the last frame
+    RectI activeSurfaceRect_;       // active rect of the canvas surface
+    RectI surfaceRect_;             // rect of the canvas surface
     RectI dirtyRegion_;             // dirtyregion after merge history
     RectI currentFrameDirtyRegion_; // dirtyRegion in current frame
+    RectI hwcDirtyRegion_;          // hwc dirty region used in virtual screen
+    RectI debugRect_;               // dirtyRegion for showing currentFreshRate debug
+    RectI mergedDirtyInVirtualScreen_;
     std::vector<RectI> visitedDirtyRegions_ = {};  // visited app's dirtyRegion
     std::vector<RectI> cacheableFilterRects_ = {};  // node's region if filter cachable
+    std::vector<RectI> mergedDirtyRegions_ = {};
 
     // added for dfx
     std::vector<std::map<NodeId, RectI>> dirtyCanvasNodeInfo_;
@@ -158,10 +241,13 @@ private:
     std::vector<RectI> dirtyHistory_;
     int historyHead_ = -1;
     unsigned int historySize_ = 0;
-    const unsigned HISTORY_QUEUE_MAX_SIZE = 4;
+    const unsigned HISTORY_QUEUE_MAX_SIZE = 10;
     // may add new set function for bufferAge
-    unsigned int bufferAge_ = HISTORY_QUEUE_MAX_SIZE;
+    unsigned int bufferAge_ = 0;
     bool isDirtyRegionAlignedEnable_ = false;
+    bool isFilterCacheRectValid_ = true;
+    bool isDisplayDirtyManager_ = false;
+    std::atomic<bool> isSync_ = false;
 
     // Used for coordinate switch, i.e. dirtyRegion = dirtyRegion + offset.
     // For example when dirtymanager is used in cachesurface when surfacenode's

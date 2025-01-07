@@ -37,13 +37,12 @@ TexgineFontMetrics::TexgineFontMetrics()
     fStrikeoutThickness_ = &fontMetrics_->fStrikeoutThickness;
     fStrikeoutPosition_ = &fontMetrics_->fStrikeoutPosition;
 }
-
-std::shared_ptr<SkFontMetrics> TexgineFontMetrics::GetFontMetrics() const
+std::shared_ptr<RSFontMetrics> TexgineFontMetrics::GetFontMetrics() const
 {
     return fontMetrics_;
 }
 
-void TexgineFontMetrics::SetFontMetrics(const std::shared_ptr<SkFontMetrics> metrics)
+void TexgineFontMetrics::SetFontMetrics(const std::shared_ptr<RSFontMetrics> metrics)
 {
     if (metrics == nullptr) {
         return;

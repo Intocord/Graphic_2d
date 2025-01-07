@@ -18,12 +18,12 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-sk_sp<SkMaskFilter> TexgineMaskFilter::GetMaskFilter() const
+std::shared_ptr<RSMaskFilter> TexgineMaskFilter::GetMaskFilter() const
 {
     return filter_;
 }
 
-void TexgineMaskFilter::SetMaskFilter(const sk_sp<SkMaskFilter> filter)
+void TexgineMaskFilter::SetMaskFilter(const std::shared_ptr<RSMaskFilter> filter)
 {
     filter_ = filter;
 }
@@ -31,7 +31,8 @@ void TexgineMaskFilter::SetMaskFilter(const sk_sp<SkMaskFilter> filter)
 std::shared_ptr<TexgineMaskFilter> TexgineMaskFilter::MakeBlur(TexgineBlurStyle style,
     float sigma, bool respectCTM)
 {
-    auto filter = SkMaskFilter::MakeBlur(static_cast<SkBlurStyle>(style), sigma, respectCTM);
+    std::shared_ptr<RSMaskFilter> filter = RSMaskFilter::CreateBlurMaskFilter(static_cast<Drawing::BlurType>(style),
+        sigma, respectCTM);
     auto maskFilter = std::make_shared<TexgineMaskFilter>();
     maskFilter->SetMaskFilter(filter);
     return maskFilter;

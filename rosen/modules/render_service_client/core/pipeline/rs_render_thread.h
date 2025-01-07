@@ -30,10 +30,7 @@
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_render_thread_visitor.h"
 #include "platform/drawing/rs_vsync_client.h"
-#ifdef NEW_RENDER_CONTEXT
-#include "render_backend/render_context_factory.h"
-#include "drawing_context.h"
-#else
+#ifdef RS_ENABLE_GPU
 #include "render_context/render_context.h"
 #endif
 #include "transaction/rs_transaction_proxy.h"
@@ -60,16 +57,7 @@ public:
     int32_t GetTid();
 
     std::string DumpRenderTree() const;
-#ifdef NEW_RENDER_CONTEXT
-    std::shared_ptr<RenderContextBase> GetRenderContext() const
-    {
-        return renderContext_;
-    }
-    std::shared_ptr<DrawingContext> GetDrawingContext() const
-    {
-        return drawingContext_;
-    }
-#else
+#ifdef RS_ENABLE_GPU
     RenderContext* GetRenderContext()
     {
         return renderContext_;
@@ -90,10 +78,19 @@ public:
     void SetHighContrast(bool enabled)
     {
         isHighContrastEnabled_  = enabled;
+        isHighContrastChanged_ = true;
     }
-    bool isHighContrastEnabled() const
+    bool IsHighContrastEnabled() const
     {
         return isHighContrastEnabled_;
+    }
+    bool IsHighContrastChanged() const
+    {
+        return isHighContrastChanged_;
+    }
+    void ResetHighContrastChanged()
+    {
+        isHighContrastChanged_ = false;
     }
     void SetCacheDir(const std::string& filePath)
     {
@@ -104,8 +101,23 @@ public:
     void SetRTRenderForced(bool isRenderForced)
     {
         if ((isRTRenderForced_ != isRenderForced)) {
-            ROSEN_LOGD("RSRenderThread::SetRenderForced %d -> %d", isRTRenderForced_, isRenderForced);
             isRTRenderForced_ = isRenderForced;
+        }
+    }
+
+    void AddSurfaceChangedCallBack(uint64_t id,
+        const std::function<void(float, float, float, float)>& callback)
+    {
+        if (visitor_ == nullptr) {
+            visitor_ = std::make_shared<RSRenderThreadVisitor>();
+        }
+        visitor_->AddSurfaceChangedCallBack(id, callback);
+    }
+
+    void RemoveSurfaceChangedCallBack(uint64_t id)
+    {
+        if (visitor_) {
+            visitor_->RemoveSurfaceChangedCallBack(id);
         }
     }
 
@@ -121,11 +133,12 @@ private:
     void RenderLoop();
     void CreateAndInitRenderContextIfNeed();
 
-    void OnVsync(uint64_t timestamp);
+    void OnVsync(uint64_t timestamp, int64_t frameCount);
     void ProcessCommands();
     void Animate(uint64_t timestamp);
     void Render();
     void SendCommands();
+    void ReleasePixelMapInBackgroundThread();
 
     std::atomic_bool running_ = false;
     std::atomic_bool hasSkipVsync_ = false;
@@ -139,6 +152,7 @@ private:
 
     std::mutex mutex_;
     std::mutex cmdMutex_;
+    std::mutex rtMutex_;
     std::vector<std::unique_ptr<RSTransactionData>> cmds_;
     bool hasRunningAnimation_ = false;
     std::shared_ptr<RSRenderThreadVisitor> visitor_;
@@ -152,22 +166,26 @@ private:
     uint64_t uiTimestamp_ = 0;
     uint64_t commandTimestamp_ = 0;
 
+    // for overdraw
+    bool isOverDrawEnabledOfCurFrame_ = false;
+    bool isOverDrawEnabledOfLastFrame_ = false;
+
     // for jank frame detector
     std::shared_ptr<RSJankDetector> jankDetector_;
 
     std::shared_ptr<RSContext> context_;
-
-#ifdef NEW_RENDER_CONTEXT
-    std::shared_ptr<RenderContextBase> renderContext_;
-    std::shared_ptr<Rosen::DrawingContext> drawingContext_;
-#else
+#ifdef RS_ENABLE_GPU
     RenderContext* renderContext_ = nullptr;
 #endif
     std::shared_ptr<HighContrastObserver> highContrastObserver_;
     std::atomic_bool isHighContrastEnabled_ = false;
+    std::atomic_bool isHighContrastChanged_ = false;
 
     std::string cacheDir_;
     bool isRTRenderForced_ = false;
+#ifdef ROSEN_PREVIEW
+    std::atomic_bool isRunning_ = false;
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

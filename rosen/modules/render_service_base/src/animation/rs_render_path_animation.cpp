@@ -15,10 +15,12 @@
 
 #include "animation/rs_render_path_animation.h"
 
+#include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_value_estimator.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_path.h"
+#include "rs_profiler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -30,6 +32,11 @@ RSRenderPathAnimation::RSRenderPathAnimation(AnimationId id, const PropertyId& p
     originRotation_(originRotation), startValue_(startPosition), endValue_(endPosition),
     animationPath_(animationPath)
 {}
+
+void RSRenderPathAnimation::DumpAnimationInfo(std::string& out) const
+{
+    out += "Type:RSRenderPathAnimation";
+}
 
 void RSRenderPathAnimation::SetInterpolator(const std::shared_ptr<RSInterpolator>& interpolator)
 {
@@ -64,7 +71,7 @@ void RSRenderPathAnimation::SetBeginFraction(float fraction)
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction > endFraction_) {
-        ROSEN_LOGE("Failed to set begin fraction, invalid value:%f", fraction);
+        ROSEN_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -84,7 +91,7 @@ void RSRenderPathAnimation::SetEndFraction(float fraction)
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction < beginFraction_) {
-        ROSEN_LOGE("Failed to set end fraction, invalid value:%f", fraction);
+        ROSEN_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -153,7 +160,7 @@ bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
-    int32_t rotationMode;
+    int32_t rotationMode = 0;
     bool isNeedPath = true;
     if (!(parcel.ReadFloat(originRotation_) && parcel.ReadFloat(beginFraction_) &&
             parcel.ReadFloat(endFraction_) && RSMarshallingHelper::Unmarshalling(parcel, animationPath_) &&
@@ -173,6 +180,7 @@ bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
         ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Parse values failed");
         return false;
     }
+    RS_PROFILER_PATCH_NODE_ID(parcel, rotationId_);
     SetInterpolator(interpolator);
     SetRotationMode(static_cast<RotationMode>(rotationMode));
     SetIsNeedPath(isNeedPath);
@@ -186,8 +194,13 @@ void RSRenderPathAnimation::OnAnimate(float fraction)
         return;
     }
 
+    if (GetOriginValue() == nullptr) {
+        ROSEN_LOGE("Failed to animate motion path, originValue is null!");
+        return;
+    }
+
     Vector2f position;
-    float tangent = 0;
+    float tangent = 0.0;
     GetPosTanValue(fraction, position, tangent);
     auto valueVector2f = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(GetOriginValue());
     if (GetOriginValue()->GetPropertyType() == RSRenderPropertyType::PROPERTY_VECTOR2F) {
@@ -344,6 +357,11 @@ void RSRenderPathAnimation::InitValueEstimator()
 {
     if (valueEstimator_ == nullptr) {
         valueEstimator_ = property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
+    }
+
+    if (valueEstimator_ == nullptr) {
+        ROSEN_LOGE("RSRenderPathAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
+        return;
     }
     valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
 }

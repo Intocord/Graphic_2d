@@ -31,7 +31,8 @@ public:
     void OnTunnelHandleChange() override;
     void OnCleanCache() override;
     void OnGoBackground() override;
-private :
+    void OnTransformChange() override;
+private:
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode_;
 };
 } // namespace Rosen

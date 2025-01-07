@@ -25,6 +25,11 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+constexpr uint32_t SIZE1 = 5;
+constexpr uint32_t SIZE2 = 6;
+const char* SET_KEY = "overdraw-color";
+const char* SET_VALUE1 = "1 2 3 4";
+const char* SET_VALUE2 = "true";
 class RSOverdrawControllerTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -40,8 +45,16 @@ void RSOverdrawControllerTest::TearDown() {}
 
 class MockRSPaintFilterCanvas : public RSPaintFilterCanvas {
 public:
-    explicit MockRSPaintFilterCanvas(SkCanvas *canvas) : RSPaintFilterCanvas(canvas) {}
-    MOCK_METHOD2(onDrawRect, void(const SkRect& rect, const SkPaint& paint));
+    explicit MockRSPaintFilterCanvas(Drawing::Canvas *canvas) : RSPaintFilterCanvas(canvas) {}
+    MOCK_METHOD1(DrawRect, void(const Drawing::Rect& rect));
+};
+
+class RSDelegateTest : public RSDelegate {
+public:
+    void Repaint()
+    {
+        return;
+    }
 };
 
 /*
@@ -99,7 +112,7 @@ HWTEST_F(RSOverdrawControllerTest, Enable, Function | SmallTest | Level0)
             e = RSOverdrawController::GetInstance().IsEnabled();
             STEP_ASSERT_EQ(e, true);
         }
-     
+
         STEP("5. set enable as false when enable is true") {
             RSOverdrawController::GetInstance().SetEnable(false);
             e = RSOverdrawController::GetInstance().IsEnabled();
@@ -110,8 +123,7 @@ HWTEST_F(RSOverdrawControllerTest, Enable, Function | SmallTest | Level0)
 
 class RSValidCanvasListener : public RSCanvasListener {
 public:
-    explicit RSValidCanvasListener(SkCanvas &canvas) : RSCanvasListener(canvas) {}
-
+    explicit RSValidCanvasListener(Drawing::Canvas &canvas) : RSCanvasListener(canvas) {}
     bool IsValid() const override
     {
         return true;
@@ -139,10 +151,10 @@ HWTEST_F(RSOverdrawControllerTest, CreateListenerDisable, Function | SmallTest |
     }
 
     PART("CaseDescription") {
-        auto skCanvas = std::make_unique<SkCanvas>();
+        auto tmpCanvas = std::make_unique<Drawing::Canvas>();
         std::shared_ptr<RSPaintFilterCanvas> canvas = nullptr;
         STEP("1. CreateListener<RSCanvasListener>(MockRSPaintFilterCanvas) == nullptr") {
-            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(skCanvas.get());
+            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(tmpCanvas.get());
             canvas = mockRSPaintFilterCanvas;
             auto listener = controller.CreateListener<RSCanvasListener>(canvas.get());
             STEP_ASSERT_EQ(listener, nullptr);
@@ -155,7 +167,7 @@ HWTEST_F(RSOverdrawControllerTest, CreateListenerDisable, Function | SmallTest |
         }
 
         STEP("3. CreateListener<RSValidCanvasListener>(MockRSPaintFilterCanvas) == nullptr") {
-            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(skCanvas.get());
+            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(tmpCanvas.get());
             canvas = mockRSPaintFilterCanvas;
             auto listener = controller.CreateListener<RSValidCanvasListener>(canvas.get());
             STEP_ASSERT_EQ(listener, nullptr);
@@ -179,7 +191,7 @@ HWTEST_F(RSOverdrawControllerTest, CreateListenerEnable, Function | SmallTest | 
     }
 
     PART("CaseDescription") {
-        auto skCanvas = std::make_unique<SkCanvas>();
+        auto tmpCanvas = std::make_unique<Drawing::Canvas>();
         std::shared_ptr<RSPaintFilterCanvas> canvas = nullptr;
         STEP("1. CreateListener<RSCanvasListener>(nullptr) == nullptr") {
             canvas = nullptr;
@@ -188,19 +200,60 @@ HWTEST_F(RSOverdrawControllerTest, CreateListenerEnable, Function | SmallTest | 
         }
 
         STEP("2. CreateListener<RSCanvasListener>(MockRSPaintFilterCanvas) == nullptr") {
-            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(skCanvas.get());
+            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(tmpCanvas.get());
             canvas = mockRSPaintFilterCanvas;
             auto listener = controller.CreateListener<RSCanvasListener>(canvas.get());
             STEP_ASSERT_EQ(listener, nullptr);
         }
 
         STEP("3. CreateListener<RSValidCanvasListener>(MockRSPaintFilterCanvas) != nullptr") {
-            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(skCanvas.get());
+            auto mockRSPaintFilterCanvas = std::make_shared<MockRSPaintFilterCanvas>(tmpCanvas.get());
             canvas = mockRSPaintFilterCanvas;
             auto listener = controller.CreateListener<RSValidCanvasListener>(canvas.get());
             STEP_ASSERT_NE(listener, nullptr);
         }
     }
+}
+/**
+ * @tc.name: OnColorChangeTest001
+ * @tc.desc: OnColorChange Test
+ * @tc.type:FUNC
+ * @tc.require:issueI9NDED
+ */
+HWTEST_F(RSOverdrawControllerTest, OnColorChangeTest001, TestSize.Level1)
+{
+    auto& controller = RSOverdrawController::GetInstance();
+    controller.SetEnable(false);
+    EXPECT_FALSE(controller.IsEnabled());
+    controller.OnColorChange(SET_KEY, SET_VALUE1, &controller);
+
+    auto colorArrayTest = controller.GetColorArray();
+    auto ColorMap = controller.GetColorMap();
+    EXPECT_EQ(ColorMap.size(), SIZE1);
+    EXPECT_EQ(colorArrayTest.size(), SIZE2);
+}
+
+/**
+ * @tc.name: SwitchFunctionTest002
+ * @tc.desc: SwitchFunctio Test
+ * @tc.type:FUNC
+ * @tc.require:issueI9NDED
+ */
+HWTEST_F(RSOverdrawControllerTest, SwitchFunctionTest002, TestSize.Level1)
+{
+    auto& controller = RSOverdrawController::GetInstance();
+    controller.SetEnable(true);
+    EXPECT_TRUE(controller.IsEnabled());
+
+    std::shared_ptr<RSDelegateTest> delegate = std::make_shared<RSDelegateTest>();
+    EXPECT_TRUE(delegate);
+
+    controller.SetDelegate(delegate);
+    EXPECT_TRUE(controller.delegate_);
+    controller.SwitchFunction(SET_KEY, SET_VALUE2, &controller);
+    EXPECT_TRUE(controller.IsEnabled());
+    controller.SwitchFunction(SET_KEY, "", &controller);
+    EXPECT_FALSE(controller.IsEnabled());
 }
 } // namespace Rosen
 } // namespace OHOS

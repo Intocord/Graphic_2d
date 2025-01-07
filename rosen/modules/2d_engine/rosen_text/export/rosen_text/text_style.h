@@ -17,67 +17,104 @@
 #define ROSEN_TEXT_EXPORT_ROSEN_TEXT_TEXT_STYLE_H
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
-#include "draw/color.h"
 #include "draw/pen.h"
-#include "include/core/SkPaint.h" // SKIA
+#include "draw/brush.h"
+#include "draw/color.h"
 #include "utils/point.h"
+#include "utils/scalar.h"
 
+#include "common/rs_macros.h"
 #include "typography_types.h"
+#include "hm_symbol_txt.h"
 
 namespace OHOS {
 namespace Rosen {
-class FontFeatures {
+class RS_EXPORT FontFeatures {
 public:
     void SetFeature(std::string tag, int value);
     std::string GetFeatureSettings() const;
-    const std::map<std::string, int> &GetFontFeatures() const;
+    const std::vector<std::pair<std::string, int>> &GetFontFeatures() const;
     bool operator ==(const FontFeatures& rhs) const;
+    void Clear();
 
 private:
-    std::map<std::string, int> featureMap_;
+    std::vector<std::pair<std::string, int>> featureSet_;
 };
 
-struct TextShadow {
-    Drawing::Color color_ = Drawing::Color::COLOR_BLACK;
-    Drawing::PointF offset_;
-    double blurRadius_ = 0.0;
+class RS_EXPORT FontVariations {
+public:
+    void SetAxisValue(const std::string& tag, float value);
+    const std::map<std::string, float>& GetAxisValues() const;
+    bool operator ==(const FontVariations& rhs) const;
+    void Clear();
+private:
+    std::map<std::string, float> axis_;
+};
+
+struct RS_EXPORT TextShadow {
+    Drawing::Color color = Drawing::Color::COLOR_BLACK;
+    Drawing::Point offset;
+    double blurRadius = 0.0;
 
     TextShadow();
-    TextShadow(Drawing::Color color, Drawing::PointF offset, double blurRadius);
+    TextShadow(Drawing::Color shadowColor, Drawing::Point shadowOffset, double shadowBlurRadius);
     bool operator ==(const TextShadow& rhs) const;
     bool operator !=(const TextShadow& rhs) const;
     bool HasShadow() const;
 };
 
-struct TextStyle {
-    Drawing::Color color_ = Drawing::Color::COLOR_WHITE;
-    TextDecoration decoration_ = TextDecoration::NONE;
-    Drawing::Color decorationColor_ = Drawing::Color::COLOR_TRANSPARENT;
-    TextDecorationStyle decorationStyle_ = TextDecorationStyle::SOLID;
-    double decorationThicknessScale_ = 1.0;
-    FontWeight fontWeight_ = FontWeight::W400;
-    FontStyle fontStyle_ = FontStyle::NORMAL;
-    TextBaseline baseline_ = TextBaseline::ALPHABETIC;
-    std::vector<std::string> fontFamilies_;
-    double fontSize_ = 14.0; // default is libtxt text style font size
-    double letterSpacing_ = 0.0;
-    double wordSpacing_ = 0.0;
-    double heightScale_ = 1.0;
-    bool heightOnly_ = false;
-    std::u16string ellipsis_;
-    std::string locale_;
-    std::optional<SkPaint> background_; // SKIA
-    std::optional<SkPaint> foreground_; // SKIA
-    // if Pen and SkPaint are setting, use pen first
-    std::optional<Drawing::Pen> backgroundPen_;
-    std::optional<Drawing::Pen> foregroundPen_;
-    std::vector<TextShadow> shadows_;
-    FontFeatures fontFeatures_;
+struct RS_EXPORT RectStyle {
+    uint32_t color = 0;
+    double leftTopRadius = 0.0;
+    double rightTopRadius = 0.0;
+    double rightBottomRadius = 0.0;
+    double leftBottomRadius = 0.0;
+    bool operator ==(const RectStyle& rhs) const;
+    bool operator !=(const RectStyle& rhs) const;
+};
 
+struct TextStyle {
+    Drawing::Color color = Drawing::Color::COLOR_WHITE;
+    TextDecoration decoration = TextDecoration::NONE;
+    Drawing::Color decorationColor = Drawing::Color::COLOR_TRANSPARENT;
+    TextDecorationStyle decorationStyle = TextDecorationStyle::SOLID;
+    double decorationThicknessScale = 1.0;
+    FontWeight fontWeight = FontWeight::W400;
+    FontWidth fontWidth = FontWidth::NORMAL;
+    FontStyle fontStyle = FontStyle::NORMAL;
+    TextBaseline baseline = TextBaseline::ALPHABETIC;
+    std::vector<std::string> fontFamilies;
+    double fontSize = 14.0; // default is libtxt text style font size
+    double letterSpacing = 0.0;
+    double wordSpacing = 0.0;
+    double heightScale = 1.0;
+    bool halfLeading = false;
+    bool heightOnly = false;
+    std::u16string ellipsis;
+    EllipsisModal ellipsisModal = EllipsisModal::TAIL;
+    std::string locale;
+    std::optional<Drawing::Brush> foregroundBrush;
+    std::optional<Drawing::Pen> foregroundPen;
+    std::optional<Drawing::Brush> backgroundBrush;
+    std::optional<Drawing::Pen> backgroundPen;
+    // if Pen and SkPaint are setting, use pen first
+    std::vector<TextShadow> shadows;
+    FontFeatures fontFeatures;
+    FontVariations fontVariations;
+    RectStyle backgroundRect = {0, 0.0, 0.0, 0.0, 0.0};
+    int styleId = 0;
     bool operator ==(const TextStyle &rhs) const;
+    bool EqualByFonts(const TextStyle &rhs) const;
+    bool MatchOneAttribute(StyleType styleType, const TextStyle &rhs) const;
+    // symbol glyph
+    bool isSymbolGlyph = false;
+    HMSymbolTxt symbol;
+    double baseLineShift = 0.0;
+    bool isPlaceholder = false;
 };
 } // namespace Rosen
 } // namespace OHOS

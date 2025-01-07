@@ -24,6 +24,7 @@
 #include "texgine_paint.h"
 #include "texgine/typography_types.h"
 
+#include "draw/pen.h"
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
@@ -65,10 +66,48 @@ struct TextShadow {
     double offsetX = 0.0;
     double offsetY = 0.0;
     uint32_t color = 0xffcccccc;
-    uint32_t blurLeave = 0;
+    double blurLeave = 0;
 
+    bool HasShadow() const;
     // Implements the equality operator.
     bool operator ==(TextShadow const& rhs) const;
+};
+
+/*
+ * @brief RectStyle contains parameters that control
+ *        how the text background rect is displayed.
+ */
+struct RectStyle {
+    uint32_t color = 0;
+    double leftTopRadius = 0.0;
+    double rightTopRadius = 0.0;
+    double rightBottomRadius = 0.0;
+    double leftBottomRadius = 0.0;
+
+    bool operator ==(const RectStyle& rhs) const
+    {
+        return color == rhs.color &&
+            leftTopRadius == rhs.leftTopRadius &&
+            rightTopRadius == rhs.rightTopRadius &&
+            rightBottomRadius == rhs.rightBottomRadius &&
+            leftBottomRadius == rhs.leftBottomRadius;
+    }
+
+    bool operator !=(const RectStyle& rhs) const
+    {
+        return color != rhs.color ||
+            leftTopRadius != rhs.leftTopRadius ||
+            rightTopRadius != rhs.rightTopRadius ||
+            rightBottomRadius != rhs.rightBottomRadius ||
+            leftBottomRadius != rhs.leftBottomRadius;
+    }
+};
+
+enum class RoundRectType {
+    NONE,
+    LEFT_ONLY,
+    RIGHT_ONLY,
+    ALL,
 };
 
 /*
@@ -80,7 +119,7 @@ struct TextStyle {
     FontWeight fontWeight = FontWeight::W400;
     FontStyle fontStyle = FontStyle::NORMAL;
     std::vector<std::string> fontFamilies = {};
-    double fontSize = 16.0;
+    double fontSize = 14.0;
     FontFeatures fontFeature;
 
     // Decoration style
@@ -93,6 +132,7 @@ struct TextStyle {
     uint32_t color = 0xff000000; // black
     TextBaseline baseline = TextBaseline::ALPHABETIC;
     std::string locale = "";
+    bool halfLeading = false;
     bool heightOnly = false; // true means text height is heightScale_ * fontSize_
     double heightScale = 1.0;
     double letterSpacing = 0.0;
@@ -100,7 +140,8 @@ struct TextStyle {
     std::optional<TexginePaint> foreground = std::nullopt;
     std::optional<TexginePaint> background = std::nullopt;
     std::vector<TextShadow> shadows;
-
+    RectStyle backgroundRect = {0, 0.0, 0.0, 0.0, 0.0};
+    int styleId = 0;
     // Implements the equality operator.
     bool operator ==(TextStyle const& rhs) const;
 };

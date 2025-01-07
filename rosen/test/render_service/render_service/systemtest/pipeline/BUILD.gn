@@ -12,10 +12,9 @@
 # limitations under the License.
 
 import("//build/test.gni")
-import("//foundation/arkui/ace_engine/ace_config.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic/rosen_engine/render_service/pipeline"
+module_output_path = "graphic_2d/rosen_engine/render_service/pipeline"
 
 group("systemtest") {
   testonly = true
@@ -38,10 +37,21 @@ config("pipeline_test") {
 ## Build RSBaseRenderEngineTest
 ohos_systemtest("RSBaseRenderEngineTest") {
   module_out_path = module_output_path
+  include_dirs = []
   sources = [ "rs_base_render_engine_test.cpp" ]
   deps = [ ":rs_test_common" ]
+  external_deps = []
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
   defines = []
   defines += gpu_defines
+  if (defined(use_video_processing_engine) && use_video_processing_engine) {
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+    external_deps +=
+        [ "drivers_interface_display:display_commontype_idl_headers" ]
+  }
 }
 
 ## Build RSDropFrameProcessorSystemTest
@@ -49,8 +59,19 @@ ohos_systemtest("RSDropFrameProcessorSystemTest") {
   module_out_path = module_output_path
   sources = [ "rs_drop_frame_processor_test.cpp" ]
   deps = [ ":rs_test_common" ]
+  external_deps = []
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
   defines = []
   defines += gpu_defines
+  if (defined(use_video_processing_engine) && use_video_processing_engine) {
+    include_dirs = []
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+    external_deps +=
+        [ "drivers_interface_display:display_commontype_idl_headers" ]
+  }
 }
 
 ## Build RSRenderServiceTest
@@ -58,8 +79,19 @@ ohos_systemtest("RSRenderServiceTest") {
   module_out_path = module_output_path
   sources = [ "rs_render_service_test.cpp" ]
   deps = [ ":rs_test_common" ]
+  external_deps = []
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
   defines = []
   defines += gpu_defines
+  if (defined(use_video_processing_engine) && use_video_processing_engine) {
+    include_dirs = []
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+    external_deps +=
+        [ "drivers_interface_display:display_commontype_idl_headers" ]
+  }
 }
 
 if (graphic_2d_feature_rs_enable_uni_render) {
@@ -68,9 +100,30 @@ if (graphic_2d_feature_rs_enable_uni_render) {
     module_out_path = module_output_path
     sources = [ "rs_uni_render_test.cpp" ]
     deps = [ ":rs_test_common" ]
-    external_deps = [ "init:libbegetutil" ]
+    external_deps = [
+      "access_token:libaccesstoken_sdk",
+      "sensor:sensor_interface_native",
+    ]
     defines = []
     defines += gpu_defines
+    if (defined(use_rosen_drawing) && use_rosen_drawing) {
+      defines += [ "USE_ROSEN_DRAWING" ]
+    }
+    if (defined(use_video_processing_engine) && use_video_processing_engine) {
+      include_dirs = []
+      defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+      include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+      external_deps +=
+          [ "drivers_interface_display:display_commontype_idl_headers" ]
+    }
+
+    if (graphic_2d_support_access_token) {
+      external_deps += [
+        "access_token:libnativetoken",
+        "access_token:libtoken_setproc",
+      ]
+      defines += [ "SUPPORT_ACCESS_TOKEN" ]
+    }
   }
 }
 
@@ -82,6 +135,10 @@ config("rs_test_common_public_config") {
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/rosen/modules/render_service_base/src",
     "$graphic_2d_root/rosen/test/include",
+    "$memmgr_plugin_root/interface/innerkits/include",
+    "$memmgr_plugin_root/services/memmgrservice/include/memory_level_manager",
+    "$memmgr_root/interface/innerkits/include",
+    "$memmgr_root/services/memmgrservice/include/memory_level_manager",
     "//foundation/barrierfree/accessibility/interfaces/innerkits/acfwk/include",
     "//foundation/window/window_manager/interfaces/innerkits",
   ]
@@ -113,7 +170,9 @@ ohos_static_library("rs_test_common") {
     "//third_party/googletest:gtest_main",
   ]
 
-  external_deps = [
+  public_deps += [ "../../../../../modules/2d_graphics:2d_graphics" ]
+
+  public_external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
     "init:libbegetutil",

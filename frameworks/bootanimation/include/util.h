@@ -16,49 +16,71 @@
 #ifndef FRAMEWORKS_BOOTANIMATION_INCLUDE_UTIL_H
 #define FRAMEWORKS_BOOTANIMATION_INCLUDE_UTIL_H
 
+#include "boot_animation_config.h"
+#include "cJSON.h"
 #include "contrib/minizip/unzip.h"
 #include "contrib/minizip/zip.h"
-#include "zlib.h"
-#include "log.h"
-
 #include <cstdint>
 #include <dirent.h>
 #include <functional>
-#include <unistd.h>
+#include "log.h"
+#include <platform/ohos/rs_irender_service.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-
-#include <if_system_ability_manager.h>
-#include <ipc_skeleton.h>
-#include <iservice_registry.h>
-#include <iremote_object.h>
-#include <include/core/SkImage.h>
-#include <include/core/SkRefCnt.h>
-#include <platform/ohos/rs_irender_service.h>
-#include <system_ability_definition.h>
+#include <unistd.h>
+#include "zlib.h"
 
 namespace OHOS {
+static const int NUMBER_TWO = 2;
 static const int READ_SIZE = 8192;
 static const int MAX_FILE_NAME = 512;
 static const int SLEEP_TIME_US = 30000;
-static const std::string BOOT_PIC_CONFIGFILE = "config.json";
+static const int INVALID_VOLUME = -1;
+static const int MIN_VOLUME = 0;
+static const int MAX_VOLUME = 15;
+constexpr const float MAX_ZORDER = 100000.0f;
+
+constexpr const char* FILE_PREFIX = "file:/";
+const std::string BOOT_PIC_CONFIG_FILE = "config.json";
+const std::string BOOT_SOUND_PATH = "file://system/etc/graphic/bootsound.wav";
+const std::string BOOT_VIDEO_PATH = "file://system/etc/graphic/bootvideo.mp4";
+const std::string TYPE_VIDEO = "video";
+const std::string TYPE_SOUND = "sound";
+
+constexpr const char* BMS_COMPILE_STATUS = "bms.optimizing_apps.status";
+const std::string BMS_COMPILE_STATUS_BEGIN = "0";
+const std::string BMS_COMPILE_STATUS_END = "1";
+const std::string HING_STATUS_INFO_PATH = "/sys/class/sensors/hinge_sensor/hinge_status_info";
+
+constexpr const char* BOOT_ANIMATION_STARTED = "bootevent.bootanimation.started";
+constexpr const char* BOOT_ANIMATION_READY = "bootevent.bootanimation.ready";
+constexpr const char* BOOT_ANIMATION_FINISHED = "bootevent.bootanimation.finished";
+constexpr const char* BOOT_COMPLETED = "bootevent.boot.completed";
+constexpr const char* BOOT_SOUND = "const.bootanimation.bootsound";
+
+enum class BootStrategyType {
+    ASSOCIATIVE,
+    COMPATIBLE,
+    INDEPENDENT,
+};
+
 using MemStruct = struct MemStruct {
 public:
     char* memBuffer = nullptr;
     unsigned long bufsize = 0;
-    sk_sp<SkData> skData_ = nullptr;
+    std::shared_ptr<Rosen::Drawing::Data> data_ = nullptr;
     ~MemStruct()
     {
-        if (skData_ != nullptr) {
-            skData_ = nullptr;
+        if (data_ != nullptr) {
+            data_ = nullptr;
         } else {
             free(memBuffer);
             memBuffer = nullptr;
         }
     }
-    void setOwnerShip(sk_sp<SkData>& skData)
+    void setOwnerShip(std::shared_ptr<Rosen::Drawing::Data>& data)
     {
-        skData_ = skData;
+        data_ = data;
     }
     void SetBufferSize(unsigned long ibufsize)
     {
@@ -70,41 +92,80 @@ public:
             bufsize = ibufsize + 1;
             memBuffer = static_cast<char *>(malloc(bufsize + 1));
         }
+        if (memBuffer == nullptr) {
+            LOGE("MemStruct malloc memBuffer failed!");
+        }
     }
 };
+
 using ImageStruct = struct ImageStruct {
 public:
     std::string fileName = {};
-    sk_sp<SkImage> imageData = nullptr;
+    std::shared_ptr<Rosen::Drawing::Image> imageData = nullptr;
     MemStruct memPtr;
     ~ImageStruct()
     {
         imageData = nullptr;
     }
 };
-using BootAniConfig = struct BootAniConfig {
+using ImageStructVec = std::vector<std::shared_ptr<ImageStruct>>;
+
+using FrameRateConfig = struct FrameRateConfig {
 public:
     int32_t frameRate = 30;
 };
-using BootCustomConfig = struct BootCustomConfig {
-public:
-    std::string custPicZipPath = {};
-    std::string custSoundsPath = {};
-    std::string custVideoPath = {};
+
+using VSyncCallback = std::function<void(void*)>;
+struct BootAnimationCallback {
+    void *userData;
+    VSyncCallback callback;
 };
-using ImageStructVec = std::vector<std::shared_ptr<ImageStruct>>;
-int64_t GetNowTime();
+
+using PlayerParams = struct PlayerParams {
+#ifdef PLAYER_FRAMEWORK_ENABLE
+    OHOS::sptr<OHOS::Surface> surface;
+#endif
+    std::shared_ptr<OHOS::Rosen::RSSurface> rsSurface;
+    Rosen::ScreenId screenId;
+    bool soundEnabled = false;
+    BootAnimationCallback* callback;
+    std::string resPath;
+};
+
 void PostTask(std::function<void()> func, uint32_t delayTime = 0);
-bool ReadZipFile(const std::string& srcFilePath, ImageStructVec& outBgImgVec, BootAniConfig& aniconfig);
-void WaitRenderServiceInit();
-bool ReadCurrentFile(const unzFile zipfile, const std::string& filename, ImageStructVec& outBgImgVec,
-    BootAniConfig& aniconfig, unsigned long fileSize);
-bool GenImageData(const std::string& filename, std::shared_ptr<ImageStruct> imagetruct, int32_t bufferlen,
-    ImageStructVec& outBgImgVec);
-bool ReadJsonConfig(const char* filebuffer, int totalsize, BootAniConfig& aniconfig);
-void SortZipFile(ImageStructVec& outBgImgVec);
+
 bool IsFileExisted(const std::string& filePath);
-bool ReadCustomBootConfig(const std::string& path, BootCustomConfig& aniconfig);
+
+bool ParseBootConfig(const std::string& path, int32_t& duration, bool& isCompatible,
+    bool& isMultiDisplay, std::vector<BootAnimationConfig>& configs);
+
+void ParseNewConfigFile(cJSON* data, bool& isMultiDisplay, std::vector<BootAnimationConfig>& configs);
+
+void ParseOldConfigFile(cJSON* data, std::vector<BootAnimationConfig>& configs);
+
+void ParseVideoExtraPath(cJSON* data, BootAnimationConfig& config);
+
+void ParseBootDuration(cJSON* data, int32_t& duration);
+
+bool ReadZipFile(const std::string& srcFilePath, ImageStructVec& imgVec, FrameRateConfig& frameConfig);
+
+void SortZipFile(ImageStructVec& imgVec);
+
+bool ReadImageFile(const unzFile zipFile, const std::string& fileName, ImageStructVec& imgVec,
+    FrameRateConfig& frameConfig, unsigned long fileSize);
+
+bool ParseImageConfig(const char* fileBuffer, int totalsize, FrameRateConfig& frameConfig);
+
+bool CheckImageData(const std::string& fileName, std::shared_ptr<ImageStruct> imageStruct,
+    int32_t bufferLen, ImageStructVec& imgVec);
+
+bool CloseZipFile(const unzFile zipFile, bool ret);
+
+int32_t TransalteVp2Pixel(const int32_t sideLen, const int32_t vp);
+
+std::string ReadFile(const std::string &filePath);
+
+std::string GetHingeStatus();
 } // namespace OHOS
 
 #endif // FRAMEWORKS_BOOTANIMATION_INCLUDE_UTIL_H

@@ -155,6 +155,109 @@ HWTEST_F(RSInterfacesSystemTest, ShowWatermark, Function | MediumTest | Level2)
     sleep(TEST_SLEEP_S);
     (void)system("snapshot_display -i 0");
     sleep(3 * TEST_SLEEP_S);
+    EXPECT_TRUE(RSInterfaces::GetInstance().renderServiceClient_ != nullptr);
+}
+
+/**
+ * @tc.name: SetCurtainScreenUsingStatus001
+ * @tc.desc: Test CurtainScreen on.
+ * @tc.type: FUNC
+ * @tc.require: issueI993OY
+ */
+HWTEST_F(RSInterfacesSystemTest, SetCurtainScreenUsingStatus001, Function | MediumTest | Level2)
+{
+    RSInterfaces::GetInstance().SetCurtainScreenUsingStatus(true);
+    EXPECT_TRUE(RSInterfaces::GetInstance().renderServiceClient_ != nullptr);
+}
+
+/**
+ * @tc.name: SetCurtainScreenUsingStatus002
+ * @tc.desc: Test CurtainScreen off.
+ * @tc.type: FUNC
+ * @tc.require: issueI993OY
+ */
+HWTEST_F(RSInterfacesSystemTest, SetCurtainScreenUsingStatus002, Function | MediumTest | Level2)
+{
+    RSInterfaces::GetInstance().SetCurtainScreenUsingStatus(false);
+    EXPECT_TRUE(RSInterfaces::GetInstance().renderServiceClient_ != nullptr);
+}
+
+/**
+ * @tc.name: SetVirtualScreenUsingStatus001
+ * @tc.desc: Virtual screen use status.
+ * @tc.type: FUNC
+ * @tc.require: issueI9ABGS
+ */
+HWTEST_F(RSInterfacesSystemTest, SetVirtualScreenUsingStatus001, Function | MediumTest | Level2)
+{
+    RSInterfaces* rsInterfaces = &(RSInterfaces::GetInstance());
+    rsInterfaces->SetVirtualScreenUsingStatus(true);
+    EXPECT_TRUE(rsInterfaces != nullptr);
+}
+
+/**
+ * @tc.name: SetVirtualScreenUsingStatus002
+ * @tc.desc: Virtual screen don't use status.
+ * @tc.type: FUNC
+ * @tc.require: issueI9ABGS
+ */
+HWTEST_F(RSInterfacesSystemTest, SetVirtualScreenUsingStatus002, Function | MediumTest | Level2)
+{
+    RSInterfaces* rsInterfaces = &(RSInterfaces::GetInstance());
+    rsInterfaces->SetVirtualScreenUsingStatus(false);
+    EXPECT_TRUE(rsInterfaces != nullptr);
+}
+
+/**
+ * @tc.name: SetFreeMultiWindowStatus001
+ * @tc.desc: tablet free multi-window don't use status.
+ * @tc.type: FUNC
+ * @tc.require: issueIANPC2
+ */
+HWTEST_F(RSInterfacesSystemTest, SetFreeMultiWindowStatus001, Function | MediumTest | Level2)
+{
+    RSInterfaces* rsInterfaces = &(RSInterfaces::GetInstance());
+    rsInterfaces->SetFreeMultiWindowStatus(false);
+    EXPECT_TRUE(rsInterfaces != nullptr);
+}
+
+/**
+ * @tc.name: SetFreeMultiWindowStatus002
+ * @tc.desc: tablet free multi-window use status.
+ * @tc.type: FUNC
+ * @tc.require: issueIANPC2
+ */
+HWTEST_F(RSInterfacesSystemTest, SetFreeMultiWindowStatus002, Function | MediumTest | Level2)
+{
+    RSInterfaces* rsInterfaces = &(RSInterfaces::GetInstance());
+    rsInterfaces->SetFreeMultiWindowStatus(true);
+    EXPECT_TRUE(rsInterfaces != nullptr);
+}
+
+/**
+ * @tc.name: SetLayerTop001
+ * @tc.desc: Test SetLayerTop interface.
+ * @tc.type: FUNC
+ * @tc.require: issueIAT8HK
+ */
+HWTEST_F(RSInterfacesSystemTest, SetLayerTop001, Function | MediumTest | Level2)
+{
+    std::string nodeIdStr = "123456";
+    RSInterfaces::GetInstance().SetLayerTop(nodeIdStr, false);
+    EXPECT_TRUE(RSInterfaces::GetInstance().renderServiceClient_ != nullptr);
+}
+
+/**
+ * @tc.name: SetLayerTop002
+ * @tc.desc: Test SetLayerTop interface.
+ * @tc.type: FUNC
+ * @tc.require: issueIAT8HK
+ */
+HWTEST_F(RSInterfacesSystemTest, SetLayerTop002, Function | MediumTest | Level2)
+{
+    std::string nodeIdStr = "123456";
+    RSInterfaces::GetInstance().SetLayerTop(nodeIdStr, true);
+    EXPECT_TRUE(RSInterfaces::GetInstance().renderServiceClient_ != nullptr);
 }
 }
 } // namespace Rosen

@@ -38,6 +38,10 @@ void NativeVsyncTest::TearDownTestCase()
 
 static void OnVSync(long long timestamp, void* data)
 {
+    if (data != nullptr) {
+        delete (std::string *)data;
+        data = nullptr;
+    }
 }
 
 namespace {
@@ -110,16 +114,143 @@ HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrame003, Function | MediumTest 
 }
 
 /*
-* Function: OH_NativeVSync_Destroy
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
 * Type: Function
 * Rank: Important(2)
 * EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeVSync_Destroy by abnormal input
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
 *                  2. check ret
  */
-HWTEST_F(NativeVsyncTest, OH_NativeVSync_Destroy001, Function | MediumTest | Level2)
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback001, Function | MediumTest | Level2)
 {
-    OH_NativeVSync_Destroy(nullptr);
+    std::string *userData = new std::string("userData");
+    OH_NativeVSync_FrameCallback callback = OnVSync;
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(nullptr, callback, userData), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback002, Function | MediumTest | Level2)
+{
+    std::string *userData = new std::string("userData");
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(native_vsync, nullptr, userData), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback003, Function | MediumTest | Level2)
+{
+    OH_NativeVSync_FrameCallback callback = OnVSync;
+    ASSERT_EQ(OH_NativeVSync_RequestFrameWithMultiCallback(native_vsync, callback, nullptr), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback004, Function | MediumTest | Level2)
+{
+    std::string *userData = new std::string("userData");
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(nullptr, nullptr, userData), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback005, Function | MediumTest | Level2)
+{
+    OH_NativeVSync_FrameCallback callback = OnVSync;
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(nullptr, callback, nullptr), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback006, Function | MediumTest | Level2)
+{
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(native_vsync, nullptr, nullptr), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback007, Function | MediumTest | Level2)
+{
+    ASSERT_NE(OH_NativeVSync_RequestFrameWithMultiCallback(nullptr, nullptr, nullptr), 0);
+}
+
+/*
+* Function: OH_NativeVSync_RequestFrameWithMultiCallback
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_RequestFrameWithMultiCallback with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_RequestFrameWithMultiCallback008, Function | MediumTest | Level2)
+{
+    std::string *userData = new std::string("userData");
+    OH_NativeVSync_FrameCallback callback = OnVSync;
+    ASSERT_EQ(OH_NativeVSync_RequestFrameWithMultiCallback(native_vsync, callback, userData), 0);
+}
+
+/*
+* Function: OH_NativeVSync_DVSyncSwitch
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_DVSyncSwitch with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_DVSyncSwitch001, Function | MediumTest | Level2)
+{
+    ASSERT_NE(OH_NativeVSync_DVSyncSwitch(nullptr, true), 0);
+    ASSERT_NE(OH_NativeVSync_DVSyncSwitch(nullptr, false), 0);
+}
+
+/*
+* Function: OH_NativeVSync_DVSyncSwitch
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_DVSyncSwitch with abnormal parameters
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_DVSyncSwitch002, Function | MediumTest | Level2)
+{
+    ASSERT_EQ(OH_NativeVSync_DVSyncSwitch(native_vsync, true), 0);
+    ASSERT_EQ(OH_NativeVSync_DVSyncSwitch(native_vsync, false), 0);
 }
 
 /*
@@ -127,13 +258,44 @@ HWTEST_F(NativeVsyncTest, OH_NativeVSync_Destroy001, Function | MediumTest | Lev
 * Type: Function
 * Rank: Important(2)
 * EnvConditions: N/A
-* CaseDescription: 1. call OH_NativeVSync_Destroy
+* CaseDescription: 1. call OH_NativeVSync_Destroy with abnormal input
+*                  2. call OH_NativeVSync_Destroy with normal input
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_Destroy001, Function | MediumTest | Level2)
+{
+    OH_NativeVSync_Destroy(nullptr);
+
+    ASSERT_NE(native_vsync, nullptr);
+    OH_NativeVSync_Destroy(native_vsync);
+    native_vsync = nullptr;
+}
+
+/*
+* Function: OH_NativeVSync_GetPeriod
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_GetPeriod by abnormal input
 *                  2. check ret
  */
-HWTEST_F(NativeVsyncTest, OH_NativeVSync_Destroy002, Function | MediumTest | Level2)
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_GetPeriod001, Function | MediumTest | Level2)
 {
-    OH_NativeVSync_Destroy(native_vsync);
+    ASSERT_NE(OH_NativeVSync_GetPeriod(nullptr, nullptr), 0);
 }
+
+/*
+* Function: OH_NativeVSync_GetPeriod
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OH_NativeVSync_GetPeriod 
+*                  2. check ret
+ */
+HWTEST_F(NativeVsyncTest, OH_NativeVSync_GetPeriod002, Function | MediumTest | Level2)
+{
+    ASSERT_NE(OH_NativeVSync_GetPeriod(native_vsync, nullptr), 0);
+}
+
 } // namespace
 } // namespace Rosen
 } // namespace OHOS

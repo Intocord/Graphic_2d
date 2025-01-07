@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkFont.h>
+#include "drawing.h"
 
 #include "texgine_font_metrics.h"
 #include "texgine_typeface.h"
@@ -28,7 +28,20 @@ namespace Rosen {
 namespace TextEngine {
 class TexgineFont {
 public:
-    std::shared_ptr<SkFont> GetFont() const;
+    enum FontEdging : uint8_t {
+        ALIAS,
+        ANTIALIAS,
+        SUBPIXEL_ANTIALIAS,
+    };
+
+    enum TexgineFontHinting : uint8_t {
+        NONE,
+        SLIGHT,
+        NORMAL,
+        FULL,
+    };
+
+    std::shared_ptr<RSFont> GetFont() const;
 
     /*
      * @brief Set typeface to SkFont
@@ -43,10 +56,31 @@ public:
     /*
      * @brief Get metrics of the font
      */
-    float GetMetrics(TexgineFontMetrics *metrics) const;
+    float GetMetrics(std::shared_ptr<TexgineFontMetrics> metrics) const;
 
+    /*
+     * @brief Get metrics of the font
+     */
+    void SetSubpixel(const bool isSubpixel);
+
+    /*
+     * @brief Set subpixel positioning
+     */
+    void SetEdging(const FontEdging edging);
+
+    /*
+     * @brief Set font optimization mode
+     */
+    void SetHinting(const TexgineFontHinting hinting);
+
+    /*
+     * @brief Set font default non-bold italics mode
+     */
+    void SetSkewX();
+
+    void SetBold();
 private:
-    std::shared_ptr<SkFont> font_ = std::make_shared<SkFont>();
+    std::shared_ptr<RSFont> font_ = std::make_shared<RSFont>();
 };
 } // namespace TextEngine
 } // namespace Rosen

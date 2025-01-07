@@ -18,8 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkPaint.h>
-#include <include/core/SkBlendMode.h>
+#include "drawing.h"
 
 #include "texgine_mask_filter.h"
 #include "texgine_path_effect.h"
@@ -68,11 +67,31 @@ public:
     };
 
     TexginePaint();
-    SkPaint GetPaint() const;
+
     /*
-     * @brief Sets SkPaint to TexginePaint
+     * @brief Gets Brush from TexginePaint
      */
-    void SetPaint(const SkPaint &paint);
+    RSBrush GetBrush() const;
+
+    /*
+     * @brief Gets Pen from TexginePaint
+     */
+    RSPen GetPen() const;
+
+    /*
+     * @brief Gets Style from TexginePaint
+     */
+    Style GetStyle() const;
+
+    /*
+     * @brief Sets Brush to TexginePaint
+     */
+    void SetBrush(const RSBrush &brush);
+
+    /*
+     * @brief Sets Pen to TexginePaint
+     */
+    void SetPen(const RSPen &pen);
 
     /*
      * @brief Sets alpha and RGB used when stroking and filling
@@ -136,7 +155,9 @@ public:
     bool operator==(const TexginePaint &rhs) const;
 
 private:
-    std::shared_ptr<SkPaint> paint_ = nullptr;
+    Style style_;
+    std::shared_ptr<RSBrush> brush_ = nullptr;
+    std::shared_ptr<RSPen> pen_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

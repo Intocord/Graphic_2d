@@ -19,6 +19,8 @@
 
 #include "egl_defs.h"
 
+#include <iostream>
+
 using namespace testing;
 using namespace testing::ext;
 
@@ -39,9 +41,8 @@ public:
 HWTEST_F(EglWrapperLayerTest, Init001, Level1)
 {
     EglWrapperDispatchTable dispatchTable;
-
     auto result = EglWrapperLayer::GetInstance().Init(&dispatchTable);
-    ASSERT_TRUE(result);
+    EXPECT_TRUE(result);
 }
 
 /**
@@ -52,9 +53,62 @@ HWTEST_F(EglWrapperLayerTest, Init001, Level1)
 HWTEST_F(EglWrapperLayerTest, Init002, Level2)
 {
     EglWrapperDispatchTable dispatchTable;
-    auto result = EglWrapperLayer::GetInstance().Init(&dispatchTable);
+    auto& layer = EglWrapperLayer::GetInstance();
+    layer.initialized_ = true;
+    EXPECT_TRUE(layer.Init(&dispatchTable));
+    layer.initialized_ = false;
+    EXPECT_FALSE(layer.Init(nullptr));
+}
+
+/**
+ * @tc.name: InitLayers001
+ * @tc.desc:
+ * @tc.type: FUNC
+ */
+HWTEST_F(EglWrapperLayerTest, InitLayers001, Level1)
+{
+    EglWrapperDispatchTable dispatchTable;
+    auto& layer = EglWrapperLayer::GetInstance();
+    layer.layerInit_ = {};
+    layer.InitLayers(&dispatchTable);
+    LayerInitFunc initFunc = [](const void* data, GetNextLayerAddr getAddr) -> EglWrapperFuncPointer {
+        return [](){};
+    };
+    layer.layerInit_.push_back(initFunc);
+    EXPECT_FALSE(layer.layerInit_.empty());
+    layer.layerSetup_ = {};
+    layer.InitLayers(&dispatchTable);
+    LayerSetupFunc setupFunc = [](const char* data, EglWrapperFuncPointer getAddr) -> EglWrapperFuncPointer {
+        return [](){};
+    };
+    layer.layerSetup_.push_back(setupFunc);
+    layer.InitLayers(&dispatchTable);
+    layer.layerInit_.clear();
+    layer.InitLayers(&dispatchTable);
+}
+
+/**
+ * @tc.name: LoadLayers001
+ * @tc.desc:
+ * @tc.type: FUNC
+ */
+HWTEST_F(EglWrapperLayerTest, LoadLayers001, Level1)
+{
+    EglWrapperDispatchTable dispatchTable;
+
+    bool result = EglWrapperLayer::GetInstance().LoadLayers();
     ASSERT_TRUE(result);
-    result = EglWrapperLayer::GetInstance().Init(&dispatchTable);
-    ASSERT_TRUE(result);
+}
+
+/**
+ * @tc.name: InitBundleInfo001
+ * @tc.desc:
+ * @tc.type: FUNC
+ */
+HWTEST_F(EglWrapperLayerTest, InitBundleInfo001, Level1)
+{
+    EglWrapperDispatchTable dispatchTable;
+    bool result = EglWrapperLayer::GetInstance().InitBundleInfo();
+    ASSERT_FALSE(result);
 }
 } // OHOS::Rosen

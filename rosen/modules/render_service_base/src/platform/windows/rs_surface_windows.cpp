@@ -31,11 +31,9 @@ RSSurfaceWindows::RSSurfaceWindows(OnRenderFunc onRender)
 
 RSSurfaceWindows::~RSSurfaceWindows()
 {
-#if defined(NEW_SKIA)
     if (grContext_) {
-        grContext_->releaseResourcesAndAbandonContext();
+        grContext_->ReleaseResourcesAndAbandonContext();
     }
-#endif
     grContext_ = nullptr;
 }
 
@@ -49,7 +47,7 @@ void RSSurfaceWindows::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& fra
 }
 
 std::unique_ptr<RSSurfaceFrame> RSSurfaceWindows::RequestFrame(
-    int32_t width, int32_t height, uint64_t uiTimestamp, bool useAFBC)
+    int32_t width, int32_t height, uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
     if (onRender_ == nullptr) {
         ROSEN_LOGE("RSSurfaceWindows::RequestFrame, producer is nullptr");
@@ -61,31 +59,25 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceWindows::RequestFrame(
         return frame;
     }
 
-#ifndef USE_ROSEN_DRAWING
-    constexpr auto colorType = kRGBA_8888_SkColorType;
-#endif
-#if defined(NEW_SKIA)
-    SkSurfaceProps surfaceProps(0, kRGB_H_SkPixelGeometry);
-#else
-    SkSurfaceProps surfaceProps = SkSurfaceProps::kLegacyFontHost_InitType;
-#endif
-#ifndef USE_ROSEN_DRAWING
-    constexpr uint32_t format = 0x8058; // GL_RGBA8
-    GrBackendRenderTarget backendRenderTarget(
-        frame->width_, frame->height_, 0, 8, {.fFBOID = 0, .fFormat = format});
-    frame->surface_ = SkSurface::MakeFromBackendRenderTarget(grContext_.get(),
-                                                             backendRenderTarget,
-                                                             kTopLeft_GrSurfaceOrigin,
-                                                             colorType, skColorSpace_, &surfaceProps);
-#ifdef USE_GLFW_WINDOW
-    if (frame->surface_ != nullptr) {
-        const auto &canvas = frame->surface_->getCanvas();
-        if (canvas != nullptr) {
-            canvas->translate(0, frame->height_);
-            canvas->scale(1, -1);
-        }
+    struct Drawing::FrameBuffer bufferInfo;
+    bufferInfo.width = frame->width_;
+    bufferInfo.height = frame->height_;
+    bufferInfo.FBOID = 0;
+    bufferInfo.Format = 0x8058; // GL_RGBA8
+    bufferInfo.gpuContext = grContext_;
+    bufferInfo.colorSpace = drColorSpace_;
+    bufferInfo.colorType = Drawing::COLORTYPE_RGBA_8888;
+    frame->surface_ = std::make_shared<Drawing::Surface>();
+    if (!frame->surface_->Bind(bufferInfo)) {
+        ROSEN_LOGE("RSSurfaceWindows::RequestFrame, surface bind failed");
+        return frame;
     }
-#endif
+#ifdef USE_GLFW_WINDOW
+    const auto canvas = frame->surface_->GetCanvas();
+    if (canvas != nullptr) {
+        canvas->Translate(0, frame->height_);
+        canvas->Scale(1, -1);
+    }
 #endif
     return frame;
 }
@@ -108,17 +100,16 @@ bool RSSurfaceWindows::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64
         addr = frameWindows->addr_.get();
     }
 
-#ifndef USE_ROSEN_DRAWING
-    constexpr auto colorType = kRGBA_8888_SkColorType;
-    SkBitmap bitmap;
-    bitmap.setInfo(SkImageInfo::Make(frameWindows->width_,
-                                     frameWindows->height_,
-                                     colorType, kPremul_SkAlphaType));
-    bitmap.setPixels(addr);
+    Drawing::BitmapFormat format = { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    Drawing::Bitmap bitmap;
+    bitmap.Build(frameWindows->width_, frameWindows->height_, format);
+    bitmap.SetPixels(addr);
     if (frameWindows->surface_ != nullptr) {
-        frameWindows->surface_->readPixels(bitmap, 0, 0);
+        auto image = frameWindows->surface_->GetImageSnapshot();
+        if (image) {
+            image->ReadPixels(bitmap, 0, 0);
+        }
     }
-
 #ifdef USE_GLFW_WINDOW
     if (frameWindows->surface_ != nullptr) {
         YInvert(addr, frameWindows->width_, frameWindows->height_);
@@ -128,8 +119,7 @@ bool RSSurfaceWindows::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64
     int32_t width = frameWindows->width_;
     int32_t height = frameWindows->height_;
     int32_t size = width * height * 0x4;
-    onRender_(addr, size, width, height);
-#endif
+    onRender_(addr, size, width, height, uiTimestamp);
 
 #ifdef USE_GLFW_WINDOW
     GlfwRenderContext::GetGlobal()->SwapBuffers();
@@ -180,26 +170,12 @@ bool RSSurfaceWindows::SetupGrContext()
     }
 
     GlfwRenderContext::GetGlobal()->MakeCurrent();
-    sk_sp<const GrGLInterface> glinterface{GrGLCreateNativeInterface()};
-    if (glinterface == nullptr) {
-        ROSEN_LOGE("glinterface is nullptr");
+    auto grContext = std::make_shared<Drawing::GPUContext>();
+    Drawing::GPUContextOptions options;
+    if (!grContext->BuildFromGL(options)) {
+        RS_LOGE("grContext is nullptr");
         return false;
     }
-
-    GrContextOptions options;
-    options.fPreferExternalImagesOverES3 = true;
-    options.fDisableDistanceFieldPaths = true;
-#if !defined(NEW_SKIA)
-    options.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
-    const auto &grContext = GrContext::MakeGL(glinterface, options);
-#else
-    const auto &grContext = GrDirectContext::MakeGL(glinterface, options);
-#endif
-    if (grContext == nullptr) {
-        ROSEN_LOGE("grContext is nullptr");
-        return false;
-    }
-
     grContext_ = grContext;
     return true;
 }

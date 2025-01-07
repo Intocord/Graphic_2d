@@ -38,7 +38,6 @@ ohos_systemtest("hdibackend_sys_test") {
   include_dirs = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/include",
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/test",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
   ]
 
   cflags = [
@@ -49,11 +48,16 @@ ohos_systemtest("hdibackend_sys_test") {
 
   deps = [
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core:ipc_core",
-    "//foundation/graphic/graphic_2d:libsurface",
     "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
     "//foundation/graphic/graphic_2d/utils:socketpair",
     "//third_party/googletest:gmock_main",
     "//third_party/googletest:gtest_main",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "hilog:libhilog",
   ]
 }
 
@@ -68,7 +72,6 @@ ohos_systemtest("hdilayer_sys_test") {
   include_dirs = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/include",
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/test",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
   ]
 
   cflags = [
@@ -83,6 +86,12 @@ ohos_systemtest("hdilayer_sys_test") {
     "//foundation/graphic/graphic_2d/utils:socketpair",
     "//third_party/googletest:gmock_main",
     "//third_party/googletest:gtest_main",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "hilog:libhilog",
   ]
 }
 
@@ -100,7 +109,6 @@ ohos_systemtest("hdioutput_sys_test") {
   include_dirs = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/include",
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/test",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
   ]
 
   cflags = [
@@ -111,11 +119,16 @@ ohos_systemtest("hdioutput_sys_test") {
 
   deps = [
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core:ipc_core",
-    "//foundation/graphic/graphic_2d:libsurface",
     "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
     "//foundation/graphic/graphic_2d/utils:socketpair",
     "//third_party/googletest:gmock_main",
     "//third_party/googletest:gtest_main",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "hilog:libhilog",
   ]
 }
 
@@ -133,7 +146,6 @@ ohos_systemtest("hdiscreen_sys_test") {
   include_dirs = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/include",
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/test",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
   ]
 
   cflags = [
@@ -148,6 +160,12 @@ ohos_systemtest("hdiscreen_sys_test") {
     "//foundation/graphic/graphic_2d/utils:socketpair",
     "//third_party/googletest:gmock_main",
     "//third_party/googletest:gtest_main",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "hilog:libhilog",
   ]
 }
 ## SystemTest hdiscreen_sys_test }}}

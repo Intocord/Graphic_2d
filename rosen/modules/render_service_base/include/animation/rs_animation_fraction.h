@@ -47,6 +47,12 @@ public:
     void SetLastFrameTime(int64_t lastFrameTime);
     int64_t GetLastFrameTime() const;
     void ResetFraction();
+    int GetRemainingRepeatCount() const;
+    bool GetCurrentIsReverseCycle() const;
+    float GetCurrentTimeFraction() const
+    {
+        return currentTimeFraction_;
+    }
 
     void SetRepeatCallbackEnable(bool isEnable)
     {
@@ -62,9 +68,10 @@ private:
     bool IsInRepeat() const;
     bool IsFinished() const;
     void UpdateReverseState(bool finish);
+    bool IsStartRunning(const int64_t deltaTime, const int64_t startDelayNs);
 
     static std::atomic<float> animationScale_;
-    static bool isInitialized_;
+    static std::atomic<bool> isInitialized_;
 
     ForwardDirection direction_ { ForwardDirection::NORMAL };
     int64_t playTime_ { 0 };

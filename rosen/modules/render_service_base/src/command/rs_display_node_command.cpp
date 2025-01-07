@@ -16,6 +16,7 @@
 #include "command/rs_display_node_command.h"
 
 #include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -23,8 +24,8 @@ namespace Rosen {
 
 void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
-    std::shared_ptr<RSDisplayRenderNode> node =
-        std::make_shared<RSDisplayRenderNode>(id, config, context.weak_from_this());
+    auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(id,
+        config, context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
     auto& nodeMap = context.GetMutableNodeMap();
     nodeMap.RegisterDisplayRenderNode(node);
     context.GetGlobalRootRenderNode()->AddChild(node);
@@ -34,14 +35,52 @@ void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDis
             return;
         }
         auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(node);
+        if (displayNode == nullptr) {
+            RS_LOGE("DisplayNodeCommandHelper::Create displayNode is nullptr");
+            return;
+        }
         displayNode->SetMirrorSource(mirrorSourceNode);
     }
+}
+
+std::shared_ptr<RSDisplayRenderNode> DisplayNodeCommandHelper::CreateWithConfigInRS(
+    RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
+{
+    auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(id, config,
+        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    return node;
+}
+
+void DisplayNodeCommandHelper::AddDisplayNodeToTree(RSContext& context, NodeId id)
+{
+    auto& nodeMap = context.GetMutableNodeMap();
+    auto node = nodeMap.GetRenderNode<RSDisplayRenderNode>(id);
+    context.GetGlobalRootRenderNode()->AddChild(node);
+
+    ROSEN_LOGD("DisplayNodeCommandHelper::AddDisplayNodeToTree, id:[%{public}" PRIu64 "]", id);
+}
+
+void DisplayNodeCommandHelper::RemoveDisplayNodeFromTree(RSContext& context, NodeId id)
+{
+    auto& nodeMap = context.GetMutableNodeMap();
+    auto node = nodeMap.GetRenderNode<RSDisplayRenderNode>(id);
+    context.GetGlobalRootRenderNode()->RemoveChild(node);
+
+    ROSEN_LOGD("DisplayNodeCommandHelper::RemoveDisplayNodeFromTree, id:[%{public}" PRIu64 "]", id);
 }
 
 void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64_t screenId)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
+        RSSystemProperties::SetScreenSwitchStatus(false);
+    }
+}
+
+void DisplayNodeCommandHelper::SetRogSize(RSContext& context, NodeId id, uint32_t rogWidth, uint32_t rogHeight)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
+        node->SetRogSize(rogWidth, rogHeight);
     }
 }
 
@@ -49,6 +88,13 @@ void DisplayNodeCommandHelper::SetDisplayOffset(RSContext& context, NodeId id, i
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetDisplayOffset(offsetX, offsetY);
+    }
+}
+
+void DisplayNodeCommandHelper::SetScreenRotation(RSContext& context, NodeId id, const ScreenRotation& screenRotation)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
+        node->SetScreenRotation(screenRotation);
     }
 }
 
@@ -69,9 +115,8 @@ void DisplayNodeCommandHelper::SetDisplayMode(RSContext& context, NodeId id, con
             auto& nodeMap = context.GetNodeMap();
             auto mirrorSourceNode = nodeMap.GetRenderNode<RSDisplayRenderNode>(mirrorNodeId);
             if (mirrorSourceNode == nullptr) {
-                ROSEN_LOGD("DisplayNodeCommandHelper::SetDisplayMode fail, displayNodeId:[%" PRIu64
-                           "] mirrorNodeId:[%" PRIu64 "]",
-                    id, mirrorNodeId);
+                ROSEN_LOGD("DisplayNodeCommandHelper::SetDisplayMode fail, displayNodeId:[%{public}" PRIu64 "]"
+                    "mirrorNodeId:[%{public}" PRIu64 "]", id, mirrorNodeId);
                 return;
             }
             node->SetMirrorSource(mirrorSourceNode);
@@ -81,5 +126,20 @@ void DisplayNodeCommandHelper::SetDisplayMode(RSContext& context, NodeId id, con
     }
 }
 
+void DisplayNodeCommandHelper::SetBootAnimation(RSContext& context, NodeId nodeId, bool isBootAnimation)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(nodeId)) {
+        node->SetBootAnimation(isBootAnimation);
+    }
+}
+
+void DisplayNodeCommandHelper::SetScbNodePid(RSContext& context, NodeId nodeId,
+    const std::vector<int32_t>& oldScbPids, int32_t currentScbPid)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(nodeId)) {
+        ROSEN_LOGI("SetScbNodePid NodeId:[%{public}" PRIu64 "] currentPid:[%{public}d]", nodeId, currentScbPid);
+        node->SetScbNodePid(oldScbPids, currentScbPid);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -18,12 +18,12 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-sk_sp<SkPathEffect> TexginePathEffect::GetPathEffect() const
+std::shared_ptr<RSPathEffect> TexginePathEffect::GetPathEffect() const
 {
     return pathEffect_;
 }
 
-void TexginePathEffect::SetPathEffect(const sk_sp<SkPathEffect> effect)
+void TexginePathEffect::SetPathEffect(const std::shared_ptr<RSPathEffect> effect)
 {
     pathEffect_ = effect;
 }

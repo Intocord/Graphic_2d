@@ -46,26 +46,17 @@ sk_sp<SkSurface> DrawingContext::AcquireSurface(const std::shared_ptr<RSRenderSu
         return AcquireSurfaceInVulkan(frame);
     }
 }
-
 bool DrawingContext::SetUpDrawingContext()
 {
 #if defined(RS_ENABLE_GL)
-    if (grContext_ != nullptr) {
-        LOGD("grContext has already initialized");
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return false;
+    }
+    if (gpuContext_ != nullptr) {
+        LOGD("gpuContext_ has already initialized");
         return true;
     }
 
-    sk_sp<const GrGLInterface> glInterface(GrGLCreateNativeInterface());
-    if (glInterface.get() == nullptr) {
-        LOGE("SetUpDrawingContext failed to make native interface");
-        return false;
-    }
-
-    GrContextOptions options;
-    options.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
-    options.fPreferExternalImagesOverES3 = true;
-    options.fDisableDistanceFieldPaths = true;
-    options.fAllowPathMaskCaching = true;
     auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     auto size = glesVersion ? strlen(glesVersion) : 0;
     bool isUni = false;
@@ -75,35 +66,25 @@ bool DrawingContext::SetUpDrawingContext()
     cache.SetFilePath(UNIRENDER_CACHE_DIR);
 #endif
     cache.InitShaderCache(glesVersion, size, isUni);
-    options.fPersistentCache = &cache;
 
-#if defined(NEW_SKIA)
-    sk_sp<GrDirectContext> grContext(GrDirectContext::MakeGL(std::move(glInterface), options));
-#else
-    sk_sp<GrContext> grContext(GrContext::MakeGL(std::move(glInterface), options));
-#endif
-    if (grContext == nullptr) {
-        LOGE("Failed to create grContext, grContext is nullptr");
+    Drawing::GPUContextOptions options;
+    options.SetPersistentCache(&cache);
+    auto gpuContext = std::make_shared<Drawing::GPUContext>();
+    if (!gpuContext->BuildFromGL(options)) {
+        LOGE("Failed to create gpuContext, gpuContext is nullptr");
         return false;
     }
-    grContext_ = std::move(grContext);
+    gpuContext_ = std::move(gpuContext);
     return true;
 #else
     return false;
 #endif
 }
 
-#if defined(NEW_SKIA)
-GrDirectContext* DrawingContext::GetDrawingContext() const
+GPUContext* DrawingContext::GetDrawingContext() const
 {
-    return grContext_.get();
+    return gpuContext_.get();
 }
-#else
-GrContext* DrawingContext::GetDrawingContext() const
-{
-    return grContext_.get();
-}
-#endif
 
 sk_sp<SkSurface> DrawingContext::AcquireSurfaceInGLES(const std::shared_ptr<RSRenderSurfaceFrame>& frame)
 {
@@ -132,9 +113,7 @@ sk_sp<SkSurface> DrawingContext::AcquireSurfaceInGLES(const std::shared_ptr<RSRe
 #endif
 
     sk_sp<SkColorSpace> skColorSpace = GetSkColorSpace(frame);
-#if !defined(NEW_SKIA)
     RSTagTracker tagTracker(grContext, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
-#endif
     sk_sp<SkSurface> skSurface = SkSurface::MakeFromBackendRenderTarget(
         grContext, backendRenderTarget, kBottomLeft_GrSurfaceOrigin, colorType,
         skColorSpace, &surfaceProps);
@@ -174,6 +153,9 @@ sk_sp<SkSurface> DrawingContext::AcquireSurfaceInRaster(const std::shared_ptr<RS
 sk_sp<SkSurface> DrawingContext::AcquireSurfaceInVulkan(const std::shared_ptr<RSRenderSurfaceFrame>& frame)
 {
 #ifdef RS_ENABLE_VK
+    if (!RSSystemProperties::IsUseVulkan()) {
+        return nullptr;
+    }
     VulkanState* vulkanState = frame->vulkanState;
     if (vulkanState == nullptr) {
         LOGE("Failed to acquire surface in vulkan, vulkanState is nullptr");

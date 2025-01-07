@@ -32,21 +32,13 @@ public:
     ~DrawingContext() = default;
     sk_sp<SkSurface> AcquireSurface(const std::shared_ptr<RSRenderSurfaceFrame>& frame);
     bool SetUpDrawingContext();
-#if defined(NEW_SKIA)
-    GrDirectContext* GetDrawingContext() const;
-#else
-    GrContext* GetDrawingContext() const;
-#endif
+    GPUContext* GetDrawingContext() const;
 private:
     sk_sp<SkSurface> AcquireSurfaceInGLES(const std::shared_ptr<RSRenderSurfaceFrame>& frame);
     sk_sp<SkSurface> AcquireSurfaceInRaster(const std::shared_ptr<RSRenderSurfaceFrame>& frame);
     sk_sp<SkSurface> AcquireSurfaceInVulkan(const std::shared_ptr<RSRenderSurfaceFrame>& frame);
     sk_sp<SkColorSpace> GetSkColorSpace(const std::shared_ptr<RSRenderSurfaceFrame>& frame);
-#if defined(NEW_SKIA)
-    sk_sp<GrDirectContext> grContext_ = nullptr;
-#else
-    sk_sp<GrContext> grContext_ = nullptr;
-#endif
+    std::shared_ptr<GPUContext> gpuContext_ = nullptr;
     RenderType renderType_;
 };
 }

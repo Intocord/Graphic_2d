@@ -20,42 +20,39 @@
 #include <vector>
 
 #include "include/core/SkPaint.h"
+#include "include/core/SkColorSpace.h"
+#include "include/core/SkShader.h"
+#include "include/core/SkColorFilter.h"
+#include "include/core/SkImageFilter.h"
+#include "include/core/SkMaskFilter.h"
+#include "include/core/SkPathEffect.h"
+#include "src/core/SkPaintDefaults.h"
 
-#include "draw/brush.h"
-#include "draw/pen.h"
+#include "draw/paint.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-struct PaintData {
-    SkPaint paint;
-    bool isEnabled = false;
-};
+const int MAX_PAINTS_NUMBER = 2;
 
 class SkiaPaint {
 public:
     SkiaPaint() noexcept;
-    ~SkiaPaint() {};
+    ~SkiaPaint();
 
-    void ApplyBrushToFill(const Brush& brush);
-    void ApplyPenToStroke(const Pen& pen);
+    static void BrushToSkPaint(const Brush& brush, SkPaint& paint);
+    static void PenToSkPaint(const Pen& pen, SkPaint& paint);
+    static void PaintToSkPaint(const Paint& paint, SkPaint& skPaint);
 
-    void BrushToSkPaint(const Brush& brush, SkPaint& paint) const;
-    void PenToSkPaint(const Pen& pen, SkPaint& paint) const;
+    static bool GetFillPath(const Pen& pen, const Path& src, Path& dst, const Rect* rect, const Matrix& matrix);
+    static bool CanComputeFastBounds(const Brush& brush);
+    static const Rect& ComputeFastBounds(const Brush& brush, const Rect& orig, Rect* storage);
 
-    void DisableStroke();
-    void DisableFill();
-
-    std::vector<std::shared_ptr<PaintData>> GetSortedPaints() const;
-    void SetStrokeFirst(bool isStrokeFirst);
-    bool IsStrokeFirst() const;
+    static bool AsBlendMode(const Brush& brush);
 
 private:
-    void ApplyFilter(SkPaint& paint, const Filter& filter) const;
-
-    std::shared_ptr<PaintData> stroke_;
-    std::shared_ptr<PaintData> fill_;
-    bool isStrokeFirst_;
+    static void ApplyFilter(SkPaint& paint, const Filter& filter);
+    static void ApplyStrokeParam(const Paint& paint, SkPaint& skPaint);
 };
 } // namespace Drawing
 } // namespace Rosen

@@ -15,10 +15,11 @@
 
 #include "animation/rs_render_property_animation.h"
 
+#include "animation/rs_animation_trace_utils.h"
 #include "modifier/rs_render_property.h"
-#include "pipeline/rs_canvas_render_node.h"
 #include "platform/common/rs_log.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "rs_profiler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -26,6 +27,18 @@ RSRenderPropertyAnimation::RSRenderPropertyAnimation(AnimationId id, const Prope
     const std::shared_ptr<RSRenderPropertyBase>& originValue) : RSRenderAnimation(id), propertyId_(propertyId),
     originValue_(originValue->Clone()), lastValue_(originValue->Clone())
 {}
+
+void RSRenderPropertyAnimation::DumpAnimationInfo(std::string& out) const
+{
+    out += "Type:RSRenderPropertyAnimation";
+    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    if (property_ != nullptr) {
+        type = property_->GetPropertyType();
+        out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
+    } else {
+        out += ", ModifierType: INVALID";
+    }
+}
 
 PropertyId RSRenderPropertyAnimation::GetPropertyId() const
 {
@@ -88,7 +101,12 @@ bool RSRenderPropertyAnimation::ParseParam(Parcel& parcel)
         ROSEN_LOGE("RSRenderPropertyAnimation::ParseParam, Unmarshalling failed");
         return false;
     }
+    RS_PROFILER_PATCH_NODE_ID(parcel, propertyId_);
     if (!RSRenderPropertyBase::Unmarshalling(parcel, originValue_)) {
+        return false;
+    }
+    if (originValue_ == nullptr) {
+        ROSEN_LOGE("RSRenderPropertyAnimation::ParseParam, originValue_ is nullptr!");
         return false;
     }
     lastValue_ = originValue_->Clone();
@@ -109,7 +127,11 @@ const std::shared_ptr<RSRenderPropertyBase> RSRenderPropertyAnimation::GetProper
         return property_->Clone();
     }
 
-    return lastValue_->Clone();
+    if (lastValue_ != nullptr) {
+        return lastValue_->Clone();
+    }
+
+    return nullptr;
 }
 
 const std::shared_ptr<RSRenderPropertyBase>& RSRenderPropertyAnimation::GetOriginValue() const
@@ -124,15 +146,31 @@ const std::shared_ptr<RSRenderPropertyBase>& RSRenderPropertyAnimation::GetLastV
 
 void RSRenderPropertyAnimation::SetAnimationValue(const std::shared_ptr<RSRenderPropertyBase>& value)
 {
-    SetPropertyValue(GetAnimationValue(value));
+    if (value == nullptr) {
+        ROSEN_LOGD("RSRenderPropertyAnimation::SetAnimationValue, input is null!");
+        return;
+    }
+    std::shared_ptr<RSRenderPropertyBase> animationValue;
+    if (GetAdditive() && (property_ != nullptr)) {
+        animationValue = property_->Clone() + (value - lastValue_);
+        lastValue_ = value->Clone();
+    } else {
+        animationValue = value->Clone();
+        lastValue_ = value->Clone();
+    }
+    SetPropertyValue(animationValue);
 }
 
 const std::shared_ptr<RSRenderPropertyBase> RSRenderPropertyAnimation::GetAnimationValue(
     const std::shared_ptr<RSRenderPropertyBase>& value)
 {
+    if (value == nullptr) {
+        ROSEN_LOGD("RSRenderPropertyAnimation::GetAnimationValue, input is null!");
+        return value;
+    }
     std::shared_ptr<RSRenderPropertyBase> animationValue;
     if (GetAdditive()) {
-        animationValue = GetPropertyValue() + value - lastValue_;
+        animationValue = GetPropertyValue() + (value - lastValue_);
     } else {
         animationValue = value->Clone();
     }
@@ -145,12 +183,81 @@ void RSRenderPropertyAnimation::OnRemoveOnCompletion()
 {
     std::shared_ptr<RSRenderPropertyBase> backwardValue;
     if (GetAdditive()) {
-        backwardValue = GetPropertyValue() + GetOriginValue() - lastValue_;
+        backwardValue = GetPropertyValue() + (GetOriginValue() - lastValue_);
     } else {
         backwardValue = GetOriginValue();
     }
 
     SetPropertyValue(backwardValue);
+}
+
+void RSRenderPropertyAnimation::RecordLastAnimateValue()
+{
+    if (!RSRenderAnimation::isCalcAnimateVelocity_) {
+        return;
+    }
+    animateVelocity_.reset();
+    lastAnimateValue_.reset();
+    if (property_ != nullptr) {
+        lastAnimateValue_ = property_->Clone();
+    }
+}
+
+void RSRenderPropertyAnimation::UpdateAnimateVelocity(float frameInterval)
+{
+    if (!RSRenderAnimation::isCalcAnimateVelocity_ ||
+        !lastAnimateValue_ || !property_ || ROSEN_EQ<float>(frameInterval, 0)) {
+        return;
+    }
+
+    if (property_->GetPropertyUnit() == RSPropertyUnit::ANGLE_ROTATION) {
+        ProcessAnimateVelocityUnderAngleRotation(frameInterval);
+        return;
+    }
+
+    if (property_->GetPropertyUnit() > RSPropertyUnit::UNKNOWN) {
+        auto currAnimateValue = property_->Clone();
+        animateVelocity_ = (currAnimateValue - lastAnimateValue_) * (1 / frameInterval);
+        ROSEN_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
+            "animateVelocity: %{public}f", __func__, currAnimateValue->ToFloat(),
+            lastAnimateValue_->ToFloat(), animateVelocity_->ToFloat());
+    }
+}
+
+void RSRenderPropertyAnimation::ProcessAnimateVelocityUnderAngleRotation(float frameInterval)
+{
+    auto currAnimateValue = property_->Clone();
+    float currAnimateFloatValue = currAnimateValue->ToFloat();
+    auto diffValue = currAnimateValue - lastAnimateValue_;
+    auto diffFloatValue = currAnimateFloatValue - lastAnimateValue_->ToFloat();
+    // 150 means 150 angle.
+    // The angle of the representation varies greatly between two frames.
+    int32_t factor = std::abs(diffFloatValue) / 150;
+    if (factor > 0) {
+        if (ROSEN_EQ<float>(currAnimateFloatValue, 0)) {
+            ROSEN_LOGE("%{public}s, currAnimateFloatValue is 0", __func__);
+            return;
+        }
+        // 180 means 180 angle, relative to pi radian.
+        auto circleValue = currAnimateValue * (180 * factor / currAnimateFloatValue);
+        diffValue = diffFloatValue < 0 ? (currAnimateValue + circleValue) - lastAnimateValue_
+                    : currAnimateValue - (lastAnimateValue_ + circleValue);
+    }
+    if (ROSEN_EQ<float>(frameInterval, 0)) {
+        ROSEN_LOGE("%{public}s, frameInterval is 0", __func__);
+        return;
+    }
+    animateVelocity_ = diffValue * (1 / frameInterval);
+    ROSEN_LOGD("%{public}s, currAnimateValue: %{public}f, lastAnimateValue: %{public}f, "
+        "diffFloatValue: %{public}f, factor: %{public}d, animateVelocity: %{public}f",
+        __func__, currAnimateValue->ToFloat(), lastAnimateValue_->ToFloat(), diffFloatValue,
+        factor, animateVelocity_->ToFloat());
+}
+
+void RSRenderPropertyAnimation::DumpFraction(float fraction, int64_t time)
+{
+    RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(GetTargetId(), GetTargetName(), GetAnimationId(),
+        GetPropertyId(), fraction, GetPropertyValue(), time, GetDuration(), GetRepeatCount());
 }
 } // namespace Rosen
 } // namespace OHOS

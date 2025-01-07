@@ -44,17 +44,26 @@ public:
     AnimationId GetAnimationId() const;
     void Start();
     void Finish();
+    void FinishOnPosition(RSInteractiveAnimationPosition pos);
+    void SetReversedAndContinue();
     void Pause();
     void Resume();
     void SetFraction(float fraction);
     void SetReversed(bool isReversed);
     bool Marshalling(Parcel& parcel) const override;
-    bool Animate(int64_t time);
+    virtual bool Animate(int64_t time);
 
     bool IsStarted() const;
     bool IsRunning() const;
     bool IsPaused() const;
     bool IsFinished() const;
+    void DumpAnimation(std::string& out) const;
+    virtual void DumpAnimationInfo(std::string& out) const;
+
+    void SetAnimationId(AnimationId id)
+    {
+        id_ = id;
+    }
 
     void SetDuration(int value)
     {
@@ -136,11 +145,32 @@ public:
         return animationFraction_.GetFrameRateRange();
     }
 
+    bool IsCalculateAniamtionValue() const
+    {
+        return calculateAnimationValue_;
+    }
+
+    bool GetNeedUpdateStartTime() const
+    {
+        return needUpdateStartTime_;
+    }
+
+    void SetValueFraction(float fraction)
+    {
+        lastValueFraction_ = fraction;
+    }
+
+    float GetValueFraction() const
+    {
+        return lastValueFraction_;
+    }
+
     void Attach(RSRenderNode* renderNode);
-    void Detach();
+    void Detach(bool forceDetach = false);
     RSRenderNode* GetTarget() const;
 
     NodeId GetTargetId() const;
+    const std::string GetTargetName() const;
 
     virtual PropertyId GetPropertyId() const;
 
@@ -148,13 +178,19 @@ public:
 
     void SetStartTime(int64_t);
 
+    const std::shared_ptr<RSRenderPropertyBase>& GetAnimateVelocity() const;
+
+    static bool isCalcAnimateVelocity_;
+
 protected:
     explicit RSRenderAnimation(AnimationId id);
     RSRenderAnimation() = default;
     virtual bool ParseParam(Parcel& parcel);
     void SetFractionInner(float fraction);
 
-    virtual void OnSetFraction(float fraction);
+    virtual void OnSetFraction(float fraction) {}
+
+    virtual void UpdateFractionAfterContinue() {}
 
     virtual void OnAttach() {}
 
@@ -167,11 +203,26 @@ protected:
 
     virtual void OnAnimate(float fraction) {}
 
+    virtual void DumpFraction(float fraction, int64_t time) {}
+
     virtual void OnRemoveOnCompletion() {}
+
+    virtual void RecordLastAnimateValue() {}
+
+    virtual void UpdateAnimateVelocity(float frameInterval) {}
+
+    virtual void ProcessAnimateVelocityUnderAngleRotation(float frameInterval) {}
 
     void FinishOnCurrentPosition();
 
     RSAnimationFraction animationFraction_;
+
+    // calculateAnimationValue_ is embedded modify for stat animate frame drop
+    bool calculateAnimationValue_ { true };
+
+    std::shared_ptr<RSRenderPropertyBase> animateVelocity_;
+
+    std::pair<bool, float> fractionChangeInfo_ = { false, 0.0f };
 
 private:
     void ProcessFillModeOnStart(float startFraction);
@@ -192,12 +243,18 @@ private:
 
     AnimationId id_ = 0;
     NodeId targetId_ = 0;
+    std::string targetName_ = "";
     AnimationState state_ { AnimationState::INITIALIZED };
     bool needUpdateStartTime_ { true };
     bool needInitialize_ { true };
     RSRenderNode* target_ { nullptr };
+    float lastValueFraction_ { 0.0f };
 
     friend class RSAnimation;
+    friend class RSModifierManager;
+#ifdef RS_PROFILER_ENABLED
+    friend class RSProfiler;
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -56,6 +56,7 @@ HWTEST_F(RSCurveAnimationTest, GetTimingCurveTest001, TestSize.Level1)
     curveAnimation->Start(canvasNode);
     EXPECT_TRUE(curveAnimation->IsRunning());
     EXPECT_TRUE(timingCurve.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING);
+    EXPECT_TRUE(curveAnimation->IsSupportInteractiveAnimator());
     NotifyStartAnimation();
     GTEST_LOG_(INFO) << "RSCurveAnimationTest GetTimingCurveTest001 end" ;
 }
@@ -356,6 +357,8 @@ HWTEST_F(RSCurveAnimationTest, SetIsCustomTest002, TestSize.Level1)
     auto startProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
     auto endProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_END_BOUNDS);
     auto curveAnimation = std::make_shared<RSCurveAnimation>(property, startProperty, endProperty);
+    auto renderAnimation = std::make_shared<RSRenderCurveAnimation>();
+    curveAnimation->StartRenderAnimation(renderAnimation);
     curveAnimation->SetTimingCurve(RSAnimationTimingCurve::EASE_OUT);
     curveAnimation->SetIsCustom(true);
     RSAnimationTimingCurve timingCurve = curveAnimation->GetTimingCurve();
@@ -369,7 +372,33 @@ HWTEST_F(RSCurveAnimationTest, SetIsCustomTest002, TestSize.Level1)
     EXPECT_TRUE(curveAnimation->IsRunning());
     EXPECT_TRUE(timingCurve.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING);
     NotifyStartAnimation();
+
+    RSAnimationTimingCurve timing;
+    timing.customCurveFunc_ = nullptr;
+    timing.interpolator_ = std::make_shared<RSCustomInterpolator>(nullptr, 1);
+    curveAnimation->SetTimingCurve(timing);
+    curveAnimation->IsSupportInteractiveAnimator();
     GTEST_LOG_(INFO) << "RSCurveAnimationTest SetIsCustomTest002 end" ;
+}
+
+/**
+ * @tc.name: IsSupportInteractiveAnimator001
+ * @tc.desc: Verify the IsSupportInteractiveAnimator
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSCurveAnimationTest, IsSupportInteractiveAnimator001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSCurveAnimationTest IsSupportInteractiveAnimator001 start";
+    auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+    auto startProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+    auto endProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_END_BOUNDS);
+    auto curveAnimation = std::make_shared<RSCurveAnimation>(property, startProperty, endProperty);
+    auto interpolator = std::shared_ptr<RSInterpolator>();
+    auto timingCurve = RSAnimationTimingCurve(interpolator);
+    curveAnimation->SetTimingCurve(timingCurve);
+    EXPECT_EQ(interpolator, nullptr);
+    EXPECT_FALSE(curveAnimation->IsSupportInteractiveAnimator());
+    GTEST_LOG_(INFO) << "RSCurveAnimationTest IsSupportInteractiveAnimator001 end";
 }
 } // namespace Rosen
 } // namespace OHOS

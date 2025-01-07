@@ -18,18 +18,17 @@
 
 #include <memory>
 
-#include <include/core/SkPathEffect.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
 class TexginePathEffect {
 public:
-    sk_sp<SkPathEffect> GetPathEffect() const;
-    void SetPathEffect(const sk_sp<SkPathEffect> effect);
-
+    std::shared_ptr<RSPathEffect> GetPathEffect() const;
+    void SetPathEffect(const std::shared_ptr<RSPathEffect> effect);
 private:
-    sk_sp<SkPathEffect> pathEffect_ = nullptr;
+    std::shared_ptr<RSPathEffect> pathEffect_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

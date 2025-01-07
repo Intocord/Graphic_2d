@@ -25,13 +25,21 @@
 
 namespace OHOS {
 using namespace OHOS::HiviewDFX;
+#undef LOG_DOMAIN
+#define LOG_DOMAIN 0xD001400
 
+#undef LOG_TAG
+#define LOG_TAG "LocalSocketPair"
+#define LOGD(fmt, ...) HILOG_DEBUG(LOG_CORE, fmt, ##__VA_ARGS__)
+#define LOGW(fmt, ...) HILOG_WARN(LOG_CORE, fmt, ##__VA_ARGS__)
+#define LOGE(fmt, ...) HILOG_ERROR(LOG_CORE, fmt, ##__VA_ARGS__)
 namespace {
-constexpr HiLogLabel LABEL = { LOG_CORE, 0xD001400, "LocalSocketPair" };
 constexpr int32_t SOCKET_PAIR_SIZE = 2;
 constexpr int32_t INVALID_FD = -1;
 constexpr int32_t ERRNO_EAGAIN = -1;
 constexpr int32_t ERRNO_OTHER = -2;
+constexpr int32_t LEAK_FD_CNT = 200;
+static int32_t g_fdCnt = 0;
 }  // namespace
 
 LocalSocketPair::LocalSocketPair()
@@ -41,23 +49,53 @@ LocalSocketPair::LocalSocketPair()
 
 LocalSocketPair::~LocalSocketPair()
 {
-    HiLog::Debug(LABEL, "%{public}s close socketpair, sendFd : %{public}d, receiveFd : %{public}d",
-                 __func__, sendFd_, receiveFd_);
+    LOGD("%{public}s close socketpair, sendFd : %{public}d, receiveFd : %{public}d", __func__, sendFd_, receiveFd_);
+    if ((sendFd_ != INVALID_FD) || (receiveFd_ != INVALID_FD)) {
+        g_fdCnt--;
+    }
     CloseFd(sendFd_);
     CloseFd(receiveFd_);
+}
+
+int32_t LocalSocketPair::SetSockopt(size_t sendSize, size_t receiveSize, int32_t* socketPair, int32_t socketPairSize)
+{
+    for (int i = 0; i < socketPairSize; ++i) {
+        int32_t ret = setsockopt(socketPair[i], SOL_SOCKET, SO_SNDBUF, &sendSize, sizeof(sendSize));
+        if (ret != 0) {
+            CloseFd(socketPair[0]);
+            CloseFd(socketPair[1]);
+            LOGE("%{public}s setsockopt socketpair %{public}d sendbuffer size failed", __func__, i);
+            return -1;
+        }
+        ret = setsockopt(socketPair[i], SOL_SOCKET, SO_RCVBUF, &receiveSize, sizeof(receiveSize));
+        if (ret != 0) {
+            CloseFd(socketPair[0]);
+            CloseFd(socketPair[1]);
+            LOGE("%{public}s setsockopt socketpair %{public}d receivebuffer size failed", __func__, i);
+            return -1;
+        }
+        ret = fcntl(socketPair[i], F_SETFL, O_NONBLOCK);
+        if (ret != 0) {
+            CloseFd(socketPair[0]);
+            CloseFd(socketPair[1]);
+            LOGE("%{public}s fcntl socketpair %{public}d nonblock failed", __func__, i);
+            return -1;
+        }
+    }
+    return 0;
 }
 
 int32_t LocalSocketPair::CreateChannel(size_t sendSize, size_t receiveSize)
 {
     if ((sendFd_ != INVALID_FD) || (receiveFd_ != INVALID_FD)) {
-        HiLog::Debug(LABEL, "%{public}s already create socketpair", __func__);
+        LOGD("%{public}s already create socketpair", __func__);
         return 0;
     }
 
     int32_t socketPair[SOCKET_PAIR_SIZE] = { 0 };
     if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, socketPair) != 0) {
         ScopedBytrace func("Create socketpair failed, errno = " + std::to_string(errno));
-        HiLog::Error(LABEL, "%{public}s create socketpair failed", __func__);
+        LOGE("%{public}s create socketpair failed", __func__);
         return -1;
     }
     if (socketPair[0] == 0 || socketPair[1] == 0) {
@@ -67,33 +105,29 @@ int32_t LocalSocketPair::CreateChannel(size_t sendSize, size_t receiveSize)
         CloseFd(unusedFds[1]);
         if (err != 0) {
             ScopedBytrace func2("Create socketpair failed for the second time, errno = " + std::to_string(errno));
-            HiLog::Error(LABEL, "%{public}s create socketpair failed", __func__);
+            LOGE("%{public}s create socketpair failed", __func__);
             return -1;
         }
     }
 
     // set socket attr
-    for (int i = 0; i < SOCKET_PAIR_SIZE; ++i) {
-        int32_t ret = setsockopt(socketPair[i], SOL_SOCKET, SO_SNDBUF, &sendSize, sizeof(sendSize));
-        if (ret != 0) {
-            HiLog::Error(LABEL, "%{public}s setsockopt socketpair %{public}d sendbuffer size failed", __func__, i);
-            return -1;
-        }
-        ret = setsockopt(socketPair[i], SOL_SOCKET, SO_RCVBUF, &receiveSize, sizeof(receiveSize));
-        if (ret != 0) {
-            HiLog::Error(LABEL, "%{public}s setsockopt socketpair %{public}d receivebuffer size failed", __func__, i);
-            return -1;
-        }
-        ret = fcntl(socketPair[i], F_SETFL, O_NONBLOCK);
-        if (ret != 0) {
-            HiLog::Error(LABEL, "%{public}s fcntl socketpair %{public}d nonblock failed", __func__, i);
-            return -1;
-        }
+    int32_t ret = SetSockopt(sendSize, receiveSize, socketPair, SOCKET_PAIR_SIZE);
+    if (ret != 0) {
+        return ret;
     }
     sendFd_ = socketPair[0];
     receiveFd_ = socketPair[1];
-    HiLog::Debug(LABEL, "%{public}s create socketpair success, receiveFd_ : %{public}d, sendFd_ : %{public}d", __func__,
-                 receiveFd_, sendFd_);
+    if ((sendFd_ <= 0) || (receiveFd_ <= 0)) {
+        LOGE("%{public}s socketpair invalid fd, sendFd_:%{public}d, receiveFd_:%{public}d",
+            __func__, sendFd_, receiveFd_);
+        return -1;
+    }
+    LOGD("%{public}s create socketpair success, receiveFd_ : %{public}d, sendFd_ : %{public}d", __func__, receiveFd_,
+        sendFd_);
+    g_fdCnt++;
+    if (g_fdCnt > LEAK_FD_CNT) {
+        LOGW("%{public}s fdCnt: %{public}d", __func__, g_fdCnt);
+    }
 
     return 0;
 }
@@ -101,20 +135,20 @@ int32_t LocalSocketPair::CreateChannel(size_t sendSize, size_t receiveSize)
 int32_t LocalSocketPair::SendData(const void *vaddr, size_t size)
 {
     if (vaddr == nullptr || sendFd_ < 0) {
-        HiLog::Error(LABEL, "%{public}s failed, param is invalid", __func__);
+        LOGE("%{public}s failed, param is invalid", __func__);
         return -1;
     }
     ssize_t length = TEMP_FAILURE_RETRY(send(sendFd_, vaddr, size, MSG_DONTWAIT | MSG_NOSIGNAL));
-    if (length < 0) {
+    if (length <= 0) {
         int errnoRecord = errno;
         ScopedBytrace func("SocketPair SendData failed, errno = " + std::to_string(errnoRecord) +
                             ", sendFd_ = " + std::to_string(sendFd_) + ", receiveFd_ = " + std::to_string(receiveFd_) +
                             ", length = " + std::to_string(length));
-        HiLog::Debug(LABEL, "%{public}s send failed:%{public}d, length = %{public}d",
-                     __func__, errnoRecord, static_cast<int32_t>(length));
         if (errnoRecord == EAGAIN) {
             return ERRNO_EAGAIN;
         } else {
+            LOGE("%{public}s send failed, errno:%{public}d, length:%{public}d, sendFd:%{public}d, receiveFd:%{public}d",
+                __func__, errnoRecord, static_cast<int32_t>(length), sendFd_, receiveFd_);
             return ERRNO_OTHER;
         }
     }
@@ -124,7 +158,7 @@ int32_t LocalSocketPair::SendData(const void *vaddr, size_t size)
 int32_t LocalSocketPair::ReceiveData(void *vaddr, size_t size)
 {
     if (vaddr == nullptr || (receiveFd_ < 0)) {
-        HiLog::Error(LABEL, "%{public}s failed, vaddr is null or receiveFd_ invalid", __func__);
+        LOGE("%{public}s failed, vaddr is null or receiveFd_ invalid", __func__);
         return -1;
     }
     ssize_t length;

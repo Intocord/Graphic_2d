@@ -60,35 +60,13 @@ bool RSPaintFilterCanvasFuzzTest(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    SkCanvas skCanvas;
-    RSPaintFilterCanvas paintFilterCanvas(&skCanvas, GetData<float>());
+    Drawing::Canvas drCanvas;
+    RSPaintFilterCanvas paintFilterCanvas(&drCanvas, GetData<float>());
     paintFilterCanvas.MultiplyAlpha(GetData<float>());
     paintFilterCanvas.RestoreAlphaToCount(GetData<int>());
 
     return true;
 }
-
-bool RSRecordingCanvasFuzzTest(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
-    SkPaint skPaint;
-    RSRecordingCanvas recordingCanvas(GetData<int>(), GetData<int>());
-    recordingCanvas.ClipOutsetRect(GetData<float>(), GetData<float>());
-    recordingCanvas.DrawAdaptiveRRect(GetData<float>(), skPaint);
-    recordingCanvas.DrawAdaptiveRRectScale(GetData<float>(), skPaint);
-    recordingCanvas.MultiplyAlpha(GetData<float>());
-
-    return true;
-}
-
 } // namespace Rosen
 } // namespace OHOS
 
@@ -97,6 +75,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::RSPaintFilterCanvasFuzzTest(data, size);
-    OHOS::Rosen::RSRecordingCanvasFuzzTest(data, size);
     return 0;
 }

@@ -45,13 +45,11 @@ void RSShadow::SetAlpha(float alpha)
 
 void RSShadow::SetElevation(float elevation)
 {
-    isHardwareAcceleration_ = true;
     elevation_ = elevation;
 }
 
 void RSShadow::SetRadius(float radius)
 {
-    isHardwareAcceleration_ = false;
     radius_ = radius;
 }
 
@@ -65,7 +63,17 @@ void RSShadow::SetMask(bool mask)
     imageMask_ = mask;
 }
 
-Color RSShadow::GetColor() const
+void RSShadow::SetIsFilled(bool isFilled)
+{
+    isFilled_ = isFilled;
+}
+
+void RSShadow::SetColorStrategy(int colorStrategy)
+{
+    colorStrategy_ = colorStrategy;
+}
+
+const Color& RSShadow::GetColor() const
 {
     return color_;
 }
@@ -105,13 +113,20 @@ bool RSShadow::GetMask() const
     return imageMask_;
 }
 
+bool RSShadow::GetIsFilled() const
+{
+    return isFilled_;
+}
+
+int RSShadow::GetColorStrategy() const
+{
+    return colorStrategy_;
+}
+
 bool RSShadow::IsValid() const
 {
-    if (isHardwareAcceleration_) {
-        return GetAlpha() > 0.f;
-    } else {
-        return radius_ > 0.f;
-    }
+    return (ROSEN_GNE(GetElevation(), 0.f) && ROSEN_GNE(GetAlpha(), 0.f)) || (ROSEN_GNE(GetRadius(), 0.f));
 }
+
 } // namespace Rosen
 } // namespace OHOS

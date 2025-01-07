@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -45,14 +45,17 @@ public:
     Vector2 operator+(const Vector2<T>& other) const;
     Vector2 operator/(T scale) const;
     Vector2 operator*(T scale) const;
-    Vector2 operator*(const Vector2<T>& other);
+    Vector2 operator*(const Vector2<T>& other) const;
     Vector2& operator*=(const Vector2<T>& other);
     Vector2& operator+=(const Vector2<T>& other);
+    Vector2& operator-=(const Vector2<T>& other);
     Vector2& operator=(const Vector2& other);
     T operator[](int index) const;
     T& operator[](int index);
     bool operator==(const Vector2& other) const;
     bool operator!=(const Vector2& other) const;
+    bool IsNearEqual(const Vector2& other, T threshold = std::numeric_limits<T>::epsilon()) const;
+
     T* GetData();
 
     T GetLength() const;
@@ -67,7 +70,10 @@ typedef Vector2<float> Vector2f;
 typedef Vector2<double> Vector2d;
 template<typename T>
 Vector2<T>::Vector2()
-{}
+{
+    data_[0] = 0;
+    data_[1] = 0;
+}
 
 template<typename T>
 Vector2<T>::Vector2(T x, T y)
@@ -143,7 +149,7 @@ Vector2<T> Vector2<T>::operator+(const Vector2<T>& other) const
 template<typename T>
 Vector2<T> Vector2<T>::operator/(T scale) const
 {
-    if (ROSEN_EQ(scale, 0)) {
+    if (ROSEN_EQ<T>(scale, 0)) {
         return *this;
     }
     const T invScale = 1.0f / scale;
@@ -162,7 +168,7 @@ Vector2<T> Vector2<T>::operator*(T scale) const
 }
 
 template<typename T>
-Vector2<T> Vector2<T>::operator*(const Vector2<T>& other)
+Vector2<T> Vector2<T>::operator*(const Vector2<T>& other) const
 {
     Vector2<T> rMult(*this);
     return rMult *= other;
@@ -182,6 +188,14 @@ Vector2<T>& Vector2<T>::operator+=(const Vector2<T>& other)
 {
     data_[0] += other.data_[0];
     data_[1] += other.data_[1];
+    return *this;
+}
+
+template<typename T>
+Vector2<T>& Vector2<T>::operator-=(const Vector2<T>& other)
+{
+    data_[0] -= other.data_[0];
+    data_[1] -= other.data_[1];
     return *this;
 }
 
@@ -220,6 +234,14 @@ inline bool Vector2<T>::operator!=(const Vector2& other) const
     const T* oData = other.data_;
 
     return (!ROSEN_EQ<T>(data_[0], oData[0])) || (!ROSEN_EQ<T>(data_[1], oData[1]));
+}
+
+template<typename T>
+bool Vector2<T>::IsNearEqual(const Vector2& other, T threshold) const
+{
+    const T* otherData = other.data_;
+
+    return (ROSEN_EQ<T>(data_[0], otherData[0], threshold)) && (ROSEN_EQ<T>(data_[1], otherData[1], threshold));
 }
 
 template<typename T>

@@ -29,8 +29,20 @@ private:
     static inline BrokerDelegator<RSConnectionTokenProxy> delegator_;
 };
 
-int RSRenderServiceStub::OnRemoteRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
+int RSRenderServiceStub::OnRemoteRequest(
+    uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
 {
+#ifdef ENABLE_IPC_SECURITY_ACCESS_COUNTER
+    auto accessCount = securityUtils_.GetCodeAccessCounter(code);
+    if (!securityManager_.IsAccessTimesRestricted(code, accessCount)) {
+        RS_LOGE("RSRenderServiceStub::OnRemoteRequest This Function[ID=%{public}u] invoke times:%{public}d"
+            "by pid[%{public}d]", code, accessCount, GetCallingPid());
+        return ERR_INVALID_STATE;
+    }
+#endif
+#ifdef ENABLE_IPC_SECURITY_ACCESS_COUNTER
+    securityUtils_.IncreaseAccessCounter(code);
+#endif
     int ret = ERR_NONE;
     switch (code) {
         case static_cast<uint32_t>(RSIRenderServiceInterfaceCode::CREATE_CONNECTION): {
@@ -53,7 +65,19 @@ int RSRenderServiceStub::OnRemoteRequest(uint32_t code, MessageParcel& data, Mes
 
             auto token = iface_cast<RSIConnectionToken>(remoteObj);
             auto newConn = CreateConnection(token);
-            reply.WriteRemoteObject(newConn->AsObject());
+            if (newConn != nullptr) {
+                if (!reply.WriteBool(true)) {
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+                if (!reply.WriteRemoteObject(newConn->AsObject())) {
+                    ret = ERR_INVALID_REPLY;
+                }
+            } else {
+                if (!reply.WriteBool(false)) {
+                    ret = ERR_INVALID_REPLY;
+                }
+            }
             break;
         }
         default: {
@@ -63,5 +87,8 @@ int RSRenderServiceStub::OnRemoteRequest(uint32_t code, MessageParcel& data, Mes
 
     return ret;
 }
+
+const RSInterfaceCodeSecurityManager RSRenderServiceStub::securityManager_ = \
+    RSInterfaceCodeSecurityManager::CreateInstance<RSIRenderServiceInterfaceCodeAccessVerifier>();
 } // namespace Rosen
 } // namespace OHOS

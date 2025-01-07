@@ -18,7 +18,9 @@
 
 #include <memory>
 
+#include "common/rs_macros.h"
 #include "drawing/engine_adapter/impl_interface/mask_filter_impl.h"
+#include "utils/drawing_macros.h"
 #include "utils/scalar.h"
 
 namespace OHOS {
@@ -31,14 +33,21 @@ enum class BlurType {
     INNER,
 };
 
-class MaskFilter {
+class DRAWING_API MaskFilter {
 public:
     enum class FilterType {
         NO_TYPE,
         BLUR,
     };
 
-    static std::shared_ptr<MaskFilter> CreateBlurMaskFilter(BlurType blurType, scalar sigma);
+    /**
+     * @brief Create a blur Maskfilter.
+     * @param style The Drawing::BlurStyle to use.
+     * @param sigma Standard deviation of the Gaussian blur to apply. Must be > 0.
+     * @param respectCTM if true the blur's sigma is modified by the CTM.
+     * @return A shared pointer to MaskFilter
+     */
+    static std::shared_ptr<MaskFilter> CreateBlurMaskFilter(BlurType blurType, scalar sigma, bool respectCTM = true);
 
     virtual ~MaskFilter() = default;
     FilterType GetType() const;
@@ -48,13 +57,16 @@ public:
     }
 
     template<typename T>
-    const std::shared_ptr<T> GetImpl() const
+    T* GetImpl() const
     {
         return impl_->DowncastingTo<T>();
     }
 
-    MaskFilter(FilterType t, BlurType blurType, scalar sigma) noexcept;
+    MaskFilter(FilterType t, BlurType blurType, scalar sigma, bool respectCTM = true) noexcept;
+    MaskFilter(FilterType t) noexcept;
 
+    std::shared_ptr<Data> Serialize() const;
+    bool Deserialize(std::shared_ptr<Data> data);
 protected:
     MaskFilter() noexcept;
 

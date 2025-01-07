@@ -43,7 +43,9 @@ int GlfwRenderContext::Init()
 {
     ::OHOS::HiviewDFX::HiLog::Info(LABEL, "Init");
     external_ = false;
-    return glfwInit();
+    int flag = glfwInit();
+    ::OHOS::HiviewDFX::HiLog::Info(LABEL, "Init end");
+    return flag;
 }
 
 void GlfwRenderContext::InitFrom(void *glfwWindow)
@@ -86,6 +88,7 @@ void GlfwRenderContext::Terminate()
 
 int GlfwRenderContext::CreateGlfwWindow(int32_t width, int32_t height, bool visible)
 {
+    ::OHOS::HiviewDFX::HiLog::Info(LABEL, "CreateGlfwWindow");
     if (external_) {
         return 0;
     }
@@ -97,7 +100,9 @@ int GlfwRenderContext::CreateGlfwWindow(int32_t width, int32_t height, bool visi
     auto flag = visible ? GLFW_TRUE : GLFW_FALSE;
     glfwWindowHint(GLFW_DECORATED, flag);
     glfwWindowHint(GLFW_VISIBLE, flag);
+    ::OHOS::HiviewDFX::HiLog::Info(LABEL, "CreateGlfwWindow::glfwWindowHint end");
     window_ = glfwCreateWindow(width, height, "glfw window", nullptr, nullptr);
+    ::OHOS::HiviewDFX::HiLog::Info(LABEL, "CreateGlfwWindow::glfwCreateWindow end");
     if (window_ == nullptr) {
         return 1;
     }
@@ -198,6 +203,12 @@ void GlfwRenderContext::OnChar(const OnCharFunc &onChar)
     glfwSetCharCallback(window_, GlfwRenderContext::OnChar);
 }
 
+void GlfwRenderContext::OnSizeChanged(const OnSizeChangedFunc &onSizeChanged)
+{
+    onSizeChanged_ = onSizeChanged;
+    glfwSetWindowSizeCallback(window_, GlfwRenderContext::OnSizeChanged);
+}
+
 void GlfwRenderContext::OnMouseButton(GLFWwindow *window, int button, int action, int mods)
 {
     const auto &that = reinterpret_cast<GlfwRenderContext *>(glfwGetWindowUserPointer(window));
@@ -233,10 +244,12 @@ void GlfwRenderContext::OnChar(GLFWwindow *window, unsigned int codepoint)
 void GlfwRenderContext::OnSizeChanged(GLFWwindow *window, int32_t width, int32_t height)
 {
     ::OHOS::HiviewDFX::HiLog::Info(LABEL, "OnSizeChanged %{public}d %{public}d", width, height);
+
     const auto &that = reinterpret_cast<GlfwRenderContext *>(glfwGetWindowUserPointer(window));
     if (that->width_ != width || that->height_ != height) {
         glfwSetWindowSize(window, that->width_, that->height_);
     }
+    that->onSizeChanged_(that->width_, that->height_);
     ::OHOS::HiviewDFX::HiLog::Info(LABEL, "OnSizeChanged done %{public}d %{public}d", width, height);
 }
 } // namespace OHOS::Rosen

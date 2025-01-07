@@ -22,14 +22,13 @@ if (platform == "ohos") {
   eventhandler_deps = [
     "//base/notification/eventhandler/frameworks/eventhandler:libeventhandler",
   ]
-  hilog_deps = [ "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog" ]
   ipc_deps = [
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core:ipc_core",
   ]
   image_deps = [
     "//foundation/multimedia/image_framework/interfaces/innerkits:image_native",
   ]
-  utils_deps = [ "//commonlibrary/c_utils/base:utils" ]
+  utils_deps = [ "c_utils:utils" ]
 } else {
   hilog_deps = [
     "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog_$platform",

@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import("../render_service_base/config.gni")
 
 ## Build libframe_analyzer.so {{{
@@ -37,6 +38,7 @@ config("libframe_analyzer_public_config") {
 }
 
 ohos_shared_library("libframe_analyzer") {
+  branch_protector_ret = "pac_ret"
   if (current_os == "ohos") {
     sources = [
       "src/frame_collector.cpp",
@@ -44,15 +46,9 @@ ohos_shared_library("libframe_analyzer") {
       "src/frame_saver.cpp",
     ]
 
-    include_dirs = [ "//foundation/graphic/graphic_2d/utils/sandbox" ]
+    include_dirs = [ "$graphic_2d_root/utils/sandbox" ]
 
     deps = [ "../../../utils/sandbox:sandbox_utils" ]
-
-    if (defined(use_new_skia) && use_new_skia) {
-      deps += [ "//third_party/skia:skia_ohos" ]
-    } else {
-      deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-    }
 
     external_deps = [
       "c_utils:utils",
@@ -60,6 +56,7 @@ ohos_shared_library("libframe_analyzer") {
       "hitrace:hitrace_meter",
       "init:libbeget_proxy",
       "init:libbegetutil",
+      "skia:skia_canvaskit",
     ]
   } else {
     sources = [
@@ -78,7 +75,6 @@ ohos_shared_library("libframe_analyzer") {
   public_configs = [ ":libframe_analyzer_public_config" ]
 
   subsystem_name = "graphic"
-  innerapi_tags = [ "platformsdk_indirect" ]
   part_name = "graphic_2d"
 }
 ## Build libframe_analyzer.so }}}

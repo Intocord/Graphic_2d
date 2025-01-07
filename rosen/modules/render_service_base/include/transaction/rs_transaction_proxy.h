@@ -16,8 +16,10 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_PROXY_H
 #define ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_PROXY_H
 
+#include <event_handler.h>
 #include <memory>
 #include <mutex>
+#include <queue>
 #include <stack>
 
 #include "command/rs_command.h"
@@ -31,6 +33,7 @@
 namespace OHOS {
 namespace Rosen {
 class RSSyncTask;
+using FlushEmptyCallback = std::function<bool(const uint64_t)>;
 class RSB_EXPORT RSTransactionProxy final {
 public:
     static RSB_EXPORT RSTransactionProxy* GetInstance();
@@ -51,14 +54,27 @@ public:
     void CommitSyncTransaction(uint64_t timestamp = 0, const std::string& abilityName = "");
     void MarkTransactionNeedSync();
     void MarkTransactionNeedCloseSync(const int32_t transactionCount);
+    void SetSyncTransactionNum(const int32_t transactionCount);
 
     void StartSyncTransaction();
     void CloseSyncTransaction();
+    void SetFlushEmptyCallback(FlushEmptyCallback flushEmptyCallback)
+    {
+        flushEmptyCallback_ = flushEmptyCallback;
+    }
 
     void SetSyncId(const uint64_t syncId)
     {
         syncId_ = syncId;
     }
+
+    void SetParentPid(const int32_t parentPid);
+
+    uint32_t GetTransactionDataIndex() const;
+
+    bool IsEmpty() const;
+
+    void StartCloseSyncTransactionFallbackTask(std::shared_ptr<AppExecFwk::EventHandler> handler, bool isOpen);
 
 private:
     RSTransactionProxy();
@@ -75,7 +91,7 @@ private:
     void AddRemoteCommand(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType);
 
     // Command Transaction Triggered by UI Thread.
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::unique_ptr<RSTransactionData> implicitCommonTransactionData_{std::make_unique<RSTransactionData>()};
     std::unique_ptr<RSTransactionData> implicitRemoteTransactionData_{std::make_unique<RSTransactionData>()};
 
@@ -93,6 +109,9 @@ private:
     static RSTransactionProxy* instance_;
     bool needSync_ { false };
     uint64_t syncId_ { 0 };
+    FlushEmptyCallback flushEmptyCallback_ = nullptr;
+    uint32_t transactionDataIndex_ = 0;
+    std::queue<std::string> taskNames_ {};
 };
 } // namespace Rosen
 } // namespace OHOS

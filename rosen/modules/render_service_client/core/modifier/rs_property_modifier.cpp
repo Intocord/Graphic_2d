@@ -50,6 +50,231 @@ std::shared_ptr<RSRenderModifier> RSEnvForegroundColorStrategyModifier::CreateRe
     return renderModifier;
 }
 
+RSCustomClipToFrameModifier::RSCustomClipToFrameModifier(const std::shared_ptr<RSPropertyBase>& property)
+    : RSForegroundModifier(property, RSModifierType::CUSTOM_CLIP_TO_FRAME)
+{}
+
+RSModifierType RSCustomClipToFrameModifier::GetModifierType() const
+{
+    return RSModifierType::CUSTOM_CLIP_TO_FRAME;
+}
+
+std::shared_ptr<RSRenderModifier> RSCustomClipToFrameModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSCustomClipToFrameRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSHDRBrightnessModifier::RSHDRBrightnessModifier(const std::shared_ptr<RSPropertyBase>& property)
+    : RSForegroundModifier(property, RSModifierType::HDR_BRIGHTNESS)
+{}
+
+RSModifierType RSHDRBrightnessModifier::GetModifierType() const
+{
+    return RSModifierType::HDR_BRIGHTNESS;
+}
+
+std::shared_ptr<RSRenderModifier> RSHDRBrightnessModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSHDRBrightnessRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSBehindWindowFilterEnabledModifier::RSBehindWindowFilterEnabledModifier(
+    const std::shared_ptr<RSPropertyBase>& property) : RSBackgroundModifier(property,
+    RSModifierType::BEHIND_WINDOW_FILTER_ENABLED)
+{
+    property_->SetThresholdType(ThresholdType::ZERO);
+}
+
+RSModifierType RSBehindWindowFilterEnabledModifier::GetModifierType() const
+{
+    return RSModifierType::BEHIND_WINDOW_FILTER_ENABLED;
+}
+
+std::shared_ptr<RSRenderModifier> RSBehindWindowFilterEnabledModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSBehindWindowFilterEnabledRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSBehindWindowFilterRadiusModifier::RSBehindWindowFilterRadiusModifier(const std::shared_ptr<RSPropertyBase>& property)
+    : RSBackgroundModifier(property, RSModifierType::BEHIND_WINDOW_FILTER_RADIUS)
+{
+    property_->SetThresholdType(ThresholdType::COARSE);
+}
+
+RSModifierType RSBehindWindowFilterRadiusModifier::GetModifierType() const
+{
+    return RSModifierType::BEHIND_WINDOW_FILTER_RADIUS;
+}
+
+std::shared_ptr<RSRenderModifier> RSBehindWindowFilterRadiusModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSBehindWindowFilterRadiusRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSBehindWindowFilterSaturationModifier::RSBehindWindowFilterSaturationModifier(
+    const std::shared_ptr<RSPropertyBase>& property) : RSBackgroundModifier(property,
+    RSModifierType::BEHIND_WINDOW_FILTER_SATURATION)
+{
+    property_->SetThresholdType(ThresholdType::COARSE);
+}
+
+RSModifierType RSBehindWindowFilterSaturationModifier::GetModifierType() const
+{
+    return RSModifierType::BEHIND_WINDOW_FILTER_SATURATION;
+}
+
+std::shared_ptr<RSRenderModifier> RSBehindWindowFilterSaturationModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSBehindWindowFilterSaturationRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSBehindWindowFilterBrightnessModifier::RSBehindWindowFilterBrightnessModifier(
+    const std::shared_ptr<RSPropertyBase>& property) : RSBackgroundModifier(property,
+    RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS)
+{
+    property_->SetThresholdType(ThresholdType::COARSE);
+}
+
+RSModifierType RSBehindWindowFilterBrightnessModifier::GetModifierType() const
+{
+    return RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS;
+}
+
+std::shared_ptr<RSRenderModifier> RSBehindWindowFilterBrightnessModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSBehindWindowFilterBrightnessRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSBehindWindowFilterMaskColorModifier::RSBehindWindowFilterMaskColorModifier(
+    const std::shared_ptr<RSPropertyBase>& property) : RSBackgroundModifier(property,
+    RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR)
+{
+    property_->SetThresholdType(ThresholdType::COLOR);
+}
+
+RSModifierType RSBehindWindowFilterMaskColorModifier::GetModifierType() const
+{
+    return RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR;
+}
+
+std::shared_ptr<RSRenderModifier> RSBehindWindowFilterMaskColorModifier::CreateRenderModifier() const
+{
+    auto renderProperty = GetRenderProperty();
+    auto renderModifier = std::make_shared<RSBehindWindowFilterMaskColorRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+void RSBoundsModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector4f>>(property_)->Get();
+    geometry->SetRect(value.x_, value.y_, value.z_, value.w_);
+}
+
+void RSBoundsSizeModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    geometry->SetSize(value.x_, value.y_);
+}
+
+void RSBoundsPositionModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    geometry->SetPosition(value.x_, value.y_);
+}
+
+void RSPivotModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    geometry->SetPivot(value.x_, value.y_);
+}
+
+void RSPivotZModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    geometry->SetPivotZ(value);
+}
+
+void RSQuaternionModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Quaternion>>(property_)->Get();
+    geometry->SetQuaternion(value);
+}
+
+void RSRotationModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    value += geometry->GetRotation();
+    geometry->SetRotation(value);
+}
+
+void RSRotationXModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    value += geometry->GetRotationX();
+    geometry->SetRotationX(value);
+}
+
+void RSRotationYModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    value += geometry->GetRotationY();
+    geometry->SetRotationY(value);
+}
+
+void RSCameraDistanceModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    geometry->SetCameraDistance(value);
+}
+
+void RSScaleModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    value *= Vector2f(geometry->GetScaleX(), geometry->GetScaleY());
+    geometry->SetScale(value.x_, value.y_);
+}
+
+void RSSkewModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    value += Vector2f(geometry->GetSkewX(), geometry->GetSkewY());
+    geometry->SetSkew(value.x_, value.y_);
+}
+
+void RSPerspModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    value += Vector2f(geometry->GetPerspX(), geometry->GetPerspY());
+    geometry->SetPersp(value.x_, value.y_);
+}
+
+void RSTranslateModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<Vector2f>>(property_)->Get();
+    value += Vector2f(geometry->GetTranslateX(), geometry->GetTranslateY());
+    geometry->SetTranslateX(value.x_);
+    geometry->SetTranslateY(value.y_);
+}
+
+void RSTranslateZModifier::Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry)
+{
+    auto value = std::static_pointer_cast<RSProperty<float>>(property_)->Get();
+    value += geometry->GetTranslateZ();
+    geometry->SetTranslateZ(value);
+}
+
 #define DECLARE_ANIMATABLE_MODIFIER_CREATE(MODIFIER_NAME)                                          \
     std::shared_ptr<RSRenderModifier> RS##MODIFIER_NAME##Modifier::CreateRenderModifier() const    \
     {                                                                                              \
@@ -58,14 +283,16 @@ std::shared_ptr<RSRenderModifier> RSEnvForegroundColorStrategyModifier::CreateRe
         return renderModifier;                                                                     \
     }
 
-#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER)              \
-    RS##MODIFIER_NAME##Modifier::RS##MODIFIER_NAME##Modifier(const std::shared_ptr<RSPropertyBase>& property) \
-        : RS##MODIFIER_TIER##Modifier(property, RSModifierType::MODIFIER_TYPE)                                \
-    {}                                                                                                        \
-    RSModifierType RS##MODIFIER_NAME##Modifier::GetModifierType() const                                       \
-    {                                                                                                         \
-        return RSModifierType::MODIFIER_TYPE;                                                                 \
-    }                                                                                                         \
+#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE) \
+    RS##MODIFIER_NAME##Modifier::RS##MODIFIER_NAME##Modifier(const std::shared_ptr<RSPropertyBase>& property)    \
+        : RS##MODIFIER_TIER##Modifier(property, RSModifierType::MODIFIER_TYPE)                                   \
+    {                                                                                                            \
+        property_->SetThresholdType(ThresholdType::THRESHOLD_TYPE);                                              \
+    }                                                                                                            \
+    RSModifierType RS##MODIFIER_NAME##Modifier::GetModifierType() const                                          \
+    {                                                                                                            \
+        return RSModifierType::MODIFIER_TYPE;                                                                    \
+    }                                                                                                            \
     DECLARE_ANIMATABLE_MODIFIER_CREATE(MODIFIER_NAME)
 
 #define DECLARE_NOANIMATABLE_MODIFIER_CREATE(MODIFIER_NAME)                                        \

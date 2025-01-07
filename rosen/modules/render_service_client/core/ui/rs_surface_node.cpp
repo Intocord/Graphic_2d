@@ -18,30 +18,41 @@
 
 #include <algorithm>
 #include <string>
-
 #include "command/rs_base_node_command.h"
 #include "command/rs_node_command.h"
 #include "command/rs_surface_node_command.h"
 #include "ipc_callbacks/rs_rt_refresh_callback.h"
 #include "pipeline/rs_node_map.h"
 #include "pipeline/rs_render_thread.h"
+#include "pipeline/rs_render_thread_util.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "platform/drawing/rs_surface_converter.h"
 #endif
-#ifdef NEW_RENDER_CONTEXT
-#include "render_context_base.h"
-#else
+#ifdef RS_ENABLE_GPU
 #include "render_context/render_context.h"
 #endif
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_proxy_node.h"
+#include "rs_trace.h"
+
+#ifndef ROSEN_CROSS_PLATFORM
+#include "surface_utils.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
+#ifdef ROSEN_OHOS
+namespace {
+constexpr uint32_t WATERMARK_NAME_LENGTH_LIMIT = 128;
+}
+#endif
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow)
 {
+    if (!isWindow) {
+        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow);
+    }
     return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow);
 }
 
@@ -60,36 +71,69 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
     RSSurfaceRenderNodeConfig config = {
         .id = node->GetId(),
         .name = node->name_,
-        .bundleName = node->bundleName_,
         .additionalData = surfaceNodeConfig.additionalData,
+        .isTextureExportNode = surfaceNodeConfig.isTextureExportNode,
+        .isSync = surfaceNodeConfig.isSync,
+        .surfaceWindowType = surfaceNodeConfig.surfaceWindowType,
     };
-    if (!isWindow) {
-        config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
+    config.nodeType = type;
+
+    RS_LOGD("RSSurfaceNode::Create name:%{public}s type: %{public}hhu "
+        "isWindow %{public}d %{public}d ", config.name.c_str(),
+        config.nodeType, isWindow, node->IsRenderServiceNode());
+
+    if (type == RSSurfaceNodeType::LEASH_WINDOW_NODE && node->IsUniRenderEnabled()) {
+        std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreateWithConfig>(
+            config.id, config.name, static_cast<uint8_t>(config.nodeType), config.surfaceWindowType);
+        transactionProxy->AddCommand(command, isWindow);
     } else {
-        config.nodeType = type;
-    }
-
-    RS_LOGD("RSSurfaceNode::Create name:%s bundleName: %s type: %d",
-        config.name.c_str(), config.bundleName.c_str(), config.nodeType);
-
-    if (!node->CreateNodeAndSurface(config)) {
-        ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
-        return nullptr;
+        if (!node->CreateNodeAndSurface(config, surfaceNodeConfig.surfaceId)) {
+            ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
+            return nullptr;
+        }
     }
 
     node->SetClipToFrame(true);
     // create node in RT (only when in divided render and isRenderServiceNode_ == false)
+    // create node in RT if is TextureExport node
     if (!node->IsRenderServiceNode()) {
-        std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreate>(node->GetId());
-        transactionProxy->AddCommand(command, isWindow);
+        std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreate>(node->GetId(),
+            config.nodeType, surfaceNodeConfig.isTextureExportNode);
+        if (surfaceNodeConfig.isTextureExportNode) {
+            transactionProxy->AddCommand(command, false);
+            node->SetSurfaceIdToRenderNode();
+        } else {
+            transactionProxy->AddCommand(command, isWindow);
+        }
 
         command = std::make_unique<RSSurfaceNodeConnectToNodeInRenderService>(node->GetId());
         transactionProxy->AddCommand(command, isWindow);
-        
+
         RSRTRefreshCallback::Instance().SetRefresh([] { RSRenderThread::Instance().RequestNextVSync(); });
         command = std::make_unique<RSSurfaceNodeSetCallbackForRenderThreadRefresh>(node->GetId(), true);
         transactionProxy->AddCommand(command, isWindow);
         node->SetFrameGravity(Gravity::RESIZE);
+        // codes for arkui-x
+#if defined(USE_SURFACE_TEXTURE) && defined(ROSEN_ANDROID)
+        if (type == RSSurfaceNodeType::SURFACE_TEXTURE_NODE) {
+            RSSurfaceExtConfig config = {
+                .type = RSSurfaceExtType::SURFACE_TEXTURE,
+                .additionalData = nullptr,
+            };
+            node->CreateSurfaceExt(config);
+        }
+#endif
+        // codes for arkui-x
+#if defined(USE_SURFACE_TEXTURE) && defined(ROSEN_IOS)
+        if ((type == RSSurfaceNodeType::SURFACE_TEXTURE_NODE) &&
+            (surfaceNodeConfig.SurfaceNodeName == "PlatformViewSurface")) {
+            RSSurfaceExtConfig config = {
+                .type = RSSurfaceExtType::SURFACE_PLATFORM_TEXTURE,
+                .additionalData = nullptr,
+            };
+            node->CreateSurfaceExt(config);
+        }
+#endif
     }
 
     if (node->GetName().find("battery_panel") != std::string::npos ||
@@ -99,14 +143,15 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
     } else if (!isWindow) {
         node->SetFrameGravity(Gravity::RESIZE);
     }
-    ROSEN_LOGD("RsDebug RSSurfaceNode::Create id:%" PRIu64, node->GetId());
+    ROSEN_LOGD("RsDebug RSSurfaceNode::Create id:%{public}" PRIu64, node->GetId());
     return node;
 }
 
 void RSSurfaceNode::CreateNodeInRenderThread()
 {
     if (!IsRenderServiceNode()) {
-        ROSEN_LOGI("RsDebug RSSurfaceNode::CreateNodeInRenderThread id:%" PRIu64 " already has RT Node", GetId());
+        ROSEN_LOGI("RsDebug RSSurfaceNode::CreateNodeInRenderThread id:%{public}" PRIu64 " already has RT Node",
+            GetId());
         return;
     }
 
@@ -123,7 +168,7 @@ void RSSurfaceNode::CreateNodeInRenderThread()
 
     // create node in RT (only when in divided render and isRenderServiceNode_ == false)
     if (!IsRenderServiceNode()) {
-        command = std::make_unique<RSSurfaceNodeCreate>(GetId());
+        command = std::make_unique<RSSurfaceNodeCreate>(GetId(), RSSurfaceNodeType::ABILITY_COMPONENT_NODE, false);
         transactionProxy->AddCommand(command, false);
 
         command = std::make_unique<RSSurfaceNodeConnectToNodeInRenderService>(GetId());
@@ -179,7 +224,9 @@ void RSSurfaceNode::MarkUIHidden(bool isHidden)
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeMarkUIHidden>(GetId(), isHidden);
     transactionProxy->AddCommand(command, IsRenderServiceNode());
-    transactionProxy->FlushImplicitTransaction();
+    if (!isTextureExportNode_) {
+        transactionProxy->FlushImplicitTransaction();
+    }
 }
 
 void RSSurfaceNode::OnBoundsSizeChanged() const
@@ -191,6 +238,37 @@ void RSSurfaceNode::OnBoundsSizeChanged() const
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
+#ifdef ROSEN_CROSS_PLATFORM
+    if (!IsRenderServiceNode()) {
+        std::unique_ptr<RSCommand> commandRt = std::make_unique<RSSurfaceNodeUpdateSurfaceDefaultSize>(
+            GetId(), bounds.z_, bounds.w_);
+        if (transactionProxy != nullptr) {
+            transactionProxy->AddCommand(commandRt, false);
+        }
+    }
+#endif
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (boundsChangedCallback_) {
+        boundsChangedCallback_(bounds);
+    }
+}
+
+void RSSurfaceNode::SetLeashPersistentId(LeashPersistentId leashPersistentId)
+{
+    leashPersistentId_ = leashPersistentId;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSurfaceNodeSetLeashPersistentId>(GetId(), leashPersistentId);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetLeashPersistentId, \
+        surfaceNodeId:[%{public}" PRIu64 "] leashPersistentId:[%{public}" PRIu64 "]", GetId(), leashPersistentId);
+}
+
+LeashPersistentId RSSurfaceNode::GetLeashPersistentId() const
+{
+    return leashPersistentId_;
 }
 
 void RSSurfaceNode::SetSecurityLayer(bool isSecurityLayer)
@@ -202,13 +280,49 @@ void RSSurfaceNode::SetSecurityLayer(bool isSecurityLayer)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSSurfaceNode::SetSecurityLayer, surfaceNodeId:[%" PRIu64 "] isSecurityLayer:%s", GetId(),
-        isSecurityLayer ? "true" : "false");
+    ROSEN_LOGI("RSSurfaceNode::SetSecurityLayer, surfaceNodeId:[%{public}" PRIu64 "] isSecurityLayer:%{public}s",
+        GetId(), isSecurityLayer ? "true" : "false");
 }
 
 bool RSSurfaceNode::GetSecurityLayer() const
 {
     return isSecurityLayer_;
+}
+
+void RSSurfaceNode::SetSkipLayer(bool isSkipLayer)
+{
+    isSkipLayer_ = isSkipLayer;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetSkipLayer>(GetId(), isSkipLayer);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetSkipLayer, surfaceNodeId:[%" PRIu64 "] isSkipLayer:%s", GetId(),
+        isSkipLayer ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetSkipLayer() const
+{
+    return isSkipLayer_;
+}
+
+void RSSurfaceNode::SetSnapshotSkipLayer(bool isSnapshotSkipLayer)
+{
+    isSnapshotSkipLayer_ = isSnapshotSkipLayer;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetSnapshotSkipLayer>(GetId(), isSnapshotSkipLayer);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetSnapshotSkipLayer, surfaceNodeId:[%" PRIu64 "] isSnapshotSkipLayer:%s", GetId(),
+        isSnapshotSkipLayer ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetSnapshotSkipLayer() const
+{
+    return isSnapshotSkipLayer_;
 }
 
 void RSSurfaceNode::SetFingerprint(bool hasFingerprint)
@@ -220,7 +334,7 @@ void RSSurfaceNode::SetFingerprint(bool hasFingerprint)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSSurfaceNode::SetFingerprint, surfaceNodeId:[%" PRIu64 "] hasFingerprint:%s", GetId(),
+    ROSEN_LOGD("RSSurfaceNode::SetFingerprint, surfaceNodeId:[%{public}" PRIu64 "] hasFingerprint:%{public}s", GetId(),
         hasFingerprint ? "true" : "false");
 }
 
@@ -229,7 +343,6 @@ bool RSSurfaceNode::GetFingerprint() const
     return hasFingerprint_;
 }
 
-#ifndef ROSEN_CROSS_PLATFORM
 void RSSurfaceNode::SetColorSpace(GraphicColorGamut colorSpace)
 {
     colorSpace_ = colorSpace;
@@ -240,7 +353,62 @@ void RSSurfaceNode::SetColorSpace(GraphicColorGamut colorSpace)
         transactionProxy->AddCommand(command, true);
     }
 }
-#endif
+
+void RSSurfaceNode::CreateRenderNodeForTextureExportSwitch()
+{
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        return;
+    }
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreate>(GetId(),
+        RSSurfaceNodeType::SELF_DRAWING_NODE, isTextureExportNode_);
+    transactionProxy->AddCommand(command, IsRenderServiceNode());
+    if (!IsRenderServiceNode()) {
+        hasCreateRenderNodeInRT_ = true;
+        command = std::make_unique<RSSurfaceNodeConnectToNodeInRenderService>(GetId());
+        transactionProxy->AddCommand(command, false);
+
+        RSRTRefreshCallback::Instance().SetRefresh([] { RSRenderThread::Instance().RequestNextVSync(); });
+        command = std::make_unique<RSSurfaceNodeSetCallbackForRenderThreadRefresh>(GetId(), true);
+        transactionProxy->AddCommand(command, false);
+    } else {
+        hasCreateRenderNodeInRS_ = true;
+    }
+}
+
+void RSSurfaceNode::SetIsTextureExportNode(bool isTextureExportNode)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeSetIsTextureExportNode>(GetId(),
+        isTextureExportNode);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        return;
+    }
+    transactionProxy->AddCommand(command, false);
+    // need to reset isTextureExport sign in renderService
+    command = std::make_unique<RSSurfaceNodeSetIsTextureExportNode>(GetId(), isTextureExportNode);
+    transactionProxy->AddCommand(command, true);
+}
+
+void RSSurfaceNode::SetTextureExport(bool isTextureExportNode)
+{
+    if (isTextureExportNode == isTextureExportNode_) {
+        return;
+    }
+    isTextureExportNode_ = isTextureExportNode;
+    if (!IsUniRenderEnabled()) {
+        return;
+    }
+    if (!isTextureExportNode_) {
+        SetIsTextureExportNode(isTextureExportNode);
+        DoFlushModifier();
+        return;
+    }
+    CreateRenderNodeForTextureExportSwitch();
+    SetIsTextureExportNode(isTextureExportNode);
+    SetSurfaceIdToRenderNode();
+    DoFlushModifier();
+}
 
 void RSSurfaceNode::SetAbilityBGAlpha(uint8_t alpha)
 {
@@ -284,8 +452,22 @@ bool RSSurfaceNode::SetBufferAvailableCallback(BufferAvailableCallback callback)
             std::lock_guard<std::mutex> lock(rsSurfaceNode->mutex_);
             actualCallback = rsSurfaceNode->callback_;
         }
-        actualCallback();
+        rsSurfaceNode->bufferAvailable_ = true;
+        if (actualCallback) {
+            actualCallback();
+        }
     });
+}
+
+bool RSSurfaceNode::IsBufferAvailable() const
+{
+    return bufferAvailable_;
+}
+
+void RSSurfaceNode::SetBoundsChangedCallback(BoundsChangedCallback callback)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    boundsChangedCallback_ = callback;
 }
 
 void RSSurfaceNode::SetAnimationFinished()
@@ -328,6 +510,22 @@ std::shared_ptr<RSSurfaceNode> RSSurfaceNode::Unmarshalling(Parcel& parcel)
     return surfaceNode;
 }
 
+void RSSurfaceNode::SetSurfaceIdToRenderNode()
+{
+#ifndef ROSEN_CROSS_PLATFORM
+    auto surface = GetSurface();
+    if (surface) {
+        std::unique_ptr<RSCommand> command = std::make_unique<RSurfaceNodeSetSurfaceId>(GetId(),
+            surface->GetUniqueId());
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy == nullptr) {
+            return;
+        }
+        transactionProxy->AddCommand(command, false);
+    }
+#endif
+}
+
 RSNode::SharedPtr RSSurfaceNode::UnmarshallingAsProxyNode(Parcel& parcel)
 {
     uint64_t id = UINT64_MAX;
@@ -348,10 +546,29 @@ bool RSSurfaceNode::CreateNode(const RSSurfaceRenderNodeConfig& config)
         CreateNode(config);
 }
 
-bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config)
+bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId)
 {
-    surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
+    if (surfaceId == 0) {
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
         CreateNodeAndSurface(config);
+    } else {
+#ifndef ROSEN_CROSS_PLATFORM
+        sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
+        if (surface == nullptr) {
+            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64
+                       " cannot find surface by surfaceId %{public}" PRIu64 "",
+                GetId(), surfaceId);
+            return false;
+        }
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(
+            RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(surface);
+        if (surface_ == nullptr) {
+            ROSEN_LOGE(
+                "RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
+            return false;
+        }
+#endif
+    }
     return (surface_ != nullptr);
 }
 
@@ -392,10 +609,10 @@ void RSSurfaceNode::ResetContextAlpha() const
     transactionProxy->AddCommand(commandRS, true);
 }
 
-void RSSurfaceNode::SetContainerWindow(bool hasContainerWindow, float density)
+void RSSurfaceNode::SetContainerWindow(bool hasContainerWindow, RRect rrect)
 {
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSurfaceNodeSetContainerWindow>(GetId(), hasContainerWindow, density);
+        std::make_unique<RSSurfaceNodeSetContainerWindow>(GetId(), hasContainerWindow, rrect);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
@@ -429,26 +646,23 @@ std::pair<std::string, std::string> RSSurfaceNode::SplitSurfaceNodeName(std::str
 }
 
 RSSurfaceNode::RSSurfaceNode(const RSSurfaceNodeConfig& config, bool isRenderServiceNode)
-    : RSNode(isRenderServiceNode)
-{
-    auto result = SplitSurfaceNodeName(config.SurfaceNodeName);
-    bundleName_ = result.first;
-    name_ = result.second;
-}
+    : RSNode(isRenderServiceNode, config.isTextureExportNode), name_(config.SurfaceNodeName) {}
 
 RSSurfaceNode::RSSurfaceNode(const RSSurfaceNodeConfig& config, bool isRenderServiceNode, NodeId id)
-    : RSNode(isRenderServiceNode, id)
-{
-    auto result = SplitSurfaceNodeName(config.SurfaceNodeName);
-    bundleName_ = result.first;
-    name_ = result.second;
-}
+    : RSNode(isRenderServiceNode, id, config.isTextureExportNode), name_(config.SurfaceNodeName) {}
 
 RSSurfaceNode::~RSSurfaceNode()
 {
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
         return;
+    }
+
+    // both divided and unirender need to unregister listener when surfaceNode destroy
+    auto renderServiceClient =
+        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    if (renderServiceClient != nullptr) {
+        renderServiceClient->UnregisterBufferAvailableListener(GetId());
     }
 
     // For abilityComponent and remote window, we should destroy the corresponding render node in RenderThread
@@ -460,17 +674,11 @@ RSSurfaceNode::~RSSurfaceNode()
         return;
     }
 
-    auto renderServiceClient =
-        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
-    if (renderServiceClient != nullptr) {
-        renderServiceClient->UnregisterBufferAvailableListener(GetId());
-    }
-
     // For self-drawing surfaceNode, we should destroy the corresponding render node in RenderService
     // Command sent only in divided render
     if (!IsRenderServiceNode()) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeDestroy>(GetId());
-        transactionProxy->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, GetId());
+        transactionProxy->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, GetId());
         return;
     }
 }
@@ -481,6 +689,12 @@ void RSSurfaceNode::AttachToDisplay(uint64_t screenId)
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode());
+        if (strcmp(GetName().c_str(), "pointer window") != 0) {
+            RS_LOGI("RSSurfaceNode:attach to display, node:[name: %{public}s, id: %{public}" PRIu64 "], "
+                "screen id: %{public}" PRIu64, GetName().c_str(), GetId(), screenId);
+        }
+        RS_TRACE_NAME_FMT("RSSurfaceNode:attach to display, node:[name: %s, id: %" PRIu64 "], "
+            "screen id: %" PRIu64, GetName().c_str(), GetId(), screenId);
     }
 }
 
@@ -490,15 +704,312 @@ void RSSurfaceNode::DetachToDisplay(uint64_t screenId)
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode());
+        RS_LOGI("RSSurfaceNode:detach from display, node:[name: %{public}s, id: %{public}" PRIu64 "], "
+            "screen id: %{public}" PRIu64, GetName().c_str(), GetId(), screenId);
+        RS_TRACE_NAME_FMT("RSSurfaceNode:detach from display, node:[name: %s, id: %" PRIu64 "], "
+            "screen id: %" PRIu64, GetName().c_str(), GetId(), screenId);
     }
 }
 
-void RSSurfaceNode::SetHardwareEnabled(bool isEnabled)
+void RSSurfaceNode::SetHardwareEnabled(bool isEnabled, SelfDrawingNodeType selfDrawingType, bool dynamicHardwareEnable)
 {
     auto renderServiceClient =
         std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
     if (renderServiceClient != nullptr) {
-        renderServiceClient->SetHardwareEnabled(GetId(), isEnabled);
+        renderServiceClient->SetHardwareEnabled(GetId(), isEnabled, selfDrawingType, dynamicHardwareEnable);
+    }
+}
+
+void RSSurfaceNode::SetForceHardwareAndFixRotation(bool flag)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeSetHardwareAndFixRotation>(GetId(), flag);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+#ifdef ROSEN_OHOS
+    std::lock_guard<std::mutex> lock(apiInitMutex_);
+    static bool apiCompatibleVersionInitialized = false;
+    if (apiCompatibleVersionInitialized) {
+        return;
+    }
+    uint32_t apiCompatibleVersion = RSRenderThreadUtil::GetApiCompatibleVersion();
+    if (apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION && transactionProxy != nullptr) {
+        std::unique_ptr<RSCommand> command =
+            std::make_unique<RSSurfaceNodeSetApiCompatibleVersion>(GetId(), apiCompatibleVersion);
+        transactionProxy->AddCommand(command, true);
+        apiCompatibleVersionInitialized = true;
+    }
+#endif
+}
+
+void RSSurfaceNode::SetBootAnimation(bool isBootAnimation)
+{
+    isBootAnimation_ = isBootAnimation;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetBootAnimation>(GetId(), isBootAnimation);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetBootAnimation, surfaceNodeId:[%" PRIu64 "] isBootAnimation:%s",
+        GetId(), isBootAnimation ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetBootAnimation() const
+{
+    return isBootAnimation_;
+}
+
+void RSSurfaceNode::SetGlobalPositionEnabled(bool isEnabled)
+{
+    if (isGlobalPositionEnabled_ == isEnabled) {
+        return;
+    }
+
+    isGlobalPositionEnabled_ = isEnabled;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetGlobalPositionEnabled>(GetId(), isEnabled);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGI("RSSurfaceNode::SetGlobalPositionEnabled, surfaceNodeId:[%" PRIu64 "] isEnabled:%s",
+        GetId(), isEnabled ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetGlobalPositionEnabled() const
+{
+    return isGlobalPositionEnabled_;
+}
+
+#ifdef USE_SURFACE_TEXTURE
+void RSSurfaceNode::CreateSurfaceExt(const RSSurfaceExtConfig& config)
+{
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture == nullptr) {
+        texture = surface_->CreateSurfaceExt(config);
+    }
+    if (texture == nullptr) {
+        ROSEN_LOGE("RSSurfaceNode::CreateSurfaceExt failed %{public}" PRIu64 " type %{public}u",
+        GetId(), config.type);
+        return;
+    }
+#ifdef ROSEN_IOS
+    if (texture->GetSurfaceExtConfig().additionalData == nullptr) {
+        texture->UpdateSurfaceExtConfig(config);
+    }
+#endif
+    ROSEN_LOGD("RSSurfaceNode::CreateSurfaceExt %{public}" PRIu64 " type %{public}u %{public}p",
+        GetId(), config.type, texture.get());
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeCreateSurfaceExt>(GetId(), texture);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, false);
+    }
+}
+
+void RSSurfaceNode::SetSurfaceTexture(const RSSurfaceExtConfig& config)
+{
+    CreateSurfaceExt(config);
+}
+
+void RSSurfaceNode::MarkUiFrameAvailable(bool available)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetIsNotifyUIBufferAvailable>(GetId(), available);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, false);
+        transactionProxy->FlushImplicitTransaction();
+    }
+}
+
+void RSSurfaceNode::SetSurfaceTextureAttachCallBack(const RSSurfaceTextureAttachCallBack& attachCallback)
+{
+#if defined(ROSEN_IOS)
+    RSSurfaceTextureConfig config = {
+        .type = RSSurfaceExtType::SURFACE_PLATFORM_TEXTURE,
+    };
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture) {
+        texture->SetAttachCallback(attachCallback);
+    }
+#else
+    RSSurfaceTextureConfig config = {
+        .type = RSSurfaceExtType::SURFACE_TEXTURE,
+    };
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture) {
+        texture->SetAttachCallback(attachCallback);
+    }
+#endif // ROSEN_IOS
+}
+
+void RSSurfaceNode::SetSurfaceTextureUpdateCallBack(const RSSurfaceTextureUpdateCallBack& updateCallback)
+{
+#if defined(ROSEN_IOS)
+    RSSurfaceTextureConfig config = {
+        .type = RSSurfaceExtType::SURFACE_PLATFORM_TEXTURE,
+    };
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture) {
+        texture->SetUpdateCallback(updateCallback);
+    }
+#else
+    RSSurfaceTextureConfig config = {
+        .type = RSSurfaceExtType::SURFACE_TEXTURE,
+        .additionalData = nullptr
+    };
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture) {
+        texture->SetUpdateCallback(updateCallback);
+    }
+#endif // ROSEN_IOS
+}
+
+void RSSurfaceNode::SetSurfaceTextureInitTypeCallBack(const RSSurfaceTextureInitTypeCallBack& initTypeCallback)
+{
+#if defined(ROSEN_IOS)
+    RSSurfaceTextureConfig config = {
+        .type = RSSurfaceExtType::SURFACE_PLATFORM_TEXTURE,
+    };
+    auto texture = surface_->GetSurfaceExt(config);
+    if (texture) {
+        texture->SetInitTypeCallback(initTypeCallback);
+    }
+#endif // ROSEN_IOS
+}
+#endif
+
+void RSSurfaceNode::SetForeground(bool isForeground)
+{
+    ROSEN_LOGD("RSSurfaceNode::SetForeground, surfaceNodeId:[%" PRIu64 "] isForeground:%s",
+        GetId(), isForeground ? "true" : "false");
+    std::unique_ptr<RSCommand> commandRS =
+        std::make_unique<RSSurfaceNodeSetForeground>(GetId(), isForeground);
+    std::unique_ptr<RSCommand> commandRT =
+        std::make_unique<RSSurfaceNodeSetForeground>(GetId(), isForeground);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(commandRS, true);
+        transactionProxy->AddCommand(commandRT, false);
+    }
+}
+
+void RSSurfaceNode::SetForceUIFirst(bool forceUIFirst)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetForceUIFirst>(GetId(), forceUIFirst);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+}
+
+void RSSurfaceNode::SetAncoFlags(uint32_t flags)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetAncoFlags>(GetId(), flags);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+}
+void RSSurfaceNode::SetHDRPresent(bool hdrPresent, NodeId id)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetHDRPresent>(id, hdrPresent);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        ROSEN_LOGD("SetHDRPresent  RSSurfaceNode");
+        transactionProxy->AddCommand(command, true);
+    }
+}
+
+void RSSurfaceNode::SetSkipDraw(bool skip)
+{
+    isSkipDraw_ = skip;
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetSkipDraw>(GetId(), skip);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGD("RSSurfaceNode::SetSkipDraw, surfaceNodeId:[%" PRIu64 "] skipdraw:%s", GetId(),
+        skip ? "true" : "false");
+}
+
+bool RSSurfaceNode::GetSkipDraw() const
+{
+    return isSkipDraw_;
+}
+
+void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
+{
+#ifdef ROSEN_OHOS
+    if (!RSSystemProperties::IsPcType()) {
+        return;
+    }
+    if (name.empty() || name.length() > WATERMARK_NAME_LENGTH_LIMIT) {
+        ROSEN_LOGE("SetWatermarkEnabled name[%{public}s] is error.", name.c_str());
+        return;
+    }
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetWatermarkEnabled>(GetId(), name, isEnabled);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        ROSEN_LOGI("SetWatermarkEnabled[%{public}s, %{public}" PRIu64 " watermark:%{public}s]",
+            GetName().c_str(), GetId(), name.c_str());
+        transactionProxy->AddCommand(command, true);
+    }
+#endif
+}
+
+void RSSurfaceNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
+{
+    if (abilityState_ == abilityState) {
+        ROSEN_LOGD("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], "
+            "ability state same with before: %{public}s",
+            GetId(), abilityState == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
+    }
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetAbilityState>(GetId(), abilityState);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("RSSurfaceNode::SetAbilityState, transactionProxy is null!");
+        return;
+    }
+    abilityState_ = abilityState;
+    transactionProxy->AddCommand(command, true);
+    ROSEN_LOGI("RSSurfaceNode::SetAbilityState, surfaceNodeId:[%{public}" PRIu64 "], ability state: %{public}s",
+        GetId(), abilityState_ == RSSurfaceNodeAbilityState::FOREGROUND ? "foreground" : "background");
+}
+
+RSSurfaceNodeAbilityState RSSurfaceNode::GetAbilityState() const
+{
+    return abilityState_;
+}
+
+RSInterfaceErrorCode RSSurfaceNode::SetHidePrivacyContent(bool needHidePrivacyContent)
+{
+    auto renderServiceClient =
+        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    if (renderServiceClient != nullptr) {
+        return static_cast<RSInterfaceErrorCode>(
+            renderServiceClient->SetHidePrivacyContent(GetId(), needHidePrivacyContent));
+    }
+    return RSInterfaceErrorCode::UNKNOWN_ERROR;
+}
+
+void RSSurfaceNode::SetHardwareEnableHint(bool enable)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetHardwareEnableHint>(GetId(), enable);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
     }
 }
 } // namespace Rosen

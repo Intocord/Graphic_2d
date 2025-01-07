@@ -27,17 +27,19 @@ class Surface;
 namespace Rosen {
 class RSSurfaceNode;
 class RSTransactionData;
-using TaskRunner = std::function<void(const std::function<void()>&)>;
+using TaskRunner = std::function<void(const std::function<void()>&, uint32_t)>;
+using FlushEmptyCallback = std::function<bool(const uint64_t)>;
 
 class RSC_EXPORT RSUIDirector final {
 public:
     static std::shared_ptr<RSUIDirector> Create();
 
     ~RSUIDirector();
-    void GoBackground();
-    void GoForeground();
+    void GoBackground(bool isTextureExport = false);
+    void GoForeground(bool isTextureExport = false);
     void Init(bool shouldCreateRenderThread = true);
-    void Destroy();
+    void StartTextureExport();
+    void Destroy(bool isTextureExport = false);
     void SetRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode);
     void SetAbilityBGAlpha(uint8_t alpha);
     /**
@@ -46,18 +48,32 @@ public:
      * @param isRenderForced if true, rt will reject partial render and be forced to render all frames
      */
     void SetRTRenderForced(bool isRenderForced);
-    void SetContainerWindow(bool hasContainerWindow, float density);
+    void SetContainerWindow(bool hasContainerWindow, RRect rrect);
+    void SetFlushEmptyCallback(FlushEmptyCallback flushEmptyCallback);
 
     void SetRoot(NodeId root);
-    void SetUITaskRunner(const TaskRunner& uiTaskRunner);
+    void SetUITaskRunner(const TaskRunner& uiTaskRunner, int32_t instanceId = INSTANCE_ID_UNDEFINED);
     void SendMessages(); // post messages to render thread
 
     void SetTimeStamp(uint64_t timeStamp, const std::string& abilityName);
     void SetCacheDir(const std::string& cacheFilePath);
 
-    bool RunningCustomAnimation(uint64_t timeStamp);
+    bool FlushAnimation(uint64_t timeStamp, int64_t vsyncPeriod = 0);
+    bool HasFirstFrameAnimation();
+    void FlushModifier();
+    bool HasUIRunningAnimation();
+    void FlushAnimationStartTime(uint64_t timeStamp);
 
     void SetAppFreeze(bool isAppFreeze);
+
+    void SetRequestVsyncCallback(const std::function<void()>& callback);
+
+    static void PostFrameRateTask(const std::function<void()>& task);
+
+    int32_t GetCurrentRefreshRateMode();
+    int32_t GetAnimateExpectedRate() const;
+
+    uint32_t GetIndex() const;
 
 private:
     void AttachSurface();
@@ -65,7 +81,10 @@ private:
     static void RecvMessages(std::shared_ptr<RSTransactionData> cmds);
     static void ProcessMessages(std::shared_ptr<RSTransactionData> cmds); // receive message
     static void AnimationCallbackProcessor(NodeId nodeId, AnimationId animId, AnimationCallbackEvent event);
-    static void PostTask(const std::function<void()>& task);
+    static void DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskId);
+    static void PostTask(const std::function<void()>& task, int32_t instanceId = INSTANCE_ID_UNDEFINED);
+    static void PostDelayTask(
+        const std::function<void()>& task, uint32_t delay = 0, int32_t instanceId = INSTANCE_ID_UNDEFINED);
 
     RSUIDirector() = default;
     RSUIDirector(const RSUIDirector&) = delete;
@@ -73,18 +92,25 @@ private:
     RSUIDirector& operator=(const RSUIDirector&) = delete;
     RSUIDirector& operator=(const RSUIDirector&&) = delete;
 
+    inline static std::unordered_map<RSUIDirector*, TaskRunner> uiTaskRunners;
+    inline static std::mutex uiTaskRunnersVisitorMutex;
+
     std::mutex mutex_;
     NodeId root_ = 0;
+    int32_t instanceId_ = INSTANCE_ID_UNDEFINED;
 
     bool isActive_ = false;
     bool isUniRenderEnabled_ = false;
     uint64_t refreshPeriod_ = 16666667;
     uint64_t timeStamp_ = 0;
+    uint32_t index_ = 0;
     std::string abilityName_;
     std::weak_ptr<RSSurfaceNode> surfaceNode_;
     int surfaceWidth_ = 0;
     int surfaceHeight_ = 0;
     std::string cacheDir_;
+    static std::function<void()> requestVsyncCallback_;
+    bool isHgmConfigChangeCallbackReg_ = false;
 
     friend class RSApplicationAgentImpl;
     friend class RSRenderThread;

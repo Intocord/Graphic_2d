@@ -16,19 +16,18 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_PIPELINE_RS_CANVAS_DRAWING_RENDER_NODE_H
 #define ROSEN_RENDER_SERVICE_BASE_PIPELINE_RS_CANVAS_DRAWING_RENDER_NODE_H
 
+#include <atomic>
 #include <functional>
 #include <memory>
 
 #include "pipeline/rs_canvas_render_node.h"
+#include "pipeline/rs_recording_canvas.h"
 
 namespace OHOS {
 namespace Rosen {
-struct RSModifierContext;
-#ifndef USE_ROSEN_DRAWING
-using ThreadInfo = std::pair<uint64_t, std::function<void(sk_sp<SkSurface>)>>;
-#else
-using ThreadInfo = std::pair<uint64_t, std::function<void(std::shared_ptr<Drawing::Surface>)>>;
-#endif
+
+using ThreadInfo = std::pair<uint32_t, std::function<void(std::shared_ptr<Drawing::Surface>)>>;
+class RSRecordingCanvas;
 
 class RSB_EXPORT RSCanvasDrawingRenderNode : public RSCanvasRenderNode {
 public:
@@ -36,8 +35,10 @@ public:
     using SharedPtr = std::shared_ptr<RSCanvasDrawingRenderNode>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::CANVAS_DRAWING_NODE;
 
-    explicit RSCanvasDrawingRenderNode(NodeId id, std::weak_ptr<RSContext> context = {});
     virtual ~RSCanvasDrawingRenderNode();
+
+    // Used in uni render thread.
+    void InitRenderContent();
 
     void ProcessRenderContents(RSPaintFilterCanvas& canvas) override;
 
@@ -46,32 +47,73 @@ public:
         return Type;
     }
 
-#ifndef USE_ROSEN_DRAWING
-    bool GetBitmap(SkBitmap& bitmap);
-#else
-    bool GetBitmap(Drawing::Bitmap& bitmap);
-#endif
-
-    void SetSurfaceClearFunc(ThreadInfo threadInfo)
+    bool OpincGetNodeSupportFlag() override
     {
-        curThreadInfo_ = threadInfo;
+        return false;
     }
 
+    Drawing::Bitmap GetBitmap();
+    Drawing::Bitmap GetBitmap(const uint64_t tid);
+    std::shared_ptr<Drawing::Image> GetImage(const uint64_t tid);
+    bool GetPixelmap(const std::shared_ptr<Media::PixelMap> pixelmap, const Drawing::Rect* rect,
+        const uint64_t tid = UINT32_MAX, std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr);
+
+    void SetSurfaceClearFunc(ThreadInfo threadInfo, pid_t threadId = 0)
+    {
+        curThreadInfo_ = threadInfo;
+        threadId_ = threadId;
+    }
+
+    uint32_t GetTid() const;
+
+    void AddDirtyType(RSModifierType modifierType) override;
+    void ClearOp();
+    void ResetSurface(int width, int height);
+    bool IsNeedProcess() const;
+    void ContentStyleSlotUpdate();
+    void SetNeedProcess(bool needProcess);
+    void PlaybackInCorrespondThread();
+    const std::map<RSModifierType, std::list<Drawing::DrawCmdListPtr>>& GetDrawCmdLists() const;
+    void ClearResource() override;
+    void ClearNeverOnTree() override;
+    void CheckCanvasDrawingPostPlaybacked();
+    bool GetIsPostPlaybacked();
 private:
-    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type) const override;
+    explicit RSCanvasDrawingRenderNode(
+        NodeId id, const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
+    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
+    void CheckDrawCmdListSize(RSModifierType type);
     bool ResetSurface(int width, int height, RSPaintFilterCanvas& canvas);
     bool GetSizeFromDrawCmdModifiers(int& width, int& height);
-    bool IsNeedResetSurface(const int& width, const int& height) const;
+    bool IsNeedResetSurface() const;
+    void InitRenderParams() override;
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    bool ResetSurfaceWithTexture(int width, int height, RSPaintFilterCanvas& canvas);
+#endif
 
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkSurface> skSurface_;
-#else
-    std::shared_ptr<Drawing::Bitmap> bitmap_;
+    std::mutex imageMutex_;
     std::shared_ptr<Drawing::Surface> surface_;
+    std::shared_ptr<Drawing::Image> image_;
+    std::shared_ptr<ExtendRecordingCanvas> recordingCanvas_;
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    bool isGpuSurface_ = true;
 #endif
     std::unique_ptr<RSPaintFilterCanvas> canvas_;
-    ThreadInfo curThreadInfo_ = {};
-    ThreadInfo preThreadInfo_ = {};
+    ThreadInfo curThreadInfo_ = { UNI_MAIN_THREAD_INDEX, std::function<void(std::shared_ptr<Drawing::Surface>)>() };
+    ThreadInfo preThreadInfo_ = { UNI_MAIN_THREAD_INDEX, std::function<void(std::shared_ptr<Drawing::Surface>)>() };
+    std::mutex taskMutex_;
+    std::atomic<bool> isNeedProcess_ = false;
+    pid_t threadId_ = 0;
+    std::mutex drawCmdListsMutex_;
+    std::map<RSModifierType, std::list<Drawing::DrawCmdListPtr>> drawCmdLists_;
+    bool isNeverOnTree_ = true;
+    bool isPostPlaybacked_ = false;
+    bool lastOverflowStatus_ = false;
+
+    // Used in uni render thread.
+    uint32_t drawingNodeRenderID = UNI_MAIN_THREAD_INDEX;
+
+    friend class RSCanvasDrawingNodeCommandHelper;
 };
 
 } // namespace Rosen

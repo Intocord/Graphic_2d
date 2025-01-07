@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -35,6 +35,16 @@ constexpr uint32_t LAYER_COMPOSITION_CAPACITY = 12;
 
 constexpr uint32_t DEFAULT_SKIP_FRAME_INTERVAL = 1;
 
+constexpr uint32_t INVALID_EXPECTED_REFRESH_RATE = UINT32_MAX;
+
+constexpr int32_t SCREEN_ROTATION_NUM = 4;
+
+constexpr int32_t RS_ROTATION_0 = 0;
+constexpr int32_t RS_ROTATION_90 = 90;
+constexpr int32_t RS_ROTATION_180 = 180;
+constexpr int32_t RS_ROTATION_270 = 270;
+constexpr int32_t RS_ROTATION_360 = 360;
+
 inline constexpr ScreenId ToScreenId(ScreenPhysicalId physicalId)
 {
     return static_cast<ScreenId>(physicalId);
@@ -59,6 +69,22 @@ enum class ScreenRotation : uint32_t {
     INVALID_SCREEN_ROTATION,
 };
 
+/*
+ * @brief Enumerates screen constraint types, the frame to be displayed on screen at a given time.
+ */
+enum class ScreenConstraintType : uint32_t {
+    CONSTRAINT_NONE = 0,      /**< No constraint */
+    CONSTRAINT_ABSOLUTE,      /**< Absolute timestamp */
+    CONSTRAINT_RELATIVE,      /**< Relative timestamp */
+    CONSTRAINT_ADAPTIVE,      /**< Adaptive vsync mode */
+};
+
+enum class ScreenScaleMode : uint32_t {
+    FILL_MODE = 0,
+    UNISCALE_MODE,
+    INVALID_MODE,
+};
+
 typedef enum : uint32_t {
     BUILT_IN_TYPE_SCREEN = 0,
     EXTERNAL_TYPE_SCREEN,
@@ -71,6 +97,11 @@ typedef enum : uint32_t {
     POWER_STATUS_STANDBY,
     POWER_STATUS_SUSPEND,
     POWER_STATUS_OFF,
+    POWER_STATUS_OFF_FAKE,
+    POWER_STATUS_ON_ADVANCED,
+    POWER_STATUS_OFF_ADVANCED,
+    POWER_STATUS_DOZE,
+    POWER_STATUS_DOZE_SUSPEND,
     POWER_STATUS_BUTT,
     INVALID_POWER_STATUS,
 } ScreenPowerStatus;
@@ -115,11 +146,13 @@ typedef enum : uint32_t {
 
 typedef enum : uint32_t {
     NOT_SUPPORT_HDR = 0,
-    DOLBY_VISION,
-    HDR10,
-    HLG,
-    HDR10_PLUS,
-    HDR_VIVID,
+    VIDEO_HLG,
+    VIDEO_HDR10,
+    VIDEO_HDR_VIVID,
+    IMAGE_HDR_VIVID_DUAL,
+    IMAGE_HDR_VIVID_SINGLE,
+    IMAGE_HDR_ISO_DUAL,
+    IMAGE_HDR_ISO_SINGLE,
 } ScreenHDRFormat;
 
 typedef enum : uint32_t {
@@ -157,8 +190,14 @@ typedef enum : uint32_t {
     WRITE_PARCEL_ERR,
     HDI_ERROR,
     SCREEN_MANAGER_NULL,
-    INTERFACE_CODE_INACCESSIBLE, // next: check new api
+    BLACKLIST_IS_EMPTY,
 } StatusCode;
+
+typedef enum {
+    VIRTUAL_SCREEN_PLAY = 0,
+    VIRTUAL_SCREEN_PAUSE,
+    VIRTUAL_SCREEN_INVALID_STATUS,
+} VirtualScreenStatus;
 
 /*
  * @brief Enumerates screen color key types supported by hardware acceleration.
@@ -234,6 +273,17 @@ inline constexpr typename std::underlying_type<EnumType>::type ECast(EnumType t)
 {
     return static_cast<typename std::underlying_type<EnumType>::type>(t);
 }
+
+inline int32_t ScreenRotationMapping(ScreenRotation screenCorrection)
+{
+    return screenCorrection == ScreenRotation::INVALID_SCREEN_ROTATION ?
+        RS_ROTATION_0 : static_cast<int32_t>(screenCorrection) * RS_ROTATION_90;
+}
+
+typedef enum {
+    SKIP_FRAME_BY_INTERVAL,
+    SKIP_FRAME_BY_REFRESH_RATE,
+} SkipFrameStrategy;
 } // namespace Rosen
 } // namespace OHOS
 

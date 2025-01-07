@@ -141,6 +141,12 @@ void RSPropertiesFuzzTestInner02(RSProperties& properties)
     float x9 = GetData<float>();
     float y9 = GetData<float>();
     Vector2f scale(x9, y9);
+    float x10 = GetData<float>();
+    float y10 = GetData<float>();
+    Vector2f skew(x10, y10);
+    float x11 = GetData<float>();
+    float y11 = GetData<float>();
+    Vector2f persp(x11, y11);
     float alpha = GetData<float>();
     bool alphaOffscreen = GetData<bool>();
     int16_t red1 = GetData<int16_t>();
@@ -171,6 +177,8 @@ void RSPropertiesFuzzTestInner02(RSProperties& properties)
     properties.SetTranslateY(translate);
     properties.SetTranslateZ(translate);
     properties.SetScale(scale);
+    properties.SetSkew(skew);
+    properties.SetPersp(persp);
     properties.SetAlpha(alpha);
     properties.SetAlphaOffscreen(alphaOffscreen);
     properties.SetForegroundColor(color1);
@@ -214,6 +222,10 @@ void RSPropertiesFuzzTestInner03(RSProperties& properties)
     float alpha = GetData<float>();
 
     properties.SetBorderWidth(widthVector);
+    properties.SetBorderDashWidth(widthVector);
+    properties.SetBorderDashGap(widthVector);
+    properties.SetOutlineDashWidth(widthVector);
+    properties.SetOutlineDashGap(widthVector);
     properties.SetBorderStyle(style);
     properties.SetBackgroundFilter(backgroundFilter);
     properties.SetFilter(filter);
@@ -239,6 +251,8 @@ void RSPropertiesFuzzTestInner04(RSProperties& properties)
     bool clipToBounds = GetData<bool>();
     bool clipToFrame = GetData<bool>();
     bool visible = GetData<bool>();
+    float distortionK = GetData<float>();
+    bool distortionDirty = GetData<bool>();
 
     properties.SetScaleX(sx);
     properties.SetScaleY(sy);
@@ -250,6 +264,8 @@ void RSPropertiesFuzzTestInner04(RSProperties& properties)
     properties.SetClipToBounds(clipToBounds);
     properties.SetClipToFrame(clipToFrame);
     properties.SetVisible(visible);
+    properties.SetDistortionK(distortionK);
+    properties.SetDistortionDirty(distortionDirty);
 }
 
 bool RSPropertiesFuzzTest(const uint8_t* data, size_t size)
@@ -286,7 +302,7 @@ bool RSPropertiesPainterFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // getdata
-    SkCanvas skCanvas;
+    Drawing::Canvas tmpCanvas;
     float fLeft = GetData<float>();
     float fTop = GetData<float>();
     float fWidth = GetData<float>();
@@ -302,20 +318,20 @@ bool RSPropertiesPainterFuzzTest(const uint8_t* data, size_t size)
     float skTop = GetData<float>();
     float skRight = GetData<float>();
     float skBottom = GetData<float>();
-    SkRect maskBounds { skLeft, skTop, skRight, skBottom };
+    Drawing::Rect maskBounds { skLeft, skTop, skRight, skBottom };
+    Drawing::Matrix mat;
     Gravity gravity = GetData<Gravity>();
     float fW = GetData<float>();
     float fH = GetData<float>();
-    SkMatrix mat;
 
-    RSPropertiesPainter::Clip(skCanvas, rect);
-    RSPropertiesPainter::DrawBorder(properties, skCanvas);
+    RSPropertiesPainter::Clip(tmpCanvas, rect);
+    RSPropertiesPainter::DrawBorder(properties, tmpCanvas);
     RSPropertiesPainter::GetShadowDirtyRect(dirtyShadow, properties);
-    RSPropertiesPainter::DrawForegroundColor(properties, skCanvas);
-    RSPropertiesPainter::DrawMask(properties, skCanvas);
-    RSPropertiesPainter::DrawMask(properties, skCanvas, maskBounds);
+    RSPropertiesPainter::DrawForegroundColor(properties, tmpCanvas);
+    RSPropertiesPainter::DrawMask(properties, tmpCanvas);
+    RSPropertiesPainter::DrawMask(properties, tmpCanvas, maskBounds);
     RSPropertiesPainter::GetGravityMatrix(gravity, rect, fW, fH, mat);
-    RSPropertiesPainter::Rect2SkRect(rect);
+    RSPropertiesPainter::Rect2DrawingRect(rect);
 
     return true;
 }

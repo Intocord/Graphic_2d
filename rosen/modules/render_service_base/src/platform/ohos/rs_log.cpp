@@ -18,58 +18,86 @@
 #include <cstdarg>
 #include <cstdio>
 #include <securec.h>
-
 #include <hilog/log.h>
+#ifdef NOT_BUILD_FOR_OHOS_SDK
+#include <parameters.h>
+#endif
 
 namespace OHOS {
 namespace Rosen {
 namespace {
-constexpr int MAX_LOG_LENGTH = 2048;
-
-// The "0xD001400" is the domain ID for graphic module that alloted by the OS.
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL_RS = { LOG_CORE, 0xD001400, "OHOS::RS" };
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL_ROSEN = { LOG_CORE, 0xD001400, "OHOS::ROSEN" };
-
 inline const OHOS::HiviewDFX::HiLogLabel& GenerateLabel(RSLog::Tag tag)
 {
     return (tag == RSLog::Tag::RS) ? LABEL_RS : LABEL_ROSEN;
 }
 }
 
-
 void RSLogOutput(RSLog::Tag tag, RSLog::Level level, const char* format, ...)
 {
-    char logStr[MAX_LOG_LENGTH] = {0};
     va_list args;
     va_start(args, format);
-    int ret = vsprintf_s(logStr, MAX_LOG_LENGTH, format, args);
-    if (ret == -1) { // vsprintf_s failed
-        OHOS::HiviewDFX::HiLog::Error(GenerateLabel(tag), "print log error in vsprintf_s");
-        va_end(args);
-        return;
-    }
-    va_end(args);
     switch (level) {
         case RSLog::LEVEL_INFO:
-            OHOS::HiviewDFX::HiLog::Info(GenerateLabel(tag), "%{public}s", logStr);
+            OHOS::HiviewDFX::HiLog::Info(GenerateLabel(tag), format, args);
             break;
 #ifndef ROSEN_DISABLE_DEBUGLOG
         case RSLog::LEVEL_DEBUG:
-            OHOS::HiviewDFX::HiLog::Debug(GenerateLabel(tag), "%{public}s", logStr);
+            OHOS::HiviewDFX::HiLog::Debug(GenerateLabel(tag), format, args);
             break;
 #endif
         case RSLog::LEVEL_WARN:
-            OHOS::HiviewDFX::HiLog::Warn(GenerateLabel(tag), "%{public}s", logStr);
+            OHOS::HiviewDFX::HiLog::Warn(GenerateLabel(tag), format, args);
             break;
         case RSLog::LEVEL_ERROR:
-            OHOS::HiviewDFX::HiLog::Error(GenerateLabel(tag), "%{public}s", logStr);
+            OHOS::HiviewDFX::HiLog::Error(GenerateLabel(tag), format, args);
             break;
         case RSLog::LEVEL_FATAL:
-            OHOS::HiviewDFX::HiLog::Fatal(GenerateLabel(tag), "%{public}s", logStr);
+            OHOS::HiviewDFX::HiLog::Fatal(GenerateLabel(tag), format, args);
             break;
         default:
             break;
     }
+    va_end(args);
 }
+
+RSLogManager::RSLogManager()
+{
+#ifdef NOT_BUILD_FOR_OHOS_SDK
+    std::string flag = OHOS::system::GetParameter(DEBUG_GRAPHIC_LOG_FLAG, "0X0");
+    if (IsFlagValid(flag)) {
+        logFlag_ = static_cast<uint32_t>(std::stoul(flag.substr(INPUT_FLAG_MIN_LENGTH), nullptr, NUMERICAL_BASE));
+        RS_LOGI("RSLogManager init log flag: 0x%{public}X(%{public}u)", logFlag_, logFlag_);
+    }
+#endif
+}
+
+RSLogManager& RSLogManager::GetInstance()
+{
+    static RSLogManager rsLogManager;
+    return rsLogManager;
+}
+
+bool RSLogManager::SetRSLogFlag(std::string& flag)
+{
+    if (IsFlagValid(flag)) {
+#ifdef NOT_BUILD_FOR_OHOS_SDK
+        OHOS::system::SetParameter(DEBUG_GRAPHIC_LOG_FLAG, flag);
+#endif
+        logFlag_ = static_cast<uint32_t>(std::stoul(flag.substr(INPUT_FLAG_MIN_LENGTH), nullptr, NUMERICAL_BASE));
+        RS_LOGI("RSLogManager set log flag: 0x%{public}X(%{public}u)", logFlag_, logFlag_);
+        return true;
+    }
+    return false;
+}
+
+bool RSLogManager::IsFlagValid(std::string& flag)
+{
+    if ((flag.length() > INPUT_FLAG_MIN_LENGTH) && (flag.length() <= INPUT_FLAG_MAX_LENGTH)
+        && (flag.substr(0, INPUT_FLAG_MIN_LENGTH) == "0x" || flag.substr(0, INPUT_FLAG_MIN_LENGTH) == "0X")) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace Rosen
 } // namespace OHOS

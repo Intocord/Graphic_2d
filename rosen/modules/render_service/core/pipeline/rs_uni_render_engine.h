@@ -16,6 +16,7 @@
 #ifndef RS_CORE_PIPELINE_UNI_RENDER_ENGINE_H
 #define RS_CORE_PIPELINE_UNI_RENDER_ENGINE_H
 
+#include "hdi_layer_info.h"
 #include "pipeline/rs_base_render_engine.h"
 
 namespace OHOS {
@@ -26,13 +27,26 @@ public:
     ~RSUniRenderEngine() noexcept = default;
     RSUniRenderEngine(const RSUniRenderEngine&) = delete;
     void operator=(const RSUniRenderEngine&) = delete;
-
     void DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node, BufferDrawParam& params,
         PreProcessFunc preProcess, PostProcessFunc postProcess) override;
+    void DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
+        DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& params, PreProcessFunc preProcess,
+        PostProcessFunc postProcess) override;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
     void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
-        float mirrorAdaptiveCoefficient) override;
+        const ScreenInfo& screenInfo = {}, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB) override;
+#else
+    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
+        const ScreenInfo& screenInfo = {}) override;
+#endif
+    void DrawUIFirstCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params) override;
+private:
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
+#endif
     void DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const LayerInfoPtr& layer,
         BufferDrawParam& params);
+    void DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const LayerInfoPtr& layer);
 };
 } // namespace Rosen
 } // namespace OHOS

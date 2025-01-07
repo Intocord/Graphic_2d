@@ -18,6 +18,10 @@
 #include <chrono>
 #include "hdi_log.h"
 #include "vsync_sampler.h"
+#include <hdf_base.h>
+#include <rs_trace.h>
+#include <mutex>
+#include "v1_2/include/idisplay_composer_interface.h"
 
 #define CHECK_DEVICE_NULL(sptrDevice)                                \
     do {                                                             \
@@ -29,6 +33,9 @@
 
 namespace OHOS {
 namespace Rosen {
+using namespace OHOS::HDI::Display::Composer::V1_0;
+using namespace OHOS::HDI::Display::Composer::V1_1;
+using namespace OHOS::HDI::Display::Composer::V1_2;
 
 std::unique_ptr<HdiScreen> HdiScreen::CreateHdiScreen(uint32_t screenId)
 {
@@ -43,13 +50,12 @@ HdiScreen::HdiScreen(uint32_t screenId) : screenId_(screenId)
 HdiScreen::~HdiScreen()
 {
     HLOGI("Destroy screen, screenId is %{public}d", screenId_);
-
-    Destroy();
 }
 
 void HdiScreen::OnVsync(uint32_t sequence, uint64_t ns, void *data)
 {
-    ScopedBytrace onVsyncTrace(__func__ + std::to_string((ns)));
+    (void)data;
+    ScopedBytrace onVsyncTrace("HdiScreen::OnVsync_" + std::to_string((ns)));
     if (ns == 0) {
         HLOGW("Vsync ns is 0, drop this callback");
         return;
@@ -80,20 +86,11 @@ bool HdiScreen::Init()
 
     int32_t ret = device_->RegScreenVBlankCallback(screenId_, HdiScreen::OnVsync, this);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-        Destroy();
         HLOGE("RegScreenVBlankCallback failed, ret is %{public}d", ret);
         return false;
     }
 
-    ret = device_->SetScreenVsyncEnabled(screenId_, true);
-    if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-        Destroy();
-        HLOGE("SetScreenVsyncEnabled failed, ret is %{public}d", ret);
-        return false;
-    }
-
     HLOGI("Init hdiScreen succeed");
-
     return true;
 }
 
@@ -107,7 +104,7 @@ bool HdiScreen::SetHdiDevice(HdiDevice* device)
         HLOGE("Input HdiDevice is null");
         return false;
     }
-    
+
     device_ = device;
     return true;
 }
@@ -124,16 +121,45 @@ int32_t HdiScreen::GetScreenSupportedModes(std::vector<GraphicDisplayModeInfo> &
     return device_->GetScreenSupportedModes(screenId_, modes);
 }
 
-int32_t HdiScreen::GetScreenMode(uint32_t &modeId) const
+int32_t HdiScreen::GetScreenMode(uint32_t &modeId)
 {
+    std::unique_lock<std::mutex> locker(mutex_);
     CHECK_DEVICE_NULL(device_);
-    return device_->GetScreenMode(screenId_, modeId);
+    if (modeId_ != UINT32_MAX) {
+        modeId = modeId_;
+        return HDF_SUCCESS;
+    }
+    int32_t ret = device_->GetScreenMode(screenId_, modeId);
+    if (ret == HDF_SUCCESS) {
+        modeId_ = modeId;
+    }
+    return ret;
 }
 
-int32_t HdiScreen::SetScreenMode(uint32_t modeId) const
+int32_t HdiScreen::SetScreenMode(uint32_t modeId)
+{
+    std::unique_lock<std::mutex> locker(mutex_);
+    CHECK_DEVICE_NULL(device_);
+    int32_t ret = device_->SetScreenMode(screenId_, modeId);
+    if (ret == HDF_SUCCESS) {
+        modeId_ = modeId;
+    } else {
+        modeId_ = UINT32_MAX;
+    }
+    return ret;
+}
+
+int32_t HdiScreen::SetScreenActiveRect(const GraphicIRect& activeRect)
+{
+    std::unique_lock<std::mutex> locker(mutex_);
+    CHECK_DEVICE_NULL(device_);
+    return device_->SetScreenActiveRect(screenId_, activeRect);
+}
+
+int32_t HdiScreen::SetScreenOverlayResolution(uint32_t width, uint32_t height) const
 {
     CHECK_DEVICE_NULL(device_);
-    return device_->SetScreenMode(screenId_, modeId);
+    return device_->SetScreenOverlayResolution(screenId_, width, height);
 }
 
 int32_t HdiScreen::GetScreenPowerStatus(GraphicDispPowerStatus &status) const
@@ -163,7 +189,13 @@ int32_t HdiScreen::SetScreenBacklight(uint32_t level) const
 int32_t HdiScreen::SetScreenVsyncEnabled(bool enabled) const
 {
     CHECK_DEVICE_NULL(device_);
-    return device_->SetScreenVsyncEnabled(screenId_, enabled);
+    int32_t ret = device_->SetScreenVsyncEnabled(screenId_, enabled);
+    if (ret != HDF_SUCCESS) {
+        HLOGE("SetScreenVsyncEnabled Failed, screenId:%{public}u, enabled:%{public}d, ret:%{public}d",
+            screenId_, enabled, ret);
+        RS_TRACE_NAME_FMT("SetScreenVsyncEnabled Failed, screenId:%u, enabled:%d, ret:%d", screenId_, enabled, ret);
+    }
+    return ret;
 }
 
 int32_t HdiScreen::GetScreenSupportedColorGamuts(std::vector<GraphicColorGamut> &gamuts) const
@@ -214,9 +246,28 @@ int32_t HdiScreen::GetSupportedMetaDataKey(std::vector<GraphicHDRMetadataKey> &k
     return device_->GetSupportedMetaDataKey(screenId_, keys);
 }
 
-void HdiScreen::Destroy()
+int32_t HdiScreen::SetScreenConstraint(uint64_t frameId, uint64_t timestamp, uint32_t type)
 {
+    CHECK_DEVICE_NULL(device_);
+    return device_->SetScreenConstraint(screenId_, frameId, timestamp, type);
 }
 
+bool HdiScreen::GetDisplayPropertyForHardCursor(uint32_t screenId)
+{
+    if (device_ == nullptr) {
+        HLOGE("[%{public}s]: HdiDevice is nullptr.", __func__);
+        return false;
+    }
+    uint64_t propertyValue = 0;
+    if (device_->GetDisplayProperty(screenId,
+        HDI::Display::Composer::V1_2::DISPLAY_CAPBILITY_HARDWARE_CURSOR, propertyValue)
+        != HDI::Display::Composer::V1_2::DISPLAY_SUCCESS) {
+        return false;
+    }
+    if (propertyValue) {
+        return true;
+    }
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

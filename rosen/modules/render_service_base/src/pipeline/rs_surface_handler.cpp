@@ -14,11 +14,18 @@
  */
 
 #include "pipeline/rs_surface_handler.h"
+#ifndef ROSEN_CROSS_PLATFORM
+#include "metadata_helper.h"
+#endif
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
+RSSurfaceHandler::~RSSurfaceHandler() noexcept
+{
+}
 #ifndef ROSEN_CROSS_PLATFORM
-void RSSurfaceHandler::SetConsumer(const sptr<IConsumerSurface>& consumer)
+void RSSurfaceHandler::SetConsumer(sptr<IConsumerSurface> consumer)
 {
     consumer_ = consumer;
 }
@@ -43,5 +50,31 @@ float RSSurfaceHandler::GetGlobalZOrder() const
 {
     return globalZOrder_;
 }
+
+#ifndef ROSEN_CROSS_PLATFORM
+void RSSurfaceHandler::ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer)
+{
+    ConsumeAndUpdateBufferInner(buffer);
+}
+
+void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
+{
+    if (!buffer.buffer) {
+        return;
+    }
+    using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
+    BufferHandleMetaRegion crop;
+    if (MetadataHelper::GetCropRectMetadata(buffer.buffer, crop) == GSERROR_OK) {
+        buffer.buffer->SetCropMetadata({crop.left, crop.top, crop.width, crop.height});
+    }
+    SetBuffer(buffer.buffer, buffer.acquireFence, buffer.damageRect, buffer.timestamp);
+    SetBufferSizeChanged(buffer.buffer);
+    SetCurrentFrameBufferConsumed();
+    RS_LOGD_IF(DEBUG_PIPELINE,
+        "RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer update, "
+        "buffer[timestamp:%{public}" PRId64 ", seq:%{public}" PRIu32 "]",
+        GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
+}
+#endif
 }
 }

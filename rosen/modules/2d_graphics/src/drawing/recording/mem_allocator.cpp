@@ -16,12 +16,15 @@
 #include "recording/mem_allocator.h"
 
 #include "securec.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-
-static constexpr size_t MEM_SIZE_MAX = SIZE_MAX;
+namespace {
+constexpr size_t LARGE_MALLOC = 200000000;
+}
+static constexpr size_t MEM_SIZE_MAX = SIZE_MAX / 2;
 
 MemAllocator::MemAllocator() : isReadOnly_(false), capacity_(0), size_(0), startPtr_(nullptr) {}
 
@@ -69,13 +72,25 @@ void MemAllocator::Clear()
     size_ = 0;
 }
 
+void MemAllocator::ClearData()
+{
+    if (!isReadOnly_ && startPtr_) {
+        delete[] startPtr_;
+    }
+    startPtr_ = nullptr;
+    capacity_ = 0;
+    size_ = 0;
+}
+
 bool MemAllocator::Resize(size_t size)
 {
     if (isReadOnly_ || size == 0 || size > MEM_SIZE_MAX || size < size_) {
         return false;
     }
-
-    char* newData = new char[size];
+    if (size > LARGE_MALLOC) {
+        LOGW("MemAllocator::Resize this time malloc large memory, size:%{public}zu", size);
+    }
+    char* newData = new(std::nothrow) char[size];
     if (!newData) {
         return false;
     }
@@ -95,11 +110,15 @@ bool MemAllocator::Resize(size_t size)
 
 void* MemAllocator::Add(const void* data, size_t size)
 {
-    if (isReadOnly_ || !data || size == 0 || size > MEM_SIZE_MAX) {
+    if (isReadOnly_ || !data || size == 0 || size > MEM_SIZE_MAX || size > MEM_SIZE_MAX - capacity_) {
         return nullptr;
     }
+    auto current = startPtr_ + size_;
+    if (auto mod = reinterpret_cast<uintptr_t>(current) % ALIGN_SIZE; mod != 0) {
+        size_ += ALIGN_SIZE - mod;
+    }
 
-    if (capacity_ - size_ < size) {
+    if (capacity_ == 0 || capacity_ < size_ + size) {
         // The capacity is not enough, expand the capacity
         if (Resize((capacity_ + size) * MEMORY_EXPANSION_FACTOR) == false) {
             return nullptr;
@@ -123,22 +142,23 @@ const void* MemAllocator::GetData() const
     return startPtr_;
 }
 
-uint32_t MemAllocator::AddrToOffset(const void* addr) const
+size_t MemAllocator::AddrToOffset(const void* addr) const
 {
     if (!addr) {
         return 0;
     }
 
-    auto offset = static_cast<uint32_t>(static_cast<const char*>(addr) - startPtr_);
-    if (offset > size_) {
+    size_t offset = static_cast<size_t>(static_cast<const char*>(addr) - startPtr_);
+    if (offset >= size_) {
         return 0;
     }
     return offset;
 }
 
-void* MemAllocator::OffsetToAddr(size_t offset) const
+void* MemAllocator::OffsetToAddr(size_t offset, size_t size) const
 {
-    if (offset >= size_) {
+    if (offset >= size_ || size > size_ || offset > size_ - size) {
+        LOGE("MemAllocator::OffsetToAddr return nullptr.");
         return nullptr;
     }
 

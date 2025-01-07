@@ -11,16 +11,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import("//build/ohos.gni")
 import("//build/test.gni")
 
-module_output_path = "graphic/rosen_engine/render_service_client/modifier"
+module_output_path = "graphic_2d/rosen_engine/render_service_client/modifier"
 
 ##############################  RSRenderServiceClientTest  ##################################
 ohos_unittest("RSRenderServiceClientModifierTest") {
   module_out_path = module_output_path
 
   sources = [
+    "rs_extended_modifier_test.cpp",
+    "rs_modifier_extractor_test.cpp",
+    "rs_modifier_manager_test.cpp",
     "rs_modifier_test.cpp",
+    "rs_property_modifier_test.cpp",
     "rs_property_test.cpp",
   ]
 
@@ -31,13 +36,25 @@ ohos_unittest("RSRenderServiceClientModifierTest") {
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_config",
   ]
 
+  cflags = [
+    "-Dprivate = public",
+    "-Dprotected = public",
+  ]
+
   deps = [
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_src",
     "//third_party/googletest:gtest_main",
   ]
 
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines = [ "USE_ROSEN_DRAWING" ]
+  }
+
   subsystem_name = "graphic"
-  external_deps = [ "c_utils:utils" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
 }
 
 ###############################################################################

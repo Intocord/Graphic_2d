@@ -25,19 +25,6 @@ namespace {
 static constexpr int MAX_FLOATING_WINDOW_NUMBER = 100;
 static constexpr int MAX_WINDOW_NUMBER = 100;
 }
-const std::map<uint32_t, WindowAnimationStubFunc> RSWindowAnimationStub::stubFuncMap_{
-    std::make_pair(RSIWindowAnimationController::ON_START_APP, &RSWindowAnimationStub::StartApp),
-    std::make_pair(RSIWindowAnimationController::ON_APP_TRANSITION, &RSWindowAnimationStub::AppTransition),
-    std::make_pair(RSIWindowAnimationController::ON_APP_BACK_TRANSITION, &RSWindowAnimationStub::AppBackTransition),
-    std::make_pair(RSIWindowAnimationController::ON_MINIMIZE_WINDOW, &RSWindowAnimationStub::MinimizeWindow),
-    std::make_pair(RSIWindowAnimationController::ON_MINIMIZE_ALLWINDOW, &RSWindowAnimationStub::MinimizeAllWindow),
-    std::make_pair(RSIWindowAnimationController::ON_CLOSE_WINDOW, &RSWindowAnimationStub::CloseWindow),
-    std::make_pair(RSIWindowAnimationController::ON_SCREEN_UNLOCK, &RSWindowAnimationStub::ScreenUnlock),
-    std::make_pair(RSIWindowAnimationController::ON_WINDOW_ANIMATION_TARGETS_UPDATE,
-        &RSWindowAnimationStub::WindowAnimationTargetsUpdate),
-    std::make_pair(RSIWindowAnimationController::ON_WALLPAPER_UPDATE, &RSWindowAnimationStub::WallpaperUpdate)
-};
-
 int RSWindowAnimationStub::OnRemoteRequest(uint32_t code, MessageParcel& data,
     MessageParcel& reply, MessageOption &option)
 {
@@ -47,19 +34,40 @@ int RSWindowAnimationStub::OnRemoteRequest(uint32_t code, MessageParcel& data,
         return ERR_INVALID_STATE;
     }
 
-    const auto func = stubFuncMap_.find(code);
-    if (func == stubFuncMap_.end()) {
-        WALOGE("Failed to find function handler!");
-        return ERR_UNKNOWN_TRANSACTION;
+    switch (code) {
+        case RSIWindowAnimationController::ON_START_APP:
+            return StartApp(data, reply);
+        case RSIWindowAnimationController::ON_APP_TRANSITION:
+            return AppTransition(data, reply);
+        case RSIWindowAnimationController::ON_APP_BACK_TRANSITION:
+            return AppBackTransition(data, reply);
+        case RSIWindowAnimationController::ON_MINIMIZE_WINDOW:
+            return MinimizeWindow(data, reply);
+        case RSIWindowAnimationController::ON_MINIMIZE_ALLWINDOW:
+            return MinimizeAllWindow(data, reply);
+        case RSIWindowAnimationController::ON_CLOSE_WINDOW:
+            return CloseWindow(data, reply);
+        case RSIWindowAnimationController::ON_SCREEN_UNLOCK:
+            return ScreenUnlock(data, reply);
+        case RSIWindowAnimationController::ON_WINDOW_ANIMATION_TARGETS_UPDATE:
+            return WindowAnimationTargetsUpdate(data, reply);
+        case RSIWindowAnimationController::ON_WALLPAPER_UPDATE:
+            return WallpaperUpdate(data, reply);
+        default:
+            break;
     }
-
-    return (this->*(func->second))(data, reply);
+    WALOGE("Failed to find function handler!");
+    return ERR_UNKNOWN_TRANSACTION;
 }
 
 int RSWindowAnimationStub::StartApp(MessageParcel& data, MessageParcel& reply)
 {
     WALOGD("Window animation start app!");
-    StartingAppType type = static_cast<StartingAppType>(data.ReadInt32());
+    int32_t type = 0;
+    if (!data.ReadInt32(type)) {
+        WALOGE("Failed to read starting app type!");
+        return ERR_INVALID_DATA;
+    }
     sptr<RSWindowAnimationTarget> startingWindowTarget(data.ReadParcelable<RSWindowAnimationTarget>());
     if (startingWindowTarget == nullptr) {
         WALOGE("Failed to read starting window target!");
@@ -74,7 +82,7 @@ int RSWindowAnimationStub::StartApp(MessageParcel& data, MessageParcel& reply)
         return ERR_INVALID_DATA;
     }
 
-    OnStartApp(type, startingWindowTarget, finishedCallback);
+    OnStartApp(static_cast<StartingAppType>(type), startingWindowTarget, finishedCallback);
     return ERR_NONE;
 }
 
@@ -83,13 +91,13 @@ int RSWindowAnimationStub::AppTransition(MessageParcel& data, MessageParcel& rep
     WALOGD("Window animation transition!");
     sptr<RSWindowAnimationTarget> fromWindowTarget(data.ReadParcelable<RSWindowAnimationTarget>());
     if (fromWindowTarget == nullptr) {
-        WALOGE("Failed to read animation target from!");
+        WALOGE("AppTransition failed to read animation target from!");
         return ERR_INVALID_DATA;
     }
 
     sptr<RSWindowAnimationTarget> toWindowTarget(data.ReadParcelable<RSWindowAnimationTarget>());
     if (toWindowTarget == nullptr) {
-        WALOGE("Failed to read animation target to!");
+        WALOGE("AppTransition failed to read animation target to!");
         return ERR_INVALID_DATA;
     }
 
@@ -97,7 +105,7 @@ int RSWindowAnimationStub::AppTransition(MessageParcel& data, MessageParcel& rep
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("AppTransition failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -110,13 +118,13 @@ int RSWindowAnimationStub::AppBackTransition(MessageParcel& data, MessageParcel&
     WALOGD("Window animation back transition!");
     sptr<RSWindowAnimationTarget> fromWindowTarget(data.ReadParcelable<RSWindowAnimationTarget>());
     if (fromWindowTarget == nullptr) {
-        WALOGE("Failed to read animation target from!");
+        WALOGE("AppBackTransition failed to read animation target from!");
         return ERR_INVALID_DATA;
     }
 
     sptr<RSWindowAnimationTarget> toWindowTarget(data.ReadParcelable<RSWindowAnimationTarget>());
     if (toWindowTarget == nullptr) {
-        WALOGE("Failed to read animation target to!");
+        WALOGE("AppBackTransition failed to read animation target to!");
         return ERR_INVALID_DATA;
     }
 
@@ -124,7 +132,7 @@ int RSWindowAnimationStub::AppBackTransition(MessageParcel& data, MessageParcel&
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("AppBackTransition failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -145,7 +153,7 @@ int RSWindowAnimationStub::MinimizeWindow(MessageParcel& data, MessageParcel& re
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("MinimizeWindow failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -156,13 +164,17 @@ int RSWindowAnimationStub::MinimizeWindow(MessageParcel& data, MessageParcel& re
 int RSWindowAnimationStub::MinimizeAllWindow(MessageParcel& data, MessageParcel& reply)
 {
     WALOGD("Window animation minimize all window!");
-    size_t dataCount = data.ReadUint32();
+    uint32_t dataCount = 0;
+    if (!data.ReadUint32(dataCount)) {
+        WALOGE("Failed to read window count!");
+        return ERR_INVALID_DATA;
+    }
     if (dataCount > MAX_WINDOW_NUMBER) {
         WALOGE("Windows are too much!");
         return ERR_INVALID_DATA;
     }
     std::vector<sptr<RSWindowAnimationTarget>> minimizingWindows;
-    for (size_t i = 0; i < dataCount; i++) {
+    for (uint32_t i = 0; i < dataCount; i++) {
         sptr<RSWindowAnimationTarget> minimizingWindow(data.ReadParcelable<RSWindowAnimationTarget>());
         if (minimizingWindow == nullptr) {
             WALOGE("Failed to read minimizing window!");
@@ -175,7 +187,7 @@ int RSWindowAnimationStub::MinimizeAllWindow(MessageParcel& data, MessageParcel&
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("MinimizeAllWindow failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -196,7 +208,7 @@ int RSWindowAnimationStub::CloseWindow(MessageParcel& data, MessageParcel& reply
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("CloseWindow failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -211,7 +223,7 @@ int RSWindowAnimationStub::ScreenUnlock(MessageParcel& data, MessageParcel& repl
     sptr<RSIWindowAnimationFinishedCallback> finishedCallback =
         iface_cast<RSIWindowAnimationFinishedCallback>(finishcallbackObject);
     if (finishedCallback == nullptr) {
-        WALOGE("Failed to read animation finished callback!");
+        WALOGE("ScreenUnlock failed to read animation finished callback!");
         return ERR_INVALID_DATA;
     }
 
@@ -223,8 +235,18 @@ int RSWindowAnimationStub::WindowAnimationTargetsUpdate(MessageParcel& data, Mes
 {
     WALOGD("Window animation targets update!");
     sptr<RSWindowAnimationTarget> fullScreenWindowTarget = nullptr;
-    if (data.ReadBool()) {
+    bool isFullScreenWindowTarget;
+    if (!data.ReadBool(isFullScreenWindowTarget)) {
+        WALOGE("Failed to read whether there is full screen window target!");
+        return ERR_INVALID_DATA;
+    }
+    
+    if (isFullScreenWindowTarget) {
         fullScreenWindowTarget = data.ReadParcelable<RSWindowAnimationTarget>();
+        if (fullScreenWindowTarget == nullptr) {
+            WALOGE("Failed to read full screen window animation target!");
+            return ERR_INVALID_DATA;
+        }
     }
 
     size_t floatWindowSize = data.ReadUint32();

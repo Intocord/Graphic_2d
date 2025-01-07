@@ -28,6 +28,8 @@
 
 namespace OHOS {
 namespace Rosen {
+static constexpr int NUMBER_FOR_HALF = 2;
+
 RSPathAnimation::RSPathAnimation(std::shared_ptr<RSPropertyBase> property,
     const std::shared_ptr<RSPath>& animationPath) : RSPropertyAnimation(property), animationPath_(animationPath)
 {}
@@ -74,7 +76,7 @@ void RSPathAnimation::SetBeginFraction(float fraction)
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction > endFraction_) {
-        ROSEN_LOGE("Failed to set begin fraction, invalid value:%f", fraction);
+        ROSEN_LOGE("Failed to set begin fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -94,7 +96,7 @@ void RSPathAnimation::SetEndFraction(float fraction)
     }
 
     if (fraction < FRACTION_MIN || fraction > FRACTION_MAX || fraction < beginFraction_) {
-        ROSEN_LOGE("Failed to set end fraction, invalid value:%f", fraction);
+        ROSEN_LOGE("Failed to set end fraction, invalid value:%{public}f", fraction);
         return;
     }
 
@@ -218,16 +220,16 @@ void RSPathAnimation::OnUpdateStagingValue(bool isFirstStart)
     }
 
     float targetRotation = 0.0f;
-    float byRotation = endTangent - startTangent;
     if (isFirstStart) {
-        if (GetAutoReverse() && GetRepeatCount() % 2 == 0) {
+        if (GetAutoReverse() && GetRepeatCount() % NUMBER_FOR_HALF == 0) {
             targetRotation = startTangent;
         } else {
             targetRotation = endTangent;
         }
     } else {
+        float byRotation = endTangent - startTangent;
         float currentRotation = target->GetStagingProperties().GetRotation();
-        if (GetAutoReverse() && GetRepeatCount() % 2 == 0) {
+        if (GetAutoReverse() && GetRepeatCount() % NUMBER_FOR_HALF == 0) {
             targetRotation = IsReversed() ? currentRotation + byRotation
                 : currentRotation - byRotation;
         } else {
@@ -249,6 +251,7 @@ void RSPathAnimation::InitRotationId(const std::shared_ptr<RSNode>& node)
 
 PropertyId RSPathAnimation::GetRotationPropertyId(const std::shared_ptr<RSNode>& node)
 {
+    std::unique_lock<std::recursive_mutex> lock(node->GetPropertyMutex());
     auto iter = node->propertyModifiers_.find(RSModifierType::ROTATION);
     if (iter != node->propertyModifiers_.end()) {
         return iter->second->GetPropertyId();
@@ -264,6 +267,7 @@ PropertyId RSPathAnimation::GetRotationPropertyId(const std::shared_ptr<RSNode>&
 
 void RSPathAnimation::SetRotation(const std::shared_ptr<RSNode>& node, const float rotation)
 {
+    std::unique_lock<std::recursive_mutex> lock(node->GetPropertyMutex());
     auto iter = node->modifiers_.find(rotationId_);
     if (iter != node->modifiers_.end()) {
         auto modifier = iter->second;
@@ -296,7 +300,7 @@ void RSPathAnimation::ReplaceSubString(std::string& sourceStr, const std::string
         sourceStr.replace(position, subStr.length(), newStr);
     }
 
-    ROSEN_LOGD("SVG path:%s", sourceStr.c_str());
+    ROSEN_LOGD("SVG path:%{public}s", sourceStr.c_str());
 }
 
 const std::shared_ptr<RSPath> RSPathAnimation::ProcessPath(const std::string& path, const float startX,
@@ -336,6 +340,10 @@ const std::shared_ptr<RSPath> RSPathAnimation::PreProcessPath(const std::string&
 void RSPathAnimation::InitNeedPath(const std::shared_ptr<RSPropertyBase>& startValue,
     const std::shared_ptr<RSPropertyBase>& endValue)
 {
+    if (startValue == nullptr || endValue == nullptr) {
+        ROSEN_LOGD("Input is invaild, failed to InitNeedPath.");
+        return;
+    }
     auto startVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(startValue);
     auto endVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(endValue);
     if (startValue->GetPropertyType() == RSRenderPropertyType::PROPERTY_VECTOR4F &&

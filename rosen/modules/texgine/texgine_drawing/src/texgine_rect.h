@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkRect.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -53,15 +53,36 @@ public:
     static TexgineRect MakeWH(float w, float h);
 
     /*
+     * @brief Create TexgineRect
+     * @param x The left boundary of TexgineRect
+     * @param y The top boundary of TexgineRect
+     * @param w The width of TexgineRect
+     * @param h The height of TexgineRect
+     * @param skRadii The SkVector of TexgineRect
+     */
+    static TexgineRect MakeRRect(float x, float y, float w, float h, const SkVector skRadii[4]);
+
+    /*
      * @brief Return SkRect that user init or set to TexgineRect
      */
-    std::shared_ptr<SkRect> GetRect() const;
+    std::shared_ptr<RSRect> GetRect() const;
+
+    /*
+     * @brief Return SkRRect that user set to TexgineRect
+     */
+    std::shared_ptr<RSRoundRect> GetRRect() const;
 
     /*
      * @brief Sets SkRect to TexgineRect
      * @param rect SkRect user want
      */
-    void SetRect(const SkRect &rect);
+    void SetRect(const RSRect &rect);
+
+    /*
+     * @brief Sets SkRRect to TexgineRect
+     * @param rect SkRRect user want
+     */
+    void SetRRect(const RSRoundRect &rrect);
 
     float *fLeft_ = nullptr;
     float *fTop_ = nullptr;
@@ -69,7 +90,8 @@ public:
     float *fBottom_ = nullptr;
 
 private:
-    std::shared_ptr<SkRect> rect_ = nullptr;
+    std::shared_ptr<RSRect> rect_ = nullptr;
+    std::shared_ptr<RSRoundRect> rrect_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

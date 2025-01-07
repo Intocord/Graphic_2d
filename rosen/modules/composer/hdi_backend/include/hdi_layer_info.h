@@ -20,7 +20,8 @@
 #include "iconsumer_surface.h"
 #include <surface.h>
 #include <sync_fence.h>
-#include "hdi_log.h"
+#include "graphic_error.h"
+#include "hdi_display_type.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -48,7 +49,8 @@ static const std::map<GraphicCompositionType, std::string> CompositionTypeStrs =
     {GRAPHIC_COMPOSITION_DEVICE_CLEAR,       "4 <device clear composistion>"},
     {GRAPHIC_COMPOSITION_CLIENT_CLEAR,       "5 <client clear composistion>"},
     {GRAPHIC_COMPOSITION_TUNNEL,             "6 <tunnel composistion>"},
-    {GRAPHIC_COMPOSITION_BUTT,               "7 <uninitialized>"},
+    {GRAPHIC_COMPOSITION_SOLID_COLOR,        "7 <layercolor composition>"},
+    {GRAPHIC_COMPOSITION_BUTT,               "8 <uninitialized>"},
 };
 
 static const std::map<GraphicBlendType, std::string> BlendTypeStrs = {
@@ -108,6 +110,16 @@ public:
         zOrder_ = static_cast<uint32_t>(zOrder);
     }
 
+    void SetType(const GraphicLayerType& layerType)
+    {
+        layerType_ = layerType;
+    }
+
+    GraphicLayerType GetType() const
+    {
+        return layerType_;
+    }
+
     void SetAlpha(const GraphicLayerAlpha &alpha)
     {
         layerAlpha_ = alpha;
@@ -125,11 +137,13 @@ public:
 
     void SetVisibleRegions(const std::vector<GraphicIRect> &visibleRegions)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         visibleRegions_ = visibleRegions;
     }
 
     void SetDirtyRegions(const std::vector<GraphicIRect> &dirtyRegions)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         dirtyRegions_ = dirtyRegions;
     }
 
@@ -158,14 +172,19 @@ public:
         boundRect_ = boundRect;
     }
 
-    void SetLayerAdditionalInfo(void *info)
+    void SetLayerColor(GraphicLayerColor layerColor)
     {
-        additionalInfo_ = info;
+        layerColor_ = layerColor;
     }
 
-    void* GetLayerAdditionalInfo()
+    void SetBackgroundColor(GraphicLayerColor backgroundColor)
     {
-        return additionalInfo_;
+        backgroundColor_ = backgroundColor;
+    }
+
+    void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo)
+    {
+        drmCornerRadiusInfo_ = drmCornerRadiusInfo;
     }
 
     void SetColorTransform(const std::vector<float> &matrix)
@@ -196,6 +215,11 @@ public:
     void SetGravity(int32_t gravity)
     {
         gravity_ = gravity;
+    }
+
+    void SetUniRenderFlag(bool isUniRender)
+    {
+        isUniRender_ = isUniRender;
     }
 
     void SetTunnelHandleChange(bool change)
@@ -263,11 +287,13 @@ public:
 
     const std::vector<GraphicIRect> &GetVisibleRegions()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return visibleRegions_;
     }
 
     const std::vector<GraphicIRect> &GetDirtyRegions()
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return dirtyRegions_;
     }
 
@@ -301,9 +327,24 @@ public:
         return gravity_;
     }
 
+    bool GetUniRenderFlag() const
+    {
+        return isUniRender_;
+    }
+
     bool IsPreMulti() const
     {
         return preMulti_;
+    }
+
+    void SetWindowsName(std::vector<std::string>& windowsName)
+    {
+        windowsName_ = windowsName;
+    }
+
+    const std::vector<std::string>& GetWindowsName()
+    {
+        return windowsName_;
     }
 
     const std::vector<float> &GetColorTransform()
@@ -314,6 +355,21 @@ public:
     GraphicColorDataSpace GetColorDataSpace() const
     {
         return colorSpace_;
+    }
+
+    GraphicLayerColor GetLayerColor() const
+    {
+        return layerColor_;
+    }
+
+    GraphicLayerColor GetBackgroundColor() const
+    {
+        return backgroundColor_;
+    }
+
+    const std::vector<float>& GetCornerRadiusInfoForDRM() const
+    {
+        return drmCornerRadiusInfo_;
     }
 
     std::vector<GraphicHDRMetaData> &GetMetaData()
@@ -346,8 +402,80 @@ public:
         presentTimestamp_ = timestamp;
     }
 
+    float GetSdrNit() const
+    {
+        return sdrNit_;
+    }
+
+    float GetDisplayNit() const
+    {
+        return displayNit_;
+    }
+
+    float GetBrightnessRatio() const
+    {
+        return brightnessRatio_;
+    }
+
+    void SetSdrNit(float sdrNit)
+    {
+        sdrNit_ = sdrNit;
+    }
+
+    void SetDisplayNit(float displayNit)
+    {
+        displayNit_ = displayNit;
+    }
+
+    void SetBrightnessRatio(float brightnessRatio)
+    {
+        brightnessRatio_ = brightnessRatio;
+    }
+
+    // source crop tuning
+    int32_t GetLayerSourceTuning() const
+    {
+        return layerSource_;
+    }
+
+    void SetLayerSourceTuning(int32_t layerSouce)
+    {
+        layerSource_ = layerSouce;
+    }
+
+    void SetRotationFixed(bool rotationFixed)
+    {
+        rotationFixed_ = rotationFixed;
+    }
+
+    bool GetRotationFixed() const
+    {
+        return rotationFixed_;
+    }
+
+    void SetLayerArsr(bool arsrTag)
+    {
+        arsrTag_ = arsrTag;
+    }
+
+    bool GetLayerArsr() const
+    {
+        return arsrTag_;
+    }
+
+    void SetNeedBilinearInterpolation(bool need)
+    {
+        needBilinearInterpolation_ = need;
+    }
+
+    bool GetNeedBilinearInterpolation() const
+    {
+        return needBilinearInterpolation_;
+    }
+
     void CopyLayerInfo(const std::shared_ptr<HdiLayerInfo> &layerInfo)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         zOrder_ = layerInfo->GetZorder();
         layerRect_ = layerInfo->GetLayerSize();
         boundRect_ = layerInfo->GetBoundSize();
@@ -362,6 +490,7 @@ public:
         blendType_ = layerInfo->GetBlendType();
         colorTransformMatrix_ = layerInfo->GetColorTransform();
         colorSpace_ = layerInfo->GetColorDataSpace();
+        layerColor_ = layerInfo->GetLayerColor();
         metaData_ = layerInfo->GetMetaData();
         metaDataSet_ = layerInfo->GetMetaDataSet();
         tunnelHandle_ = layerInfo->GetTunnelHandle();
@@ -370,10 +499,17 @@ public:
         pbuffer_= layerInfo->GetPreBuffer();
         acquireFence_ = layerInfo->GetAcquireFence();
         preMulti_ = layerInfo->IsPreMulti();
+        displayNit_ = layerInfo->GetDisplayNit();
+        brightnessRatio_ = layerInfo->GetBrightnessRatio();
+        layerSource_ = layerInfo->GetLayerSourceTuning();
+        rotationFixed_ = layerInfo->GetRotationFixed();
+        arsrTag_ = layerInfo->GetLayerArsr();
+        needBilinearInterpolation_ = layerInfo->GetNeedBilinearInterpolation();
     }
 
     void Dump(std::string &result) const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         if (TransformTypeStrs.find(transformType_) != TransformTypeStrs.end() &&
             CompositionTypeStrs.find(compositionType_) != CompositionTypeStrs.end() &&
             BlendTypeStrs.find(blendType_) != BlendTypeStrs.end()) {
@@ -410,9 +546,15 @@ public:
                 std::to_string(dirtyRegions_[i].w) + ", " +
                 std::to_string(dirtyRegions_[i].h) + "], ";
         }
+        result += "layerColor = [R:" + std::to_string(layerColor_.r) + ", G:" +
+            std::to_string(layerColor_.g) + ", B:" +
+            std::to_string(layerColor_.b) + ", A:" +
+            std::to_string(layerColor_.a) + "],";
         if (cSurface_ != nullptr) {
             cSurface_->Dump(result);
         }
+        result += " displayNit = " + std::to_string(displayNit_) +
+            ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     }
 
     RosenError SetLayerMaskInfo(LayerMask mask)
@@ -422,7 +564,6 @@ public:
             case LayerMask::LAYER_MASK_HBM_SYNC:
                 break;
             default:
-                HLOGE("Invalid argument [mask:%{public}d]", static_cast<int32_t>(mask));
                 return ROSEN_ERROR_INVALID_ARGUMENTS;
         }
 
@@ -434,10 +575,21 @@ public:
     {
         return layerMask_;
     }
+
+    inline uint64_t GetNodeId()
+    {
+        return nodeId_;
+    }
+
+    void SetNodeId(uint64_t nodeId)
+    {
+        nodeId_ = nodeId;
+    }
     /* hdiLayer get layer info end */
 
 private:
     uint32_t zOrder_ = 0;
+    GraphicLayerType layerType_ = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     GraphicIRect layerRect_;
     GraphicIRect boundRect_; // node's bound width and height related to this layer, used for uni render redraw
     std::vector<GraphicIRect> visibleRegions_;
@@ -445,26 +597,39 @@ private:
     GraphicIRect cropRect_;
     GraphicMatrix matrix_; // matrix used for uni render redraw
     int32_t gravity_; // used for uni render redraw
+    bool isUniRender_ = false; // true for uni render layer (DisplayNode)
     GraphicLayerAlpha layerAlpha_;
     GraphicTransformType transformType_ = GraphicTransformType::GRAPHIC_ROTATE_BUTT;
     GraphicCompositionType compositionType_;
     GraphicBlendType blendType_;
     std::vector<float> colorTransformMatrix_;
+    GraphicLayerColor layerColor_;
+    GraphicLayerColor backgroundColor_;
     GraphicColorDataSpace colorSpace_ = GraphicColorDataSpace::GRAPHIC_COLOR_DATA_SPACE_UNKNOWN;
     std::vector<GraphicHDRMetaData> metaData_;
     GraphicHDRMetaDataSet metaDataSet_;
     sptr<SurfaceTunnelHandle> tunnelHandle_ = nullptr;
+    std::vector<std::string> windowsName_;
     bool tunnelHandleChange_ = false;
     bool IsSupportedPresentTimestamp_ = false;
     GraphicPresentTimestamp presentTimestamp_ = {GRAPHIC_DISPLAY_PTS_UNSUPPORTED, 0};
 
-    void *additionalInfo_ = nullptr;
     sptr<IConsumerSurface> cSurface_ = nullptr;
-    sptr<SyncFence> acquireFence_ = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     sptr<SurfaceBuffer> sbuffer_ = nullptr;
     sptr<SurfaceBuffer> pbuffer_ = nullptr;
     bool preMulti_ = false;
+    bool needBilinearInterpolation_ = false;
     LayerMask layerMask_ = LayerMask::LAYER_MASK_NORMAL;
+    mutable std::mutex mutex_;
+    int32_t sdrNit_ = 500; // default sdr nit
+    int32_t displayNit_ = 500; // default luminance for sdr
+    float brightnessRatio_ = 1.0f; // default ratio for sdr
+    uint64_t nodeId_ = 0;
+    int32_t layerSource_ = 0; // default layer source tag
+    bool rotationFixed_ = false;
+    bool arsrTag_ = true;
+    std::vector<float> drmCornerRadiusInfo_;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -23,6 +23,21 @@ using namespace OHOS;
 namespace OHOS {
 namespace Rosen {
 
+class BufferConsumerListener : public IBufferConsumerListener {
+public:
+    explicit BufferConsumerListener(HdiFramebufferSurface& fbSurface) : fbSurface_(fbSurface) {}
+
+    ~BufferConsumerListener() {}
+
+private:
+    void OnBufferAvailable() override
+    {
+        fbSurface_.OnBufferAvailable();
+    }
+
+    HdiFramebufferSurface& fbSurface_;
+};
+
 HdiFramebufferSurface::HdiFramebufferSurface()
 {
 }
@@ -35,7 +50,7 @@ sptr<HdiFramebufferSurface> HdiFramebufferSurface::CreateFramebufferSurface()
 {
     sptr<HdiFramebufferSurface> fbSurface = new HdiFramebufferSurface();
 
-    SurfaceError ret = fbSurface->CreateSurface(fbSurface);
+    SurfaceError ret = fbSurface->CreateSurface();
     if (ret != SURFACE_ERROR_OK) {
         HLOGE("FramebufferSurface CreateSurface failed, ret is %{public}d", ret);
         return nullptr;
@@ -50,15 +65,18 @@ sptr<HdiFramebufferSurface> HdiFramebufferSurface::CreateFramebufferSurface()
     return fbSurface;
 }
 
-SurfaceError HdiFramebufferSurface::CreateSurface(sptr<HdiFramebufferSurface> &fbSurface)
+SurfaceError HdiFramebufferSurface::CreateSurface()
 {
     consumerSurface_ = IConsumerSurface::Create("FrameBuffer");
+    if (consumerSurface_ == nullptr) {
+        return SURFACE_ERROR_NO_CONSUMER;
+    }
 
     sptr<IBufferProducer> producer = consumerSurface_->GetProducer();
     producerSurface_ = Surface::CreateSurfaceAsProducer(producer);
 
-    sptr<IBufferConsumerListener> listener = fbSurface;
-    SurfaceError ret = consumerSurface_->RegisterConsumerListener(listener);
+    listener_ = new BufferConsumerListener(*this);
+    SurfaceError ret = consumerSurface_->RegisterConsumerListener(listener_);
     if (ret != SURFACE_ERROR_OK) {
         return SURFACE_ERROR_NO_CONSUMER;
     }
@@ -68,6 +86,9 @@ SurfaceError HdiFramebufferSurface::CreateSurface(sptr<HdiFramebufferSurface> &f
 
 SurfaceError HdiFramebufferSurface::SetBufferQueueSize(uint32_t bufferSize)
 {
+    if (consumerSurface_ == nullptr) {
+        return SURFACE_ERROR_NO_CONSUMER;
+    }
     SurfaceError ret = consumerSurface_->SetQueueSize(bufferSize);
     if (ret != SURFACE_ERROR_OK) {
         HLOGE("fb SetQueueSize failed, ret is %{public}d", ret);
@@ -88,10 +109,13 @@ uint32_t HdiFramebufferSurface::GetBufferQueueSize()
 
 void HdiFramebufferSurface::OnBufferAvailable()
 {
-    sptr<SurfaceBuffer> buffer;
+    if (consumerSurface_ == nullptr) {
+        return;
+    }
+    sptr<SurfaceBuffer> buffer = nullptr;
     int64_t timestamp = 0;
     Rect damage = {0};
-    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
     SurfaceError ret = consumerSurface_->AcquireBuffer(buffer, acquireFence,
                                                        timestamp, damage);
     if (ret != SURFACE_ERROR_OK || buffer == nullptr) {
@@ -127,8 +151,9 @@ std::unique_ptr<FrameBufferEntry> HdiFramebufferSurface::GetFramebuffer()
 int32_t HdiFramebufferSurface::ReleaseFramebuffer(
     sptr<SurfaceBuffer> &buffer, const sptr<SyncFence>& releaseFence)
 {
-    if (buffer == nullptr) {
-        HLOGI("HdiFramebufferSurface::ReleaseFramebuffer: buffer is null, no need to release.");
+    if (buffer == nullptr || consumerSurface_ == nullptr) {
+        HLOGI("HdiFramebufferSurface::ReleaseFramebuffer:"
+            " buffer or consumerSurface_ is null, no need to release.");
         return 0;
     }
 
@@ -138,6 +163,14 @@ int32_t HdiFramebufferSurface::ReleaseFramebuffer(
     }
 
     return ret;
+}
+
+void HdiFramebufferSurface::ClearFrameBuffer()
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    while (!availableBuffers_.empty()) {
+        availableBuffers_.pop();
+    }
 }
 
 void HdiFramebufferSurface::Dump(std::string &result)

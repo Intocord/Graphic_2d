@@ -13,14 +13,25 @@
 
 import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
+import("$graphic_2d_root/rosen/modules/render_service_base/config.gni")
 
-module_output_path = "graphic/rosen_engine/render_service_base/memory"
+module_output_path = "graphic_2d/rosen_engine/render_service_base/memory"
 
 ##############################  RSRenderServiceBaseMemoryTest  ##################################
 ohos_unittest("RSRenderServiceBaseMemoryTest") {
   module_out_path = module_output_path
+  external_deps = []
+  defines = []
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+  }
 
-  sources = [ "rs_tag_tracker_test.cpp" ]
+  sources = [
+    "rs_memory_flow_control_test.cpp",
+    "rs_memory_graphic_test.cpp",
+    "rs_memory_track_test.cpp",
+    "rs_tag_tracker_test.cpp",
+  ]
 
   configs = [
     ":render_test",
@@ -33,21 +44,22 @@ ohos_unittest("RSRenderServiceBaseMemoryTest") {
     "$graphic_2d_root/rosen/test/include",
   ]
 
+  cflags = [
+    "-Dprivate = public",
+    "-Dprotected = public",
+  ]
+
   deps = [
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
     "//third_party/googletest:gtest_main",
   ]
 
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-  }
-
-  external_deps = [
+  external_deps += [
     "c_utils:utils",
     "init:libbegetutil",
     "ipc:ipc_core",
+    "skia:skia_canvaskit",
   ]
 
   subsystem_name = "graphic"

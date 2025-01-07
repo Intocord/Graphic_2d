@@ -15,10 +15,13 @@
 
 #include "texgine_font.h"
 
+#include <include/core/SkFontTypes.h>
+
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-std::shared_ptr<SkFont> TexgineFont::GetFont() const
+#define DEFAULT_ITALIC 1.0f
+std::shared_ptr<RSFont> TexgineFont::GetFont() const
 {
     return font_;
 }
@@ -26,24 +29,48 @@ std::shared_ptr<SkFont> TexgineFont::GetFont() const
 void TexgineFont::SetTypeface(const std::shared_ptr<TexgineTypeface> tf)
 {
     if (tf) {
-        font_->setTypeface(tf->GetTypeface());
+        font_->SetTypeface(tf->GetTypeface());
     } else {
-        font_->setTypeface(nullptr);
+        font_->SetTypeface(nullptr);
     }
 }
 
 void TexgineFont::SetSize(float textSize)
 {
-    font_->setSize(textSize);
+    font_->SetSize(textSize);
 }
 
-float TexgineFont::GetMetrics(TexgineFontMetrics *metrics) const
+float TexgineFont::GetMetrics(std::shared_ptr<TexgineFontMetrics> metrics) const
 {
     if (metrics == nullptr) {
         return 0;
     }
 
-    return font_->getMetrics(metrics->GetFontMetrics().get());
+    return font_->GetMetrics(metrics->GetFontMetrics().get());
+}
+void TexgineFont::SetSubpixel(const bool isSubpixel)
+{
+    font_->SetSubpixel(isSubpixel);
+}
+
+void TexgineFont::SetEdging(const FontEdging edging)
+{
+    font_->SetEdging(static_cast<Drawing::FontEdging>(edging));
+}
+
+void TexgineFont::SetHinting(const TexgineFontHinting hinting)
+{
+    font_->SetHinting(static_cast<Drawing::FontHinting>(hinting));
+}
+
+void TexgineFont::SetSkewX()
+{
+    font_->SetSkewX(-DEFAULT_ITALIC / 4); // standard italic offset is 1/4
+}
+
+void TexgineFont::SetBold()
+{
+    font_->SetEmbolden(true);
 }
 } // namespace TextEngine
 } // namespace Rosen

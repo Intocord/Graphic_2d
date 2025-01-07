@@ -14,12 +14,13 @@
  */
 
 #include "hdi_device_impl.h"
+#include "hdi_log.h"
 #include <cstddef>
 #include <cstdlib>
 #include <mutex>
 #include <scoped_bytrace.h>
-#include <valarray>
 #include <securec.h>
+#include "v1_2/include/idisplay_composer_interface.h"
 
 #define CHECK_FUNC(composerSptr)                                     \
     do {                                                             \
@@ -27,13 +28,15 @@
             HLOGD("[%{public}s]composerSptr is nullptr.", __func__); \
             return GRAPHIC_DISPLAY_NULL_PTR;                         \
         }                                                            \
-    } while(0) 
+    } while (0)
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 using namespace OHOS::HDI::Display::Composer::V1_0;
-using IDisplayComposerInterfaceSptr = sptr<IDisplayComposerInterface>;
+using namespace OHOS::HDI::Display::Composer::V1_1;
+using namespace OHOS::HDI::Display::Composer::V1_2;
+using IDisplayComposerInterfaceSptr = sptr<Composer::V1_2::IDisplayComposerInterface>;
 static IDisplayComposerInterfaceSptr g_composer;
 }
 
@@ -62,16 +65,16 @@ HdiDeviceImpl::~HdiDeviceImpl()
     Destroy();
 }
 
-RosenError HdiDeviceImpl::Init()
+bool HdiDeviceImpl::Init()
 {
     if (g_composer == nullptr) {
-        g_composer = IDisplayComposerInterface::Get();
+        g_composer = Composer::V1_2::IDisplayComposerInterface::Get();
         if (g_composer == nullptr) {
             HLOGE("IDisplayComposerInterface::Get return nullptr.");
-            return ROSEN_ERROR_NOT_INIT;
+            return false;
         }
     }
-    return ROSEN_ERROR_OK;
+    return true;
 }
 
 void HdiDeviceImpl::Destroy()
@@ -86,11 +89,16 @@ int32_t HdiDeviceImpl::RegHotPlugCallback(HotPlugCallback callback, void *data)
     return g_composer->RegHotPlugCallback(callback, data);
 }
 
+int32_t HdiDeviceImpl::RegRefreshCallback(RefreshCallback callback, void *data)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->RegRefreshCallback(callback, data);
+}
+
 bool HdiDeviceImpl::RegHwcDeadCallback(OnHwcDeadCallback callback, void *data)
 {
     CHECK_FUNC(g_composer);
-    sptr<HwcDeathRecipient> recipient = new HwcDeathRecipient(callback, data);
-    return g_composer->AddDeathRecipient(recipient);
+    return g_composer->AddDeathRecipient(new HwcDeathRecipient(callback, data));
 }
 
 int32_t HdiDeviceImpl::RegScreenVBlankCallback(uint32_t screenId, VBlankCallback callback, void *data)
@@ -99,8 +107,29 @@ int32_t HdiDeviceImpl::RegScreenVBlankCallback(uint32_t screenId, VBlankCallback
     return g_composer->RegDisplayVBlankCallback(screenId, callback, data);
 }
 
+int32_t HdiDeviceImpl::RegScreenVBlankIdleCallback(OnVBlankIdleCallback callback, void *data)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->RegDisplayVBlankIdleCallback(callback, data);
+}
+
+int32_t HdiDeviceImpl::SetScreenConstraint(uint32_t screenId, uint64_t frameId, uint64_t timestamp, uint32_t type)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetDisplayConstraint(screenId, frameId, timestamp, type);
+}
+
+int32_t HdiDeviceImpl::GetDisplayProperty(uint32_t screenId, uint32_t propertyId, uint64_t& propertyValue)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->GetDisplayProperty(screenId, propertyId, propertyValue);
+}
+
 int32_t HdiDeviceImpl::SetScreenVsyncEnabled(uint32_t screenId, bool enabled)
 {
+    HLOGD("SetScreenVsyncEnabled, screenId:%{public}u, enabled:%{public}d", screenId, enabled);
+    ScopedBytrace trace("SetScreenVsyncEnabled, screenId:" + std::to_string(screenId) +
+                        ", enabled:" + std::to_string(enabled));
     CHECK_FUNC(g_composer);
     return g_composer->SetDisplayVsyncEnabled(screenId, enabled);
 }
@@ -109,6 +138,8 @@ int32_t HdiDeviceImpl::GetScreenCapability(uint32_t screenId, GraphicDisplayCapa
 {
     CHECK_FUNC(g_composer);
     DisplayCapability hdiInfo;
+    uint32_t propertyId = DisplayPropertyID::DISPLAY_PROPERTY_ID_SKIP_VALIDATE;
+    uint64_t propertyValue;
     int32_t ret = g_composer->GetDisplayCapability(screenId, hdiInfo);
     if (ret == GRAPHIC_DISPLAY_SUCCESS) {
         info.name = hdiInfo.name;
@@ -130,6 +161,8 @@ int32_t HdiDeviceImpl::GetScreenCapability(uint32_t screenId, GraphicDisplayCapa
             info.props.emplace_back(graphicProperty);
         }
     }
+
+    (void)g_composer->GetDisplayProperty(screenId, propertyId, propertyValue);
     return ret;
 }
 
@@ -169,10 +202,31 @@ int32_t HdiDeviceImpl::SetScreenMode(uint32_t screenId, uint32_t modeId)
     return g_composer->SetDisplayMode(screenId, modeId);
 }
 
+int32_t HdiDeviceImpl::SetScreenActiveRect(uint32_t screenId, const GraphicIRect& activeRect)
+{
+    if (activeRect.w <= 0 || activeRect.h <= 0) {
+        return GRAPHIC_DISPLAY_PARAM_ERR;
+    }
+    CHECK_FUNC(g_composer);
+    IRect hdiActiveRect {
+        .x = activeRect.x,
+        .y = activeRect.y,
+        .w = activeRect.w,
+        .h = activeRect.h,
+    };
+    return g_composer->SetDisplayActiveRegion(screenId, hdiActiveRect);
+}
+
+int32_t HdiDeviceImpl::SetScreenOverlayResolution(uint32_t screenId, uint32_t width, uint32_t height)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetDisplayOverlayResolution(screenId, width, height);
+}
+
 int32_t HdiDeviceImpl::GetScreenPowerStatus(uint32_t screenId, GraphicDispPowerStatus &status)
 {
     CHECK_FUNC(g_composer);
-    DispPowerStatus hdiStatus;
+    HDI::Display::Composer::V1_0::DispPowerStatus hdiStatus;
     int32_t ret = g_composer->GetDisplayPowerStatus(screenId, hdiStatus);
     if (ret == GRAPHIC_DISPLAY_SUCCESS) {
         status = static_cast<GraphicDispPowerStatus>(hdiStatus);
@@ -183,7 +237,8 @@ int32_t HdiDeviceImpl::GetScreenPowerStatus(uint32_t screenId, GraphicDispPowerS
 int32_t HdiDeviceImpl::SetScreenPowerStatus(uint32_t screenId, GraphicDispPowerStatus status)
 {
     CHECK_FUNC(g_composer);
-    return g_composer->SetDisplayPowerStatus(screenId, static_cast<DispPowerStatus>(status));
+    return g_composer->SetDisplayPowerStatus(screenId,
+        static_cast<HDI::Display::Composer::V1_0::DispPowerStatus>(status));
 }
 
 int32_t HdiDeviceImpl::GetScreenBacklight(uint32_t screenId, uint32_t &level)
@@ -208,8 +263,7 @@ int32_t HdiDeviceImpl::GetScreenCompChange(uint32_t screenId, std::vector<uint32
                                            std::vector<int32_t> &types)
 {
     CHECK_FUNC(g_composer);
-    int32_t ret = g_composer->GetDisplayCompChange(screenId, layersId, types);
-    return ret;
+    return g_composer->GetDisplayCompChange(screenId, layersId, types);
 }
 
 int32_t HdiDeviceImpl::SetScreenClientBuffer(uint32_t screenId, const BufferHandle *buffer, uint32_t cacheIndex,
@@ -220,8 +274,7 @@ int32_t HdiDeviceImpl::SetScreenClientBuffer(uint32_t screenId, const BufferHand
         return GRAPHIC_DISPLAY_PARAM_ERR;
     }
 
-    int32_t fenceFd = fence->Get();
-    return g_composer->SetDisplayClientBuffer(screenId, buffer, cacheIndex, fenceFd);
+    return g_composer->SetDisplayClientBuffer(screenId, buffer, cacheIndex, fence->Get());
 }
 
 int32_t HdiDeviceImpl::SetScreenClientBufferCacheCount(uint32_t screen, uint32_t count)
@@ -247,29 +300,6 @@ int32_t HdiDeviceImpl::SetScreenClientDamage(uint32_t screenId, const std::vecto
         hdiDamageRect.emplace_back(tempDamageRect);
     }
     return g_composer->SetDisplayClientDamage(screenId, hdiDamageRect);
-}
-
-int32_t HdiDeviceImpl::GetScreenReleaseFence(uint32_t screenId, std::vector<uint32_t> &layers,
-                                             std::vector<sptr<SyncFence>> &fences)
-{
-    CHECK_FUNC(g_composer);
-    std::vector<int32_t> fenceFds;
-    int32_t ret = g_composer->GetDisplayReleaseFence(screenId, layers, fenceFds);
-    if (ret != GRAPHIC_DISPLAY_SUCCESS || fenceFds.size() == 0) {
-        return ret;
-    }
-
-    size_t fencesNum = fenceFds.size();
-    fences.resize(fencesNum);
-    for (size_t i = 0; i < fencesNum; i++) {
-        if (fenceFds[i] >= 0) {
-            fences[i] = new SyncFence(fenceFds[i]);
-        } else {
-            fences[i] = new SyncFence(-1);
-        }
-    }
-
-    return ret;
 }
 
 int32_t HdiDeviceImpl::GetScreenSupportedColorGamuts(uint32_t screenId, std::vector<GraphicColorGamut> &gamuts)
@@ -342,8 +372,7 @@ int32_t HdiDeviceImpl::GetHDRCapabilityInfos(uint32_t screenId, GraphicHDRCapabi
     info.formats.clear();
     info.formats.reserve(formatCount);
     for (uint32_t i = 0; i < formatCount; i++) {
-        GraphicHDRFormat format = static_cast<GraphicHDRFormat>(hdiInfo.formats[i]);
-        info.formats.emplace_back(format);
+        info.formats.emplace_back(static_cast<GraphicHDRFormat>(hdiInfo.formats[i]));
     }
     info.maxLum = hdiInfo.maxLum;
     info.maxAverageLum = hdiInfo.maxAverageLum;
@@ -362,8 +391,7 @@ int32_t HdiDeviceImpl::GetSupportedMetaDataKey(uint32_t screenId, std::vector<Gr
     keys.clear();
     keys.reserve(hdiKeys.size());
     for (auto iter = hdiKeys.begin(); iter != hdiKeys.end(); iter++) {
-        GraphicHDRMetadataKey tempKey = static_cast<GraphicHDRMetadataKey>(*iter);
-        keys.emplace_back(tempKey);
+        keys.emplace_back(static_cast<GraphicHDRMetadataKey>(*iter));
     }
     return ret;
 }
@@ -381,6 +409,35 @@ int32_t HdiDeviceImpl::Commit(uint32_t screenId, sptr<SyncFence> &fence)
         fence = new SyncFence(-1);
     }
 
+    return ret;
+}
+
+int32_t HdiDeviceImpl::CommitAndGetReleaseFence(uint32_t screenId, sptr<SyncFence> &fence, int32_t &skipState,
+    bool &needFlush, std::vector<uint32_t> &layers, std::vector<sptr<SyncFence>> &fences, bool isValidated)
+{
+    ScopedBytrace bytrace(__func__);
+    CHECK_FUNC(g_composer);
+    int32_t fenceFd = -1;
+    std::vector<int32_t> fenceFds;
+
+    int32_t ret = g_composer->CommitAndGetReleaseFence(
+        screenId, fenceFd, skipState, needFlush, layers, fenceFds, isValidated);
+
+    if (skipState == 0 || fenceFd >= 0) {
+        fence = new SyncFence(fenceFd);
+    } else {
+        fence = new SyncFence(-1);
+    }
+
+    size_t fencesNum = fenceFds.size();
+    fences.resize(fencesNum);
+    for (size_t i = 0; i < fencesNum; i++) {
+        if (fenceFds[i] >= 0) {
+            fences[i] = new SyncFence(fenceFds[i]);
+        } else {
+            fences[i] = new SyncFence(-1);
+        }
+    }
     return ret;
 }
 /* set & get device screen info end */
@@ -467,7 +524,8 @@ int32_t HdiDeviceImpl::SetLayerBuffer(uint32_t screenId, uint32_t layerId, const
 int32_t HdiDeviceImpl::SetLayerCompositionType(uint32_t screenId, uint32_t layerId, GraphicCompositionType type)
 {
     CHECK_FUNC(g_composer);
-    CompositionType hdiType = static_cast<CompositionType>(type);
+    HDI::Display::Composer::V1_0::CompositionType hdiType
+        = static_cast<HDI::Display::Composer::V1_0::CompositionType>(type);
     return g_composer->SetLayerCompositionType(screenId, layerId, hdiType);
 }
 
@@ -500,6 +558,21 @@ int32_t HdiDeviceImpl::SetLayerPreMulti(uint32_t screenId, uint32_t layerId, boo
 {
     CHECK_FUNC(g_composer);
     return g_composer->SetLayerPreMulti(screenId, layerId, isPreMulti);
+}
+
+int32_t HdiDeviceImpl::SetLayerColor(uint32_t screenId, uint32_t layerId, GraphicLayerColor layerColor)
+{
+    CHECK_FUNC(g_composer);
+    LayerColor color = {
+        .r = layerColor.r,
+        .g = layerColor.g,
+        .b = layerColor.b,
+        .a = layerColor.a
+    };
+
+    HLOGD("SetLayerColor screenId:%{public}u, layerId:%{public}u", screenId, layerId);
+
+    return g_composer->SetLayerColor(screenId, layerId, color);
 }
 
 int32_t HdiDeviceImpl::SetLayerColorTransform(uint32_t screenId, uint32_t layerId, const std::vector<float> &matrix)
@@ -550,6 +623,34 @@ int32_t HdiDeviceImpl::SetLayerMetaDataSet(uint32_t screenId, uint32_t layerId, 
     return g_composer->SetLayerMetaDataSet(screenId, layerId, hdiKey, metaData);
 }
 
+std::vector<std::string>& HdiDeviceImpl::GetSupportedLayerPerFrameParameterKey()
+{
+    std::call_once(layerPerFrameParameterKeyCreateFlag_, [this]() {
+        CHECK_FUNC(g_composer);
+        if (g_composer->GetSupportedLayerPerFrameParameterKey(layerPerFrameParameterKeys_) != 0) {
+            HLOGW("get supported layer perframe parameter key failed!");
+        }
+
+        return GRAPHIC_DISPLAY_SUCCESS;
+    });
+
+    return layerPerFrameParameterKeys_;
+}
+
+int32_t HdiDeviceImpl::SetLayerPerFrameParameter(uint32_t devId, uint32_t layerId, const std::string& key,
+                                                 const std::vector<int8_t>& value)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetLayerPerFrameParameter(devId, layerId, key, value);
+}
+
+int32_t HdiDeviceImpl::SetLayerPerFrameParameterSmq(uint32_t devId, uint32_t layerId, const std::string& key,
+    const std::vector<int8_t>& value)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetLayerPerFrameParameter(devId, layerId, key, value);
+}
+
 int32_t HdiDeviceImpl::SetLayerTunnelHandle(uint32_t screenId, uint32_t layerId, GraphicExtDataHandle *handle)
 {
     CHECK_FUNC(g_composer);
@@ -596,7 +697,7 @@ int32_t HdiDeviceImpl::CreateLayer(uint32_t screenId, const GraphicLayerInfo &la
         .width = layerInfo.width,
         .height = layerInfo.height,
         .type = static_cast<LayerType>(layerInfo.type),
-        .pixFormat = static_cast<PixelFormat>(layerInfo.pixFormat),
+        .pixFormat = static_cast<HDI::Display::Composer::V1_0::PixelFormat>(layerInfo.pixFormat),
     };
     return g_composer->CreateLayer(screenId, hdiLayerInfo, cacheCount, layerId);
 }
@@ -605,6 +706,18 @@ int32_t HdiDeviceImpl::CloseLayer(uint32_t screenId, uint32_t layerId)
 {
     CHECK_FUNC(g_composer);
     return g_composer->DestroyLayer(screenId, layerId);
+}
+
+int32_t HdiDeviceImpl::ClearLayerBuffer(uint32_t screenId, uint32_t layerId)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->ClearLayerBuffer(screenId, layerId);
+}
+
+int32_t HdiDeviceImpl::ClearClientBuffer(uint32_t screenId)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->ClearClientBuffer(screenId);
 }
 
 } // namespace Rosen

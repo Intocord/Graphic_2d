@@ -16,14 +16,19 @@
 #include "skia_impl_factory.h"
 
 #include "skia_adapter/skia_bitmap.h"
+#include "skia_adapter/skia_blender.h"
+#include "skia_adapter/skia_pixmap.h"
 #include "skia_adapter/skia_camera.h"
 #include "skia_adapter/skia_canvas.h"
 #include "skia_adapter/skia_color_filter.h"
 #include "skia_adapter/skia_color_space.h"
 #include "skia_adapter/skia_data.h"
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 #include "skia_adapter/skia_gpu_context.h"
 #endif
+#include "skia_adapter/skia_font.h"
+#include "skia_adapter/skia_font_mgr.h"
+#include "skia_adapter/skia_hm_symbol_config_ohos.h"
 #include "skia_adapter/skia_image.h"
 #include "skia_adapter/skia_image_filter.h"
 #include "skia_adapter/skia_mask_filter.h"
@@ -31,10 +36,19 @@
 #include "skia_adapter/skia_matrix44.h"
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_path_effect.h"
+#include "skia_adapter/skia_path_iterator.h"
 #include "skia_adapter/skia_picture.h"
 #include "skia_adapter/skia_region.h"
+#include "skia_adapter/skia_resource_holder.h"
 #include "skia_adapter/skia_shader_effect.h"
+#include "skia_adapter/skia_runtime_blender_builder.h"
+#include "skia_adapter/skia_runtime_effect.h"
+#include "skia_adapter/skia_runtime_shader_builder.h"
 #include "skia_adapter/skia_surface.h"
+#include "skia_adapter/skia_text_blob_builder.h"
+#include "skia_adapter/skia_trace_memory_dump.h"
+#include "skia_adapter/skia_memory_stream.h"
+#include "skia_adapter/skia_oplist_handle.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -42,6 +56,11 @@ namespace Drawing {
 std::unique_ptr<CoreCanvasImpl> SkiaImplFactory::CreateCoreCanvas()
 {
     return std::make_unique<SkiaCanvas>();
+}
+
+std::unique_ptr<CoreCanvasImpl> SkiaImplFactory::CreateCoreCanvas(DrawingType type)
+{
+    return std::make_unique<SkiaCanvas>(type);
 }
 
 std::unique_ptr<CoreCanvasImpl> SkiaImplFactory::CreateCoreCanvas(void* rawCanvas)
@@ -60,16 +79,31 @@ std::unique_ptr<DataImpl> SkiaImplFactory::CreateData()
     return std::make_unique<SkiaData>();
 }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 std::unique_ptr<GPUContextImpl> SkiaImplFactory::CreateGPUContext()
 {
     return std::make_unique<SkiaGPUContext>();
 }
 #endif
 
+std::unique_ptr<TraceMemoryDumpImpl> SkiaImplFactory::CreateTraceMemoryDump(const char* categoryKey, bool itemizeType)
+{
+    return std::make_unique<SkiaTraceMemoryDump>(categoryKey, itemizeType);
+}
+
 std::unique_ptr<BitmapImpl> SkiaImplFactory::CreateBitmap()
 {
     return std::make_unique<SkiaBitmap>();
+}
+
+std::unique_ptr<PixmapImpl> SkiaImplFactory::CreatePixmap()
+{
+    return std::make_unique<SkiaPixmap>();
+}
+
+std::unique_ptr<PixmapImpl> SkiaImplFactory::CreatePixmap(const ImageInfo& imageInfo, const void* addr, size_t rowBytes)
+{
+    return std::make_unique<SkiaPixmap>(imageInfo, addr, rowBytes);
 }
 
 std::unique_ptr<ImageImpl> SkiaImplFactory::CreateImage()
@@ -93,6 +127,11 @@ std::unique_ptr<PathImpl> SkiaImplFactory::CreatePath()
     return std::make_unique<SkiaPath>();
 }
 
+std::unique_ptr<PathIteratorImpl> SkiaImplFactory::CreatePathIterator(const Path& path)
+{
+    return std::make_unique<SkiaPathIterator>(path);
+}
+
 std::unique_ptr<ColorFilterImpl> SkiaImplFactory::CreateColorFilter()
 {
     return std::make_unique<SkiaColorFilter>();
@@ -113,9 +152,36 @@ std::unique_ptr<ShaderEffectImpl> SkiaImplFactory::CreateShaderEffect()
     return std::make_unique<SkiaShaderEffect>();
 }
 
+std::unique_ptr<BlenderImpl> SkiaImplFactory::CreateBlender()
+{
+    return std::make_unique<SkiaBlender>();
+}
+
+std::unique_ptr<RuntimeEffectImpl> SkiaImplFactory::CreateRuntimeEffect()
+{
+    return std::make_unique<SkiaRuntimeEffect>();
+}
+
+std::unique_ptr<RuntimeShaderBuilderImpl> SkiaImplFactory::CreateRuntimeShaderBuilder(
+    std::shared_ptr<RuntimeEffect> runtimeEffect)
+{
+    return std::make_unique<SkiaRuntimeShaderBuilder>(runtimeEffect);
+}
+
+std::unique_ptr<RuntimeBlenderBuilderImpl> SkiaImplFactory::CreateRuntimeBlenderBuilder(
+    std::shared_ptr<RuntimeEffect> runtimeEffect)
+{
+    return std::make_unique<SkiaRuntimeBlenderBuilder>(runtimeEffect);
+}
+
 std::unique_ptr<SurfaceImpl> SkiaImplFactory::CreateSurface()
 {
     return std::make_unique<SkiaSurface>();
+}
+
+std::unique_ptr<OpListHandleImpl> SkiaImplFactory::CreateOplistHandle()
+{
+    return std::make_unique<SkiaOpListHandle>();
 }
 
 std::unique_ptr<PathEffectImpl> SkiaImplFactory::CreatePathEffect()
@@ -133,6 +199,11 @@ std::unique_ptr<MatrixImpl> SkiaImplFactory::CreateMatrix()
     return std::make_unique<SkiaMatrix>();
 }
 
+std::unique_ptr<MatrixImpl> SkiaImplFactory::CreateMatrix(const Matrix& other)
+{
+    return std::make_unique<SkiaMatrix>(other);
+}
+
 std::unique_ptr<Matrix44Impl> SkiaImplFactory::CreateMatrix44()
 {
     return std::make_unique<SkiaMatrix44>();
@@ -146,6 +217,64 @@ std::unique_ptr<CameraImpl> SkiaImplFactory::CreateCamera()
 std::unique_ptr<RegionImpl> SkiaImplFactory::CreateRegion()
 {
     return std::make_unique<SkiaRegion>();
+}
+
+std::unique_ptr<FontImpl> SkiaImplFactory::CreateFont()
+{
+    return std::make_unique<SkiaFont>();
+}
+
+std::unique_ptr<FontImpl> SkiaImplFactory::CreateFont(std::shared_ptr<Typeface> typeface,
+    scalar size, scalar scaleX, scalar skewX)
+{
+    return std::make_unique<SkiaFont>(typeface, size, scaleX, skewX);
+}
+
+std::unique_ptr<FontImpl> SkiaImplFactory::CreateFont(const Font& font)
+{
+    return std::make_unique<SkiaFont>(font);
+}
+
+std::unique_ptr<TextBlobBuilderImpl> SkiaImplFactory::CreateTextBlobBuilder()
+{
+    return std::make_unique<SkiaTextBlobBuilder>();
+}
+
+std::shared_ptr<FontMgrImpl> SkiaImplFactory::CreateDefaultFontMgr()
+{
+    return SkiaFontMgr::CreateDefaultFontMgr();
+}
+
+#ifndef USE_TEXGINE
+std::shared_ptr<FontMgrImpl> SkiaImplFactory::CreateDynamicFontMgr()
+{
+    return SkiaFontMgr::CreateDynamicFontMgr();
+}
+#endif
+
+std::unique_ptr<VerticesImpl> SkiaImplFactory::CreateVertices()
+{
+    return std::make_unique<SkiaVertices>();
+}
+
+std::unique_ptr<VerticesImpl::BuilderImpl> SkiaImplFactory::CreateVerticesBuilder()
+{
+    return std::make_unique<SkiaVertices::SkiaBuilder>();
+}
+
+std::shared_ptr<MemoryStreamImpl> SkiaImplFactory::CreateMemoryStream()
+{
+    return std::make_shared<SkiaMemoryStream>();
+}
+
+std::shared_ptr<MemoryStreamImpl> SkiaImplFactory::CreateMemoryStream(const void* data, size_t length, bool copyData)
+{
+    return std::make_shared<SkiaMemoryStream>(data, length, copyData);
+}
+
+std::shared_ptr<ResourceHolderImpl> SkiaImplFactory::CreateResourceHolder()
+{
+    return std::make_shared<SkiaResourceHolder>();
 }
 } // namespace Drawing
 } // namespace Rosen

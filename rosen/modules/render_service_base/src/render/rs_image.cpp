@@ -14,16 +14,12 @@
  */
 
 #include "render/rs_image.h"
+#include <type_traits>
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-#include <include/gpu/GrDirectContext.h>
-#else
-#include <include/gpu/GrContext.h>
-#endif
-#include "include/core/SkPaint.h"
-#include "include/core/SkRRect.h"
-#endif
+#include "common/rs_common_tools.h"
+#include "common/rs_rect.h"
+#include "pipeline/rs_recording_canvas.h"
+#include "pipeline/sk_resource_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
@@ -31,15 +27,31 @@
 #include "render/rs_pixel_map_util.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
+#include "rs_profiler.h"
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+#include "render/rs_colorspace_convert.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr int32_t CORNER_SIZE = 4;
+constexpr float CENTER_ALIGNED_FACTOR = 2.f;
+constexpr int32_t DEGREE_NINETY = 90;
 }
 
 RSImage::~RSImage()
 {}
+
+inline void ReMapPixelMap(std::shared_ptr<Media::PixelMap>& pixelMap)
+{
+#ifdef ROSEN_OHOS
+    if (pixelMap && pixelMap->IsUnMap()) {
+        pixelMap->ReMap();
+    }
+#endif
+}
 
 bool RSImage::IsEqual(const RSImage& other) const
 {
@@ -51,84 +63,353 @@ bool RSImage::IsEqual(const RSImage& other) const
            (imageFit_ == other.imageFit_) && (imageRepeat_ == other.imageRepeat_) &&
            (scale_ == other.scale_) && radiusEq && (compressData_ == other.compressData_);
 }
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-void RSImage::CanvasDrawImage(SkCanvas& canvas, const SkRect& rect, const SkSamplingOptions& samplingOptions,
-    const SkPaint& paint, bool isBackground)
-#else
-void RSImage::CanvasDrawImage(SkCanvas& canvas, const SkRect& rect, const SkPaint& paint, bool isBackground)
-#endif
+
+bool RSImage::CanDrawRectWithImageShader(const Drawing::Canvas& canvas) const
 {
-    UpdateNodeIdToPicture(nodeId_);
-    SkAutoCanvasRestore acr(&canvas, HasRadius());
-    frameRect_.SetAll(rect.left(), rect.top(), rect.width(), rect.height());
-#else
-void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect, bool isBackground)
+    return canvas.GetTotalMatrix().HasPerspective() && imageRepeat_ == ImageRepeat::NO_REPEAT && image_ != nullptr;
+}
+
+std::shared_ptr<Drawing::ShaderEffect> RSImage::GenerateImageShaderForDrawRect(
+    const Drawing::Canvas& canvas, const Drawing::SamplingOptions& sampling) const
 {
-    canvas.Save();
-    frameRect_.SetAll(rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight());
-#endif
-    if (!isBackground) {
-        ApplyImageFit();
-        ApplyCanvasClip(canvas);
+    if (!CanDrawRectWithImageShader(canvas)) {
+        return nullptr;
     }
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    DrawImageRepeatRect(samplingOptions, paint, canvas);
+
+    Drawing::Matrix matrix;
+    auto sx = dstRect_.GetWidth() / src_.GetWidth();
+    auto sy = dstRect_.GetHeight() / src_.GetHeight();
+    auto tx = dstRect_.GetLeft() - src_.GetLeft() * sx;
+    auto ty = dstRect_.GetTop() - src_.GetTop() * sy;
+    matrix.SetScaleTranslate(sx, sy, tx, ty);
+
+    return Drawing::ShaderEffect::CreateImageShader(
+        *image_, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, sampling, matrix);
+}
+
+bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canvas& canvas)
+{
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    // HDR disable
+    if (!RSSystemProperties::GetHDRImageEnable()) {
+        return false;
+    }
+
+    if (pixelMap_ == nullptr || image_ == nullptr) {
+        RS_LOGE("bhdr pixelMap_ || image_ is nullptr");
+        return false;
+    }
+    RS_LOGD("RSImage::HDRConvert HDRDraw pixelMap_ IsHdr: %{public}d", pixelMap_->IsHdr());
+    if (!pixelMap_->IsHdr()) {
+        return false;
+    }
+
+    if (canvas.GetDrawingType() != Drawing::DrawingType::PAINT_FILTER) {
+        RS_LOGE("bhdr GetDrawingType() != Drawing::DrawingType::PAINT_FILTER");
+        return false;
+    }
+
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd());
+
+    if (surfaceBuffer == nullptr) {
+        RS_LOGE("bhdr ColorSpaceConvertor surfaceBuffer is nullptr");
+        return false;
+    }
+
+    Drawing::Matrix matrix;  //Identity Matrix
+    auto sx = dstRect_.GetWidth() / srcRect_.GetWidth();
+    auto sy = dstRect_.GetHeight() / srcRect_.GetHeight();
+    auto tx = dstRect_.GetLeft() - srcRect_.GetLeft() * sx;
+    auto ty = dstRect_.GetTop() - srcRect_.GetTop() * sy;
+    matrix.SetScaleTranslate(sx, sy, tx, ty);
+
+    auto imageShader = Drawing::ShaderEffect::CreateImageShader(
+        *image_, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, sampling, matrix);
+
+    sptr<SurfaceBuffer> sfBuffer(surfaceBuffer);
+    RSPaintFilterCanvas& rscanvas = static_cast<RSPaintFilterCanvas&>(canvas);
+    auto targetColorSpace = GRAPHIC_COLOR_GAMUT_SRGB;
+    if (LIKELY(!rscanvas.IsOnMultipleScreen() && rscanvas.GetHdrOn())) {
+        RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint_,
+            targetColorSpace, rscanvas.GetScreenId(), dynamicRangeMode_);
+    } else {
+        RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint_,
+            targetColorSpace, rscanvas.GetScreenId(), DynamicRangeMode::STANDARD);
+    }
+    canvas.AttachPaint(paint_);
+    return true;
 #else
-    DrawImageRepeatRect(paint, canvas);
+    return false;
 #endif
-#else
-    DrawImageRepeatRect(canvas);
-    canvas.Restore();
-#endif
+}
+
+void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect,
+    const Drawing::SamplingOptions& samplingOptions, bool isBackground)
+{
+    if (canvas.GetRecordingState() && RSSystemProperties::GetDumpUICaptureEnabled() && pixelMap_) {
+        CommonTools::SavePixelmapToFile(pixelMap_, "/data/rsImage_");
+    }
+    bool isFitMatrixValid = !isBackground && imageFit_ == ImageFit::MATRIX &&
+                                fitMatrix_.has_value() && !fitMatrix_.value().IsIdentity();
+    if (!isDrawn_ || rect != lastRect_) {
+        UpdateNodeIdToPicture(nodeId_);
+        bool needCanvasRestore = HasRadius() || isFitMatrixValid || (rotateDegree_ != 0);
+        Drawing::AutoCanvasRestore acr(canvas, needCanvasRestore);
+        if (!canvas.GetOffscreen()) {
+            frameRect_.SetAll(rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight());
+        }
+        if (!isBackground) {
+            ApplyImageFit();
+            ApplyCanvasClip(canvas);
+        }
+        if (isFitMatrixValid) {
+            canvas.ConcatMatrix(fitMatrix_.value());
+        }
+        if (rotateDegree_ != 0) {
+            canvas.Rotate(rotateDegree_);
+            auto axis = CalculateByDegree(rect);
+            canvas.Translate(axis.first, axis.second);
+        }
+        DrawImageRepeatRect(samplingOptions, canvas);
+    } else {
+        bool needCanvasRestore = HasRadius() || (pixelMap_ != nullptr && pixelMap_->IsAstc()) ||
+                                 isFitMatrixValid;
+        Drawing::AutoCanvasRestore acr(canvas, needCanvasRestore);
+        if (pixelMap_ != nullptr && pixelMap_->IsAstc()) {
+            RSPixelMapUtil::TransformDataSetForAstc(pixelMap_, src_, dst_, canvas);
+        }
+        if (isFitMatrixValid) {
+            canvas.ConcatMatrix(fitMatrix_.value());
+        }
+        ReMapPixelMap(pixelMap_);
+        if (image_) {
+            if (!isBackground) {
+                ApplyCanvasClip(canvas);
+            }
+            if (innerRect_.has_value()) {
+                canvas.DrawImageNine(image_.get(), innerRect_.value(), dst_, Drawing::FilterMode::LINEAR);
+            } else if (HDRConvert(samplingOptions, canvas)) {
+                canvas.DrawRect(dst_);
+            } else {
+                DrawImageRect(canvas, rect, samplingOptions);
+            }
+        }
+    }
+    lastRect_ = rect;
+}
+
+void RSImage::DrawImageRect(
+    Drawing::Canvas& canvas, const Drawing::Rect& rect, const Drawing::SamplingOptions& samplingOptions)
+{
+    if (rotateDegree_ != 0) {
+        canvas.Save();
+        canvas.Rotate(rotateDegree_);
+        auto axis = CalculateByDegree(rect);
+        canvas.Translate(axis.first, axis.second);
+    }
+
+    auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
+    if (imageShader != nullptr) {
+        DrawImageShaderRectOnCanvas(canvas, imageShader);
+    } else {
+        canvas.DrawImageRect(
+            *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
+    }
+
+    if (rotateDegree_ != 0) {
+        canvas.Restore();
+    }
+}
+
+struct ImageParameter {
+    float ratio;
+    float srcW;
+    float srcH;
+    float frameW;
+    float frameH;
+    float dstW;
+    float dstH;
+};
+
+RectF ApplyImageFitSwitch(ImageParameter &imageParameter, ImageFit imageFit_, RectF tempRectF)
+{
+    switch (imageFit_) {
+        case ImageFit::MATRIX:
+            tempRectF.SetAll(0.f, 0.f, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::TOP_LEFT:
+            tempRectF.SetAll(0.f, 0.f, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::TOP:
+            tempRectF.SetAll((imageParameter.dstW - imageParameter.srcW) / CENTER_ALIGNED_FACTOR, 0.f,
+                imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::TOP_RIGHT:
+            tempRectF.SetAll(imageParameter.dstW - imageParameter.srcW, 0.f, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::LEFT:
+            tempRectF.SetAll(0.f, (imageParameter.dstH - imageParameter.srcH) / CENTER_ALIGNED_FACTOR,
+                imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::CENTER:
+            tempRectF.SetAll((imageParameter.dstW - imageParameter.srcW) / CENTER_ALIGNED_FACTOR,
+                (imageParameter.dstH - imageParameter.srcH) / CENTER_ALIGNED_FACTOR,
+                imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::RIGHT:
+            tempRectF.SetAll(imageParameter.dstW - imageParameter.srcW,
+                (imageParameter.dstH - imageParameter.srcH) / CENTER_ALIGNED_FACTOR,
+                imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::BOTTOM_LEFT:
+            tempRectF.SetAll(0.f, imageParameter.dstH - imageParameter.srcH, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::BOTTOM:
+            tempRectF.SetAll((imageParameter.dstW - imageParameter.srcW) / CENTER_ALIGNED_FACTOR,
+                imageParameter.dstH - imageParameter.srcH, imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::BOTTOM_RIGHT:
+            tempRectF.SetAll(imageParameter.dstW - imageParameter.srcW, imageParameter.dstH - imageParameter.srcH,
+                imageParameter.srcW, imageParameter.srcH);
+            return tempRectF;
+        case ImageFit::FILL:
+            break;
+        case ImageFit::NONE:
+            imageParameter.dstW = imageParameter.srcW;
+            imageParameter.dstH = imageParameter.srcH;
+            break;
+        case ImageFit::COVER:
+            imageParameter.dstW = std::max(imageParameter.frameW, imageParameter.frameH * imageParameter.ratio);
+            imageParameter.dstH = std::max(imageParameter.frameH, imageParameter.frameW / imageParameter.ratio);
+            break;
+        case ImageFit::FIT_WIDTH:
+            imageParameter.dstH = imageParameter.frameW / imageParameter.ratio;
+            break;
+        case ImageFit::FIT_HEIGHT:
+            imageParameter.dstW = imageParameter.frameH * imageParameter.ratio;
+            break;
+        case ImageFit::SCALE_DOWN:
+            if (imageParameter.srcW < imageParameter.frameW && imageParameter.srcH < imageParameter.frameH) {
+                imageParameter.dstW = imageParameter.srcW;
+                imageParameter.dstH = imageParameter.srcH;
+            } else {
+                imageParameter.dstW = std::min(imageParameter.frameW, imageParameter.frameH * imageParameter.ratio);
+                imageParameter.dstH = std::min(imageParameter.frameH, imageParameter.frameW / imageParameter.ratio);
+            }
+            break;
+        case ImageFit::COVER_TOP_LEFT:
+            imageParameter.dstW = std::max(imageParameter.frameW, imageParameter.frameH * imageParameter.ratio);
+            imageParameter.dstH = std::max(imageParameter.frameH, imageParameter.frameW / imageParameter.ratio);
+            tempRectF.SetAll(0, 0, std::ceil(imageParameter.dstW), std::ceil(imageParameter.dstH));
+            return tempRectF;
+        case ImageFit::CONTAIN:
+        default:
+            imageParameter.dstW = std::min(imageParameter.frameW, imageParameter.frameH * imageParameter.ratio);
+            imageParameter.dstH = std::min(imageParameter.frameH, imageParameter.frameW / imageParameter.ratio);
+            break;
+    }
+    constexpr float horizontalAlignmentFactor = 2.f;
+    constexpr float verticalAlignmentFactor = 2.f;
+    tempRectF.SetAll(std::floor((imageParameter.frameW - imageParameter.dstW) / horizontalAlignmentFactor),
+                     std::floor((imageParameter.frameH - imageParameter.dstH) / verticalAlignmentFactor),
+                     std::ceil(imageParameter.dstW),
+                     std::ceil(imageParameter.dstH));
+    return tempRectF;
 }
 
 void RSImage::ApplyImageFit()
 {
+    if (scale_ == 0) {
+        RS_LOGE("RSImage::ApplyImageFit failed, scale_ is zero ");
+        return;
+    }
     const float srcW = srcRect_.width_ / scale_;
     const float srcH = srcRect_.height_ / scale_;
-    const float frameW = frameRect_.width_;
-    const float frameH = frameRect_.height_;
+    float frameW = frameRect_.width_;
+    float frameH = frameRect_.height_;
+    if (rotateDegree_ == DEGREE_NINETY || rotateDegree_ == -DEGREE_NINETY) {
+        std::swap(frameW, frameH);
+    }
     float dstW = frameW;
     float dstH = frameH;
-    float ratio = srcW / srcH;
-    switch (imageFit_) {
-        case ImageFit::TOP_LEFT:
-            dstRect_.SetAll(0.f, 0.f, srcW, srcH);
-            return;
-        case ImageFit::FILL:
-            break;
-        case ImageFit::NONE:
-            dstW = srcW;
-            dstH = srcH;
-            break;
-        case ImageFit::COVER:
-            dstW = std::max(frameW, frameH * ratio);
-            dstH = std::max(frameH, frameW / ratio);
-            break;
-        case ImageFit::FIT_WIDTH:
-            dstH = frameW / ratio;
-            break;
-        case ImageFit::FIT_HEIGHT:
-            dstW = frameH * ratio;
-            break;
-        case ImageFit::SCALE_DOWN:
-            if (srcW < frameW && srcH < frameH) {
-                dstW = srcW;
-                dstH = srcH;
-            } else {
-                dstW = std::min(frameW, frameH * ratio);
-                dstH = std::min(frameH, frameW / ratio);
-            }
-            break;
-        case ImageFit::CONTAIN:
-        default:
-            dstW = std::min(frameW, frameH * ratio);
-            dstH = std::min(frameH, frameW / ratio);
-            break;
+    if (srcH == 0) {
+        RS_LOGE("RSImage::ApplyImageFit failed, srcH is zero ");
+        return;
     }
-    dstRect_.SetAll((frameW - dstW) / 2, (frameH - dstH) / 2, dstW, dstH);
+    float ratio = srcW / srcH;
+    if (ratio == 0) {
+        RS_LOGE("RSImage::ApplyImageFit failed, ratio is zero ");
+        return;
+    }
+    ImageParameter imageParameter;
+    imageParameter.ratio = ratio;
+    imageParameter.srcW = srcW;
+    imageParameter.srcH = srcH;
+    imageParameter.frameW = frameW;
+    imageParameter.frameH = frameH;
+    imageParameter.dstW = dstW;
+    imageParameter.dstH = dstH;
+    RectF tempRectF = dstRect_;
+    dstRect_ = ApplyImageFitSwitch(imageParameter, imageFit_, tempRectF);
+}
+
+void RSImage::SetImageRotateDegree(int32_t degree)
+{
+    rotateDegree_ = degree;
+}
+
+std::pair<float, float> RSImage::CalculateByDegree(const Drawing::Rect& rect)
+{
+    if (rotateDegree_ == DEGREE_NINETY) {
+        return { 0, -rect.GetWidth() };
+    } else if (rotateDegree_ == -DEGREE_NINETY) {
+        return { -rect.GetHeight(), 0 };
+    } else {
+        return { -rect.GetWidth(), -rect.GetHeight() };
+    }
+}
+
+ImageFit RSImage::GetImageFit()
+{
+    return imageFit_;
+}
+
+Drawing::AdaptiveImageInfo RSImage::GetAdaptiveImageInfoWithCustomizedFrameRect(const Drawing::Rect& frameRect) const
+{
+    Drawing::AdaptiveImageInfo imageInfo = {
+        .fitNum = static_cast<int32_t>(imageFit_),
+        .repeatNum = static_cast<int32_t>(imageRepeat_),
+        .radius = { radius_[0], radius_[1], radius_[2], radius_[3] },
+        .scale = scale_,
+        .uniqueId = 0,
+        .width = 0,
+        .height = 0,
+        .dynamicRangeMode = dynamicRangeMode_,
+        .rotateDegree = rotateDegree_,
+        .frameRect = frameRect,
+        .fitMatrix = fitMatrix_.has_value() ? fitMatrix_.value() : Drawing::Matrix()
+    };
+    return imageInfo;
+}
+
+void RSImage::SetFitMatrix(const Drawing::Matrix& matrix)
+{
+    fitMatrix_ = matrix;
+}
+
+Drawing::Matrix RSImage::GetFitMatrix() const
+{
+    return fitMatrix_.value();
+}
+
+RectF RSImage::GetDstRect()
+{
+    return dstRect_;
+}
+
+void RSImage::SetFrameRect(RectF frameRect)
+{
+    frameRect_ = frameRect;
 }
 
 bool RSImage::HasRadius() const
@@ -136,75 +417,54 @@ bool RSImage::HasRadius() const
     return hasRadius_;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSImage::ApplyCanvasClip(SkCanvas& canvas)
+void RSImage::ApplyCanvasClip(Drawing::Canvas& canvas)
 {
     if (!HasRadius()) {
         return;
     }
-    auto rect = (imageRepeat_ == ImageRepeat::NO_REPEAT) ? dstRect_.IntersectRect(frameRect_) : frameRect_;
-    SkRRect rrect = SkRRect::MakeEmpty();
-    rrect.setRectRadii(RSPropertiesPainter::Rect2SkRect(rect), radius_);
-    canvas.clipRRect(rrect, true);
-}
-#else
-void RSImage::ApplyCanvasClip(Drawing::Canvas& canvas)
-{
-    auto rect = (imageRepeat_ == ImageRepeat::NO_REPEAT) ? dstRect_.IntersectRect(frameRect_) : frameRect_;
+    auto dstRect = dstRect_;
+    if (rotateDegree_ == DEGREE_NINETY || rotateDegree_ == -DEGREE_NINETY) {
+        dstRect = RectF(dstRect_.GetTop(), dstRect_.GetLeft(), dstRect_.GetHeight(), dstRect_.GetWidth());
+    }
+    auto rect = (imageRepeat_ == ImageRepeat::NO_REPEAT) ? dstRect.IntersectRect(frameRect_) : frameRect_;
     Drawing::RoundRect rrect(RSPropertiesPainter::Rect2DrawingRect(rect), radius_);
     canvas.ClipRoundRect(rrect, Drawing::ClipOp::INTERSECT, true);
 }
+
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+static Drawing::CompressedType PixelFormatToCompressedType(Media::PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case Media::PixelFormat::ASTC_4x4: return Drawing::CompressedType::ASTC_RGBA8_4x4;
+        case Media::PixelFormat::ASTC_6x6: return Drawing::CompressedType::ASTC_RGBA8_6x6;
+        case Media::PixelFormat::ASTC_8x8: return Drawing::CompressedType::ASTC_RGBA8_8x8;
+        case Media::PixelFormat::UNKNOWN:
+        default: return Drawing::CompressedType::NoneType;
+    }
+}
+
+static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(ColorManager::ColorSpaceName
+ colorSpaceName)
+{
+    switch (colorSpaceName) {
+        case ColorManager::ColorSpaceName::DISPLAY_P3:
+            return Drawing::ColorSpace::CreateRGB(
+                Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+        case ColorManager::ColorSpaceName::LINEAR_SRGB:
+            return Drawing::ColorSpace::CreateSRGBLinear();
+        case ColorManager::ColorSpaceName::SRGB:
+            return Drawing::ColorSpace::CreateSRGB();
+        default:
+            return Drawing::ColorSpace::CreateSRGB();
+    }
+}
 #endif
 
-#ifndef USE_ROSEN_DRAWING
-void RSImage::UploadGpu(SkCanvas& canvas)
-{
-    if (!RSSystemProperties::GetASTCEnabled()) {
-        return;
-    }
-#ifdef RS_ENABLE_GL
-    if (compressData_) {
-        auto cache = RSImageCache::Instance().GetSkiaImageCache(uniqueId_);
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (cache) {
-            image_ = cache;
-        } else {
-#ifdef NEW_SKIA
-            if (canvas.recordingContext() == nullptr) {
-#else
-            if (canvas.getGrContext() == nullptr) {
-#endif
-                return;
-            }
-            RS_TRACE_NAME("make compress img");
-#ifdef NEW_SKIA
-            // [planning] new skia remove enum kASTC_CompressionType
-            // Need to confirm if kBC1_RGBA8_UNORM and kASTC_CompressionType are the same
-            auto image = SkImage::MakeTextureFromCompressed(GrAsDirectContext(canvas.recordingContext()), compressData_,
-                static_cast<int>(srcRect_.width_), static_cast<int>(srcRect_.height_),
-                SkImage::CompressionType::kASTC_RGBA8_UNORM);
-#else
-            auto image = SkImage::MakeFromCompressed(canvas.getGrContext(), compressData_,
-                static_cast<int>(srcRect_.width_), static_cast<int>(srcRect_.height_), SkImage::kASTC_CompressionType);
-#endif
-            if (image) {
-                image_ = image;
-                RSImageCache::Instance().CacheSkiaImage(uniqueId_, image);
-            } else {
-                RS_LOGE("make astc image %d (%d, %d) failed, size:%d", uniqueId_,
-                    (int)srcRect_.width_, (int)srcRect_.height_, compressData_->size());
-            }
-            compressData_ = nullptr;
-        }
-    }
-#endif
-}
-#else
 void RSImage::UploadGpu(Drawing::Canvas& canvas)
 {
-#ifdef RS_ENABLE_GL
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (compressData_) {
-        auto cache = RSImageCache::Instance().GetDrawingImageCache(uniqueId_);
+        auto cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
         std::lock_guard<std::mutex> lock(mutex_);
         if (cache) {
             image_ = cache;
@@ -213,43 +473,86 @@ void RSImage::UploadGpu(Drawing::Canvas& canvas)
                 return;
             }
             RS_TRACE_NAME("make compress img");
+            Media::ImageInfo imageInfo;
+            pixelMap_->GetImageInfo(imageInfo);
+            Media::Size realSize;
+            pixelMap_->GetAstcRealSize(realSize);
             auto image = std::make_shared<Drawing::Image>();
-            image->BuildFromCompressed(*canvas.GetGPUContext(), compressData_, static_cast<int>(srcRect_.width_),
-                static_cast<int>(srcRect_.height_), Drawing::CompressedType::ASTC);
-            if (image) {
+            std::shared_ptr<Drawing::ColorSpace> colorSpace =
+                ColorSpaceToDrawingColorSpace(pixelMap_->InnerGetGrColorSpace().GetColorSpaceName());
+            bool result = image->BuildFromCompressed(*canvas.GetGPUContext(), compressData_,
+                static_cast<int>(realSize.width), static_cast<int>(realSize.height),
+                PixelFormatToCompressedType(imageInfo.pixelFormat), colorSpace);
+            if (result) {
                 image_ = image;
-                RSImageCache::Instance().CacheDrawingImage(uniqueId_, image);
+                SKResourceManager::Instance().HoldResource(image);
+                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image, gettid());
             } else {
-                RS_LOGE("make astc image %d (%d, %d) failed", uniqueId_, (int)srcRect_.width_, (int)srcRect_.height_);
+                RS_LOGE("make astc image %{public}d (%{public}d, %{public}d) failed",
+                    (int)uniqueId_, (int)srcRect_.width_, (int)srcRect_.height_);
             }
             compressData_ = nullptr;
         }
+        return;
+    }
+    if (isYUVImage_) {
+        ProcessYUVImage(canvas.GetGPUContext());
     }
 #endif
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-void RSImage::DrawImageRepeatRect(const SkSamplingOptions& samplingOptions, const SkPaint& paint, SkCanvas& canvas)
-#else
-void RSImage::DrawImageRepeatRect(const SkPaint& paint, SkCanvas& canvas)
-#endif
-#else
-void RSImage::DrawImageRepeatRect(Drawing::Canvas& canvas)
-#endif
+void RSImage::DrawImageRepeatRect(const Drawing::SamplingOptions& samplingOptions, Drawing::Canvas& canvas)
 {
+    ReMapPixelMap(pixelMap_);
     int minX = 0;
     int minY = 0;
     int maxX = 0;
     int maxY = 0;
+    CalcRepeatBounds(minX, maxX, minY, maxY);
+    // draw repeat rect
+    ConvertPixelMapToDrawingImage();
+    UploadGpu(canvas);
+    bool hdrImageDraw = HDRConvert(samplingOptions, canvas);
+    src_ = RSPropertiesPainter::Rect2DrawingRect(srcRect_);
+    bool isAstc = pixelMap_ != nullptr && pixelMap_->IsAstc();
+    for (int i = minX; i <= maxX; ++i) {
+        auto left = dstRect_.left_ + i * dstRect_.width_;
+        auto right = left + dstRect_.width_;
+        for (int j = minY; j <= maxY; ++j) {
+            auto top = dstRect_.top_ + j * dstRect_.height_;
+            dst_ = Drawing::Rect(left, top, right, top + dstRect_.height_);
+            if (isAstc) {
+                canvas.Save();
+                RSPixelMapUtil::TransformDataSetForAstc(pixelMap_, src_, dst_, canvas);
+            }
+            if (image_) {
+                DrawImageOnCanvas(samplingOptions, canvas, hdrImageDraw);
+            }
+            if (isAstc) {
+                canvas.Restore();
+            }
+        }
+    }
+    if (imageRepeat_ == ImageRepeat::NO_REPEAT) {
+        isDrawn_ = true;
+    }
+}
+
+void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
+{
     float left = frameRect_.left_;
     float right = frameRect_.GetRight();
     float top = frameRect_.top_;
     float bottom = frameRect_.GetBottom();
     // calculate REPEAT_XY
     float eps = 0.01; // set epsilon
-    if (ImageRepeat::REPEAT_X == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
+    auto repeat_x = ImageRepeat::REPEAT_X;
+    auto repeat_y = ImageRepeat::REPEAT_Y;
+    if (rotateDegree_ == DEGREE_NINETY || rotateDegree_ == -DEGREE_NINETY) {
+        std::swap(right, bottom);
+        std::swap(repeat_x, repeat_y);
+    }
+    if (repeat_x == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
         while (dstRect_.left_ + minX * dstRect_.width_ > left + eps) {
             --minX;
         }
@@ -257,7 +560,7 @@ void RSImage::DrawImageRepeatRect(Drawing::Canvas& canvas)
             ++maxX;
         }
     }
-    if (ImageRepeat::REPEAT_Y == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
+    if (repeat_y == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
         while (dstRect_.top_ + minY * dstRect_.height_ > top + eps) {
             --minY;
         }
@@ -265,69 +568,69 @@ void RSImage::DrawImageRepeatRect(Drawing::Canvas& canvas)
             ++maxY;
         }
     }
-    // draw repeat rect
-#ifndef USE_ROSEN_DRAWING
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_GL)
-    if (pixelMap_ != nullptr && pixelMap_->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC) {
-        ConvertPixelMapToSkImage();
-    }
-#else
-    ConvertPixelMapToSkImage();
-#endif
-#else
-    ConvertPixelMapToDrawingImage();
-#endif
-    UploadGpu(canvas);
-#ifndef USE_ROSEN_DRAWING
-    auto src = RSPropertiesPainter::Rect2SkRect(srcRect_);
-#else
-    if (image_ == nullptr) {
-        RS_LOGE("RSImage::DrawImageRepeatRect failed, image is nullptr");
+}
+
+void RSImage::DrawImageShaderRectOnCanvas(
+    Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader) const
+{
+    if (imageShader == nullptr) {
+        RS_LOGE("RSImage::DrawImageShaderRectOnCanvas image shader is nullptr");
         return;
     }
-    auto src = RSPropertiesPainter::Rect2DrawingRect(srcRect_);
-#endif
-    for (int i = minX; i <= maxX; ++i) {
-        for (int j = minY; j <= maxY; ++j) {
-#ifndef USE_ROSEN_DRAWING
-            auto dst = SkRect::MakeXYWH(dstRect_.left_ + i * dstRect_.width_, dstRect_.top_ + j * dstRect_.height_,
-                dstRect_.width_, dstRect_.height_);
-#ifdef NEW_SKIA
-            canvas.drawImageRect(image_, src, dst, samplingOptions, &paint, SkCanvas::kFast_SrcRectConstraint);
-#else
-            canvas.drawImageRect(image_, src, dst, &paint, SkCanvas::kFast_SrcRectConstraint);
-#endif
-#else
-            auto dst = Drawing::Rect(dstRect_.left_ + i * dstRect_.width_, dstRect_.top_ + j * dstRect_.height_,
-                dstRect_.left_ + (i + 1) * dstRect_.width_, dstRect_.top_ + (j + 1) * dstRect_.height_);
-            Drawing::SamplingOptions samplingOptions;
-            canvas.DrawImageRect(*image_, src, dst, samplingOptions,
-                Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
-#endif
+    Drawing::Paint paint;
+    paint.SetShaderEffect(imageShader);
+    paint.SetStyle(Drawing::Paint::PAINT_FILL_STROKE);
+    canvas.AttachPaint(paint);
+    canvas.DrawRect(dst_);
+    canvas.DetachPaint();
+}
+
+void RSImage::DrawImageOnCanvas(
+    const Drawing::SamplingOptions& samplingOptions, Drawing::Canvas& canvas, const bool hdrImageDraw)
+{
+    if (canvas.GetTotalMatrix().HasPerspective()) {
+        // In case of perspective transformation, make dstRect 1px outset to anti-alias
+        dst_.MakeOutset(1, 1);
+    }
+    if (innerRect_.has_value()) {
+        canvas.DrawImageNine(image_.get(), innerRect_.value(), dst_, Drawing::FilterMode::LINEAR);
+    } else if (hdrImageDraw) {
+        canvas.DrawRect(dst_);
+    } else {
+        auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
+        if (imageShader != nullptr) {
+            DrawImageShaderRectOnCanvas(canvas, imageShader);
+            return;
         }
+        canvas.DrawImageRect(
+            *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     }
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSImage::SetCompressData(const sk_sp<SkData> data, const uint32_t id, const int width, const int height)
-#else
 void RSImage::SetCompressData(
     const std::shared_ptr<Drawing::Data> data, const uint32_t id, const int width, const int height)
-#endif
 {
 #ifdef RS_ENABLE_GL
+    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+        return;
+    }
     compressData_ = data;
     if (compressData_) {
         srcRect_.SetAll(0.0, 0.0, width, height);
-#ifndef USE_ROSEN_DRAWING
-        GenUniqueId(image_ ? image_->uniqueID() : id);
-#else
         GenUniqueId(image_ ? image_->GetUniqueID() : id);
-#endif
         image_ = nullptr;
     }
 #endif
 }
+
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK))
+void RSImage::SetCompressData(const std::shared_ptr<Drawing::Data> compressData)
+{
+    isDrawn_ = false;
+    compressData_ = compressData;
+    canPurgeShareMemFlag_ = CanPurgeFlag::DISABLED;
+}
+#endif
 
 void RSImage::SetImageFit(int fitNum)
 {
@@ -339,20 +642,12 @@ void RSImage::SetImageRepeat(int repeatNum)
     imageRepeat_ = static_cast<ImageRepeat>(repeatNum);
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSImage::SetRadius(const SkVector radius[])
-#else
 void RSImage::SetRadius(const std::vector<Drawing::Point>& radius)
-#endif
 {
     hasRadius_ = false;
     for (auto i = 0; i < CORNER_SIZE; i++) {
         radius_[i] = radius[i];
-#ifndef USE_ROSEN_DRAWING
-        hasRadius_ = hasRadius_ || !radius_[i].isZero();
-#else
-        hasRadius_ = hasRadius_ || radius_[i].GetX() != 0 || radius_[i].GetY() != 0;
-#endif
+        hasRadius_ = hasRadius_ || !radius_[i].IsZero();
     }
 }
 
@@ -368,6 +663,16 @@ void RSImage::SetNodeId(NodeId nodeId)
     nodeId_ = nodeId;
 }
 
+void RSImage::SetPaint(Drawing::Paint paint)
+{
+    paint_ = paint;
+}
+
+void RSImage::SetDynamicRangeMode(uint32_t dynamicRangeMode)
+{
+    dynamicRangeMode_ = dynamicRangeMode;
+}
+
 #ifdef ROSEN_OHOS
 static bool UnmarshallingIdAndSize(Parcel& parcel, uint64_t& uniqueId, int& width, int& height)
 {
@@ -375,6 +680,7 @@ static bool UnmarshallingIdAndSize(Parcel& parcel, uint64_t& uniqueId, int& widt
         RS_LOGE("RSImage::Unmarshalling uniqueId fail");
         return false;
     }
+    RS_PROFILER_PATCH_NODE_ID(parcel, uniqueId);
     if (!RSMarshallingHelper::Unmarshalling(parcel, width)) {
         RS_LOGE("RSImage::Unmarshalling width fail");
         return false;
@@ -386,23 +692,6 @@ static bool UnmarshallingIdAndSize(Parcel& parcel, uint64_t& uniqueId, int& widt
     return true;
 }
 
-#ifndef USE_ROSEN_DRAWING
-static bool UnmarshallingCompressData(Parcel& parcel, bool skipData, sk_sp<SkData>& compressData)
-{
-    if (skipData) {
-        if (!RSMarshallingHelper::SkipSkData(parcel)) {
-            RS_LOGE("RSImage::Unmarshalling SkipSkData fail");
-            return false;
-        }
-    } else {
-        if (!RSMarshallingHelper::UnmarshallingWithCopy(parcel, compressData)) {
-            RS_LOGE("RSImage::Unmarshalling UnmarshallingWithCopy SkData fail");
-            return false;
-        }
-    }
-    return true;
-}
-#else
 static bool UnmarshallingCompressData(Parcel& parcel, bool skipData, std::shared_ptr<Drawing::Data>& compressData)
 {
     if (skipData) {
@@ -418,7 +707,6 @@ static bool UnmarshallingCompressData(Parcel& parcel, bool skipData, std::shared
     }
     return true;
 }
-#endif
 
 bool RSImage::Marshalling(Parcel& parcel) const
 {
@@ -427,30 +715,30 @@ bool RSImage::Marshalling(Parcel& parcel) const
 
     std::lock_guard<std::mutex> lock(mutex_);
     auto image = image_;
-#ifndef USE_ROSEN_DRAWING
-    if (image && image->isTextureBacked()) {
-#else
+    auto compressData = compressData_;
     if (image && image->IsTextureBacked()) {
-#endif
         image = nullptr;
         ROSEN_LOGE("RSImage::Marshalling skip texture image");
     }
+    RS_PROFILER_MARSHAL_DRAWINGIMAGE(image, compressData);
+    uint32_t versionId = pixelMap_ == nullptr ? 0 : pixelMap_->GetVersionId();
     bool success = RSMarshallingHelper::Marshalling(parcel, uniqueId_) &&
                    RSMarshallingHelper::Marshalling(parcel, static_cast<int>(srcRect_.width_)) &&
                    RSMarshallingHelper::Marshalling(parcel, static_cast<int>(srcRect_.height_)) &&
                    RSMarshallingHelper::Marshalling(parcel, nodeId_) &&
                    parcel.WriteBool(pixelMap_ == nullptr) &&
-#ifndef USE_ROSEN_DRAWING
+                   RSMarshallingHelper::Marshalling(parcel, versionId) &&
                    RSMarshallingHelper::Marshalling(parcel, image) &&
-#else
-                   RSMarshallingHelper::Marshalling(parcel, image) &&
-#endif
                    RSMarshallingHelper::Marshalling(parcel, pixelMap_) &&
-                   RSMarshallingHelper::Marshalling(parcel, compressData_) &&
+                   RSMarshallingHelper::Marshalling(parcel, compressData) &&
                    RSMarshallingHelper::Marshalling(parcel, imageFit) &&
                    RSMarshallingHelper::Marshalling(parcel, imageRepeat) &&
                    RSMarshallingHelper::Marshalling(parcel, radius_) &&
-                   RSMarshallingHelper::Marshalling(parcel, scale_);
+                   RSMarshallingHelper::Marshalling(parcel, scale_) &&
+                   RSMarshallingHelper::Marshalling(parcel, dynamicRangeMode_) &&
+                   RSMarshallingHelper::Marshalling(parcel, rotateDegree_) &&
+                   parcel.WriteBool(fitMatrix_.has_value()) &&
+                   fitMatrix_.has_value() ? RSMarshallingHelper::Marshalling(parcel, fitMatrix_.value()) : true;
     return success;
 }
 
@@ -459,30 +747,10 @@ RSImage* RSImage::Unmarshalling(Parcel& parcel)
     uint64_t uniqueId;
     int width;
     int height;
-    if (!UnmarshallingIdAndSize(parcel, uniqueId, width, height)) {
-        RS_LOGE("RSImage::Unmarshalling UnmarshallingIdAndSize fail");
-        return nullptr;
-    }
     NodeId nodeId;
-    if (!RSMarshallingHelper::Unmarshalling(parcel, nodeId)) {
-        RS_LOGE("RSImage::Unmarshalling nodeId fail");
+    if (!UnmarshalIdSizeAndNodeId(parcel, uniqueId, width, height, nodeId)) {
         return nullptr;
     }
-
-#ifndef USE_ROSEN_DRAWING
-    bool useSkImage;
-    sk_sp<SkImage> img;
-    std::shared_ptr<Media::PixelMap> pixelMap;
-    void* imagepixelAddr = nullptr;
-    if (!UnmarshallingSkImageAndPixelMap(parcel, uniqueId, useSkImage, img, pixelMap, imagepixelAddr)) {
-        return nullptr;
-    }
-    sk_sp<SkData> compressData;
-    bool skipData = img != nullptr || !useSkImage;
-    if (!UnmarshallingCompressData(parcel, skipData, compressData)) {
-        return nullptr;
-    }
-#else
     bool useSkImage;
     std::shared_ptr<Drawing::Image> img;
     std::shared_ptr<Media::PixelMap> pixelMap;
@@ -495,42 +763,18 @@ RSImage* RSImage::Unmarshalling(Parcel& parcel)
     if (!UnmarshallingCompressData(parcel, skipData, compressData)) {
         return nullptr;
     }
-#endif
-
     int fitNum;
-    if (!RSMarshallingHelper::Unmarshalling(parcel, fitNum)) {
-        RS_LOGE("RSImage::Unmarshalling fitNum fail");
-        return nullptr;
-    }
-
     int repeatNum;
-    if (!RSMarshallingHelper::Unmarshalling(parcel, repeatNum)) {
-        RS_LOGE("RSImage::Unmarshalling repeatNum fail");
-        return nullptr;
-    }
-
-#ifndef USE_ROSEN_DRAWING
-    SkVector radius[CORNER_SIZE];
-    for (auto i = 0; i < CORNER_SIZE; i++) {
-        if (!RSMarshallingHelper::Unmarshalling(parcel, radius[i])) {
-            RS_LOGE("RSImage::Unmarshalling radius fail");
-            return nullptr;
-        }
-    }
-#else
     std::vector<Drawing::Point> radius(CORNER_SIZE);
-    if (!RSMarshallingHelper::Unmarshalling(parcel, radius)) {
-        RS_LOGE("RSImage::Unmarshalling radius fail");
-        return nullptr;
-    }
-#endif
-
     double scale;
-    if (!RSMarshallingHelper::Unmarshalling(parcel, scale)) {
-        RS_LOGE("RSImage::Unmarshalling scale fail");
+    bool hasFitMatrix;
+    Drawing::Matrix fitMatrix;
+    uint32_t dynamicRangeMode = 0;
+    int32_t degree = 0;
+    if (!UnmarshalImageProperties(parcel, fitNum, repeatNum, radius, scale,
+        hasFitMatrix, fitMatrix, dynamicRangeMode, degree)) {
         return nullptr;
     }
-
     RSImage* rsImage = new RSImage();
     rsImage->SetImage(img);
     rsImage->SetImagePixelAddr(imagepixelAddr);
@@ -540,11 +784,94 @@ RSImage* RSImage::Unmarshalling(Parcel& parcel)
     rsImage->SetImageRepeat(repeatNum);
     rsImage->SetRadius(radius);
     rsImage->SetScale(scale);
+    rsImage->SetDynamicRangeMode(dynamicRangeMode);
     rsImage->SetNodeId(nodeId);
+    rsImage->SetImageRotateDegree(degree);
+    if (hasFitMatrix && !fitMatrix.IsIdentity()) {
+        rsImage->SetFitMatrix(fitMatrix);
+    }
+    ProcessImageAfterCreation(rsImage, uniqueId, useSkImage, pixelMap);
+    return rsImage;
+}
+
+bool RSImage::UnmarshalIdSizeAndNodeId(Parcel& parcel, uint64_t& uniqueId, int& width, int& height, NodeId& nodeId)
+{
+    if (!UnmarshallingIdAndSize(parcel, uniqueId, width, height)) {
+        RS_LOGE("RSImage::Unmarshalling UnmarshallingIdAndSize fail");
+        return false;
+    }
+    if (!RSMarshallingHelper::Unmarshalling(parcel, nodeId)) {
+        RS_LOGE("RSImage::Unmarshalling nodeId fail");
+        return false;
+    }
+    RS_PROFILER_PATCH_NODE_ID(parcel, nodeId);
+    return true;
+}
+
+bool RSImage::UnmarshalImageProperties(
+    Parcel& parcel, int& fitNum, int& repeatNum, std::vector<Drawing::Point>& radius, double& scale,
+    bool& hasFitMatrix, Drawing::Matrix& fitMatrix, uint32_t& dynamicRangeMode, int32_t& degree)
+{
+    if (!RSMarshallingHelper::Unmarshalling(parcel, fitNum)) {
+        RS_LOGE("RSImage::Unmarshalling fitNum fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, repeatNum)) {
+        RS_LOGE("RSImage::Unmarshalling repeatNum fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, radius)) {
+        RS_LOGE("RSImage::Unmarshalling radius fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, scale)) {
+        RS_LOGE("RSImage::Unmarshalling scale fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, dynamicRangeMode)) {
+        RS_LOGE("RSImage::Unmarshalling dynamicRangeMode fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, hasFitMatrix)) {
+        RS_LOGE("RSImage::Unmarshalling hasFitMatrix fail");
+        return false;
+    }
+
+    if (!RSMarshallingHelper::Unmarshalling(parcel, degree)) {
+        RS_LOGE("RSImage::Unmarshalling rotateDegree fail");
+        return false;
+    }
+
+    if (hasFitMatrix) {
+        if (!RSMarshallingHelper::Unmarshalling(parcel, fitMatrix)) {
+            RS_LOGE("RSImage::Unmarshalling fitMatrix fail");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+void RSImage::ProcessImageAfterCreation(
+    RSImage* rsImage, const uint64_t uniqueId, const bool useSkImage, const std::shared_ptr<Media::PixelMap>& pixelMap)
+{
     rsImage->uniqueId_ = uniqueId;
     rsImage->MarkRenderServiceImage();
     RSImageBase::IncreaseCacheRefCount(uniqueId, useSkImage, pixelMap);
-    return rsImage;
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_GL) && defined(RS_ENABLE_PARALLEL_UPLOAD)
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+#if defined(RS_ENABLE_UNI_RENDER)
+        if (pixelMap != nullptr && pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC) {
+            rsImage->ConvertPixelMapToDrawingImage(true);
+        }
+#endif
+    }
+#endif
 }
 #endif
 } // namespace Rosen

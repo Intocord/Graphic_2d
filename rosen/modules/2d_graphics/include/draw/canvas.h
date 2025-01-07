@@ -18,30 +18,117 @@
 
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include "drawing/draw/core_canvas.h"
+#include "image/gpu_context.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class Canvas : public CoreCanvas {
+class RecordCmd;
+
+class AutoCanvasMatrixBrush {
+public:
+    AutoCanvasMatrixBrush(Canvas* canvas,
+        const Matrix* matrix, const Brush* brush, const Rect& bounds);
+    ~AutoCanvasMatrixBrush();
+
+    AutoCanvasMatrixBrush(AutoCanvasMatrixBrush&&) = delete;
+    AutoCanvasMatrixBrush(const AutoCanvasMatrixBrush&) = delete;
+    AutoCanvasMatrixBrush& operator=(AutoCanvasMatrixBrush&&) = delete;
+    AutoCanvasMatrixBrush& operator=(const AutoCanvasMatrixBrush&) = delete;
+
+private:
+    Canvas* canvas_;
+    uint32_t saveCount_;
+    Paint paintPen_;
+    Paint paintBrush_;
+};
+
+class DRAWING_API Canvas : public CoreCanvas {
 public:
     Canvas() {}
+    Canvas(DrawingType type) : CoreCanvas(type) {}
     Canvas(int32_t width, int32_t height) : CoreCanvas(width, height) {}
 
+    virtual Canvas* GetRecordingCanvas() const;
+
+    void AddCanvas(Canvas* canvas);
+
+    void RemoveAll();
     // constructor adopt a raw canvas ptr, using for ArkUI, should remove after rosen modifier provide drawing Canvas.
     explicit Canvas(void* rawCanvas) : CoreCanvas(rawCanvas) {}
-    virtual ~Canvas() {};
+    virtual ~Canvas();
 
     /*
      * @brief        Restores Canvas Matrix and clip value state to count.
      * @param count  Depth of state stack to restore.
      */
-    void RestoreToCount(uint32_t count)
+    void RestoreToCount(uint32_t count);
+
+    /*
+     * @brief  Draw recordcmd.
+     * @param recordCmd  Record command.
+     * @param matrix  Matrix to rotate, scale, translate, and so on; may be nullptr.
+     * @param brush Brush to apply transparency, filtering, and so on; must be nullptr now.
+     */
+    virtual void DrawRecordCmd(const std::shared_ptr<RecordCmd> recordCmd,
+        const Matrix* matrix = nullptr, const Brush* brush = nullptr);
+
+    virtual bool GetRecordingState() const;
+
+    virtual void SetRecordingState(bool flag);
+
+    virtual void SetOffscreen(bool isOffscreen);
+
+    virtual bool GetOffscreen() const;
+
+    virtual void SetUICapture(bool isUICapture);
+
+    virtual bool GetUICapture() const;
+protected:
+    std::vector<Canvas*> pCanvasList_;
+    bool recordingState_ = false;
+    bool isOffscreen_ = false;
+    bool isUICapture_ = false;
+};
+
+class DRAWING_API OverDrawCanvas : public Canvas {
+public:
+    OverDrawCanvas(std::shared_ptr<Drawing::Canvas> canvas) : Canvas(DrawingType::OVER_DRAW)
     {
-        for (uint32_t i = this->GetSaveCount(); i > count; i--) {
-            this->Restore();
-        }
+        BuildOverDraw(canvas);
+    }
+    virtual ~OverDrawCanvas() {}
+    virtual DrawingType GetDrawingType() const override
+    {
+        return DrawingType::OVER_DRAW;
+    }
+    void SetGrContext(std::shared_ptr<GPUContext> gpuContext)
+    {
+        gpuContext_ = gpuContext;
+    }
+#ifdef RS_ENABLE_GPU
+    std::shared_ptr<GPUContext> GetGPUContext() override
+    {
+        return gpuContext_;
+    }
+#endif
+private:
+    std::shared_ptr<GPUContext> gpuContext_ = nullptr;
+};
+
+class DRAWING_API NoDrawCanvas : public Canvas {
+public:
+    NoDrawCanvas(int32_t width, int32_t height) : Canvas(DrawingType::NO_DRAW)
+    {
+        BuildNoDraw(width, height);
+    }
+    ~NoDrawCanvas() override = default;
+    DrawingType GetDrawingType() const override
+    {
+        return DrawingType::NO_DRAW;
     }
 };
 

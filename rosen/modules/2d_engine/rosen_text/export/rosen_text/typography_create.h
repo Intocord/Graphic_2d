@@ -18,7 +18,9 @@
 
 #include <memory>
 
+#include "common/rs_macros.h"
 #include "font_collection.h"
+#include "line_typography.h"
 #include "text_style.h"
 #include "typography.h"
 #include "typography_style.h"
@@ -35,14 +37,14 @@ enum class PlaceholderVerticalAlignment {
 };
 
 struct PlaceholderSpan {
-    double width;
-    double height;
+    double width = 0.0;
+    double height = 0.0;
     PlaceholderVerticalAlignment alignment;
     TextBaseline baseline;
-    double baselineOffset;
+    double baselineOffset = 0.0;
 };
 
-class TypographyCreate {
+class RS_EXPORT TypographyCreate {
 public:
     static std::unique_ptr<TypographyCreate> Create(const TypographyStyle& style,
         std::shared_ptr<FontCollection> collection);
@@ -52,6 +54,8 @@ public:
     virtual void AppendText(const std::u16string& text) = 0;
     virtual void AppendPlaceholder(const PlaceholderSpan& span) = 0;
     virtual std::unique_ptr<Typography> CreateTypography() = 0;
+    virtual std::unique_ptr<LineTypography> CreateLineTypography() = 0;
+    virtual void AppendSymbol(const uint32_t& symbolId) {}
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -16,16 +16,8 @@
 #include "pipeline/rs_render_thread_visitor.h"
 
 #include <cmath>
-#ifndef USE_ROSEN_DRAWING
-#include <include/core/SkColor.h>
-#include <include/core/SkFont.h>
-#include <include/core/SkMatrix.h>
-#include <include/core/SkPaint.h>
-#include <include/core/SkRect.h>
-#else
 #include "draw/color.h"
 #include "drawing/engine_adapter/impl_interface/matrix_impl.h"
-#endif
 
 #include "rs_trace.h"
 
@@ -38,24 +30,30 @@
 #include "pipeline/rs_node_map.h"
 #include "pipeline/rs_proxy_render_node.h"
 #include "pipeline/rs_render_thread.h"
+#include "pipeline/rs_render_thread_util.h"
 #include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
-#ifdef NEW_RENDER_CONTEXT
-#include "rs_render_surface.h"
-#else
 #include "platform/drawing/rs_surface.h"
-#endif
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
+#include "utils/camera3d.h"
 
 #ifdef ROSEN_OHOS
 #include <frame_collector.h>
 #include <frame_painter.h>
+#include "common/rs_optional_trace.h"
 #include "platform/ohos/overdraw/rs_cpu_overdraw_canvas_listener.h"
 #include "platform/ohos/overdraw/rs_gpu_overdraw_canvas_listener.h"
 #include "platform/ohos/overdraw/rs_overdraw_controller.h"
+#include "surface_utils.h"
+#endif
+
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #endif
 
 namespace OHOS {
@@ -73,11 +71,11 @@ bool RSRenderThreadVisitor::IsValidRootRenderNode(RSRootRenderNode& node)
         return false;
     }
     if (!node.enableRender_) {
-        ROSEN_LOGD("RootNode %s: Invisible", ptr->GetName().c_str());
+        ROSEN_LOGD("RootNode %{public}s: Invisible", ptr->GetName().c_str());
         return false;
     }
     if (node.GetSuggestedBufferWidth() <= 0 || node.GetSuggestedBufferHeight() <= 0) {
-        ROSEN_LOGD("Root %s: Negative width or height [%f %f]", ptr->GetName().c_str(),
+        ROSEN_LOGD("Root %{public}s: Negative width or height [%{public}f %{public}f]", ptr->GetName().c_str(),
             node.GetSuggestedBufferWidth(), node.GetSuggestedBufferHeight());
         return false;
     }
@@ -93,8 +91,8 @@ void RSRenderThreadVisitor::SetPartialRenderStatus(PartialRenderType status, boo
     isOpDropped_ = (dfxDirtyType_ == DirtyRegionDebugType::DISABLED) && !isRenderForced_ &&
         (status == PartialRenderType::SET_DAMAGE_AND_DROP_OP);
     if (partialRenderStatus_ != status) {
-        ROSEN_LOGD("PartialRenderStatus: %d->%d, isRenderForced_=%d, dfxDirtyType_=%d,\
-            isEglSetDamageRegion_=%d, isOpDropped_=%d", partialRenderStatus_, status,
+        ROSEN_LOGD("PartialRenderStatus: %{public}d->%{public}d, isRenderForced_=%{public}d, dfxDirtyType_=%{public}d,\
+            isEglSetDamageRegion_=%{public}d, isOpDropped_=%{public}d", partialRenderStatus_, status,
             isRenderForced_, dfxDirtyType_, isEglSetDamageRegion_, isOpDropped_);
     }
     partialRenderStatus_ = status;
@@ -102,8 +100,7 @@ void RSRenderThreadVisitor::SetPartialRenderStatus(PartialRenderType status, boo
 
 void RSRenderThreadVisitor::PrepareChildren(RSRenderNode& node)
 {
-    node.ApplyChildrenModifiers();
-    for (auto& child : node.GetSortedChildren()) {
+    for (auto& child : *node.GetSortedChildren()) {
         child->Prepare(shared_from_this());
     }
 }
@@ -121,9 +118,11 @@ void RSRenderThreadVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
         }
         dirtyFlag_ = false;
         isIdle_ = false;
+        parentSurfaceNode_ = node.shared_from_this();
         PrepareCanvasRenderNode(node);
         isIdle_ = true;
     } else {
+        parentSurfaceNode_ = node.shared_from_this();
         PrepareCanvasRenderNode(node);
     }
 }
@@ -151,11 +150,7 @@ void RSRenderThreadVisitor::PrepareCanvasRenderNode(RSCanvasRenderNode& node)
     }
     bool dirtyFlag = dirtyFlag_;
     auto nodeParent = node.GetParent().lock();
-    std::shared_ptr<RSRenderNode> rsParent = nullptr;
-    if (nodeParent != nullptr) {
-        rsParent = nodeParent->ReinterpretCastTo<RSRenderNode>();
-    }
-    dirtyFlag_ = node.Update(*curDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr, dirtyFlag_);
+    dirtyFlag_ = node.Update(*curDirtyManager_, nodeParent, dirtyFlag_);
     if (node.IsDirtyRegionUpdated() && curDirtyManager_->IsDebugRegionTypeEnable(DebugRegionType::CURRENT_SUB)) {
         curDirtyManager_->UpdateDirtyRegionInfoForDfx(node.GetId(), RSRenderNodeType::CANVAS_NODE,
             DirtyRegionType::UPDATE_DIRTY_REGION, node.GetOldDirty());
@@ -170,11 +165,11 @@ void RSRenderThreadVisitor::PrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
     if (curDirtyManager_ == nullptr) {
         return;
     }
+    node.ApplyModifiers();
     bool dirtyFlag = dirtyFlag_;
     auto nodeParent = node.GetParent().lock();
-    std::shared_ptr<RSRenderNode> rsParent = nullptr;
-    if (nodeParent != nullptr) {
-        rsParent = nodeParent->ReinterpretCastTo<RSRenderNode>();
+    if (nodeParent == nullptr) {
+        return;
     }
     // If rt buffer switches to be available
     // set its SurfaceRenderNode's render dirty
@@ -182,66 +177,52 @@ void RSRenderThreadVisitor::PrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
         ROSEN_LOGD("NotifyRTBufferAvailable and set it dirty");
         node.SetDirty();
     }
-    dirtyFlag_ = node.Update(*curDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr, dirtyFlag_);
+    auto rect = nodeParent->GetRenderProperties().GetBoundsRect();
+    if (rect != surfaceNodeParentBoundsRect_) {
+        surfaceNodeParentBoundsRect_ = rect;
+        if (!node.GetIsTextureExportNode()) {
+            node.SetContextClipRegion(Drawing::Rect(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()));
+        }
+    }
+    dirtyFlag_ = node.Update(*curDirtyManager_, parentSurfaceNode_, dirtyFlag_);
+    auto parentSurfaceNode = parentSurfaceNode_;
+    parentSurfaceNode_ = node.shared_from_this();
     if (node.IsDirtyRegionUpdated() && curDirtyManager_->IsDebugRegionTypeEnable(DebugRegionType::CURRENT_SUB)) {
         curDirtyManager_->UpdateDirtyRegionInfoForDfx(node.GetId(), RSRenderNodeType::SURFACE_NODE,
             DirtyRegionType::UPDATE_DIRTY_REGION, node.GetOldDirty());
     }
     ResetAndPrepareChildrenNode(node, nodeParent);
     dirtyFlag_ = dirtyFlag;
+    parentSurfaceNode_ = parentSurfaceNode;
 }
 
 void RSRenderThreadVisitor::PrepareEffectRenderNode(RSEffectRenderNode& node)
 {
+#ifndef CROSS_PLATFORM
     if (!node.ShouldPaint() || curDirtyManager_ == nullptr) {
         return;
     }
     auto effectRegion = effectRegion_;
 
-#ifndef USE_ROSEN_DRAWING
-    effectRegion_ = SkPath();
-#else
-    effectRegion_ = Drawing::Path();
-#endif
+    effectRegion_ = node.InitializeEffectRegion();
     bool dirtyFlag = dirtyFlag_;
     auto nodeParent = node.GetParent().lock();
-    std::shared_ptr<RSRenderNode> rsParent = nullptr;
-    if (nodeParent != nullptr) {
-        rsParent = nodeParent->ReinterpretCastTo<RSRenderNode>();
-    }
-    dirtyFlag_ = node.Update(*curDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr, dirtyFlag_);
+    dirtyFlag_ = node.Update(*curDirtyManager_, nodeParent, dirtyFlag_);
     ResetAndPrepareChildrenNode(node, nodeParent);
     node.SetEffectRegion(effectRegion_);
 
     effectRegion_ = effectRegion;
     dirtyFlag_ = dirtyFlag;
+#endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSRenderThreadVisitor::DrawRectOnCanvas(const RectI& dirtyRect, const SkColor color,
-    const SkPaint::Style fillType, float alpha, int strokeWidth)
-#else
 void RSRenderThreadVisitor::DrawRectOnCanvas(const RectI& dirtyRect, const Drawing::ColorQuad color,
     RSPaintStyle fillType, float alpha, int strokeWidth)
-#endif // USE_ROSEN_DRAWING
 {
     if (dirtyRect.IsEmpty()) {
         ROSEN_LOGD("DrawRectOnCanvas dirty rect is invalid.");
         return;
     }
-#ifndef USE_ROSEN_DRAWING
-    auto skRect = SkRect::MakeXYWH(dirtyRect.left_, dirtyRect.top_, dirtyRect.width_, dirtyRect.height_);
-    SkPaint rectPaint;
-    rectPaint.setColor(color);
-    rectPaint.setAntiAlias(true);
-    rectPaint.setAlphaf(alpha);
-    rectPaint.setStyle(fillType);
-    rectPaint.setStrokeWidth(strokeWidth);
-    if (fillType == SkPaint::kFill_Style) {
-        rectPaint.setStrokeJoin(SkPaint::kRound_Join);
-    }
-    canvas_->drawRect(skRect, rectPaint);
-#else
     auto drawingRect = Drawing::Rect(dirtyRect.left_, dirtyRect.top_,
         dirtyRect.width_ + dirtyRect.left_, dirtyRect.height_ + dirtyRect.top_);
     Drawing::Pen pen;
@@ -262,7 +243,6 @@ void RSRenderThreadVisitor::DrawRectOnCanvas(const RectI& dirtyRect, const Drawi
     canvas_->DrawRect(drawingRect);
     canvas_->DetachPen();
     canvas_->DetachBrush();
-#endif // USE_ROSEN_DRAWING
 }
 
 void RSRenderThreadVisitor::DrawDirtyRegion()
@@ -274,35 +254,26 @@ void RSRenderThreadVisitor::DrawDirtyRegion()
     if (curDirtyManager_->IsDebugRegionTypeEnable(DebugRegionType::MULTI_HISTORY)) {
         dirtyRect = curDirtyManager_->GetDirtyRegion();
         if (dirtyRect.IsEmpty()) {
-            ROSEN_LOGD("DrawDirtyRegion his dirty rect is invalid. dirtyRect = %s", dirtyRect.ToString().c_str());
+            ROSEN_LOGD("DrawDirtyRegion his dirty rect is invalid. dirtyRect = %{public}s",
+                dirtyRect.ToString().c_str());
         } else {
-            ROSEN_LOGD("DrawDirtyRegion his dirty rect. dirtyRect = %s", dirtyRect.ToString().c_str());
+            ROSEN_LOGD("DrawDirtyRegion his dirty rect. dirtyRect = %{public}s", dirtyRect.ToString().c_str());
             // green
-#ifndef USE_ROSEN_DRAWING
-            DrawRectOnCanvas(dirtyRect, 0x442FDD2F, SkPaint::kFill_Style, fillAlpha);
-            DrawRectOnCanvas(dirtyRect, 0xFF2FDD2F, SkPaint::kStroke_Style, edgeAlpha);
-#else
             DrawRectOnCanvas(dirtyRect, 0x442FDD2F, RSPaintStyle::FILL, fillAlpha);
             DrawRectOnCanvas(dirtyRect, 0xFF2FDD2F, RSPaintStyle::STROKE, edgeAlpha);
-#endif // USE_ROSEN_DRAWING
         }
     }
 
     if (curDirtyManager_->IsDebugRegionTypeEnable(DebugRegionType::CURRENT_WHOLE)) {
         dirtyRect = curDirtyManager_->GetLatestDirtyRegion();
         if (dirtyRect.IsEmpty()) {
-            ROSEN_LOGD("DrawDirtyRegion current frame's dirty rect is invalid. dirtyRect = %s",
+            ROSEN_LOGD("DrawDirtyRegion current frame's dirty rect is invalid. dirtyRect = %{public}s",
                 dirtyRect.ToString().c_str());
         } else {
-            ROSEN_LOGD("DrawDirtyRegion cur dirty rect. dirtyRect = %s", dirtyRect.ToString().c_str());
+            ROSEN_LOGD("DrawDirtyRegion cur dirty rect. dirtyRect = %{public}s", dirtyRect.ToString().c_str());
             // yellow
-#ifndef USE_ROSEN_DRAWING
-            DrawRectOnCanvas(dirtyRect, 0x88FFFF00, SkPaint::kFill_Style, fillAlpha);
-            DrawRectOnCanvas(dirtyRect, 0xFFFFFF00, SkPaint::kStroke_Style, edgeAlpha);
-#else
             DrawRectOnCanvas(dirtyRect, 0x88FFFF00, RSPaintStyle::FILL, fillAlpha);
             DrawRectOnCanvas(dirtyRect, 0xFFFFFF00, RSPaintStyle::STROKE, edgeAlpha);
-#endif // USE_ROSEN_DRAWING
         }
     }
 
@@ -311,77 +282,51 @@ void RSRenderThreadVisitor::DrawDirtyRegion()
         std::map<NodeId, RectI> dirtyRegionRects_;
         curDirtyManager_->GetDirtyRegionInfo(dirtyRegionRects_, RSRenderNodeType::CANVAS_NODE,
             DirtyRegionType::UPDATE_DIRTY_REGION);
-        ROSEN_LOGD("DrawDirtyRegion canvas dirtyRegionRects_ size %zu", dirtyRegionRects_.size());
+        ROSEN_LOGD("DrawDirtyRegion canvas dirtyRegionRects_ size %{public}zu", dirtyRegionRects_.size());
         // Draw Canvas Node
         for (const auto& [nid, subRect] : dirtyRegionRects_) {
-            ROSEN_LOGD("DrawDirtyRegion canvas node id %" PRIu64 " is dirty. dirtyRect = %s",
+            ROSEN_LOGD("DrawDirtyRegion canvas node id %{public}" PRIu64 " is dirty. dirtyRect = %{public}s",
                 nid, subRect.ToString().c_str());
-#ifndef USE_ROSEN_DRAWING
-            DrawRectOnCanvas(subRect, 0x88FF0000, SkPaint::kStroke_Style, edgeAlpha, strokeWidth);
-#else
             DrawRectOnCanvas(subRect, 0x88FF0000, RSPaintStyle::STROKE, edgeAlpha, strokeWidth);
-#endif // USE_ROSEN_DRAWING
         }
 
         curDirtyManager_->GetDirtyRegionInfo(dirtyRegionRects_, RSRenderNodeType::SURFACE_NODE,
             DirtyRegionType::UPDATE_DIRTY_REGION);
-        ROSEN_LOGD("DrawDirtyRegion surface dirtyRegionRects_ size %zu", dirtyRegionRects_.size());
+        ROSEN_LOGD("DrawDirtyRegion surface dirtyRegionRects_ size %{public}zu", dirtyRegionRects_.size());
         // Draw Surface Node
         for (const auto& [nid, subRect] : dirtyRegionRects_) {
-            ROSEN_LOGD("DrawDirtyRegion surface node id %" PRIu64 " is dirty. dirtyRect = %s",
+            ROSEN_LOGD("DrawDirtyRegion surface node id %{public}" PRIu64 " is dirty. dirtyRect = %{public}s",
                 nid, subRect.ToString().c_str());
-#ifndef USE_ROSEN_DRAWING
-            DrawRectOnCanvas(subRect, 0xFFD864D8, SkPaint::kStroke_Style, edgeAlpha, strokeWidth);
-#else
             DrawRectOnCanvas(subRect, 0xFFD864D8, RSPaintStyle::STROKE, edgeAlpha, strokeWidth);
-#endif // USE_ROSEN_DRAWING
         }
     }
 }
-
-#ifdef NEW_RENDER_CONTEXT
-void RSRenderThreadVisitor::UpdateDirtyAndSetEGLDamageRegion(std::shared_ptr<RSRenderSurface>& surface)
-#else
 void RSRenderThreadVisitor::UpdateDirtyAndSetEGLDamageRegion(std::unique_ptr<RSSurfaceFrame>& surfaceFrame)
-#endif
 {
     RS_TRACE_BEGIN("UpdateDirtyAndSetEGLDamageRegion");
 #ifdef RS_ENABLE_EGLQUERYSURFACE
     if (isEglSetDamageRegion_) {
         // get and update valid buffer age(>0) to merge history
-#if defined(NEW_RENDER_CONTEXT)
-        if (surface == nullptr) {
-            ROSEN_LOGE("Failed to UpdateDirtyAndSetEGLDamageRegion, surface is nullptr");
-            return;
-        }
-        int32_t bufferAge = surface->GetBufferAge();
-#else
         int32_t bufferAge = surfaceFrame->GetBufferAge();
-#endif
         if (!curDirtyManager_->SetBufferAge(bufferAge)) {
-            ROSEN_LOGD("ProcessRootRenderNode SetBufferAge with invalid buffer age %d", bufferAge);
+            ROSEN_LOGD("ProcessRootRenderNode SetBufferAge with invalid buffer age %{public}d", bufferAge);
             curDirtyManager_->ResetDirtyAsSurfaceSize();
         }
         curDirtyManager_->UpdateDirtyByAligned();
         curDirtyManager_->UpdateDirty();
         curDirtyRegion_ = curDirtyManager_->GetDirtyRegion();
         // only set damage region if dirty region and buffer age is valid(>0)
-        if (bufferAge >= 0) {
+        if (bufferAge >= 0 && dfxDirtyType_ == DirtyRegionDebugType::DISABLED) {
             // get dirty rect coordinated from upper left to lower left corner in current surface
             RectI dirtyRectFlip = curDirtyManager_->GetRectFlipWithinSurface(curDirtyRegion_);
             // set dirty rect as eglSurfaceFrame's damage region
-#if defined(NEW_RENDER_CONTEXT)
-            std::vector<RectI> dirtyRects;
-            dirtyRects.push_back(dirtyRectFlip);
-            surface->SetDamageRegion(dirtyRects);
-#else
             surfaceFrame->SetDamageRegion(dirtyRectFlip.left_, dirtyRectFlip.top_, dirtyRectFlip.width_,
                 dirtyRectFlip.height_);
-#endif
             // flip aligned rect for op drops
             curDirtyRegion_ = curDirtyManager_->GetRectFlipWithinSurface(dirtyRectFlip);
-            ROSEN_LOGD("GetPartialRenderEnabled buffer age %d, dirtyRectFlip = [%d, %d, %d, %d], "
-                "dirtyRectAlign = [%d, %d, %d, %d]", bufferAge,
+            ROSEN_LOGD("GetPartialRenderEnabled buffer age %{public}d, dirtyRectFlip ="
+                "[%{public}d, %{public}d, %{public}d, %{public}d], "
+                "dirtyRectAlign = [%{public}d, %{public}d, %{public}d, %{public}d]", bufferAge,
                 dirtyRectFlip.left_, dirtyRectFlip.top_, dirtyRectFlip.width_, dirtyRectFlip.height_,
                 curDirtyRegion_.left_, curDirtyRegion_.top_, curDirtyRegion_.width_, curDirtyRegion_.height_);
         }
@@ -393,14 +338,27 @@ void RSRenderThreadVisitor::UpdateDirtyAndSetEGLDamageRegion(std::unique_ptr<RSS
     curDirtyManager_->UpdateDirty();
     curDirtyRegion_ = curDirtyManager_->GetDirtyRegion();
 #endif
-    ROSEN_LOGD("UpdateDirtyAndSetEGLDamageRegion dirtyRect = [%d, %d, %d, %d]",
+    ROSEN_LOGD("UpdateDirtyAndSetEGLDamageRegion dirtyRect = [%{public}d, %{public}d, %{public}d, %{public}d]",
         curDirtyRegion_.left_, curDirtyRegion_.top_, curDirtyRegion_.width_, curDirtyRegion_.height_);
     RS_TRACE_END();
 }
 
+void RSRenderThreadVisitor::ProcessShadowFirst(RSRenderNode& node)
+{
+    if (node.GetRenderProperties().GetUseShadowBatching()) {
+        auto children = node.GetSortedChildren();
+        for (auto& child : *children) {
+            if (auto node = child->ReinterpretCastTo<RSCanvasRenderNode>()) {
+                node->ProcessShadowBatching(*canvas_);
+            }
+        }
+    }
+}
+
 void RSRenderThreadVisitor::ProcessChildren(RSRenderNode& node)
 {
-    for (auto& child : node.GetSortedChildren()) {
+    ProcessShadowFirst(node);
+    for (auto& child : *node.GetSortedChildren()) {
         child->Process(shared_from_this());
     }
 }
@@ -415,41 +373,57 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
     if (!IsValidRootRenderNode(node)) {
         return;
     }
-
-    curDirtyManager_ = node.GetDirtyManager();
-
 #ifndef ROSEN_CROSS_PLATFORM
+    RS_OPTIONAL_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessRootRenderNode nodeId is %" PRIu64
+                               " GetIsTextureExportNode is %d", node.GetId(), node.GetIsTextureExportNode());
+#endif
+    drawCmdListVector_.clear();
+    curDirtyManager_ = node.GetDirtyManager();
+    const auto& property = node.GetRenderProperties();
+    const float bufferWidth = node.GetSuggestedBufferWidth() * property.GetScaleX();
+    const float bufferHeight = node.GetSuggestedBufferHeight() * property.GetScaleY();
+    // node's surface size already check, so here we do not need to check return
+    // attention: currently surfaceW/H are float values transformed into int implicitly
+    (void)curDirtyManager_->SetSurfaceSize(bufferWidth, bufferHeight);
+    // keep non-negative rect region within surface
+    curDirtyManager_->ClipDirtyRectWithinSurface();
+    if (isOpDropped_ && !isRenderForced_ && curDirtyManager_->GetCurrentFrameDirtyRegion().IsEmpty()) {
+        RS_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessRootRenderNode quick skip");
+        return;
+    }
+    if (node.GetIsTextureExportNode()) {
+        activeSubtreeRootId_ = node.GetId();
+    }
+
     auto surfaceNodeColorSpace = ptr->GetColorSpace();
-#endif
-#ifdef NEW_RENDER_CONTEXT
-    std::shared_ptr<RSRenderSurface> rsSurface = RSSurfaceExtractor::ExtractRSSurface(ptr);
-#else
     std::shared_ptr<RSSurface> rsSurface = RSSurfaceExtractor::ExtractRSSurface(ptr);
-#endif
     if (rsSurface == nullptr) {
-        ROSEN_LOGE("ProcessRoot %s: No RSSurface found", ptr->GetName().c_str());
+        ROSEN_LOGE("ProcessRoot %{public}s: No RSSurface found", ptr->GetName().c_str());
         return;
     }
     // Update queue size for each process loop in case it dynamically changes
     queueSize_ = rsSurface->GetQueueSize();
 
-#ifndef ROSEN_CROSS_PLATFORM
     auto rsSurfaceColorSpace = rsSurface->GetColorSpace();
     if (surfaceNodeColorSpace != rsSurfaceColorSpace) {
-        ROSEN_LOGD("Set new colorspace %d to rsSurface", surfaceNodeColorSpace);
+        ROSEN_LOGD("Set new colorspace %{public}d to rsSurface", surfaceNodeColorSpace);
         rsSurface->SetColorSpace(surfaceNodeColorSpace);
     }
+
+#if defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+    RenderContext* rc = RSRenderThread::Instance().GetRenderContext();
+    rsSurface->SetRenderContext(rc);
 #endif
 
-#if defined(ACE_ENABLE_GL)
-#if defined(NEW_RENDER_CONTEXT)
-    std::shared_ptr<RenderContextBase> rc = RSRenderThread::Instance().GetRenderContext();
-    std::shared_ptr<DrawingContext> dc = RSRenderThread::Instance().GetDrawingContext();
-    rsSurface->SetDrawingContext(dc);
-#else
-    RenderContext* rc = RSRenderThread::Instance().GetRenderContext();
-#endif
-    rsSurface->SetRenderContext(rc);
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        auto skContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
+        if (skContext == nullptr) {
+            ROSEN_LOGE("RSRenderThreadVisitor::ProcessRootRenderNode CreateDrawingContext is null");
+            return;
+        }
+        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext);
+    }
 #endif
     uiTimestamp_ = RSRenderThread::Instance().GetUITimestamp();
     RS_TRACE_BEGIN(ptr->GetName() + " rsSurface->RequestFrame");
@@ -457,9 +431,6 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
     FrameCollector::GetInstance().MarkFrameEvent(FrameEventType::ReleaseStart);
 #endif
 
-    const auto& property = node.GetRenderProperties();
-    const float bufferWidth = node.GetSuggestedBufferWidth() * property.GetScaleX();
-    const float bufferHeight = node.GetSuggestedBufferHeight() * property.GetScaleY();
 #ifdef ROSEN_OHOS
     auto surfaceFrame = rsSurface->RequestFrame(bufferWidth, bufferHeight, uiTimestamp_);
 #else
@@ -467,27 +438,12 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 #endif
     RS_TRACE_END();
     if (surfaceFrame == nullptr) {
-        ROSEN_LOGI("ProcessRoot %s: Request Frame Failed", ptr->GetName().c_str());
+        ROSEN_LOGI("ProcessRoot %{public}s: Request Frame Failed", ptr->GetName().c_str());
 #ifdef ROSEN_OHOS
         FrameCollector::GetInstance().MarkFrameEvent(FrameEventType::ReleaseEnd);
 #endif
         return;
     }
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_RENDER_CONTEXT
-    auto skSurface = rsSurface->GetSurface();
-#else
-    auto skSurface = surfaceFrame->GetSurface();
-#endif
-    if (skSurface == nullptr) {
-        ROSEN_LOGE("skSurface null.");
-        return;
-    }
-    if (skSurface->getCanvas() == nullptr) {
-        ROSEN_LOGE("skSurface.getCanvas is null.");
-        return;
-    }
-#else
     auto surface = surfaceFrame->GetSurface();
     if (surface == nullptr) {
         ROSEN_LOGE("surface null.");
@@ -497,7 +453,6 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
         ROSEN_LOGE("surface.GetCanvas is null.");
         return;
     }
-#endif
 
 #ifdef ROSEN_OHOS
     // if listenedCanvas is nullptr, that means disabled or listen failed
@@ -506,11 +461,7 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 
     if (RSOverdrawController::GetInstance().IsEnabled()) {
         auto &oc = RSOverdrawController::GetInstance();
-#ifndef USE_ROSEN_DRAWING
-        listenedCanvas = std::make_shared<RSListenedCanvas>(skSurface.get());
-#else
         listenedCanvas = std::make_shared<RSListenedCanvas>(*surface);
-#endif
         overdrawListener = oc.CreateListener<RSCPUOverdrawCanvasListener>(listenedCanvas.get());
         if (overdrawListener == nullptr) {
             overdrawListener = oc.CreateListener<RSGPUOverdrawCanvasListener>(listenedCanvas.get());
@@ -527,71 +478,42 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
     if (listenedCanvas != nullptr) {
         canvas_ = listenedCanvas;
     } else {
-#ifndef USE_ROSEN_DRAWING
-        canvas_ = std::make_shared<RSPaintFilterCanvas>(skSurface.get());
-#else
         canvas_ = std::make_shared<RSPaintFilterCanvas>(surface.get());
-#endif // USE_ROSEN_DRAWING
     }
 #else
-#ifndef USE_ROSEN_DRAWING
-    canvas_ = std::make_shared<RSPaintFilterCanvas>(skSurface.get());
-#else
     canvas_ = std::make_shared<RSPaintFilterCanvas>(surface.get());
-#endif // USE_ROSEN_DRAWING
 #endif
+    canvas_->Save();
 
-    canvas_->SetHighContrast(RSRenderThread::Instance().isHighContrastEnabled());
-
-    // node's surface size already check, so here we do not need to check return
-    // attention: currently surfaceW/H are float values transformed into int implicitly
-    (void)curDirtyManager_->SetSurfaceSize(bufferWidth, bufferHeight);
-    // keep non-negative rect region within surface
-    curDirtyManager_->ClipDirtyRectWithinSurface();
+    canvas_->SetHighContrast(RSRenderThread::Instance().IsHighContrastEnabled());
     // reset matrix
     const float rootWidth = property.GetFrameWidth() * property.GetScaleX();
     const float rootHeight = property.GetFrameHeight() * property.GetScaleY();
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix gravityMatrix;
-#else
     Drawing::Matrix gravityMatrix;
-#endif // USE_ROSEN_DRAWING
     (void)RSPropertiesPainter::GetGravityMatrix(
         Gravity::RESIZE, RectF { 0.0f, 0.0f, bufferWidth, bufferHeight }, rootWidth, rootHeight, gravityMatrix);
 
-    if (isRenderForced_ ||
-        curDirtyManager_->GetCurrentFrameDirtyRegion().GetWidth() == 0 ||
-        curDirtyManager_->GetCurrentFrameDirtyRegion().GetHeight() == 0 ||
-#ifndef USE_ROSEN_DRAWING
-        !gravityMatrix.isIdentity()) {
-#else
+    auto width = curDirtyManager_->GetCurrentFrameDirtyRegion().GetWidth();
+    auto height = curDirtyManager_->GetCurrentFrameDirtyRegion().GetHeight();
+    if (isRenderForced_ || (width != height && (width == 0 || height == 0)) ||
         !(gravityMatrix == Drawing::Matrix())) {
-#endif // USE_ROSEN_DRAWING
         curDirtyManager_->ResetDirtyAsSurfaceSize();
     }
-#ifdef NEW_RENDER_CONTEXT
-    UpdateDirtyAndSetEGLDamageRegion(rsSurface);
-#else
     UpdateDirtyAndSetEGLDamageRegion(surfaceFrame);
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-    canvas_->clipRect(SkRect::MakeWH(bufferWidth, bufferHeight));
-    canvas_->clear(SK_ColorTRANSPARENT);
-#else
-    canvas_->ClipRect(Drawing::Rect(0, 0, bufferWidth, bufferHeight), Drawing::ClipOp::INTERSECT, false);
+    if (isOpDropped_) {
+        canvas_->ClipRect(Drawing::Rect(curDirtyRegion_.GetLeft(), curDirtyRegion_.GetTop(),
+            curDirtyRegion_.GetRight(), curDirtyRegion_.GetBottom()), Drawing::ClipOp::INTERSECT, false);
+    } else {
+        canvas_->ClipRect(Drawing::Rect(0, 0, bufferWidth, bufferHeight), Drawing::ClipOp::INTERSECT, false);
+    }
     canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
-#endif // USE_ROSEN_DRAWING
     isIdle_ = false;
 
     // clear current children before traversal, we will re-add them again during traversal
     childSurfaceNodeIds_.clear();
 
-#ifndef USE_ROSEN_DRAWING
-    canvas_->concat(gravityMatrix);
-#else
     canvas_->ConcatMatrix(gravityMatrix);
-#endif // USE_ROSEN_DRAWING
     parentSurfaceNodeMatrix_ = gravityMatrix;
 
     RS_TRACE_BEGIN("ProcessRenderNodes");
@@ -606,17 +528,21 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
             SendCommandFromRT(command, thisSurfaceNodeId, FollowType::FOLLOW_TO_SELF);
         }
         node.childSurfaceNodeIds_ = std::move(childSurfaceNodeIds_);
+        childSurfaceNodeIds_.clear();
     }
     RS_TRACE_END();
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
-        ROSEN_LOGD("RSRenderThreadVisitor FlushImplicitTransactionFromRT uiTimestamp = %" PRIu64, uiTimestamp_);
+        ROSEN_LOGD("RSRenderThreadVisitor FlushImplicitTransactionFromRT uiTimestamp = %{public}" PRIu64,
+            uiTimestamp_);
         transactionProxy->FlushImplicitTransactionFromRT(uiTimestamp_);
     }
 
-    if ((dfxDirtyType_ != DirtyRegionDebugType::DISABLED) && curDirtyManager_->IsDirty()) {
-        ROSEN_LOGD("ProcessRootRenderNode %s [%" PRIu64 "] draw dirtyRect", ptr->GetName().c_str(), node.GetId());
+    if ((dfxDirtyType_ != DirtyRegionDebugType::DISABLED) && curDirtyManager_->IsDirty() &&
+        partialRenderStatus_ != PartialRenderType::DISABLED) {
+        ROSEN_LOGD("ProcessRootRenderNode %{public}s [%{public}" PRIu64 "] draw dirtyRect",
+            ptr->GetName().c_str(), node.GetId());
         DrawDirtyRegion();
     }
 
@@ -632,24 +558,37 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 #endif
 
     RS_TRACE_BEGIN(ptr->GetName() + " rsSurface->FlushFrame");
-    ROSEN_LOGD("RSRenderThreadVisitor FlushFrame surfaceNodeId = %" PRIu64 ", uiTimestamp = %" PRIu64,
+    ROSEN_LOGD("RSRenderThreadVisitor FlushFrame surfaceNodeId = %{public}" PRIu64 ", uiTimestamp = %{public}" PRIu64,
         node.GetRSSurfaceNodeId(), uiTimestamp_);
-#ifdef NEW_RENDER_CONTEXT
-    rsSurface->FlushFrame(uiTimestamp_);
-#else
     rsSurface->FlushFrame(surfaceFrame, uiTimestamp_);
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN) {
+        auto fenceFd = std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->DupReservedFlushFd();
+        auto rootId = GetActiveSubtreeRootId();
+        if (rootId != INVALID_NODEID) {
+            RSSurfaceBufferCallbackManager::Instance().SetReleaseFenceForVulkan(fenceFd, rootId);
+            RSSurfaceBufferCallbackManager::Instance().RunSurfaceBufferSubCallbackForVulkan(rootId);
+        }
+        ::close(fenceFd);
+    }
 #endif
 #ifdef ROSEN_OHOS
     FrameCollector::GetInstance().MarkFrameEvent(FrameEventType::FlushEnd);
 #endif
     RS_TRACE_END();
 
+    canvas_->Restore();
     canvas_ = nullptr;
     isIdle_ = true;
 }
 
 void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
 {
+#ifndef ROSEN_CROSS_PLATFORM
+    RS_OPTIONAL_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessCanvasRenderNode nodeId is %" PRIu64
+                               " GetIsTextureExportNode is %d properties is %s",
+        node.GetId(), node.GetIsTextureExportNode(), node.GetRenderProperties().Dump().c_str());
+#endif
     if (!node.ShouldPaint()) {
         return;
     }
@@ -692,14 +631,10 @@ void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
 bool RSRenderThreadVisitor::UpdateAnimatePropertyCacheSurface(RSRenderNode& node)
 {
     if (!node.GetCacheSurface()) {
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-        node.InitCacheSurface(canvas_ ? canvas_->recordingContext() : nullptr);
-#else
-        node.InitCacheSurface(canvas_ ? canvas_->getGrContext() : nullptr);
-#endif
-#else
+#ifdef RS_ENABLE_GPU
         node.InitCacheSurface(canvas_ ? canvas_->GetGPUContext().get() : nullptr);
+#else
+        node.InitCacheSurface(nullptr);
 #endif
     }
     if (!node.GetCacheSurface()) {
@@ -711,7 +646,7 @@ bool RSRenderThreadVisitor::UpdateAnimatePropertyCacheSurface(RSRenderNode& node
     }
 
     // copy current canvas properties into cacheCanvas
-    cacheCanvas->CopyConfiguration(*canvas_);
+    cacheCanvas->CopyConfigurationToOffscreenCanvas(*canvas_);
 
     // When drawing CacheSurface, all child node should be drawn.
     // So set isOpDropped_ = false here.
@@ -744,73 +679,123 @@ void RSRenderThreadVisitor::ProcessEffectRenderNode(RSEffectRenderNode& node)
     node.ProcessRenderAfterChildren(*canvas_);
 }
 
+void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
+{
+    canvas_->Save();
+    const auto& property = node.GetRenderProperties();
+    auto& geoPtr = property.GetBoundsGeometry();
+    canvas_->ConcatMatrix(geoPtr->GetMatrix());
+#ifdef ROSEN_OHOS
+    sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(node.GetSurfaceId());
+    if (surface == nullptr) {
+        RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is %{public}" PRIu64
+                " cannot find surface by surfaceId %{public}" PRIu64 "",
+            node.GetId(), node.GetSurfaceId());
+        RS_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is " PRIu64
+                " cannot find surface by surfaceId " PRIu64 "",
+            node.GetId(), node.GetSurfaceId());
+        return;
+    }
+    sptr<SurfaceBuffer> surfaceBuffer;
+    // a 4 * 4 idetity matrix
+    float matrix[16] = {
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    };
+    sptr<SyncFence> fence;
+    int ret = surface->GetLastFlushedBuffer(surfaceBuffer, fence, matrix);
+    if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
+        RS_OPTIONAL_TRACE_NAME_FMT(
+            "RSRenderThreadVisitor::ProcessSurfaceViewInRT:GetLastFlushedBuffer failed, err: %d", ret);
+        RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT: GetLastFlushedBuffer failed, err: %{public}d", ret);
+        return;
+    }
+    auto transform = surface->GetTransform();
+    auto params = RSRenderThreadUtil::CreateTextureExportBufferDrawParams(node, transform, surfaceBuffer);
+    canvas_->ConcatMatrix(params.matrix);
+    auto recordingCanvas =
+        std::make_shared<ExtendRecordingCanvas>(property.GetBoundsWidth(), property.GetBoundsHeight());
+    DrawingSurfaceBufferInfo rsSurfaceBufferInfo(surfaceBuffer, params.dstRect.GetLeft(), params.dstRect.GetTop(),
+        params.dstRect.GetWidth(), params.dstRect.GetHeight());
+    rsSurfaceBufferInfo.srcRect_ = params.srcRect;
+    rsSurfaceBufferInfo.acquireFence_ = fence;
+    recordingCanvas->DrawSurfaceBuffer(rsSurfaceBufferInfo);
+    auto drawCmdList = recordingCanvas->GetDrawCmdList();
+    drawCmdList->Playback(*canvas_);
+    drawCmdListVector_.emplace_back(drawCmdList);
+#endif
+    canvas_->Restore();
+}
+
 void RSRenderThreadVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
 {
+#ifndef ROSEN_CROSS_PLATFORM
+    RS_OPTIONAL_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessSurfaceRenderNode nodeId is %" PRIu64
+                               " GetIsTextureExportNode is %d name is %s properties is %s",
+        node.GetId(), node.GetIsTextureExportNode(), node.GetName().c_str(), node.GetRenderProperties().Dump().c_str());
+#endif
     if (!canvas_) {
         ROSEN_LOGE("RSRenderThreadVisitor::ProcessSurfaceRenderNode, canvas is nullptr");
         return;
     }
     if (!node.ShouldPaint()) {
-        ROSEN_LOGI("RSRenderThreadVisitor::ProcessSurfaceRenderNode node : %" PRIu64 " is invisible", node.GetId());
+        ROSEN_LOGI("RSRenderThreadVisitor::ProcessSurfaceRenderNode node : %{public}" PRIu64 " is invisible",
+            node.GetId());
         node.SetContextAlpha(0.0f);
         return;
     }
     // RSSurfaceRenderNode in RSRenderThreadVisitor do not have information of property.
     // We only get parent's matrix and send it to RenderService
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix invertMatrix;
-    SkMatrix contextMatrix = canvas_->getTotalMatrix();
-
-    if (parentSurfaceNodeMatrix_.invert(&invertMatrix)) {
-        contextMatrix.preConcat(invertMatrix);
-#else
     Drawing::Matrix invertMatrix;
     Drawing::Matrix contextMatrix = canvas_->GetTotalMatrix();
 
     if (parentSurfaceNodeMatrix_.Invert(invertMatrix)) {
         contextMatrix.PreConcat(invertMatrix);
-#endif // USE_ROSEN_DRAWING
     } else {
         ROSEN_LOGE("RSRenderThreadVisitor::ProcessSurfaceRenderNode, invertMatrix failed");
     }
-    node.SetContextMatrix(contextMatrix);
-    node.SetContextAlpha(canvas_->GetAlpha());
+    if (!RSUniRenderJudgement::IsUniRender() && !node.GetIsTextureExportNode()) {
+        node.SetContextMatrix(contextMatrix);
+        node.SetContextAlpha(canvas_->GetAlpha());
+    }
+
+    if (node.GetIsTextureExportNode()) {
+        canvas_->Save();
+        auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
+        canvas_->ConcatMatrix(geoPtr->GetMatrix());
+        RSPropertiesPainter::DrawBackground(node.GetRenderProperties(), *canvas_);
+        canvas_->Restore();
+    }
 
     // PLANNING: This is a temporary modification. Animation for surfaceView should not be triggered in RenderService.
     // We plan to refactor code here.
     node.SetContextBounds(node.GetRenderProperties().GetBounds());
-
-    auto clipRect = RSPaintFilterCanvas::GetLocalClipBounds(*canvas_);
-#ifndef USE_ROSEN_DRAWING
-    if (!clipRect.has_value() ||
-        clipRect->width() < std::numeric_limits<float>::epsilon() ||
-        clipRect->height() < std::numeric_limits<float>::epsilon()) {
-#else
-    if (!clipRect.has_value() ||
-        clipRect->GetWidth() < std::numeric_limits<float>::epsilon() ||
-        clipRect->GetHeight() < std::numeric_limits<float>::epsilon()) {
-#endif
-        // if clipRect is empty, this node will be removed from parent's children list.
-        node.SetContextClipRegion(std::nullopt);
-        return;
+#ifdef USE_SURFACE_TEXTURE
+    if (node.GetIsTextureExportNode()) {
+        ProcessSurfaceViewInRT(node);
+    } else if (node.GetSurfaceNodeType() == RSSurfaceNodeType::SURFACE_TEXTURE_NODE) {
+        ProcessTextureSurfaceRenderNode(node);
+    } else {
+        ProcessOtherSurfaceRenderNode(node);
     }
-    node.SetContextClipRegion(clipRect);
-
-    // clip hole
-    ClipHoleForSurfaceNode(node);
+#else
+    if (node.GetIsTextureExportNode()) {
+        ProcessSurfaceViewInRT(node);
+    } else {
+        ProcessOtherSurfaceRenderNode(node);
+    }
+#endif
 
     // 1. add this node to parent's children list
     childSurfaceNodeIds_.emplace_back(node.GetId());
 
     // 2. backup and reset environment variables before traversal children
-    std::vector<NodeId> siblingSurfaceNodeIds(std::move(childSurfaceNodeIds_));
+    auto siblingSurfaceNodeIds(std::move(childSurfaceNodeIds_));
     childSurfaceNodeIds_.clear();
     auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
-#ifndef USE_ROSEN_DRAWING
-    parentSurfaceNodeMatrix_ = canvas_->getTotalMatrix();
-#else
     parentSurfaceNodeMatrix_ = canvas_->GetTotalMatrix();
-#endif // USE_ROSEN_DRAWING
 
     // 3. traversal children, child surface node will be added to childSurfaceNodeIds_
     // note: apply current node properties onto canvas if there is any child node
@@ -826,26 +811,21 @@ void RSRenderThreadVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
             SendCommandFromRT(command, thisSurfaceNodeId, FollowType::FOLLOW_TO_SELF);
         }
         node.childSurfaceNodeIds_ = std::move(childSurfaceNodeIds_);
+        childSurfaceNodeIds_.clear();
     }
 
     // 5. restore environments variables before continue traversal siblings
     childSurfaceNodeIds_ = std::move(siblingSurfaceNodeIds);
+    siblingSurfaceNodeIds.clear();
     parentSurfaceNodeMatrix_ = parentSurfaceNodeMatrix;
 
     // 6.draw border
-#ifndef USE_ROSEN_DRAWING
-    canvas_->save();
-    auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    canvas_->concat(geoPtr->GetMatrix());
-    RSPropertiesPainter::DrawBorder(node.GetRenderProperties(), *canvas_);
-    canvas_->restore();
-#else
     canvas_->Save();
-    auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
+    auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
     canvas_->ConcatMatrix(geoPtr->GetMatrix());
+    RSPropertiesPainter::DrawOutline(node.GetRenderProperties(), *canvas_);
     RSPropertiesPainter::DrawBorder(node.GetRenderProperties(), *canvas_);
     canvas_->Restore();
-#endif
 }
 
 void RSRenderThreadVisitor::ProcessProxyRenderNode(RSProxyRenderNode& node)
@@ -857,15 +837,6 @@ void RSRenderThreadVisitor::ProcessProxyRenderNode(RSProxyRenderNode& node)
     // RSProxyRenderNode in RSRenderThreadVisitor do not have information of property.
     // We only get parent's matrix and send it to RenderService
 #ifdef ROSEN_OHOS
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix invertMatrix;
-    SkMatrix contextMatrix = canvas_->getTotalMatrix();
-    if (parentSurfaceNodeMatrix_.invert(&invertMatrix)) {
-        contextMatrix.preConcat(invertMatrix);
-    } else {
-        ROSEN_LOGE("RSRenderThreadVisitor::ProcessProxyRenderNode, invertMatrix failed");
-    }
-#else
     Drawing::Matrix invertMatrix;
     Drawing::Matrix contextMatrix = canvas_->GetTotalMatrix();
 
@@ -874,7 +845,6 @@ void RSRenderThreadVisitor::ProcessProxyRenderNode(RSProxyRenderNode& node)
     } else {
         ROSEN_LOGE("RSRenderThreadVisitor::ProcessProxyRenderNode, invertMatrix failed");
     }
-#endif // USE_ROSEN_DRAWING
     node.SetContextMatrix(contextMatrix);
     node.SetContextAlpha(canvas_->GetAlpha());
 
@@ -883,6 +853,17 @@ void RSRenderThreadVisitor::ProcessProxyRenderNode(RSProxyRenderNode& node)
     auto clipRect = RSPaintFilterCanvas::GetLocalClipBounds(*canvas_);
     node.SetContextClipRegion(clipRect);
 #endif
+}
+
+void RSRenderThreadVisitor::AddSurfaceChangedCallBack(uint64_t id,
+    const std::function<void(float, float, float, float)>& callback)
+{
+    surfaceCallbacks_.emplace(id, callback);
+}
+
+void RSRenderThreadVisitor::RemoveSurfaceChangedCallBack(uint64_t id)
+{
+    surfaceCallbacks_.erase(id);
 }
 
 void RSRenderThreadVisitor::ClipHoleForSurfaceNode(RSSurfaceRenderNode& node)
@@ -894,41 +875,27 @@ void RSRenderThreadVisitor::ClipHoleForSurfaceNode(RSSurfaceRenderNode& node)
     auto y = std::ceil(node.GetRenderProperties().GetBoundsPositionY() + pixel); // y increase 1 pixel
     auto width = std::floor(node.GetRenderProperties().GetBoundsWidth() - (2 * pixel)); // width decrease 2 pixels
     auto height = std::floor(node.GetRenderProperties().GetBoundsHeight() - (2 * pixel)); // height decrease 2 pixels
-#ifndef USE_ROSEN_DRAWING
-    canvas_->save();
-    SkRect originRect = SkRect::MakeXYWH(x, y, width, height);
-    canvas_->clipRect(originRect);
-    if (node.IsNotifyRTBufferAvailable()) {
-        ROSEN_LOGD("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %" PRIu64 ", clip [%f, %f, %f, %f]",
-            node.GetId(), x, y, width, height);
-        canvas_->clear(SK_ColorTRANSPARENT);
-    } else {
-        ROSEN_LOGD("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %" PRIu64 ", not clip [%f, %f, %f, %f]",
-            node.GetId(), x, y, width, height);
-        auto backgroundColor = node.GetRenderProperties().GetBackgroundColor();
-        if (backgroundColor != RgbPalette::Transparent()) {
-            canvas_->clear(backgroundColor.AsArgbInt());
-        }
-    }
-    canvas_->restore();
-#else
     canvas_->Save();
     Drawing::Rect originRect = Drawing::Rect(x, y, width + x, height + y);
     canvas_->ClipRect(originRect, Drawing::ClipOp::INTERSECT, false);
+    auto iter = surfaceCallbacks_.find(node.GetId());
+    if (iter != surfaceCallbacks_.end()) {
+        (iter->second)(canvas_->GetTotalMatrix().Get(Drawing::Matrix::TRANS_X),
+            canvas_->GetTotalMatrix().Get(Drawing::Matrix::TRANS_Y), width, height);
+    }
     if (node.IsNotifyRTBufferAvailable() == true) {
-        ROSEN_LOGI("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %" PRIu64 ", clip [%f, %f, %f, %f]",
-            node.GetId(), x, y, width, height);
+        ROSEN_LOGI("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %{public}" PRIu64 ","
+            "clip [%{public}f, %{public}f, %{public}f, %{public}f]", node.GetId(), x, y, width, height);
         canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
     } else {
-        ROSEN_LOGI("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %" PRIu64 ", not clip [%f, %f, %f, %f]",
-            node.GetId(), x, y, width, height);
+        ROSEN_LOGI("RSRenderThreadVisitor::ClipHoleForSurfaceNode node : %{public}" PRIu64 ","
+            "not clip [%{public}f, %{public}f, %{public}f, %{public}f]", node.GetId(), x, y, width, height);
         auto backgroundColor = node.GetRenderProperties().GetBackgroundColor();
         if (backgroundColor != RgbPalette::Transparent()) {
             canvas_->Clear(backgroundColor.AsArgbInt());
         }
     }
     canvas_->Restore();
-#endif // USE_ROSEN_DRAWING
 }
 
 void RSRenderThreadVisitor::SendCommandFromRT(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType)
@@ -937,6 +904,80 @@ void RSRenderThreadVisitor::SendCommandFromRT(std::unique_ptr<RSCommand>& comman
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommandFromRT(command, nodeId, followType);
     }
+}
+
+#ifdef USE_SURFACE_TEXTURE
+void RSRenderThreadVisitor::ProcessTextureSurfaceRenderNode(RSSurfaceRenderNode& node)
+{
+    auto texture = node.GetSurfaceTexture();
+    if (texture == nullptr) {
+        ROSEN_LOGE("ProcessTextureSurfaceRenderNode %{public}" PRIu64, node.GetId());
+        return;
+    }
+    node.ApplyModifiers();
+    auto clipRect = RSPaintFilterCanvas::GetLocalClipBounds(*canvas_);
+    if (!clipRect.has_value() ||
+        clipRect->GetWidth() < std::numeric_limits<float>::epsilon() ||
+        clipRect->GetHeight() < std::numeric_limits<float>::epsilon()) {
+        // if clipRect is empty, this node will be removed from parent's children list.
+        return;
+    }
+
+    // Calculation position in RenderService may appear floating point number, and it will be removed.
+    // It caused missed line problem on surfaceview hap, so we subtract one pixel when cliphole to avoid this problem
+    static int pixel = 1;
+    auto x = std::ceil(node.GetRenderProperties().GetBoundsPositionX() + pixel); // x increase 1 pixel
+    auto y = std::ceil(node.GetRenderProperties().GetBoundsPositionY() + pixel); // y increase 1 pixel
+    auto width = std::floor(node.GetRenderProperties().GetBoundsWidth() - (2 * pixel)); // width decrease 2 pixels
+    auto height = std::floor(node.GetRenderProperties().GetBoundsHeight() - (2 * pixel)); // height decrease 2 pixels
+
+    canvas_->Save();
+    Drawing::Rect originRect = Drawing::Rect(x, y, width + x, height + y);
+
+    if (node.IsNotifyRTBufferAvailable()) {
+        texture->DrawTextureImage(*canvas_, false, originRect);
+    } else {
+        auto backgroundColor = node.GetRenderProperties().GetBackgroundColor();
+        if (backgroundColor != RgbPalette::Transparent()) {
+            canvas_->Clear(backgroundColor.AsArgbInt());
+        }
+    }
+    canvas_->Restore();
+}
+#endif
+
+void RSRenderThreadVisitor::ProcessOtherSurfaceRenderNode(RSSurfaceRenderNode& node)
+{
+    auto clipRect = RSPaintFilterCanvas::GetLocalClipBounds(*canvas_);
+    if (!clipRect.has_value() ||
+        clipRect->GetWidth() < std::numeric_limits<float>::epsilon() ||
+        clipRect->GetHeight() < std::numeric_limits<float>::epsilon()) {
+        // if clipRect is empty, this node will be removed from parent's children list.
+        node.SetContextClipRegion(std::nullopt);
+
+        static int pixel = 1;
+        auto width = std::floor(node.GetRenderProperties().GetBoundsWidth() - (2 * pixel)); // width decrease 2 pixels
+        auto height = std::floor(node.GetRenderProperties().GetBoundsHeight() - (2 * pixel)); // height decrease 2 pixels
+        auto iter = surfaceCallbacks_.find(node.GetId());
+        if (iter != surfaceCallbacks_.end()) {
+            (iter->second)(canvas_->GetTotalMatrix().Get(Drawing::Matrix::TRANS_X),
+                canvas_->GetTotalMatrix().Get(Drawing::Matrix::TRANS_Y), width, height);
+        }
+        return;
+    }
+    if (!node.GetIsTextureExportNode()) {
+        node.SetContextClipRegion(clipRect);
+    }
+    // temporary workaround since ContextAlpha/ContextClipRegion happens after ApplyModifiers
+    node.ApplyModifiers();
+
+    // clip hole
+    ClipHoleForSurfaceNode(node);
+}
+
+NodeId RSRenderThreadVisitor::GetActiveSubtreeRootId()
+{
+    return activeSubtreeRootId_;
 }
 } // namespace Rosen
 } // namespace OHOS

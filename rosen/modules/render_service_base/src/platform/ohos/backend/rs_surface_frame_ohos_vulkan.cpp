@@ -16,24 +16,54 @@
 #include "rs_surface_frame_ohos_vulkan.h"
 #include "platform/common/rs_log.h"
 
+#include "platform/common/rs_system_properties.h"
+#include "rs_trace.h"
+
 namespace OHOS {
 namespace Rosen {
 
-RSSurfaceFrameOhosVulkan::RSSurfaceFrameOhosVulkan(sk_sp<SkSurface> surface, int32_t width, int32_t height)
-    : surface_(surface), width_(width), height_(height)
+RSSurfaceFrameOhosVulkan::RSSurfaceFrameOhosVulkan(std::shared_ptr<Drawing::Surface> surface, int32_t width,
+    int32_t height, int32_t bufferAge)
+    : surface_(surface), width_(width), height_(height), bufferAge_(bufferAge)
 {
 }
 
 void RSSurfaceFrameOhosVulkan::SetDamageRegion(int32_t left, int32_t top, int32_t width, int32_t height)
 {
+#ifdef RS_ENABLE_VK
+    if (!RSSystemProperties::IsUseVulkan()) {
+        return;
+    }
+    RS_TRACE_FUNC();
+    std::vector<Drawing::RectI> rects;
+    Drawing::RectI rect = {left, top, left + width, top + height};
+    rects.push_back(rect);
+    surface_->SetDrawingArea(rects);
+#endif
 }
 
-SkCanvas* RSSurfaceFrameOhosVulkan::GetCanvas()
+void RSSurfaceFrameOhosVulkan::SetDamageRegion(const std::vector<RectI>& rects)
 {
-    return surface_ != nullptr ? surface_->getCanvas() : nullptr;
+#ifdef RS_ENABLE_VK
+    if (!RSSystemProperties::IsUseVulkan()) {
+        return;
+    }
+    RS_TRACE_FUNC();
+    std::vector<Drawing::RectI> iRects;
+    for (auto &rect : rects) {
+        Drawing::RectI iRect = {rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()};
+        iRects.push_back(iRect);
+    }
+    surface_->SetDrawingArea(iRects);
+#endif
 }
 
-sk_sp<SkSurface> RSSurfaceFrameOhosVulkan::GetSurface()
+Drawing::Canvas* RSSurfaceFrameOhosVulkan::GetCanvas()
+{
+    return surface_ != nullptr ? surface_->GetCanvas().get() : nullptr;
+}
+
+std::shared_ptr<Drawing::Surface> RSSurfaceFrameOhosVulkan::GetSurface()
 {
     return surface_;
 }
@@ -50,8 +80,7 @@ void RSSurfaceFrameOhosVulkan::SetReleaseFence(const int32_t& fence)
 
 int32_t RSSurfaceFrameOhosVulkan::GetBufferAge() const
 {
-    ROSEN_LOGE("RSSurfaceFrameOhosVulkan::GetBufferAge return -1");
-    return -1;
+    return bufferAge_;
 }
 } // namespace Rosen
 } // namespace OHOS

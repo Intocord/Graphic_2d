@@ -19,23 +19,17 @@
 #include <iostream>
 #include <sstream>
 #include <vector>
+#include <cinttypes>
 
 #include "common/rs_color_palette.h"
 #include "common/rs_vector4.h"
-#include "platform/common/rs_log.h"
 #include "property/rs_properties_def.h"
 
-#ifndef USE_ROSEN_DRAWING
-class SkCanvas;
-class SkPaint;
-class SkRRect;
-#else
 #include "draw/canvas.h"
 #include "draw/brush.h"
 #include "draw/pen.h"
 #include "utils/rect.h"
 #include "utils/round_rect.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -46,9 +40,24 @@ enum class BorderStyle : uint32_t {
     NONE
 };
 
+#define MAX_BORDER_NUM 4
+
+class RSBorderGeo {
+public:
+    RSBorderGeo() {};
+    ~RSBorderGeo() {};
+
+    Drawing::RoundRect rrect;
+    Drawing::RoundRect innerRRect;
+    Drawing::Point center;
+    std::vector<Drawing::Path> pathVec { MAX_BORDER_NUM };
+};
+
+// also used for Outline
 class RSBorder final {
 public:
     RSBorder() = default;
+    RSBorder(const bool& isOutline);
     ~RSBorder() {}
 
     enum BorderType : int {
@@ -61,53 +70,70 @@ public:
     void SetColor(Color color);
     void SetWidth(float width);
     void SetStyle(BorderStyle style);
+    void SetDashWidth(float dashWidth);
+    void SetDashGap(float dashGap);
     Color GetColor(int idx = RSBorder::LEFT) const;
     float GetWidth(int idx = RSBorder::LEFT) const;
     BorderStyle GetStyle(int idx = RSBorder::LEFT) const;
+    float GetDashWidth(int idx = RSBorder::LEFT) const;
+    float GetDashGap(int idx = RSBorder::LEFT) const;
 
-    void SetColorFour(Vector4<Color> color);
-    void SetWidthFour(Vector4f width);
-    void SetStyleFour(Vector4<uint32_t> style);
+    void SetColorFour(const Vector4<Color>& color);
+    void SetWidthFour(const Vector4f& width);
+    void SetStyleFour(const Vector4<uint32_t>& style);
+    void SetRadiusFour(const Vector4f& radius);
+    void SetDashWidthFour(const Vector4f& dashWidth);
+    void SetDashGapFour(const Vector4f& dashGap);
     Vector4<Color> GetColorFour() const;
     Vector4f GetWidthFour() const;
     Vector4<uint32_t> GetStyleFour() const;
+    Vector4f GetDashWidthFour() const;
+    Vector4f GetDashGapFour() const;
+    Vector4f GetRadiusFour() const;
 
     bool HasBorder() const;
 
     std::string ToString() const;
 
-protected:
-#ifndef USE_ROSEN_DRAWING
-    bool ApplyFillStyle(SkPaint& paint) const;
-    bool ApplyPathStyle(SkPaint& paint) const;
-    bool ApplyFourLine(SkPaint& paint) const;
-    bool ApplyLineStyle(SkPaint& paint, int borderIdx, float length) const;
-    void PaintFourLine(SkCanvas& canvas, SkPaint& paint, RectF rect) const;
-    void PaintTopPath(SkCanvas& canvas, SkPaint& paint, SkRRect& rrect) const;
-    void PaintRightPath(SkCanvas& canvas, SkPaint& paint, SkRRect& rrect) const;
-    void PaintBottomPath(SkCanvas& canvas, SkPaint& paint, SkRRect& rrect) const;
-    void PaintLeftPath(SkCanvas& canvas, SkPaint& paint, SkRRect& rrect) const;
-#else
+    void SetBorderEffect(Drawing::Pen& pen, int idx, float spaceBetweenDot, float borderLength) const;
     bool ApplyFillStyle(Drawing::Brush& brush) const;
     bool ApplyPathStyle(Drawing::Pen& pen) const;
     bool ApplyFourLine(Drawing::Pen& pen) const;
     bool ApplyLineStyle(Drawing::Pen& pen, int borderIdx, float length) const;
-
+    bool ApplySimpleBorder(const RRect& rrect) const;
     void PaintFourLine(Drawing::Canvas& canvas, Drawing::Pen& pen, RectF rect) const;
-    void PaintTopPath(Drawing::Canvas& canvas, Drawing::Pen& pen, Drawing::RoundRect& rrect) const;
-    void PaintRightPath(Drawing::Canvas& canvas, Drawing::Pen& pen, Drawing::RoundRect& rrect) const;
-    void PaintBottomPath(Drawing::Canvas& canvas, Drawing::Pen& pen, Drawing::RoundRect& rrect) const;
-    void PaintLeftPath(Drawing::Canvas& canvas, Drawing::Pen& pen, Drawing::RoundRect& rrect) const;
-#endif
+    void DrawBorders(Drawing::Canvas& canvas, Drawing::Pen& pen, RSBorderGeo& borderGeo) const;
 
 private:
+    void DrawBorderImpl(Drawing::Canvas& canvas, Drawing::Pen& pen, RSBorderGeo& borderGeo, int idx) const;
+    void DrawBorderImpl(Drawing::Canvas& canvas, Drawing::Pen& pen, RSBorderGeo& borderGeo, int idx1, int idx2) const;
+    void DrawBorderImpl(
+        Drawing::Canvas& canvas, Drawing::Pen& pen, RSBorderGeo& borderGeo, int idx1, int idx2, int idx3) const;
+    void DrawNestedRoundRect(Drawing::Canvas& canvas, const RSBorderGeo& borderGeo, uint32_t color) const;
+    void CalcBorderPath(RSBorderGeo& borderGeo) const;
+    bool CanBeCombined(int border1, int border2) const;
+
+    Drawing::Point GetTLIP(const Drawing::RoundRect& rrect, const Drawing::Point& innerRectCenter) const;
+    Drawing::Point GetTRIP(const Drawing::RoundRect& rrect, const Drawing::Point& innerRectCenter) const;
+    Drawing::Point GetBLIP(const Drawing::RoundRect& rrect, const Drawing::Point& innerRectCenter) const;
+    Drawing::Point GetBRIP(const Drawing::RoundRect& rrect, const Drawing::Point& innerRectCenter) const;
+
+    void DrawLeftBorder(Drawing::Canvas& canvas, Drawing::Pen& pen, const RSBorderGeo& borderGeo) const;
+    void DrawTopBorder(Drawing::Canvas& canvas, Drawing::Pen& pen, const RSBorderGeo& borderGeo) const;
+    void DrawRightBorder(Drawing::Canvas& canvas, Drawing::Pen& pen, const RSBorderGeo& borderGeo) const;
+    void DrawBottomBorder(Drawing::Canvas& canvas, Drawing::Pen& pen, const RSBorderGeo& borderGeo) const;
+
     // Vectors containing uniform or four-sided border attributes.
     // If four-sided, the order of contents is left, top, right, bottom.
     std::vector<Color> colors_;
     std::vector<float> widths_;
     std::vector<BorderStyle> styles_;
+    // Dash params dashWidth and dashGap
+    std::vector<float> dashWidth_;
+    std::vector<float> dashGap_;
 
-    friend class RSPropertiesPainter;
+    // only be used by outline, innerBorder(border_) uses corner radius.
+    Vector4f radius_;
 };
 } // namespace Rosen
 } // namespace OHOS

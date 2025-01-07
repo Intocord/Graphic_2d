@@ -21,6 +21,7 @@
 
 #include "common/rs_common_def.h"
 #include "pipeline/rs_context.h"
+#include "recording/draw_cmd_list.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,6 +41,13 @@ enum RSCommandType : uint16_t {
     ANIMATION,
     // read showing properties (deprecated, will be removed later)
     RS_NODE_SYNCHRONOUS_READ_PROPERTY,
+    RS_NODE_SYNCHRONOUS_GET_VALUE_FRACTION,
+    FRAME_RATE_LINKER,
+};
+
+enum RSCommandPermissionType : uint16_t {
+    PERMISSION_APP,
+    PERMISSION_SYSTEM,
 };
 
 // [attention]
@@ -58,6 +66,11 @@ public:
 
     virtual void Process(RSContext& context) = 0;
 
+    virtual RSCommandPermissionType GetAccessPermission() const
+    {
+        return RSCommandPermissionType::PERMISSION_SYSTEM;
+    }
+
     virtual uint16_t GetType() const
     {
         return 0;
@@ -66,6 +79,16 @@ public:
     virtual uint16_t GetSubType() const
     {
         return 0;
+    }
+
+    virtual std::shared_ptr<Drawing::DrawCmdList> GetDrawCmdList() const
+    {
+        return nullptr;
+    }
+
+    std::pair<uint16_t, uint16_t> GetUniqueType() const
+    {
+        return std::make_pair(GetType(), GetSubType());
     }
 
     virtual NodeId GetNodeId() const
@@ -77,6 +100,31 @@ public:
     {
         return "commandType:[" + std::to_string(GetType()) + ", " + std::to_string(GetSubType()) + "], ";
     }
+
+    void SetCallingPidValid(bool isCallingPidValid)
+    {
+        if (isCallingPidValid_.load() != isCallingPidValid) {
+            isCallingPidValid_.store(isCallingPidValid);
+        }
+    }
+
+    bool IsCallingPidValid() const
+    {
+        return isCallingPidValid_.load();
+    }
+
+private:
+    size_t indexVerifier_ = 0;
+    std::atomic_bool isCallingPidValid_ = true;
+    friend class RSTransactionData;
+#ifdef RS_PROFILER_ENABLED
+protected:
+    using PatchFunction = NodeId (*)(NodeId);
+
+private:
+    friend class RSProfiler;
+    virtual void Patch(PatchFunction function) {};
+#endif
 };
 
 class RSSyncTask : public RSCommand {
@@ -85,19 +133,27 @@ public:
 
     virtual bool CheckHeader(Parcel& parcel) const = 0;
     virtual bool ReadFromParcel(Parcel& parcel) = 0;
+    virtual bool IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap) const
+    {
+        return true;
+    }
+    virtual uint16_t GetType() const override
+    {
+        return 0;
+    }
 
     inline uint64_t GetTimeout() const
     {
         return timeoutNS_;
     }
-    inline bool GetResult() const
+    inline bool IsSuccess() const
     {
-        return result_;
+        return success_;
     }
 
 protected:
     uint64_t timeoutNS_ = 0;
-    bool result_ = false;
+    bool success_ = false;
 };
 
 } // namespace Rosen

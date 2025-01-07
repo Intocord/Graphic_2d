@@ -17,8 +17,10 @@
 
 #include "platform/common/rs_log.h"
 #include "pipeline/rs_main_thread.h"
+#include "frame_report.h"
 #include "sync_fence.h"
-
+#include "pipeline/rs_uni_render_thread.h"
+#include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 
@@ -32,16 +34,36 @@ void RSRenderServiceListener::OnBufferAvailable()
 {
     auto node = surfaceRenderNode_.lock();
     if (node == nullptr) {
-        RS_LOGE("RSRenderServiceListener::OnBufferAvailable node is nullptr");
+        RS_LOGD("RSRenderServiceListener::OnBufferAvailable node is nullptr");
         return;
     }
-    RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable node id:%" PRIu64, node->GetId());
-    node->IncreaseAvailableBuffer();
+    RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable node id:%{public}" PRIu64, node->GetId());
+    auto surfaceHandler = node->GetMutableRSSurfaceHandler();
+    surfaceHandler->IncreaseAvailableBuffer();
+    if (auto consumer = surfaceHandler->GetConsumer()) {
+        uint64_t uniqueId = consumer->GetUniqueId();
+        bool isActiveGame = FrameReport::GetInstance().IsActiveGameWithUniqueId(uniqueId);
+        if (isActiveGame) {
+            std::string name = node->GetName();
+            FrameReport::GetInstance().SetPendingBufferNum(name, surfaceHandler->GetAvailableBufferCount());
+        }
+    }
+
     if (!node->IsNotifyUIBufferAvailable()) {
         // Only ipc for one time.
-        RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable id = %" PRIu64 " Notify UI buffer available",
-            node->GetId());
+        RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable id = %{public}" PRIu64 " Notify"
+            " UI buffer available", node->GetId());
         node->NotifyUIBufferAvailable();
+    }
+    if (node->GetIsTextureExportNode()) {
+        RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable id = %{public}" PRIu64 " Notify"
+            " RT buffer available", node->GetId());
+        node->NotifyRTBufferAvailable(node->GetIsTextureExportNode());
+    }
+    if (node->IsLayerTop()) {
+        // Ensure that the compose task is completed within single frame
+        RSMainThread::Instance()->ForceRefreshForUni();
+        return;
     }
     RSMainThread::Instance()->RequestNextVSync();
 }
@@ -56,8 +78,8 @@ void RSRenderServiceListener::OnTunnelHandleChange()
     node->SetTunnelHandleChange(true);
     if (!node->IsNotifyUIBufferAvailable()) {
         // Only ipc for one time.
-        RS_LOGD("RsDebug RSRenderServiceListener::OnTunnelHandleChange id = %" PRIu64 " Notify UI buffer available",
-            node->GetId());
+        RS_LOGD("RsDebug RSRenderServiceListener::OnTunnelHandleChange id = %{public}" PRIu64 " Notify"
+            " UI buffer available", node->GetId());
         node->NotifyUIBufferAvailable();
     }
     RSMainThread::Instance()->RequestNextVSync();
@@ -65,16 +87,13 @@ void RSRenderServiceListener::OnTunnelHandleChange()
 
 void RSRenderServiceListener::OnCleanCache()
 {
-    std::weak_ptr<RSSurfaceRenderNode> surfaceNode = surfaceRenderNode_;
-    RSMainThread::Instance()->PostTask([surfaceNode]() {
-        auto node = surfaceNode.lock();
-        if (node == nullptr) {
-            RS_LOGW("RSRenderServiceListener::OnBufferAvailable node is nullptr");
-            return;
-        }
-        RS_LOGD("RsDebug RSRenderServiceListener::OnCleanCache node id:%" PRIu64, node->GetId());
-        node->ResetBufferAvailableCount();
-    });
+    auto node = surfaceRenderNode_.lock();
+    if (node == nullptr) {
+        RS_LOGD("RSRenderServiceListener::OnBufferAvailable node is nullptr");
+        return;
+    }
+    RS_LOGD("RsDebug RSRenderServiceListener::OnCleanCache node id:%{public}" PRIu64, node->GetId());
+    node->GetRSSurfaceHandler()->ResetBufferAvailableCount();
 }
 
 void RSRenderServiceListener::OnGoBackground()
@@ -83,18 +102,36 @@ void RSRenderServiceListener::OnGoBackground()
     RSMainThread::Instance()->PostTask([surfaceNode]() {
         auto node = surfaceNode.lock();
         if (node == nullptr) {
-            RS_LOGW("RSRenderServiceListener::OnBufferAvailable node is nullptr");
+            RS_LOGD("RSRenderServiceListener::OnBufferAvailable node is nullptr");
             return;
         }
-        RS_LOGD("RsDebug RSRenderServiceListener::OnGoBackground node id:%" PRIu64, node->GetId());
-        node->ResetBufferAvailableCount();
-        node->CleanCache();
+        auto surfaceHandler = node->GetMutableRSSurfaceHandler();
+        RS_LOGD("RsDebug RSRenderServiceListener::OnGoBackground node id:%{public}" PRIu64, node->GetId());
+        node->NeedClearBufferCache(RSMainThread::Instance()->GetUnmappedCacheSet());
+        surfaceHandler->ResetBufferAvailableCount();
+        surfaceHandler->CleanCache();
+        node->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);
         node->SetNotifyRTBufferAvailable(false);
-        if (node->IsLastFrameHardwareEnabled()) {
-            node->SetContentDirty();
-            RSMainThread::Instance()->AddActiveNodeId(ExtractPid(node->GetId()), node->GetId());
-        }
+        node->SetContentDirty();
         node->ResetHardwareEnabledStates();
+    });
+}
+
+void RSRenderServiceListener::OnTransformChange()
+{
+    std::weak_ptr<RSSurfaceRenderNode> surfaceNode = surfaceRenderNode_;
+    RSMainThread::Instance()->PostTask([surfaceNode]() {
+        auto node = surfaceNode.lock();
+        if (node == nullptr) {
+            RS_LOGD("RSRenderServiceListener::OnTransformChange node is nullptr");
+            return;
+        }
+        RS_LOGD("RsDebug RSRenderServiceListener::OnTransformChange node id:%{public}" PRIu64, node->GetId());
+        node->SetContentDirty();
+        node->SetDoDirectComposition(false);
+        if (node->GetRSSurfaceHandler() != nullptr) {
+            node->GetRSSurfaceHandler()->SetBufferTransformTypeChanged(true);
+        }
     });
 }
 } // namespace Rosen

@@ -18,15 +18,26 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-sk_sp<SkTextBlob> TexgineTextBlob::GetTextBlob() const
+std::shared_ptr<RSTextBlob> TexgineTextBlob::GetTextBlob() const
 {
     return textBlob_;
 }
 
-void TexgineTextBlob::SetTextBlob(const sk_sp<SkTextBlob> textBlob)
+void TexgineTextBlob::SetTextBlob(const std::shared_ptr<RSTextBlob> textBlob)
 {
     textBlob_ = textBlob;
 }
+
+void TexgineTextBlob::GetGlyphIDs(std::vector<uint16_t>& glyphIds)
+{
+    RSTextBlob::GetDrawingGlyphIDforTextBlob(textBlob_.get(), glyphIds);
+}
+
+RSPath TexgineTextBlob::GetPathbyGlyphID(const uint16_t& glyphId)
+{
+    return RSTextBlob::GetDrawingPathforTextBlob(glyphId, textBlob_.get());
+}
+
 } // namespace TextEngine
 } // namespace Rosen
 } // namespace OHOS

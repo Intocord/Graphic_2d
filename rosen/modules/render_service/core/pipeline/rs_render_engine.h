@@ -29,8 +29,14 @@ public:
 
     void DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node, BufferDrawParam& params,
         PreProcessFunc preProcess, PostProcessFunc postProcess) override;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
     void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
-        float mirrorAdaptiveCoefficient) override;
+        const ScreenInfo& screenInfo = {}, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB) override;
+#else
+    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
+        const ScreenInfo& screenInfo = {}) override;
+#endif
+    void DrawUIFirstCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params) override {}
 
 private:
     void DrawWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params,
@@ -43,14 +49,9 @@ private:
 
     // These 2 functions can only be called in DrawLayers().
     void ClipHoleForLayer(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node);
-    void DrawSurfaceNode(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node,
-        float mirrorAdaptiveCoefficient = 1.0f, bool forceCPU = false);
+    void DrawSurfaceNode(RSPaintFilterCanvas& canvas, RSSurfaceRenderNode& node, BufferDrawParam& params);
 
-#ifndef USE_ROSEN_DRAWING
-    void SetColorFilterModeToPaint(SkPaint& paint);
-#else
     void SetColorFilterModeToPaint(Drawing::Brush& paint);
-#endif
 };
 } // namespace Rosen
 } // namespace OHOS

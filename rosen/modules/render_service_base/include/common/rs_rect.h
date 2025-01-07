@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,11 +17,11 @@
 #define RENDER_SERVICE_CLIENT_CORE_COMMON_RS_RECT_H
 #include <cmath>
 #include <unordered_set>
+#include <cinttypes>
 
 #include "common/rs_common_def.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
-#include "platform/common/rs_log.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -78,6 +78,12 @@ public:
     inline bool operator!=(const RectT<T>& rect) const
     {
         return !operator==(rect);
+    }
+
+    inline bool IsNearEqual(const RectT<T>& rect, T threshold = std::numeric_limits<T>::epsilon()) const
+    {
+        return ROSEN_EQ<T>(left_, rect.left_, threshold) && ROSEN_EQ<T>(top_, rect.top_, threshold) &&
+            ROSEN_EQ<T>(width_, rect.width_, threshold) && ROSEN_EQ<T>(height_, rect.height_, threshold);
     }
 
     inline RectT& operator=(const RectT& other)
@@ -153,6 +159,12 @@ public:
         return (top_ >= rect.top_ && left_ >= rect.left_ &&
             GetBottom() <= rect.GetBottom() && GetRight() <= rect.GetRight());
     }
+    bool Intersect(const RectT<T>& other) const
+    {
+        return !IsEmpty() && !other.IsEmpty() && (left_ <= other.left_ + other.width_) &&
+               (other.left_ <= left_ + width_) && (top_ <= other.top_ + other.height_) &&
+               (other.top_ <= top_ + height_);
+    }
     RectT<T> IntersectRect(const RectT<T>& rect) const
     {
         T left = std::max(left_, rect.left_);
@@ -180,14 +192,23 @@ public:
         return RectT<T>(left_ + x, top_ + y, width_, height_);
     }
     template<typename P>
-    RectT<P> ConvertTo()
+    RectT<P> ConvertTo() const
     {
         return RectT<P>(static_cast<P>(left_), static_cast<P>(top_), static_cast<P>(width_), static_cast<P>(height_));
     }
     std::string ToString() const
     {
-        return std::string("(") + std::to_string(left_) + ", " + std::to_string(top_) + ", " +
-            std::to_string(width_) + ", " + std::to_string(height_) + ")";
+        return std::string("[") + std::to_string(left_) + ", " + std::to_string(top_) + ", " +
+            std::to_string(width_) + ", " + std::to_string(height_) + "]";
+    }
+
+    // outset: left, top, right, bottom
+    RectT<T> MakeOutset(Vector4<T> outset) const
+    {
+        return RectT(left_ - outset.x_,
+                     top_ - outset.y_,
+                     width_ + outset.x_ + outset.z_,
+                     height_ + outset.y_ + outset.w_);
     }
 
     #ifdef ROSEN_OHOS
@@ -197,7 +218,6 @@ public:
                 RSMarshallingHelper::Marshalling(parcel, top_) &&
                 RSMarshallingHelper::Marshalling(parcel, width_) &&
                 RSMarshallingHelper::Marshalling(parcel, height_))) {
-            ROSEN_LOGE("RectT::Marshalling failed!");
             return false;
         }
         return true;
@@ -210,7 +230,6 @@ public:
                 RSMarshallingHelper::Unmarshalling(parcel, rect->top_) &&
                 RSMarshallingHelper::Unmarshalling(parcel, rect->width_) &&
                 RSMarshallingHelper::Unmarshalling(parcel, rect->height_))) {
-            ROSEN_LOGE("RectT::Unmarshalling failed!");
             return nullptr;
         }
         return rect.release();
@@ -226,14 +245,14 @@ typedef RectT<float> RectF;
     RectI_Hash_Func: provide hash value for rect comparing
 */
 struct RectIComparator {
-    bool operator()(const RectI& r1, const RectI& r2) const
+    bool operator()(const std::pair<NodeId, RectI>& p1, const std::pair<NodeId, RectI>& p2) const
     {
-        return r2.IsInsideOf(r1);
+        return p2.second.IsInsideOf(p1.second);
     }
 };
 
 struct RectI_Hash_Func {
-    size_t operator()(const RectI& _r) const
+    size_t operator()(const std::pair<NodeId, RectI>& p) const
     {
         // this is set for all rects can be compared
         int hash_value = 0;
@@ -241,7 +260,22 @@ struct RectI_Hash_Func {
     }
 };
 
-typedef std::unordered_set<RectI, RectI_Hash_Func, RectIComparator> OcclusionRectISet;
+typedef std::unordered_set<std::pair<NodeId, RectI>, RectI_Hash_Func, RectIComparator> OcclusionRectISet;
+ 
+struct FilterRectIComparator {
+    bool operator()(const std::pair<NodeId, RectI>& p1, const std::pair<NodeId, RectI>& p2) const
+    {
+        return p1.second == p2.second;
+    }
+};
+
+struct Filter_RectI_Hash_Func {
+    size_t operator()(const std::pair<NodeId, RectI>& p) const
+    {
+        return std::hash<NodeId>()(p.first);
+    }
+};
+typedef std::unordered_set<std::pair<NodeId, RectI>, Filter_RectI_Hash_Func, FilterRectIComparator> FilterRectISet;
 
 template<typename T>
 class RRectT {
@@ -287,6 +321,20 @@ public:
         radius_[3] = radius[3];
     }
 
+    std::string ToString() const
+    {
+        return std::string("rect [") +
+            std::to_string(rect_.left_) + ", " +
+            std::to_string(rect_.top_) + ", " +
+            std::to_string(rect_.width_) + ", " +
+            std::to_string(rect_.height_) +
+            "] radius: [" +
+            "(" + std::to_string(radius_[0].x_) + "," + std::to_string(radius_[0].y_) + ")," + //0: topLeft Corner
+            "(" + std::to_string(radius_[1].x_) + "," + std::to_string(radius_[1].y_) + ")," + //1: topRight Corner
+            "(" + std::to_string(radius_[2].x_) + "," + std::to_string(radius_[2].y_) + ")," + //2: bottomRight Corner
+            "(" + std::to_string(radius_[3].x_) + "," + std::to_string(radius_[3].y_) + ")]";  //3: bottomLeft Corner
+    }
+
     RRectT operator-(const RRectT<T>& other) const;
     RRectT operator+(const RRectT<T>& other) const;
     RRectT operator/(float scale) const;
@@ -297,6 +345,7 @@ public:
     RRectT& operator=(const RRectT<T>& other);
     bool operator==(const RRectT& other) const;
     bool operator!=(const RRectT& other) const;
+    bool IsNearEqual(const RRectT& other, T threshold = std::numeric_limits<T>::epsilon()) const;
 };
 
 typedef RRectT<float> RRect;
@@ -407,6 +456,15 @@ template<typename T>
 inline bool RRectT<T>::operator!=(const RRectT& other) const
 {
     return !operator==(other);
+}
+
+template<typename T>
+inline bool RRectT<T>::IsNearEqual(const RRectT& rrectT, T threshold) const
+{
+    return (rect_.IsNearEqual(rrectT.rect_, threshold)) && (radius_[0].IsNearEqual(rrectT.radius_[0], threshold)) &&
+        (radius_[1].IsNearEqual(rrectT.radius_[1], threshold)) &&
+        (radius_[2].IsNearEqual(rrectT.radius_[2], threshold)) &&
+        (radius_[3].IsNearEqual(rrectT.radius_[3], threshold));
 }
 } // namespace Rosen
 } // namespace OHOS

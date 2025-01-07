@@ -19,7 +19,7 @@
 #include <GLES3/gl32.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
-#include "../../effectChain/include/ec_log.h"
+#include "ec_log.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -37,20 +37,33 @@ public:
         return manager;
     }
 
-    ~EglManager() {}
+    ~EglManager()
+    {
+        Deinit();
+    }
     EGLConfig GetConfig(int version, EGLDisplay eglDisplay);
-    void Init();
+    EGLBoolean Init();
+    EGLBoolean IsEGLContextInCurrentThread(EGLDisplay display, EGLContext context);
 
 private:
+
     EglManager() : EGLDisplay_(EGL_NO_DISPLAY), EGLConfig_(nullptr), EGLContext_(EGL_NO_CONTEXT),
         currentSurface_(nullptr) {}
     EglManager(const EglManager&) = delete;
     EglManager& operator=(const EglManager&) = delete;
+    void Deinit();
+    bool RetryEGLContext();
+    bool InitializeEGLDisplay();
+    bool CreateEGLSurface();
+    bool CreateAndSetEGLContext();
+
     EGLDisplay EGLDisplay_;
     EGLConfig EGLConfig_;
     EGLContext EGLContext_;
     EGLSurface currentSurface_;
+#ifndef ANDROID_PLATFORM
     NativeWindow *EGLWindow_ = nullptr;
+#endif
     bool initialized_ = false;
     int EGLWidth_ = 0;
     int EGLHeight_ = 0;

@@ -15,10 +15,13 @@
 
 #include "skia_paint.h"
 
+#include "skia_blender.h"
 #include "skia_color_filter.h"
 #include "skia_color_space.h"
+#include "skia_convert_utils.h"
 #include "skia_image_filter.h"
 #include "skia_mask_filter.h"
+#include "skia_matrix.h"
 #include "skia_path.h"
 #include "skia_path_effect.h"
 #include "skia_shader_effect.h"
@@ -26,208 +29,219 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-SkiaPaint::SkiaPaint() noexcept
-    : stroke_(std::make_shared<PaintData>()), fill_(std::make_shared<PaintData>()), isStrokeFirst_(false)
-{}
-
-void SkiaPaint::ApplyBrushToFill(const Brush& brush)
+void SkiaPaint::BrushToSkPaint(const Brush& brush, SkPaint& paint)
 {
-    fill_->paint.reset();
-    fill_->isEnabled = true;
-    BrushToSkPaint(brush, fill_->paint);
-}
-
-void SkiaPaint::ApplyPenToStroke(const Pen& pen)
-{
-    stroke_->paint.reset();
-    stroke_->isEnabled = true;
-    PenToSkPaint(pen, stroke_->paint);
-}
-
-void SkiaPaint::BrushToSkPaint(const Brush& brush, SkPaint& paint) const
-{
-    paint.setColor(brush.GetColor().CastToColorQuad());
-
-    auto cs = brush.GetColorSpace();
-    if (cs != nullptr) {
+    if (const ColorSpace* cs = brush.GetColorSpacePtr()) {
         auto skColorSpaceImpl = cs->GetImpl<SkiaColorSpace>();
         sk_sp<SkColorSpace> colorSpace = (skColorSpaceImpl != nullptr) ? skColorSpaceImpl->GetColorSpace() : nullptr;
-        paint.setColor(paint.getColor4f(), colorSpace.get());
+        paint.setColor(SkColor4f::FromColor(brush.GetColor().CastToColorQuad()), colorSpace.get());
+    } else {
+        paint.setColor(brush.GetColor().CastToColorQuad());
     }
 
-    paint.setAlpha(brush.GetAlpha());
-    paint.setBlendMode(static_cast<SkBlendMode>(brush.GetBlendMode()));
+    if (brush.GetBlendMode() != BlendMode::SRC_OVER) {
+        paint.setBlendMode(static_cast<SkBlendMode>(brush.GetBlendMode()));
+    }
+
+    if (brush.GetAlpha() != Color::RGB_MAX) {
+        paint.setAlpha(brush.GetAlpha());
+    }
     paint.setAntiAlias(brush.IsAntiAlias());
 
-    auto s = brush.GetShaderEffect();
-    if (s != nullptr) {
-        auto skShaderImpl = s->GetImpl<SkiaShaderEffect>();
-        sk_sp<SkShader> skShader = (skShaderImpl != nullptr) ? skShaderImpl->GetShader() : nullptr;
-        paint.setShader(skShader);
-    } else {
-        paint.setShader(nullptr);
+    if (const ShaderEffect* s = brush.GetShaderEffectPtr()) {
+        if (SkiaShaderEffect* skShaderImpl = s->GetImpl<SkiaShaderEffect>()) {
+            paint.setShader(skShaderImpl->GetShader());
+        }
     }
 
-    auto filter = brush.GetFilter();
-    ApplyFilter(paint, filter);
+    if (const Blender* b = brush.GetBlenderPtr()) {
+        if (SkiaBlender* skBlenderImpl = b->GetImpl<SkiaBlender>()) {
+            paint.setBlender(skBlenderImpl->GetBlender());
+        }
+    }
+
+    if (brush.HasFilter()) {
+        ApplyFilter(paint, brush.GetFilter());
+    }
     paint.setStyle(SkPaint::kFill_Style);
 }
 
-void SkiaPaint::PenToSkPaint(const Pen& pen, SkPaint& paint) const
+void SkiaPaint::PenToSkPaint(const Pen& pen, SkPaint& paint)
 {
-    paint.setColor(pen.GetColor().CastToColorQuad());
-
-    auto cs = pen.GetColorSpace();
-    if (cs != nullptr) {
+    if (const ColorSpace* cs = pen.GetColorSpacePtr()) {
         auto skColorSpaceImpl = cs->GetImpl<SkiaColorSpace>();
         sk_sp<SkColorSpace> colorSpace = (skColorSpaceImpl != nullptr) ? skColorSpaceImpl->GetColorSpace() : nullptr;
-        paint.setColor(paint.getColor4f(), colorSpace.get());
+        paint.setColor(SkColor4f::FromColor(pen.GetColor().CastToColorQuad()), colorSpace.get());
+    } else {
+        paint.setColor(pen.GetColor().CastToColorQuad());
+    }
+
+    if (pen.GetBlendMode() != BlendMode::SRC_OVER) {
+        paint.setBlendMode(static_cast<SkBlendMode>(pen.GetBlendMode()));
     }
 
     paint.setStrokeMiter(pen.GetMiterLimit());
     paint.setStrokeWidth(pen.GetWidth());
     paint.setAntiAlias(pen.IsAntiAlias());
     paint.setAlpha(pen.GetAlpha());
-    paint.setBlendMode(static_cast<SkBlendMode>(pen.GetBlendMode()));
+    paint.setStrokeCap(static_cast<SkPaint::Cap>(pen.GetCapStyle()));
+    paint.setStrokeJoin(static_cast<SkPaint::Join>(pen.GetJoinStyle()));
 
-    switch (pen.GetCapStyle()) {
-        case Pen::CapStyle::FLAT_CAP:
-            paint.setStrokeCap(SkPaint::kButt_Cap);
-            break;
-        case Pen::CapStyle::SQUARE_CAP:
-            paint.setStrokeCap(SkPaint::kSquare_Cap);
-            break;
-        case Pen::CapStyle::ROUND_CAP:
-            paint.setStrokeCap(SkPaint::kRound_Cap);
-            break;
-        default:
-            break;
+    if (const PathEffect* pe = pen.GetPathEffectPtr()) {
+        if (SkiaPathEffect* skPathEffectImpl = pe->GetImpl<SkiaPathEffect>()) {
+            paint.setPathEffect(skPathEffectImpl->GetPathEffect());
+        }
     }
 
-    switch (pen.GetJoinStyle()) {
-        case Pen::JoinStyle::MITER_JOIN:
-            paint.setStrokeJoin(SkPaint::kMiter_Join);
-            break;
-        case Pen::JoinStyle::ROUND_JOIN:
-            paint.setStrokeJoin(SkPaint::kRound_Join);
-            break;
-        case Pen::JoinStyle::BEVEL_JOIN:
-            paint.setStrokeJoin(SkPaint::kBevel_Join);
-            break;
-        default:
-            break;
+    if (const ShaderEffect* se = pen.GetShaderEffectPtr()) {
+        if (SkiaShaderEffect* skShaderImpl = se->GetImpl<SkiaShaderEffect>()) {
+            paint.setShader(skShaderImpl->GetShader());
+        }
     }
 
-    auto p = pen.GetPathEffect();
-    if (p != nullptr) {
-        auto skPathEffectImpl = p->GetImpl<SkiaPathEffect>();
-        sk_sp<SkPathEffect> skPathEffect = (skPathEffectImpl != nullptr) ? skPathEffectImpl->GetPathEffect() : nullptr;
-        paint.setPathEffect(skPathEffect);
-    } else {
-        paint.setPathEffect(nullptr);
+    if (const Blender* blender = pen.GetBlenderPtr()) {
+        if (SkiaBlender* skBlenderImpl = blender->GetImpl<SkiaBlender>()) {
+            paint.setBlender(skBlenderImpl->GetBlender());
+        }
     }
 
-    auto s = pen.GetShaderEffect();
-    if (s != nullptr) {
-        auto skShaderImpl = s->GetImpl<SkiaShaderEffect>();
-        sk_sp<SkShader> skShader = (skShaderImpl != nullptr) ? skShaderImpl->GetShader() : nullptr;
-        paint.setShader(skShader);
-    } else {
-        paint.setShader(nullptr);
+    if (pen.HasFilter()) {
+        ApplyFilter(paint, pen.GetFilter());
     }
-
-    auto filter = pen.GetFilter();
-    ApplyFilter(paint, filter);
     paint.setStyle(SkPaint::kStroke_Style);
 }
 
-void SkiaPaint::DisableStroke()
+void SkiaPaint::PaintToSkPaint(const Paint& paint, SkPaint& skPaint)
 {
-    stroke_->isEnabled = false;
-}
+    skPaint.setStyle(static_cast<SkPaint::Style>(paint.GetStyle() - Paint::PaintStyle::PAINT_FILL));
 
-void SkiaPaint::DisableFill()
-{
-    fill_->isEnabled = false;
-}
-
-std::vector<std::shared_ptr<PaintData>> SkiaPaint::GetSortedPaints() const
-{
-    std::vector<std::shared_ptr<PaintData>> paints;
-    if (IsStrokeFirst() && stroke_->isEnabled && fill_->isEnabled) {
-        paints.push_back(stroke_);
-        paints.push_back(fill_);
-        return paints;
-    }
-
-    if (fill_->isEnabled) {
-        paints.push_back(fill_);
-    }
-    if (stroke_->isEnabled) {
-        paints.push_back(stroke_);
-    }
-    return paints;
-}
-
-void SkiaPaint::SetStrokeFirst(bool isStrokeFirst)
-{
-    isStrokeFirst_ = isStrokeFirst;
-}
-
-bool SkiaPaint::IsStrokeFirst() const
-{
-    return isStrokeFirst_;
-}
-
-void SkiaPaint::ApplyFilter(SkPaint& paint, const Filter& filter) const
-{
-#if !defined(USE_CANVASKIT0310_SKIA) && !defined(NEW_SKIA)
-    switch (filter.GetFilterQuality()) {
-        case Filter::FilterQuality::LOW:
-            paint.setFilterQuality(SkFilterQuality::kLow_SkFilterQuality);
-            break;
-        case Filter::FilterQuality::MEDIUM:
-            paint.setFilterQuality(SkFilterQuality::kMedium_SkFilterQuality);
-            break;
-        case Filter::FilterQuality::HIGH:
-            paint.setFilterQuality(SkFilterQuality::kHigh_SkFilterQuality);
-            break;
-        case Filter::FilterQuality::NONE:
-            paint.setFilterQuality(SkFilterQuality::kNone_SkFilterQuality);
-            break;
-        default:
-            break;
-    }
-#endif
-
-    auto c = filter.GetColorFilter();
-    if (c != nullptr) {
-        auto skColorFilterImpl = c->GetImpl<SkiaColorFilter>();
-        sk_sp<SkColorFilter> colorFilter =
-            (skColorFilterImpl != nullptr) ? skColorFilterImpl->GetColorFilter() : nullptr;
-        paint.setColorFilter(colorFilter);
+    if (const ColorSpace* cs = paint.GetColorSpacePtr()) {
+        auto skColorSpaceImpl = cs->GetImpl<SkiaColorSpace>();
+        sk_sp<SkColorSpace> colorSpace = (skColorSpaceImpl != nullptr) ? skColorSpaceImpl->GetColorSpace() : nullptr;
+        skPaint.setColor(SkColor4f::FromColor(paint.GetColor().CastToColorQuad()), colorSpace.get());
     } else {
-        paint.setColorFilter(nullptr);
+        skPaint.setColor(paint.GetColor().CastToColorQuad());
     }
 
-    auto i = filter.GetImageFilter();
-    if (i != nullptr) {
-        auto skImageFilterImpl = i->GetImpl<SkiaImageFilter>();
-        sk_sp<SkImageFilter> imageFilter =
-            (skImageFilterImpl != nullptr) ? skImageFilterImpl->GetImageFilter() : nullptr;
-        paint.setImageFilter(imageFilter);
-    } else {
-        paint.setImageFilter(nullptr);
+    skPaint.setAntiAlias(paint.IsAntiAlias());
+    if (paint.GetBlendMode() != BlendMode::SRC_OVER) {
+        skPaint.setBlendMode(static_cast<SkBlendMode>(paint.GetBlendMode()));
     }
 
-    auto m = filter.GetMaskFilter();
-    if (m != nullptr) {
-        auto skMaskFilterImpl = m->GetImpl<SkiaMaskFilter>();
-        sk_sp<SkMaskFilter> maskFilter = (skMaskFilterImpl != nullptr) ? skMaskFilterImpl->GetMaskFilter() : nullptr;
-        paint.setMaskFilter(maskFilter);
-    } else {
-        paint.setMaskFilter(nullptr);
+    if (const ShaderEffect* se = paint.GetShaderEffectPtr()) {
+        if (SkiaShaderEffect* skShaderImpl = se->GetImpl<SkiaShaderEffect>()) {
+            skPaint.setShader(skShaderImpl->GetShader());
+        }
     }
+
+    if (paint.HasFilter()) {
+        ApplyFilter(skPaint, paint.GetFilter());
+    }
+
+    if (paint.HasStrokeStyle()) {
+        ApplyStrokeParam(paint, skPaint);
+    }
+
+    if (const Blender* blender = paint.GetBlenderPtr()) {
+        if (SkiaBlender* skBlenderImpl = blender->GetImpl<SkiaBlender>()) {
+            skPaint.setBlender(skBlenderImpl->GetBlender());
+        }
+    }
+}
+
+void SkiaPaint::ApplyStrokeParam(const Paint& paint, SkPaint& skPaint)
+{
+    if (!IsScalarAlmostEqual(paint.GetMiterLimit(), Paint::DEFAULT_MITER_VAL)) {
+        skPaint.setStrokeMiter(paint.GetMiterLimit());
+    }
+    skPaint.setStrokeWidth(paint.GetWidth());
+    if (paint.GetCapStyle() != Pen::CapStyle::DEFAULT_CAP) {
+        skPaint.setStrokeCap(static_cast<SkPaint::Cap>(paint.GetCapStyle()));
+    }
+    if (paint.GetJoinStyle() != Pen::JoinStyle::DEFAULT_JOIN) {
+        skPaint.setStrokeJoin(static_cast<SkPaint::Join>(paint.GetJoinStyle()));
+    }
+    if (const PathEffect* pe = paint.GetPathEffectPtr()) {
+        if (SkiaPathEffect* skPathEffectImpl = pe->GetImpl<SkiaPathEffect>()) {
+            skPaint.setPathEffect(skPathEffectImpl->GetPathEffect());
+        }
+    }
+}
+
+SkiaPaint::SkiaPaint() noexcept {}
+
+SkiaPaint::~SkiaPaint() {}
+
+void SkiaPaint::ApplyFilter(SkPaint& paint, const Filter& filter)
+{
+    if (const ColorFilter* cs = filter.GetColorFilterPtr()) {
+        if (SkiaColorFilter* skColorFilterImpl = cs->GetImpl<SkiaColorFilter>()) {
+            paint.setColorFilter(skColorFilterImpl->GetColorFilter());
+        }
+    }
+
+    if (const ImageFilter* imageFilter = filter.GetImageFilterPtr()) {
+        if (SkiaImageFilter* skImageFilterImpl = imageFilter->GetImpl<SkiaImageFilter>()) {
+            paint.setImageFilter(skImageFilterImpl->GetImageFilter());
+        }
+    }
+
+    if (const MaskFilter* mf = filter.GetMaskFilterPtr()) {
+        if (SkiaMaskFilter* skMaskFilterImpl = mf->GetImpl<SkiaMaskFilter>()) {
+            paint.setMaskFilter(skMaskFilterImpl->GetMaskFilter());
+        }
+    }
+}
+
+bool SkiaPaint::GetFillPath(const Pen& pen, const Path& src, Path& dst, const Rect* rect, const Matrix& matrix)
+{
+    SkPaint skPaint;
+    PenToSkPaint(pen, skPaint);
+    auto srcPathImpl = src.GetImpl<SkiaPath>();
+    auto dstPathImpl = dst.GetImpl<SkiaPath>();
+    auto matrixImpl = matrix.GetImpl<SkiaMatrix>();
+    if (!srcPathImpl || !dstPathImpl || !matrixImpl) {
+        return false;
+    }
+    if (!rect) {
+        return skPaint.getFillPath(srcPathImpl->GetMutablePath(), &dstPathImpl->GetMutablePath(),
+                                   nullptr, matrixImpl->ExportMatrix());
+    }
+    SkRect skRect = SkRect::MakeLTRB(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
+    return skPaint.getFillPath(srcPathImpl->GetMutablePath(), &dstPathImpl->GetMutablePath(),
+                               &skRect, matrixImpl->ExportMatrix());
+}
+
+bool SkiaPaint::CanComputeFastBounds(const Brush& brush)
+{
+    SkPaint skPaint;
+    BrushToSkPaint(brush, skPaint);
+    return skPaint.canComputeFastBounds();
+}
+
+const Rect& SkiaPaint::ComputeFastBounds(const Brush& brush, const Rect& orig, Rect* storage)
+{
+    if (storage == nullptr) {
+        return orig;
+    }
+    SkPaint skPaint;
+    BrushToSkPaint(brush, skPaint);
+    SkRect skOrig, skStorage;
+    SkiaConvertUtils::DrawingRectCastToSkRect(orig, skOrig);
+    SkiaConvertUtils::DrawingRectCastToSkRect(*storage, skStorage);
+    const SkRect& skRect = skPaint.computeFastBounds(skOrig, &skStorage);
+    SkiaConvertUtils::SkRectCastToDrawingRect(skStorage, *storage);
+    if (&skRect == &skOrig) {
+        return orig;
+    }
+    return *storage;
+}
+
+bool SkiaPaint::AsBlendMode(const Brush& brush)
+{
+    SkPaint skPaint;
+    BrushToSkPaint(brush, skPaint);
+    return skPaint.asBlendMode().has_value();
 }
 } // namespace Drawing
 } // namespace Rosen

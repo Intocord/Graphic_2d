@@ -19,38 +19,30 @@
 #include <memory>
 
 #include "parcel.h"
+#include "rs_modifier_type.h"
 
 #include "common/rs_color.h"
 #include "common/rs_macros.h"
-#include "common/rs_matrix3.h"
-#include "common/rs_vector2.h"
-#include "common/rs_vector4.h"
+#include "common/rs_rect.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_render_property.h"
-#include "render/rs_border.h"
-#include "render/rs_filter.h"
-#include "render/rs_image.h"
-#include "render/rs_mask.h"
-#include "render/rs_path.h"
-#include "render/rs_shader.h"
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkMatrix.h"
-#include "pipeline/rs_draw_cmd_list.h"
-#else
 #include "recording/draw_cmd_list.h"
 #include "utils/matrix.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
 class RSProperties;
 class RSPaintFilterCanvas;
 class RSRenderNode;
+class RSRenderParticleVector;
 
-struct RSModifierContext {
-    RSProperties& property_;
-    RSPaintFilterCanvas* canvas_ = nullptr;
+class RSModifierContext {
+public:
+    RSModifierContext(RSProperties& property) : properties_(property), canvas_(nullptr) {}
+    RSModifierContext(RSProperties& property, RSPaintFilterCanvas* canvas) : properties_(property), canvas_(canvas) {}
+    RSProperties& properties_;
+    RSPaintFilterCanvas* canvas_;
 };
 
 class RSB_EXPORT RSRenderModifier {
@@ -65,33 +57,68 @@ public:
     virtual void Apply(RSModifierContext& context) const = 0;
 
     virtual PropertyId GetPropertyId() = 0;
-    virtual std::shared_ptr<RSRenderPropertyBase> GetProperty() = 0;
-    virtual RSModifierType GetType() = 0;
+    virtual std::shared_ptr<RSRenderPropertyBase> GetProperty() const = 0;
+    void Dump(std::string& out) const
+    {
+        auto property = GetProperty();
+        if (property != nullptr) {
+            property->Dump(out);
+        }
+    }
+
+    size_t GetSize() {
+        auto property = GetProperty();
+        if (property != nullptr) {
+            return property->GetSize();
+        }
+        return 0;
+    }
+
+    virtual RSModifierType GetType()
+    {
+        return RSModifierType::INVALID;
+    }
+
+    virtual std::string GetModifierTypeString()
+    {
+        auto modifierTypeString = std::make_shared<RSModifierTypeString>();
+        return modifierTypeString->GetModifierTypeString(GetType());
+    }
+
     virtual void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) = 0;
 
     virtual bool Marshalling(Parcel& parcel) = 0;
     [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
+
+    virtual std::shared_ptr<Drawing::DrawCmdList> GetPropertyDrawCmdList() const
+    {
+        return nullptr;
+    }
+    virtual uint64_t GetDrawCmdListId() const
+    {
+        return 0;
+    }
+    virtual void SetSingleFrameModifier(bool value) { (void)value; }
+    virtual bool GetSingleFrameModifier() const
+    {
+        return false;
+    }
 };
 
 class RSB_EXPORT RSGeometryTransRenderModifier : public RSRenderModifier {
 public:
-#ifndef USE_ROSEN_DRAWING
-    RSGeometryTransRenderModifier(const std::shared_ptr<RSRenderProperty<SkMatrix>>& property)
-        : property_(property ? property : std::make_shared<RSRenderProperty<SkMatrix>>()) {}
-#else
     RSGeometryTransRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::Matrix>>& property)
         : property_(property ? property : std::make_shared<RSRenderProperty<Drawing::Matrix>>()) {}
-#endif
-    virtual ~RSGeometryTransRenderModifier() = default;
+    ~RSGeometryTransRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
     void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
     bool Marshalling(Parcel& parcel) override;
-    virtual PropertyId GetPropertyId() override
+    PropertyId GetPropertyId() override
     {
         return property_->GetId();
     }
 
-    std::shared_ptr<RSRenderPropertyBase> GetProperty() override
+    std::shared_ptr<RSRenderPropertyBase> GetProperty() const override
     {
         return property_;
     }
@@ -108,35 +135,26 @@ public:
 
 protected:
     RSModifierType drawStyle_ = RSModifierType::GEOMETRYTRANS;
-#ifndef USE_ROSEN_DRAWING
-    std::shared_ptr<RSRenderProperty<SkMatrix>> property_;
-#else
     std::shared_ptr<RSRenderProperty<Drawing::Matrix>> property_;
-#endif
 };
 
 class RSB_EXPORT RSDrawCmdListRenderModifier : public RSRenderModifier {
 public:
-#ifndef USE_ROSEN_DRAWING
-    RSDrawCmdListRenderModifier(const std::shared_ptr<RSRenderProperty<DrawCmdListPtr>>& property)
-        : property_(property ? property : std::make_shared<RSRenderProperty<DrawCmdListPtr>>())
-    {}
-#else
     RSDrawCmdListRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& property)
         : property_(property ? property : std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>())
     {}
-#endif
-    virtual ~RSDrawCmdListRenderModifier() = default;
+    ~RSDrawCmdListRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
     void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
     bool Marshalling(Parcel& parcel) override;
 
-    virtual PropertyId GetPropertyId() override
+    PropertyId GetPropertyId() override
     {
         return property_->GetId();
     }
 
-    std::shared_ptr<RSRenderPropertyBase> GetProperty() override
+
+    std::shared_ptr<RSRenderPropertyBase> GetProperty() const override
     {
         return property_;
     }
@@ -148,19 +166,33 @@ public:
     void SetType(RSModifierType type)
     {
         drawStyle_ = type;
+        if (property_) {
+            property_->SetModifierType(type);
+        }
     }
 
-    // functions that are dedicated to driven render [start]
-    RectF GetCmdsClipRect() const;
-    void ApplyForDrivenContent(RSModifierContext& context) const;
-    // functions that are dedicated to driven render [end]
+    std::shared_ptr<Drawing::DrawCmdList> GetPropertyDrawCmdList() const override
+    {
+        return property_->Get();
+    }
+    uint64_t GetDrawCmdListId() const override
+    {
+        Drawing::DrawCmdListPtr drawCmd = property_->Get();
+        return reinterpret_cast<uint64_t>(drawCmd.get());
+    }
+    void SetSingleFrameModifier(bool value) override
+    {
+        isSingleFrameModifier_ = value;
+    }
+    bool GetSingleFrameModifier() const override
+    {
+        return isSingleFrameModifier_;
+    }
+
 protected:
     RSModifierType drawStyle_ = RSModifierType::EXTENDED;
-#ifndef USE_ROSEN_DRAWING
-    std::shared_ptr<RSRenderProperty<DrawCmdListPtr>> property_;
-#else
     std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> property_;
-#endif
+    bool isSingleFrameModifier_ = false;
 };
 
 class RSAnimatableRenderModifier : public RSRenderModifier {
@@ -169,14 +201,14 @@ public:
         : property_(property ? property : std::make_shared<RSRenderPropertyBase>())
     {}
 
-    virtual ~RSAnimatableRenderModifier() = default;
+    ~RSAnimatableRenderModifier() override = default;
 
-    virtual PropertyId GetPropertyId() override
+    PropertyId GetPropertyId() override
     {
         return property_->GetId();
     }
 
-    std::shared_ptr<RSRenderPropertyBase> GetProperty() override
+    std::shared_ptr<RSRenderPropertyBase> GetProperty() const override
     {
         return property_;
     }
@@ -193,7 +225,7 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSGeometryRenderModifier() = default;
+    ~RSGeometryRenderModifier() override = default;
 };
 
 class RSBackgroundRenderModifier : public RSAnimatableRenderModifier {
@@ -202,7 +234,7 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSBackgroundRenderModifier() = default;
+    ~RSBackgroundRenderModifier() override = default;
 };
 
 class RSContentRenderModifier : public RSAnimatableRenderModifier {
@@ -211,7 +243,7 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSContentRenderModifier() = default;
+    ~RSContentRenderModifier() override = default;
 };
 
 class RSForegroundRenderModifier : public RSAnimatableRenderModifier {
@@ -220,7 +252,7 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSForegroundRenderModifier() = default;
+    ~RSForegroundRenderModifier() override = default;
 };
 
 class RSOverlayRenderModifier : public RSAnimatableRenderModifier {
@@ -229,7 +261,7 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSOverlayRenderModifier() = default;
+    ~RSOverlayRenderModifier() override = default;
 };
 
 class RSAppearanceRenderModifier : public RSAnimatableRenderModifier {
@@ -238,16 +270,34 @@ public:
         : RSAnimatableRenderModifier(property)
     {}
 
-    virtual ~RSAppearanceRenderModifier() = default;
+    ~RSAppearanceRenderModifier() override = default;
 };
 
+class RSB_EXPORT RSHDRBrightnessRenderModifier : public RSAnimatableRenderModifier {
+public:
+    RSHDRBrightnessRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSAnimatableRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::HDR_BRIGHTNESS);
+    }
+    ~RSHDRBrightnessRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override;
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::HDR_BRIGHTNESS;
+    }
+};
 
 class RSB_EXPORT RSEnvForegroundColorRenderModifier : public RSForegroundRenderModifier {
 public:
     RSEnvForegroundColorRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
         : RSForegroundRenderModifier(property)
-    {}
-    virtual ~RSEnvForegroundColorRenderModifier() = default;
+    {
+        property->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR);
+    }
+    ~RSEnvForegroundColorRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
     void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
     bool Marshalling(Parcel& parcel) override;
@@ -261,8 +311,10 @@ class RSB_EXPORT RSEnvForegroundColorStrategyRenderModifier : public RSForegroun
 public:
     RSEnvForegroundColorStrategyRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
         : RSForegroundRenderModifier(property)
-    {}
-    virtual ~RSEnvForegroundColorStrategyRenderModifier() = default;
+    {
+        property->SetModifierType(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
+    }
+    ~RSEnvForegroundColorStrategyRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
     void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
     bool Marshalling(Parcel& parcel) override;
@@ -274,24 +326,129 @@ public:
     Color CalculateInvertColor(Color backgroundColor) const;
 };
 
+class RSB_EXPORT RSCustomClipToFrameRenderModifier : public RSForegroundRenderModifier {
+public:
+    RSCustomClipToFrameRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSForegroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::CUSTOM_CLIP_TO_FRAME);
+    }
+    ~RSCustomClipToFrameRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override;
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::CUSTOM_CLIP_TO_FRAME;
+    }
+};
+
+class RSB_EXPORT RSBehindWindowFilterEnabledRenderModifier : public RSBackgroundRenderModifier {
+public:
+    RSBehindWindowFilterEnabledRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSBackgroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::BEHIND_WINDOW_FILTER_ENABLED);
+    }
+    ~RSBehindWindowFilterEnabledRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override {}
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::BEHIND_WINDOW_FILTER_ENABLED;
+    }
+};
+
+class RSB_EXPORT RSBehindWindowFilterRadiusRenderModifier : public RSBackgroundRenderModifier {
+public:
+    RSBehindWindowFilterRadiusRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSBackgroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::BEHIND_WINDOW_FILTER_RADIUS);
+    }
+    ~RSBehindWindowFilterRadiusRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override {}
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::BEHIND_WINDOW_FILTER_RADIUS;
+    }
+};
+
+class RSB_EXPORT RSBehindWindowFilterSaturationRenderModifier : public RSBackgroundRenderModifier {
+public:
+    RSBehindWindowFilterSaturationRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSBackgroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::BEHIND_WINDOW_FILTER_SATURATION);
+    }
+    ~RSBehindWindowFilterSaturationRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override {}
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::BEHIND_WINDOW_FILTER_SATURATION;
+    }
+};
+
+class RSB_EXPORT RSBehindWindowFilterBrightnessRenderModifier : public RSBackgroundRenderModifier {
+public:
+    RSBehindWindowFilterBrightnessRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSBackgroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS);
+    }
+    ~RSBehindWindowFilterBrightnessRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override {}
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS;
+    }
+};
+
+class RSB_EXPORT RSBehindWindowFilterMaskColorRenderModifier : public RSBackgroundRenderModifier {
+public:
+    RSBehindWindowFilterMaskColorRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSBackgroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR);
+    }
+    ~RSBehindWindowFilterMaskColorRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override {}
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR;
+    }
+};
+
 // declare RenderModifiers like RSBoundsRenderModifier
-#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER)    \
-    class RSB_EXPORT RS##MODIFIER_NAME##RenderModifier : public RS##MODIFIER_TIER##RenderModifier { \
-    public:                                                                                         \
-        RS##MODIFIER_NAME##RenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)    \
-            : RS##MODIFIER_TIER##RenderModifier(property)                                           \
-        {                                                                                           \
-            property->SetModifierType(RSModifierType::MODIFIER_TYPE);                               \
-        }                                                                                           \
-        virtual ~RS##MODIFIER_NAME##RenderModifier() = default;                                     \
-        void Apply(RSModifierContext& context) const override;                                      \
-        void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;      \
-        bool Marshalling(Parcel& parcel) override;                                                  \
-        RSModifierType GetType() override { return (RSModifierType::MODIFIER_TYPE); }               \
+#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE) \
+    class RSB_EXPORT RS##MODIFIER_NAME##RenderModifier : public RS##MODIFIER_TIER##RenderModifier {              \
+    public:                                                                                                      \
+        RS##MODIFIER_NAME##RenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)                 \
+            : RS##MODIFIER_TIER##RenderModifier(property)                                                        \
+        {                                                                                                        \
+            property->SetModifierType(RSModifierType::MODIFIER_TYPE);                                            \
+        }                                                                                                        \
+        virtual ~RS##MODIFIER_NAME##RenderModifier() = default;                                                  \
+        void Apply(RSModifierContext& context) const override;                                                   \
+        void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;                   \
+        bool Marshalling(Parcel& parcel) override;                                                               \
+        RSModifierType GetType() override { return (RSModifierType::MODIFIER_TYPE); }                            \
+        virtual std::string GetModifierTypeString() override { return #MODIFIER_NAME; }                          \
     };
 
 #define DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER) \
-    DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, Add, MODIFIER_TIER)
+    DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, Add, MODIFIER_TIER, ZERO)
+
+DECLARE_NOANIMATABLE_MODIFIER(Particles, RSRenderParticleVector, PARTICLE, Foreground)
 
 #include "modifier/rs_modifiers_def.in"
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,6 +15,10 @@
 
 #include "animation/rs_render_spring_animation.h"
 
+#include "animation/rs_animation_trace_utils.h"
+#include "animation/rs_animation_trace_utils.h"
+#include "command/rs_animation_command.h"
+#include "command/rs_message_processor.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
 
@@ -23,28 +27,52 @@ namespace Rosen {
 namespace {
 constexpr static float SECOND_TO_MILLISECOND = 1e3;
 constexpr static float MILLISECOND_TO_SECOND = 1e-3;
-constexpr static float SECOND_TO_NANOSECOND = 1e9;
+constexpr static double SECOND_TO_NANOSECOND = 1e9;
 constexpr static float RESPONSE_THRESHOLD = 0.001f;
 constexpr static float FRACTION_THRESHOLD = 0.001f;
+constexpr static float FRAME_TIME_INTERVAL = 1.0f / 90.0f;
 } // namespace
 
 RSRenderSpringAnimation::RSRenderSpringAnimation(AnimationId id, const PropertyId& propertyId,
     const std::shared_ptr<RSRenderPropertyBase>& originValue,
     const std::shared_ptr<RSRenderPropertyBase>& startValue,
     const std::shared_ptr<RSRenderPropertyBase>& endValue)
-    : RSRenderPropertyAnimation(id, propertyId, originValue),
-    RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>(),
-    startValue_(startValue), endValue_(endValue)
+    : RSRenderPropertyAnimation(id, propertyId, originValue), startValue_(startValue), endValue_(endValue)
 {
     // spring model is not initialized, so we can't calculate estimated duration
+}
+
+void RSRenderSpringAnimation::DumpAnimationInfo(std::string& out) const
+{
+    out += "Type:RSRenderSpringAnimation";
+    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    if (property_ != nullptr) {
+        type = property_->GetPropertyType();
+        out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
+    } else {
+        out += ", ModifierType: INVALID";
+    }
+    out += ", StartValue: " + RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(startValue_, type);
+    out += ", EndValue: " + RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(endValue_, type);
 }
 
 void RSRenderSpringAnimation::SetSpringParameters(float response, float dampingRatio, float blendDuration)
 {
     response_ = response;
-    finalResponse_ = response;
-    dampingRatio_ = dampingRatio;
+    dampingRatio_ = std::clamp(dampingRatio, SPRING_MIN_DAMPING_RATIO, SPRING_MAX_DAMPING_RATIO);
     blendDuration_ = blendDuration * SECOND_TO_NANOSECOND; // convert to ns
+}
+
+void RSRenderSpringAnimation::SetZeroThreshold(float zeroThreshold)
+{
+    constexpr float ZERO = 0.0f;
+    if (zeroThreshold < ZERO) {
+        ROSEN_LOGE("RSRenderSpringAnimation::SetZeroThreshold: invalid threshold value.");
+        needLogicallyFinishCallback_ = false;
+        return;
+    }
+    zeroThreshold_ = zeroThreshold;
+    needLogicallyFinishCallback_ = true;
 }
 
 #ifdef ROSEN_OHOS
@@ -62,11 +90,18 @@ bool RSRenderSpringAnimation::Marshalling(Parcel& parcel) const
 
     if (!(RSMarshallingHelper::Marshalling(parcel, response_) &&
             RSMarshallingHelper::Marshalling(parcel, dampingRatio_) &&
-            RSMarshallingHelper::Marshalling(parcel, blendDuration_))) {
+            RSMarshallingHelper::Marshalling(parcel, blendDuration_) &&
+            RSMarshallingHelper::Marshalling(parcel, needLogicallyFinishCallback_) &&
+            RSMarshallingHelper::Marshalling(parcel, zeroThreshold_))) {
         return false;
     }
 
-    return true;
+    if (initialVelocity_) {
+        return RSMarshallingHelper::Marshalling(parcel, true) &&
+               RSMarshallingHelper::Marshalling(parcel, initialVelocity_);
+    }
+
+    return RSMarshallingHelper::Marshalling(parcel, false);
 }
 
 RSRenderSpringAnimation* RSRenderSpringAnimation::Unmarshalling(Parcel& parcel)
@@ -92,39 +127,60 @@ bool RSRenderSpringAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
+    auto haveInitialVelocity = false;
     if (!(RSMarshallingHelper::Unmarshalling(parcel, response_) &&
             RSMarshallingHelper::Unmarshalling(parcel, dampingRatio_) &&
-            RSMarshallingHelper::Unmarshalling(parcel, blendDuration_))) {
+            RSMarshallingHelper::Unmarshalling(parcel, blendDuration_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, needLogicallyFinishCallback_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, zeroThreshold_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, haveInitialVelocity))) {
         return false;
     }
-    // copy response to final response
-    finalResponse_ = response_;
 
+    if (haveInitialVelocity) {
+        return RSMarshallingHelper::Unmarshalling(parcel, initialVelocity_);
+    }
     return true;
 }
 #endif
 
-void RSRenderSpringAnimation::OnSetFraction(float fraction)
-{
-    // spring animation should not support set fraction
-    OnAnimate(fraction);
-}
-
 void RSRenderSpringAnimation::OnAnimate(float fraction)
 {
     if (GetPropertyId() == 0) {
-        return;
-    } else if (ROSEN_EQ(fraction, 1.0f, FRACTION_THRESHOLD)) {
-        SetAnimationValue(endValue_);
-        prevMappedTime_ = GetDuration() * MILLISECOND_TO_SECOND;
+        // calculateAnimationValue_ is embedded modify for stat animate frame drop
+        calculateAnimationValue_ = false;
         return;
     }
-    auto mappedTime = fraction * GetDuration() * MILLISECOND_TO_SECOND;
-    auto displacement = CalculateDisplacement(mappedTime);
-    SetAnimationValue(endValue_ + displacement);
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGE("RSRenderSpringAnimation::OnAnimate, springValueEstimator is null");
+        return;
+    }
+    if (ROSEN_EQ(fraction, 1.0f, FRACTION_THRESHOLD)) {
+        prevMappedTime_ = GetDuration() * MILLISECOND_TO_SECOND;
+        springValueEstimator_->UpdateAnimationValue(prevMappedTime_, GetAdditive());
+        return;
+    }
 
-    // keep the mapped time, this will be used to calculate instantaneous velocity
-    prevMappedTime_ = mappedTime;
+    prevMappedTime_ = GetDuration() * fraction * MILLISECOND_TO_SECOND;
+    springValueEstimator_->UpdateAnimationValue(prevMappedTime_, GetAdditive());
+
+    if (GetNeedLogicallyFinishCallback() && (animationFraction_.GetRemainingRepeatCount() == 1)) {
+        auto currentValue = springValueEstimator_->GetAnimationProperty();
+        if (currentValue == nullptr) {
+            ROSEN_LOGE("RSRenderSpringAnimation::OnAnimate, failed to get current animation value");
+            return;
+        }
+        auto targetValue = animationFraction_.GetCurrentIsReverseCycle() ? startValue_ : endValue_;
+        if (!currentValue->IsNearEqual(targetValue, zeroThreshold_)) {
+            return;
+        }
+        auto zeroValue = startValue_ - startValue_;
+        auto velocity = springValueEstimator_->GetPropertyVelocity(prevMappedTime_);
+        if ((velocity * FRAME_TIME_INTERVAL)->IsNearEqual(zeroValue, zeroThreshold_)) {
+            CallLogicallyFinishCallback();
+            needLogicallyFinishCallback_ = false;
+        }
+    }
 }
 
 void RSRenderSpringAnimation::OnAttach()
@@ -138,7 +194,12 @@ void RSRenderSpringAnimation::OnAttach()
     auto propertyId = GetPropertyId();
     auto prevAnimation = target->GetAnimationManager().QuerySpringAnimation(propertyId);
     target->GetAnimationManager().RegisterSpringAnimation(propertyId, GetAnimationId());
+    // stop running the previous animation and inherit velocity from it
+    InheritSpringAnimation(prevAnimation);
+}
 
+void RSRenderSpringAnimation::InheritSpringAnimation(const std::shared_ptr<RSRenderAnimation>& prevAnimation)
+{
     // return if no other spring animation(s) running, or the other animation is finished
     // meanwhile, align run time for both spring animations, prepare for status inheritance
     if (prevAnimation == nullptr || prevAnimation->Animate(animationFraction_.GetLastFrameTime())) {
@@ -146,20 +207,36 @@ void RSRenderSpringAnimation::OnAttach()
         return;
     }
 
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringAnimation failed, springValueEstimator is null");
+        return;
+    }
+
     // extract spring status from previous spring animation
     auto prevSpringAnimation = std::static_pointer_cast<RSRenderSpringAnimation>(prevAnimation);
 
     // inherit spring status from previous spring animation
-    InheritSpringStatus(prevSpringAnimation.get());
+    if (!InheritSpringStatus(prevSpringAnimation.get())) {
+        blendDuration_ = 0;
+        return;
+    }
     // inherit spring response
-    response_ = prevSpringAnimation->response_;
-    if (ROSEN_EQ(response_, finalResponse_, RESPONSE_THRESHOLD)) {
+    auto& previousValueEstimator = prevSpringAnimation->springValueEstimator_;
+    if (previousValueEstimator) {
+        springValueEstimator_->SetResponse(previousValueEstimator->GetResponse());
+    } else {
+        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringAnimation, the springValueEstimator of previous "
+                   "animation is null");
+        blendDuration_ = 0;
+    }
+
+    if (ROSEN_EQ(springValueEstimator_->GetResponse(), response_, RESPONSE_THRESHOLD)) {
         // if response is not changed, we can skip blend duration
         blendDuration_ = 0;
     } else if (blendDuration_ == 0) {
         // if blend duration is not set, we can skip blend duration
-        response_ = finalResponse_;
-    } else if (ROSEN_EQ(finalResponse_, prevSpringAnimation->finalResponse_, RESPONSE_THRESHOLD)) {
+        springValueEstimator_->SetResponse(response_);
+    } else if (ROSEN_EQ(response_, prevSpringAnimation->response_, RESPONSE_THRESHOLD)) {
         // if previous spring is blending to the same final response, we can continue previous blending process
         blendDuration_ = prevSpringAnimation->blendDuration_;
     }
@@ -172,7 +249,7 @@ void RSRenderSpringAnimation::OnDetach()
 {
     auto target = GetTarget();
     if (target == nullptr) {
-        ROSEN_LOGE("RSRenderSpringAnimation::OnDetach, target is nullptr");
+        ROSEN_LOGD("RSRenderSpringAnimation::OnDetach, target is nullptr");
         return;
     }
     auto propertyId = GetPropertyId();
@@ -182,6 +259,12 @@ void RSRenderSpringAnimation::OnDetach()
 
 void RSRenderSpringAnimation::OnInitialize(int64_t time)
 {
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::OnInitialize failed, springValueEstimator is null");
+        RSRenderPropertyAnimation::OnInitialize(time);
+        return;
+    }
+
     if (blendDuration_) {
         auto lastFrameTime = animationFraction_.GetLastFrameTime();
 
@@ -194,57 +277,135 @@ void RSRenderSpringAnimation::OnInitialize(int64_t time)
         uint64_t blendTime = (time - lastFrameTime) * animationFraction_.GetAnimationScale();
         if (blendTime < blendDuration_) {
             auto blendRatio = static_cast<float>(blendTime) / static_cast<float>(blendDuration_);
-            response_ += (finalResponse_ - response_) * blendRatio;
+            auto response = springValueEstimator_->GetResponse();
+            response += (response_ - response) * blendRatio;
+            springValueEstimator_->SetResponse(response);
             blendDuration_ -= blendTime;
         } else {
             // if blend duration is over, set response to final response
-            response_ = finalResponse_;
+            springValueEstimator_->SetResponse(response_);
             blendDuration_ = 0;
         }
     }
 
-    // set the initial status of spring model
-    initialOffset_ = startValue_ - endValue_;
-    if (initialVelocity_ == nullptr) {
-        initialVelocity_ = initialOffset_ * 0.f;
+    if (startValue_ != nullptr && initialVelocity_ == nullptr) {
+        initialVelocity_ = startValue_ * 0.f;
     }
-    CalculateSpringParameters();
+
+    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
+        GetPropertyId(), GetAnimationId(), initialVelocity_, GetPropertyValue());
+    springValueEstimator_->SetInitialVelocity(initialVelocity_);
+    springValueEstimator_->UpdateSpringParameters();
 
     if (blendDuration_) {
         // blend is still in progress, no need to estimate duration, use 300ms as default
         SetDuration(300);
     } else {
         // blend finished, estimate duration until the spring system reaches rest
-        SetDuration(std::lroundf(EstimateDuration() * SECOND_TO_MILLISECOND));
+        SetDuration(std::lroundf(springValueEstimator_->UpdateDuration() * SECOND_TO_MILLISECOND));
         // this will set needInitialize_ to false
         RSRenderPropertyAnimation::OnInitialize(time);
     }
 }
 
-std::tuple<std::shared_ptr<RSRenderPropertyBase>, std::shared_ptr<RSRenderPropertyBase>>
+std::tuple<std::shared_ptr<RSRenderPropertyBase>, std::shared_ptr<RSRenderPropertyBase>,
+    std::shared_ptr<RSRenderPropertyBase>>
 RSRenderSpringAnimation::GetSpringStatus() const
 {
     // if animation is never started, return start value and initial velocity
-    if (ROSEN_EQ(prevMappedTime_, 0.0f, FRACTION_THRESHOLD)) {
-        return { startValue_, initialVelocity_ };
+    // fraction_threshold will change with animationScale.
+    if (ROSEN_EQ(animationFraction_.GetAnimationScale(), 0.0f) ||
+        ROSEN_EQ(prevMappedTime_, 0.0f, FRACTION_THRESHOLD / animationFraction_.GetAnimationScale())) {
+        return { startValue_, endValue_, initialVelocity_ };
     }
 
-    auto displacement = lastValue_ - endValue_;
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::GetSpringStatus failed, springValueEstimator is null");
+        return { startValue_, endValue_, initialVelocity_ };
+    }
 
-    // use average velocity over a small time interval to estimate instantaneous velocity
-    constexpr double TIME_INTERVAL = 1e-6f; // 1e-6f : 1 microsecond to seconds
-    auto velocity = (CalculateDisplacement(prevMappedTime_ + TIME_INTERVAL) - displacement) * (1 / TIME_INTERVAL);
+    auto velocity = springValueEstimator_->GetPropertyVelocity(prevMappedTime_);
 
     // return current position and velocity
-    return { lastValue_->Clone(), velocity };
+    return { springValueEstimator_->GetAnimationProperty(), endValue_, velocity };
 }
 
-void RSRenderSpringAnimation::InheritSpringStatus(const RSRenderSpringAnimation* from)
+bool RSRenderSpringAnimation::InheritSpringStatus(const RSRenderSpringAnimation* from)
 {
-    // inherit spring status from another spring animation
-    std::tie(startValue_, initialVelocity_) = from->GetSpringStatus();
+    if (from == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, from is null!");
+        return false;
+    }
+
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus failed, springValueEstimator is null!");
+        return false;
+    }
+
+    auto [lastValue, endValue, velocity] = from->GetSpringStatus();
+    if (lastValue == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::InheritSpringStatus, unexpected lastValue null pointer!");
+        return false;
+    }
+
+    if (startValue_ && !startValue_->IsEqual(endValue) && !(from == this)) {
+        // means property values may change due to direct setting or other animations
+        ROSEN_LOGD(
+            "RSRenderSpringAnimation::InheritSpringStatus, current animation can't continue with last animation");
+        return false;
+    }
+
+    // inherit spring status from last spring animation
+    startValue_ = lastValue->Clone();
+    initialVelocity_ = velocity;
     originValue_ = startValue_->Clone();
     lastValue_ = startValue_->Clone();
+    springValueEstimator_->UpdateStartValueAndLastValue(startValue_, lastValue_);
+    springValueEstimator_->SetInitialVelocity(velocity);
+    return true;
+}
+
+bool RSRenderSpringAnimation::GetNeedLogicallyFinishCallback() const
+{
+    return needLogicallyFinishCallback_;
+}
+
+void RSRenderSpringAnimation::CallLogicallyFinishCallback() const
+{
+    NodeId targetId = GetTargetId();
+    AnimationId animationId = GetAnimationId();
+
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSAnimationCallback>(targetId, animationId, LOGICALLY_FINISHED);
+    RSMessageProcessor::Instance().AddUIMessage(ExtractPid(animationId), std::move(command));
+}
+
+void RSRenderSpringAnimation::SetInitialVelocity(const std::shared_ptr<RSRenderPropertyBase>& velocity)
+{
+    if (!velocity) {
+        ROSEN_LOGD("RSRenderSpringAnimation::SetInitialVelocity: velocity is a nullptr.");
+        return;
+    }
+    // if inheritance happens, this velocity will be replace again
+    initialVelocity_ = velocity;
+}
+
+void RSRenderSpringAnimation::InitValueEstimator()
+{
+    if (property_ == nullptr) {
+        ROSEN_LOGD("RSRenderSpringAnimation::InitValueEstimator failed, the property is null");
+        return;
+    }
+    if (springValueEstimator_ == nullptr) {
+        springValueEstimator_ = property_->CreateRSSpringValueEstimator();
+    }
+    if (springValueEstimator_ == nullptr) {
+        ROSEN_LOGE("RSRenderSpringAnimation::InitValueEstimator, springValueEstimator_ is nullptr.");
+        return;
+    }
+    springValueEstimator_->InitRSSpringValueEstimator(property_, startValue_, endValue_, lastValue_);
+    springValueEstimator_->SetResponse(response_);
+    springValueEstimator_->SetDampingRatio(dampingRatio_);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -18,12 +18,12 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-sk_sp<SkPicture> TexginePicture::GetPicture() const
+std::shared_ptr<RSPicture> TexginePicture::GetPicture() const
 {
     return picture_;
 }
 
-void TexginePicture::SetPicture(const sk_sp<SkPicture> picture)
+void TexginePicture::SetPicture(const std::shared_ptr<RSPicture> picture)
 {
     picture_ = picture;
 }

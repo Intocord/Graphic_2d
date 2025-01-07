@@ -24,14 +24,14 @@ RSRTRefreshCallback& RSRTRefreshCallback::Instance()
     return instance;
 }
 
-void RSRTRefreshCallback::ExcuteRefresh()
+void RSRTRefreshCallback::ExecuteRefresh()
 {
     if (callback_) {
         callback_();
     }
 }
 
- void RSRTRefreshCallback::SetRefresh(std::function<void(void)> callback)
+void RSRTRefreshCallback::SetRefresh(std::function<void(void)> callback)
 {
     callback_ = callback;
 }

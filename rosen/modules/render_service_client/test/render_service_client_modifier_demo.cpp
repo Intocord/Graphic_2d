@@ -17,18 +17,13 @@
 #include <iostream>
 #include <surface.h>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkBitmap.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColor.h"
-#include "include/core/SkImage.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkRect.h"
-#include "include/core/SkTileMode.h"
-#endif
 #include "wm/window.h"
 
+#include "accesstoken_kit.h"
+#ifdef SUPPORT_ACCESS_TOKEN
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
+#endif
 #include "modifier/rs_extended_modifier.h"
 #include "modifier/rs_property_modifier.h"
 #include "render/rs_border.h"
@@ -53,31 +48,19 @@ void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int height)
     rootNode = RSRootNode::Create();
     rootNode->SetBounds(0, 0, width, height);
     rootNode->SetFrame(0, 0, width, height);
-#ifndef USE_ROSEN_DRAWING
-    rootNode->SetBackgroundColor(SK_ColorYELLOW);
-#else
     rootNode->SetBackgroundColor(Drawing::Color::COLOR_YELLOW);
-#endif
 
     nodes.emplace_back(RSCanvasNode::Create());
     nodes[0]->SetBounds(0, 0, 100, 100);
     nodes[0]->SetFrame(0, 0, 100, 100);
-#ifndef USE_ROSEN_DRAWING
-    nodes[0]->SetBackgroundColor(SK_ColorBLUE);
-#else
     nodes[0]->SetBackgroundColor(Drawing::Color::COLOR_BLUE);
-#endif
 
     rootNode->AddChild(nodes[0], -1);
 
     nodes.emplace_back(RSCanvasNode::Create());
     nodes[1]->SetBounds(0, 200, 200, 200);
     nodes[1]->SetFrame(0, 200, 200, 200);
-#ifndef USE_ROSEN_DRAWING
-    nodes[1]->SetBackgroundColor(SK_ColorBLUE);
-#else
     nodes[1]->SetBackgroundColor(Drawing::Color::COLOR_BLUE);
-#endif
 
     rootNode->AddChild(nodes[0], -1);
     rootNode->AddChild(nodes[1], -1);
@@ -119,23 +102,6 @@ public:
     ~MyModifier() = default;
     void Draw(RSDrawingContext& context) const override
     {
-#ifndef USE_ROSEN_DRAWING
-        SkBitmap bitmap;
-        bitmap.allocN32Pixels(100, 100);
-        bitmap.eraseColor(0xffff7f3f);
-        bitmap.erase(0xff3fff7f, SkIRect::MakeWH(50, 50));
-        bitmap.erase(0xffff3f7f, SkIRect::MakeXYWH(50, 50, 50, 50));
-        SkPaint p;
-#ifdef NEW_SKIA
-        p.setShader(bitmap.makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat, SkSamplingOptions()));
-#else
-        p.setShader(bitmap.makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat));
-#endif
-        auto animatableProperty = std::static_pointer_cast<RSAnimatableProperty<MyData>>(property_);
-        p.setAlphaf(animatableProperty->Get().data);
-        std::cout << "MyModifier Draw property get  " << animatableProperty->Get().data << std::endl;
-        context.canvas->drawRect(SkRect::MakeWH(context.width, context.height), p);
-#else
         Drawing::Bitmap bitmap;
         bitmap.Build(100, 100, Drawing::BitmapFormat {
             Drawing::ColorType::COLORTYPE_N32, Drawing::AlphaType::ALPHATYPE_PREMUL});
@@ -164,17 +130,12 @@ public:
         brush.SetShaderEffect(Drawing::ShaderEffect::CreateImageShader(
             *image, Drawing::TileMode::REPEAT, Drawing::TileMode::REPEAT, sampling, matrix));
         auto animatableProperty = std::static_pointer_cast<RSAnimatableProperty<MyData>>(property_);
-#ifndef USE_ROSEN_DRAWING
-        brush.SetAlphaf(animatableProperty->Get().data);
-#else
         brush.SetAlphaF(animatableProperty->Get().data);
-#endif
 
         std::cout << "MyModifier Draw property get  " << animatableProperty->Get().data << std::endl;
         context.canvas->AttachBrush(brush);
         context.canvas->DrawRect(Drawing::Rect(0, 0, context.width, context.height));
         context.canvas->DetachBrush();
-#endif
     }
 };
 
@@ -183,18 +144,6 @@ public:
     TransModifier() = default;
     ~TransModifier() = default;
 
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix GeometryEffect(float width, float height) const override
-    {
-        SkMatrix matrix;
-        if (distance_) {
-            matrix.preTranslate(distance_->Get(), distance_->Get());
-            std::cout << "TransModifier GeometryEffect, distance:"<< distance_->Get() << std::endl;
-        }
-
-        return matrix;
-    }
-#else
     Drawing::Matrix GeometryEffect(float width, float height) const override
     {
         Drawing::Matrix matrix;
@@ -205,7 +154,6 @@ public:
 
         return matrix;
     }
-#endif
 
     void SetTrans(float distance)
     {
@@ -227,19 +175,6 @@ public:
 
     void Draw(RSDrawingContext& context) const override
     {
-#ifndef USE_ROSEN_DRAWING
-        if (!alpha_ || !width_ || !height_ || !backgroundColor_) {
-            SkRect rect = SkRect::MakeXYWH(0, 0, 0, 0);
-            SkPaint p;
-            context.canvas->drawRect(rect, p);
-            return;
-        }
-        SkRect rect = SkRect::MakeXYWH(0, 0, width_->Get(), height_->Get());
-        SkPaint p;
-        p.setColor(backgroundColor_->Get().AsArgbInt());
-        p.setAlphaf(alpha_->Get());
-        context.canvas->drawRect(rect, p);
-#else
         if (!alpha_ || !width_ || !height_ || !backgroundColor_) {
             Drawing::Rect rect;
             Drawing::Brush brush;
@@ -255,7 +190,6 @@ public:
         context.canvas->AttachBrush(brush);
         context.canvas->DrawRect(rect);
         context.canvas->DetachBrush();
-#endif
 
         std::cout << "Draw Get alpha_ " << alpha_->Get() << std::endl;
         std::cout << "Draw Get width_ " << width_->Get() << std::endl;
@@ -358,8 +292,33 @@ private:
     std::shared_ptr<RSAnimatableProperty<Color>> color_;
 };
 
+void InitNativeTokenInfo()
+{
+#ifdef SUPPORT_ACCESS_TOKEN
+    uint64_t tokenId;
+    const char *perms[1];
+    perms[0] = "ohos.permission.SYSTEM_FLOAT_WINDOW";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "rs_uni_render_pixelmap_demo",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+#endif
+}
+
 int main()
 {
+#ifdef SUPPORT_ACCESS_TOKEN
+    InitNativeTokenInfo();
+
     int cnt = 0;
 
     // Init demo env
@@ -370,6 +329,7 @@ int main()
     option->SetWindowRect({ 0, 0, 720, 1280 });
     auto window = Window::Create("app_demo", option);
     window->Show();
+    sleep(2);
     auto rect = window->GetRect();
     while (rect.width_ == 0 && rect.height_ == 0) {
         std::cout << "rs app demo create window failed: " << rect.width_ << " " << rect.height_ << std::endl;
@@ -389,9 +349,7 @@ int main()
     auto runner = OHOS::AppExecFwk::EventRunner::Create(true);
     auto handler = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
     rsUiDirector->SetUITaskRunner(
-        [handler](const std::function<void()>& task) {
-            handler->PostTask(task);
-        });
+        [handler](const std::function<void()>& task, uint32_t delay) { handler->PostTask(task); });
     runner->Run();
     RSTransaction::FlushImplicitTransaction();
     rsUiDirector->SetRSSurfaceNode(surfaceNode);
@@ -401,11 +359,7 @@ int main()
     std::cout << "rs app demo stage " << cnt++ << std::endl;
     nodes[0]->SetBounds(0, 0, 200, 200);
     nodes[0]->SetFrame(0, 0, 200, 200);
-#ifndef USE_ROSEN_DRAWING
-    nodes[0]->SetBorderColor(SK_ColorBLACK);
-#else
     nodes[0]->SetBorderColor(Drawing::Color::COLOR_BLACK);
-#endif
     nodes[0]->SetBorderWidth(10);
     nodes[0]->SetBorderStyle((uint32_t)BorderStyle::SOLID);
     rsUiDirector->SendMessages();
@@ -439,7 +393,8 @@ int main()
     int64_t startNum = 80825861106;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(startNum);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(startNum);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         startNum += 100000000;
         usleep(100000);
@@ -451,7 +406,8 @@ int main()
     nodeModifier->SetAlpha(1);
     nodeModifier->SetScale(Vector2f(1.f, 1.f));
     nodeModifier->SetColor(Color(0, 255, 0));
-    rsUiDirector->RunningCustomAnimation(0);
+    rsUiDirector->FlushAnimation(0);
+    rsUiDirector->FlushModifier();
     rsUiDirector->SendMessages();
     sleep(3);
 
@@ -466,7 +422,8 @@ int main()
 
     hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(startNum);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(startNum);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         startNum += 100000000;
         usleep(100000);
@@ -480,5 +437,6 @@ int main()
 
     window->Hide();
     window->Destroy();
+#endif
     return 0;
 }

@@ -71,8 +71,8 @@ typedef struct {
  * @brief Defines output mode info.
  */
 typedef struct {
-    int32_t width;      /**< Width in pixel */
-    int32_t height;     /**< Height in pixel */
+    uint32_t width;      /**< Width in pixel */
+    uint32_t height;     /**< Height in pixel */
     uint32_t freshRate; /**< Fresh rate per second */
     int32_t id;         /**< ID of the mode */
 } GraphicDisplayModeInfo;
@@ -82,6 +82,11 @@ typedef enum {
     GRAPHIC_POWER_STATUS_STANDBY,         /**< The power status is standby. */
     GRAPHIC_POWER_STATUS_SUSPEND,         /**< The power status is suspended. */
     GRAPHIC_POWER_STATUS_OFF,             /**< The power status is off. */
+    GRAPHIC_POWER_STATUS_OFF_FAKE,        /**< Dss is off but screen is still on. */
+    GRAPHIC_POWER_STATUS_ON_ADVANCED,     /**< Power-on the screen in advance. */
+    GRAPHIC_POWER_STATUS_OFF_ADVANCED,    /**< Power-off the screen in advance. */
+    GRAPHIC_POWER_STATUS_DOZE,            /**< The power status is doze. */
+    GRAPHIC_POWER_STATUS_DOZE_SUSPEND,    /**< The power status is doze suspend. */
     GRAPHIC_POWER_STATUS_BUTT
 } GraphicDispPowerStatus;
 
@@ -129,6 +134,13 @@ typedef struct {
     std::vector<uint32_t> deletingList;
 } GraphicLayerBuffer;
 
+typedef struct {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+    uint8_t a;
+} GraphicLayerColor;
+
 /*
  * @brief Called when a hot plug event occurs.
  *
@@ -140,6 +152,16 @@ typedef struct {
  * @param data Indicates the private data carried by the graphics service.
  */
 typedef void (*HotPlugCallback)(uint32_t devId, bool connected, void *data);
+
+/*
+ * @brief Called when a refresh event occurs.
+ *
+ * This callback must be registered by calling <b>RegRefreshCallback</b>.
+ *
+ * @param devId Indicates the ID of the display device.
+ * @param data Indicates the private data carried by the graphics service.
+ */
+typedef void (*RefreshCallback)(uint32_t devId, void *data);
 
 /*
  * @brief Called when a VBLANK event occurs.
@@ -161,6 +183,17 @@ typedef void (*VBlankCallback)(unsigned int sequence, uint64_t ns, void *data);
  * @param data Indicates the pointer to the private data carried by the graphics service.
  */
 typedef void (*OnHwcDeadCallback)(void *data);
+
+/*
+ * @brief Called when a VBlank idle event occurs.
+ *
+ * This callback must be registered by calling <b>RegDisplayVBlankIdleCallback</b>.
+ *
+ * @param devId Indicates the ID of the display device.
+ * @param ns Indicates the timestamp when a VBlank idle event occurs.
+ * @param data Indicates the pointer to the private data carried by the graphics service.
+ */
+typedef void (*OnVBlankIdleCallback)(uint32_t devId, uint64_t ns, void *data);
 
 #ifdef __cplusplus
 }

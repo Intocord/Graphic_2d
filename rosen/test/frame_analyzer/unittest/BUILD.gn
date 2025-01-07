@@ -12,10 +12,12 @@
 # limitations under the License.
 
 import("//build/test.gni")
-import("//foundation/arkui/ace_engine/ace_config.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 ohos_unittest("frame_analyzer_test") {
   module_out_path = "graphic_2d/rosen/modules/frame_analyzer"
+
+  include_dirs = [ "$graphic_2d_root/rosen/modules/frame_analyzer/src" ]
 
   sources = [
     "frame_collector_test.cpp",
@@ -27,11 +29,14 @@ ohos_unittest("frame_analyzer_test") {
     "//foundation/graphic/graphic_2d/rosen/modules/frame_analyzer:libframe_analyzer",
     "//foundation/graphic/graphic_2d/utils/test_header:test_header",
   ]
+  external_deps = [
+    "hilog:libhilog",
+    "skia:skia_canvaskit",
+  ]
 
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines = [ "USE_ROSEN_DRAWING" ]
+    deps += [ "../../../modules/2d_graphics:2d_graphics" ]
   }
 
   cflags = [

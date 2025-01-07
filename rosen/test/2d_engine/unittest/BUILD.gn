@@ -15,7 +15,9 @@ group("unittest") {
   testonly = true
 
   deps = [
-    "rosen_text/properties:unittest",
-    "rosen_text/ui:unittest",
+    "rosen_text/adapter/skia_txt:unittest",
+    "rosen_text/hm_symbol:hm_symbol_engine_test",
+    "rosen_text/skia_test:unittest",
+    "rosen_text/skia_txt:unittest",
   ]
 }

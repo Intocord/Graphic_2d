@@ -67,12 +67,12 @@ public:
 void RSHardwareThreadTest::SetUpTestCase()
 {
     hdiDeviceMock_ = Mock::HdiDeviceMock::GetInstance();
-    EXPECT_CALL(*hdiDeviceMock_, GetScreenReleaseFence(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, RegHotPlugCallback(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, RegHwcDeadCallback(_, _)).WillRepeatedly(testing::Return(false));
     EXPECT_CALL(*hdiDeviceMock_, PrepareScreenLayers(_, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, GetScreenCompChange(_, _, _)).WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*hdiDeviceMock_, Commit(_, _)).WillRepeatedly(testing::Return(0));
+    RSTestUtil::InitRenderNodeGC();
 }
 void RSHardwareThreadTest::TearDownTestCase() {}
 void RSHardwareThreadTest::TearDown()
@@ -91,6 +91,13 @@ void RSHardwareThreadTest::SetUp()
     screenManager_->MockHdiScreenConnected(rsScreen);
     CreateComposerAdapterWithScreenInfo(DEFAULT_WIDTH, DEFAULT_HEIGHT,
         ScreenColorGamut::COLOR_GAMUT_SRGB, ScreenState::UNKNOWN, ScreenRotation::ROTATION_0);
+    auto mainThread = RSMainThread::Instance();
+    if (mainThread->rsVSyncDistributor_ == nullptr) {
+        auto vsyncGenerator = CreateVSyncGenerator();
+        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
+        vsyncGenerator->SetRSDistributor(mainThread->rsVSyncDistributor_);
+    }
 }
 
 void RSHardwareThreadTest::CreateComposerAdapterWithScreenInfo(uint32_t width, uint32_t height,
@@ -99,12 +106,30 @@ void RSHardwareThreadTest::CreateComposerAdapterWithScreenInfo(uint32_t width, u
     auto info = screenManager_->QueryScreenInfo(screenId_);
     info.width = width;
     info.height = height;
+    info.phyWidth = width;
+    info.phyHeight = height;
     info.colorGamut = colorGamut;
     info.state = state;
     info.rotation = rotation;
     composerAdapter_ = std::make_unique<RSComposerAdapter>();
     composerAdapter_->Init(info, offsetX, offsetY, mirrorAdaptiveCoefficient, nullptr);
     composerAdapter_->SetHdiBackendDevice(hdiDeviceMock_);
+}
+
+/**
+ * @tc.name: ClearFrameBuffers001
+ * @tc.desc: Test RSHardwareThreadTest.ClearFrameBuffers
+ * @tc.type: FUNC
+ * @tc.require: issueI6R49K
+ */
+HWTEST_F(RSHardwareThreadTest, ClearFrameBuffers001, TestSize.Level1)
+{
+    auto& hardwareThread = RSHardwareThread::Instance();
+    auto hdiOutput = HdiOutput::CreateHdiOutput(screenId_);
+    if (hdiOutput->GetFrameBufferSurface()) {
+        GSError ret = hardwareThread.ClearFrameBuffers(hdiOutput);
+        ASSERT_EQ(ret, GSERROR_OK);
+    }
 }
 
 /**
@@ -117,6 +142,7 @@ HWTEST_F(RSHardwareThreadTest, Start001, TestSize.Level1)
 {
     auto& hardwareThread = RSHardwareThread::Instance();
     hardwareThread.Start();
+    ASSERT_NE(hardwareThread.hdiBackend_, nullptr);
 }
 
 /**
@@ -130,6 +156,7 @@ HWTEST_F(RSHardwareThreadTest, Start002, TestSize.Level1)
     auto& hardwareThread = RSHardwareThread::Instance();
     hardwareThread.PostTask([&]() {});
     hardwareThread.Start();
+    ASSERT_NE(hardwareThread.hdiBackend_, nullptr);
     hardwareThread.PostTask([&]() {});
     hardwareThread.ScheduleTask([=]() {}).wait();
 }
@@ -166,6 +193,8 @@ HWTEST_F(RSHardwareThreadTest, Start003, TestSize.Level1)
     layers.emplace_back(layer1);
     layers.emplace_back(layer2);
     layers.emplace_back(layer3);
+    auto& uniRenderThread = RSUniRenderThread::Instance();
+    uniRenderThread.Sync(std::make_unique<RSRenderThreadParams>());
     hardwareThread.CommitAndReleaseLayers(composerAdapter_->output_, layers);
 }
 
@@ -177,9 +206,8 @@ HWTEST_F(RSHardwareThreadTest, Start003, TestSize.Level1)
  */
 HWTEST_F(RSHardwareThreadTest, Start004, TestSize.Level1)
 {
-    auto& hardwareThread = RSHardwareThread::Instance();
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
-    const auto& surfaceConsumer = rsSurfaceRenderNode->GetConsumer();
+    const auto& surfaceConsumer = rsSurfaceRenderNode->GetRSSurfaceHandler()->GetConsumer();
     auto producer = surfaceConsumer->GetProducer();
     sptr<Surface> sProducer = Surface::CreateSurfaceAsProducer(producer);
     sProducer->SetQueueSize(1);
@@ -196,7 +224,106 @@ HWTEST_F(RSHardwareThreadTest, Start004, TestSize.Level1)
     int64_t timestamp = 0;
     ret = surfaceConsumer->AcquireBuffer(cbuffer, acquireFence, timestamp, damage);
     ASSERT_EQ(ret, GSERROR_OK);
-    sptr<SyncFence> releaseFence = SyncFence::INVALID_FENCE;
-    hardwareThread.ReleaseBuffer(buffer, releaseFence, surfaceConsumer);
+}
+
+/**
+ * @tc.name: Start005
+ * @tc.desc: Test RSHardwareThreadTest.AddRefreshRateCount
+ * @tc.type: FUNC
+ * @tc.require: issueI8K4HE
+ */
+HWTEST_F(RSHardwareThreadTest, Start005, TestSize.Level1)
+{
+    OutputPtr output = HdiOutput::CreateHdiOutput(screenId_);
+    auto& hardwareThread = RSHardwareThread::Instance();
+    auto count = hardwareThread.refreshRateCounts_;
+    hardwareThread.AddRefreshRateCount(output);
+    ASSERT_TRUE(count != hardwareThread.refreshRateCounts_);
+}
+
+/**
+ * @tc.name: ClearFrameBuffers002
+ * @tc.desc: Test RSHardwareThreadTest.ClearFrameBuffers
+ * @tc.type: FUNC
+ * @tc.require: issueI6R49K
+ */
+HWTEST_F(RSHardwareThreadTest, ClearFrameBuffers002, TestSize.Level1)
+{
+    auto& hardwareThread = RSHardwareThread::Instance();
+    GSError ret = hardwareThread.ClearFrameBuffers(nullptr);
+    ASSERT_EQ(ret, GSERROR_INVALID_ARGUMENTS);
+    auto hdiOutput = HdiOutput::CreateHdiOutput(screenId_);
+    if (hdiOutput->GetFrameBufferSurface()) {
+        GSError ret = hardwareThread.ClearFrameBuffers(hdiOutput);
+        ASSERT_EQ(ret, GSERROR_OK);
+    }
+}
+
+/**
+ * @tc.name: IsDelayRequired001
+ * @tc.desc: Test RSHardwareThreadTest.IsDelayRequired
+ * @tc.type: FUNC
+ * @tc.require: issueI6R49K
+ */
+HWTEST_F(RSHardwareThreadTest, IsDelayRequired001, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    auto &hgmCore = HgmCore::Instance();
+    RefreshRateParam param = {
+        .rate = 0,
+        .frameTimestamp = 0,
+        .actualTimestamp = 0,
+        .vsyncId = 0,
+        .constraintRelativeTime = 0,
+        .isForceRefresh = true
+    };
+    OutputPtr output = HdiOutput::CreateHdiOutput(0);
+    bool hasGameScene = true;
+    bool isDelayRequired = hardwareThread.IsDelayRequired(hgmCore, param, output, hasGameScene);
+    EXPECT_EQ(isDelayRequired == false, true);
+
+    param.isForceRefresh = false;
+    bool getLtpoEnabled = hgmCore.GetLtpoEnabled();
+    if (getLtpoEnabled) {
+        isDelayRequired = hardwareThread.IsDelayRequired(hgmCore, param, output, hasGameScene);
+        if (hardwareThread.IsInAdaptiveMode(output)) {
+            EXPECT_EQ(isDelayRequired == false, true);
+        } else {
+            EXPECT_EQ(isDelayRequired == true, true);
+        }
+    } else {
+        isDelayRequired = hardwareThread.IsDelayRequired(hgmCore, param, output, hasGameScene);
+        EXPECT_EQ(isDelayRequired == false, true);
+        if (hgmCore.IsDelayMode()) {
+            hasGameScene = false;
+            isDelayRequired = hardwareThread.IsDelayRequired(hgmCore, param, output, hasGameScene);
+            EXPECT_EQ(isDelayRequired == true, true);
+        }
+    }
+}
+
+/**
+ * @tc.name: CalculateDelayTime001
+ * @tc.desc: Test RSHardwareThreadTest.CalculateDelayTime
+ * @tc.type: FUNC
+ * @tc.require: issueI6R49K
+ */
+HWTEST_F(RSHardwareThreadTest, CalculateDelayTime001, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    auto &hgmCore = HgmCore::Instance();
+    RefreshRateParam param = {
+        .rate = 0,
+        .frameTimestamp = 0,
+        .actualTimestamp = 0,
+        .vsyncId = 0,
+        .constraintRelativeTime = 0,
+        .isForceRefresh = true
+    };
+    uint32_t currentRate = 120;
+    int64_t currTime = 1000000000;
+
+    hardwareThread.CalculateDelayTime(hgmCore, param, currentRate, currTime);
+    EXPECT_EQ(hardwareThread.delayTime_ == 0, true);
 }
 } // namespace OHOS::Rosen

@@ -15,7 +15,7 @@
 
 #include "cmap_parser.h"
 
-#include "texgine/utils/exlog.h"
+#include "utils/text_log.h"
 
 #include "opentype_basic_type.h"
 
@@ -117,7 +117,7 @@ int CmapParser::Parse(const char *data, int32_t size)
         if (subtable.format.Get() == FORMAT4) {
             auto offset = record.subtableOffset.Get();
             if (ret = ParseFormat4(subtable, size - offset); ret) {
-                LOGSO_FUNC_LINE(WARN) << "ParseFormat4 failed with " << ret;
+                TEXT_LOGW("Failed to parseFormat4 with %{public}d", ret);
             } else {
                 ret = 0;
             }
@@ -126,7 +126,7 @@ int CmapParser::Parse(const char *data, int32_t size)
         if (subtable.format.Get() == FORMAT12) {
             auto offset = record.subtableOffset.Get();
             if (ret = ParseFormat12(subtable, size - offset); ret) {
-                LOGSO_FUNC_LINE(WARN) << "ParseFormat12 failed with " << ret;
+                TEXT_LOGW("Failed to parseFormat12 with %{public}d", ret);
             } else {
                 ret = 0;
             }
@@ -172,12 +172,12 @@ int CmapParser::ParseFormat4(const CmapSubtable &subtable, const std::size_t siz
         if (idRangeOffset == 0) {
             int32_t delta = idDeltas[i].Get();
             ParseFormat4NoOffset(delta, start, end);
-        } else {
-            for (uint32_t j = start; j <= end; j++) {
-                const auto &gid = idRangeOffsets[idRangeOffset / 2 + i + j - start].Get();
-                if (gid) {
-                    ranges_.AddRange({j, j + 1, gid});
-                }
+            continue;
+        }
+        for (uint32_t j = start; j <= end; j++) {
+            const auto &gid = idRangeOffsets[idRangeOffset / 2 + i + j - start].Get();
+            if (gid) {
+                ranges_.AddRange({j, j + 1, static_cast<int32_t>(gid)});
             }
         }
     }
@@ -190,7 +190,7 @@ void CmapParser::ParseFormat4NoOffset(int32_t delta, uint32_t start, uint32_t en
         ranges_.AddRange({start, end + 1, delta});
     } else {
         for (uint32_t j = start; j <= end; j++) {
-            if (static_cast<uint32_t>((j + delta)) & 0xffff) {
+            if ((j + static_cast<uint32_t>(delta)) & 0xffff) {
                 ranges_.AddRange({j, j + 1, delta});
             }
         }

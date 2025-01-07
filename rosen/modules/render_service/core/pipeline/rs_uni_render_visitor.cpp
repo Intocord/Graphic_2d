@@ -14,66 +14,65 @@
  */
 
 #include "pipeline/rs_uni_render_visitor.h"
+#include <memory>
+#include "rs_trace.h"
+#include "screen_manager/rs_screen_manager.h"
 
-#ifdef RS_ENABLE_VK
+#ifdef RS_ENABLE_OLD_VK
 #include <vulkan_window.h>
 #endif
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkRegion.h"
-#include "include/core/SkTextBlob.h"
-#else
-#include "recording/recording_canvas.h"
-#endif
-#include "rs_trace.h"
-
-#include "common/rs_background_thread.h"
 #include "common/rs_common_def.h"
+#include "common/rs_common_hook.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "common/rs_optional_trace.h"
+#include "common/rs_singleton.h"
+#include "luminance/rs_luminance_control.h"
 #include "memory/rs_tag_tracker.h"
+#include "params/rs_display_render_params.h"
+#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "pipeline/rs_base_render_node.h"
 #include "pipeline/rs_base_render_util.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
-#include "pipeline/rs_cold_start_thread.h"
 #include "pipeline/rs_display_render_node.h"
-#include "pipeline/rs_draw_cmd.h"
 #include "pipeline/rs_effect_render_node.h"
-#include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_paint_filter_canvas.h"
-#include "pipeline/rs_processor_factory.h"
-#include "pipeline/rs_proxy_render_node.h"
-#include "pipeline/rs_recording_canvas.h"
+#include "pipeline/rs_pointer_window_manager.h"
+#include "pipeline/rs_realtime_refresh_rate_manager.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
-#include "pipeline/rs_uni_render_listener.h"
 #include "pipeline/rs_uni_render_virtual_processor.h"
 #include "pipeline/rs_uni_render_util.h"
+#include "pipeline/rs_uifirst_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
-#include "render/rs_skia_filter.h"
-#include "pipeline/parallel_render/rs_parallel_render_manager.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "system/rs_system_parameters.h"
-#include "scene_board_judgement.h"
 #include "hgm_core.h"
-#ifdef RS_ENABLE_RECORDING
-#include "benchmarks/rs_recording_thread.h"
+#include "metadata_helper.h"
+#include <v1_0/buffer_handle_meta_key_type.h>
+#include <v1_0/cm_color_space.h>
+
+#include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
+#include "pipeline/round_corner_display/rs_message_bus.h"
+
+#include "rs_profiler.h"
+#ifdef RS_PROFILER_ENABLED
+#include "rs_profiler_capture_recorder.h"
 #endif
-#include "scene_board_judgement.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
-constexpr uint32_t PHONE_MAX_APP_WINDOW_NUM = 1;
-constexpr uint32_t CACHE_MAX_UPDATE_TIME = 5;
-constexpr uint32_t CACHE_RENDER_NODE_MAP_COUNT = 2;
+constexpr int32_t VISIBLEAREARATIO_FORQOS = 3;
+constexpr int MAX_ALPHA = 255;
+constexpr int TRACE_LEVEL_THREE = 3;
+constexpr float EPSILON_SCALE = 0.00001f;
 static const std::string CAPTURE_WINDOW_NAME = "CapsuleWindow";
-static std::map<NodeId, uint32_t> cacheRenderNodeMap = {};
-static uint32_t cacheReuseTimes = 0;
-static std::mutex cacheRenderNodeMapMutex;
-static std::unordered_map<NodeId, std::pair<RSUniRenderVisitor::RenderParam,
-    std::unordered_map<NodeId, RSUniRenderVisitor::RenderParam>>> groupedTransitionNodes = {};
+constexpr const char* RELIABLE_GESTURE_BACK_SURFACE_NAME = "SCBGestureBack";
+constexpr int MIN_OVERLAP = 2;
+constexpr float DEFAULT_HDR_RATIO = 1.0f;
+constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
+constexpr float GAMMA2_2 = 2.2f;
 
 bool CheckRootNodeReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
 {
@@ -87,71 +86,150 @@ bool CheckRootNodeReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
     return false;
 }
 
-bool IsFirstFrameReadyToDraw(RSSurfaceRenderNode& node)
+bool CheckScbReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
+{
+    if (child != nullptr && child->IsInstanceOf<RSCanvasRenderNode>()) {
+        auto canvasRenderNode = child->ReinterpretCastTo<RSCanvasRenderNode>();
+        const auto& property = canvasRenderNode->GetRenderProperties();
+        if (property.GetFrameWidth() > 0 && property.GetFrameHeight() > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IsFirstFrameReadyToDraw(const RSSurfaceRenderNode& node)
 {
     bool result = false;
-    for (auto& child : node.GetSortedChildren()) {
+    auto sortedChildren = node.GetSortedChildren();
+    if (node.IsScbScreen() || node.IsSCBNode()) {
+        for (const auto& child : *sortedChildren) {
+            result = CheckScbReadyToDraw(child);
+        }
+        return result;
+    }
+    for (auto& child : *sortedChildren) {
         result = CheckRootNodeReadyToDraw(child);
         // when appWindow has abilityComponent node
         if (child != nullptr && child->IsInstanceOf<RSSurfaceRenderNode>()) {
-            for (auto& surfaceNodeChild : child->GetSortedChildren()) {
+            for (const auto& surfaceNodeChild : *child->GetSortedChildren()) {
                 result = CheckRootNodeReadyToDraw(surfaceNodeChild);
             }
         }
     }
     return result;
 }
+
+std::string VisibleDataToString(const VisibleData& val)
+{
+    std::stringstream ss;
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (const auto& v : val) {
+        auto surfaceNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(v.first);
+        auto name = surfaceNode ? surfaceNode->GetName() : "";
+        ss << "[" << name << ", " << v.first << ", " << v.second << "], ";
+    }
+    return ss.str();
 }
 
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-constexpr uint32_t PARALLEL_RENDER_MINIMUM_RENDER_NODE_NUMBER = 50;
-#endif
+void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRenderNode& surfaceNode,
+    ScreenId screenId)
+{
+    if (surfaceBuffer == nullptr) {
+        RS_LOGE("surfaceNode.GetRSSurfaceHandler is NULL");
+        return;
+    }
+
+    if (!surfaceNode.GetHdrVideo()) {
+        auto& rsLuminance = RSLuminanceControl::Get();
+        surfaceNode.SetDisplayNit(rsLuminance.GetSdrDisplayNits(screenId));
+        surfaceNode.SetSdrNit(rsLuminance.GetSdrDisplayNits(screenId));
+        surfaceNode.SetBrightnessRatio(rsLuminance.GetHdrBrightnessRatio(screenId, 0));
+        return;
+    }
+
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    std::vector<uint8_t> hdrStaticMetadataVec;
+    if (MetadataHelper::GetHDRStaticMetadata(surfaceBuffer, hdrStaticMetadataVec) != GSERROR_OK) {
+        RS_LOGD("MetadataHelper GetHDRStaticMetadata failed");
+    }
+    float scaler = DEFAULT_SCALER;
+    auto& rsLuminance = RSLuminanceControl::Get();
+    if (hdrStaticMetadataVec.size() != sizeof(HdrStaticMetadata) || hdrStaticMetadataVec.data() == nullptr) {
+        RS_LOGD("hdrStaticMetadataVec is invalid");
+        scaler = surfaceNode.GetHDRBrightness() * (scaler - 1.0f) + 1.0f;
+    } else {
+        const auto& data = *reinterpret_cast<HdrStaticMetadata*>(hdrStaticMetadataVec.data());
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel, surfaceNode.GetHDRBrightness());
+    }
+
+    float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
+    float displayNits = rsLuminance.GetDisplayNits(screenId);
+
+    float layerNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
+    surfaceNode.SetDisplayNit(layerNits);
+    surfaceNode.SetSdrNit(sdrNits);
+    if (ROSEN_LNE(displayNits, 0.0f)) {
+        surfaceNode.SetBrightnessRatio(DEFAULT_HDR_RATIO);
+    } else {
+        surfaceNode.SetBrightnessRatio(std::pow(layerNits / displayNits, 1.0f / GAMMA2_2)); // gamma 2.2
+    }
+    RS_LOGD("RSUniRenderVisitor UpdateSurfaceNodeNit layerNits: %{public}f, displayNits: %{public}f,"
+        " sdrNits: %{public}f, scaler: %{public}f, HDRBrightness: %{public}f", layerNits, displayNits, sdrNits,
+        scaler, surfaceNode.GetHDRBrightness());
+}
+} // namespace
 
 RSUniRenderVisitor::RSUniRenderVisitor()
     : curSurfaceDirtyManager_(std::make_shared<RSDirtyRegionManager>())
 {
+    PartialRenderOptionInit();
     auto mainThread = RSMainThread::Instance();
     renderEngine_ = mainThread->GetRenderEngine();
-    partialRenderType_ = RSSystemProperties::GetUniPartialRenderEnabled();
-    quickSkipPrepareType_ = RSSystemParameters::GetQuickSkipPrepareType();
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    auto screenNum = screenManager->GetAllScreenIds().size();
-    isPartialRenderEnabled_ = (screenNum <= 1) && (partialRenderType_ != PartialRenderType::DISABLED);
-    isTargetDirtyRegionDfxEnabled_ = RSSystemProperties::GetTargetDirtyRegionDfxEnabled(dfxTargetSurfaceNames_);
-    dirtyRegionDebugType_ = RSSystemProperties::GetDirtyRegionDebugType();
-    isDirtyRegionDfxEnabled_ = !isTargetDirtyRegionDfxEnabled_ &&
-        (dirtyRegionDebugType_ == DirtyRegionDebugType::EGL_DAMAGE);
-    isOpaqueRegionDfxEnabled_ = RSSystemProperties::GetOpaqueRegionDfxEnabled();
+    hasMirrorDisplay_ = mainThread->HasMirrorDisplay();
+    // when occlusion enabled is false, subTree do not skip, but not influence visible region
     isOcclusionEnabled_ = RSSystemProperties::GetOcclusionEnabled();
-    isOpDropped_ = isPartialRenderEnabled_ && (partialRenderType_ != PartialRenderType::SET_DAMAGE)
-        && (!isDirtyRegionDfxEnabled_ && !isTargetDirtyRegionDfxEnabled_ && !isOpaqueRegionDfxEnabled_);
-    isQuickSkipPreparationEnabled_ = (quickSkipPrepareType_ != QuickSkipPrepareType::DISABLED);
-    isHardwareComposerEnabled_ = RSSystemProperties::GetHardwareComposerEnabled();
     isDrawingCacheEnabled_ = RSSystemParameters::GetDrawingCacheEnabled();
-    RSTagTracker::UpdateReleaseGpuResourceEnable(RSSystemProperties::GetReleaseGpuResourceEnabled());
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (RSDrivenRenderManager::GetInstance().GetDrivenRenderEnabled()) {
-        drivenInfo_ = std::make_unique<DrivenInfo>();
+#ifdef DDGR_ENABLE_FEATURE_OPINC
+    autoCacheEnable_ = RSSystemProperties::IsDdgrOpincEnable();
+#endif
+    RSTagTracker::UpdateReleaseResourceEnabled(RSSystemProperties::GetReleaseResourceEnabled());
+    isScreenRotationAnimating_ = RSSystemProperties::GetCacheEnabledForRotation();
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (renderEngine_ && renderEngine_->GetRenderContext()) {
+        auto subThreadManager = RSSubThreadManager::Instance();
+        subThreadManager->Start(renderEngine_->GetRenderContext().get());
     }
 #endif
-    surfaceNodePrepareMutex_ = std::make_shared<std::mutex>();
-    parallelRenderType_ = ParallelRenderingType::DISABLE;
-#if defined(RS_ENABLE_PARALLEL_RENDER)
-    isCalcCostEnable_ = RSSystemParameters::GetCalcCostEnabled();
-#endif
-    isUIFirst_ = RSMainThread::Instance()->IsUIFirstOn();
-    frameRateMgr_ = std::make_unique<HgmFrameRateManager>();
+    isUIFirstDebugEnable_ = RSSystemProperties::GetUIFirstDebugEnabled();
+    isCrossNodeOffscreenOn_ = RSSystemProperties::GetCrossNodeOffScreenStatus();
 }
 
-RSUniRenderVisitor::RSUniRenderVisitor(std::shared_ptr<RSPaintFilterCanvas> canvas, uint32_t surfaceIndex)
-    : RSUniRenderVisitor()
+void RSUniRenderVisitor::PartialRenderOptionInit()
 {
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    parallelRenderVisitorIndex_ = surfaceIndex;
-#if defined(RS_ENABLE_GL)
-    canvas_ = canvas;
-#endif
-#endif
+    partialRenderType_ = RSSystemProperties::GetUniPartialRenderEnabled();
+    isPartialRenderEnabled_ = (partialRenderType_ != PartialRenderType::DISABLED);
+    isCompleteRenderEnabled_ = (partialRenderType_ == PartialRenderType::SET_DAMAGE_BUT_COMPLETE_RENDER);
+    dirtyRegionDebugType_ = RSSystemProperties::GetDirtyRegionDebugType();
+    surfaceRegionDebugType_ = RSSystemProperties::GetSurfaceRegionDfxType();
+    isTargetDirtyRegionDfxEnabled_ = RSSystemProperties::GetTargetDirtyRegionDfxEnabled(dfxTargetSurfaceNames_) &&
+        (surfaceRegionDebugType_ == SurfaceRegionDebugType::DISABLED);
+    isTargetUIFirstDfxEnabled_ = RSSystemProperties::GetTargetUIFirstDfxEnabled(dfxUIFirstSurfaceNames_);
+    isRegionDebugEnabled_ = (dirtyRegionDebugType_ != DirtyRegionDebugType::DISABLED) ||
+        (surfaceRegionDebugType_ != SurfaceRegionDebugType::DISABLED) || (dfxTargetSurfaceNames_.size() > 0);
+    isVisibleRegionDfxEnabled_ = (surfaceRegionDebugType_ == SurfaceRegionDebugType::VISIBLE_REGION);
+    isOpaqueRegionDfxEnabled_ = (surfaceRegionDebugType_ == SurfaceRegionDebugType::OPAQUE_REGION);
+    isAllSurfaceVisibleDebugEnabled_ = RSSystemProperties::GetAllSurfaceVisibleDebugEnabled();
+    isDirtyRegionDfxEnabled_ = !isTargetDirtyRegionDfxEnabled_ &&
+        (dirtyRegionDebugType_ == DirtyRegionDebugType::EGL_DAMAGE);
+    isDisplayDirtyDfxEnabled_ = !isTargetDirtyRegionDfxEnabled_ &&
+        (dirtyRegionDebugType_ == DirtyRegionDebugType::DISPLAY_DIRTY);
+    isOpDropped_ = isPartialRenderEnabled_ &&
+        (partialRenderType_ != PartialRenderType::SET_DAMAGE) && !isRegionDebugEnabled_;
+    isVirtualDirtyDfxEnabled_ = RSSystemProperties::GetVirtualDirtyDebugEnabled();
+    isVirtualDirtyEnabled_ = RSSystemProperties::GetVirtualDirtyEnabled() &&
+        (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) && !isRegionDebugEnabled_;
+    isExpandScreenDirtyEnabled_ = RSSystemProperties::GetExpandScreenDirtyEnabled();
 }
 
 RSUniRenderVisitor::RSUniRenderVisitor(const RSUniRenderVisitor& visitor) : RSUniRenderVisitor()
@@ -159,1052 +237,1106 @@ RSUniRenderVisitor::RSUniRenderVisitor(const RSUniRenderVisitor& visitor) : RSUn
     currentVisitDisplay_ = visitor.currentVisitDisplay_;
     screenInfo_ = visitor.screenInfo_;
     displayHasSecSurface_ = visitor.displayHasSecSurface_;
+    displayHasSkipSurface_ = visitor.displayHasSkipSurface_;
+    displayHasSnapshotSkipSurface_ = visitor.displayHasSnapshotSkipSurface_;
+    displayHasProtectedSurface_ = visitor.displayHasProtectedSurface_;
+    displaySpecailSurfaceChanged_ = visitor.displaySpecailSurfaceChanged_;
+    hasCaptureWindow_ = visitor.hasCaptureWindow_;
+    hasFingerprint_ = visitor.hasFingerprint_;
     parentSurfaceNodeMatrix_ = visitor.parentSurfaceNodeMatrix_;
     curAlpha_ = visitor.curAlpha_;
     dirtyFlag_ = visitor.dirtyFlag_;
     curDisplayNode_ = visitor.curDisplayNode_;
-    currentFocusedPid_ = visitor.currentFocusedPid_;
-    surfaceNodePrepareMutex_ = visitor.surfaceNodePrepareMutex_;
+    currentFocusedNodeId_ = visitor.currentFocusedNodeId_;
     prepareClipRect_ = visitor.prepareClipRect_;
     isOpDropped_ = visitor.isOpDropped_;
     isPartialRenderEnabled_ = visitor.isPartialRenderEnabled_;
+    isAllSurfaceVisibleDebugEnabled_ = visitor.isAllSurfaceVisibleDebugEnabled_;
     isHardwareForcedDisabled_ = visitor.isHardwareForcedDisabled_;
     doAnimate_ = visitor.doAnimate_;
     isDirty_ = visitor.isDirty_;
+    layerNum_ = visitor.layerNum_;
 }
 
 RSUniRenderVisitor::~RSUniRenderVisitor() {}
 
-void RSUniRenderVisitor::CopyVisitorInfos(std::shared_ptr<RSUniRenderVisitor> visitor)
+void RSUniRenderVisitor::MergeRemovedChildDirtyRegion(RSRenderNode& node, bool needMap)
 {
-    std::unique_lock<std::mutex> lock(copyVisitorInfosMutex_);
-    currentVisitDisplay_ = visitor->currentVisitDisplay_;
-    screenInfo_ = visitor->screenInfo_;
-    displayHasSecSurface_ = visitor->displayHasSecSurface_;
-    parentSurfaceNodeMatrix_ = visitor->parentSurfaceNodeMatrix_;
-    curAlpha_ = visitor->curAlpha_;
-    dirtyFlag_ = visitor->dirtyFlag_;
-    curDisplayNode_ = visitor->curDisplayNode_;
-    currentFocusedPid_ = visitor->currentFocusedPid_;
-    surfaceNodePrepareMutex_ = visitor->surfaceNodePrepareMutex_;
-    prepareClipRect_ = visitor->prepareClipRect_;
-    isOpDropped_ = visitor->isOpDropped_;
-    isPartialRenderEnabled_ = visitor->isPartialRenderEnabled_;
-    isHardwareForcedDisabled_ = visitor->isHardwareForcedDisabled_;
-    doAnimate_ = visitor->doAnimate_;
-    isDirty_ = visitor->isDirty_;
-}
-
-void RSUniRenderVisitor::CopyPropertyForParallelVisitor(RSUniRenderVisitor *mainVisitor)
-{
-    if (!mainVisitor) {
-        RS_LOGE("main thread visitor is nullptr");
+    if (!node.HasRemovedChild()) {
         return;
     }
-    doAnimate_ = mainVisitor->doAnimate_;
-    isParallel_ = mainVisitor->isParallel_;
-    isUpdateCachedSurface_ = mainVisitor->isUpdateCachedSurface_;
-    isHardwareForcedDisabled_ = mainVisitor->isHardwareForcedDisabled_;
-    isOpDropped_ = mainVisitor->isOpDropped_;
-    isPartialRenderEnabled_ = mainVisitor->isPartialRenderEnabled_;
-    isUIFirst_ = mainVisitor->isUIFirst_;
-    isSubThread_ = true;
-}
-
-void RSUniRenderVisitor::PrepareChildren(RSRenderNode& node)
-{
-    if (curSurfaceNode_) {
-        node.SetRootSurfaceNodeId(curSurfaceNode_->GetId());
-    }
-    node.ApplyChildrenModifiers();
-    const auto& children = node.GetSortedChildren();
-
-    // GetSortedChildren() may remove disappearingChildren_ when transition animation end.
-    // So the judgement whether node has removed child should be executed after this.
-    // merge last childRect as dirty if any child has been removed
-    if (curSurfaceDirtyManager_ && node.HasRemovedChild()) {
-        RectI dirtyRect = prepareClipRect_.IntersectRect(node.GetChildrenRect());
-        if (isSubNodeOfSurfaceInPrepare_) {
-            curSurfaceDirtyManager_->MergeDirtyRect(dirtyRect);
-            if (curSurfaceDirtyManager_->IsTargetForDfx()) {
-                // since childRect includes multiple rects, defaultly marked as canvas_node
-                curSurfaceDirtyManager_->UpdateDirtyRegionInfoForDfx(node.GetId(), RSRenderNodeType::CANVAS_NODE,
-                    DirtyRegionType::REMOVE_CHILD_RECT, dirtyRect);
-            }
-        } else {
-            curDisplayDirtyManager_->MergeDirtyRect(dirtyRect);
-        }
+    RectI dirtyRect = node.GetChildrenRect();
+    auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+    if (dirtyManager == nullptr || dirtyRect.IsEmpty()) {
         node.ResetHasRemovedChild();
+        return;
     }
 
-    // backup environment variables.
-    auto parentNode = std::move(logicParentNode_);
-    logicParentNode_ = node.weak_from_this();
-    node.ResetChildrenRect();
-    UpdateCacheChangeStatus(node);
-    int markedCachedNodeCnt = markedCachedNodes_;
-
-    for (auto& child : children) {
-        auto nodePreferred = GetNodePreferred(child->GetHgmModifierProfileList());
-        child->SetRSFrameRateRangeByPreferred(nodePreferred);
-        if (PrepareSharedTransitionNode(*child)) {
-            curDirty_ = child->IsDirty();
-            child->Prepare(shared_from_this());
+    // [planning] merge removed child's rect instead
+    if (needMap) {
+        if (auto& geoPtr = node.GetRenderProperties().GetBoundsGeometry()) {
+            dirtyRect = geoPtr->MapAbsRect(dirtyRect.ConvertTo<float>());
         }
-    }
-
-    SetNodeCacheChangeStatus(node, markedCachedNodeCnt);
-    // restore environment variables
-    logicParentNode_ = std::move(parentNode);
-}
-
-void RSUniRenderVisitor::UpdateCacheChangeStatus(RSBaseRenderNode& node)
-{
-    node.SetChildHasFilter(false);
-    auto targetNode = node.ReinterpretCastTo<RSRenderNode>();
-    if (!isDrawingCacheEnabled_ || targetNode == nullptr) {
-        return;
-    }
-    targetNode->CheckDrawingCacheType();
-    if (!targetNode->ShouldPaint()) {
-        targetNode->SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
-    }
-    // drawing group root node
-    if (targetNode->GetDrawingCacheType() != RSDrawingCacheType::DISABLED_CACHE) {
-        markedCachedNodes_++;
-        // For rootnode, init drawing changes only if there is any content dirty
-        isDrawingCacheChanged_ = curContentDirty_;
+        if (!node.HasChildrenOutOfRect()) {
+            dirtyRect = dirtyRect.IntersectRect(node.GetOldClipRect());
+        }
     } else {
-        // Any child node dirty causes cache change
-        isDrawingCacheChanged_ = isDrawingCacheChanged_ || curDirty_;
+        dirtyRect = prepareClipRect_.IntersectRect(node.GetChildrenRect());
     }
-}
-
-void RSUniRenderVisitor::SetNodeCacheChangeStatus(RSBaseRenderNode& node, int markedCachedNodeCnt)
-{
-    auto directParent = node.GetParent().lock();
-    if (directParent != nullptr && node.ChildHasFilter()) {
-        directParent->SetChildHasFilter(true);
+    dirtyManager->MergeDirtyRect(dirtyRect);
+    RS_OPTIONAL_TRACE_NAME_FMT("MergeRemovedChildDirtyRegion NodeId:%" PRIu64 ", dirty rect:%s",
+        node.GetId(), dirtyRect.ToString().c_str());
+    if (dirtyManager->IsTargetForDfx()) {
+        // since childRect includes multiple rects, defaultly marked as canvas_node
+        dirtyManager->UpdateDirtyRegionInfoForDfx(node.GetId(), RSRenderNodeType::CANVAS_NODE,
+            DirtyRegionType::REMOVE_CHILD_RECT, dirtyRect);
     }
-    auto targetNode = node.ReinterpretCastTo<RSRenderNode>();
-    if (!isDrawingCacheEnabled_ || targetNode == nullptr ||
-        targetNode->GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE) {
-        return;
-    }
-    // Attention: currently not support filter. Only enable lowest marked cached node
-    // [planning] check if outofparent causes edge problem
-
-    uint32_t cacheRenderNodeMapCnt = CACHE_RENDER_NODE_MAP_COUNT;
-    {
-        std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-        cacheRenderNodeMapCnt = cacheRenderNodeMap.count(node.GetId());
-    }
-    if ((cacheRenderNodeMapCnt == 0 || isDrawingCacheChanged_) &&
-        (targetNode->ChildHasFilter() || (markedCachedNodeCnt != markedCachedNodes_))) {
-        targetNode->SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
-    }
-    RS_TRACE_NAME_FMT("RSUniRenderVisitor::SetNodeCacheChangeStatus: node %" PRIu64 " drawingtype %d, "
-        "cacheChange %d, childHasFilter: %d, outofparent: %d, markedCachedNodeCnt|markedCachedNodes_: (%d, %d)",
-        targetNode->GetId(), static_cast<int>(targetNode->GetDrawingCacheType()),
-        static_cast<int>(isDrawingCacheChanged_), static_cast<int>(targetNode->ChildHasFilter()),
-        static_cast<int>(targetNode->HasChildrenOutOfRect()), markedCachedNodeCnt, markedCachedNodes_);
-    targetNode->SetDrawingCacheChanged(isDrawingCacheChanged_);
-    // reset counter after executing the very first marked node
-    if (markedCachedNodeCnt == 1) {
-        markedCachedNodes_ = 0;
-        isDrawingCacheChanged_ = false;
-    }
+    node.ResetHasRemovedChild();
 }
 
 void RSUniRenderVisitor::CheckColorSpace(RSSurfaceRenderNode& node)
 {
-    if (node.IsAppWindow()) {
-        auto surfaceNodeColorSpace = node.GetColorSpace();
-        if (surfaceNodeColorSpace != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
-            ROSEN_LOGD("RSUniRenderVisitor::CheckColorSpace: node (%s) set new colorspace %d",
-                node.GetName().c_str(), surfaceNodeColorSpace);
-            if (std::find(colorGamutModes_.begin(), colorGamutModes_.end(),
-                static_cast<ScreenColorGamut>(surfaceNodeColorSpace)) != colorGamutModes_.end()) {
-                newColorSpace_ = surfaceNodeColorSpace;
-            } else {
-                RS_LOGD("RSUniRenderVisitor::CheckColorSpace: colorSpace is not supported on current screen");
-            }
+    // currently, P3 is the only supported wide color gamut, this may be modified later.
+    if (node.IsAppWindow() && node.GetColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
+        if (!curDisplayNode_) {
+            RS_LOGD("RSUniRenderVisitor::CheckColorSpace: curDisplayNode_ is nullptr");
+            return;
         }
-    } else {
-        if (node.GetChildrenCount() > 0) {
-            auto surfaceNodePtr = node.GetSortedChildren().front()->ReinterpretCastTo<RSSurfaceRenderNode>();
-            if (!surfaceNodePtr) {
-                return;
-            }
-            CheckColorSpace(*surfaceNodePtr);
-        }
+        curDisplayNode_->SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+        RS_LOGD("RSUniRenderVisitor::CheckColorSpace: node(%{public}s) set new colorgamut %{public}d",
+            node.GetName().c_str(), static_cast<int>(GRAPHIC_COLOR_GAMUT_DISPLAY_P3));
     }
 }
 
-int32_t RSUniRenderVisitor::GetNodePreferred(std::vector<HgmModifierProfile> hgmModifierProfileList) const
+void RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode& node, GraphicColorGamut& newColorSpace)
 {
-    if (hgmModifierProfileList.size() == 0) {
-        return 0;
-    }
-    auto &hgmCore = OHOS::Rosen::HgmCore::Instance();
-    int32_t nodePreferred = 0;
-    for (auto &hgmModifierProfile : hgmModifierProfileList) {
-        auto modifierPreferred = hgmCore.CalModifierPreferred(hgmModifierProfile);
-        nodePreferred = std::max(nodePreferred, modifierPreferred);
-    }
-    return nodePreferred;
-}
-
-void RSUniRenderVisitor::PrepareDisplayRenderNode(RSDisplayRenderNode& node)
-{
-    currentVisitDisplay_ = node.GetScreenId();
-    displayHasSecSurface_.emplace(currentVisitDisplay_, 0);
-    dirtySurfaceNodeMap_.clear();
-
-    auto &hgmCore = OHOS::Rosen::HgmCore::Instance();
-    hgmCore.SetActiveScreenId(currentVisitDisplay_);
-
-    RS_TRACE_NAME("RSUniRender:PrepareDisplay " + std::to_string(currentVisitDisplay_));
-    curDisplayDirtyManager_ = node.GetDirtyManager();
-    curDisplayDirtyManager_->Clear();
-    curDisplayNode_ = node.shared_from_this()->ReinterpretCastTo<RSDisplayRenderNode>();
-
-    dirtyFlag_ = isDirty_;
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("RSUniRenderVisitor::PrepareDisplayRenderNode ScreenManager is nullptr");
+    if (!node.IsOnTheTree()) {
+        RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) is not on the tree",
+            node.GetName().c_str());
         return;
     }
-    screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
-    prepareClipRect_.SetAll(0, 0, screenInfo_.width, screenInfo_.height);
-    screenManager->GetScreenSupportedColorGamuts(node.GetScreenId(), colorGamutModes_);
-    for (auto& child : node.GetSortedChildren()) {
-        auto surfaceNodePtr = child->ReinterpretCastTo<RSSurfaceRenderNode>();
-        if (!surfaceNodePtr) {
-            RS_LOGE("RSUniRenderVisitor::PrepareDisplayRenderNode ReinterpretCastTo fail");
+    if (!node.IsHardwareForcedDisabled()) {
+        RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) is hardware-enabled",
+            node.GetName().c_str());
+        return;
+    }
+    // currently, P3 is the only supported wide color gamut, this may be modified later.
+    node.UpdateColorSpaceWithMetadata();
+    if (node.GetColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
+        newColorSpace = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+        RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) set new colorgamut %{public}d",
+            node.GetName().c_str(), newColorSpace);
+    }
+}
+
+void RSUniRenderVisitor::UpdateColorSpaceAfterHwcCalc(RSDisplayRenderNode& node)
+{
+    auto colorSpace = node.GetColorSpace();
+    if (colorSpace == GRAPHIC_COLOR_GAMUT_DISPLAY_P3) {
+        RS_LOGD("RSUniRenderVisitor::UpdateColorSpaceAfterHwcCalc: newColorSpace is already DISPLAY_P3.");
+        return;
+    }
+    const auto& selfDrawingNodes = RSMainThread::Instance()->GetSelfDrawingNodes();
+    for (const auto& selfDrawingNode : selfDrawingNodes) {
+        if (!selfDrawingNode) {
+            RS_LOGD("RSUniRenderVisitor::UpdateColorSpaceAfterHwcCalc selfDrawingNode is nullptr");
             continue;
         }
-        CheckColorSpace(*surfaceNodePtr);
-    }
-#ifndef USE_ROSEN_DRAWING
-    parentSurfaceNodeMatrix_ = SkMatrix::I();
-#else
-    parentSurfaceNodeMatrix_ = Drawing::Matrix();
-#endif
-    auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    if (geoPtr != nullptr) {
-        geoPtr->UpdateByMatrixFromSelf();
-        parentSurfaceNodeMatrix_ = geoPtr->GetAbsMatrix();
-        if (geoPtr->IsNeedClientCompose()) {
-            isHardwareForcedDisabled_ = true;
+        auto ancestorNode = selfDrawingNode->GetAncestorDisplayNode().lock();
+        if (!ancestorNode) {
+            RS_LOGD("RSUniRenderVisitor::UpdateColorSpaceAfterHwcCalc ancestorNode is nullptr");
+            continue;
+        }
+        auto ancestorDisplayNode = ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>();
+        if (ancestorDisplayNode != nullptr && node.GetId() == ancestorDisplayNode->GetId()) {
+            CheckColorSpaceWithSelfDrawingNode(*selfDrawingNode, colorSpace);
         }
     }
-    dirtyFlag_ = dirtyFlag_ || node.IsRotationChanged();
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_) {
-        drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || dirtyFlag_;
-    }
-#endif
-    // when display is in rotation state, occlusion relationship will be ruined,
-    // hence partial-render quick-reject should be disabled.
-    if(node.IsRotationChanged()) {
-        isOpDropped_ = false;
-        RS_TRACE_NAME("ClosePartialRender 1 RotationChanged");
-    }
-    node.UpdateRotation();
-    curAlpha_ = node.GetRenderProperties().GetAlpha();
-    isParallel_ = false;
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    ParallelPrepareDisplayRenderNodeChildrens(node);
-#else
-    PrepareChildren(node);
-#endif
-    auto mirrorNode = node.GetMirrorSource().lock();
-    if (mirrorNode) {
-        mirroredDisplays_.insert(mirrorNode->GetScreenId());
-    }
-
-    node.GetCurAllSurfaces().clear();
-    node.CollectSurface(node.shared_from_this(), node.GetCurAllSurfaces(), true, false);
-
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_) {
-        RS_TRACE_NAME("RSUniRender:DrivenRenderPrepare");
-        drivenInfo_->prepareInfo.hasInvalidScene = drivenInfo_->prepareInfo.hasInvalidScene ||
-            node.GetChildrenCount() >= 8 || // default value, count > 8 means invalid scene
-            isHardwareForcedDisabled_ || node.GetRotation() != ScreenRotation::ROTATION_0;
-        drivenInfo_->prepareInfo.screenRect = RectI(0, 0, screenInfo_.width, screenInfo_.height),
-        // prepare driven render tree
-        RSDrivenRenderManager::GetInstance().DoPrepareRenderTask(drivenInfo_->prepareInfo);
-        // merge dirty rect for driven render
-        auto uniDrivenRenderMode = RSDrivenRenderManager::GetInstance().GetUniDrivenRenderMode();
-        if (uniDrivenRenderMode == DrivenUniRenderMode::RENDER_WITH_CLIP_HOLE &&
-            drivenInfo_->surfaceDirtyManager != nullptr) {
-            auto drivenRenderDirtyRect = RSDrivenRenderManager::GetInstance().GetUniRenderSurfaceClipHoleRect();
-            RS_TRACE_NAME("merge driven render dirty rect: " + drivenRenderDirtyRect.ToString());
-            drivenInfo_->surfaceDirtyManager->MergeDirtyRect(drivenRenderDirtyRect);
-        }
-    }
-#endif
-    if (!unpairedTransitionNodes_.empty()) {
-        RS_LOGE("RSUniRenderVisitor::PrepareDisplayRenderNode unpairedTransitionNodes_ is not empty.");
-        // We can't find the paired transition node, so we should clear the transition param.
-        for (auto& [key, params] : unpairedTransitionNodes_) {
-            std::get<std::shared_ptr<RSRenderNode>>(params)->SetSharedTransitionParam(std::nullopt);
-        }
-        unpairedTransitionNodes_.clear();
-    }
-
-    FrameRateRange finalRange;
-    if (currDisplayRSRange_.IsValid()) {
-        finalRange.Merge(currDisplayRSRange_);
-        rsFrameRateRangeMap_[node.GetId()] = currDisplayRSRange_;
-        ROSEN_LOGD("RSUniRenderVisitor::PrepareDisplayRenderNode curr FrameRateRange(RS) is [%d, %d, %d]",
-            currDisplayRSRange_.min_, currDisplayRSRange_.max_, currDisplayRSRange_.preferred_);
-    }
-    if (currDisplayUIRange_.IsValid()) {
-        finalRange.Merge(currDisplayUIRange_);
-        ROSEN_LOGD("RSUniRenderVisitor::PrepareDisplayRenderNode curr FrameRateRange(UI) is [%d, %d, %d]",
-            currDisplayUIRange_.min_, currDisplayUIRange_.max_, currDisplayUIRange_.preferred_);
-    }
-    if (finalRange.IsValid()) {
-        finalFrameRateRangeMap_[node.GetId()] = finalRange;
-        ROSEN_LOGD("RSUniRenderVisitor::PrepareDisplayRenderNode final FrameRateRange is [%d, %d, %d]",
-            finalRange.min_, finalRange.max_, finalRange.preferred_);
-        frameRateMgr_->UpdateFrameRateRange(node.GetScreenId(), finalRange);
-    }
-    currDisplayRSRange_.Reset();
-    currDisplayUIRange_.Reset();
+    node.SetColorSpace(colorSpace);
 }
 
-void RSUniRenderVisitor::ParallelPrepareDisplayRenderNodeChildrens(RSDisplayRenderNode& node)
+bool IsScreenSupportedWideColorGamut(ScreenId id, const sptr<RSScreenManager>& screenManager)
 {
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    auto parallelRenderManager = RSParallelRenderManager::Instance();
-    doParallelRender_ = (node.GetChildrenCount() >= PARALLEL_RENDER_MINIMUM_RENDER_NODE_NUMBER) &&
-                        (!doParallelComposition_);
-    isParallel_ = AdaptiveSubRenderThreadMode(doParallelRender_) && parallelRenderManager->GetParallelMode();
-    isDirtyRegionAlignedEnable_ = false;
-    // we will open prepare parallel after check all properties.
-    if (isParallel_ &&
-        RSSystemProperties::GetPrepareParallelRenderingEnabled() != ParallelRenderingType::DISABLE) {
-        parallelRenderManager->CopyPrepareVisitorAndPackTask(*this, node);
-        parallelRenderManager->LoadBalanceAndNotify(TaskType::PREPARE_TASK);
-        parallelRenderManager->WaitPrepareEnd(*this);
-    } else {
-        PrepareChildren(node);
-    }
-#endif
-}
-
-bool RSUniRenderVisitor::CheckIfSurfaceRenderNodeStatic(RSSurfaceRenderNode& node)
-{
-    // dirtyFlag_ includes leashWindow dirty
-    // window layout change(e.g. move or zooming) | proxyRenderNode's cmd
-    if (dirtyFlag_ || node.IsDirty() || node.GetSurfaceNodeType() == RSSurfaceNodeType::LEASH_WINDOW_NODE) {
+    std::vector<ScreenColorGamut> supportedColorGamut;
+    if (screenManager->GetScreenSupportedColorGamuts(id, supportedColorGamut) != SUCCESS) {
         return false;
     }
-    // if node has to be prepared, it's not static
-    bool isClassifyByRootNode = (quickSkipPrepareType_ == QuickSkipPrepareType::STATIC_WIDGET);
-    NodeId rootId = node.GetRootSurfaceNodeId();
-    if (RSMainThread::Instance()->CheckNodeHasToBePreparedByPid(node.GetId(), rootId, isClassifyByRootNode)) {
-        return false;
-    }
-    if (node.IsAppWindow()) {
-        curSurfaceNode_ = node.ReinterpretCastTo<RSSurfaceRenderNode>();
-        // [Attention] node's ability pid could be different but should have same rootId
-        auto abilityNodeIds = node.GetAbilityNodeIds();
-        auto iter = std::any_of(abilityNodeIds.begin(), abilityNodeIds.end(),
-            [&](uint64_t nodeId) {
-                return RSMainThread::Instance()->CheckNodeHasToBePreparedByPid(nodeId, rootId, isClassifyByRootNode);
-            });
-        if (iter) {
-            return false;
+    for (auto item : supportedColorGamut) {
+        if (item == ScreenColorGamut::COLOR_GAMUT_DCI_P3 || item == ScreenColorGamut::COLOR_GAMUT_DISPLAY_P3) {
+            return true;
         }
     }
-    RS_TRACE_NAME("Skip static surface " + node.GetName() + " nodeid - pid: " +
-        std::to_string(node.GetId()) + " - " + std::to_string(ExtractPid(node.GetId())));
-    ROSEN_LOGD("Skip static surface nodeid - pid - name: %" PRIu64 " - %d - %s", node.GetId(),
-        ExtractPid(node.GetId()), node.GetName().c_str());
-    // static node's dirty region is empty
-    curSurfaceDirtyManager_ = node.GetDirtyManager();
-    if (curSurfaceDirtyManager_) {
-        curSurfaceDirtyManager_->Clear();
-        curSurfaceDirtyManager_->UpdateVisitedDirtyRects(accumulatedDirtyRegions_);
-        node.UpdateFilterCacheStatusIfNodeStatic(prepareClipRect_);
+    return false;
+}
+
+void RSUniRenderVisitor::HandleColorGamuts(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager)
+{
+    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
+    if (screenManager->GetScreenType(node.GetScreenId(), screenType) != SUCCESS) {
+        RS_LOGD("RSUniRenderVisitor::HandleColorGamuts get screen type failed.");
+        return;
     }
-    // static surface keeps same position
-    curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), curDisplayNode_->GetLastFrameSurfacePos(node.GetId()));
-    return true;
+
+    if (screenType == VIRTUAL_TYPE_SCREEN) {
+        ScreenColorGamut screenColorGamut;
+        if (screenManager->GetScreenColorGamut(node.GetScreenId(), screenColorGamut) != SUCCESS) {
+            RS_LOGD("RSUniRenderVisitor::HandleColorGamuts get screen color gamut failed.");
+            return;
+        }
+        node.SetColorSpace(static_cast<GraphicColorGamut>(screenColorGamut));
+    } else if (node.GetScreenId() != 0) {
+        if (!IsScreenSupportedWideColorGamut(node.GetScreenId(), screenManager)) {
+            node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
+            RS_LOGD("RSUniRenderVisitor::HandleColorGamuts physical extended screen not support wide color gamut.");
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode& node, GraphicPixelFormat& pixelFormat)
+{
+    if (!node.IsOnTheTree()) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode node(%{public}s) is not on the tree",
+            node.GetName().c_str());
+        return;
+    }
+    if (!curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode curDisplayNode is null");
+        return;
+    }
+    if (!node.GetRSSurfaceHandler()) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode surfaceHandler is null");
+        return;
+    }
+    auto screenId = curDisplayNode_->GetScreenId();
+    UpdateSurfaceNodeNit(node.GetRSSurfaceHandler()->GetBuffer(), node, screenId);
+    if (node.GetHdrVideo()) {
+        curDisplayNode_->SetHdrVideo(true, node.GetHdrVideoType());
+    }
+    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC && RSLuminanceControl::Get().IsForceCloseHdr()) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode node(%{public}s) forceCloseHdr in PC.",
+            node.GetName().c_str());
+        return;
+    }
+    if (!node.IsHardwareForcedDisabled()) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode node(%{public}s) is hardware-enabled",
+            node.GetName().c_str());
+        return;
+    }
+    if (node.GetHdrVideo()) {
+        SetHDRParam(node, true);
+        pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_1010102;
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode HDRService pixelformat is set to 1010102");
+    }
+}
+
+void RSUniRenderVisitor::UpdatePixelFormatAfterHwcCalc(RSDisplayRenderNode& node)
+{
+    auto pixelFormat = node.GetPixelFormat();
+    const auto& selfDrawingNodes = RSMainThread::Instance()->GetSelfDrawingNodes();
+    for (const auto& selfDrawingNode : selfDrawingNodes) {
+        if (!selfDrawingNode) {
+            RS_LOGD("RSUniRenderVisitor::UpdatePixelFormatAfterHwcCalc selfDrawingNode is nullptr");
+            continue;
+        }
+        auto ancestorNode = selfDrawingNode->GetAncestorDisplayNode().lock();
+        if (!ancestorNode) {
+            RS_LOGD("RSUniRenderVisitor::UpdatePixelFormatAfterHwcCalc ancestorNode is nullptr");
+            continue;
+        }
+        auto ancestorDisplayNode = ancestorNode->ReinterpretCastTo<RSDisplayRenderNode>();
+        if (ancestorDisplayNode != nullptr && node.GetId() == ancestorDisplayNode->GetId()) {
+            CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, pixelFormat);
+        }
+    }
+    node.SetPixelFormat(pixelFormat);
+}
+
+void RSUniRenderVisitor::SetHDRParam(RSSurfaceRenderNode& node, bool flag)
+{
+    auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.GetFirstLevelNode());
+    if (firstLevelNode != nullptr && node.GetFirstLevelNodeId() != node.GetId()) {
+        firstLevelNode->SetHDRPresent(flag);
+    }
+    node.SetHDRPresent(flag);
+}
+
+void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
+{
+    if (hasFingerprint_[currentVisitDisplay_]) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormat hasFingerprint is true.");
+        return;
+    }
+    if (!curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::CheckPixelFormat curDisplayNode is null");
+        return;
+    }
+    if (node.GetFingerprint()) {
+        hasFingerprint_[currentVisitDisplay_] = true;
+        curDisplayNode_->SetPixelFormat(GRAPHIC_PIXEL_FMT_RGBA_1010102);
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormat pixelFormate is set 1010102 for fingerprint.");
+        return;
+    }
+    if (node.GetHDRPresent()) {
+        RS_LOGD("RSUniRenderVisitor::CheckPixelFormat HDRService SetHDRPresent true, surfaceNode: %{public}" PRIu64 "",
+            node.GetId());
+        curDisplayNode_->SetHasUniRenderHdrSurface(true);
+        SetHDRParam(node, true);
+    }
+}
+
+void RSUniRenderVisitor::HandlePixelFormat(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager)
+{
+    if (!curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::HandlePixelFormat curDisplayNode is null");
+        return;
+    }
+    if (!RSSystemProperties::GetHDRImageEnable()) {
+        curDisplayNode_->SetHasUniRenderHdrSurface(false);
+    }
+    ScreenId screenId = node.GetScreenId();
+    bool hasUniRenderHdrSurface = node.GetHasUniRenderHdrSurface();
+    RSLuminanceControl::Get().SetHdrStatus(screenId, hasUniRenderHdrSurface);
+    RSLuminanceControl::Get().SetHdrStatus(screenId, node.GetHdrVideo(), node.GetHdrVideoType());
+    bool isHdrOn = RSLuminanceControl::Get().IsHdrOn(screenId);
+    rsHdrCollection_->HandleHdrState(isHdrOn);
+    float brightnessRatio = RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0);
+    RS_TRACE_NAME_FMT("HDR:%d, in Unirender:%d brightnessRatio:%f", isHdrOn, hasUniRenderHdrSurface, brightnessRatio);
+    RS_LOGD("RSUniRenderVisitor::HandlePixelFormat HDRService isHdrOn:%{public}d hasUniRenderHdrSurface:%{public}d "
+        "brightnessRatio:%{public}f screenId: %{public}" PRIu64 "", isHdrOn, hasUniRenderHdrSurface,
+        brightnessRatio, screenId);
+    if (!hasUniRenderHdrSurface) {
+        isHdrOn = false;
+    }
+    node.SetHDRPresent(isHdrOn);
+    hasDisplayHdrOn_ |= isHdrOn;
+    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
+    if (screenManager->GetScreenType(node.GetScreenId(), screenType) != SUCCESS) {
+        RS_LOGD("RSUniRenderVisitor::HandlePixelFormat get screen type failed.");
+        return;
+    }
+
+    if (screenType == VIRTUAL_TYPE_SCREEN) {
+        auto pixelFormat = node.GetPixelFormat();
+        if (screenManager->GetPixelFormat(node.GetScreenId(), pixelFormat) != SUCCESS) {
+            RS_LOGD("RSUniRenderVisitor::HandlePixelFormat get screen color gamut failed.");
+        } else {
+            node.SetPixelFormat(pixelFormat);
+        }
+    }
+}
+
+void RSUniRenderVisitor::ResetCurSurfaceInfoAsUpperSurfaceParent(RSSurfaceRenderNode& node)
+{
+    // record current frame mainwindow or leashwindow node
+    if (node.IsMainWindowType() || node.IsLeashWindow()) {
+        curMainAndLeashWindowNodesIds_.push(node.GetId());
+        RSMainThread::Instance()->GetRSVsyncRateReduceManager().PushWindowNodeId(node.GetId());
+        curDisplayNode_->RecordMainAndLeashSurfaces(node.shared_from_this());
+    }
+    // only reset for instance node
+    if (curSurfaceNode_ == nullptr || curSurfaceNode_->GetId() != node.GetId()) {
+        return;
+    }
+    if (auto directParent = node.GetParent().lock()) {
+        if (auto parentInstance = directParent->GetInstanceRootNode()) {
+            // in case leashwindow is not directParent
+            auto surfaceParent = parentInstance->ReinterpretCastTo<RSSurfaceRenderNode>();
+            if (surfaceParent && (surfaceParent->IsLeashWindow() || surfaceParent->IsMainWindowType())) {
+                curSurfaceNode_ = surfaceParent;
+                curSurfaceDirtyManager_ = surfaceParent->GetDirtyManager();
+                filterInGlobal_ = surfaceParent->IsTransparent();
+                return;
+            }
+            curSurfaceNode_ = nullptr;
+            curSurfaceDirtyManager_ = nullptr;
+            filterInGlobal_ = true;
+        }
+    }
 }
 
 bool RSUniRenderVisitor::IsHardwareComposerEnabled()
 {
-    return !isHardwareForcedDisabled_ && !doAnimate_ && isHardwareComposerEnabled_;
+    return !isHardwareForcedDisabled_;
 }
 
-void RSUniRenderVisitor::ClearTransparentBeforeSaveLayer()
+void RSUniRenderVisitor::UpdateSecuritySkipAndProtectedLayersRecord(RSSurfaceRenderNode& node)
 {
-    RS_TRACE_NAME("ClearTransparentBeforeSaveLayer");
-    if (!IsHardwareComposerEnabled()) {
-        return;
+    if (node.GetHasSecurityLayer()) {
+        displayHasSecSurface_[currentVisitDisplay_] = true;
+        curDisplayNode_->AddSecurityLayer(node.IsLeashWindow() ? node.GetLeashPersistentId() : node.GetId());
+        curDisplayNode_->AddSecurityVisibleLayer(node.GetId());
     }
-    for (auto& node : hardwareEnabledNodes_) {
-        if (!node->ShouldPaint()) {
-            continue;
-        }
-        auto dstRect = node->GetDstRect();
-        if (dstRect.IsEmpty()) {
-            continue;
-        }
-#ifndef USE_ROSEN_DRAWING
-        canvas_->save();
-        canvas_->clipRect({ static_cast<float>(dstRect.GetLeft()), static_cast<float>(dstRect.GetTop()),
-                            static_cast<float>(dstRect.GetRight()), static_cast<float>(dstRect.GetBottom()) });
-        canvas_->clear(SK_ColorTRANSPARENT);
-        canvas_->restore();
-#else
-        canvas_->Save();
-        canvas_->ClipRect({ static_cast<float>(dstRect.GetLeft()), static_cast<float>(dstRect.GetTop()),
-                              static_cast<float>(dstRect.GetRight()), static_cast<float>(dstRect.GetBottom()) },
-            Drawing::ClipOp::INTERSECT, false);
-        canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
-        canvas_->Restore();
-#endif
+    if (node.GetHasSkipLayer() && node.GetName().find(CAPTURE_WINDOW_NAME) == std::string::npos) {
+        displayHasSkipSurface_[currentVisitDisplay_] = true;
+    }
+    if (node.GetHasSnapshotSkipLayer()) {
+        displayHasSnapshotSkipSurface_[currentVisitDisplay_] = true;
+    }
+    if (node.GetHasProtectedLayer()) {
+        displayHasProtectedSurface_[currentVisitDisplay_] = true;
+    }
+    if (node.IsSpecialLayerChanged()) {
+        displaySpecailSurfaceChanged_[currentVisitDisplay_] = true;
     }
 }
 
-void RSUniRenderVisitor::MarkSubHardwareEnableNodeState(RSSurfaceRenderNode& surfaceNode)
+void RSUniRenderVisitor::UpdateSurfaceRenderNodeRotate(RSSurfaceRenderNode& node)
 {
-    if (!IsHardwareComposerEnabled()) {
+    if (!node.IsMainWindowType()) {
         return;
     }
-
-    // hardware enabled type case: mark self
-    if (surfaceNode.IsHardwareEnabledType()) {
-        surfaceNode.SetHardwareForcedDisabledState(true);
+    auto& geoPtr = node.GetRenderProperties().GetBoundsGeometry();
+    if (!geoPtr) {
         return;
     }
-
-    if (!surfaceNode.IsAppWindow() && !surfaceNode.IsAbilityComponent() && !surfaceNode.IsLeashWindow()) {
-        return;
+    if (RSUniRenderUtil::GetRotationDegreeFromMatrix(geoPtr->GetAbsMatrix()) % RS_ROTATION_90 != 0) {
+        node.SetIsRotating(true);
     }
+}
 
-    // ability component type case: check pid
-    if (surfaceNode.IsAbilityComponent()) {
-        pid_t pid = ExtractPid(surfaceNode.GetId());
-        for (auto& childNode : hardwareEnabledNodes_) {
-            pid_t childPid = ExtractPid(childNode->GetId());
-            if (pid == childPid) {
-                childNode->SetHardwareForcedDisabledState(true);
+bool RSUniRenderVisitor::IsSubTreeOccluded(RSRenderNode& node) const
+{
+    if (!isOcclusionEnabled_) {
+        return false;
+    }
+    // step1. apply occlusion info for surfacenode and skip fully covered subtree
+    if (node.GetType() == RSRenderNodeType::SURFACE_NODE) {
+        auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(node);
+        if (surfaceNode.IsMainWindowType()) {
+            RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVisitor::IsSubTreeOccluded node[%s]"
+                "name:[%s] visibleRegionIsEmpty[%d]",
+                std::to_string(node.GetId()).c_str(), surfaceNode.GetName().c_str(),
+                surfaceNode.GetVisibleRegion().IsEmpty());
+            auto isOccluded = hasMirrorDisplay_ ?
+                surfaceNode.GetVisibleRegionInVirtual().IsEmpty() : surfaceNode.GetVisibleRegion().IsEmpty();
+            isOccluded = isOccluded && (!RSUifirstManager::Instance().IsSubTreeNeedPrepareForSnapshot(surfaceNode));
+            if (isOccluded && curSurfaceDirtyManager_) {
+                curSurfaceDirtyManager_->Clear();
             }
+            surfaceNode.AccmulateDirtyInOcclusion(isOccluded);
+            return isOccluded;
         }
+    }
+    // step2.1 For partial visible surface, intersected region->rects in surface
+    // step2.2 check if clean subtree in occlusion rects
+    return false;
+}
+
+void RSUniRenderVisitor::ResetDisplayDirtyRegion()
+{
+    if (!curDisplayDirtyManager_) {
         return;
     }
-    std::vector<std::weak_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes;
-    if (surfaceNode.IsAppWindow()) {
-        hardwareEnabledNodes = surfaceNode.GetChildHardwareEnabledNodes();
+    if (curDisplayNode_ == nullptr) {
+        return;
+    }
+    ScreenId id = curDisplayNode_->GetScreenId();
+    bool ret = CheckScreenPowerChange() ||
+        CheckCurtainScreenUsingStatusChange() ||
+        IsFirstFrameOfPartialRender() ||
+        IsWatermarkFlagChanged() ||
+        zoomStateChange_ ||
+        isCompleteRenderEnabled_ ||
+        CheckLuminanceStatusChange(id) ||
+        IsFirstFrameOfOverdrawSwitch() ||
+        IsFirstFrameOfDrawingCacheDfxSwitch() ||
+        IsAccessibilityConfigChanged();
+    if (ret) {
+        curDisplayDirtyManager_->ResetDirtyAsSurfaceSize();
+        RS_LOGD("RSUniRenderVisitor::ResetDisplayDirtyRegion on");
+    }
+}
+
+bool RSUniRenderVisitor::IsAccessibilityConfigChanged() const
+{
+    return RSMainThread::Instance()->IsAccessibilityConfigChanged();
+}
+
+bool RSUniRenderVisitor::CheckScreenPowerChange() const
+{
+    if (!RSMainThread::Instance()->GetScreenPowerOnChanged()) {
+        return false;
+    }
+    RS_LOGD("RSUniRenderVisitor::CheckScreenPowerChange changed");
+    return true;
+}
+
+bool RSUniRenderVisitor::CheckCurtainScreenUsingStatusChange() const
+{
+    if (!RSMainThread::Instance()->IsCurtainScreenUsingStatusChanged()) {
+        return false;
+    }
+    RS_LOGD("RSUniRenderVisitor::CheckCurtainScreenUsingStatusChange changed");
+    return true;
+}
+
+bool RSUniRenderVisitor::CheckLuminanceStatusChange(ScreenId id)
+{
+    if (!RSMainThread::Instance()->ExchangeLuminanceChangingStatus(id)) {
+        return false;
+    }
+    RS_LOGD("RSUniRenderVisitor::CheckLuminanceStatusChange changed");
+    return true;
+}
+
+bool RSUniRenderVisitor::IsFirstFrameOfPartialRender() const
+{
+    if (!RSMainThread::Instance()->IsFirstFrameOfPartialRender()) {
+        return false;
+    }
+    RS_LOGD("FirstFrameOfPartialRender");
+    return true;
+}
+
+bool RSUniRenderVisitor::IsFirstFrameOfDrawingCacheDfxSwitch() const
+{
+    return RSMainThread::Instance()->IsFirstFrameOfDrawingCacheDFXSwitch();
+}
+
+bool RSUniRenderVisitor::IsFirstFrameOfOverdrawSwitch() const
+{
+    if (!RSMainThread::Instance()->IsFirstFrameOfOverdrawSwitch()) {
+        return false;
+    }
+    RS_LOGD("IsFirstFrameOfOverdrawSwitch");
+    return true;
+}
+
+bool RSUniRenderVisitor::IsWatermarkFlagChanged() const
+{
+    if (RSMainThread::Instance()->IsWatermarkFlagChanged()) {
+        RS_LOGD("FirstOrLastFrameOfWatermark");
+        return true;
     } else {
-        for (auto& child : surfaceNode.GetChildren()) {
-            auto appNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
-            if (appNode && appNode->IsAppWindow()) {
-                hardwareEnabledNodes = appNode->GetChildHardwareEnabledNodes();
+        return false;
+    }
+}
+
+void RSUniRenderVisitor::UpdateDisplayZoomState()
+{
+    if (!curDisplayNode_) {
+        return;
+    }
+    auto scale = curDisplayNode_->GetRenderProperties().GetScale();
+    bool curZoomState = scale.x_ > 1.f || scale.y_ > 1.f;
+    curDisplayNode_->UpdateZoomState(curZoomState);
+    zoomStateChange_ = curZoomState || curDisplayNode_->IsZoomStateChange();
+}
+
+void RSUniRenderVisitor::UpdateVirtualScreenInfo(RSDisplayRenderNode& node)
+{
+    // only for virtual screen
+    if (!(node.IsMirrorDisplay())) {
+        node.ClearSecurityLayerList();
+        node.ClearSecurityVisibleLayerList();
+        return;
+    }
+    auto mirrorNode = node.GetMirrorSource().lock();
+    if (mirrorNode == nullptr || screenManager_ == nullptr) {
+        return;
+    }
+
+    UpdateVirtualScreenSecurityExemption(node, *mirrorNode);
+    UpdateVirtualScreenVisibleRectSecurity(node, *mirrorNode);
+}
+
+void RSUniRenderVisitor::UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node,
+    RSDisplayRenderNode& mirrorNode)
+{
+    auto securityExemptionList = screenManager_->GetVirtualScreenSecurityExemptionList(node.GetScreenId());
+    if (securityExemptionList.size() == 0) {
+        RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ", isSecurityExemption:false",
+            node.GetId());
+        node.SetSecurityExemption(false);
+        return;
+    }
+    auto securityLayerList = mirrorNode.GetSecurityLayerList();
+    for (const auto& exemptionLayer : securityExemptionList) {
+        RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ""
+            "securityExemption nodeId %{public}" PRIu64 ".", node.GetId(), exemptionLayer);
+    }
+    for (const auto& secLayer : securityLayerList) {
+        RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ""
+            "securityLayer nodeId %{public}" PRIu64 ".", mirrorNode.GetId(), secLayer);
+    }
+    bool isSecurityExemption = false;
+    if (securityExemptionList.size() >= securityLayerList.size()) {
+        isSecurityExemption = true;
+        for (const auto& secLayer : securityLayerList) {
+            if (std::find(securityExemptionList.begin(), securityExemptionList.end(), secLayer) ==
+                securityExemptionList.end()) {
+                isSecurityExemption = false;
                 break;
             }
         }
     }
-    // app window type case: mark all child hardware enabled nodes
-    for (auto& node : hardwareEnabledNodes) {
-        auto childNode = node.lock();
-        if (childNode) {
-            childNode->SetHardwareForcedDisabledState(true);
-        }
-    }
+    RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ", isSecurityExemption:%{public}d",
+        node.GetId(), isSecurityExemption);
+    node.SetSecurityExemption(isSecurityExemption);
 }
 
-void RSUniRenderVisitor::AdjustLocalZOrder(std::shared_ptr<RSSurfaceRenderNode> surfaceNode)
+void RSUniRenderVisitor::UpdateVirtualScreenVisibleRectSecurity(RSDisplayRenderNode& node,
+    RSDisplayRenderNode& mirrorNode)
 {
-    if (!IsHardwareComposerEnabled() || !surfaceNode || !surfaceNode->IsAppWindow()) {
+    if (!screenManager_->QueryScreenInfo(node.GetScreenId()).enableVisibleRect) {
         return;
     }
-
-    auto hardwareEnabledNodes = surfaceNode->GetChildHardwareEnabledNodes();
-    if (hardwareEnabledNodes.empty()) {
-        return;
+    auto rect = screenManager_->GetMirrorScreenVisibleRect(node.GetScreenId());
+    RectI visibleRect(rect.x, rect.y, rect.w, rect.h);
+    auto securityVisibleLayerList = mirrorNode.GetSecurityVisibleLayerList();
+    bool hasSecLayerInVisibleRect = false;
+    for (const auto& secLayerId : securityVisibleLayerList) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(
+            RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(secLayerId));
+        if (surfaceNode == nullptr) {
+            continue;
+        }
+        const auto& dstRect = surfaceNode->GetDstRect();
+        if (dstRect.Intersect(visibleRect)) {
+            hasSecLayerInVisibleRect = true;
+            break;
+        }
     }
-    localZOrder_ = static_cast<float>(hardwareEnabledNodes.size());
-    if (isParallel_ && !isUIFirst_) {
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_GL)
-        RSParallelRenderManager::Instance()->AddAppWindowNode(parallelRenderVisitorIndex_, surfaceNode);
-#endif
-    } else {
-        appWindowNodesInZOrder_.emplace_back(surfaceNode);
-    }
+    RS_LOGD("%{public}s: hasSecLayerInVisibleRect:%{public}d.", __func__, hasSecLayerInVisibleRect);
+    node.SetHasSecLayerInVisibleRect(hasSecLayerInVisibleRect);
 }
 
-void RSUniRenderVisitor::PrepareTypesOfSurfaceRenderNodeBeforeUpdate(RSSurfaceRenderNode& node)
+void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node)
 {
-    // if current surfacenode is a main window type, reset the curSurfaceDirtyManager
-    // reset leash window's dirtyManager pointer to avoid curSurfaceDirtyManager mis-pointing
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        curSurfaceNode_ = node.ReinterpretCastTo<RSSurfaceRenderNode>();
-        node.SetFilterCacheFullyCovered(false);
-        node.ResetFilterNodes();
-        curSurfaceDirtyManager_ = node.GetDirtyManager();
-        if (curSurfaceDirtyManager_ == nullptr) {
-            RS_LOGE("RSUniRenderVisitor::PrepareTypesOfSurfaceRenderNodeBeforeUpdate %s has no SurfaceDirtyManager",
-                node.GetName().c_str());
-            return;
-        }
-        curSurfaceDirtyManager_->Clear();
-        curSurfaceDirtyManager_->UpdateVisitedDirtyRects(accumulatedDirtyRegions_);
-        curSurfaceDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-        if (isTargetDirtyRegionDfxEnabled_ && CheckIfSurfaceTargetedForDFX(node.GetName())) {
-            curSurfaceDirtyManager_->MarkAsTargetForDfx();
-        }
+    // 0. init display info
+    RS_TRACE_NAME("RSUniRender:QuickPrepareDisplayRenderNode " + std::to_string(node.GetScreenId()));
+    if (!InitDisplayInfo(node)) {
+        return;
     }
-    // collect ability nodeId info within same app since it belongs to another process
-    if (node.IsAbilityComponent() && curSurfaceNode_) {
-        curSurfaceNode_->UpdateAbilityNodeIds(node.GetId());
-    }
+    UpdateDisplayZoomState();
+    SendRcdMessage(node);
+    UpdateVirtualScreenInfo(node);
+    ancestorNodeHasAnimation_ = false;
+    displayNodeRotationChanged_ = node.IsRotationChanged();
+    dirtyFlag_ = isDirty_ || displayNodeRotationChanged_ || zoomStateChange_ ||
+        curDisplayDirtyManager_->IsActiveSurfaceRectChanged();
+    prepareClipRect_ = screenRect_;
+    hasAccumulatedClip_ = false;
 
-    // collect app window node's child hardware enabled node
-    if (node.IsHardwareEnabledType() && node.GetBuffer() != nullptr && curSurfaceNode_) {
-        curSurfaceNode_->AddChildHardwareEnabledNode(node.ReinterpretCastTo<RSSurfaceRenderNode>());
-        node.SetLocalZOrder(localZOrder_++);
+    curAlpha_ = 1.0f;
+    globalZOrder_ = 0.0f;
+    hasSkipLayer_ = false;
+    node.UpdateRotation();
+    if (!(RSMainThread::Instance()->IsRequestedNextVSync() || RSMainThread::Instance()->GetNextDVsyncAnimateFlag())) {
+        RS_OPTIONAL_TRACE_NAME_FMT("do not request next vsync");
+        needRequestNextVsync_ = false;
     }
+    RSUifirstManager::Instance().SetRotationChanged(displayNodeRotationChanged_ || isScreenRotationAnimating_);
+    if (node.IsSubTreeDirty() || node.IsRotationChanged()) {
+        QuickPrepareChildren(node);
+    }
+    PostPrepare(node);
+    UpdateHwcNodeEnable();
+    UpdateSurfaceDirtyAndGlobalDirty();
+    UpdateSurfaceOcclusionInfo();
+    if (needRecalculateOcclusion_) {
+        // Callback for registered self drawing surfacenode
+        RSMainThread::Instance()->SurfaceOcclusionCallback();
+    }
+    //UIFirst layer must be above displayNode, so use zorder + 1
+    RSUifirstManager::Instance().UpdateUIFirstLayerInfo(screenInfo_, globalZOrder_ + 1);
+    curDisplayNode_->UpdatePartialRenderParams();
+    RSDisplayRenderNode::ScreenRenderParams screenRenderParams;
+    screenRenderParams.screenInfo = std::move(screenInfo_);
+    screenRenderParams.displayHasSecSurface = std::move(displayHasSecSurface_);
+    screenRenderParams.displayHasSkipSurface = std::move(displayHasSkipSurface_);
+    screenRenderParams.displayHasSnapshotSkipSurface = std::move(displayHasSnapshotSkipSurface_);
+    screenRenderParams.displayHasProtectedSurface = std::move(displayHasProtectedSurface_);
+    screenRenderParams.displaySpecailSurfaceChanged = std::move(displaySpecailSurfaceChanged_);
+    screenRenderParams.hasCaptureWindow = std::move(hasCaptureWindow_);
+    curDisplayNode_->SetFingerprint(hasFingerprint_[currentVisitDisplay_]);
+    curDisplayNode_->UpdateScreenRenderParams(screenRenderParams);
+    curDisplayNode_->UpdateOffscreenRenderParams(curDisplayNode_->IsRotationChanged());
+    UpdateColorSpaceAfterHwcCalc(node);
+    UpdatePixelFormatAfterHwcCalc(node);
+    HandleColorGamuts(node, screenManager_);
+    HandlePixelFormat(node, screenManager_);
+    if (UNLIKELY(!SharedTransitionParam::unpairedShareTransitions_.empty())) {
+        ProcessUnpairedSharedTransitionNode();
+    }
+    node.HandleCurMainAndLeashSurfaceNodes();
+    layerNum_ += node.GetSurfaceCountForMultiLayersPerf();
+    node.RenderTraceDebug();
+    containerFilter_.clear();
+    globalFilter_.clear();
+    curSurfaceNoBelowDirtyFilter_.clear();
+}
 
-    if (node.IsSelfDrawingType()) {
-        if (node.IsHardwareEnabledType()) {
-            if (!IsHardwareComposerEnabled() &&
-                (node.IsCurrentFrameBufferConsumed() || node.IsLastFrameHardwareEnabled())) {
-                node.SetContentDirty();
+void RSUniRenderVisitor::CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node)
+{
+    if (!node.HasBlurFilter()) {
+        return;
+    }
+    bool rotationChanged = curDisplayNode_ ?
+        curDisplayNode_->IsRotationChanged() || curDisplayNode_->IsLastRotationChanged() : false;
+    bool rotationStatusChanged = curDisplayNode_ ?
+        curDisplayNode_->GetPreRotationStatus() != curDisplayNode_->GetCurRotationStatus() : false;
+    node.CheckBlurFilterCacheNeedForceClearOrSave(rotationChanged, rotationStatusChanged);
+}
+
+// private method, curDisplayNode_ or curSurfaceNode_ will not be nullptr
+void RSUniRenderVisitor::CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty)
+{
+    // Recursively traverses until the globalDirty do not change
+    auto dirtyManager = isGlobalDirty ? curDisplayNode_->GetDirtyManager() : curSurfaceNode_->GetDirtyManager();
+    if (dirtyManager == nullptr) {
+        return;
+    }
+    for (auto it = filterSet.begin(); it != filterSet.end();) {
+        auto dirtyRect = dirtyManager->GetCurrentFrameDirtyRegion();
+        auto filterRegion = Occlusion::Region{ Occlusion::Rect{ it->second } };
+        auto dirtyRegion = Occlusion::Region{ Occlusion::Rect{ dirtyRect } };
+        auto filterDirtyRegion = filterRegion.And(dirtyRegion);
+        if (!filterDirtyRegion.IsEmpty()) {
+            if (isGlobalDirty) {
+                RS_LOGD("RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay global merge, "
+                    "global dirty %{public}s, add filterRegion %{public}s",
+                    dirtyRect.ToString().c_str(), (it->second).ToString().c_str());
             }
-        } else if (node.IsCurrentFrameBufferConsumed()) {
-            node.SetContentDirty();
+            dirtyManager->MergeDirtyRect(it->second);
+            it = filterSet.erase(it);
+            if (dirtyRect != dirtyManager->GetCurrentFrameDirtyRegion()) {
+                // When dirtyRegion is changed, collect dirty filter region from begin.
+                // After all filter region is added, the cycle will definitely stop.
+                it = filterSet.begin();
+            }
+        } else {
+            ++it;
+        }
+    }
+    filterSet.clear();
+}
+
+void RSUniRenderVisitor::PrepareForSkippedCrossNode(RSSurfaceRenderNode& node)
+{
+    int32_t curOffsetX = curDisplayNode_->GetDisplayOffsetX();
+    int32_t curOffsetY = curDisplayNode_->GetDisplayOffsetY();
+    // 1. record this surface node and its position on second display, for global dirty region conversion.
+    curDisplayNode_->RecordMainAndLeashSurfaces(node.shared_from_this());
+    node.UpdateCrossNodeSkippedDisplayOffset(curDisplayNode_->GetId(), curOffsetX, curOffsetY);
+    RectI surfaceRect = node.GetOldDirty().Offset(
+        node.GetPreparedDisplayOffsetX() - curOffsetX,
+        node.GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_);
+    curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), surfaceRect);
+    curDisplayNode_->AddSurfaceNodePosByDescZOrder(node.GetId(), surfaceRect);
+    // 2. record all children surface nodes and their position on second display, for global dirty region conversion.
+    std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>> allSubSurfaceNodes;
+    node.GetAllSubSurfaceNodes(allSubSurfaceNodes);
+    for (auto& [_, subSurfaceNode] : allSubSurfaceNodes) {
+        if (auto childPtr = subSurfaceNode.lock()) {
+            curDisplayNode_->RecordMainAndLeashSurfaces(childPtr);
+            childPtr->UpdateCrossNodeSkippedDisplayOffset(curDisplayNode_->GetId(), curOffsetX, curOffsetY);
+            RectI childSurfaceRect = childPtr->GetOldDirty().Offset(
+                childPtr->GetPreparedDisplayOffsetX() - curOffsetX,
+                childPtr->GetPreparedDisplayOffsetY() - curOffsetY).IntersectRect(screenRect_);
+            curDisplayNode_->UpdateSurfaceNodePos(childPtr->GetId(), childSurfaceRect);
+            curDisplayNode_->AddSurfaceNodePosByDescZOrder(childPtr->GetId(), childSurfaceRect);
         }
     }
 }
 
-void RSUniRenderVisitor::PrepareTypesOfSurfaceRenderNodeAfterUpdate(RSSurfaceRenderNode& node)
+void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
 {
-    if (!curSurfaceDirtyManager_) {
+    RS_OPTIONAL_TRACE_NAME_FMT("RSUniRender::QuickPrepare:[%s] nodeId[%" PRIu64 "] pid[%d] nodeType[%u]"
+        " subTreeDirty[%d], crossDisplay:[%d]", node.GetName().c_str(), node.GetId(), ExtractPid(node.GetId()),
+        static_cast<uint>(node.GetSurfaceNodeType()), node.IsSubTreeDirty(), node.IsFirstLevelCrossNode());
+    RS_LOGD("RSUniRender::QuickPrepareSurfaceRenderNode:[%{public}s] nodeid:[%{public}" PRIu64 "] pid:[%{public}d] "
+        "nodeType:[%{public}d] subTreeDirty[%{public}d] crossDisplay[%{public}d]", node.GetName().c_str(), node.GetId(),
+        ExtractPid(node.GetId()), static_cast<int>(node.GetSurfaceNodeType()), node.IsSubTreeDirty(),
+        node.IsFirstLevelCrossNode());
+
+    // avoid cross node subtree visited twice or more
+    UpdateSecuritySkipAndProtectedLayersRecord(node);
+    if (CheckSkipCrossNode(node)) {
+        PrepareForSkippedCrossNode(node);
         return;
     }
-    const auto& properties = node.GetRenderProperties();
-    if (properties.NeedFilter()) {
-        UpdateForegroundFilterCacheWithDirty(node);
-        if (auto parentNode = node.GetParent().lock()) {
-            parentNode->SetChildHasFilter(true);
-        }
-        if (curSurfaceNode_) {
-            curSurfaceNode_->UpdateFilterNodes(node.ReinterpretCastTo<RSRenderNode>());
-        }
+    // 0. init curSurface info and check node info
+    auto curCornerRadius = curCornerRadius_;
+    auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
+    if (!BeforeUpdateSurfaceDirtyCalc(node)) {
+        RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode BeforeUpdateSurfaceDirtyCalc fail");
+        RSUifirstManager::Instance().DisableUifirstNode(node);
+        node.OpincSetInAppStateEnd(unchangeMarkInApp_);
+        return;
     }
-    if (node.IsAppWindow()) {
-        bool hasFilter = node.IsTransparent()
-            && (properties.NeedFilter() || !node.GetChildrenNeedFilterRects().empty());
-        bool hasHardwareNode = !node.GetChildHardwareEnabledNodes().empty();
-        bool hasAbilityComponent = !node.GetAbilityNodeIds().empty();
-        auto rsParent = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.GetParent().lock());
-        if (rsParent && rsParent->IsLeashWindow()) {
-            rsParent->SetHasFilter(hasFilter);
-            rsParent->SetHasHardwareNode(hasHardwareNode);
-            rsParent->SetHasAbilityComponent(hasAbilityComponent);
-        } else {
-            node.SetHasFilter(hasFilter);
-            node.SetHasHardwareNode(hasHardwareNode);
-            node.SetHasAbilityComponent(hasAbilityComponent);
-        }
-#ifndef USE_ROSEN_DRAWING
-        if (hasFilter && curSurfaceDirtyManager_->IfCacheableFilterRectFullyCover(node.GetOldDirtyInSurface())) {
-            node.SetFilterCacheFullyCovered(true);
-            RS_LOGD("SetFilterCacheFullyCovered surfacenode %" PRIu64 " [%s]", node.GetId(), node.GetName().c_str());
-        }
-#endif
-        RS_TRACE_NAME(node.GetName() + " PreparedNodes: " + std::to_string(preparedCanvasNodeInCurrentSurface_));
-        preparedCanvasNodeInCurrentSurface_ = 0;
+
+    if (curSurfaceDirtyManager_ == nullptr) {
+        RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode %{public}s curSurfaceDirtyManager is nullptr",
+            node.GetName().c_str());
+        node.OpincSetInAppStateEnd(unchangeMarkInApp_);
+        return;
     }
-    // accumulate all visited dirty rects including leash window's shadow dirty
-    if ((node.IsMainWindowType() || node.IsLeashWindow()) && curSurfaceDirtyManager_->IsCurrentFrameDirty()) {
-        accumulatedDirtyRegions_.emplace_back(curSurfaceDirtyManager_->GetCurrentFrameDirtyRegion());
+
+    // 1. Update matrix and collect dirty region
+    auto dirtyFlag = dirtyFlag_;
+    auto prepareClipRect = prepareClipRect_;
+    bool hasAccumulatedClip = hasAccumulatedClip_;
+    auto prevAlpha = curAlpha_;
+    curAlpha_ *= std::clamp(node.GetRenderProperties().GetAlpha(), 0.f, 1.f);
+    node.SetGlobalAlpha(curAlpha_);
+    CheckFilterCacheNeedForceClearOrSave(node);
+    node.CheckContainerDirtyStatusAndUpdateDirty(curContainerDirty_);
+    node.ClearCrossNodeSkippedDisplayOffset();
+    node.SetPreparedDisplayOffsetX(curDisplayNode_->GetDisplayOffsetX());
+    node.SetPreparedDisplayOffsetY(curDisplayNode_->GetDisplayOffsetY());
+    if (node.GetGlobalPositionEnabled()) {
+        parentSurfaceNodeMatrix_.Translate(
+            -curDisplayNode_->GetDisplayOffsetX(), -curDisplayNode_->GetDisplayOffsetY());
+    }
+    
+    dirtyFlag_ = node.UpdateDrawRectAndDirtyRegion(
+        *curSurfaceDirtyManager_, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix);
+    auto& geoPtr = node.GetRenderProperties().GetBoundsGeometry();
+    if (!geoPtr) {
+        node.OpincSetInAppStateEnd(unchangeMarkInApp_);
+        return;
+    }
+    parentSurfaceNodeMatrix_ = geoPtr->GetAbsMatrix();
+    if (!AfterUpdateSurfaceDirtyCalc(node)) {
+        RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode AfterUpdateSurfaceDirtyCalc fail");
+        RSUifirstManager::Instance().DisableUifirstNode(node);
+        node.OpincSetInAppStateEnd(unchangeMarkInApp_);
+        return;
+    }
+    hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_, IsSubTreeOccluded(node)) ||
+        ForcePrepareSubTree();
+    isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
+        node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    if (!node.IsFirstLevelCrossNode()) {
+        curSurfaceDirtyManager_->ClipDirtyRectWithinSurface();
+    }
+    auto dirtyRect = node.GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    RS_LOGD("QuickPrepare [%{public}s, %{public}" PRIu64 "] DirtyRect[%{public}d, %{public}d, %{public}d, %{public}d]",
+        node.GetName().c_str(), node.GetId(), dirtyRect.GetLeft(), dirtyRect.GetTop(), dirtyRect.GetWidth(),
+        dirtyRect.GetHeight());
+
+    // Update whether leash window's visible region is empty after prepare children
+    UpdateLeashWindowVisibleRegionEmpty(node);
+
+    if (node.IsLeashWindow() && RSSystemProperties::GetGpuOverDrawBufferOptimizeEnabled()) {
+        CheckIsGpuOverDrawBufferOptimizeNode(node);
+    }
+    PostPrepare(node, !isSubTreeNeedPrepare);
+    if (node.IsHardwareEnabledTopSurface() && node.shared_from_this()) {
+        RSUniRenderUtil::UpdateHwcNodeProperty(node.shared_from_this()->ReinterpretCastTo<RSSurfaceRenderNode>());
+    }
+    CheckMergeFilterDirtyByIntersectWithDirty(curSurfaceNoBelowDirtyFilter_, false);
+    curAlpha_ = prevAlpha;
+    prepareClipRect_ = prepareClipRect;
+    hasAccumulatedClip_ = hasAccumulatedClip;
+    dirtyFlag_ = dirtyFlag;
+    PrepareForUIFirstNode(node);
+    PrepareForCrossNode(node);
+    node.OpincSetInAppStateEnd(unchangeMarkInApp_);
+    ResetCurSurfaceInfoAsUpperSurfaceParent(node);
+    curCornerRadius_ = curCornerRadius;
+    parentSurfaceNodeMatrix_ = parentSurfaceNodeMatrix;
+    node.RenderTraceDebug();
+    node.SetNeedOffscreen(isScreenRotationAnimating_);
+    if (node.NeedUpdateDrawableBehindWindow()) {
+        node.UpdateDrawableBehindWindow();
+        node.SetOldNeedDrawBehindWindow(node.NeedDrawBehindWindow());
     }
 }
 
-void RSUniRenderVisitor::UpdateForegroundFilterCacheWithDirty(RSRenderNode& node)
+void RSUniRenderVisitor::PrepareForCrossNode(RSSurfaceRenderNode& node)
 {
-#ifndef USE_ROSEN_DRAWING
-    node.UpdateFilterCacheManagerWithCacheRegion(prepareClipRect_);
-    node.UpdateFilterCacheWithDirty(*curSurfaceDirtyManager_, true);
-    // record node's rect if it has valid filter cache
-    if (node.IsFilterCacheValid()) {
-        curSurfaceDirtyManager_->UpdateCacheableFilterRect(node.GetOldDirtyInSurface());
-    }
-#endif
-}
-
-void RSUniRenderVisitor::PrepareSurfaceRenderNode(RSSurfaceRenderNode& node)
-{
-    RS_TRACE_NAME("RSUniRender::Prepare:[" + node.GetName() + "] pid: " + std::to_string(ExtractPid(node.GetId())) +
-        ", nodeType " + std::to_string(static_cast<uint>(node.GetSurfaceNodeType())));
-    if (node.GetName().find(CAPTURE_WINDOW_NAME) != std::string::npos) {
-        needCacheImg_ = true;
-        captureWindowZorder_ = static_cast<uint32_t>(node.GetRenderProperties().GetPositionZ());
-    } else {
-        needCacheImg_ = captureWindowZorder_ > static_cast<uint32_t>(node.GetRenderProperties().GetPositionZ());
-    }
-    if (node.GetFingerprint() && node.GetBuffer() != nullptr) {
-        hasFingerprint_ = true;
-    }
-    if (node.GetSecurityLayer()) {
-        displayHasSecSurface_[currentVisitDisplay_]++;
+    if (isCrossNodeOffscreenOn_ == CrossNodeOffScreenRenderDebugType::DISABLED) {
+        return;
     }
     if (curDisplayNode_ == nullptr) {
+        RS_LOGE("%{public}s curDisplayNode_ is nullptr", __func__);
         return;
     }
-    // avoid EntryView upload texture while screen rotation
-    if (node.GetName() == "EntryView") {
-        node.SetStaticCached(curDisplayNode_->IsRotationChanged());
+    if (curDisplayNode_->IsFirstVisitCrossNodeDisplay() && node.IsCrossNode()) {
+        // check surface cache condition, not support ratation, transparent filter situation.
+        bool needCacheSurface = node.QuerySubAssignable(curDisplayNode_->IsRotationChanged());
+        if (needCacheSurface) {
+            node.SetHwcChildrenDisabledState();
+        }
+        node.SetNeedCacheSurface(needCacheSurface);
     }
-    node.UpdatePositionZ();
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_ && (node.GetName() == "imeWindow" || node.GetName() == "RecentView")) {
-        drivenInfo_->prepareInfo.hasInvalidScene = true;
-    }
-#endif
-    // stop traversal if node keeps static
-    if (isQuickSkipPreparationEnabled_ && CheckIfSurfaceRenderNodeStatic(node)) {
-        return;
-    }
-    node.CleanDstRectChanged();
-    curContentDirty_ = node.IsContentDirty();
-    bool dirtyFlag = dirtyFlag_;
+}
 
+bool RSUniRenderVisitor::CheckSkipCrossNode(RSSurfaceRenderNode& node)
+{
+    if (!node.IsCrossNode()) {
+        return false;
+    }
+    if (curDisplayNode_ == nullptr) {
+        RS_LOGE("%{public}s curDisplayNode_ is nullptr", __func__);
+        return false;
+    }
+    node.SetCrossNodeOffScreenStatus(isCrossNodeOffscreenOn_);
+    curDisplayNode_->SetHasChildCrossNode(true);
+    if (hasVisitCrossNode_) {
+        RS_OPTIONAL_TRACE_NAME_FMT("%s cross node[%s] skip", __func__, node.GetName().c_str());
+        return true;
+    }
+    curDisplayNode_->SetIsFirstVisitCrossNodeDisplay(true);
+    hasVisitCrossNode_ = true;
+    return false;
+}
+
+void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
+{
+    MultiThreadCacheType lastFlag = node.GetLastFrameUifirstFlag();
+    RSUifirstManager::Instance().MarkSubHighPriorityType(node);
+    auto isSurface = CheckIfSurfaceForUIFirstDFX(node.GetName());
+    if (isTargetUIFirstDfxEnabled_) {
+        auto isTargetUIFirstDfxSurface = CheckIfSurfaceForUIFirstDFX(node.GetName());
+        if (!node.isTargetUIFirstDfxEnabled_ && isTargetUIFirstDfxSurface) {
+            RS_LOGD("UIFirstDFX Name[%{public}s] ID[%{public}" PRIu64 "] OpenDebug",
+                node.GetName().c_str(), node.GetId());
+        }
+        node.isTargetUIFirstDfxEnabled_ = isTargetUIFirstDfxSurface;
+    }
+    RSUifirstManager::Instance().UpdateUifirstNodes(node, ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation());
+    RSUifirstManager::Instance().UpdateUIFirstNodeUseDma(node, globalSurfaceBounds_);
+    if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::LEASH_WINDOW &&
+        !node.IsHardwareForcedDisabled()) {
+        if (auto& geo = node.GetRenderProperties().GetBoundsGeometry()) {
+            UpdateSrcRect(node, geo->GetAbsMatrix(), geo->GetAbsRect());
+            UpdateHwcNodeByTransform(node, geo->GetAbsMatrix());
+        }
+    }
+    if (RSUifirstManager::Instance().GetUseDmaBuffer(node.GetName()) && curSurfaceDirtyManager_ &&
+        (node.GetLastFrameUifirstFlag() != lastFlag ||
+        !node.IsHardwareForcedDisabled() != node.GetIsLastFrameHwcEnabled())) {
+        curSurfaceDirtyManager_->MergeDirtyRect(node.GetOldDirty());
+    }
+}
+
+void RSUniRenderVisitor::UpdateNodeVisibleRegion(RSSurfaceRenderNode& node)
+{
+    Occlusion::Rect selfDrawRect = node.GetSurfaceOcclusionRect(true);
+    Occlusion::Region selfDrawRegion { selfDrawRect };
+    if (needRecalculateOcclusion_) {
+        Occlusion::Region subResult = selfDrawRegion.Sub(accumulatedOcclusionRegion_);
+        node.SetVisibleRegion(subResult);
+        Occlusion::Region subResultWithoutSkipLayer = selfDrawRegion.Sub(occlusionRegionWithoutSkipLayer_);
+        node.SetVisibleRegionInVirtual(subResultWithoutSkipLayer);
+    }
+    RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_THREE,
+        "RSUniRenderVisitor::UpdateNodeVisibleRegion name[%s] visibleRegion[%s]",
+        node.GetName().c_str(), node.GetVisibleRegion().GetRegionInfo().c_str());
+}
+
+void RSUniRenderVisitor::CalculateOcclusion(RSSurfaceRenderNode& node)
+{
+    if (!curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::CalculateOcclusion curDisplayNode is nullptr");
+        return;
+    }
+
+    if (!curDisplayNode_->IsFirstVisitCrossNodeDisplay() && node.IsFirstLevelCrossNode()) {
+        RS_LOGD("RSUniRenderVisitor::CalculateOcclusion NodeName: %{public}s, NodeId: %{public}" PRIu64 ""
+            "not paticipate in occlusion when cross node in expand screen", node.GetName().c_str(), node.GetId());
+        return;
+    }
+
+    // CheckAndUpdateOpaqueRegion only in mainWindow
+    auto parent = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.GetParent().lock());
+    auto isFocused = node.IsFocusedNode(currentFocusedNodeId_) ||
+        (parent && parent->IsLeashWindow() && parent->IsFocusedNode(focusedLeashWindowId_));
+    node.CheckAndUpdateOpaqueRegion(screenRect_, curDisplayNode_->GetRotation(), isFocused);
+    if (!needRecalculateOcclusion_) {
+        needRecalculateOcclusion_ = node.CheckIfOcclusionChanged();
+    }
+    // Update node visibleRegion
+    hasSkipLayer_ = hasSkipLayer_ || node.GetSkipLayer();
+    UpdateNodeVisibleRegion(node);
+    auto mainThread = RSMainThread::Instance();
+    node.SetOcclusionInSpecificScenes(mainThread->GetDeviceType() == DeviceType::PC &&
+        mainThread->IsPCThreeFingerScenesListScene());
+    // check current surface Participate In Occlusion
+    if (node.CheckParticipateInOcclusion() && !ancestorNodeHasAnimation_ && !isAllSurfaceVisibleDebugEnabled_) {
+        accumulatedOcclusionRegion_.OrSelf(node.GetOpaqueRegion());
+        const auto currentBlackList = GetCurrentBlackList();
+        if (IsValidInVirtualScreen(node) && currentBlackList.find(node.GetId()) == currentBlackList.end()) {
+            occlusionRegionWithoutSkipLayer_.OrSelf(node.GetOpaqueRegion());
+        }
+    }
+    node.SetOcclusionInSpecificScenes(false);
+    CollectOcclusionInfoForWMS(node);
+    RSMainThread::Instance()->GetRSVsyncRateReduceManager().CollectSurfaceVsyncInfo(screenInfo_, node);
+}
+
+void RSUniRenderVisitor::CollectOcclusionInfoForWMS(RSSurfaceRenderNode& node)
+{
+    if (!node.IsMainWindowType()) {
+        return;
+    }
+    // collect mainWindow occlusion visibleLevel
+    Occlusion::Region selfDrawRegion { node.GetSurfaceOcclusionRect(true) };
+    auto visibleLevel = GetRegionVisibleLevel(node.GetVisibleRegion(), selfDrawRegion);
+
+    // wms default all visible about sefdrawing node and AbilityComponent node
+    auto instanceNode = node.GetInstanceRootNode() ?
+        node.GetInstanceRootNode()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
+    if (instanceNode == nullptr) {
+        return;
+    }
+    if ((node.GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
+        !instanceNode->GetVisibleRegion().IsEmpty()) || node.IsAbilityComponent()) {
+        dstCurVisVec_.emplace_back(std::make_pair(node.GetId(),
+            WINDOW_LAYER_INFO_TYPE::ALL_VISIBLE));
+        return;
+    }
+    dstCurVisVec_.emplace_back(std::make_pair(node.GetId(),
+        node.GetVisibleLevelForWMS(visibleLevel)));
+}
+
+void RSUniRenderVisitor::SurfaceOcclusionCallbackToWMS()
+{
+    if (RSSystemParameters::GetOcclusionCallBackToWMSDebugType()) {
+        allDstCurVisVec_.clear();
+        const auto& curAllSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+        for (const auto& surfacePtr : curAllSurfaces) {
+            if (surfacePtr == nullptr) {
+                continue;
+            }
+            const auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(*surfacePtr);
+            if (surfaceNode.IsMainWindowType()) {
+                allDstCurVisVec_.emplace_back(std::make_pair(surfacePtr->GetId(),
+                    WINDOW_LAYER_INFO_TYPE::ALL_VISIBLE));
+            }
+        }
+    }
+    if (allDstCurVisVec_ != allLastVisVec_) {
+        RSMainThread::Instance()->SurfaceOcclusionChangeCallback(allDstCurVisVec_);
+        RS_LOGI("OcclusionInfo %{public}s", VisibleDataToString(allDstCurVisVec_).c_str());
+        allLastVisVec_ = std::move(allDstCurVisVec_);
+    }
+}
+
+const std::unordered_set<NodeId> RSUniRenderVisitor::GetCurrentBlackList() const
+{
+    if (!screenManager_ || !curDisplayNode_) {
+        return std::unordered_set<NodeId>();
+    }
+
+    return screenManager_->GetVirtualScreenBlackList(curDisplayNode_->GetScreenId());
+}
+
+RSVisibleLevel RSUniRenderVisitor::GetRegionVisibleLevel(const Occlusion::Region& visibleRegion,
+    const Occlusion::Region& selfDrawRegion)
+{
+    if (visibleRegion.IsEmpty()) {
+        return RSVisibleLevel::RS_INVISIBLE;
+    } else if (visibleRegion.Area() == selfDrawRegion.Area()) {
+        return RSVisibleLevel::RS_ALL_VISIBLE;
+    } else if (static_cast<uint>(visibleRegion.Area()) <
+        (static_cast<uint>(selfDrawRegion.Area()) >> VISIBLEAREARATIO_FORQOS)) {
+        return RSVisibleLevel::RS_SEMI_DEFAULT_VISIBLE;
+    }
+    return RSVisibleLevel::RS_SEMI_NONDEFAULT_VISIBLE;
+}
+
+void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
+{
+    // 0. check current node need to tranverse
+    auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+    if (!dirtyManager) {
+        RS_LOGE("RSUniRenderVisitor::QuickPrepareEffectRenderNode dirtyManager is nullptr");
+        return;
+    }
+    auto dirtyFlag = dirtyFlag_;
+    auto prevAlpha = curAlpha_;
+    auto curCornerRadius = curCornerRadius_;
+    curAlpha_ *= std::clamp(node.GetRenderProperties().GetAlpha(), 0.f, 1.f);
+    UpdateRotationStatusForEffectNode(node);
+    CheckFilterCacheNeedForceClearOrSave(node);
     RectI prepareClipRect = prepareClipRect_;
-    bool isQuickSkipPreparationEnabled = isQuickSkipPreparationEnabled_;
+    bool hasAccumulatedClip = hasAccumulatedClip_;
+    dirtyFlag_ =
+        node.UpdateDrawRectAndDirtyRegion(*dirtyManager, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix_);
+    node.UpdateCurCornerRadius(curCornerRadius_);
+    // 1. Recursively traverse child nodes
+    hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_) || ForcePrepareSubTree();
+    isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
+        node.SubTreeSkipPrepare(*dirtyManager, curDirty_, dirtyFlag_, prepareClipRect_);
 
-    // update geoptr with ContextMatrix
-    auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
-    auto& property = node.GetMutableRenderProperties();
-    auto geoPtr = (property.GetBoundsGeometry());
+    PostPrepare(node, !isSubTreeNeedPrepare);
+    prepareClipRect_ = prepareClipRect;
+    hasAccumulatedClip_ = hasAccumulatedClip;
+    dirtyFlag_ = dirtyFlag;
+    curAlpha_ = prevAlpha;
+    curCornerRadius_ = curCornerRadius;
+    node.RenderTraceDebug();
+}
+
+void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
+{
+    // 0. check current node need to traverse
+    auto dirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+    auto dirtyFlag = dirtyFlag_;
+    auto prevAlpha = curAlpha_;
+    auto curCornerRadius = curCornerRadius_;
+    curAlpha_ *= std::clamp(node.GetRenderProperties().GetAlpha(), 0.f, 1.f);
+    CheckFilterCacheNeedForceClearOrSave(node);
+    if (IsAccessibilityConfigChanged()) {
+        node.SetIsAccessibilityConfigChanged(true);
+    }
+    if (isDrawingCacheEnabled_) {
+        node.UpdateDrawingCacheInfoBeforeChildren(isScreenRotationAnimating_);
+    }
+    node.SetIsAccessibilityConfigChanged(false);
+    node.OpincQuickMarkStableNode(unchangeMarkInApp_, unchangeMarkEnable_,
+        IsAccessibilityConfigChanged());
+    RectI prepareClipRect = prepareClipRect_;
+    bool hasAccumulatedClip = hasAccumulatedClip_;
+
+    if (!dirtyManager) {
+        return;
+    }
+    dirtyFlag_ =
+        node.UpdateDrawRectAndDirtyRegion(*dirtyManager, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix_);
+    // update prepare clip before children
+    UpdatePrepareClip(node);
+    node.UpdateCurCornerRadius(curCornerRadius_);
+
+    // 1. Recursively traverse child nodes if above curSurfaceNode and subnode need draw
+    hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    bool isSubTreeNeedPrepare = !curSurfaceNode_ || node.IsSubTreeNeedPrepare(filterInGlobal_) ||
+        ForcePrepareSubTree() || node.OpincForcePrepareSubTree(autoCacheEnable_);
+    isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
+        node.SubTreeSkipPrepare(*dirtyManager, curDirty_, dirtyFlag_, prepareClipRect_);
+
+    PostPrepare(node, !isSubTreeNeedPrepare);
+    prepareClipRect_ = prepareClipRect;
+    hasAccumulatedClip_ = hasAccumulatedClip;
+    dirtyFlag_ = dirtyFlag;
+    curAlpha_ = prevAlpha;
+    curCornerRadius_ = curCornerRadius;
+    node.OpincUpdateRootFlag(unchangeMarkEnable_);
+    node.RenderTraceDebug();
+}
+
+void RSUniRenderVisitor::UpdateRotationStatusForEffectNode(RSEffectRenderNode& node)
+{
+     // folding/expanding screen force invalidate cache.
+    node.SetFoldStatusChanged(doAnimate_ &&
+        curDisplayNode_->GetScreenId() != node.GetCurrentAttachedScreenId());
+    node.SetCurrentAttachedScreenId(curDisplayNode_->GetScreenId());
+    node.SetRotationChanged(curDisplayNode_->IsRotationChanged());
+}
+
+void RSUniRenderVisitor::UpdatePrepareClip(RSRenderNode& node)
+{
+    const auto& property = node.GetRenderProperties();
+    auto& geoPtr = property.GetBoundsGeometry();
     if (geoPtr == nullptr) {
         return;
     }
-    float alpha = curAlpha_;
-    curAlpha_ *= (property.GetAlpha());
-    node.SetGlobalAlpha(curAlpha_);
-    // before node update, prepare node's setting by types
-    PrepareTypesOfSurfaceRenderNodeBeforeUpdate(node);
-
-    if (curSurfaceDirtyManager_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::PrepareSurfaceRenderNode %s curSurfaceDirtyManager is nullptr",
-            node.GetName().c_str());
-        return;
-    }
-    if (isUIFirst_) {
-        auto skipNodeMap = RSMainThread::Instance()->GetCacheCmdSkippedNodes();
-        if (skipNodeMap.count(node.GetId()) != 0) {
-            auto parentNode = node.GetParent().lock();
-            auto rsParent = (parentNode);
-            dirtyFlag_ = node.Update(*curSurfaceDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-                dirtyFlag_, prepareClipRect_);
-            dirtyFlag_ = dirtyFlag;
-            RS_TRACE_NAME(node.GetName() + " PreparedNodes cacheCmdSkiped");
-            return;
-        }
-    }
-    // Update node properties, including position (dstrect), OldDirty()
-    auto parentNode = node.GetParent().lock();
-    auto rsParent = (parentNode);
-    auto rsSurfaceParent = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(parentNode);
-    if (node.IsAppWindow() && rsSurfaceParent && rsSurfaceParent->IsLeashWindow()
-        && rsSurfaceParent->GetDstRect().IsEmpty()) {
-            prepareClipRect_ = RectI {0, 0, 0, 0};
-    }
-    dirtyFlag_ = node.Update(*curSurfaceDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-        dirtyFlag_, prepareClipRect_);
-
-    if (curDisplayNode_ == nullptr) {
-        ROSEN_LOGE("RSUniRenderVisitor::PrepareSurfaceRenderNode, curDisplayNode_ is nullptr.");
-        return;
-    }
-    // Calculate the absolute destination rectangle of the node, initialize with absolute bounds rect
-    auto dstRect = geoPtr->GetAbsRect();
-    // If the screen is expanded, intersect the destination rectangle with the screen rectangle
-    dstRect = dstRect.IntersectRect(RectI(curDisplayNode_->GetDisplayOffsetX(), curDisplayNode_->GetDisplayOffsetY(),
-        screenInfo_.width, screenInfo_.height));
-    // Remove the offset of the screen
-    dstRect = RectI(dstRect.left_ - curDisplayNode_->GetDisplayOffsetX(),
-        dstRect.top_ - curDisplayNode_->GetDisplayOffsetY(), dstRect.GetWidth(), dstRect.GetHeight());
-    // If the node is a hardware-enabled type, intersect its destination rectangle with the prepare clip rectangle
-    if (node.IsHardwareEnabledType()) {
-        dstRect = dstRect.IntersectRect(prepareClipRect_);
-    }
-    // Set the destination rectangle of the node
-    node.SetDstRect(dstRect);
-
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        // record node position for display render node dirtyManager
-        curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), node.GetOldDirty());
-
-        if (node.IsAppWindow()) {
-            // if update appwindow, its children should not skip
-            localZOrder_ = 0.0f;
-            isQuickSkipPreparationEnabled_ = false;
-            node.ResetAbilityNodeIds();
-            node.ResetChildHardwareEnabledNodes();
-#ifndef USE_ROSEN_DRAWING
-            boundsRect_ = SkRect::MakeWH(property.GetBoundsWidth(), property.GetBoundsHeight());
-#else
-            boundsRect_ = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
-#endif
-            frameGravity_ = property.GetFrameGravity();
-        }
-    }
-
-    // [planning] Remove this after skia is upgraded, the clipRegion is supported
-    // reset childrenFilterRects
-    node.ResetChildrenFilterRects();
-
-    dirtyFlag_ = dirtyFlag_ || node.GetDstRectChanged();
-    parentSurfaceNodeMatrix_ = geoPtr->GetAbsMatrix();
-#ifndef USE_ROSEN_DRAWING
-    if (!(parentSurfaceNodeMatrix_.getSkewX() < std::numeric_limits<float>::epsilon() &&
-        parentSurfaceNodeMatrix_.getSkewY() < std::numeric_limits<float>::epsilon())) {
-#else
-    if (!(parentSurfaceNodeMatrix_.Get(Drawing::Matrix::SKEW_X) < std::numeric_limits<float>::epsilon() &&
-        parentSurfaceNodeMatrix_.Get(Drawing::Matrix::SKEW_Y) < std::numeric_limits<float>::epsilon())) {
-#endif
-        isSurfaceRotationChanged_ = true;
-        doAnimate_ = doAnimate_ || isSurfaceRotationChanged_;
-        node.SetAnimateState();
-    }
-    auto screenRotation = curDisplayNode_->GetRotation();
-    auto screenRect = RectI(0, 0, screenInfo_.width, screenInfo_.height);
-    if (!node.CheckOpaqueRegionBaseInfo(
-        screenRect, geoPtr->GetAbsRect(), screenRotation, node.IsFocusedWindow(currentFocusedPid_))) {
-        node.ResetSurfaceOpaqueRegion(screenRect, geoPtr->GetAbsRect(),
-            screenRotation, node.IsFocusedWindow(currentFocusedPid_));
-    }
-    node.SetOpaqueRegionBaseInfo(
-        screenRect, geoPtr->GetAbsRect(), screenRotation, node.IsFocusedWindow(currentFocusedPid_));
-
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    bool isLeashWindowNode = false;
-    if (drivenInfo_) {
-        drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || dirtyFlag_;
-        if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_BEFORE) {
-            drivenInfo_->prepareInfo.dirtyInfo.backgroundDirty =
-                drivenInfo_->prepareInfo.dirtyInfo.backgroundDirty || dirtyFlag_;
-        } else if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_AFTER) {
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-                drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || node.GetRenderProperties().NeedFilter();
-        }
-
-        if (node.GetSurfaceNodeType() == RSSurfaceNodeType::LEASH_WINDOW_NODE) {
-            isLeashWindowNode = true;
-            drivenInfo_->isPrepareLeashWinSubTree = true;
-        }
-        if (node.IsSelfDrawingType()) {
-            drivenInfo_->prepareInfo.hasInvalidScene = true;
-        }
-    }
-#endif
-
-    bool isSubNodeOfSurfaceInPrepare = isSubNodeOfSurfaceInPrepare_;
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        isSubNodeOfSurfaceInPrepare_ = true;
-    }
-    node.UpdateChildrenOutOfRectFlag(false);
-    if (node.ShouldPrepareSubnodes()) {
-        PrepareChildren(node);
-    }
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    rsParent = (logicParentNode_.lock());
-    if (rsParent == curDisplayNode_) {
-        std::unique_lock<std::mutex> lock(*surfaceNodePrepareMutex_);
-        node.UpdateParentChildrenRect(logicParentNode_.lock());
-    } else {
-        node.UpdateParentChildrenRect(logicParentNode_.lock());
-    }
-#else
-    node.UpdateParentChildrenRect(logicParentNode_.lock());
-#endif
-    // restore flags
-    parentSurfaceNodeMatrix_ = parentSurfaceNodeMatrix;
-    curAlpha_ = alpha;
-    dirtyFlag_ = dirtyFlag;
-    isQuickSkipPreparationEnabled_ = isQuickSkipPreparationEnabled;
-    prepareClipRect_ = prepareClipRect;
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        isSubNodeOfSurfaceInPrepare_ = isSubNodeOfSurfaceInPrepare;
-    }
-
-    PrepareTypesOfSurfaceRenderNodeAfterUpdate(node);
-    if (node.GetDstRectChanged() || (node.GetDirtyManager() && node.GetDirtyManager()->IsCurrentFrameDirty())) {
-        dirtySurfaceNodeMap_.emplace(node.GetId(), node.ReinterpretCastTo<RSSurfaceRenderNode>());
-    }
-    if (isUIFirst_ && node.IsLeashWindow()) {
-        auto matrix = geoPtr->GetAbsMatrix();
-        // 1.0f means node does not have scale
-#ifndef USE_ROSEN_DRAWING
-        bool isScale = (matrix.getScaleX() > 0 && matrix.getScaleX() != 1.0f)
-            || (matrix.getScaleY() > 0 && matrix.getScaleY() != 1.0f);
-#else
-        bool isScale = (matrix.Get(Drawing::Matrix::SCALE_X) > 0 && matrix.Get(Drawing::Matrix::SCALE_X) != 1.0f)
-            || (matrix.Get(Drawing::Matrix::SCALE_Y) > 0 && matrix.Get(Drawing::Matrix::SCALE_Y) != 1.0f);
-#endif
-        if (Rosen::SceneBoardJudgement::IsSceneBoardEnabled()) {
-#ifndef USE_ROSEN_DRAWING
-            isScale = isScale && matrix.getSkewX() < std::numeric_limits<float>::epsilon() &&
-                matrix.getSkewX() < std::numeric_limits<float>::epsilon();
-#else
-            isScale = isScale && matrix.Get(Drawing::Matrix::SKEW_X) < std::numeric_limits<float>::epsilon() &&
-                matrix.Get(Drawing::Matrix::SKEW_X) < std::numeric_limits<float>::epsilon();
-#endif
-        }
-        node.SetIsScale(isScale);
-    }
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_ && isLeashWindowNode) {
-        drivenInfo_->isPrepareLeashWinSubTree = false;
-    }
-#endif
-
-    auto rsRange = node.GetRSFrameRateRange();
-    auto uiRange = node.GetUIFrameRateRange();
-    currSurfaceRSRange_.Merge(rsRange);
-    currSurfaceUIRange_.Merge(uiRange);
-    currDisplayRSRange_.Merge(currSurfaceRSRange_);
-    currDisplayUIRange_.Merge(currSurfaceUIRange_);
-
-    auto nodeParent = node.GetParent().lock();
-    if (nodeParent && nodeParent->ReinterpretCastTo<RSDisplayRenderNode>()) {
-        if (currSurfaceUIRange_.IsValid()) {
-            uiFrameRateRangeMap_[node.GetId()] =
-                {nodeParent->ReinterpretCastTo<RSDisplayRenderNode>()->GetScreenId(), currSurfaceUIRange_};
-        }
-        currSurfaceRSRange_.Reset();
-        currSurfaceUIRange_.Reset();
-    }
-}
-
-void RSUniRenderVisitor::PrepareProxyRenderNode(RSProxyRenderNode& node)
-{
-    // alpha is not affected by dirty flag, always update
-    node.SetContextAlpha(curAlpha_);
-    // skip matrix & clipRegion update if not dirty
-    if (!dirtyFlag_) {
-        return;
-    }
-    auto rsParent = (logicParentNode_.lock());
-    if (rsParent == nullptr) {
-        return;
-    }
-    auto& property = rsParent->GetMutableRenderProperties();
-    auto geoPtr = (property.GetBoundsGeometry());
-
-    // Context matrix should be relative to the parent surface node, so we need to revert the parentSurfaceNodeMatrix_.
-#ifndef USE_ROSEN_DRAWING
-    SkMatrix invertMatrix;
-    auto contextMatrix = geoPtr->GetAbsMatrix();
-    if (parentSurfaceNodeMatrix_.invert(&invertMatrix)) {
-        contextMatrix.preConcat(invertMatrix);
-    } else {
-        ROSEN_LOGE("RSUniRenderVisitor::PrepareProxyRenderNode, invert parentSurfaceNodeMatrix_ failed");
-    }
-#else
-    Drawing::Matrix invertMatrix;
-    Drawing::Matrix contextMatrix = geoPtr->GetAbsMatrix();
-
-    if (parentSurfaceNodeMatrix_.Invert(invertMatrix)) {
-        contextMatrix.PreConcat(invertMatrix);
-    } else {
-        ROSEN_LOGE("RSUniRenderVisitor::PrepareProxyRenderNode, invert parentSurfaceNodeMatrix_ failed");
-    }
-#endif
-    node.SetContextMatrix(contextMatrix);
-
-    // For now, we only set the clipRegion if the parent node has ClipToBounds set to true.
-    if (!property.GetClipToBounds()) {
-        node.SetContextClipRegion(std::nullopt);
-    } else {
-        // Maybe we should use prepareClipRect_ and make the clipRegion in device coordinate, but it will be more
-        // complex to calculate the intersect, and it will make app developers confused.
-        auto rect = property.GetBoundsRect();
-        // Context clip region is in the parent node coordinate, so we don't need to map it.
-#ifndef USE_ROSEN_DRAWING
-        node.SetContextClipRegion(SkRect::MakeXYWH(rect.left_, rect.top_, rect.width_, rect.height_));
-#else
-        node.SetContextClipRegion(Drawing::Rect(
-            rect.GetLeft(), rect.GetTop(), rect.GetWidth() + rect.GetLeft(), rect.GetHeight() + rect.GetTop()));
-#endif
-    }
-
-    // prepare children
-    PrepareChildren(node);
-}
-
-void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
-{
-    bool dirtyFlag = dirtyFlag_;
-    float alpha = curAlpha_;
-    auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
-    RectI prepareClipRect = prepareClipRect_;
-
-    auto rsParent = (node.GetParent().lock());
-    const auto& property = node.GetRenderProperties();
-    bool geoDirty = property.IsGeoDirty();
-    auto geoPtr = (property.GetBoundsGeometry());
-
-    if (curSurfaceDirtyManager_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::PrepareRootRenderNode curSurfaceDirtyManager is nullptr");
-        return;
-    }
-    dirtyFlag_ = node.Update(*curSurfaceDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-        dirtyFlag_);
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_) {
-        drivenInfo_->currentRootNode = node.shared_from_this();
-        drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || dirtyFlag_;
-        if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_BEFORE) {
-            drivenInfo_->prepareInfo.dirtyInfo.backgroundDirty = dirtyFlag_;
-        } else if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_AFTER) {
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-                drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || node.GetRenderProperties().NeedFilter();
-        }
-    }
-#endif
-    curAlpha_ *= property.GetAlpha();
-    if (rsParent == curSurfaceNode_) {
-        const float rootWidth = property.GetFrameWidth() * property.GetScaleX();
-        const float rootHeight = property.GetFrameHeight() * property.GetScaleY();
-#ifndef USE_ROSEN_DRAWING
-        SkMatrix gravityMatrix;
-        (void)RSPropertiesPainter::GetGravityMatrix(frameGravity_,
-            RectF { 0.0f, 0.0f, boundsRect_.width(), boundsRect_.height() }, rootWidth, rootHeight, gravityMatrix);
-#else
-        Drawing::Matrix gravityMatrix;
-        (void)RSPropertiesPainter::GetGravityMatrix(frameGravity_,
-            RectF { 0.0f, 0.0f, boundsRect_.GetWidth(), boundsRect_.GetHeight() },
-            rootWidth, rootHeight, gravityMatrix);
-#endif
-        // Only Apply gravityMatrix when rootNode is dirty
-        if (geoPtr != nullptr && (dirtyFlag || geoDirty)) {
-            geoPtr->ConcatMatrix(gravityMatrix);
-        }
-    }
-
-    if (geoPtr != nullptr) {
-        parentSurfaceNodeMatrix_ = geoPtr->GetAbsMatrix();
-    }
-    node.UpdateChildrenOutOfRectFlag(false);
-    UpdateSurfaceFrameRateRange(node);
-    PrepareChildren(node);
-    node.UpdateParentChildrenRect(logicParentNode_.lock());
-
-    parentSurfaceNodeMatrix_ = parentSurfaceNodeMatrix;
-    curAlpha_ = alpha;
-    dirtyFlag_ = dirtyFlag;
-    prepareClipRect_ = prepareClipRect;
-}
-
-void RSUniRenderVisitor::UpdateSurfaceFrameRateRange(RSRenderNode& node)
-{
-    auto currRSRange = node.GetRSFrameRateRange();
-    if (currRSRange.IsValid()) {
-        currSurfaceRSRange_.Merge(currRSRange);
-        node.ResetRSFrameRateRange();
-    }
-
-    auto currUIRange = node.GetUIFrameRateRange();
-    if (currUIRange.IsValid()) {
-        currSurfaceUIRange_.Merge(currUIRange);
-        node.ResetUIFrameRateRange();
-    }
-}
-
-void RSUniRenderVisitor::PrepareCanvasRenderNode(RSCanvasRenderNode &node)
-{
-    preparedCanvasNodeInCurrentSurface_++;
-    curContentDirty_ = node.IsContentDirty();
-    bool dirtyFlag = dirtyFlag_;
-    RectI prepareClipRect = prepareClipRect_;
-
-    auto nodeParent = node.GetParent().lock();
-    while (nodeParent && nodeParent->ReinterpretCastTo<RSSurfaceRenderNode>() &&
-        nodeParent->ReinterpretCastTo<RSSurfaceRenderNode>()->GetSurfaceNodeType() ==
-        RSSurfaceNodeType::SELF_DRAWING_NODE) {
-        nodeParent = nodeParent->GetParent().lock();
-    }
-    std::shared_ptr<RSRenderNode> rsParent = nullptr;
-    if (nodeParent != nullptr) {
-        rsParent = nodeParent->ReinterpretCastTo<RSRenderNode>();
-    }
-
-    node.SetIsAncestorDirty(rsParent->IsDirty() || rsParent->IsAncestorDirty());
-    if (curSurfaceDirtyManager_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::PrepareCanvasRenderNode curSurfaceDirtyManager is nullptr");
-        return;
-    }
-    node.GetMutableRenderProperties().UpdateSandBoxMatrix(parentSurfaceNodeMatrix_);
-    if (!isSubNodeOfSurfaceInPrepare_) {
-        // if canvasNode is not sub node of surfaceNode, merge the dirtyRegion to curDisplayDirtyManager_
-        dirtyFlag_ = node.Update(*curDisplayDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-            dirtyFlag_, prepareClipRect_);
-    } else {
-        dirtyFlag_ = node.Update(*curSurfaceDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-            dirtyFlag_, prepareClipRect_);
-    }
-
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // driven render
-    bool isContentCanvasNode = false;
-    bool isBeforeContentNodeDirty = false;
-    if (drivenInfo_ && currentVisitDisplay_ == 0 && drivenInfo_->isPrepareLeashWinSubTree && node.IsMarkDriven()) {
-        auto drivenCanvasNode = RSDrivenRenderManager::GetInstance().GetContentSurfaceNode()->GetDrivenCanvasNode();
-        if (node.IsMarkDrivenRender() ||
-            (!drivenInfo_->hasDrivenNodeMarkRender &&
-            drivenCanvasNode != nullptr && node.GetId() == drivenCanvasNode->GetId())) {
-            drivenInfo_->prepareInfo.backgroundNode = drivenInfo_->currentRootNode;
-            drivenInfo_->prepareInfo.contentNode = node.shared_from_this();
-            drivenInfo_->drivenUniTreePrepareMode = DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE;
-            drivenInfo_->prepareInfo.dirtyInfo.contentDirty = false;
-            drivenInfo_->surfaceDirtyManager = curSurfaceDirtyManager_;
-            isContentCanvasNode = true;
-            isBeforeContentNodeDirty = drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty;
-            if (node.IsMarkDrivenRender()) {
-                drivenInfo_->prepareInfo.dirtyInfo.type = DrivenDirtyType::MARK_DRIVEN_RENDER;
-            } else {
-                drivenInfo_->prepareInfo.dirtyInfo.type = DrivenDirtyType::MARK_DRIVEN;
-            }
-        }
-    }
-    if (drivenInfo_) {
-        drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || dirtyFlag_;
-        if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_BEFORE) {
-            drivenInfo_->prepareInfo.dirtyInfo.backgroundDirty =
-                drivenInfo_->prepareInfo.dirtyInfo.backgroundDirty || dirtyFlag_;
-        } else if (drivenInfo_->drivenUniTreePrepareMode == DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_AFTER) {
-            drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty =
-                drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty || node.GetRenderProperties().NeedFilter();
-        } else {
-            if (node.IsContentChanged()) {
-                drivenInfo_->prepareInfo.dirtyInfo.contentDirty = true;
-            }
-        }
-        if (node.IsContentChanged()) {
-            node.SetIsContentChanged(false);
-        }
-    }
-#endif
-
-    const auto& property = node.GetRenderProperties();
-    auto geoPtr = (property.GetBoundsGeometry());
     // Dirty Region use abstract coordinate, property of node use relative coordinate
     // BoundsRect(if exists) is mapped to absRect_ of RSObjAbsGeometry.
     if (property.GetClipToBounds()) {
@@ -1213,445 +1345,146 @@ void RSUniRenderVisitor::PrepareCanvasRenderNode(RSCanvasRenderNode &node)
     // FrameRect(if exists) is mapped to rect using abstract coordinate explicitly by calling MapAbsRect.
     if (property.GetClipToFrame()) {
         // MapAbsRect do not handle the translation of OffsetX and OffsetY
-#ifndef USE_ROSEN_DRAWING
-        RectF frameRect{
-            property.GetFrameOffsetX() * geoPtr->GetAbsMatrix().getScaleX(),
-            property.GetFrameOffsetY() * geoPtr->GetAbsMatrix().getScaleY(),
-            property.GetFrameWidth(), property.GetFrameHeight()};
-#else
         RectF frameRect{
             property.GetFrameOffsetX() * geoPtr->GetAbsMatrix().Get(Drawing::Matrix::SCALE_X),
             property.GetFrameOffsetY() * geoPtr->GetAbsMatrix().Get(Drawing::Matrix::SCALE_Y),
             property.GetFrameWidth(), property.GetFrameHeight()};
-#endif
         prepareClipRect_ = prepareClipRect_.IntersectRect(geoPtr->MapAbsRect(frameRect));
     }
-
-    float alpha = curAlpha_;
-    curAlpha_ *= property.GetAlpha();
-    node.SetGlobalAlpha(curAlpha_);
-    node.UpdateChildrenOutOfRectFlag(false);
-
-    UpdateSurfaceFrameRateRange(node);
-
-    PrepareChildren(node);
-    // attention: accumulate direct parent's childrenRect
-    node.UpdateParentChildrenRect(logicParentNode_.lock());
-    node.UpdateEffectRegion(effectRegion_);
-    if (property.NeedFilter()) {
-        // filterRects_ is used in RSUniRenderVisitor::CalcDirtyFilterRegion
-        // When oldDirtyRect of node with filter has intersect with any surfaceNode or displayNode dirtyRegion,
-        // the whole oldDirtyRect should be render in this vsync.
-        // Partial rendering of node with filter would cause display problem.
-        if (auto directParent = node.GetParent().lock()) {
-            directParent->SetChildHasFilter(true);
-        }
-        if (curSurfaceDirtyManager_->IsTargetForDfx()) {
-            curSurfaceDirtyManager_->UpdateDirtyRegionInfoForDfx(node.GetId(), RSRenderNodeType::CANVAS_NODE,
-                DirtyRegionType::FILTER_RECT, node.GetOldDirtyInSurface());
-        }
-        if (curSurfaceNode_) {
-            curSurfaceNode_->UpdateChildrenFilterRects(node.GetOldDirtyInSurface());
-            curSurfaceNode_->UpdateFilterNodes(node.ReinterpretCastTo<RSRenderNode>());
-        }
-        UpdateForegroundFilterCacheWithDirty(node);
-    }
-    curAlpha_ = alpha;
-    dirtyFlag_ = dirtyFlag;
-    prepareClipRect_ = prepareClipRect;
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // skip content node and its children, calculate dirty contain background and foreground
-    if (drivenInfo_ && isContentCanvasNode) {
-        drivenInfo_->prepareInfo.dirtyInfo.nonContentDirty = isBeforeContentNodeDirty;
-        drivenInfo_->drivenUniTreePrepareMode = DrivenUniTreePrepareMode::PREPARE_DRIVEN_NODE_AFTER;
-    }
-#endif
-}
-
-void RSUniRenderVisitor::PrepareEffectRenderNode(RSEffectRenderNode& node)
-{
-    bool dirtyFlag = dirtyFlag_;
-    RectI prepareClipRect = prepareClipRect_;
-    float alpha = curAlpha_;
-    auto effectRegion = effectRegion_;
-
-#ifndef USE_ROSEN_DRAWING
-    effectRegion_ = SkPath();
-#else
-    effectRegion_ = Drawing::Path();
-#endif
-    const auto& property = node.GetRenderProperties();
-    curAlpha_ *= property.GetAlpha();
-
-    auto parentNode = node.GetParent().lock();
-    auto rsParent = (parentNode);
-    dirtyFlag_ = node.Update(*curSurfaceDirtyManager_, rsParent ? &(rsParent->GetRenderProperties()) : nullptr,
-        dirtyFlag_, prepareClipRect_);
-
-    node.UpdateChildrenOutOfRectFlag(false);
-    PrepareChildren(node);
-    node.UpdateParentChildrenRect(logicParentNode_.lock());
-    node.SetEffectRegion(effectRegion_);
-    UpdateForegroundFilterCacheWithDirty(node);
-
-    effectRegion_ = effectRegion;
-    curAlpha_ = alpha;
-    dirtyFlag_ = dirtyFlag;
-    prepareClipRect_ = prepareClipRect;
-}
-
-void RSUniRenderVisitor::CopyForParallelPrepare(std::shared_ptr<RSUniRenderVisitor> visitor)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    isPartialRenderEnabled_ = isPartialRenderEnabled_ && visitor->isPartialRenderEnabled_;
-    isOpDropped_ = isOpDropped_ && visitor->isOpDropped_;
-    needFilter_ = needFilter_ || visitor->needFilter_;
-    for (const auto &u : visitor->displayHasSecSurface_) {
-        displayHasSecSurface_[u.first] += u.second;
-    }
-
-    for (const auto &u : visitor->dirtySurfaceNodeMap_) {
-        dirtySurfaceNodeMap_[u.first] = u.second;
-    }
-#endif
-}
-
-#ifndef USE_ROSEN_DRAWING
-void RSUniRenderVisitor::DrawDirtyRectForDFX(const RectI& dirtyRect, const SkColor color,
-    const SkPaint::Style fillType, float alpha, int edgeWidth = 6)
-{
-    if (dirtyRect.width_ <= 0 || dirtyRect.height_ <= 0) {
-        ROSEN_LOGD("DrawDirtyRectForDFX dirty rect is invalid.");
-        return;
-    }
-    ROSEN_LOGD("DrawDirtyRectForDFX current dirtyRect = %s", dirtyRect.ToString().c_str());
-    auto skRect = SkRect::MakeXYWH(dirtyRect.left_, dirtyRect.top_, dirtyRect.width_, dirtyRect.height_);
-    std::string position = std::to_string(dirtyRect.left_) + ',' + std::to_string(dirtyRect.top_) + ',' +
-        std::to_string(dirtyRect.width_) + ',' + std::to_string(dirtyRect.height_);
-    const int defaultTextOffsetX = edgeWidth;
-    const int defaultTextOffsetY = 30; // text position has 30 pixelSize under the skRect
-    SkPaint rectPaint;
-    // font size: 24
-    sk_sp<SkTextBlob> SkTextBlob = SkTextBlob::MakeFromString(position.c_str(), SkFont(nullptr, 24.0f, 1.0f, 0.0f));
-    rectPaint.setColor(color);
-    rectPaint.setAntiAlias(true);
-    rectPaint.setAlphaf(alpha);
-    rectPaint.setStyle(fillType);
-    rectPaint.setStrokeWidth(edgeWidth);
-    if (fillType == SkPaint::kFill_Style) {
-        rectPaint.setStrokeJoin(SkPaint::kRound_Join);
-    }
-    canvas_->drawRect(skRect, rectPaint);
-    canvas_->drawTextBlob(SkTextBlob, dirtyRect.left_ + defaultTextOffsetX,
-        dirtyRect.top_ + defaultTextOffsetY, SkPaint());
-}
-#else
-void RSUniRenderVisitor::DrawDirtyRectForDFX(const RectI& dirtyRect, const Drawing::Color color,
-    const RSPaintStyle fillType, float alpha, int edgeWidth = 6)
-{
-    if (dirtyRect.width_ <= 0 || dirtyRect.height_ <= 0) {
-        ROSEN_LOGD("DrawDirtyRectForDFX dirty rect is invalid.");
-        return;
-    }
-    ROSEN_LOGD("DrawDirtyRectForDFX current dirtyRect = %s", dirtyRect.ToString().c_str());
-    auto rect = Drawing::Rect(dirtyRect.left_, dirtyRect.top_,
-        dirtyRect.left_ + dirtyRect.width_, dirtyRect.top_ + dirtyRect.height_);
-    std::string position = std::to_string(dirtyRect.left_) + ',' + std::to_string(dirtyRect.top_) + ',' +
-        std::to_string(dirtyRect.width_) + ',' + std::to_string(dirtyRect.height_);
-    Drawing::Pen rectPen;
-    Drawing::Brush rectBrush;
-    // font size: 24
-    if (fillType == RSPaintStyle::STROKE) {
-        rectPen.SetColor(color);
-        rectPen.SetAntiAlias(true);
-        rectPen.SetAlphaF(alpha);
-        rectPen.SetWidth(edgeWidth);
-        rectPen.SetJoinStyle(Drawing::Pen::JoinStyle::ROUND_JOIN);
-        canvas_->AttachPen(rectPen);
-    } else {
-        rectBrush.SetColor(color);
-        rectBrush.SetAntiAlias(true);
-        rectBrush.SetAlphaF(alpha);
-        canvas_->AttachBrush(rectBrush);
-    }
-    canvas_->DrawRect(rect);
-    canvas_->DetachPen();
-    canvas_->DetachBrush();
-}
-#endif
-
-void RSUniRenderVisitor::DrawDirtyRegionForDFX(std::vector<RectI> dirtyRects)
-{
-    const float fillAlpha = 0.2;
-    for (const auto& subRect : dirtyRects) {
-#ifndef USE_ROSEN_DRAWING
-        DrawDirtyRectForDFX(subRect, SK_ColorBLUE, SkPaint::kStroke_Style, fillAlpha);
-#else
-        DrawDirtyRectForDFX(subRect, Drawing::Color::COLOR_BLUE, RSPaintStyle::STROKE, fillAlpha);
-#endif
+    if (property.GetClipToRRect()) {
+        RectF rect = property.GetClipRRect().rect_;
+        prepareClipRect_ = prepareClipRect_.IntersectRect(geoPtr->MapAbsRect(rect));
     }
 }
 
-void RSUniRenderVisitor::DrawCacheRegionForDFX(std::vector<RectI> cacheRects)
+bool RSUniRenderVisitor::IsLeashAndHasMainSubNode(RSRenderNode& node) const
 {
-    const float fillAlpha = 0.2;
-    for (const auto& subRect : cacheRects) {
-#ifndef USE_ROSEN_DRAWING
-        DrawDirtyRectForDFX(subRect, SK_ColorBLUE, SkPaint::kFill_Style, fillAlpha);
-#else
-        DrawDirtyRectForDFX(subRect, Drawing::Color::COLOR_BLUE, RSPaintStyle::FILL, fillAlpha);
-#endif
-    }
-}
-
-void RSUniRenderVisitor::DrawAllSurfaceDirtyRegionForDFX(RSDisplayRenderNode& node, const Occlusion::Region& region)
-{
-    const auto& visibleDirtyRects = region.GetRegionRects();
-    std::vector<RectI> rects;
-    for (auto& rect : visibleDirtyRects) {
-        rects.emplace_back(rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_);
-    }
-    DrawDirtyRegionForDFX(rects);
-
-    // draw display dirtyregion with red color
-    RectI dirtySurfaceRect = node.GetDirtyManager()->GetDirtyRegion();
-    const float fillAlpha = 0.2;
-#ifndef USE_ROSEN_DRAWING
-    DrawDirtyRectForDFX(dirtySurfaceRect, SK_ColorRED, SkPaint::kStroke_Style, fillAlpha);
-#else
-    DrawDirtyRectForDFX(dirtySurfaceRect, Drawing::Color::COLOR_RED, RSPaintStyle::STROKE, fillAlpha);
-#endif
-}
-
-void RSUniRenderVisitor::DrawAllSurfaceOpaqueRegionForDFX(RSDisplayRenderNode& node)
-{
-    for (auto& it : node.GetCurAllSurfaces()) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(it);
-        if (surfaceNode->IsMainWindowType()) {
-            DrawSurfaceOpaqueRegionForDFX(*surfaceNode);
-        }
-    }
-}
-
-void RSUniRenderVisitor::DrawTargetSurfaceDirtyRegionForDFX(RSDisplayRenderNode& node)
-{
-    for (auto it = node.GetCurAllSurfaces().rbegin(); it != node.GetCurAllSurfaces().rend(); ++it) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        if (CheckIfSurfaceTargetedForDFX(surfaceNode->GetName())) {
-            if (DrawDetailedTypesOfDirtyRegionForDFX(*surfaceNode)) {
-                continue;
-            }
-            const auto& visibleDirtyRegions = surfaceNode->GetVisibleDirtyRegion().GetRegionRects();
-            std::vector<RectI> rects;
-            for (auto& rect : visibleDirtyRegions) {
-                rects.emplace_back(rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_);
-            }
-            const auto& visibleRegions = surfaceNode->GetVisibleRegion().GetRegionRects();
-            auto displayDirtyRegion = node.GetDirtyManager()->GetDirtyRegion();
-            for (auto& rect : visibleRegions) {
-                auto visibleRect = RectI(rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_);
-                auto intersectRegion = displayDirtyRegion.IntersectRect(visibleRect);
-                rects.emplace_back(intersectRegion);
-            }
-            DrawDirtyRegionForDFX(rects);
-        }
-    }
-}
-
-void RSUniRenderVisitor::DrawAndTraceSingleDirtyRegionTypeForDFX(RSSurfaceRenderNode& node,
-    DirtyRegionType dirtyType, bool isDrawn)
-{
-    auto dirtyManager = node.GetDirtyManager();
-    auto matchType = DIRTY_REGION_TYPE_MAP.find(dirtyType);
-    if (dirtyManager == nullptr ||  matchType == DIRTY_REGION_TYPE_MAP.end()) {
-        return;
-    }
-    std::map<NodeId, RectI> dirtyInfo;
-    float fillAlpha = 0.2;
-    std::map<RSRenderNodeType, std::pair<std::string, SkColor>> nodeConfig = {
-        {RSRenderNodeType::CANVAS_NODE, std::make_pair("canvas", SK_ColorRED)},
-        {RSRenderNodeType::SURFACE_NODE, std::make_pair("surface", SK_ColorGREEN)},
-    };
-
-    std::string subInfo;
-    for (const auto& [nodeType, info] : nodeConfig) {
-        dirtyManager->GetDirtyRegionInfo(dirtyInfo, nodeType, dirtyType);
-        subInfo += (" " + info.first + "node amount: " + std::to_string(dirtyInfo.size()));
-        for (const auto& [nid, rect] : dirtyInfo) {
-            if (isDrawn) {
-#ifndef USE_ROSEN_DRAWING
-                DrawDirtyRectForDFX(rect, info.second, SkPaint::kStroke_Style, fillAlpha);
-#else
-                DrawDirtyRectForDFX(rect, info.second, RSPaintStyle::STROKE, fillAlpha);
-#endif
-            }
-        }
-    }
-    RS_TRACE_NAME("DrawAndTraceSingleDirtyRegionTypeForDFX target surface node " + node.GetName() + " - id[" +
-        std::to_string(node.GetId()) + "] has dirtytype " + matchType->second + subInfo);
-    ROSEN_LOGD("DrawAndTraceSingleDirtyRegionTypeForDFX target surface node %s, id[%" PRIu64 "] has dirtytype %s%s",
-        node.GetName().c_str(), node.GetId(), matchType->second.c_str(), subInfo.c_str());
-}
-
-bool RSUniRenderVisitor::DrawDetailedTypesOfDirtyRegionForDFX(RSSurfaceRenderNode& node)
-{
-    if (dirtyRegionDebugType_ < DirtyRegionDebugType::CUR_DIRTY_DETAIL_ONLY_TRACE) {
+    if (node.GetType() != RSRenderNodeType::SURFACE_NODE) {
         return false;
     }
-    if (dirtyRegionDebugType_ == DirtyRegionDebugType::CUR_DIRTY_DETAIL_ONLY_TRACE) {
-        auto i = DirtyRegionType::UPDATE_DIRTY_REGION;
-        for (; i < DirtyRegionType::TYPE_AMOUNT; i = (DirtyRegionType)(i + 1)) {
-            DrawAndTraceSingleDirtyRegionTypeForDFX(node, i, false);
+    const auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(node);
+    if (!surfaceNode.IsLeashWindow()) {
+        return false;
+    }
+    // check leashWindow surface has first level mainwindow node
+    auto children = node.GetSortedChildren();
+    auto iter = std::find_if((*children).begin(), (*children).end(),
+        [](const std::shared_ptr<RSRenderNode>& node) {
+        if (node && node->GetType() == RSRenderNodeType::SURFACE_NODE) {
+            const auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(*node);
+            return surfaceNode.IsMainWindowType();
         }
+        return false;
+    });
+    return iter != (*children).end();
+}
+
+bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) const
+{
+    if (!curSurfaceNode_ && node.GetType() != RSRenderNodeType::RS_NODE) {
         return true;
     }
-    const std::map<DirtyRegionDebugType, DirtyRegionType> DIRTY_REGION_DEBUG_TYPE_MAP {
-        { DirtyRegionDebugType::UPDATE_DIRTY_REGION, DirtyRegionType::UPDATE_DIRTY_REGION },
-        { DirtyRegionDebugType::OVERLAY_RECT, DirtyRegionType::OVERLAY_RECT },
-        { DirtyRegionDebugType::FILTER_RECT, DirtyRegionType::FILTER_RECT },
-        { DirtyRegionDebugType::SHADOW_RECT, DirtyRegionType::SHADOW_RECT },
-        { DirtyRegionDebugType::PREPARE_CLIP_RECT, DirtyRegionType::PREPARE_CLIP_RECT },
-        { DirtyRegionDebugType::REMOVE_CHILD_RECT, DirtyRegionType::REMOVE_CHILD_RECT },
-    };
-    auto matchType = DIRTY_REGION_DEBUG_TYPE_MAP.find(dirtyRegionDebugType_);
-    if (matchType != DIRTY_REGION_DEBUG_TYPE_MAP.end()) {
-        DrawAndTraceSingleDirtyRegionTypeForDFX(node, matchType->second);
-    }
-    return true;
+    return IsLeashAndHasMainSubNode(node);
 }
 
-void RSUniRenderVisitor::DrawSurfaceOpaqueRegionForDFX(RSSurfaceRenderNode& node)
+void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
 {
-    const auto& opaqueRegionRects = node.GetOpaqueRegion().GetRegionRects();
-    for (const auto &subRect: opaqueRegionRects) {
-#ifndef USE_ROSEN_DRAWING
-        DrawDirtyRectForDFX(subRect.ToRectI(), SK_ColorGREEN, SkPaint::kFill_Style, 0.2f, 0);
-#else
-        DrawDirtyRectForDFX(subRect.ToRectI(), Drawing::Color::COLOR_GREEN,
-            RSPaintStyle::FILL, 0.2f, 0);
-#endif
+    MergeRemovedChildDirtyRegion(node, true);
+    if (node.LastFrameSubTreeSkipped() && curSurfaceDirtyManager_) {
+        node.ForceMergeSubTreeDirtyRegion(*curSurfaceDirtyManager_, prepareClipRect_);
     }
+    bool animationBackup = ancestorNodeHasAnimation_;
+    ancestorNodeHasAnimation_ = ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation();
+    node.ResetChildRelevantFlags();
+    node.ResetChildUifirstSupportFlag();
+    auto children = node.GetSortedChildren();
+    if (NeedPrepareChindrenInReverseOrder(node)) {
+        std::for_each(
+            (*children).rbegin(), (*children).rend(), [this, &node](const std::shared_ptr<RSRenderNode>& child) {
+            if (!child) {
+                return;
+            }
+            auto containerDirty = curContainerDirty_;
+            curDirty_ = child->IsDirty();
+            curContainerDirty_ = curContainerDirty_ || child->IsDirty();
+            child->SetFirstLevelCrossNode(node.IsFirstLevelCrossNode() || child->IsCrossNode());
+            child->QuickPrepare(shared_from_this());
+            curContainerDirty_ = containerDirty;
+        });
+    } else {
+        std::for_each(
+            (*children).begin(), (*children).end(), [this, &node](const std::shared_ptr<RSRenderNode>& child) {
+            if (!child) {
+                return;
+            }
+            curDirty_ = child->IsDirty();
+            child->SetFirstLevelCrossNode(node.IsFirstLevelCrossNode() || child->IsCrossNode());
+            child->QuickPrepare(shared_from_this());
+        });
+    }
+    ancestorNodeHasAnimation_ = animationBackup;
+    node.ResetGeoUpdateDelay();
 }
 
-void RSUniRenderVisitor::ProcessChildren(RSRenderNode& node)
+bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
 {
-    for (auto& child : node.GetSortedChildren()) {
-        if (ProcessSharedTransitionNode(*child)) {
-            child->Process(shared_from_this());
-        }
+    // 1 init curDisplay and curDisplayDirtyManager
+    currentVisitDisplay_ = node.GetScreenId();
+    displayHasSecSurface_.emplace(currentVisitDisplay_, false);
+    displayHasSkipSurface_.emplace(currentVisitDisplay_, false);
+    displayHasSnapshotSkipSurface_.emplace(currentVisitDisplay_, false);
+    displayHasProtectedSurface_.emplace(currentVisitDisplay_, false);
+    displaySpecailSurfaceChanged_.emplace(currentVisitDisplay_, false);
+    hasCaptureWindow_.emplace(currentVisitDisplay_, false);
+    hasFingerprint_.emplace(currentVisitDisplay_, false);
+    curDisplayDirtyManager_ = node.GetDirtyManager();
+    curDisplayNode_ = node.shared_from_this()->ReinterpretCastTo<RSDisplayRenderNode>();
+    if (!curDisplayDirtyManager_ || !curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::InitDisplayInfo dirtyMgr or node ptr is nullptr");
+        return false;
     }
-}
+    curDisplayDirtyManager_->Clear();
+    transparentCleanFilter_.clear();
+    transparentDirtyFilter_.clear();
+    globalSurfaceBounds_.clear();
+    node.SetHasChildCrossNode(false);
+    node.SetIsFirstVisitCrossNodeDisplay(false);
+    node.SetHasUniRenderHdrSurface(false);
+    // 2 init screenManager info
+    screenManager_ = CreateOrGetScreenManager();
+    if (!screenManager_) {
+        RS_LOGE("RSUniRenderVisitor::InitDisplayInfo screenManager_ is nullptr");
+        return false;
+    }
+    screenInfo_ = screenManager_->QueryScreenInfo(node.GetScreenId());
+    screenRect_ = screenInfo_.activeRect.IsEmpty() ? RectI{0, 0, screenInfo_.width, screenInfo_.height} :
+        screenInfo_.activeRect;
+    curDisplayDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
+    curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
 
-void RSUniRenderVisitor::ProcessParallelDisplayRenderNode(RSDisplayRenderNode& node)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_VK)
-    RS_TRACE_NAME("ProcessParallelDisplayRenderNode[" + std::to_string(node.GetId()));
-    RS_LOGD("RSUniRenderVisitor::ProcessParallelDisplayRenderNode node: %" PRIu64 ", child size:%u", node.GetId(),
-        node.GetChildrenCount());
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode ScreenManager is nullptr");
-        return;
-    }
-    screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
-    isSecurityDisplay_ = node.GetSecurityDisplay();
-    switch (screenInfo_.state) {
-        case ScreenState::HDI_OUTPUT_ENABLE:
-            node.SetCompositeType(node.IsForceSoftComposite() ?
-                RSDisplayRenderNode::CompositeType::SOFTWARE_COMPOSITE :
-                RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE);
-            break;
-        case ScreenState::PRODUCER_SURFACE_ENABLE:
-        default:
-            RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode ScreenState only support HDI_OUTPUT_ENABLE");
-            return;
-    }
-    offsetX_ = node.GetDisplayOffsetX();
-    offsetY_ = node.GetDisplayOffsetY();
-    processor_ = RSProcessorFactory::CreateProcessor(node.GetCompositeType());
-    if (processor_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode: RSProcessor is null!");
-        return;
+    // 3 init Occlusion info
+    needRecalculateOcclusion_ = false;
+    accumulatedOcclusionRegion_.Reset();
+    occlusionRegionWithoutSkipLayer_.Reset();
+    if (!curMainAndLeashWindowNodesIds_.empty()) {
+        std::queue<NodeId>().swap(curMainAndLeashWindowNodesIds_);
     }
 
-    // ParallelDisplayRenderNode cannot have mirror source.
-    if (!processor_->Init(node, node.GetDisplayOffsetX(), node.GetDisplayOffsetY(),
-        INVALID_SCREEN_ID, renderEngine_)) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode: processor init failed!");
-        return;
+    // 4. check isHardwareForcedDisabled
+    auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
+    if (geoPtr == nullptr) {
+        RS_LOGE("RSUniRenderVisitor::InitDisplayInfo geoPtr is nullptr");
+        return false;
     }
-    std::shared_ptr<RSBaseRenderNode> nodePtr = node.shared_from_this();
-    auto displayNodePtr = nodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
-    if (!displayNodePtr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode ReinterpretCastTo fail");
-        return;
+    if (geoPtr->IsNeedClientCompose()) {
+        isHardwareForcedDisabled_ = true;
     }
-    if (renderFrame_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode renderFrame_ nullptr");
-        return;
-    }
-    std::shared_ptr<RSCanvasListener> overdrawListener = nullptr;
-    AddOverDrawListener(renderFrame_, overdrawListener);
 
-    if (canvas_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessParallelDisplayRenderNode: failed to create canvas");
-        return;
-    }
-    canvas_->clear(SK_ColorTRANSPARENT);
-    RSPropertiesPainter::SetBgAntiAlias(true);
-    int saveCount = canvas_->save();
-    canvas_->SetHighContrast(renderEngine_->IsHighContrastEnabled());
-    auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    if (geoPtr != nullptr) {
-        canvas_->concat(geoPtr->GetMatrix());
-    }
-    for (auto& childNode : node.GetChildren()) {
-        RSParallelRenderManager::Instance()->StartTiming(parallelRenderVisitorIndex_);
-        childNode->Process(shared_from_this());
-        RSParallelRenderManager::Instance()->StopTimingAndSetRenderTaskCost(
-            parallelRenderVisitorIndex_, childNode->GetId(), TaskType::PROCESS_TASK);
-    }
-    canvas_->restoreToCount(saveCount);
-
-    if (overdrawListener != nullptr) {
-        overdrawListener->Draw();
-    }
-    DrawWatermarkIfNeed();
-    RS_TRACE_BEGIN("ProcessParallelDisplayRenderNode:FlushFrame");
-    renderFrame_->Flush();
-    RS_TRACE_END();
-    RS_LOGD("RSUniRenderVisitor::ProcessParallelDisplayRenderNode end");
-#endif
-}
-
-void RSUniRenderVisitor::ProcessDisplayRenderNode(RSDisplayRenderNode& node)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_VK)
-    if (node.IsParallelDisplayNode()) {
-        ProcessParallelDisplayRenderNode(node);
-        return;
-    }
-#endif
-    RS_TRACE_NAME("ProcessDisplayRenderNode[" + std::to_string(node.GetScreenId()) + "]" +
-        node.GetDirtyManager()->GetDirtyRegion().ToString().c_str());
-    RS_LOGD("RSUniRenderVisitor::ProcessDisplayRenderNode node: %" PRIu64 ", child size:%u", node.GetId(),
-        node.GetChildrenCount());
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_GL)
-    bool isNeedCalcCost = node.GetSurfaceChangedRects().size() > 0;
-#endif
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode ScreenManager is nullptr");
-        return;
-    }
-    screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
-    isSecurityDisplay_ = node.GetSecurityDisplay();
+    // 5. check compositeType
     auto mirrorNode = node.GetMirrorSource().lock();
+    node.SetIsMirrorScreen(mirrorNode != nullptr);
     switch (screenInfo_.state) {
-        case ScreenState::PRODUCER_SURFACE_ENABLE:
+        case ScreenState::SOFTWARE_OUTPUT_ENABLE:
             node.SetCompositeType(mirrorNode ?
                 RSDisplayRenderNode::CompositeType::UNI_RENDER_MIRROR_COMPOSITE :
                 RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE);
@@ -1662,2320 +1495,2250 @@ void RSUniRenderVisitor::ProcessDisplayRenderNode(RSDisplayRenderNode& node)
                 RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE);
             break;
         default:
-            RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode ScreenState unsupported");
-            return;
-    }
-    offsetX_ = node.GetDisplayOffsetX();
-    offsetY_ = node.GetDisplayOffsetY();
-    processor_ = RSProcessorFactory::CreateProcessor(node.GetCompositeType());
-    if (processor_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode: RSProcessor is null!");
-        return;
+            return false;
     }
 
-    if (renderEngine_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode: renderEngine is null!");
-        return;
+    // init hdr and color gamut info
+    node.SetHdrVideo(false, HDR_TYPE::VIDEO);
+    node.SetPixelFormat(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888);
+    node.SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
+    return true;
+}
+
+bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node)
+{
+    // 1. init and record surface info
+    if (node.GetName().find(CAPTURE_WINDOW_NAME) != std::string::npos) {
+        hasCaptureWindow_[currentVisitDisplay_] = true;
     }
-    if (!processor_->Init(node, node.GetDisplayOffsetX(), node.GetDisplayOffsetY(),
-        mirrorNode ? mirrorNode->GetScreenId() : INVALID_SCREEN_ID, renderEngine_)) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode: processor init failed!");
-        return;
-    }
-    std::shared_ptr<RSBaseRenderNode> nodePtr = node.shared_from_this();
-    auto displayNodePtr = nodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
-    if (!displayNodePtr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode ReinterpretCastTo fail");
-        return;
-    }
-    if (!node.IsSurfaceCreated()) {
-        sptr<IBufferConsumerListener> listener = new RSUniRenderListener(displayNodePtr);
-        if (!node.CreateSurface(listener)) {
-            RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode CreateSurface failed");
-            return;
+    node.UpdateUIFirstFrameGravity();
+    if (node.IsMainWindowType() || node.IsLeashWindow()) {
+        // UpdateCurCornerRadius must process before curSurfaceNode_ update
+        node.UpdateCurCornerRadius(curCornerRadius_);
+        curSurfaceNode_ = node.ReinterpretCastTo<RSSurfaceRenderNode>();
+        // dirty manager should not be overrode by cross node in expand screen
+        curSurfaceDirtyManager_ = (!curDisplayNode_->IsFirstVisitCrossNodeDisplay() && node.IsFirstLevelCrossNode()) ?
+            std::make_shared<RSDirtyRegionManager>() : node.GetDirtyManager();
+        if (!curSurfaceDirtyManager_ || !curSurfaceNode_) {
+            RS_LOGE("RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc %{public}s has invalid"
+                " SurfaceDirtyManager or node ptr", node.GetName().c_str());
+            return false;
+        }
+        curSurfaceDirtyManager_->Clear();
+        curSurfaceDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
+        curSurfaceDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+        filterInGlobal_ = curSurfaceNode_->IsTransparent();
+        // update surfaceNode contentDirty and subTreeDirty flag for UIFirst purging policy
+        RSMainThread::Instance()->CheckAndUpdateInstanceContentStaticStatus(curSurfaceNode_);
+        curSurfaceNode_->UpdateSurfaceCacheContentStaticFlag(IsAccessibilityConfigChanged());
+        curSurfaceNode_->UpdateSurfaceSubTreeDirtyFlag();
+        curSurfaceNode_->SetLeashWindowVisibleRegionEmpty(false);
+    } else if (node.IsAbilityComponent()) {
+        if (auto nodePtr = node.ReinterpretCastTo<RSSurfaceRenderNode>()) {
+            RSMainThread::Instance()->CheckAndUpdateInstanceContentStaticStatus(nodePtr);
+            nodePtr->UpdateSurfaceCacheContentStaticFlag(IsAccessibilityConfigChanged());
         }
     }
-
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // [PLANNING]: processing of layers z-order to be implemented
-    if (drivenInfo_ && !drivenInfo_->prepareInfo.hasInvalidScene) {
-        drivenInfo_->currDrivenRenderMode = RSDrivenRenderManager::GetInstance().GetUniDrivenRenderMode();
-        globalZOrder_ = RSDrivenRenderManager::GetInstance().GetUniRenderGlobalZOrder();
+    // 2. update surface info and CheckIfOcclusionReusable
+    node.SetAncestorDisplayNode(curDisplayNode_); // set for boot animation
+    node.UpdateAncestorDisplayNodeInRenderParams();
+    node.CleanDstRectChanged();
+    // [planning] check node isDirty can be optimized.
+    needRecalculateOcclusion_ = needRecalculateOcclusion_ || node.IsDirty() ||
+        node.CheckIfOcclusionReusable(preMainAndLeashWindowNodesIds_);
+    if (autoCacheEnable_ && node.IsAppWindow()) {
+        node.OpincSetInAppStateStart(unchangeMarkInApp_);
+    }
+    // 3. check color space pixelFormat and update RelMatrix
+    CheckColorSpace(node);
+    CheckPixelFormat(node);
+    if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetBuffer()) {
+        node.SetBufferRelMatrix(RSUniRenderUtil::GetMatrixOfBufferToRelRect(node));
+    }
+#ifdef RS_ENABLE_GPU
+    if (node.IsHardwareEnabledTopSurface() && node.ShouldPaint()) {
+        RSPointerWindowManager::Instance().CollectInfoForHardCursor(curDisplayNode_->GetId(),
+            node.GetRenderDrawable());
     }
 #endif
+    node.setQosCal((RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) &&
+        RSSystemParameters::GetVSyncControlEnabled());
+    return true;
+}
 
-    if (mirrorNode) {
-        auto processor = std::static_pointer_cast<RSUniRenderVirtualProcessor>(processor_);
-        if (displayHasSecSurface_[mirrorNode->GetScreenId()] > 0 &&
-            mirrorNode->GetSecurityDisplay() != isSecurityDisplay_ &&
-            processor) {
-            canvas_ = processor->GetCanvas();
-            if (canvas_ == nullptr) {
-                RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode failed to get canvas.");
+bool RSUniRenderVisitor::AfterUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node)
+{
+    // 1. Update surfaceNode info and AppWindow gravity
+    const auto& property = node.GetRenderProperties();
+    if (node.IsAppWindow()) {
+        boundsRect_ = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
+        frameGravity_ = property.GetFrameGravity();
+    }
+    auto& geoPtr = property.GetBoundsGeometry();
+    if (geoPtr == nullptr) {
+        return false;
+    }
+    UpdateDstRect(node, geoPtr->GetAbsRect(), prepareClipRect_);
+    node.UpdatePositionZ();
+    if (node.IsHardwareEnabledType() && node.GetZorderChanged() && curSurfaceNode_) {
+        curSurfaceNode_->SetNeedCollectHwcNode(true);
+    }
+    UpdateSurfaceRenderNodeScale(node);
+    UpdateSurfaceRenderNodeRotate(node);
+    if (node.IsMainWindowType() || node.IsLeashWindow()) {
+        curDisplayNode_->UpdateSurfaceNodePos(node.GetId(), node.GetOldDirtyInSurface());
+        curDisplayNode_->AddSurfaceNodePosByDescZOrder(node.GetId(), node.GetOldDirtyInSurface());
+    }
+    // 2. Update Occlusion info before children preparation
+    if (node.IsMainWindowType()) {
+        CalculateOcclusion(node);
+        if (node.GetFirstLevelNodeId() == node.GetId()) {
+            globalSurfaceBounds_.emplace_back(node.GetAbsDrawRect());
+        }
+    }
+    // 3. Update HwcNode Info for appNode
+    UpdateHwcNodeInfoForAppNode(node);
+    if (node.IsHardwareEnabledTopSurface()) {
+        UpdateSrcRect(node, geoPtr->GetAbsMatrix(), geoPtr->GetAbsRect());
+    }
+    return true;
+}
+
+void RSUniRenderVisitor::UpdateLeashWindowVisibleRegionEmpty(RSSurfaceRenderNode& node)
+{
+    if (!node.IsLeashWindow()) {
+        return;
+    }
+    bool isVisibleRegionEmpty = true;
+    for (const auto& child : *node.GetSortedChildren()) {
+        const auto childSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
+        if (childSurfaceNode && childSurfaceNode->IsAppWindow()) {
+            // leash window is visible when child app has visible region
+            if (!childSurfaceNode->GetVisibleRegion().IsEmpty()) {
+                isVisibleRegionEmpty = false;
+            } else {
+                RS_OPTIONAL_TRACE_NAME_FMT("%s's visible region is empty", childSurfaceNode->GetName().c_str());
+            }
+        } else {
+            // leash window is visible when child is not app window node
+            isVisibleRegionEmpty = false;
+        }
+        if (!isVisibleRegionEmpty) {
+            break;
+        }
+    }
+    node.SetLeashWindowVisibleRegionEmpty(isVisibleRegionEmpty);
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node)
+{
+    // app node
+    if (node.GetNeedCollectHwcNode()) {
+        node.ResetChildHardwareEnabledNodes();
+        node.SetExistTransparentHardwareEnabledNode(false);
+    }
+    // hwc node
+    if (node.IsHardwareEnabledType() && curSurfaceNode_) {
+        if (curSurfaceNode_->GetNeedCollectHwcNode()) {
+            curSurfaceNode_->AddChildHardwareEnabledNode(node.ReinterpretCastTo<RSSurfaceRenderNode>());
+        }
+        if (!node.GetHardWareDisabledByReverse()) {
+            node.SetHardwareForcedDisabledState(node.GetIsHwcPendingDisabled());
+            node.SetIsHwcPendingDisabled(false);
+        }
+        node.SetInFixedRotation(displayNodeRotationChanged_ || isScreenRotationAnimating_);
+        if (!IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable() ||
+            curSurfaceNode_->GetVisibleRegion().IsEmpty() ||
+            !node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer()) {
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by param/invisible/no buffer",
+                node.GetName().c_str(), node.GetId());
+#ifdef HIPERF_TRACE_ENABLE
+            RS_LOGW("hiperf_surface: name:%s disabled by param/invisible/no buffer, "
+                "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", node.GetName().c_str(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom());
+#endif
+            node.SetHardwareForcedDisabledState(true);
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node.GetId(),
+                HwcDisabledReasons::DISABLED_BY_INVALID_PARAM, node.GetName());
+            if (!node.GetFixRotationByUser()) {
                 return;
             }
-#ifndef USE_ROSEN_DRAWING
-            if (cacheImgForCapture_ && displayHasSecSurface_[mirrorNode->GetScreenId()] == 1) {
-                canvas_->save();
-                // If both canvas and skImage have rotated, we need to reset the canvas
-                if (resetRotate_) {
-                    SkMatrix invertMatrix;
-                    if (processor->GetScreenTransformMatrix().invert(&invertMatrix)) {
-                        canvas_->concat(invertMatrix);
-                    }
-                }
-                SkPaint paint;
-                paint.setAntiAlias(true);
-#ifdef NEW_SKIA
-                canvas_->drawImage(cacheImgForCapture_, 0, 0, SkSamplingOptions(), &paint);
-#else
-                paint.setFilterQuality(SkFilterQuality::kLow_SkFilterQuality);
-                canvas_->drawImage(cacheImgForCapture_, 0, 0, &paint);
-#endif
-                canvas_->restore();
-                DrawWatermarkIfNeed();
-            } else {
-                int saveCount = canvas_->save();
-                ProcessChildren(*mirrorNode);
-                DrawWatermarkIfNeed();
-                canvas_->restoreToCount(saveCount);
-            }
-#else
-            if (cacheImgForCapture_ && displayHasSecSurface_[mirrorNode->GetScreenId()] == 1) {
-                canvas_->Save();
-                // If both canvas and skImage have rotated, we need to reset the canvas
-                if (resetRotate_) {
-                    Drawing::Matrix invertMatrix;
-                    if (processor->GetScreenTransformMatrix().Invert(invertMatrix)) {
-                        canvas_->ConcatMatrix(invertMatrix);
-                    }
-                }
-                Drawing::Brush brush;
-                brush.SetAntiAlias(true);
-                canvas_->AttachBrush(brush);
-                canvas_->DrawImage(*cacheImgForCapture_, 0, 0, Drawing::SamplingOptions());
-                canvas_->DetachBrush();
-                canvas_->Restore();
-                DrawWatermarkIfNeed();
-            } else {
-                auto saveCount = canvas_->GetSaveCount();
-                canvas_->Save();
-                ProcessChildren(*mirrorNode);
-                DrawWatermarkIfNeed();
-                canvas_->RestoreToCount(saveCount);
-            }
-#endif
-        } else {
-            processor_->ProcessDisplaySurface(*mirrorNode);
         }
-    } else if (node.GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
-        auto processor = std::static_pointer_cast<RSUniRenderVirtualProcessor>(processor_);
-        canvas_ = processor->GetCanvas();
-        if (canvas_ == nullptr) {
-            RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode failed to get canvas.");
+        auto& geo = node.GetRenderProperties().GetBoundsGeometry();
+        if (geo == nullptr) {
             return;
         }
-        ProcessChildren(node);
-        DrawWatermarkIfNeed();
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    } else if (drivenInfo_ && drivenInfo_->currDrivenRenderMode == DrivenUniRenderMode::REUSE_WITH_CLIP_HOLE) {
-        RS_LOGD("RSUniRenderVisitor::ProcessDisplayRenderNode DrivenUniRenderMode is REUSE_WITH_CLIP_HOLE");
-        node.SetGlobalZOrder(globalZOrder_);
-        processor_->ProcessDisplaySurface(node);
+        UpdateSrcRect(node, geo->GetAbsMatrix(), geo->GetAbsRect());
+        UpdateHwcNodeByTransform(node, geo->GetAbsMatrix());
+        UpdateHwcNodeEnableByBackgroundAlpha(node);
+        UpdateHwcNodeEnableByBufferSize(node);
+        UpdateHwcNodeEnableBySrcRect(node);
+    }
+}
+
+void RSUniRenderVisitor::UpdateSrcRect(RSSurfaceRenderNode& node,
+    const Drawing::Matrix& absMatrix, const RectI& absRect)
+{
+    auto canvas = std::make_unique<Rosen::Drawing::Canvas>(screenInfo_.phyWidth, screenInfo_.phyHeight);
+    canvas->ConcatMatrix(absMatrix);
+
+    const auto& dstRect = node.GetDstRect();
+    Drawing::RectI dst = { std::round(dstRect.GetLeft()), std::round(dstRect.GetTop()), std::round(dstRect.GetRight()),
+                           std::round(dstRect.GetBottom()) };
+    node.UpdateSrcRect(*canvas.get(), dst);
+    if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetBuffer()) {
+        RSUniRenderUtil::UpdateRealSrcRect(node, absRect);
+    }
+}
+
+void RSUniRenderVisitor::UpdateDstRect(RSSurfaceRenderNode& node, const RectI& absRect, const RectI& clipRect)
+{
+    auto dstRect = absRect;
+    if (!node.IsHardwareEnabledTopSurface()) {
+        // If the screen is expanded, intersect the destination rectangle with the screen rectangle
+        dstRect = dstRect.IntersectRect(RectI(0, 0, screenInfo_.width, screenInfo_.height));
+        // global positon has been transformd to screen position in absRect
+    }
+    // If the node is a hardware-enabled type, intersect its destination rectangle with the prepare clip rectangle
+    if (node.IsHardwareEnabledType() || node.IsHardwareEnabledTopSurface()) {
+        dstRect = dstRect.IntersectRect(clipRect);
+        if (curSurfaceNode_ && (node.GetId() != curSurfaceNode_->GetId())) {
+            dstRect = dstRect.IntersectRect(curSurfaceNode_->GetDstRect());
+        }
+    }
+    dstRect.left_ = static_cast<int>(std::round(dstRect.left_ * screenInfo_.GetRogWidthRatio()));
+    dstRect.top_ = static_cast<int>(std::round(dstRect.top_ * screenInfo_.GetRogHeightRatio()));
+    dstRect.width_ = static_cast<int>(std::round(dstRect.width_ * screenInfo_.GetRogWidthRatio()));
+    dstRect.height_ = static_cast<int>(std::round(dstRect.height_ * screenInfo_.GetRogHeightRatio()));
+    // Set the destination rectangle of the node
+    node.SetDstRect(dstRect);
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
+{
+    if (!node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer()) {
+        return;
+    }
+    node.SetInFixedRotation(displayNodeRotationChanged_ || isScreenRotationAnimating_);
+    RSUniRenderUtil::DealWithNodeGravity(node, screenInfo_, totalMatrix);
+    RSUniRenderUtil::LayerRotate(node, screenInfo_);
+    RSUniRenderUtil::LayerCrop(node, screenInfo_);
+    RSUniRenderUtil::DealWithScalingMode(node, screenInfo_);
+    node.SetCalcRectInPrepare(true);
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node)
+{
+    if (node.GetAncoForceDoDirect()) {
+        return;
+    }
+    bool bgTransport =
+        static_cast<uint8_t>(node.GetRenderProperties().GetBackgroundColor().GetAlpha()) < UINT8_MAX;
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());
+    bool isSolidColorEnbaled = stagingSurfaceParams->GetSelfDrawingNodeType() == SelfDrawingNodeType::XCOM &&
+        node.GetRenderProperties().GetBackgroundColor() != RgbPalette::Black();
+    if (bgTransport) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by background color alpha < 1",
+            node.GetName().c_str(), node.GetId());
+        // use in skip updating hardware state for hwcnode with background alpha in specific situation
+        if (!RsCommonHook::Instance().GetHardwareEnabledByBackgroundAlphaFlag() &&
+            !node.IsHardwareEnableHint()) {
+#ifdef HIPERF_TRACE_ENABLE
+            RS_LOGW("hiperf_surface: name:%s disabled by background color alpha < 1, "
+                "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", node.GetName().c_str(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom());
 #endif
-    } else {
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-        curDisplayDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-        if (isSurfaceRotationChanged_) {
-            curDisplayDirtyManager_->MergeSurfaceRect();
-            isOpDropped_ = false;
-            isSurfaceRotationChanged_ = false;
+            node.SetHardwareForcedDisabledState(true);
         }
-        if (isPartialRenderEnabled_) {
-            CalcDirtyDisplayRegion(displayNodePtr);
-            AddContainerDirtyToGlobalDirty(displayNodePtr);
-            // Aligning displayRenderNode and surfaceRenderNode dirty region before merge dirty filter region
-            if (isDirtyRegionAlignedEnable_) {
-                AlignGlobalAndSurfaceDirtyRegions(displayNodePtr);
-            }
-            CalcDirtyFilterRegion(displayNodePtr);
-            displayNodePtr->ClearCurrentSurfacePos();
-        } else {
-            // if isPartialRenderEnabled_ is disabled for some reason (i.e. screen rotation),
-            // we should keep a fullscreen dirtyregion history to avoid dirtyregion losses.
-            // isPartialRenderEnabled_ should not be disabled after current position.
-            curDisplayDirtyManager_->MergeSurfaceRect();
-            curDisplayDirtyManager_->UpdateDirty(isDirtyRegionAlignedEnable_);
+        curSurfaceNode_->SetExistTransparentHardwareEnabledNode(true);
+        node.SetNodeHasBackgroundColorAlpha(true);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node.GetId(),
+            HwcDisabledReasons::DISABLED_BY_BACKGROUND_ALPHA, node.GetName());
+    } else if (RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag() && isSolidColorEnbaled) {
+        if (!RSSystemParameters::GetSolidLayerHwcEnabled()) {
+            node.SetHardwareForcedDisabledState(true);
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by solidLayer switch",
+                node.GetName().c_str(), node.GetId());
+            return;
         }
-        if (isOpDropped_ && dirtySurfaceNodeMap_.empty() && !curDisplayDirtyManager_->IsCurrentFrameDirty()) {
-            RS_LOGD("DisplayNode skip");
-            RS_TRACE_NAME("DisplayNode skip");
-            if (!IsHardwareComposerEnabled()) {
+        stagingSurfaceParams->SetIsHwcEnabledBySolidLayer(true);
+    } else if (!RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag() && isSolidColorEnbaled) {
+        node.SetHardwareForcedDisabledState(true);
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by solid background color",
+            node.GetName().c_str(), node.GetId());
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node.GetId(),
+            HwcDisabledReasons::DISABLED_BY_SOLID_BACKGROUND_ALPHA, node.GetName());
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByBufferSize(RSSurfaceRenderNode& node)
+{
+    if (!node.IsRosenWeb() || node.IsHardwareForcedDisabled()) {
+        return;
+    }
+    if (!node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer()) {
+        return;
+    }
+    const auto& property = node.GetRenderProperties();
+    auto gravity = property.GetFrameGravity();
+    if (gravity != Gravity::TOP_LEFT) {
+        return;
+    }
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    auto consumer = surfaceHandler->GetConsumer();
+    if (consumer == nullptr) {
+        return;
+    }
+
+    auto buffer = surfaceHandler->GetBuffer();
+    const auto bufferWidth = buffer->GetSurfaceBufferWidth();
+    const auto bufferHeight = buffer->GetSurfaceBufferHeight();
+    auto boundsWidth = property.GetBoundsWidth();
+    auto boundsHeight = property.GetBoundsHeight();
+
+    auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
+        RS_LOGE("RSUniRenderVisitor::UpdateHwcNodeEnableByBufferSize GetSurfaceBufferTransformType failed");
+    }
+    if (transformType == GraphicTransformType::GRAPHIC_ROTATE_270 ||
+        transformType == GraphicTransformType::GRAPHIC_ROTATE_90) {
+        std::swap(boundsWidth, boundsHeight);
+    }
+    if ((bufferWidth < boundsWidth) || (bufferHeight < boundsHeight)) {
+        RS_OPTIONAL_TRACE_NAME_FMT(
+            "hwc debug: name:%s id:%" PRIu64 " buffer:[%d, %d] bounds:[%f, %f] disabled by buffer nonmatching",
+            node.GetName().c_str(), node.GetId(), bufferWidth, bufferHeight, boundsWidth, boundsHeight);
+#ifdef HIPERF_TRACE_ENABLE
+            RS_LOGW("hiperf_surface: name:%s buffer:[%d, %d] bounds:[%f, %f] disabled by buffer nonmatching, "
+                "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]",
+                node.GetName().c_str(), bufferWidth, bufferHeight, boundsWidth, boundsHeight,
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom());
+#endif
+        node.SetHardwareForcedDisabledState(true);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(
+            node.GetId(), HwcDisabledReasons::DISABLED_BY_BUFFER_NONMATCH, node.GetName());
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableBySrcRect(RSSurfaceRenderNode& node)
+{
+    if (node.IsHardwareForcedDisabled()) {
+        return;
+    }
+    bool hasRotation = false;
+    if (node.GetRSSurfaceHandler() && node.GetRSSurfaceHandler()->GetConsumer()) {
+        const auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
+        auto rotation = RSBaseRenderUtil::GetRotateTransform(
+            RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, node.GetRSSurfaceHandler()->GetBuffer()));
+        hasRotation = rotation == GRAPHIC_ROTATE_90 || rotation == GRAPHIC_ROTATE_270;
+    }
+    node.UpdateHwcDisabledBySrcRect(hasRotation);
+    if (node.IsHardwareDisabledBySrcRect()) {
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface: name:%s disabled by src Rect, surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]",
+            node.GetName().c_str(),
+            node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+            node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom(),
+            node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+            node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom());
+#endif
+        node.SetHardwareForcedDisabledState(true);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node.GetId(),
+            HwcDisabledReasons::DISABLED_BY_SRC_PIXEL, node.GetName());
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(std::vector<RectI>& hwcRects,
+    std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
+{
+    if (hwcNode->IsHardwareForcedDisabled()) {
+        return;
+    }
+    auto dst = hwcNode->GetDstRect();
+    if (hwcNode->GetAncoForceDoDirect()) {
+        hwcRects.emplace_back(dst);
+        return;
+    }
+    for (const auto& rect : hwcRects) {
+        const bool isIntersect = !dst.IntersectRect(rect).IsEmpty();
+        if (isIntersect && !RsCommonHook::Instance().GetHardwareEnabledByHwcnodeBelowSelfInAppFlag() &&
+            !hwcNode->IsHardwareEnableHint()) {
+            if (RsCommonHook::Instance().GetVideoSurfaceFlag() &&
+                ((dst.GetBottom() - rect.GetTop() <= MIN_OVERLAP && dst.GetBottom() - rect.GetTop() >= 0) ||
+                (rect.GetBottom() - dst.GetTop() <= MIN_OVERLAP && rect.GetBottom() - dst.GetTop() >= 0))) {
                 return;
             }
-            bool needCreateDisplayNodeLayer = false;
-            for (auto& surfaceNode: hardwareEnabledNodes_) {
-                if (!surfaceNode->IsHardwareForcedDisabled()) {
-                    needCreateDisplayNodeLayer = true;
-                    processor_->ProcessSurface(*surfaceNode);
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by hwc node above",
+                hwcNode->GetName().c_str(), hwcNode->GetId());
+#ifdef HIPERF_TRACE_ENABLE
+            RS_LOGW("hiperf_surface: name:%s disabled by hwc node above, "
+                "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", hwcNode->GetName().c_str(),
+                hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom(),
+                hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom());
+#endif
+            hwcNode->SetHardwareForcedDisabledState(true);
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNode->GetId(),
+                HwcDisabledReasons::DISABLED_BY_HWC_NODE_ABOVE, hwcNode->GetName());
+            return;
+        }
+    }
+    hwcRects.emplace_back(dst);
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByRotateAndAlpha(std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
+{
+    auto alpha = hwcNode->GetGlobalAlpha();
+    auto totalMatrix = hwcNode->GetTotalMatrix();
+    if (alpha < 1.0f) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by accumulated alpha:%.2f",
+            hwcNode->GetName().c_str(), hwcNode->GetId(), alpha);
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface: name:%s disabled by accumulated alpha:%.2f, "
+            "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", hwcNode->GetName().c_str(), alpha,
+                hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom(),
+                hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom());
+#endif
+        hwcNode->SetHardwareForcedDisabledState(true);
+        if (!ROSEN_EQ(alpha, 0.f)) {
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNode->GetId(),
+                HwcDisabledReasons::DISABLED_BY_ACCUMULATED_ALPHA, hwcNode->GetName());
+        }
+        return;
+    }
+    // [planning] degree only multiples of 90 now
+    int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(totalMatrix);
+    bool hasRotate = degree % RS_ROTATION_90 != 0 || RSUniRenderUtil::HasNonZRotationTransform(totalMatrix);
+    if (hasRotate) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by rotation:%d",
+            hwcNode->GetName().c_str(), hwcNode->GetId(), degree);
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface: name:%s disabled by rotation:%d, surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]",
+            hwcNode->GetName().c_str(), degree,
+            hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+            hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom(),
+            hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+            hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom());
+#endif
+        hwcNode->SetHardwareForcedDisabledState(true);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNode->GetId(),
+            HwcDisabledReasons::DISABLED_BY_ROTATION, hwcNode->GetName());
+        return;
+    }
+}
+
+void RSUniRenderVisitor::ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr)
+{
+    if (hwcNodePtr == nullptr) {
+        return;
+    }
+    auto alpha = hwcNodePtr->GetGlobalAlpha();
+    RS_LOGD("rs debug: name:%{public}s id:%{public}" PRIu64 "src %{public}s dst %{public}s "
+        "alpha:%{public}.2f", hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId(),
+        hwcNodePtr->GetSrcRect().ToString().c_str(), hwcNodePtr->GetDstRect().ToString().c_str(), alpha);
+    if (ROSEN_EQ(alpha, 0.0f)) {
+        return;
+    }
+
+    if (!hwcNodePtr->GetRSSurfaceHandler() || !hwcNodePtr->GetRSSurfaceHandler()->GetBuffer()) {
+        RS_LOGD("rs debug: name:%{public}s id:%{public}" PRIu64 " handler or buffer is null, skip",
+            hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+        return;
+    }
+    if (hwcNodePtr->IsHardwareForcedDisabled()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("ProcessAncoNode: name:%s id:%" PRIu64 " hardware force disabled",
+            hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+    }
+    ancoHasGpu_ = (ancoHasGpu_ || hwcNodePtr->IsHardwareForcedDisabled());
+}
+
+void RSUniRenderVisitor::InitAncoStatus()
+{
+    ancoHasGpu_ = false;
+    ancoNodes_.clear();
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnable()
+{
+    InitAncoStatus();
+#ifdef HIPERF_TRACE_ENABLE
+    int inputHwclayers = 3;
+#endif
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    std::for_each(curMainAndLeashSurfaces.rbegin(), curMainAndLeashSurfaces.rend(),
+#ifdef HIPERF_TRACE_ENABLE
+        [this, &inputHwclayers](RSBaseRenderNode::SharedPtr& nodePtr) {
+#else
+        [this](RSBaseRenderNode::SharedPtr& nodePtr) {
+#endif
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
+        if (!surfaceNode) {
+            return;
+        }
+
+        if (RSSystemProperties::GetHveFilterEnabled()) {
+            const auto &preHwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+            for (const auto& preHwcNode : preHwcNodes) {
+                auto hwcNodePtr = preHwcNode.lock();
+                if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
+                    continue;
                 }
+                hwcNodePtr->ResetMakeImageState();
             }
-            if (needCreateDisplayNodeLayer) {
-                processor_->ProcessDisplaySurface(node);
-                processor_->PostProcess();
-            }
+        }
+
+        UpdateHwcNodeEnableByGlobalFilter(surfaceNode);
+        surfaceNode->ResetNeedCollectHwcNode();
+        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+        if (hwcNodes.empty()) {
             return;
         }
+#ifdef HIPERF_TRACE_ENABLE
+        inputHwclayers += hwcNodes.size();
 #endif
-
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_VK)
-        if (isParallel_ &&!isPartialRenderEnabled_) {
-            auto parallelRenderManager = RSParallelRenderManager::Instance();
-            vulkan::VulkanWindow::InitializeVulkan(
-                parallelRenderManager->GetParallelThreadNumber());
-            RS_TRACE_BEGIN("RSUniRender::VK::WaitFence");
-            vulkan::VulkanWindow::WaitForSharedFence();
-            vulkan::VulkanWindow::ResetSharedFence();
-            RS_TRACE_END();
-            parallelRenderManager->CopyVisitorAndPackTask(*this, node);
-            parallelRenderManager->InitDisplayNodeAndRequestFrame(renderEngine_, screenInfo_);
-            parallelRenderManager->LoadBalanceAndNotify(TaskType::PROCESS_TASK);
-            parallelRenderManager->WaitProcessEnd();
-            parallelRenderManager->CommitSurfaceNum(node.GetChildrenCount());
-            vulkan::VulkanWindow::PresentAll();
-
-            RS_TRACE_BEGIN("RSUniRender:WaitUtilUniRenderFinished");
-            RSMainThread::Instance()->WaitUtilUniRenderFinished();
-            RS_TRACE_END();
-
-            parallelRenderManager->ProcessParallelDisplaySurface(*this);
-            processor_->PostProcess();
-
-            parallelRenderManager->ReleaseBuffer();
-
-            isParallel_ = false;
-            return;
-        }
-#endif
-
-        auto rsSurface = node.GetRSSurface();
-        if (rsSurface == nullptr) {
-            RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode No RSSurface found");
-            return;
-        }
-        rsSurface->SetColorSpace(newColorSpace_);
-        // we should request a framebuffer whose size is equals to the physical screen size.
-        RS_TRACE_BEGIN("RSUniRender:RequestFrame");
-        BufferRequestConfig bufferConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(screenInfo_, true);
-        if (hasFingerprint_) {
-            bufferConfig.format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_1010102;
-            RS_LOGD("RSUniRenderVisitor::ProcessDisplayRenderNode, RGBA 8888 to RGBA 1010102");
-        }
-        node.SetFingerprint(hasFingerprint_);
-        RS_TRACE_BEGIN("RSUniRender::wait for bufferRequest cond");
-        if (!RSMainThread::Instance()->WaitUntilDisplayNodeBufferReleased(node)) {
-            RS_TRACE_NAME("RSUniRenderVisitor no released buffer");
-        }
-        RS_TRACE_END();
-#ifdef NEW_RENDER_CONTEXT
-        renderFrame_ = renderEngine_->RequestFrame(std::static_pointer_cast<RSRenderSurfaceOhos>(rsSurface),
-            bufferConfig);
-#else
-        renderFrame_ = renderEngine_->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface), bufferConfig);
-#endif
-        RS_TRACE_END();
-
-        if (renderFrame_ == nullptr) {
-            RS_LOGE("RSUniRenderVisitor Request Frame Failed");
-            return;
-        }
-        std::shared_ptr<RSCanvasListener> overdrawListener = nullptr;
-        AddOverDrawListener(renderFrame_, overdrawListener);
-
-        if (canvas_ == nullptr) {
-            RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode: failed to create canvas");
-            return;
-        }
-
-#ifdef RS_ENABLE_RECORDING
-        RSRecordingCanvas canvas(node.GetRenderProperties().GetBoundsWidth(),
-                node.GetRenderProperties().GetBoundsHeight());
-        std::shared_ptr<RSPaintFilterCanvas> recordingCanvas;
-        bool recordingEnabled = false;
-        if (RSSystemProperties::GetRecordingEnabled()) {
-            RS_TRACE_BEGIN("RSUniRender:Recording begin");
-#ifdef RS_ENABLE_GL
-#ifdef NEW_SKIA
-            canvas.SetGrRecordingContext(canvas_->recordingContext());
-#else
-            canvas.SetGrContext(canvas_->getGrContext()); // SkImage::MakeFromCompressed need GrContext
-#endif
-#endif
-            recordingCanvas = std::make_shared<RSPaintFilterCanvas>(&canvas);
-            recordingEnabled = true;
-            swap(canvas_, recordingCanvas);
-            RSRecordingThread::Instance().CheckAndRecording();
-        }
-#endif
-
-#ifdef RS_ENABLE_VK
-        canvas_->clear(SK_ColorTRANSPARENT);
-#endif
-
-        int saveLayerCnt = 0;
-#ifndef USE_ROSEN_DRAWING
-        SkRegion region;
-#else
-        Drawing::Region region;
-#endif
-        Occlusion::Region dirtyRegionTest;
-        std::vector<RectI> rects;
-        bool clipPath = false;
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-        // Get displayNode buffer age in order to merge visible dirty region for displayNode.
-        // And then set egl damage region to improve uni_render efficiency.
-        if (isPartialRenderEnabled_) {
-            // Early history buffer Merging will have impact on Overdraw display, so we need to
-            // set the full screen dirty to avoid this impact.
-            if (RSOverdrawController::GetInstance().IsEnabled()) {
-                node.GetDirtyManager()->ResetDirtyAsSurfaceSize();
+        std::vector<RectI> hwcRects;
+        for (const auto& hwcNode : hwcNodes) {
+            auto hwcNodePtr = hwcNode.lock();
+            if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
+                continue;
             }
-            RS_TRACE_BEGIN("RSUniRender::GetBufferAge");
-            int bufferAge = renderFrame_->GetBufferAge();
-            RS_TRACE_END();
-            RSUniRenderUtil::MergeDirtyHistory(displayNodePtr, bufferAge, isDirtyRegionAlignedEnable_);
-            Occlusion::Region dirtyRegion = RSUniRenderUtil::MergeVisibleDirtyRegion(
-                displayNodePtr, isDirtyRegionAlignedEnable_);
-            dirtyRegionTest = dirtyRegion;
-            if (isDirtyRegionAlignedEnable_) {
-                SetSurfaceGlobalAlignedDirtyRegion(displayNodePtr, dirtyRegion);
-            } else {
-                SetSurfaceGlobalDirtyRegion(displayNodePtr);
+            if (hwcNodePtr->GetProtectedLayer()) {
+                drmNodes_.emplace_back(hwcNode);
+                auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(
+                    hwcNodePtr->GetFirstLevelNode());
+                hwcNodePtr->SetForceDisableClipHoleForDRM(firstLevelNode != nullptr &&
+                    firstLevelNode->GetRenderProperties().IsAttractionValid());
             }
-            rects = GetDirtyRects(dirtyRegion);
-            RectI rect = node.GetDirtyManager()->GetDirtyRegionFlipWithinSurface();
-            if (!rect.IsEmpty()) {
-                rects.emplace_back(rect);
-            }
-            if (!isDirtyRegionAlignedEnable_) {
-                auto disH = screenInfo_.GetRotatedHeight();
-                for (auto& r : rects) {
-#ifndef USE_ROSEN_DRAWING
-                    region.op(SkIRect::MakeXYWH(r.left_, disH - r.GetBottom(), r.width_, r.height_),
-                        SkRegion::kUnion_Op);
-#else
-                    Drawing::Region tmpRegion;
-                    tmpRegion.SetRect(Drawing::RectI(r.left_, disH - r.GetBottom(),
-                        r.left_ + r.width_, disH - r.GetBottom() + r.height_));
-                    region.Op(tmpRegion, Drawing::RegionOp::UNION);
-#endif
-                    RS_LOGD("SetDamageRegion %s", r.ToString().c_str());
-                }
-            }
-            // SetDamageRegion and opDrop will be disabled for dirty region DFX visualization
-            if (!isDirtyRegionDfxEnabled_ && !isTargetDirtyRegionDfxEnabled_ && !isOpaqueRegionDfxEnabled_) {
-                renderFrame_->SetDamageRegion(rects);
+            RSUniRenderUtil::UpdateHwcNodeProperty(hwcNodePtr);
+            UpdateHwcNodeEnableByRotateAndAlpha(hwcNodePtr);
+            UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(hwcRects, hwcNodePtr);
+            if ((hwcNodePtr->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE)) != 0) {
+                ancoNodes_.insert(hwcNodePtr);
             }
         }
-        if (isOpDropped_ && !isDirtyRegionAlignedEnable_) {
-#ifndef USE_ROSEN_DRAWING
-            if (region.isEmpty()) {
-                // [planning] Remove this after frame buffer can cancel
-                canvas_->clipRect(SkRect::MakeEmpty());
-            } else if (region.isRect()) {
-                canvas_->clipRegion(region);
-            } else {
-                RS_TRACE_NAME("RSUniRenderVisitor: clipPath");
-                clipPath = true;
-                SkPath dirtyPath;
-                region.getBoundaryPath(&dirtyPath);
-                canvas_->clipPath(dirtyPath, true);
-            }
-#else
-            RS_LOGD("[%s:%d] Drawing is not supported, canvas clipRegion", __func__, __LINE__);
+    });
+#ifdef HIPERF_TRACE_ENABLE
+    RS_LOGW("hiperf_surface_counter1 %{public}" PRIu64 " ", static_cast<uint64_t>(inputHwclayers));
 #endif
-        }
-#endif
-        RSPropertiesPainter::SetBgAntiAlias(true);
-        if (!isParallel_ || isUIFirst_) {
-#ifndef USE_ROSEN_DRAWING
-            int saveCount = canvas_->save();
-            canvas_->SetHighContrast(renderEngine_->IsHighContrastEnabled());
-            auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-            if (geoPtr != nullptr) {
-                // enable cache if screen rotation is not times of 90 degree
-                canvas_->SetCacheType(geoPtr->IsNeedClientCompose() ? RSPaintFilterCanvas::CacheType::ENABLED
-                                                                    : RSPaintFilterCanvas::CacheType::DISABLED);
-            }
-
-            bool needOffscreen = clipPath || canvas_->GetCacheType() == RSPaintFilterCanvas::CacheType::ENABLED;
-            if (needOffscreen) {
-                ClearTransparentBeforeSaveLayer(); // clear transparent before concat display node's matrix
-            }
-            if (geoPtr != nullptr) {
-                canvas_->concat(geoPtr->GetMatrix());
-            }
-            if (needOffscreen) {
-                // we are doing rotation animation, try offscreen render if capable
-                displayNodeMatrix_ = canvas_->getTotalMatrix();
-                PrepareOffscreenRender(node);
-                ProcessChildren(node);
-                FinishOffscreenRender();
-            } else {
-                // render directly
-                ProcessChildren(node);
-            }
-            canvas_->restoreToCount(saveCount);
-#else
-            int saveCount = canvas_->GetSaveCount();
-            canvas_->Save();
-            canvas_->SetHighContrast(renderEngine_->IsHighContrastEnabled());
-            auto geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-            if (geoPtr != nullptr) {
-                // enable cache if screen rotation is not times of 90 degree
-                canvas_->SetCacheType(geoPtr->IsNeedClientCompose() ? RSPaintFilterCanvas::CacheType::ENABLED
-                    : RSPaintFilterCanvas::CacheType::DISABLED);
-            }
-
-            bool needOffscreen = clipPath || canvas_->GetCacheType() == RSPaintFilterCanvas::CacheType::ENABLED;
-            if (needOffscreen) {
-                ClearTransparentBeforeSaveLayer(); // clear transparent before concat display node's matrix
-            }
-            if (geoPtr != nullptr) {
-                canvas_->ConcatMatrix(geoPtr->GetMatrix());
-            }
-            if (needOffscreen) {
-                // we are doing rotation animation, try offscreen render if capable
-                displayNodeMatrix_ = canvas_->GetTotalMatrix();
-                PrepareOffscreenRender(node);
-                ProcessChildren(node);
-                FinishOffscreenRender();
-            } else {
-                // render directly
-                ProcessChildren(node);
-            }
-
-            canvas_->RestoreToCount(saveCount);
-#endif
-        }
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_GL)
-        if ((isParallel_ && !isUIFirst_ && ((rects.size() > 0) || !isPartialRenderEnabled_)) && isCalcCostEnable_) {
-            auto parallelRenderManager = RSParallelRenderManager::Instance();
-            parallelRenderManager->CopyCalcCostVisitorAndPackTask(*this, node, isNeedCalcCost,
-                doAnimate_, isOpDropped_);
-            if (parallelRenderManager->IsNeedCalcCost()) {
-                parallelRenderManager->LoadBalanceAndNotify(TaskType::CALC_COST_TASK);
-                parallelRenderManager->WaitCalcCostEnd();
-                parallelRenderManager->UpdateNodeCost(node);
-            }
-        }
-        if (isParallel_ && !isUIFirst_ && ((rects.size() > 0) || !isPartialRenderEnabled_)) {
-            ClearTransparentBeforeSaveLayer();
-            auto parallelRenderManager = RSParallelRenderManager::Instance();
-            parallelRenderManager->SetFrameSize(screenInfo_.width, screenInfo_.height);
-            parallelRenderManager->CopyVisitorAndPackTask(*this, node);
-            parallelRenderManager->LoadBalanceAndNotify(TaskType::PROCESS_TASK);
-            parallelRenderManager->MergeRenderResult(*canvas_);
-            parallelRenderManager->CommitSurfaceNum(node.GetChildrenCount());
-            parallelRenderManager->ProcessFilterSurfaceRenderNode();
-        }
-#endif
-        if (saveLayerCnt > 0) {
-#ifndef USE_ROSEN_DRAWING
-#ifdef RS_ENABLE_GL
-#ifdef NEW_RENDER_CONTEXT
-            RSTagTracker tagTracker(
-                renderEngine_->GetDrawingContext()->GetDrawingContext(),
-                RSTagTracker::TAGTYPE::TAG_RESTORELAYER_DRAW_NODE);
-#else
-            RSTagTracker tagTracker(
-                renderEngine_->GetRenderContext()->GetGrContext(), RSTagTracker::TAGTYPE::TAG_RESTORELAYER_DRAW_NODE);
-#endif
-#endif
-            RS_TRACE_NAME("RSUniRender:RestoreLayer");
-            canvas_->restoreToCount(saveLayerCnt);
-#endif
-        }
-
-        if (overdrawListener != nullptr) {
-            overdrawListener->Draw();
-        }
-        DrawWatermarkIfNeed();
-        // the following code makes DirtyRegion visible, enable this method by turning on the dirtyregiondebug property
-        if (isPartialRenderEnabled_) {
-            if (isDirtyRegionDfxEnabled_) {
-                DrawAllSurfaceDirtyRegionForDFX(node, dirtyRegionTest);
-            }
-            if (isTargetDirtyRegionDfxEnabled_) {
-                DrawTargetSurfaceDirtyRegionForDFX(node);
-            }
-            if (isOpaqueRegionDfxEnabled_) {
-                DrawAllSurfaceOpaqueRegionForDFX(node);
-            }
-        }
-
-        if (isDrawingCacheEnabled_ && RSSystemParameters::GetDrawingCacheEnabledDfx()) {
-            DrawCacheRegionForDFX(cacheRenderNodeMapRects_);
-        }
-#ifdef RS_ENABLE_RECORDING
-        if (recordingEnabled) {
-            swap(canvas_, recordingCanvas);
-            auto drawCmdList = canvas.GetDrawCmdList();
-            RS_TRACE_BEGIN("RSUniRender:DrawCmdList Playback");
-            drawCmdList->Playback(*canvas_);
-            RS_TRACE_END();
-            RS_TRACE_BEGIN("RSUniRender:RecordingToFile curFrameNum = " +
-                std::to_string(RSRecordingThread::Instance().GetCurDumpFrame()));
-            RSRecordingThread::Instance().RecordingToFile(drawCmdList);
-            RS_TRACE_END();
-            RS_TRACE_END();
-        }
-#endif
-        RSBackgroundThread::Instance().PostTask([]() {
-#ifndef USE_ROSEN_DRAWING
-            RS_TRACE_NAME("RSUniRender:OpItemTasks ProcessTask");
-            OpItemTasks::Instance().ProcessTask();
-#endif
-        });
-        RS_TRACE_BEGIN("RSUniRender:FlushFrame");
-        renderFrame_->Flush();
-        RS_TRACE_END();
-        RS_TRACE_BEGIN("RSUniRender:WaitUtilUniRenderFinished");
-        RSMainThread::Instance()->WaitUtilUniRenderFinished();
-        RS_TRACE_END();
-        AssignGlobalZOrderAndCreateLayer();
-        node.SetGlobalZOrder(globalZOrder_);
-        processor_->ProcessDisplaySurface(node);
-    }
-
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    if (drivenInfo_ && !drivenInfo_->prepareInfo.hasInvalidScene) {
-        RS_TRACE_NAME("RSUniRender:DrivenRenderProcess");
-        // process driven render tree
-        drivenInfo_->processInfo = { processor_, newColorSpace_, node.GetGlobalZOrder() };
-        RSDrivenRenderManager::GetInstance().DoProcessRenderTask(drivenInfo_->processInfo);
-    }
-#endif
-    processor_->PostProcess();
-    if (!unpairedTransitionNodes_.empty()) {
-        RS_LOGE("RSUniRenderVisitor::ProcessDisplayRenderNode  unpairedTransitionNodes_ is not empty.");
-        // We can't find the paired transition node, so we should clear the transition param.
-        for (auto& [key, params] : unpairedTransitionNodes_) {
-            std::get<std::shared_ptr<RSRenderNode>>(params)->SetSharedTransitionParam(std::nullopt);
-        }
-        unpairedTransitionNodes_.clear();
-    }
-    RS_LOGD("RSUniRenderVisitor::ProcessDisplayRenderNode end");
+    PrevalidateHwcNode();
+    UpdateHwcNodeEnableByNodeBelow();
+    UpdateAncoNodeHWCDisabledState();
 }
 
-void RSUniRenderVisitor::DrawSurfaceLayer(const std::shared_ptr<RSDisplayRenderNode>& displayNode,
-    const std::list<std::shared_ptr<RSSurfaceRenderNode>>& subThreadNodes) const
+void RSUniRenderVisitor::UpdateAncoNodeHWCDisabledState()
 {
-#if defined(RS_ENABLE_GL)
-    auto subThreadManager = RSSubThreadManager::Instance();
-    subThreadManager->Start(renderEngine_->GetRenderContext().get());
-    subThreadManager->SubmitSubThreadTask(displayNode, subThreadNodes);
+    for (auto hwcNodePtr : ancoNodes_) {
+        ProcessAncoNode(hwcNodePtr);
+    }
+    if (ancoHasGpu_) {
+        for (const auto& hwcNodePtr : ancoNodes_) {
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by anco has gpu",
+                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+            hwcNodePtr->SetHardwareForcedDisabledState(true);
+        }
+    }
+    InitAncoStatus();
+}
+
+void RSUniRenderVisitor::PrevalidateHwcNode()
+{
+    if (!RSUniHwcPrevalidateUtil::GetInstance().IsPrevalidateEnable()) {
+        RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode prevalidate close");
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface_counter2 %{public}" PRIu64 " ", static_cast<uint64_t>(0));
+#endif
+        return;
+    }
+#ifdef HIPERF_TRACE_ENABLE
+    int shouldPreValidateLayersNum = 3;
+#endif
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    std::vector<RequestLayerInfo> prevalidLayers;
+    uint32_t curFps = OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(curDisplayNode_->GetScreenId());
+    uint32_t zOrder = static_cast<uint32_t>(globalZOrder_);
+    // add surfaceNode layer
+    RSUniHwcPrevalidateUtil::GetInstance().CollectSurfaceNodeLayerInfo(
+        prevalidLayers, curMainAndLeashSurfaces, curFps, zOrder, screenInfo_);
+    std::vector<RequestLayerInfo> uiFirstLayers;
+    // collect uifirst layer
+    // zOrder + 1.f is displayNode, UIFirst layer must be above displayNode(zorder + 2.f)
+    RSUniHwcPrevalidateUtil::GetInstance().CollectUIFirstLayerInfo(
+        uiFirstLayers, curFps, static_cast<float>(zOrder) + 2.f, screenInfo_);
+    RS_TRACE_NAME_FMT("PrevalidateHwcNode hwcLayer: %u, uifirstLayer: %u", prevalidLayers.size(), uiFirstLayers.size());
+    if (prevalidLayers.size() == 0 && uiFirstLayers.size() == 0) {
+        RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode no hardware layer");
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface_counter2 %{public}" PRIu64 " ", static_cast<uint64_t>(shouldPreValidateLayersNum));
+#endif
+        return;
+    }
+    // add display layer
+    RequestLayerInfo displayLayer;
+    if (RSUniHwcPrevalidateUtil::GetInstance().CreateDisplayNodeLayerInfo(
+        zOrder++, curDisplayNode_, screenInfo_, curFps, displayLayer)) {
+        prevalidLayers.emplace_back(displayLayer);
+    }
+    // add uiFirst layer
+    prevalidLayers.insert(prevalidLayers.end(), uiFirstLayers.begin(), uiFirstLayers.end());
+    // add rcd layer
+    RequestLayerInfo rcdLayer;
+    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
+        auto rcdSurface = RSRcdRenderManager::GetInstance().GetBottomSurfaceNode(curDisplayNode_->GetId());
+        if (RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(rcdSurface, screenInfo_, curFps, rcdLayer)) {
+            prevalidLayers.emplace_back(rcdLayer);
+        }
+        rcdSurface = RSRcdRenderManager::GetInstance().GetTopSurfaceNode(curDisplayNode_->GetId());
+        if (RSUniHwcPrevalidateUtil::GetInstance().CreateRCDLayerInfo(rcdSurface, screenInfo_, curFps, rcdLayer)) {
+            prevalidLayers.emplace_back(rcdLayer);
+        }
+    }
+#ifdef HIPERF_TRACE_ENABLE
+    shouldPreValidateLayersNum = prevalidLayers.size();
+    RS_LOGW("hiperf_surface_counter2 %{public}" PRIu64 " ", static_cast<uint64_t>(shouldPreValidateLayersNum));
+#endif
+    std::map<uint64_t, RequestCompositionType> strategy;
+    if (!RSUniHwcPrevalidateUtil::GetInstance().PreValidate(screenInfo_.id, prevalidLayers, strategy)) {
+        RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode prevalidate failed");
+        return;
+    }
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto it : strategy) {
+        RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode id: %{public}" PRIu64 ","
+            " result: %{public}d", it.first, it.second);
+        if (it.second == RequestCompositionType::DEVICE) {
+            continue;
+        }
+        auto node = nodeMap.GetRenderNode<RSSurfaceRenderNode>(it.first);
+        if (node == nullptr) {
+            continue;
+        }
+        if (it.second == RequestCompositionType::DEVICE_VSCF) {
+            node->SetArsrTag(false);
+            continue;
+        }
+        if (node->IsInFixedRotation() || node->GetProtectedLayer()) {
+            continue;
+        }
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by prevalidate",
+            node->GetName().c_str(), node->GetId());
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface: name:%s disabled by prevalidate, surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]",
+            node->GetName().c_str(),
+            node->GetSrcRect().GetLeft(), node->GetSrcRect().GetRight(),
+            node->GetSrcRect().GetTop(), node->GetSrcRect().GetBottom(),
+            node->GetSrcRect().GetLeft(), node->GetSrcRect().GetRight(),
+            node->GetSrcRect().GetTop(), node->GetSrcRect().GetBottom());
+#endif
+        node->SetHardwareForcedDisabledState(true);
+        if (node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->SetGlobalZOrder(-1.f);
+        }
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node->GetId(),
+            HwcDisabledReasons::DISABLED_BY_PREVALIDATE, node->GetName());
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<RSSurfaceRenderNode>& node)
+{
+    const auto& hwcNodes = node->GetChildHardwareEnabledNodes();
+    if (hwcNodes.empty() || !curDisplayNode_) {
+        return;
+    }
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> topLayers;
+    for (auto hwcNode : hwcNodes) {
+        auto hwcNodePtr = hwcNode.lock();
+        if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
+            continue;
+        }
+        auto surfaceHandler = hwcNodePtr->GetMutableRSSurfaceHandler();
+        if (hwcNodePtr->IsLayerTop()) {
+            topLayers.emplace_back(hwcNodePtr);
+            continue;
+        }
+        if ((curDisplayNode_->GetHasUniRenderHdrSurface() || !drmNodes_.empty()) && !hwcNodePtr->GetProtectedLayer()) {
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64
+                " disabled by having UniRenderHdrSurface/DRM nodes",
+                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+            hwcNodePtr->SetHardwareForcedDisabledState(true);
+            // DRM will force HDR to use unirender
+            curDisplayNode_->SetHasUniRenderHdrSurface(curDisplayNode_->GetHasUniRenderHdrSurface() ||
+                RSMainThread::CheckIsHdrSurface(*hwcNodePtr));
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
+                HwcDisabledReasons::DISABLED_BY_RENDER_HDR_SURFACE, hwcNodePtr->GetName());
+        }
+        UpdateHwcNodeDirtyRegionForApp(node, hwcNodePtr);
+        hwcNodePtr->SetCalcRectInPrepare(false);
+        hwcNodePtr->SetHardWareDisabledByReverse(false);
+        surfaceHandler->SetGlobalZOrder(hwcNodePtr->IsHardwareForcedDisabled() && !hwcNodePtr->GetProtectedLayer()
+            ? -1.f : globalZOrder_++);
+        auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(hwcNodePtr->GetStagingRenderParams().get());
+        if (stagingSurfaceParams->GetIsHwcEnabledBySolidLayer()) {
+            surfaceHandler->SetGlobalZOrder(globalZOrder_++);
+        }
+        auto transform = RSUniRenderUtil::GetLayerTransform(*hwcNodePtr, screenInfo_);
+        hwcNodePtr->UpdateHwcNodeLayerInfo(transform);
+    }
+    curDisplayNode_->SetDisplayGlobalZOrder(globalZOrder_);
+    if (!topLayers.empty()) {
+        UpdateTopLayersDirtyStatus(topLayers);
+    }
+}
+
+void RSUniRenderVisitor::UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceRenderNode>& pointWindow)
+{
+    if (!pointWindow->IsHardwareEnabledTopSurface() || !pointWindow->ShouldPaint()) {
+        pointWindow->SetHardCursorStatus(false);
+        RSPointerWindowManager::Instance().SetIsPointerEnableHwc(false);
+        return;
+    }
+    std::shared_ptr<RSSurfaceHandler> pointSurfaceHandler = pointWindow->GetMutableRSSurfaceHandler();
+    if (pointSurfaceHandler) {
+        // globalZOrder_ + 2 is displayNode layer, point window must be at the top.
+        pointSurfaceHandler->SetGlobalZOrder(globalZOrder_ + 2);
+        bool isHardCursor = RSPointerWindowManager::Instance().CheckHardCursorSupport(curDisplayNode_);
+        pointWindow->SetHardwareForcedDisabledState(true);
+        bool isMirrorMode = RSPointerWindowManager::Instance().HasMirrorDisplay();
+        RSPointerWindowManager::Instance().SetIsPointerEnableHwc(isHardCursor && !isMirrorMode);
+        auto transform = RSUniRenderUtil::GetLayerTransform(*pointWindow, screenInfo_);
+        pointWindow->SetHardCursorStatus(isHardCursor);
+        pointWindow->UpdateHwcNodeLayerInfo(transform, isHardCursor);
+        if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+            RSPointerWindowManager::Instance().UpdatePointerDirtyToGlobalDirty(pointWindow, curDisplayNode_);
+        }
+    }
+}
+
+void RSUniRenderVisitor::UpdateTopLayersDirtyStatus(const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& topLayers)
+{
+    for (const auto& topLayer : topLayers) {
+        std::shared_ptr<RSSurfaceHandler> topLayerSurfaceHandler = topLayer->GetMutableRSSurfaceHandler();
+        if (topLayerSurfaceHandler) {
+            topLayerSurfaceHandler->SetGlobalZOrder(globalZOrder_ + 1);
+            topLayer->SetCalcRectInPrepare(false);
+            topLayer->SetHardwareForcedDisabledState(!IsHardwareComposerEnabled() || !topLayer->ShouldPaint() ||
+                curDisplayNode_->GetHasUniRenderHdrSurface() || !drmNodes_.empty());
+            auto transform = RSUniRenderUtil::GetLayerTransform(*topLayer, screenInfo_);
+            topLayer->UpdateHwcNodeLayerInfo(transform);
+        }
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionForApp(std::shared_ptr<RSSurfaceRenderNode>& appNode,
+    std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
+{
+    // if current frame hwc enable status not equal with last frame
+    // or current frame do gpu composition and has buffer consumed,
+    // we need merge hwc node dst rect to dirty region.
+    if (!hwcNode->IsHardwareForcedDisabled() != hwcNode->GetIsLastFrameHwcEnabled()) {
+        appNode->GetDirtyManager()->MergeDirtyRect(hwcNode->GetDstRect());
+        return;
+    }
+    if (!hwcNode->GetRSSurfaceHandler()) {
+        return;
+    }
+    if (hwcNode->IsHardwareForcedDisabled() && hwcNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed()) {
+        appNode->GetDirtyManager()->MergeDirtyRect(hwcNode->GetOldDirtyInSurface());
+    }
+    if (hasMirrorDisplay_ && hwcNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed() &&
+        !appNode->GetVisibleRegion().IsEmpty()) {
+        // merge hwc node dst rect for virtual screen dirty, in case the main display node skip
+        curDisplayDirtyManager_->MergeHwcDirtyRect(hwcNode->GetDstRect());
+    }
+}
+
+void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
+{
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    // this is used to record mainAndLeash surface accumulatedDirtyRegion by Pre-order traversal
+    Occlusion::Region accumulatedDirtyRegion;
+    bool hasMainAndLeashSurfaceDirty = false;
+    std::for_each(curMainAndLeashSurfaces.rbegin(), curMainAndLeashSurfaces.rend(),
+        [this, &accumulatedDirtyRegion, &hasMainAndLeashSurfaceDirty](RSBaseRenderNode::SharedPtr& nodePtr) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
+        if (!surfaceNode) {
+            RS_LOGE("RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty surfaceNode is nullptr");
+            return;
+        }
+        auto dirtyManager = surfaceNode->GetDirtyManager();
+        RSMainThread::Instance()->GetContext().AddPendingSyncNode(nodePtr);
+        // 0. update hwc node dirty region and create layer
+        UpdateHwcNodeDirtyRegionAndCreateLayer(surfaceNode);
+        UpdatePointWindowDirtyStatus(surfaceNode);
+        // 1. calculate abs dirtyrect and update partialRenderParams
+        // currently only sync visible region info
+        surfaceNode->UpdatePartialRenderParams();
+        if (dirtyManager && dirtyManager->IsCurrentFrameDirty() &&
+            surfaceNode->GetVisibleRegion().IsIntersectWith(dirtyManager->GetCurrentFrameDirtyRegion())) {
+            hasMainAndLeashSurfaceDirty = true;
+        }
+        // 2. check surface node dirtyrect need merge into displayDirtyManager
+        CheckMergeSurfaceDirtysForDisplay(surfaceNode);
+        // 3. check merge transparent filter when it intersects with pre-dirty.
+        CheckMergeDisplayDirtyByTransparentFilter(surfaceNode, accumulatedDirtyRegion);
+        // 4. for cross-display node, process its filter (which is not collected during prepare).
+        CollectFilterInCrossDisplayWindow(surfaceNode, accumulatedDirtyRegion);
+        // 5. accumulate dirty region of this surface.
+        AccumulateSurfaceDirtyRegion(surfaceNode, accumulatedDirtyRegion);
+    });
+    curDisplayNode_->SetMainAndLeashSurfaceDirty(hasMainAndLeashSurfaceDirty);
+    CheckMergeDebugRectforRefreshRate(curMainAndLeashSurfaces);
+    CheckMergeDisplayDirtyByRoundCornerDisplay();
+    CheckMergeGlobalFilterForDisplay(accumulatedDirtyRegion);
+    ResetDisplayDirtyRegion();
+    if (curDisplayDirtyManager_) {
+        curDisplayDirtyManager_->ClipDirtyRectWithinSurface();
+        if (curDisplayDirtyManager_->IsActiveSurfaceRectChanged()) {
+            RS_TRACE_NAME_FMT("ActiveSurfaceRectChanged, form %s to %s",
+                curDisplayDirtyManager_->GetLastActiveSurfaceRect().ToString().c_str(),
+                curDisplayDirtyManager_->GetActiveSurfaceRect().ToString().c_str());
+            curDisplayDirtyManager_->MergeDirtyRect(curDisplayDirtyManager_->GetSurfaceRect());
+        }
+    }
+    curDisplayNode_->ClearCurrentSurfacePos();
+    std::swap(preMainAndLeashWindowNodesIds_, curMainAndLeashWindowNodesIds_);
+
+#ifdef RS_PROFILER_ENABLED
+    RS_PROFILER_SET_DIRTY_REGION(accumulatedDirtyRegion);
 #endif
 }
 
-void RSUniRenderVisitor::AssignGlobalZOrderAndCreateLayer()
+void RSUniRenderVisitor::UpdateHwcNodeEnableByNodeBelow()
 {
-    if (!IsHardwareComposerEnabled()) {
-        return;
-    }
-    if (hardwareEnabledNodes_.empty()) {
-        return;
-    }
-    if (isParallel_ && !isUIFirst_) {
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined(RS_ENABLE_GL)
-        std::vector<std::shared_ptr<RSSurfaceRenderNode>>().swap(appWindowNodesInZOrder_);
-        auto subThreadNum = RSParallelRenderManager::Instance()->GetParallelThreadNumber();
-        auto appWindowNodesMap = RSParallelRenderManager::Instance()->GetAppWindowNodes();
-        std::vector<std::shared_ptr<RSSurfaceRenderNode>> appWindowNodes;
-        for (uint32_t i = 0; i < subThreadNum; i++) {
-            appWindowNodes = appWindowNodesMap[i];
-            appWindowNodesInZOrder_.insert(appWindowNodesInZOrder_.end(), appWindowNodes.begin(), appWindowNodes.end());
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    // this is used to record mainAndLeash surface accumulatedDirtyRegion by Pre-order traversal
+    std::vector<RectI> hwcRects;
+    std::for_each(curMainAndLeashSurfaces.rbegin(), curMainAndLeashSurfaces.rend(),
+        [this, &hwcRects](RSBaseRenderNode::SharedPtr& nodePtr) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
+        if (!surfaceNode) {
+            RS_LOGE("RSUniRenderVisitor::UpdateHwcNodeEnableByNodeBelow surfaceNode is nullptr");
+            return;
         }
-#endif
-    }
-    globalZOrder_ = 0.0f;
-    for (auto& appWindowNode : appWindowNodesInZOrder_) {
-        // first, sort app window node's child surfaceView by local zOrder
-        auto childHardwareEnabledNodes = appWindowNode->GetChildHardwareEnabledNodes();
-        std::stable_sort(childHardwareEnabledNodes.begin(), childHardwareEnabledNodes.end(),
-            [](const auto& first, const auto& second) {
-            auto node1 = first.lock();
-            auto node2 = second.lock();
-            return node1 && node2 && node1->GetLocalZOrder() < node2->GetLocalZOrder();
-        });
-        localZOrder_ = 0.0f;
-        for (auto& child : childHardwareEnabledNodes) {
-            auto childNode = child.lock();
-            if (childNode && childNode->GetBuffer() != nullptr && !childNode->IsHardwareForcedDisabled()) {
-                // assign local zOrder here to ensure it range from 0 to childHardwareEnabledNodes.size()
-                // for each app window node
-                childNode->SetLocalZOrder(localZOrder_++);
-                // SetGlobalZOrder here to ensure zOrder committed to composer is continuous
-                childNode->SetGlobalZOrder(globalZOrder_++);
-                RS_LOGD("createLayer: %" PRIu64 "", childNode->GetId());
-                processor_->ProcessSurface(*childNode);
+        // use in temporary scheme to realize DSS
+        auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+        if (!hwcNodes.empty() && RsCommonHook::Instance().GetHardwareEnabledByBackgroundAlphaFlag() &&
+            RsCommonHook::Instance().GetHardwareEnabledByHwcnodeBelowSelfInAppFlag()) {
+            UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes);
+        } else if (surfaceNode->ExistTransparentHardwareEnabledNode()) {
+            UpdateTransparentHwcNodeEnable(hwcNodes);
+        }
+        // use end
+        UpdateChildHwcNodeEnableByHwcNodeBelow(hwcRects, surfaceNode);
+    });
+}
+
+void RSUniRenderVisitor::UpdateTransparentHwcNodeEnable(
+    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes)
+{
+    for (size_t index = 1; index < hwcNodes.size(); ++index) {
+        auto transparentHwcNodeSPtr = hwcNodes[index].lock();
+        if (!transparentHwcNodeSPtr) {
+            continue;
+        }
+        const bool isTransparentEnableHwcNode = transparentHwcNodeSPtr->IsNodeHasBackgroundColorAlpha() &&
+            !transparentHwcNodeSPtr->IsHardwareForcedDisabled() && transparentHwcNodeSPtr->IsHardwareEnableHint();
+        if (!isTransparentEnableHwcNode) {
+            continue;
+        }
+        auto transparentDstRect = transparentHwcNodeSPtr->GetDstRect();
+        for (size_t lowerIndex = 0; lowerIndex < index; ++lowerIndex) {
+            // 'lowerHwcNode' means lower device composition layer.
+            auto lowerHwcNodeSPtr = hwcNodes[lowerIndex].lock();
+            if (!lowerHwcNodeSPtr || !lowerHwcNodeSPtr->IsHardwareForcedDisabled()) {
+                continue;
+            }
+            auto lowerHwcNodeRect = lowerHwcNodeSPtr->GetDstRect();
+            bool isIntersect = !transparentDstRect.IntersectRect(lowerHwcNodeRect).IsEmpty();
+            if (isIntersect) {
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparent hwc node"
+                    " cover other disabled hwc node name:%s id:%" PRIu64,
+                    transparentHwcNodeSPtr->GetName().c_str(), transparentHwcNodeSPtr->GetId(),
+                    lowerHwcNodeSPtr->GetName().c_str(), lowerHwcNodeSPtr->GetId());
+                transparentHwcNodeSPtr->SetHardwareForcedDisabledState(true);
+                break;
             }
         }
     }
 }
 
-void RSUniRenderVisitor::AddOverDrawListener(std::unique_ptr<RSRenderFrame>& renderFrame,
-    std::shared_ptr<RSCanvasListener>& overdrawListener)
+void RSUniRenderVisitor::UpdateChildHwcNodeEnableByHwcNodeBelow(std::vector<RectI>& hwcRects,
+    std::shared_ptr<RSSurfaceRenderNode>& appNode)
 {
-#if defined(NEW_RENDER_CONTEXT)
-    if (renderFrame == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: renderFrame is nullptr");
-        return;
-    }
-    auto renderSurface = renderFrame->GetSurface();
-    if (renderSurface == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: renderSurface is nullptr");
-        return;
-    }
-#if !defined(USE_ROSEN_DRAWING)
-    RS_TRACE_BEGIN("RSUniRender::GetSurface");
-    auto skSurface = renderSurface->GetSurface();
-    RS_TRACE_END();
-    if (skSurface == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: skSurface is null");
-        return;
-    }
-    if (skSurface->getCanvas() == nullptr) {
-        ROSEN_LOGE("skSurface.getCanvas is null.");
-        return;
-    }
-#else
-    RS_TRACE_BEGIN("RSUniRender::GetSurface");
-    auto drSurface = renderSurface->GetSurface();
-    RS_TRACE_END();
-    if (drSurface == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: drSurface is null");
-        return;
-    }
-    if (drSurface->GetCanvas() == nullptr) {
-        ROSEN_LOGE("drSurface.getCanvas is null.");
-        return;
-    }
-#endif
-#else
-    if (renderFrame->GetFrame() == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: RSSurfaceFrame is nullptr");
-        return;
-    }
-#if !defined(USE_ROSEN_DRAWING)
-    RS_TRACE_BEGIN("RSUniRender::GetSurface");
-    auto skSurface = renderFrame->GetFrame()->GetSurface();
-    RS_TRACE_END();
-    if (skSurface == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: skSurface is null");
-        return;
-    }
-    if (skSurface->getCanvas() == nullptr) {
-        ROSEN_LOGE("skSurface.getCanvas is null.");
-        return;
-    }
-#else
-    RS_TRACE_BEGIN("RSUniRender::GetSurface");
-    auto drSurface = renderFrame->GetFrame()->GetSurface();
-    RS_TRACE_END();
-    if (drSurface == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::AddOverDrawListener: drSurface is null");
-        return;
-    }
-    if (drSurface->GetCanvas() == nullptr) {
-        ROSEN_LOGE("drSurface.getCanvas is null.");
-        return;
-    }
-#endif
-#endif
-    // if listenedCanvas is nullptr, that means disabled or listen failed
-    std::shared_ptr<RSListenedCanvas> listenedCanvas = nullptr;
-
-    if (RSOverdrawController::GetInstance().IsEnabled()) {
-        auto &oc = RSOverdrawController::GetInstance();
-#ifndef USE_ROSEN_DRAWING
-        listenedCanvas = std::make_shared<RSListenedCanvas>(skSurface.get());
-#else
-        listenedCanvas = std::make_shared<RSListenedCanvas>(*drSurface.get());
-#endif
-        overdrawListener = oc.CreateListener<RSGPUOverdrawCanvasListener>(listenedCanvas.get());
-        if (overdrawListener == nullptr) {
-            overdrawListener = oc.CreateListener<RSCPUOverdrawCanvasListener>(listenedCanvas.get());
+    const auto& hwcNodes = appNode->GetChildHardwareEnabledNodes();
+    for (auto hwcNode : hwcNodes) {
+        auto hwcNodePtr = hwcNode.lock();
+        if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
+            continue;
         }
+        UpdateHwcNodeEnableByHwcNodeBelowSelf(hwcRects, hwcNodePtr,
+            hwcNodePtr->GetIntersectedRoundCornerAABBsSize() != 0);
+    }
+}
 
-        if (overdrawListener != nullptr) {
-            listenedCanvas->SetListener(overdrawListener);
-        } else {
-            // create listener failed
-            listenedCanvas = nullptr;
+void RSUniRenderVisitor::UpdateCornerRadiusInfoForDRM(std::shared_ptr<RSSurfaceRenderNode> hwcNode,
+    std::vector<RectI>& hwcRects)
+{
+    if (!hwcNode || !hwcNode->GetProtectedLayer()) {
+        return;
+    }
+    auto instanceNode = hwcNode->GetInstanceRootNode() ?
+        hwcNode->GetInstanceRootNode()->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
+    if (!instanceNode) {
+        hwcNode->SetCornerRadiusInfoForDRM({});
+        return;
+    }
+    auto instanceAbsRect = instanceNode->GetAbsDrawRect();
+    auto instanceCornerRadius = instanceNode->GetGlobalCornerRadius();
+    if (instanceAbsRect.IsEmpty() || instanceCornerRadius.IsZero() ||
+        ROSEN_EQ(instanceNode->GetRenderProperties().GetBoundsWidth(), 0.0f)) {
+        hwcNode->SetCornerRadiusInfoForDRM({});
+        return;
+    }
+    auto hwcGeo = hwcNode->GetRenderProperties().GetBoundsGeometry();
+    if (!hwcGeo) {
+        hwcNode->SetCornerRadiusInfoForDRM({});
+        return;
+    }
+    auto hwcAbsRect = hwcGeo->MapRect(hwcNode->GetSelfDrawRect(), hwcNode->GetTotalMatrix());
+    hwcAbsRect = hwcAbsRect.IntersectRect(instanceAbsRect);
+    if (hwcAbsRect.IsEmpty()) {
+        hwcNode->SetCornerRadiusInfoForDRM({});
+        return;
+    }
+    auto ratio = static_cast<float>(instanceAbsRect.GetWidth()) /
+        instanceNode->GetRenderProperties().GetBoundsWidth();
+    std::vector<float> ratioVector = { 0.0f, 0.0f, 0.0f, 0.0f };
+    bool isIntersectWithRoundCorner =
+        CheckIfRoundCornerIntersectDRM(ratio, ratioVector, instanceCornerRadius, instanceAbsRect, hwcAbsRect);
+    // store radius information when drm overlaps with other hwc nodes
+    if (isIntersectWithRoundCorner) {
+        for (const auto& rect : hwcRects) {
+            if (hwcAbsRect.Intersect(rect)) {
+                std::vector<float> drmCornerRadiusInfo = {
+                    static_cast<float>(hwcAbsRect.GetLeft()), static_cast<float>(hwcAbsRect.GetTop()),
+                    static_cast<float>(hwcAbsRect.GetWidth()), static_cast<float>(hwcAbsRect.GetHeight()),
+                    // get corner radius num by index 0, 1, 2, 3
+                    instanceCornerRadius[0] * ratioVector[0], instanceCornerRadius[1] * ratioVector[1],
+                    instanceCornerRadius[2] * ratioVector[2], instanceCornerRadius[3] * ratioVector[3]};
+                hwcNode->SetCornerRadiusInfoForDRM(drmCornerRadiusInfo);
+                return;
+            }
         }
     }
+    hwcNode->SetCornerRadiusInfoForDRM({});
+}
 
-    if (listenedCanvas != nullptr) {
-        canvas_ = listenedCanvas;
+bool RSUniRenderVisitor::CheckIfRoundCornerIntersectDRM(const float& ratio, std::vector<float>& ratioVector,
+    const Vector4f& instanceCornerRadius, const RectI& instanceAbsRect, const RectI& hwcAbsRect)
+{
+    auto maxRadius = *std::max_element(std::begin(instanceCornerRadius.data_),
+        std::end(instanceCornerRadius.data_)) * ratio;
+    bool isIntersectWithRoundCorner = false;
+    static const std::vector<UIPoint> offsetVecs = { UIPoint { 0, 0 }, UIPoint { 1, 0 },
+        UIPoint { 0, 1 }, UIPoint { 1, 1 } };
+    UIPoint offset { instanceAbsRect.GetWidth() - maxRadius, instanceAbsRect.GetHeight() - maxRadius };
+    UIPoint anchorPoint { instanceAbsRect.GetLeft(), instanceAbsRect.GetTop() };
+    // if round corners intersect drm, update ratioVectors
+    for (size_t i = 0; i < offsetVecs.size(); i++) {
+        auto res = anchorPoint + offset * offsetVecs[i];
+        if (RectI(res.x_, res.y_, maxRadius, maxRadius).Intersect(hwcAbsRect)) {
+            isIntersectWithRoundCorner = true;
+            ratioVector[i] = ratio;
+        }
+    }
+    return isIntersectWithRoundCorner;
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelf(std::vector<RectI>& hwcRects,
+    std::shared_ptr<RSSurfaceRenderNode>& hwcNode, bool isIntersectWithRoundCorner)
+{
+    if (!curDisplayNode_) {
+        RS_LOGE("RSUniRenderVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelf curDisplayNode is null");
+        return;
+    }
+    if (hwcNode->IsHardwareForcedDisabled()) {
+        if (RSMainThread::CheckIsHdrSurface(*hwcNode)) {
+            curDisplayNode_->SetHasUniRenderHdrSurface(true);
+        }
+        return;
+    }
+    auto absBound = RectI();
+    if (auto geo = hwcNode->GetRenderProperties().GetBoundsGeometry()) {
+        absBound = geo->GetAbsRect();
     } else {
-#ifndef USE_ROSEN_DRAWING
-        canvas_ = std::make_shared<RSPaintFilterCanvas>(skSurface.get());
-#else
-        canvas_ = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
+        return;
+    }
+    if (hwcNode->GetAncoForceDoDirect() || !isIntersectWithRoundCorner) {
+        hwcRects.emplace_back(absBound);
+        return;
+    }
+    for (const auto& rect : hwcRects) {
+        for (auto& roundCornerAABB : hwcNode->GetIntersectedRoundCornerAABBs()) {
+            if (!roundCornerAABB.IntersectRect(rect).IsEmpty()) {
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64
+                    " disabled by corner radius + hwc node below",
+                    hwcNode->GetName().c_str(), hwcNode->GetId());
+#ifdef HIPERF_TRACE_ENABLE
+                RS_LOGW("hiperf_surface: name:%s disabled by corner radius + hwc node below, "
+                    "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", hwcNode->GetName().c_str(),
+                    hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                    hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom(),
+                    hwcNode->GetSrcRect().GetLeft(), hwcNode->GetSrcRect().GetRight(),
+                    hwcNode->GetSrcRect().GetTop(), hwcNode->GetSrcRect().GetBottom());
 #endif
+                if (hwcNode->GetProtectedLayer()) {
+                    continue;
+                }
+                hwcNode->SetHardwareForcedDisabledState(true);
+                if (RSMainThread::CheckIsHdrSurface(*hwcNode)) {
+                    curDisplayNode_->SetHasUniRenderHdrSurface(true);
+                }
+                hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNode->GetId(),
+                    HwcDisabledReasons::DISABLED_BY_HWC_NODE_ABOVE, hwcNode->GetName());
+                return;
+            }
+        }
+    }
+    hwcRects.emplace_back(absBound);
+}
+
+void RSUniRenderVisitor::UpdateSurfaceOcclusionInfo()
+{
+    allDstCurVisVec_.insert(allDstCurVisVec_.end(), dstCurVisVec_.begin(), dstCurVisVec_.end());
+    dstCurVisVec_.clear();
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparent(RSSurfaceRenderNode& surfaceNode) const
+{
+    // surfaceNode is transparent
+    const auto& dirtyRect = surfaceNode.GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    auto oldDirtyInSurface = surfaceNode.GetOldDirtyInSurface();
+    Occlusion::Region visibleRegion = hasMirrorDisplay_ ?
+        surfaceNode.GetVisibleRegionInVirtual() : surfaceNode.GetVisibleRegion();
+    if (surfaceNode.IsMainWindowType() && !visibleRegion.IsIntersectWith(dirtyRect)) {
+        return;
+    }
+    if (surfaceNode.IsTransparent()) {
+        RectI transparentDirtyRect = oldDirtyInSurface.IntersectRect(dirtyRect);
+        if (!transparentDirtyRect.IsEmpty()) {
+            RS_LOGD("CheckMergeDisplayDirtyByTransparent global merge transparent dirty "
+                "%{public}s: global dirty %{public}s, add rect %{public}s", surfaceNode.GetName().c_str(),
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                transparentDirtyRect.ToString().c_str());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(transparentDirtyRect);
+        }
+    }
+    // surfaceNode has transparent regions
+    CheckMergeDisplayDirtyByTransparentRegions(surfaceNode);
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByZorderChanged(RSSurfaceRenderNode& surfaceNode) const
+{
+    auto oldDirtyInSurface = surfaceNode.GetOldDirtyInSurface();
+    if (surfaceNode.GetZorderChanged()) {
+        RS_LOGD("CheckMergeDisplayDirtyByZorderChanged global merge GetZorderChanged "
+            "%{public}s: global dirty %{public}s, add rect %{public}s", surfaceNode.GetName().c_str(),
+            curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+            oldDirtyInSurface.ToString().c_str());
+        curDisplayNode_->GetDirtyManager()->MergeDirtyRect(oldDirtyInSurface);
     }
 }
 
-void RSUniRenderVisitor::CalcDirtyDisplayRegion(std::shared_ptr<RSDisplayRenderNode>& node) const
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByPosChanged(RSSurfaceRenderNode& surfaceNode) const
 {
-    RS_TRACE_FUNC();
-    auto displayDirtyManager = node->GetDirtyManager();
-    for (auto it = node->GetCurAllSurfaces().rbegin(); it != node->GetCurAllSurfaces().rend(); ++it) {
+    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC &&
+        surfaceNode.IsHardwareEnabledTopSurface() && surfaceNode.GetHardCursorStatus()) {
+        return;
+    }
+    RectI lastFrameSurfacePos = curDisplayNode_->GetLastFrameSurfacePos(surfaceNode.GetId());
+    RectI currentFrameSurfacePos = curDisplayNode_->GetCurrentFrameSurfacePos(surfaceNode.GetId());
+    if (surfaceNode.GetAnimateState() || lastFrameSurfacePos != currentFrameSurfacePos) {
+        RS_LOGD("CheckMergeDisplayDirtyByPosChanged global merge surface pos changed "
+            "%{public}s: global dirty %{public}s, lastFrameRect %{public}s currentFrameRect %{public}s",
+            surfaceNode.GetName().c_str(),
+            curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+            lastFrameSurfacePos.ToString().c_str(), currentFrameSurfacePos.ToString().c_str());
+        if (!lastFrameSurfacePos.IsEmpty()) {
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(lastFrameSurfacePos);
+        }
+        if (!currentFrameSurfacePos.IsEmpty()) {
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(currentFrameSurfacePos);
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByShadowChanged(RSSurfaceRenderNode& surfaceNode) const
+{
+    const auto& dirtyRect = surfaceNode.GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    auto oldDirtyInSurface = surfaceNode.GetOldDirtyInSurface();
+    bool isShadowDisappear = !surfaceNode.GetRenderProperties().IsShadowValid() &&
+        surfaceNode.IsShadowValidLastFrame();
+    if (surfaceNode.GetRenderProperties().IsShadowValid() || isShadowDisappear) {
+        RectI shadowDirtyRect = oldDirtyInSurface.IntersectRect(dirtyRect);
+        // There are two situation here:
+        // 1. SurfaceNode first has shadow or shadow radius is larger than the last frame,
+        // dirtyRect == surfaceNode.GetOldDirtyInSurface()
+        // 2. SurfaceNode remove shadow or shadow radius is smaller than the last frame,
+        // dirtyRect > surfaceNode.GetOldDirtyInSurface()
+        // So we should always merge dirtyRect here.
+        if (!shadowDirtyRect.IsEmpty()) {
+            RS_LOGD("CheckMergeDisplayDirtyByShadowChanged global merge ShadowValid %{public}s: "
+                "global dirty %{public}s, add rect %{public}s", surfaceNode.GetName().c_str(),
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                dirtyRect.ToString().c_str());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRect);
+        }
+        if (isShadowDisappear) {
+            surfaceNode.SetShadowValidLastFrame(false);
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyBySurfaceChanged() const
+{
+    std::vector<RectI> surfaceChangedRects = curDisplayNode_->GetSurfaceChangedRects();
+    for (auto& surfaceChangedRect : surfaceChangedRects) {
+        if (!surfaceChangedRect.IsEmpty()) {
+            RS_LOGD("CheckMergeDisplayDirtyBySurfaceChanged global merge Surface closed, global dirty %{public}s,"
+                "add rect %{public}s",
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                surfaceChangedRect.ToString().c_str());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(surfaceChangedRect);
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByAttraction(RSSurfaceRenderNode& surfaceNode) const
+{
+    if (surfaceNode.GetRenderProperties().IsAttractionValid()) {
+        auto attractionDirtyRect = surfaceNode.GetRenderProperties().GetAttractionEffectCurrentDirtyRegion();
+        RS_LOGD("CheckMergeDisplayDirtyByAttraction global merge attraction %{public}s: global dirty %{public}s,"
+            "add rect %{public}s", surfaceNode.GetName().c_str(),
+            curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+            attractionDirtyRect.ToString().c_str());
+        auto boundsGeometry = curDisplayNode_->GetRenderProperties().GetBoundsGeometry();
+        if (boundsGeometry) {
+            Drawing::Rect rect(attractionDirtyRect.GetLeft(), attractionDirtyRect.GetTop(),
+                attractionDirtyRect.GetRight(), attractionDirtyRect.GetBottom());
+            Drawing::Rect tempRect;
+            boundsGeometry->GetMatrix().MapRect(tempRect, rect);
+            attractionDirtyRect =
+                RectI(tempRect.GetLeft(), tempRect.GetTop(), tempRect.GetWidth(), tempRect.GetHeight());
+        }
+        curDisplayNode_->GetDirtyManager()->MergeDirtyRect(attractionDirtyRect);
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeSurfaceDirtysForDisplay(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const
+{
+    if (surfaceNode->GetDirtyManager() == nullptr || curDisplayNode_->GetDirtyManager() == nullptr) {
+        return;
+    }
+    // 1 handle last and curframe surfaces which appear or disappear case
+    CheckMergeDisplayDirtyBySurfaceChanged();
+    // 2 if the surface node is cross-display and prepared again, convert its dirty region into global.
+    if (surfaceNode->IsFirstLevelCrossNode() && !curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
+        CheckMergeDisplayDirtyByPosChanged(*surfaceNode);
+        CheckMergeDisplayDirtyByCrossDisplayWindow(*surfaceNode);
+        return;
+    }
+    // 3 Handles the case of transparent surface, merge transparent dirty rect
+    CheckMergeDisplayDirtyByTransparent(*surfaceNode);
+    // 4 Zorder changed case, merge surface dest Rect
+    CheckMergeDisplayDirtyByZorderChanged(*surfaceNode);
+    // 5 surfacePos chanded case, merge surface lastframe pos or curframe pos
+    CheckMergeDisplayDirtyByPosChanged(*surfaceNode);
+    // 6 shadow disappear and appear case.
+    CheckMergeDisplayDirtyByShadowChanged(*surfaceNode);
+    // 7 handle surface has attraction effect
+    CheckMergeDisplayDirtyByAttraction(*surfaceNode);
+    // More: any other display dirty caused by surfaceNode should be added here like CheckMergeDisplayDirtByXXX
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByCrossDisplayWindow(RSSurfaceRenderNode& surfaceNode) const
+{
+    // transfer from the display coordinate system during quickprepare into current display coordinate system.
+    auto dirtyRect = surfaceNode.GetDirtyManager()->GetCurrentFrameDirtyRegion().Offset(
+        surfaceNode.GetPreparedDisplayOffsetX() - curDisplayNode_->GetDisplayOffsetX(),
+        surfaceNode.GetPreparedDisplayOffsetY() - curDisplayNode_->GetDisplayOffsetY());
+    RS_OPTIONAL_TRACE_NAME_FMT("CheckMergeDisplayDirtyByCrossDisplayWindow %s, global dirty %s, add rect %s",
+        surfaceNode.GetName().c_str(), curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+        dirtyRect.ToString().c_str());
+    curDisplayDirtyManager_->MergeDirtyRect(dirtyRect);
+}
+
+void RSUniRenderVisitor::CollectFilterInCrossDisplayWindow(
+    std::shared_ptr<RSSurfaceRenderNode>& surfaceNode, Occlusion::Region& accumulatedDirtyRegion)
+{
+    if (!surfaceNode->IsFirstLevelCrossNode() || curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
+        return;
+    }
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto& child : surfaceNode->GetVisibleFilterChild()) {
+        auto& filterNode = nodeMap.GetRenderNode<RSRenderNode>(child);
+        if (!filterNode) {
+            continue;
+        }
+        auto filterRect = filterNode->GetAbsDrawRect().Offset(
+            filterNode->GetPreparedDisplayOffsetX() - curDisplayNode_->GetDisplayOffsetX(),
+            filterNode->GetPreparedDisplayOffsetY() - curDisplayNode_->GetDisplayOffsetY()).IntersectRect(screenRect_);
+        if (surfaceNode->IsTransparent() && accumulatedDirtyRegion.IsIntersectWith(Occlusion::Rect(filterRect))) {
+            RS_OPTIONAL_TRACE_NAME_FMT("CollectFilterInCrossDisplayWindow [%s] has filter, add [%s] to global dirty",
+                surfaceNode->GetName().c_str(), filterRect.ToString().c_str());
+            curDisplayDirtyManager_->MergeDirtyRect(filterRect);
+        } else {
+            RS_OPTIONAL_TRACE_NAME_FMT("CollectFilterInCrossDisplayWindow [%s] has filter, add [%s] to global filter",
+                surfaceNode->GetName().c_str(), filterRect.ToString().c_str());
+            globalFilter_.insert({ filterNode->GetId(), filterRect });
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentRegions(RSSurfaceRenderNode& surfaceNode) const
+{
+    const auto& dirtyRect = surfaceNode.GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    if (surfaceNode.HasContainerWindow()) {
+        // If a surface's dirty is intersect with container region (which can be considered transparent)
+        // should be added to display dirty region.
+        // Note: we use containerRegion rather transparentRegion to bypass inner corner dirty problem.
+        auto containerRegion = surfaceNode.GetContainerRegion();
+        auto surfaceDirtyRegion = Occlusion::Region{ Occlusion::Rect{ dirtyRect } };
+        auto containerDirtyRegion = containerRegion.And(surfaceDirtyRegion);
+        if (!containerDirtyRegion.IsEmpty()) {
+            RS_LOGD("CheckMergeDisplayDirtyByContainer global merge containerDirtyRegion "
+                "%{public}s: global dirty %{public}s, add region %{public}s", surfaceNode.GetName().c_str(),
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                containerDirtyRegion.GetRegionInfo().c_str());
+            // plan: we can use surfacenode's absrect as containerRegion's bound
+            const auto& rect = containerRegion.GetBoundRef();
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(
+                RectI{ rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_ });
+        }
+    } else {
+        // warning: if a surfacenode has transparent region and opaque region, and its dirty pattern appears in
+        // transparent region and opaque region in adjacent frame, may cause displaydirty region incomplete after
+        // merge history (as surfacenode's dirty region merging opaque region will enlarge surface dirty region
+        // which include transparent region but not counted in display dirtyregion)
+        if (!surfaceNode.IsNodeDirty()) {
+            return;
+        }
+        auto transparentRegion = surfaceNode.GetTransparentRegion();
+        auto surfaceDirtyRegion = Occlusion::Region{ Occlusion::Rect{ dirtyRect } };
+        Occlusion::Region transparentDirtyRegion = transparentRegion.And(surfaceDirtyRegion);
+        if (!transparentDirtyRegion.IsEmpty()) {
+            RS_LOGD("CheckMergeDisplayDirtyByTransparentRegions global merge TransparentDirtyRegion "
+                "%{public}s: global dirty %{public}s, add region %{public}s", surfaceNode.GetName().c_str(),
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                transparentDirtyRegion.GetRegionInfo().c_str());
+            const std::vector<Occlusion::Rect>& rects = transparentDirtyRegion.GetRegionRects();
+            for (const auto& rect : rects) {
+                curDisplayNode_->GetDirtyManager()->MergeDirtyRect(RectI{ rect.left_, rect.top_,
+                    rect.right_ - rect.left_, rect.bottom_ - rect.top_ });
+            }
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter(
+    std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
+    Occlusion::Region& accumulatedDirtyRegion)
+{
+    auto disappearedSurfaceRegionBelowCurrent =
+        curDisplayNode_->GetDisappearedSurfaceRegionBelowCurrent(surfaceNode->GetId());
+    accumulatedDirtyRegion.OrSelf(disappearedSurfaceRegionBelowCurrent);
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    auto filterVecIter = transparentCleanFilter_.find(surfaceNode->GetId());
+    if (filterVecIter != transparentCleanFilter_.end()) {
+        RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter surface:%{public}s "
+            "has transparentCleanFilter", surfaceNode->GetName().c_str());
+        // check accumulatedDirtyRegion influence filter nodes which in the current surface
+        for (auto it = filterVecIter->second.begin(); it != filterVecIter->second.end(); ++it) {
+            auto filterNode = nodeMap.GetRenderNode(it->first);
+            if (filterNode == nullptr) {
+                continue;
+            }
+            auto filterRegion = Occlusion::Region{ Occlusion::Rect{ it->second } };
+            auto filterDirtyRegion = filterRegion.And(accumulatedDirtyRegion);
+            if (!filterDirtyRegion.IsEmpty()) {
+                if (filterNode->GetRenderProperties().GetBackgroundFilter() ||
+                    filterNode->GetRenderProperties().GetNeedDrawBehindWindow()) {
+                    // backgroundfilter affected by below dirty
+                    filterNode->MarkFilterStatusChanged(false, false);
+                }
+                RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter global merge filterRegion "
+                    "%{public}s: global dirty %{public}s, add rect %{public}s", surfaceNode->GetName().c_str(),
+                    curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                    it->second.ToString().c_str());
+                curDisplayNode_->GetDirtyManager()->MergeDirtyRect(it->second);
+                if (filterNode->GetRenderProperties().GetFilter()) {
+                    // foregroundfilter affected by below dirty
+                    filterNode->MarkFilterStatusChanged(true, false);
+                }
+            } else {
+                globalFilter_.insert(*it);
+            }
+            filterNode->PostPrepareForBlurFilterNode(*(curDisplayNode_->GetDirtyManager()), needRequestNextVsync_);
+        }
+    }
+}
+
+void RSUniRenderVisitor::AccumulateSurfaceDirtyRegion(
+    std::shared_ptr<RSSurfaceRenderNode>& surfaceNode, Occlusion::Region& accumulatedDirtyRegion) const
+{
+    if (!surfaceNode->GetDirtyManager()) {
+        return;
+    }
+    auto surfaceDirtyRect = surfaceNode->GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    if (surfaceNode->IsFirstLevelCrossNode() && !curDisplayNode_->IsFirstVisitCrossNodeDisplay()) {
+        surfaceDirtyRect = surfaceDirtyRect.Offset(
+            surfaceNode->GetPreparedDisplayOffsetX() - curDisplayNode_->GetDisplayOffsetX(),
+            surfaceNode->GetPreparedDisplayOffsetY() - curDisplayNode_->GetDisplayOffsetY());
+    }
+    auto surfaceDirtyRegion = Occlusion::Region{ Occlusion::Rect{ surfaceDirtyRect } };
+    accumulatedDirtyRegion.OrSelf(surfaceDirtyRegion);
+}
+
+void RSUniRenderVisitor::UpdateDisplayDirtyAndExtendVisibleRegion()
+{
+    if (curDisplayNode_ == nullptr) {
+        RS_LOGE("RSUniRenderVisitor::UpdateDisplayDirtyAndExtendVisibleRegion curDisplayNode_ is nullptr");
+        return;
+    }
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    std::for_each(curMainAndLeashSurfaces.rbegin(), curMainAndLeashSurfaces.rend(),
+        [this, &nodeMap](RSBaseRenderNode::SharedPtr& nodePtr) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
+        if (surfaceNode == nullptr) {
+            RS_LOGE("RSUniRenderVisitor::UpdateDisplayDirtyAndExtendVisibleRegion surfaceNode is nullptr");
+            return;
+        }
+        if (!surfaceNode->IsMainWindowType()) {
+            return;
+        }
+        Occlusion::Region extendRegion;
+        if (!surfaceNode->GetVisibleRegion().IsEmpty()) {
+            ProcessFilterNodeObscured(surfaceNode, extendRegion, nodeMap);
+        }
+        surfaceNode->UpdateExtendVisibleRegion(extendRegion);
+    });
+}
+
+void RSUniRenderVisitor::ProcessFilterNodeObscured(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
+    Occlusion::Region& extendRegion, const RSRenderNodeMap& nodeMap)
+{
+    const auto& visibleFilterChild = surfaceNode->GetVisibleFilterChild();
+    auto visibleRegion = surfaceNode->GetVisibleRegion();
+    auto currentFrameDirtyRegion = surfaceNode->GetDirtyManager()->GetCurrentFrameDirtyRegion();
+    auto isTransparent = surfaceNode->IsTransparent();
+    for (const auto& child : visibleFilterChild) {
+        auto& filterNode = nodeMap.GetRenderNode<RSRenderNode>(child);
+        if (filterNode == nullptr || !filterNode->HasBlurFilter()) {
+            continue;
+        }
+        MarkBlurIntersectWithDRM(filterNode);
+        auto filterRect = filterNode->GetOldDirtyInSurface();
+        auto visibleRects = visibleRegion.GetRegionRectIs();
+        auto iter = std::find_if(visibleRects.begin(), visibleRects.end(), [&filterRect](const auto& rect) {
+            return filterRect.IsInsideOf(rect);
+        });
+        if (iter != visibleRects.end()) {
+            continue;
+        }
+        if (!visibleRegion.IsIntersectWith(filterRect)) {
+            continue;
+        }
+        auto filterRegion = Occlusion::Region{ Occlusion::Rect{ filterRect } };
+        extendRegion = extendRegion.Or(filterRegion);
+        if (!isTransparent && filterRect.Intersect(currentFrameDirtyRegion)) {
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(filterRect);
+        }
+    }
+}
+
+void RSUniRenderVisitor::UpdateOccludedStatusWithFilterNode(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const
+{
+    if (surfaceNode == nullptr) {
+        return;
+    }
+    if (surfaceNode->HasBlurFilter()) {
+        surfaceNode->SetOccludedStatus(surfaceNode->IsOccludedByFilterCache());
+    }
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto& child : surfaceNode->GetVisibleFilterChild()) {
+        auto& filterNode = nodeMap.GetRenderNode<RSRenderNode>(child);
+        if (filterNode == nullptr || !filterNode->HasBlurFilter()) {
+            continue;
+        }
+        RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVisitor::UpdateOccludedStatusWithFilterNode "
+            "surfaceNode: %s, filterNode:[%lld], IsOccludedByFilterCache:%d", surfaceNode->GetName().c_str(),
+            filterNode->GetId(), surfaceNode->IsOccludedByFilterCache());
+        filterNode->SetOccludedStatus(surfaceNode->IsOccludedByFilterCache());
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay(Occlusion::Region& accumulatedDirtyRegion)
+{
+    // [planning] if not allowed containerNode filter, The following processing logic can be removed
+    // Recursively traverses container nodes need filter
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto it = containerFilter_.begin(); it != containerFilter_.end(); ++it) {
+        auto& filterNode = nodeMap.GetRenderNode<RSRenderNode>(it->first);
+        if (filterNode == nullptr) {
+            continue;
+        }
+        auto filterRegion = Occlusion::Region{ Occlusion::Rect{ it->second } };
+        auto filterDirtyRegion = filterRegion.And(accumulatedDirtyRegion);
+        RS_OPTIONAL_TRACE_NAME_FMT("CheckMergeGlobalFilterForDisplay::filternode:%" PRIu64
+                                   ", filterRect:%s, dirtyRegion:%s",
+            filterNode->GetId(), it->second.ToString().c_str(), accumulatedDirtyRegion.GetRegionInfo().c_str());
+        if (!filterDirtyRegion.IsEmpty()) {
+            RS_LOGD("RSUniRenderVisitor::CheckMergeGlobalFilterForDisplay global merge, "
+                "global dirty %{public}s, add container filterRegion %{public}s",
+                curDisplayNode_->GetDirtyManager()->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                (it->second).ToString().c_str());
+            if (filterNode->GetRenderProperties().GetBackgroundFilter()) {
+                filterNode->MarkFilterStatusChanged(false, false); // background filter affected by below dirty
+            }
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(it->second);
+            if (filterNode->GetRenderProperties().GetFilter()) {
+                filterNode->MarkFilterStatusChanged(true, false); // foreground filter affected by below dirty
+            }
+        } else {
+            globalFilter_.insert(*it);
+        }
+        filterNode->UpdateFilterCacheWithSelfDirty();
+        filterNode->PostPrepareForBlurFilterNode(*(curDisplayNode_->GetDirtyManager()), needRequestNextVsync_);
+    }
+
+    UpdateDisplayDirtyAndExtendVisibleRegion();
+    CheckMergeFilterDirtyByIntersectWithDirty(globalFilter_, true);
+}
+
+void RSUniRenderVisitor::CollectEffectInfo(RSRenderNode& node)
+{
+    auto nodeParent = node.GetParent().lock();
+    if (nodeParent == nullptr) {
+        return;
+    }
+    if (node.GetRenderProperties().NeedFilter() || node.ChildHasVisibleFilter()) {
+        nodeParent->SetChildHasVisibleFilter(true);
+        nodeParent->UpdateVisibleFilterChild(node);
+    }
+    if (node.GetRenderProperties().GetUseEffect() || node.ChildHasVisibleEffect()) {
+        nodeParent->SetChildHasVisibleEffect(true);
+        nodeParent->UpdateVisibleEffectChild(node);
+    }
+    if (node.GetSharedTransitionParam() || node.ChildHasSharedTransition()) {
+        nodeParent->SetChildHasSharedTransition(true);
+    }
+}
+
+void RSUniRenderVisitor::PostPrepare(RSRenderNode& node, bool subTreeSkipped)
+{
+    auto curDirtyManager = curSurfaceNode_ ? curSurfaceDirtyManager_ : curDisplayDirtyManager_;
+    if (!curDirtyManager) {
+        return;
+    }
+    auto isOccluded = curSurfaceNode_ ?
+        curSurfaceNode_->IsMainWindowType() && curSurfaceNode_->GetVisibleRegion().IsEmpty() : false;
+    if (subTreeSkipped && (!isOccluded || node.IsFirstLevelCrossNode())) {
+        UpdateHwcNodeRectInSkippedSubTree(node);
+        CheckFilterNodeInSkippedSubTreeNeedClearCache(node, *curDirtyManager);
+        UpdateSubSurfaceNodeRectInSkippedSubTree(node);
+    }
+    if (node.NeedUpdateDrawableBehindWindow()) {
+        node.GetMutableRenderProperties().SetNeedDrawBehindWindow(node.NeedDrawBehindWindow());
+    }
+    if (node.NeedDrawBehindWindow()) {
+        node.CalDrawBehindWindowRegion();
+    }
+    if (node.GetRenderProperties().NeedFilter()) {
+        UpdateHwcNodeEnableByFilterRect(
+            curSurfaceNode_, node.GetOldDirtyInSurface(), NeedPrepareChindrenInReverseOrder(node));
+        auto globalFilterRect = (node.IsInstanceOf<RSEffectRenderNode>() && !node.FirstFrameHasEffectChildren()) ?
+            GetVisibleEffectDirty(node) : node.GetOldDirtyInSurface();
+        if (node.NeedDrawBehindWindow()) {
+            node.CalDrawBehindWindowRegion();
+        }
+        node.CalVisibleFilterRect(prepareClipRect_);
+        node.MarkClearFilterCacheIfEffectChildrenChanged();
+        CollectFilterInfoAndUpdateDirty(node, *curDirtyManager, globalFilterRect);
+        node.SetGlobalAlpha(curAlpha_);
+    }
+    CollectEffectInfo(node);
+    node.MapAndUpdateChildrenRect();
+    node.UpdateSubTreeInfo(prepareClipRect_);
+    node.UpdateLocalDrawRect();
+    node.UpdateAbsDrawRect();
+    node.ResetChangeState();
+    if (isDrawingCacheEnabled_) {
+        node.UpdateDrawingCacheInfoAfterChildren();
+    }
+    if (auto nodeParent = node.GetParent().lock()) {
+        nodeParent->UpdateChildUifirstSupportFlag(node.GetUifirstSupportFlag());
+        nodeParent->OpincUpdateNodeSupportFlag(node.OpincGetNodeSupportFlag());
+    }
+    auto& stagingRenderParams = node.GetStagingRenderParams();
+    if (stagingRenderParams != nullptr) {
+        if (node.GetSharedTransitionParam() && node.GetRenderProperties().GetSandBox()) {
+            stagingRenderParams->SetAlpha(curAlpha_);
+        } else {
+            stagingRenderParams->SetAlpha(node.GetRenderProperties().GetAlpha());
+        }
+    }
+
+    // planning: only do this if node is dirty
+    node.UpdateRenderParams();
+
+    // add if node is dirty
+    node.AddToPendingSyncList();
+}
+
+void RSUniRenderVisitor::MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> node) const
+{
+    if (!RSSystemProperties::GetDrmMarkedFilterEnabled()) {
+        return;
+    }
+    static std::vector<std::string> drmKeyWins = { "SCBVolumePanel", "SCBBannerNotification" };
+    auto appWindowNodeId = node->GetInstanceRootNodeId();
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    auto appWindowNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodeMap.GetRenderNode(appWindowNodeId));
+    if (appWindowNode == nullptr) {
+        return;
+    }
+    for (const auto& win : drmKeyWins) {
+        if (appWindowNode->GetName().find(win) == std::string::npos) {
+            continue;
+        }
+        for (auto& drmNode : drmNodes_) {
+            auto drmNodePtr = drmNode.lock();
+            if (drmNodePtr == nullptr) {
+                continue;
+            }
+            bool isIntersect =
+                drmNodePtr->GetRenderProperties().GetBoundsGeometry()->GetAbsRect().Intersect(node->GetFilterRegion());
+            if (isIntersect) {
+                node->MarkBlurIntersectWithDRM(true, RSMainThread::Instance()->GetGlobalDarkColorMode());
+            }
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckFilterNodeInSkippedSubTreeNeedClearCache(
+    const RSRenderNode& rootNode, RSDirtyRegionManager& dirtyManager)
+{
+    bool rotationChanged = curDisplayNode_ ?
+        curDisplayNode_->IsRotationChanged() || curDisplayNode_->IsLastRotationChanged() : false;
+    bool rotationStatusChanged = curDisplayNode_ ?
+        curDisplayNode_->GetPreRotationStatus() != curDisplayNode_->GetCurRotationStatus() : false;
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto& child : rootNode.GetVisibleFilterChild()) {
+        auto& filterNode = nodeMap.GetRenderNode<RSRenderNode>(child);
+        if (filterNode == nullptr) {
+            continue;
+        }
+        RS_OPTIONAL_TRACE_NAME_FMT("CheckFilterNodeInSkippedSubTreeNeedClearCache node[%lld]", filterNode->GetId());
+        if (auto effectNode = RSRenderNode::ReinterpretCast<RSEffectRenderNode>(filterNode)) {
+            UpdateRotationStatusForEffectNode(*effectNode);
+        }
+        filterNode->CheckBlurFilterCacheNeedForceClearOrSave(rotationChanged, rotationStatusChanged);
+        filterNode->MarkClearFilterCacheIfEffectChildrenChanged();
+        if (filterNode->GetRenderProperties().GetBackgroundFilter()) {
+            filterNode->UpdateFilterCacheWithBelowDirty(dirtyManager, false);
+        }
+        RectI filterRect;
+        filterNode->UpdateFilterRegionInSkippedSubTree(dirtyManager, rootNode, filterRect, prepareClipRect_);
+        UpdateHwcNodeEnableByFilterRect(curSurfaceNode_, filterNode->GetOldDirtyInSurface());
+        CollectFilterInfoAndUpdateDirty(*filterNode, dirtyManager, filterRect);
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& rootNode)
+{
+    if (!curSurfaceNode_ || RS_PROFILER_SHOULD_BLOCK_HWCNODE()) {
+        return;
+    }
+    const auto& hwcNodes = curSurfaceNode_->GetChildHardwareEnabledNodes();
+    if (hwcNodes.empty()) {
+        return;
+    }
+    for (auto hwcNode : hwcNodes) {
+        auto hwcNodePtr = hwcNode.lock();
+        if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree() || hwcNodePtr->GetCalcRectInPrepare()) {
+            continue;
+        }
+        const auto& property = hwcNodePtr->GetRenderProperties();
+        auto geoPtr = property.GetBoundsGeometry();
+        if (geoPtr == nullptr) {
+            return;
+        }
+        auto originalMatrix = geoPtr->GetMatrix();
+        auto matrix = Drawing::Matrix();
+        auto parent = hwcNodePtr->GetParent().lock();
+        bool findInRoot = parent ? parent->GetId() == rootNode.GetId() : false;
+        while (parent && parent->GetType() != RSRenderNodeType::DISPLAY_NODE) {
+            if (auto opt = RSUniRenderUtil::GetMatrix(parent)) {
+                matrix.PostConcat(opt.value());
+            } else {
+                break;
+            }
+            parent = parent->GetParent().lock();
+            if (!parent) {
+                break;
+            }
+            findInRoot = parent->GetId() == rootNode.GetId() ? true : findInRoot;
+        }
+        if (!findInRoot) {
+            continue;
+        }
+        if (parent) {
+            const auto& parentGeoPtr = parent->GetRenderProperties().GetBoundsGeometry();
+            if (parentGeoPtr) {
+                matrix.PostConcat(parentGeoPtr->GetMatrix());
+            }
+        }
+        auto surfaceHandler = hwcNodePtr->GetMutableRSSurfaceHandler();
+        auto& properties = hwcNodePtr->GetMutableRenderProperties();
+        auto offset = std::nullopt;
+        properties.UpdateGeometryByParent(&matrix, offset);
+        matrix.PreConcat(originalMatrix);
+        Drawing::Rect bounds = Drawing::Rect(0, 0, properties.GetBoundsWidth(), properties.GetBoundsHeight());
+        Drawing::Rect absRect;
+        matrix.MapRect(absRect, bounds);
+        RectI rect = {std::round(absRect.left_), std::round(absRect.top_),
+            std::round(absRect.GetWidth()), std::round(absRect.GetHeight())};
+        UpdateDstRect(*hwcNodePtr, rect, prepareClipRect_);
+        UpdateSrcRect(*hwcNodePtr, matrix, rect);
+        UpdateHwcNodeByTransform(*hwcNodePtr, matrix);
+        UpdateHwcNodeEnableByBackgroundAlpha(*hwcNodePtr);
+        UpdateHwcNodeEnableBySrcRect(*hwcNodePtr);
+        UpdateHwcNodeEnableByBufferSize(*hwcNodePtr);
+        hwcNodePtr->SetTotalMatrix(matrix);
+        hwcNodePtr->SetOldDirtyInSurface(geoPtr->MapRect(hwcNodePtr->GetSelfDrawRect(), matrix));
+    }
+}
+
+void RSUniRenderVisitor::UpdateHardwareStateByHwcNodeBackgroundAlpha(
+    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes)
+{
+    std::list<RectI> hwcRects;
+    for (size_t i = 0; i < hwcNodes.size(); i++) {
+        auto hwcNodePtr = hwcNodes[i].lock();
+        if (!hwcNodePtr) {
+            continue;
+        }
+        if (!hwcNodePtr->IsNodeHasBackgroundColorAlpha() && !hwcNodePtr->IsHardwareForcedDisabled()) {
+            hwcRects.push_back(hwcNodePtr->GetDstRect());
+        } else if (hwcNodePtr->IsNodeHasBackgroundColorAlpha() && !hwcNodePtr->IsHardwareForcedDisabled() &&
+            hwcRects.size() != 0) {
+            continue;
+        } else {
+            hwcNodePtr->SetHardwareForcedDisabledState(true);
+        }
+    }
+}
+
+bool RSUniRenderVisitor::IsNodeAboveInsideOfNodeBelow(const RectI& rectAbove, std::list<RectI>& hwcNodeRectList)
+{
+    for (auto rectBelow: hwcNodeRectList) {
+        if (rectAbove.IsInsideOf(rectBelow)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void RSUniRenderVisitor::CalcHwcNodeEnableByFilterRect(
+    std::shared_ptr<RSSurfaceRenderNode>& node, const RectI& filterRect, bool isReverseOrder)
+{
+    if (!node) {
+        return;
+    }
+    auto dstRect = node->GetDstRect();
+    bool isIntersect = !dstRect.IntersectRect(filterRect).IsEmpty();
+    if (isIntersect) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by filter rect",
+            node->GetName().c_str(), node->GetId());
+#ifdef HIPERF_TRACE_ENABLE
+        RS_LOGW("hiperf_surface: name:%s disabled by filter rect, surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]",
+            node->GetName().c_str(),
+            node->GetSrcRect().GetLeft(), node->GetSrcRect().GetRight(),
+            node->GetSrcRect().GetTop(), node->GetSrcRect().GetBottom(),
+            node->GetSrcRect().GetLeft(), node->GetSrcRect().GetRight(),
+            node->GetSrcRect().GetTop(), node->GetSrcRect().GetBottom());
+#endif
+        node->SetIsHwcPendingDisabled(true);
+        node->SetHardwareForcedDisabledState(true);
+        node->SetHardWareDisabledByReverse(isReverseOrder);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(node->GetId(),
+            HwcDisabledReasons::DISABLED_BY_FLITER_RECT, node->GetName());
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByFilterRect(
+    std::shared_ptr<RSSurfaceRenderNode>& node, const RectI& filterRect, bool isReverseOrder)
+{
+    if (filterRect.IsEmpty()) {
+        return;
+    }
+    if (!node) {
+        const auto& selfDrawingNodes = RSMainThread::Instance()->GetSelfDrawingNodes();
+        if (selfDrawingNodes.empty()) {
+            return;
+        }
+        for (auto hwcNode : selfDrawingNodes) {
+            CalcHwcNodeEnableByFilterRect(hwcNode, filterRect, isReverseOrder);
+        }
+    } else {
+        const auto& hwcNodes = node->GetChildHardwareEnabledNodes();
+        if (hwcNodes.empty()) {
+            return;
+        }
+        for (auto hwcNode : hwcNodes) {
+            auto hwcNodePtr = hwcNode.lock();
+            CalcHwcNodeEnableByFilterRect(hwcNodePtr, filterRect, isReverseOrder);
+        }
+    }
+}
+
+void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSurfaceRenderNode>& node)
+{
+    auto cleanFilter = transparentCleanFilter_.find(node->GetId());
+    bool cleanFilterFound = (cleanFilter != transparentCleanFilter_.end());
+    auto dirtyFilter = transparentDirtyFilter_.find(node->GetId());
+    bool dirtyFilterFound = (dirtyFilter != transparentDirtyFilter_.end());
+    auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
+    for (auto it = curMainAndLeashSurfaces.rbegin(); it != curMainAndLeashSurfaces.rend(); ++it) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
         if (surfaceNode == nullptr) {
             continue;
         }
-        auto surfaceDirtyManager = surfaceNode->GetDirtyManager();
-        RectI surfaceDirtyRect = surfaceDirtyManager->GetCurrentFrameDirtyRegion();
-        if (surfaceNode->IsTransparent()) {
-            // Handles the case of transparent surface, merge transparent dirty rect
-            RectI transparentDirtyRect = surfaceNode->GetDstRect().IntersectRect(surfaceDirtyRect);
-            if (!transparentDirtyRect.IsEmpty()) {
-                RS_LOGD("CalcDirtyDisplayRegion merge transparent dirty rect %s rect %s",
-                    surfaceNode->GetName().c_str(), transparentDirtyRect.ToString().c_str());
-                displayDirtyManager->MergeDirtyRect(transparentDirtyRect);
+        if (surfaceNode->GetId() == node->GetId()) {
+            return;
+        }
+        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+        if (hwcNodes.empty()) {
+            continue;
+        }
+        for (auto hwcNode : hwcNodes) {
+            auto hwcNodePtr = hwcNode.lock();
+            if (!hwcNodePtr || hwcNodePtr->IsHardwareForcedDisabled() ||
+                !hwcNodePtr->GetRenderProperties().GetBoundsGeometry()) {
+                continue;
             }
-        }
-
-        if (surfaceNode->GetZorderChanged()) {
-            // Zorder changed case, merge surface dest Rect
-            RS_LOGD("CalcDirtyDisplayRegion merge GetZorderChanged %s rect %s", surfaceNode->GetName().c_str(),
-                surfaceNode->GetDstRect().ToString().c_str());
-            displayDirtyManager->MergeDirtyRect(surfaceNode->GetDstRect());
-        }
-
-        RectI lastFrameSurfacePos = node->GetLastFrameSurfacePos(surfaceNode->GetId());
-        RectI currentFrameSurfacePos = node->GetCurrentFrameSurfacePos(surfaceNode->GetId());
-        if (lastFrameSurfacePos != currentFrameSurfacePos) {
-            RS_LOGD("CalcDirtyDisplayRegion merge surface pos changed %s lastFrameRect %s currentFrameRect %s",
-                surfaceNode->GetName().c_str(), lastFrameSurfacePos.ToString().c_str(),
-                currentFrameSurfacePos.ToString().c_str());
-            if (!lastFrameSurfacePos.IsEmpty()) {
-                displayDirtyManager->MergeDirtyRect(lastFrameSurfacePos);
+            if (cleanFilterFound) {
+                UpdateHwcNodeEnableByGlobalCleanFilter(cleanFilter->second, *hwcNodePtr);
+                if (hwcNodePtr->IsHardwareForcedDisabled()) {
+                    continue;
+                }
             }
-            if (!currentFrameSurfacePos.IsEmpty()) {
-                displayDirtyManager->MergeDirtyRect(currentFrameSurfacePos);
+            if (!dirtyFilterFound) {
+                continue;
             }
-        }
-
-        bool isShadowDisappear = !surfaceNode->GetRenderProperties().IsShadowValid() && surfaceNode->IsShadowValidLastFrame();
-        if (surfaceNode->GetRenderProperties().IsShadowValid() || isShadowDisappear) {
-            RectI shadowDirtyRect = surfaceNode->GetOldDirtyInSurface().IntersectRect(surfaceDirtyRect);
-            // There are two situation here:
-            // 1. SurfaceNode first has shadow or shadow radius is larger than the last frame,
-            // surfaceDirtyRect == surfaceNode->GetOldDirtyInSurface()
-            // 2. SurfaceNode remove shadow or shadow radius is smaller than the last frame,
-            // surfaceDirtyRect > surfaceNode->GetOldDirtyInSurface()
-            // So we should always merge surfaceDirtyRect here.
-            if (!shadowDirtyRect.IsEmpty()) {
-                displayDirtyManager->MergeDirtyRect(surfaceDirtyRect);
-                RS_LOGD("CalcDirtyDisplayRegion merge ShadowValid %s rect %s",
-                    surfaceNode->GetName().c_str(), surfaceDirtyRect.ToString().c_str());
-            }
-            if (isShadowDisappear) {
-                surfaceNode->SetShadowValidLastFrame(false);
-            }
-        }
-    }
-    std::vector<RectI> surfaceChangedRects = node->GetSurfaceChangedRects();
-    for (auto& surfaceChangedRect : surfaceChangedRects) {
-        RS_LOGD("CalcDirtyDisplayRegion merge Surface closed %s", surfaceChangedRect.ToString().c_str());
-        if (!surfaceChangedRect.IsEmpty()) {
-            displayDirtyManager->MergeDirtyRect(surfaceChangedRect);
-        }
-    }
-}
-
-void RSUniRenderVisitor::MergeDirtyRectIfNeed(std::shared_ptr<RSSurfaceRenderNode> appNode,
-    std::shared_ptr<RSSurfaceRenderNode> hwcNode)
-{
-    if ((hwcNode->IsLastFrameHardwareEnabled() || hwcNode->IsCurrentFrameBufferConsumed()) &&
-        appNode && appNode->GetDirtyManager()) {
-        appNode->GetDirtyManager()->MergeDirtyRect(hwcNode->GetDstRect());
-        dirtySurfaceNodeMap_.emplace(appNode->GetId(), appNode);
-    }
-}
-
-RectI RSUniRenderVisitor::UpdateHardwareEnableList(std::vector<RectI>& filterRects,
-    std::vector<SurfaceDirtyMgrPair>& validHwcNodes)
-{
-    if (validHwcNodes.empty() || filterRects.empty()) {
-        return RectI();
-    }
-    // remove invisible surface since occlusion
-    // check intersected parts
-    RectI filterDirty;
-    for (auto iter = validHwcNodes.begin(); iter != validHwcNodes.end(); ++iter) {
-        auto childNode = iter->first;
-        auto childDirtyRect = childNode->GetDstRect();
-        bool isIntersected = false;
-        // remove invisible surface since occlusion
-        for (auto filterRect : filterRects) {
-            if (!childDirtyRect.IntersectRect(filterRect).IsEmpty()) {
-                filterDirty = filterDirty.JoinRect(filterRect);
-                isIntersected = true;
-            }
-        }
-        if (isIntersected) {
-            childNode->SetHardwareForcedDisabledStateByFilter(true);
-            auto node = iter->second;
-            MergeDirtyRectIfNeed(iter->second, childNode);
-            iter = validHwcNodes.erase(iter);
-            iter--;
-        }
-    }
-    return filterDirty;
-}
-
-void RSUniRenderVisitor::UpdateHardwareNodeStatusBasedOnFilter(std::shared_ptr<RSSurfaceRenderNode>& node,
-    std::vector<SurfaceDirtyMgrPair>& prevHwcEnabledNodes,
-    std::shared_ptr<RSDirtyRegionManager>& displayDirtyManager)
-{
-    if (!IsHardwareComposerEnabled()) {
-        return;
-    }
-    if (node == nullptr || !node->IsAppWindow() || node->GetDirtyManager() == nullptr ||
-        displayDirtyManager == nullptr) {
-        return;
-    }
-    auto dirtyManager = node->GetDirtyManager();
-    auto filterRects = node->GetChildrenNeedFilterRects();
-    // collect valid hwc surface which is not intersected with filterRects
-    std::vector<SurfaceDirtyMgrPair> curHwcEnabledNodes;
-    // remove invisible surface since occlusion
-    auto visibleRegion = node->GetVisibleRegion();
-    for (auto subNode : node->GetChildHardwareEnabledNodes()) {
-        auto childNode = subNode.lock();
-        // recover disabled state before update
-        childNode->SetHardwareForcedDisabledStateByFilter(false);
-        if (visibleRegion.IsIntersectWith(Occlusion::Rect(childNode->GetOldDirtyInSurface()))) {
-            curHwcEnabledNodes.emplace_back(std::make_pair(subNode, node));
-        }
-    }
-    // Within App: disable hwc if intersect with filterRects
-    dirtyManager->MergeDirtyRect(UpdateHardwareEnableList(filterRects, curHwcEnabledNodes));
-    // Among App: disable lower hwc layers if intersect with upper transparent appWindow
-    if (node->IsTransparent()) {
-        if (node->GetRenderProperties().NeedFilter()) {
-            // Attention: if transparent appwindow needs filter, only need to check itself
-            filterRects = {node->GetDstRect()};
-        }
-        // In case of transparent window, filterRects need hwc surface's content
-        RectI globalTransDirty = UpdateHardwareEnableList(filterRects, prevHwcEnabledNodes);
-        displayDirtyManager->MergeDirtyRect(globalTransDirty);
-        dirtyManager->MergeDirtyRect(globalTransDirty);
-    }
-    // erase from curHwcEnabledNodes if app node has no container window and its hwc node intersects with hwc below
-    if (!node->HasContainerWindow() && !curHwcEnabledNodes.empty() && !prevHwcEnabledNodes.empty()) {
-        for (auto iter = curHwcEnabledNodes.begin(); iter != curHwcEnabledNodes.end(); ++iter) {
-            for (auto& prevNode : prevHwcEnabledNodes) {
-                if (!iter->first->GetDstRect().IntersectRect(prevNode.first->GetDstRect()).IsEmpty()) {
-                    iter->first->SetHardwareForcedDisabledStateByFilter(true);
-                    MergeDirtyRectIfNeed(iter->second, iter->first);
-                    iter = curHwcEnabledNodes.erase(iter);
-                    iter--;
+            for (auto filter = dirtyFilter->second.begin(); filter != dirtyFilter->second.end(); ++filter) {
+                if (hwcNodePtr->GetRenderProperties().GetBoundsGeometry()->GetAbsRect().Intersect(filter->second)) {
+                    RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentDirtyFilter",
+                        hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+#ifdef HIPERF_TRACE_ENABLE
+                    RS_LOGW("hiperf_surface: name:%s disabled by transparentDirtyFilter, "
+                        "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", hwcNodePtr->GetName().c_str(),
+                        hwcNodePtr->GetSrcRect().GetLeft(), hwcNodePtr->GetSrcRect().GetRight(),
+                        hwcNodePtr->GetSrcRect().GetTop(), hwcNodePtr->GetSrcRect().GetBottom(),
+                        hwcNodePtr->GetSrcRect().GetLeft(), hwcNodePtr->GetSrcRect().GetRight(),
+                        hwcNodePtr->GetSrcRect().GetTop(), hwcNodePtr->GetSrcRect().GetBottom());
+#endif
+                    hwcNodePtr->SetHardwareForcedDisabledState(true);
+                    hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
+                        HwcDisabledReasons::DISABLED_BY_TRANSPARENT_DIRTY_FLITER, hwcNodePtr->GetName());
                     break;
                 }
             }
         }
     }
-    if (!curHwcEnabledNodes.empty()) {
-        prevHwcEnabledNodes.insert(prevHwcEnabledNodes.end(), curHwcEnabledNodes.begin(), curHwcEnabledNodes.end());
-    }
 }
 
-void RSUniRenderVisitor::CalcDirtyRegionForFilterNode(const RectI filterRect,
-    std::shared_ptr<RSSurfaceRenderNode>& currentSurfaceNode,
-    std::shared_ptr<RSDisplayRenderNode>& displayNode)
+void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
+    const std::vector<std::pair<NodeId, RectI>>& cleanFilter, RSSurfaceRenderNode& hwcNodePtr)
 {
-    auto displayDirtyManager = displayNode->GetDirtyManager();
-    auto currentSurfaceDirtyManager = currentSurfaceNode->GetDirtyManager();
-    if (displayDirtyManager == nullptr || currentSurfaceDirtyManager == nullptr) {
-        return;
-    }
-
-    RectI displayDirtyRect = displayDirtyManager->GetCurrentFrameDirtyRegion();
-    RectI currentSurfaceDirtyRect = currentSurfaceDirtyManager->GetCurrentFrameDirtyRegion();
-
-    if (!displayDirtyRect.IntersectRect(filterRect).IsEmpty() ||
-        !currentSurfaceDirtyRect.IntersectRect(filterRect).IsEmpty()) {
-        currentSurfaceDirtyManager->MergeDirtyRect(filterRect);
-    }
-
-    if (currentSurfaceNode->IsTransparent()) {
-        if (!displayDirtyRect.IntersectRect(filterRect).IsEmpty()) {
-            displayDirtyManager->MergeDirtyRect(filterRect);
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    bool intersectedWithAIBar = false;
+    bool checkDrawAIBar = false;
+    for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
+        auto geo = hwcNodePtr.GetRenderProperties().GetBoundsGeometry();
+        if (!geo) {
             return;
         }
-        // If currentSurfaceNode is transparent and displayDirtyRect is not intersect with filterRect,
-        // We should check whether window below currentSurfaceNode has dirtyRect intersect with filterRect.
-        for (auto belowSurface = displayNode->GetCurAllSurfaces().begin();
-            belowSurface != displayNode->GetCurAllSurfaces().end(); ++belowSurface) {
-            auto belowSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*belowSurface);
-            if (belowSurfaceNode == currentSurfaceNode) {
-                break;
-            }
-            if (belowSurfaceNode == nullptr || !belowSurfaceNode->IsAppWindow()) {
+        if (!geo->GetAbsRect().IntersectRect(filter->second).IsEmpty()) {
+            auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
+            if (rendernode == nullptr) {
+                ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: rendernode is null");
                 continue;
             }
-            auto belowSurfaceDirtyManager = belowSurfaceNode->GetDirtyManager();
-            RectI belowDirtyRect =
-                belowSurfaceDirtyManager ? belowSurfaceDirtyManager->GetCurrentFrameDirtyRegion() : RectI{0, 0, 0, 0};
-            if (belowDirtyRect.IsEmpty()) {
+
+            if (rendernode->IsAIBarFilter()) {
+                intersectedWithAIBar = true;
+                if (rendernode->IsAIBarFilterCacheValid()) {
+                    ROSEN_LOGD("RSUniRenderVisitor::UpdateHwcNodeByFilter: skip intersection for using cache");
+                    continue;
+                } else if (RSSystemProperties::GetHveFilterEnabled()) {
+                    checkDrawAIBar = true;
+                    continue;
+                }
+            }
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentCleanFilter",
+                hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId());
+#ifdef HIPERF_TRACE_ENABLE
+            RS_LOGW("hiperf_surface: name:%s disabled by transparentCleanFilter, "
+                "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", hwcNodePtr.GetName().c_str(),
+                hwcNodePtr.GetSrcRect().GetLeft(), hwcNodePtr.GetSrcRect().GetRight(),
+                hwcNodePtr.GetSrcRect().GetTop(), hwcNodePtr.GetSrcRect().GetBottom(),
+                hwcNodePtr.GetSrcRect().GetLeft(), hwcNodePtr.GetSrcRect().GetRight(),
+                hwcNodePtr.GetSrcRect().GetTop(), hwcNodePtr.GetSrcRect().GetBottom());
+#endif
+            hwcNodePtr.SetHardwareForcedDisabledState(true);
+            hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr.GetId(),
+                HwcDisabledReasons::DISABLED_BY_TRANSPARENT_CLEAN_FLITER, hwcNodePtr.GetName());
+            break;
+        }
+    }
+    RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64", checkDrawAIBar:%d, intersectedWithAIBar:%d",
+        hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId(), checkDrawAIBar, intersectedWithAIBar);
+    if (checkDrawAIBar) {
+        hwcNodePtr.SetHardwareNeedMakeImage(checkDrawAIBar);
+    }
+    if (intersectedWithAIBar) {
+        hwcNodePtr.SetIntersectWithAIBar(intersectedWithAIBar);
+    }
+}
+
+inline static void ResetSubSurfaceNodesCalState(
+    std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>>& subSurfaceNodes)
+{
+    for (auto& [id, node] : subSurfaceNodes) {
+        auto subSurfaceNodePtr = node.lock();
+        if (!subSurfaceNodePtr) {
+            continue;
+        }
+        subSurfaceNodePtr->SetCalcRectInPrepare(false);
+    }
+}
+
+void RSUniRenderVisitor::UpdateSubSurfaceNodeRectInSkippedSubTree(const RSRenderNode& rootNode)
+{
+    if (!curSurfaceNode_ || !curSurfaceDirtyManager_) {
+        return;
+    }
+    auto rootGeo = rootNode.GetRenderProperties().GetBoundsGeometry();
+    if (!rootGeo) {
+        return;
+    }
+
+    std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>> allSubSurfaceNodes;
+    curSurfaceNode_->GetAllSubSurfaceNodes(allSubSurfaceNodes);
+    for (auto& [_, subSurfaceNode] : allSubSurfaceNodes) {
+        auto subSurfaceNodePtr = subSurfaceNode.lock();
+        Drawing::Matrix absMatrix;
+        if (!subSurfaceNodePtr || subSurfaceNodePtr->GetCalcRectInPrepare() ||
+            !subSurfaceNodePtr->GetAbsMatrixReverse(rootNode, absMatrix)) {
+            continue;
+        }
+
+        Drawing::RectF absDrawRect;
+        absMatrix.MapRect(absDrawRect, RSPropertiesPainter::Rect2DrawingRect(subSurfaceNodePtr->GetSelfDrawRect()));
+        RectI subSurfaceRect = RectI(absDrawRect.GetLeft(), absDrawRect.GetTop(),
+            absDrawRect.GetWidth(), absDrawRect.GetHeight());
+
+        subSurfaceNodePtr->SetOldDirtyInSurface(subSurfaceRect.IntersectRect(prepareClipRect_));
+        UpdateNodeVisibleRegion(*subSurfaceNodePtr);
+        UpdateDstRect(*subSurfaceNodePtr, subSurfaceRect, prepareClipRect_);
+        subSurfaceNodePtr->SetCalcRectInPrepare(true);
+        if (subSurfaceNodePtr->IsLeashOrMainWindow()) {
+            curMainAndLeashWindowNodesIds_.push(subSurfaceNodePtr->GetId());
+            curDisplayNode_->RecordMainAndLeashSurfaces(subSurfaceNodePtr);
+            curDisplayNode_->UpdateSurfaceNodePos(
+                subSurfaceNodePtr->GetId(), subSurfaceNodePtr->GetOldDirtyInSurface());
+            if (auto subSurfaceDirtyManager = subSurfaceNodePtr->GetDirtyManager()) {
+                subSurfaceDirtyManager->MergeDirtyRect(subSurfaceNodePtr->GetOldDirtyInSurface().IntersectRect(
+                    curSurfaceDirtyManager_->GetCurrentFrameDirtyRegion()));
+            }
+            CollectOcclusionInfoForWMS(*subSurfaceNodePtr);
+            auto& rateReduceManager = RSMainThread::Instance()->GetRSVsyncRateReduceManager();
+            rateReduceManager.PushWindowNodeId(subSurfaceNodePtr->GetId());
+            rateReduceManager.CollectSurfaceVsyncInfo(screenInfo_, *subSurfaceNodePtr);
+            subSurfaceNodePtr->UpdateRenderParams();
+        }
+    }
+    ResetSubSurfaceNodesCalState(allSubSurfaceNodes);
+}
+
+RectI RSUniRenderVisitor::GetVisibleEffectDirty(RSRenderNode& node) const
+{
+    RectI childEffectRect;
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    for (auto& nodeId : node.GetVisibleEffectChild()) {
+        if (auto& subnode = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+            childEffectRect = childEffectRect.JoinRect(subnode->GetOldDirtyInSurface());
+        }
+    }
+    return childEffectRect;
+}
+
+void RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty(RSRenderNode& node,
+    RSDirtyRegionManager& dirtyManager, const RectI& globalFilterRect)
+{
+    bool isNodeAddedToTransparentCleanFilters = false;
+    if (curSurfaceNode_) {
+        bool isIntersect = dirtyManager.GetCurrentFrameDirtyRegion().Intersect(globalFilterRect);
+        if (isIntersect) {
+            dirtyManager.MergeDirtyRect(globalFilterRect);
+        } else {
+            curSurfaceNoBelowDirtyFilter_.insert({node.GetId(), globalFilterRect});
+        }
+        if (node.GetRenderProperties().GetFilter()) {
+            node.UpdateFilterCacheWithBelowDirty(dirtyManager, true);
+        }
+        node.UpdateFilterCacheWithSelfDirty();
+        if (curSurfaceNode_->IsTransparent()) {
+            if (!isIntersect || (isIntersect && (node.GetRenderProperties().GetBackgroundFilter() ||
+                node.GetRenderProperties().GetNeedDrawBehindWindow()) && !node.IsBackgroundInAppOrNodeSelfDirty())) {
+                // record nodes which has transparent clean filter
+                RS_OPTIONAL_TRACE_NAME_FMT("CollectFilterInfoAndUpdateDirty::surfaceNode:%s, add node[%lld] to "
+                    "transparentCleanFilter", curSurfaceNode_->GetName().c_str(), node.GetId());
+                transparentCleanFilter_[curSurfaceNode_->GetId()].push_back({node.GetId(), globalFilterRect});
+                isNodeAddedToTransparentCleanFilters = true;
+            }
+            if (isIntersect) {
+                transparentDirtyFilter_[curSurfaceNode_->GetId()].push_back({node.GetId(), globalFilterRect});
+                RS_LOGD("RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty global merge transparentDirtyFilter "
+                    "%{public}s, global dirty %{public}s, add rect %{public}s", curSurfaceNode_->GetName().c_str(),
+                    curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                    globalFilterRect.ToString().c_str());
+                curDisplayDirtyManager_->MergeDirtyRect(globalFilterRect);
+            }
+        } else {
+            // record surface nodes and nodes in surface which has clean filter
+            globalFilter_.insert({node.GetId(), globalFilterRect});
+        }
+    } else {
+        // record container nodes which need filter
+        containerFilter_.insert({node.GetId(), globalFilterRect});
+    }
+    if (curSurfaceNode_ && !isNodeAddedToTransparentCleanFilters) {
+        node.PostPrepareForBlurFilterNode(dirtyManager, needRequestNextVsync_);
+    }
+}
+
+void RSUniRenderVisitor::UpdateSurfaceRenderNodeScale(RSSurfaceRenderNode& node)
+{
+    if (!node.IsLeashWindow()) {
+        return;
+    }
+    auto& property = node.GetMutableRenderProperties();
+    auto& geoPtr = (property.GetBoundsGeometry());
+    if (geoPtr == nullptr) {
+        return;
+    }
+    auto absMatrix = geoPtr->GetAbsMatrix();
+    bool isScale = false;
+    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+        isScale = (!ROSEN_EQ(absMatrix.Get(Drawing::Matrix::SCALE_X), 1.f, EPSILON_SCALE) ||
+            !ROSEN_EQ(absMatrix.Get(Drawing::Matrix::SCALE_Y), 1.f, EPSILON_SCALE));
+    } else {
+        bool getMinMaxScales = false;
+        // scaleFactors[0]-minimum scaling factor, scaleFactors[1]-maximum scaling factor
+        Drawing::scalar scaleFactors[2];
+        getMinMaxScales = absMatrix.GetMinMaxScales(scaleFactors);
+        if (getMinMaxScales) {
+            isScale = !ROSEN_EQ(scaleFactors[0], 1.f, EPSILON_SCALE) || !ROSEN_EQ(scaleFactors[1], 1.f, EPSILON_SCALE);
+        }
+        if (!getMinMaxScales) {
+            RS_LOGD("getMinMaxScales fail, node:%{public}s %{public}" PRIu64 "", node.GetName().c_str(), node.GetId());
+            const auto& dstRect = node.GetDstRect();
+            float dstRectWidth = dstRect.GetWidth();
+            float dstRectHeight = dstRect.GetHeight();
+            float boundsWidth = property.GetBoundsWidth();
+            float boundsHeight = property.GetBoundsHeight();
+            isScale =
+                !ROSEN_EQ(std::min(dstRectWidth, dstRectHeight), std::min(boundsWidth, boundsHeight), EPSILON_SCALE) ||
+                !ROSEN_EQ(std::max(dstRectWidth, dstRectHeight), std::max(boundsWidth, boundsHeight), EPSILON_SCALE);
+        }
+    }
+    node.SetIsScaleInPreFrame(node.IsScale());
+    node.SetIsScale(isScale);
+}
+
+void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
+{
+    RS_TRACE_NAME_FMT("RSUniRender::PrepareRootRenderNode:node[%" PRIu64 "] pid[%d] subTreeDirty[%d]",
+        node.GetId(), ExtractPid(node.GetId()), node.IsSubTreeDirty());
+    bool dirtyFlag = dirtyFlag_;
+    auto parentSurfaceNodeMatrix = parentSurfaceNodeMatrix_;
+    auto prepareClipRect = prepareClipRect_;
+
+    auto nodeParent = (node.GetParent().lock());
+    const auto& property = node.GetRenderProperties();
+    bool geoDirty = property.IsGeoDirty();
+    auto& geoPtr = (property.GetBoundsGeometry());
+    auto prevAlpha = curAlpha_;
+    curAlpha_ *= std::clamp(node.GetRenderProperties().GetAlpha(), 0.f, 1.f);
+
+    if (curSurfaceDirtyManager_ == nullptr) {
+        RS_LOGE("RSUniRenderVisitor::PrepareRootRenderNode curSurfaceDirtyManager is nullptr");
+        return;
+    }
+    dirtyFlag_ = node.UpdateDrawRectAndDirtyRegion(
+        *curSurfaceDirtyManager_, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix_);
+
+    if (nodeParent == curSurfaceNode_) {
+        const float rootWidth = property.GetFrameWidth() * property.GetScaleX();
+        const float rootHeight = property.GetFrameHeight() * property.GetScaleY();
+        Drawing::Matrix gravityMatrix;
+        (void)RSPropertiesPainter::GetGravityMatrix(frameGravity_,
+            RectF { 0.0f, 0.0f, boundsRect_.GetWidth(), boundsRect_.GetHeight() },
+            rootWidth, rootHeight, gravityMatrix);
+        // Only Apply gravityMatrix when rootNode is dirty
+        if (geoPtr != nullptr && (dirtyFlag || geoDirty)) {
+            geoPtr->ConcatMatrix(gravityMatrix);
+        }
+    }
+
+    if (geoPtr != nullptr) {
+        parentSurfaceNodeMatrix_ = geoPtr->GetAbsMatrix();
+    }
+
+    bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_) || ForcePrepareSubTree();
+    isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
+        node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    PostPrepare(node, !isSubTreeNeedPrepare);
+
+    curAlpha_ = prevAlpha;
+    parentSurfaceNodeMatrix_ = parentSurfaceNodeMatrix;
+    dirtyFlag_ = dirtyFlag;
+    prepareClipRect_ = prepareClipRect;
+}
+
+void RSUniRenderVisitor::SetUniRenderThreadParam(std::unique_ptr<RSRenderThreadParams>& renderThreadParams)
+{
+    if (!renderThreadParams) {
+        RS_LOGE("RSUniRenderVisitor::SetUniRenderThreadParam renderThreadParams is nullptr");
+        return;
+    }
+    renderThreadParams->isPartialRenderEnabled_ = isPartialRenderEnabled_;
+    renderThreadParams->isRegionDebugEnabled_ = isRegionDebugEnabled_;
+    renderThreadParams->isDirtyRegionDfxEnabled_ = isDirtyRegionDfxEnabled_;
+    renderThreadParams->isDisplayDirtyDfxEnabled_ = isDisplayDirtyDfxEnabled_;
+    renderThreadParams->isOpaqueRegionDfxEnabled_ = isOpaqueRegionDfxEnabled_;
+    renderThreadParams->isVisibleRegionDfxEnabled_ = isVisibleRegionDfxEnabled_;
+    renderThreadParams->isAllSurfaceVisibleDebugEnabled_ = isAllSurfaceVisibleDebugEnabled_;
+    renderThreadParams->isTargetDirtyRegionDfxEnabled_ = isTargetDirtyRegionDfxEnabled_;
+    renderThreadParams->dirtyRegionDebugType_ = dirtyRegionDebugType_;
+    renderThreadParams->isOpDropped_ = isOpDropped_;
+    renderThreadParams->isCrossNodeOffscreenOn_ = isCrossNodeOffscreenOn_;
+    renderThreadParams->isUIFirstDebugEnable_ = isUIFirstDebugEnable_;
+    renderThreadParams->dfxTargetSurfaceNames_ = std::move(dfxTargetSurfaceNames_);
+    renderThreadParams->isVirtualDirtyEnabled_ = isVirtualDirtyEnabled_;
+    renderThreadParams->isVirtualDirtyDfxEnabled_ = isVirtualDirtyDfxEnabled_;
+    renderThreadParams->isExpandScreenDirtyEnabled_ = isExpandScreenDirtyEnabled_;
+    renderThreadParams->hasDisplayHdrOn_ = hasDisplayHdrOn_;
+    renderThreadParams->hasMirrorDisplay_ = hasMirrorDisplay_;
+    renderThreadParams->isForceCommitLayer_ |=
+        RSPointerWindowManager::Instance().IsNeedForceCommitByPointer();
+}
+
+void RSUniRenderVisitor::SendRcdMessage(RSDisplayRenderNode& node)
+{
+    if (RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo_) &&
+        RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
+        RSRcdRenderManager::GetInstance().CheckRenderTargetNode(RSMainThread::Instance()->GetContext());
+        RSSingleton<RoundCornerDisplayManager>::GetInstance().AddRoundCornerDisplay(node.GetId());
+        using rcd_msg = RSSingleton<RsMessageBus>;
+        rcd_msg::GetInstance().SendMsg<NodeId, uint32_t, uint32_t>(TOPIC_RCD_DISPLAY_SIZE,
+            node.GetId(), screenInfo_.width, screenInfo_.height);
+        rcd_msg::GetInstance().SendMsg<NodeId, ScreenRotation>(TOPIC_RCD_DISPLAY_ROTATION,
+            node.GetId(), node.GetScreenRotation());
+        rcd_msg::GetInstance().SendMsg<NodeId, int>(TOPIC_RCD_DISPLAY_NOTCH,
+            node.GetId(), RSSystemParameters::GetHideNotchStatus());
+    }
+}
+
+void RSUniRenderVisitor::ProcessUnpairedSharedTransitionNode()
+{
+    static auto unpairNode = [](const std::weak_ptr<RSRenderNode>& wptr) {
+        auto sptr = wptr.lock();
+        if (sptr == nullptr) {
+            return;
+        }
+        // make sure parent regenerates ChildrenDrawable
+        auto parent = sptr->GetParent().lock();
+        if (parent == nullptr) {
+            return;
+        }
+        parent->AddDirtyType(RSModifierType::CHILDREN);
+        parent->ApplyModifiers();
+        // avoid changing the paired status or unpairedShareTransitions_
+        auto param = sptr->GetSharedTransitionParam();
+        if (param == nullptr) {
+            ROSEN_LOGE("RSUniRenderVisitor::ProcessUnpairedSharedTransitionNode: param is null");
+            return;
+        }
+        param->paired_ = false;
+        SharedTransitionParam::unpairedShareTransitions_.clear();
+    };
+    auto unpairedShareTransitions = std::move(SharedTransitionParam::unpairedShareTransitions_);
+    for (auto& [id, wptr] : unpairedShareTransitions) {
+        auto sharedTransitionParam = wptr.lock();
+        // If the unpaired share transition is already deal with, do nothing
+        if (!sharedTransitionParam) {
+            continue;
+        }
+        if (!sharedTransitionParam->paired_) {
+            sharedTransitionParam->ResetRelation();
+            continue;
+        }
+        ROSEN_LOGD("RSUniRenderVisitor::ProcessUnpairedSharedTransitionNode: mark %s as unpaired",
+            sharedTransitionParam->Dump().c_str());
+        sharedTransitionParam->paired_ = false;
+        unpairNode(sharedTransitionParam->inNode_);
+        unpairNode(sharedTransitionParam->outNode_);
+        sharedTransitionParam->ResetRelation();
+    }
+}
+
+NodeId RSUniRenderVisitor::FindInstanceChildOfDisplay(std::shared_ptr<RSRenderNode> node)
+{
+    if (node == nullptr) {
+        return INVALID_NODEID;
+    }
+    auto nodeParent = node->GetParent().lock();
+    if (nodeParent == nullptr) {
+        return INVALID_NODEID;
+    }
+    if (nodeParent->GetType() == RSRenderNodeType::DISPLAY_NODE) {
+        return node->GetId();
+    } else {
+        return FindInstanceChildOfDisplay(nodeParent);
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDebugRectforRefreshRate(std::vector<RSBaseRenderNode::SharedPtr>& surfaces)
+{
+    // Debug dirtyregion of show current refreshRation
+    if (RSRealtimeRefreshRateManager::Instance().GetShowRefreshRateEnabled()) {
+        RectI tempRect = {100, 100, 500, 200};   // setDirtyRegion for RealtimeRefreshRate
+        bool surfaceNodeSet = false;
+        for (auto surface : surfaces) {
+            auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(surface);
+            if (surfaceNode == nullptr) {
+                RS_LOGE("RSUniRenderVisitor::CheckMergeDebugRectforRefreshRate surfaceNode is nullptr");
                 continue;
             }
-            // To minimize dirtyRect, only filterRect has intersect with both visibleRegion and dirtyRect
-            // of window below, we add filterRect to displayDirtyRect and currentSurfaceDirtyRect.
-            if (belowSurfaceNode->GetVisibleRegion().IsIntersectWith(filterRect) &&
-                !belowDirtyRect.IntersectRect(filterRect).IsEmpty()) {
-                displayDirtyManager->MergeDirtyRect(filterRect);
-                currentSurfaceDirtyManager->MergeDirtyRect(filterRect);
+            if (surfaceNode->GetName().find(RELIABLE_GESTURE_BACK_SURFACE_NAME) != std::string::npos) {
+                // refresh rate rect for mainwindow
+                auto& geoPtr = surfaceNode->GetRenderProperties().GetBoundsGeometry();
+                if (!geoPtr) {
+                    break;
+                }
+                tempRect = geoPtr->MapAbsRect(tempRect.ConvertTo<float>());
+                curDisplayNode_->GetDirtyManager()->MergeDirtyRect(tempRect, true);
+                surfaceNodeSet = true;
                 break;
             }
         }
-    }
-}
-
-void RSUniRenderVisitor::CalcDirtyFilterRegion(std::shared_ptr<RSDisplayRenderNode>& displayNode)
-{
-    if (displayNode == nullptr || displayNode->GetDirtyManager() == nullptr) {
-        return;
-    }
-    auto displayDirtyManager = displayNode->GetDirtyManager();
-    std::vector<SurfaceDirtyMgrPair> prevHwcEnabledNodes;
-    for (auto it = displayNode->GetCurAllSurfaces().begin(); it != displayNode->GetCurAllSurfaces().end(); ++it) {
-        auto currentSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (currentSurfaceNode == nullptr) {
-            continue;
-        }
-        auto currentSurfaceDirtyManager = currentSurfaceNode->GetDirtyManager();
-        // [planning] Update hwc surface dirty status at the same time
-        UpdateHardwareNodeStatusBasedOnFilter(currentSurfaceNode, prevHwcEnabledNodes, displayDirtyManager);
-
-        // child node (component) has filter
-        auto filterRects = currentSurfaceNode->GetChildrenNeedFilterRects();
-        if (currentSurfaceNode->IsAppWindow() && !filterRects.empty()) {
-            needFilter_ = needFilter_ || !currentSurfaceNode->IsStaticCached();
-            for (auto filterRect : filterRects) {
-                CalcDirtyRegionForFilterNode(
-                    filterRect, currentSurfaceNode, displayNode);
-            }
-        }
-        // surfaceNode self has filter
-        if (currentSurfaceNode->GetRenderProperties().NeedFilter()) {
-            needFilter_ = needFilter_ || !currentSurfaceNode->IsStaticCached();
-            CalcDirtyRegionForFilterNode(
-                currentSurfaceNode->GetOldDirtyInSurface(), currentSurfaceNode, displayNode);
-        }
-    }
-    for (auto& [childNode, node] : prevHwcEnabledNodes) {
-        if (!childNode->IsLastFrameHardwareEnabled() && node && node->GetDirtyManager()) {
-            node->GetDirtyManager()->MergeDirtyRect(childNode->GetDstRect());
-            dirtySurfaceNodeMap_.emplace(node->GetId(), node);
-        }
-    }
-}
-
-void RSUniRenderVisitor::AddContainerDirtyToGlobalDirty(std::shared_ptr<RSDisplayRenderNode>& node) const
-{
-    RS_TRACE_FUNC();
-    auto displayDirtyManager = node->GetDirtyManager();
-    for (auto it = node->GetCurAllSurfaces().rbegin(); it != node->GetCurAllSurfaces().rend(); ++it) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (surfaceNode == nullptr) {
-            continue;
-        }
-        auto surfaceDirtyManager = surfaceNode->GetDirtyManager();
-        if (surfaceDirtyManager == nullptr) {
-            continue;
-        }
-        RectI surfaceDirtyRect = surfaceDirtyManager->GetCurrentFrameDirtyRegion();
-
-        if (surfaceNode->HasContainerWindow()) {
-            // If a surface's dirty is intersect with container region (which can be considered transparent)
-            // should be added to display dirty region.
-            // Note: we use containerRegion rather transparentRegion to bypass inner corner dirty problem.
-            auto containerRegion = surfaceNode->GetContainerRegion();
-            auto surfaceDirtyRegion = Occlusion::Region{Occlusion::Rect{surfaceDirtyRect}};
-            auto containerDirtyRegion = containerRegion.And(surfaceDirtyRegion);
-            if (!containerDirtyRegion.IsEmpty()) {
-                RS_LOGD("CalcDirtyDisplayRegion merge containerDirtyRegion %s region %s",
-                    surfaceNode->GetName().c_str(), containerDirtyRegion.GetRegionInfo().c_str());
-                // plan: we can use surfacenode's absrect as containerRegion's bound
-                const auto& rect = containerRegion.GetBoundRef();
-                displayDirtyManager->MergeDirtyRect(
-                    RectI{ rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_ });
-            }
-        } else {
-            // warning: if a surfacenode has transparent region and opaque region, and its dirty pattern appears in
-            // transparent region and opaque region in adjacent frame, may cause displaydirty region incomplete after
-            // merge history (as surfacenode's dirty region merging opaque region will enlarge surface dirty region
-            // which include transparent region but not counted in display dirtyregion)
-            auto transparentRegion = surfaceNode->GetTransparentRegion();
-            Occlusion::Rect tmpRect = Occlusion::Rect { surfaceDirtyRect.left_, surfaceDirtyRect.top_,
-                surfaceDirtyRect.GetRight(), surfaceDirtyRect.GetBottom() };
-            Occlusion::Region surfaceDirtyRegion { tmpRect };
-            Occlusion::Region transparentDirtyRegion = transparentRegion.And(surfaceDirtyRegion);
-            if (!transparentDirtyRegion.IsEmpty()) {
-                RS_LOGD("CalcDirtyDisplayRegion merge TransparentDirtyRegion %s region %s",
-                    surfaceNode->GetName().c_str(), transparentDirtyRegion.GetRegionInfo().c_str());
-                const std::vector<Occlusion::Rect>& rects = transparentDirtyRegion.GetRegionRects();
-                for (const auto& rect : rects) {
-                    displayDirtyManager->MergeDirtyRect(
-                        RectI{ rect.left_, rect.top_, rect.right_ - rect.left_, rect.bottom_ - rect.top_ });
-                }
-            }
-        }
-    }
-}
-
-void RSUniRenderVisitor::SetSurfaceGlobalDirtyRegion(std::shared_ptr<RSDisplayRenderNode>& node)
-{
-    RS_TRACE_FUNC();
-    for (auto it = node->GetCurAllSurfaces().rbegin(); it != node->GetCurAllSurfaces().rend(); ++it) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        // set display dirty region to surfaceNode
-        surfaceNode->SetGlobalDirtyRegion(node->GetDirtyManager()->GetDirtyRegion());
-        surfaceNode->SetDirtyRegionAlignedEnable(false);
-    }
-    Occlusion::Region curVisibleDirtyRegion;
-    for (auto& it : node->GetCurAllSurfaces()) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        // set display dirty region to surfaceNode
-        surfaceNode->SetDirtyRegionBelowCurrentLayer(curVisibleDirtyRegion);
-        auto visibleDirtyRegion = surfaceNode->GetVisibleDirtyRegion();
-        curVisibleDirtyRegion = curVisibleDirtyRegion.Or(visibleDirtyRegion);
-    }
-}
-
-void RSUniRenderVisitor::SetSurfaceGlobalAlignedDirtyRegion(std::shared_ptr<RSDisplayRenderNode>& node,
-    const Occlusion::Region alignedDirtyRegion)
-{
-    RS_TRACE_FUNC();
-    if (!isDirtyRegionAlignedEnable_) {
-        return;
-    }
-    // calculate extra dirty region after 32 bits alignment
-    Occlusion::Region dirtyRegion = alignedDirtyRegion;
-    auto globalRectI = node->GetDirtyManager()->GetDirtyRegion();
-    Occlusion::Rect globalRect {globalRectI.left_, globalRectI.top_, globalRectI.GetRight(), globalRectI.GetBottom()};
-    Occlusion::Region globalRegion{globalRect};
-    dirtyRegion.SubSelf(globalRegion);
-    for (auto it = node->GetCurAllSurfaces().rbegin(); it != node->GetCurAllSurfaces().rend(); ++it) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        surfaceNode->SetGlobalDirtyRegion(node->GetDirtyManager()->GetDirtyRegion());
-        Occlusion::Region visibleRegion = surfaceNode->GetVisibleRegion();
-        Occlusion::Region surfaceAlignedDirtyRegion = surfaceNode->GetAlignedVisibleDirtyRegion();
-        if (dirtyRegion.IsEmpty()) {
-            surfaceNode->SetExtraDirtyRegionAfterAlignment(dirtyRegion);
-        } else {
-            auto extraDirtyRegion = (dirtyRegion.Sub(surfaceAlignedDirtyRegion)).And(visibleRegion);
-            surfaceNode->SetExtraDirtyRegionAfterAlignment(extraDirtyRegion);
-        }
-        surfaceNode->SetDirtyRegionAlignedEnable(true);
-    }
-    Occlusion::Region curVisibleDirtyRegion;
-    for (auto& it : node->GetCurAllSurfaces()) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        surfaceNode->SetDirtyRegionBelowCurrentLayer(curVisibleDirtyRegion);
-        auto alignedVisibleDirtyRegion = surfaceNode->GetAlignedVisibleDirtyRegion();
-        curVisibleDirtyRegion.OrSelf(alignedVisibleDirtyRegion);
-    }
-}
-
-void RSUniRenderVisitor::AlignGlobalAndSurfaceDirtyRegions(std::shared_ptr<RSDisplayRenderNode>& node)
-{
-    node->GetDirtyManager()->UpdateDirtyByAligned();
-    for (auto it = node->GetCurAllSurfaces().rbegin(); it != node->GetCurAllSurfaces().rend(); ++it) {
-        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(*it);
-        if (surfaceNode == nullptr || !surfaceNode->IsAppWindow()) {
-            continue;
-        }
-        surfaceNode->GetDirtyManager()->UpdateDirtyByAligned();
-    }
-}
-
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-std::vector<RectI> RSUniRenderVisitor::GetDirtyRects(const Occlusion::Region &region)
-{
-    const std::vector<Occlusion::Rect>& rects = region.GetRegionRects();
-    std::vector<RectI> retRects;
-    for (const Occlusion::Rect& rect : rects) {
-        // origin transformation
-        retRects.emplace_back(RectI(rect.left_, screenInfo_.GetRotatedHeight() - rect.bottom_,
-            rect.right_ - rect.left_, rect.bottom_ - rect.top_));
-    }
-    RS_LOGD("GetDirtyRects size %d %s", region.GetSize(), region.GetRegionInfo().c_str());
-    return retRects;
-}
-#endif
-
-void RSUniRenderVisitor::CheckAndSetNodeCacheType(RSRenderNode& node)
-{
-    if (node.IsStaticCached()) {
-        if (node.GetCacheType() != CacheType::CONTENT) {
-            node.SetCacheType(CacheType::CONTENT);
-            RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-        }
-        if (!node.GetCompletedCacheSurface(threadIndex_, false) && UpdateCacheSurface(node)) {
-            node.UpdateCompletedCacheSurface();
-        }
-    } else if (isDrawingCacheEnabled_ && GenerateNodeContentCache(node)) {
-        UpdateCacheRenderNodeMap(node);
-    } else {
-        node.SetCacheType(CacheType::NONE);
-        if (node.GetCompletedCacheSurface(threadIndex_, false)) {
-            RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-        }
-    }
-}
-
-bool RSUniRenderVisitor::UpdateCacheSurface(RSRenderNode& node)
-{
-    RS_TRACE_NAME_FMT("UpdateCacheSurface: [%llu]", node.GetId());
-    CacheType cacheType = node.GetCacheType();
-    if (cacheType == CacheType::NONE) {
-        return false;
-    }
-
-    if (!node.GetCacheSurface(threadIndex_, true)) {
-        RSRenderNode::ClearCacheSurfaceFunc func = std::bind(&RSUniRenderUtil::ClearNodeCacheSurface,
-            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-        node.InitCacheSurface(canvas_ ? canvas_->recordingContext() : nullptr, func, threadIndex_);
-#else
-        node.InitCacheSurface(canvas_ ? canvas_->getGrContext() : nullptr, func, threadIndex_);
-#endif
-#else
-        node.InitCacheSurface(canvas_ ? canvas_->GetGPUContext().get() : nullptr, func, threadIndex_);
-#endif
-    }
-
-    if (node.GetCacheSurface(threadIndex_, true) == nullptr) {
-        RS_LOGE("Get CacheSurface failed");
-        return false;
-    }
-    auto cacheCanvas = std::make_shared<RSPaintFilterCanvas>(node.GetCacheSurface(threadIndex_, true).get());
-    if (!cacheCanvas) {
-        return false;
-    }
-
-    // copy current canvas properties into cacheCanvas
-    if (renderEngine_) {
-        cacheCanvas->SetHighContrast(renderEngine_->IsHighContrastEnabled());
-    }
-    if (canvas_) {
-        cacheCanvas->CopyConfiguration(*canvas_);
-    }
-
-    // When drawing CacheSurface, all child node should be drawn.
-    // So set isOpDropped_ = false here.
-    bool isOpDropped = isOpDropped_;
-    isOpDropped_ = false;
-    isUpdateCachedSurface_ = true;
-
-#ifndef USE_ROSEN_DRAWING
-    cacheCanvas->clear(SK_ColorTRANSPARENT);
-#else
-    cacheCanvas->DrawBackground(Drawing::Color::COLOR_TRANSPARENT);
-#endif
-
-    swap(cacheCanvas, canvas_);
-    // When cacheType == CacheType::ANIMATE_PROPERTY,
-    // we should draw AnimateProperty on cacheCanvas
-    if (cacheType == CacheType::ANIMATE_PROPERTY) {
-        if (node.GetRenderProperties().IsShadowValid()
-            && !node.GetRenderProperties().IsSpherizeValid()) {
-#ifndef USE_ROSEN_DRAWING
-            canvas_->save();
-            canvas_->translate(node.GetShadowRectOffsetX(), node.GetShadowRectOffsetY());
-#else
-            canvas_->Save();
-            canvas_->Translate(node.GetShadowRectOffsetX(), node.GetShadowRectOffsetY());
-#endif
-        }
-        node.ProcessAnimatePropertyBeforeChildren(*canvas_);
-    }
-
-    node.ProcessRenderContents(*canvas_);
-    ProcessChildren(node);
-
-    if (cacheType == CacheType::ANIMATE_PROPERTY) {
-        if (node.GetRenderProperties().IsShadowValid()
-            && !node.GetRenderProperties().IsSpherizeValid()) {
-#ifndef USE_ROSEN_DRAWING
-            canvas_->restore();
-#else
-            canvas_->Restore();
-#endif
-        }
-        node.ProcessAnimatePropertyAfterChildren(*canvas_);
-    }
-    swap(cacheCanvas, canvas_);
-
-    isUpdateCachedSurface_ = false;
-    isOpDropped_ = isOpDropped;
-
-    // To get all FreezeNode
-    // execute: "param set rosen.dumpsurfacetype.enabled 2 && setenforce 0"
-    // To get specific FreezeNode
-    // execute: "param set rosen.dumpsurfacetype.enabled 1 && setenforce 0 && "
-    // "param set rosen.dumpsurfaceid "NodeId" "
-    // Png file could be found in /data
-    RSBaseRenderUtil::WriteCacheRenderNodeToPng(node);
-    return true;
-}
-
-void RSUniRenderVisitor::DrawSpherize(RSRenderNode& node)
-{
-    if (node.GetCacheType() != CacheType::ANIMATE_PROPERTY) {
-        node.SetCacheType(CacheType::ANIMATE_PROPERTY);
-        RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-    }
-    if (!node.GetCompletedCacheSurface(threadIndex_, false) && UpdateCacheSurface(node)) {
-        node.UpdateCompletedCacheSurface();
-    }
-    node.ProcessTransitionBeforeChildren(*canvas_);
-    RSPropertiesPainter::DrawSpherize(
-        node.GetRenderProperties(), *canvas_, node.GetCompletedCacheSurface(threadIndex_, false));
-    node.ProcessTransitionAfterChildren(*canvas_);
-}
-
-void RSUniRenderVisitor::DrawChildRenderNode(RSRenderNode& node)
-{
-    CacheType cacheType = node.GetCacheType();
-    node.ProcessTransitionBeforeChildren(*canvas_);
-    switch (cacheType) {
-        case CacheType::NONE: {
-            auto preCache = canvas_->GetCacheType();
-            if (node.HasCacheableAnim() && isDrawingCacheEnabled_) {
-                canvas_->SetCacheType(RSPaintFilterCanvas::CacheType::ENABLED);
-            }
-            node.ProcessAnimatePropertyBeforeChildren(*canvas_);
-            node.ProcessRenderContents(*canvas_);
-            ProcessChildren(node);
-            node.ProcessAnimatePropertyAfterChildren(*canvas_);
-            if (node.HasCacheableAnim() && isDrawingCacheEnabled_) {
-                canvas_->SetCacheType(preCache);
-            }
-            break;
-        }
-        case CacheType::CONTENT: {
-            node.ProcessAnimatePropertyBeforeChildren(*canvas_);
-            node.DrawCacheSurface(*canvas_, threadIndex_, false);
-            node.ProcessAnimatePropertyAfterChildren(*canvas_);
-            cacheRenderNodeMapRects_.push_back(node.GetOldDirtyInSurface());
-            break;
-        }
-        case CacheType::ANIMATE_PROPERTY: {
-            node.DrawCacheSurface(*canvas_, threadIndex_, false);
-            break;
-        }
-        default:
-            break;
-    }
-    node.ProcessTransitionAfterChildren(*canvas_);
-}
-
-bool RSUniRenderVisitor::CheckIfSurfaceRenderNodeNeedProcess(RSSurfaceRenderNode& node)
-{
-    if (isSecurityDisplay_ && node.GetSecurityLayer()) {
-        RS_TRACE_NAME(node.GetName() + " SecurityLayer Skip");
-        return false;
-    }
-    if (!node.ShouldPaint()) {
-        MarkSubHardwareEnableNodeState(node);
-        RS_LOGD("RSUniRenderVisitor::IfSurfaceRenderNodeNeedProcess node: %" PRIu64 " invisible", node.GetId());
-        return false;
-    }
-    if (!node.GetOcclusionVisible() && !doAnimate_ && isOcclusionEnabled_ && !isSecurityDisplay_) {
-        MarkSubHardwareEnableNodeState(node);
-        RS_TRACE_NAME(node.GetName() + " Occlusion Skip");
-        return false;
-    }
-    if (node.IsAbilityComponent() && node.GetDstRect().IsEmpty()) {
-        RS_TRACE_NAME(node.GetName() + " Empty AbilityComponent Skip");
-        return false;
-    }
-    std::shared_ptr<RSSurfaceRenderNode> appNode;
-    if (node.LeashWindowRelatedAppWindowOccluded(appNode)) {
-        if (appNode != nullptr) {
-            MarkSubHardwareEnableNodeState(*appNode);
-        }
-        RS_TRACE_NAME(node.GetName() + " App Occluded Leashwindow Skip");
-        return false;
-    }
-    return true;
-}
-
-void RSUniRenderVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
-{
-    if (isUIFirst_ && isSubThread_) {
-        if (auto parentNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(node.GetParent().lock()) ||
-            (Rosen::SceneBoardJudgement::IsSceneBoardEnabled() && node.IsLeashWindow())) {
-            UpdateCacheSurface(node);
-            return;
-        }
-    }
-    if (RSSystemProperties::GetProxyNodeDebugEnabled() && node.contextClipRect_.has_value() && canvas_ != nullptr) {
-        // draw transparent red rect to indicate valid clip area
-        {
-            RSAutoCanvasRestore acr(canvas_);
-#ifndef USE_ROSEN_DRAWING
-            canvas_->concat(node.contextMatrix_.value_or(SkMatrix::I()));
-            SkPaint paint;
-            paint.setARGB(0x80, 0xFF, 0, 0); // transparent red
-            canvas_->drawRect(node.contextClipRect_.value(), paint);
-#else
-            canvas_->ConcatMatrix(node.contextMatrix_.value_or(Drawing::Matrix()));
-            Drawing::Brush brush;
-            brush.SetARGB(0xFF, 0, 0, 0x80); // transparent red
-            canvas_->AttachBrush(brush);
-            canvas_->DrawRect(node.contextClipRect_.value());
-            canvas_->DetachBrush();
-#endif
-        }
-        // make this node context transparent
-        canvas_->MultiplyAlpha(0.5);
-    }
-    RS_TRACE_NAME("RSUniRender::Process:[" + node.GetName() + "]" + " " + node.GetDstRect().ToString()
-                    + " Alpha: " + std::to_string(node.GetGlobalAlpha()).substr(0, 4));
-    RS_LOGD("RSUniRenderVisitor::ProcessSurfaceRenderNode node:%" PRIu64 ",child size:%u,name:%s,OcclusionVisible:%d",
-        node.GetId(), node.GetChildrenCount(), node.GetName().c_str(), node.GetOcclusionVisible());
-#ifdef RS_ENABLE_GL
-#ifndef USE_ROSEN_DRAWING
-    if (!Rosen::SceneBoardJudgement::IsSceneBoardEnabled()) {
-#ifdef NEW_RENDER_CONTEXT
-        auto grContext = renderEngine_->GetDrawingContext()->GetDrawingContext();
-#else
-        auto grContext = static_cast<GrDirectContext*>(canvas_->recordingContext());
-#endif
-        RSTagTracker tagTracker(grContext, node.GetId(), RSTagTracker::TAGTYPE::TAG_DRAW_SURFACENODE);
-        node.SetGrContext(grContext);
-    }
-#else
-    Drawing::GPUContext* gpuContext = renderEngine_->GetRenderContext()->GetDrGPUContext();
-    node.SetDrawingGPUContext(gpuContext);
-#endif
-#endif
-    if (!CheckIfSurfaceRenderNodeNeedProcess(node)) {
-        return;
-    }
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-    if (node.IsAppWindow()) {
-        curSurfaceNode_ = node.ReinterpretCastTo<RSSurfaceRenderNode>();
-        AdjustLocalZOrder(curSurfaceNode_);
-    }
-    // skip clean surface node
-    if (isOpDropped_ && node.IsAppWindow() &&
-        !node.SubNodeNeedDraw(node.GetOldDirtyInSurface(), partialRenderType_)) {
-        RS_TRACE_NAME(node.GetName() + " QuickReject Skip");
-        RS_LOGD("RSUniRenderVisitor::ProcessSurfaceRenderNode skip: %s", node.GetName().c_str());
-        return;
-    }
-#endif
-    if (!canvas_) {
-        RS_LOGE("RSUniRenderVisitor::ProcessSurfaceRenderNode, canvas is nullptr");
-        return;
-    }
-    const auto& property = node.GetRenderProperties();
-    auto geoPtr = (property.GetBoundsGeometry());
-    if (!geoPtr) {
-        RS_LOGE("RSUniRenderVisitor::ProcessSurfaceRenderNode node:%" PRIu64 ", get geoPtr failed", node.GetId());
-        return;
-    }
-
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-    // when display is in rotation state, occlusion relationship will be ruined,
-    // hence visibleRegions cannot be used.
-    if (isOpDropped_ && node.IsAppWindow()) {
-        const auto& visibleRegions = node.GetVisibleRegion().GetRegionRects();
-        if (visibleRegions.size() == 1) {
-#ifndef USE_ROSEN_DRAWING
-            canvas_->SetVisibleRect(SkRect::MakeLTRB(
-                visibleRegions[0].left_, visibleRegions[0].top_, visibleRegions[0].right_, visibleRegions[0].bottom_));
-#else
-            canvas_->SetVisibleRect(Drawing::Rect(
-                visibleRegions[0].left_, visibleRegions[0].top_, visibleRegions[0].right_, visibleRegions[0].bottom_));
-#endif
-        }
-    }
-#endif
-
-    // when surfacenode named "CapsuleWindow", cache the current canvas as SkImage for screen recording
-    if (node.GetName().find(CAPTURE_WINDOW_NAME) != std::string::npos &&
-        canvas_->GetSurface() != nullptr && needCacheImg_) {
-#ifndef USE_ROSEN_DRAWING
-        int angle = RSUniRenderUtil::GetRotationFromMatrix(canvas_->getTotalMatrix());
-        resetRotate_ = angle != 0 && angle % 90 == 0;
-        cacheImgForCapture_ = canvas_->GetSurface()->makeImageSnapshot();
-#else
-        int angle = RSUniRenderUtil::GetRotationFromMatrix(canvas_->GetTotalMatrix());
-        resetRotate_ = angle != 0 && angle % 90 == 0;
-        cacheImgForCapture_ = canvas_->GetSurface()->GetImageSnapshot();
-#endif
-    }
-
-    if (node.GetSurfaceNodeType() == RSSurfaceNodeType::LEASH_WINDOW_NODE) {
-        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-        auto screenNum = screenManager->GetAllScreenIds().size();
-        needColdStartThread_ = RSSystemProperties::GetColdStartThreadEnabled() &&
-                               !node.IsStartAnimationFinished() && doAnimate_ && screenNum <= 1;
-    }
-
-    if (node.IsAppWindow() && needColdStartThread_ &&
-        !RSColdStartManager::Instance().IsColdStartThreadRunning(node.GetId())) {
-        if (!IsFirstFrameReadyToDraw(node)) {
-            return;
-        }
-        auto nodePtr = node.shared_from_this();
-        RSColdStartManager::Instance().StartColdStartThreadIfNeed(nodePtr->ReinterpretCastTo<RSSurfaceRenderNode>());
-        RecordAppWindowNodeAndPostTask(node, property.GetBoundsWidth(), property.GetBoundsHeight());
-        return;
-    }
-
-    RSAutoCanvasRestore acr(canvas_);
-    auto bgAntiAliasState = RSPropertiesPainter::GetBgAntiAlias();
-    if (doAnimate_ && (!ROSEN_EQ(geoPtr->GetScaleX(), 1.f) || !ROSEN_EQ(geoPtr->GetScaleY(), 1.f))) {
-        // disable background antialias when surfacenode has scale animation
-        RSPropertiesPainter::SetBgAntiAlias(false);
-    }
-
-    canvas_->MultiplyAlpha(property.GetAlpha());
-
-    bool isSelfDrawingSurface = node.GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE;
-    // [planning] surfaceNode use frame instead
-    // This is for SELF_DRAWING_NODE like RosenRenderTexture
-    // BoundsRect of RosenRenderTexture is the size of video, not the size of the component.
-    // The size of RosenRenderTexture is the paintRect (always be set to FrameRect) which is not passed to RenderNode
-    // because RSSurfaceRenderNode is designed only affected by BoundsRect.
-    // When RosenRenderTexture has child node, child node is layouted
-    // according to paintRect of RosenRenderTexture, not the BoundsRect.
-    // So when draw SELF_DRAWING_NODE, we should save canvas
-    // to avoid child node being layout according to the BoundsRect of RosenRenderTexture.
-    // Temporarily, we use parent of SELF_DRAWING_NODE which has the same paintRect with its child instead.
-    // to draw child node of SELF_DRAWING_NODE
-#ifndef USE_ROSEN_DRAWING
-    if (isSelfDrawingSurface && !property.IsSpherizeValid()) {
-        canvas_->save();
-    }
-
-    canvas_->concat(geoPtr->GetMatrix());
-#else
-    if (isSelfDrawingSurface && !property.IsSpherizeValid()) {
-        canvas_->Save();
-    }
-
-    canvas_->ConcatMatrix(geoPtr->GetMatrix());
-#endif
-    bool isSubNodeOfSurfaceInProcess = isSubNodeOfSurfaceInProcess_;
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        isSubNodeOfSurfaceInProcess_ = true;
-    }
-    if (property.IsSpherizeValid()) {
-        DrawSpherize(node);
-    } else {
-        if (isSelfDrawingSurface) {
-            RSUniRenderUtil::FloorTransXYInCanvasMatrix(*canvas_);
-        }
-        if (isUIFirst_ && node.GetCacheType() == CacheType::ANIMATE_PROPERTY) {
-            RSUniRenderUtil::HandleSubThreadNode(node, *canvas_);
-            if (node.IsMainWindowType() || node.IsLeashWindow()) {
-                isSubNodeOfSurfaceInProcess_ = isSubNodeOfSurfaceInProcess;
-            }
-            return;
-        }
-        node.ProcessRenderBeforeChildren(*canvas_);
-        if (isUIFirst_ && RSUniRenderUtil::HandleSubThreadNode(node, *canvas_)) {
-            node.ProcessRenderAfterChildren(*canvas_);
-            if (node.IsMainWindowType() || node.IsLeashWindow()) {
-                isSubNodeOfSurfaceInProcess_ = isSubNodeOfSurfaceInProcess;
-            }
-            return;
-        }
-        if (node.GetBuffer() != nullptr) {
-            if (node.IsHardwareEnabledType()) {
-                // since node has buffer, hwc disabledState could be reset by filter or surface cached
-                node.SetHardwareForcedDisabledState(
-                    node.IsHardwareForcedDisabledByFilter() || canvas_->GetAlpha() < 1.f);
-                node.SetHardwareDisabledByCache(isUpdateCachedSurface_);
-            }
-            // if this window is in freeze state, disable hardware composer for its child surfaceView
-            if (IsHardwareComposerEnabled() && !node.IsHardwareForcedDisabled() && node.IsHardwareEnabledType()) {
-#ifndef USE_ROSEN_DRAWING
-                canvas_->clear(SK_ColorTRANSPARENT);
-#else
-                canvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
-#endif
-                node.SetGlobalAlpha(canvas_->GetAlpha());
-                ParallelRenderEnableHardwareComposer(node);
-
-                {
-#ifndef USE_ROSEN_DRAWING
-                    SkAutoCanvasRestore acr(canvas_.get(), true);
-
-                    if (displayNodeMatrix_.has_value()) {
-                        auto& displayNodeMatrix = displayNodeMatrix_.value();
-                        canvas_->setMatrix(displayNodeMatrix.preConcat(canvas_->getTotalMatrix()));
-                    }
-                    node.SetTotalMatrix(canvas_->getTotalMatrix());
-
-                    auto dstRect = node.GetDstRect();
-                    SkIRect dst = { dstRect.GetLeft(), dstRect.GetTop(), dstRect.GetRight(), dstRect.GetBottom() };
-#else
-                    Drawing::AutoCanvasRestore acr(*canvas_.get(), true);
-
-                    if (displayNodeMatrix_.has_value()) {
-                        auto& displayNodeMatrix = displayNodeMatrix_.value();
-                        displayNodeMatrix.PreConcat(canvas_->GetTotalMatrix());
-                        canvas_->SetMatrix(displayNodeMatrix);
-                    }
-                    node.SetTotalMatrix(canvas_->GetTotalMatrix());
-
-                    auto dstRect = node.GetDstRect();
-                    Drawing::RectI dst = { dstRect.GetLeft(), dstRect.GetTop(), dstRect.GetRight(),
-                        dstRect.GetBottom() };
-#endif
-                    node.UpdateSrcRect(*canvas_, dst);
-                }
-                RS_LOGD("RSUniRenderVisitor::ProcessSurfaceRenderNode src:%s, dst:%s name:%s id:%" PRIu64 "",
-                    node.GetSrcRect().ToString().c_str(), node.GetDstRect().ToString().c_str(),
-                    node.GetName().c_str(), node.GetId());
-            } else {
-                node.SetGlobalAlpha(1.0f);
-                auto params = RSUniRenderUtil::CreateBufferDrawParam(node, false);
-                renderEngine_->DrawSurfaceNodeWithParams(*canvas_, node, params);
-            }
-        }
-
-        if (isSelfDrawingSurface) {
-#ifndef USE_ROSEN_DRAWING
-            canvas_->restore();
-#else
-            canvas_->Restore();
-#endif
-        }
-
-        if (node.IsAppWindow() &&
-            (!needColdStartThread_ || !RSColdStartManager::Instance().IsColdStartThreadRunning(node.GetId()))) {
-            bool needDrawCachedImage = false;
-            if (RSColdStartManager::Instance().IsColdStartThreadRunning(node.GetId())) {
-                if (RSColdStartManager::Instance().IsColdStartThreadIdle(node.GetId())) {
-                    node.ClearCachedImage();
-                    RSColdStartManager::Instance().StopColdStartThread(node.GetId());
-                } else {
-                    needDrawCachedImage = true;
-                }
-            }
-            if (!node.IsNotifyUIBufferAvailable() && IsFirstFrameReadyToDraw(node)) {
-                node.NotifyUIBufferAvailable();
-            }
-            if (!needDrawCachedImage || node.GetCachedImage() == nullptr) {
-                CheckAndSetNodeCacheType(node);
-                DrawChildRenderNode(node);
-            } else {
-                RS_LOGD("RSUniRenderVisitor cold start thread not idle, don't stop it, still use cached image");
-                RSUniRenderUtil::DrawCachedImage(node, *canvas_, node.GetCachedImage());
-            }
-        } else if (node.IsAppWindow()) { // use skSurface drawn by cold start thread
-            if (node.GetCachedImage() != nullptr) {
-                RSUniRenderUtil::DrawCachedImage(node, *canvas_, node.GetCachedImage());
-            }
-            if (RSColdStartManager::Instance().IsColdStartThreadIdle(node.GetId())) {
-                RecordAppWindowNodeAndPostTask(node, property.GetBoundsWidth(), property.GetBoundsHeight());
-            } else {
-                RS_LOGD("RSUniRenderVisitor cold start thread not idle, don't record this frame");
-            }
-        } else {
-            ProcessChildren(node);
-        }
-
-        if (node.GetSurfaceNodeType() == RSSurfaceNodeType::LEASH_WINDOW_NODE) {
-            // reset to default value
-            needColdStartThread_ = false;
-        }
-
-        node.ProcessRenderAfterChildren(*canvas_);
-    }
-
-    RSPropertiesPainter::SetBgAntiAlias(bgAntiAliasState);
-    if (node.IsAppWindow()) {
-#ifndef USE_ROSEN_DRAWING
-        canvas_->SetVisibleRect(SkRect::MakeLTRB(0, 0, 0, 0));
-#else
-        canvas_->SetVisibleRect(Drawing::Rect(0, 0, 0, 0));
-#endif
-
-        // count processed canvas node
-        RS_TRACE_NAME(node.GetName() + " ProcessedNodes: " + std::to_string(processedCanvasNodeInCurrentSurface_));
-        processedCanvasNodeInCurrentSurface_ = 0; // reset
-    }
-    if (node.IsMainWindowType() || node.IsLeashWindow()) {
-        isSubNodeOfSurfaceInProcess_ = isSubNodeOfSurfaceInProcess;
-    }
-}
-
-void RSUniRenderVisitor::ProcessProxyRenderNode(RSProxyRenderNode& node)
-{
-    if (RSSystemProperties::GetProxyNodeDebugEnabled() && node.contextClipRect_.has_value() &&
-        node.target_.lock() != nullptr) {
-        // draw transparent green rect to indicate clip area of proxy node
-#ifndef USE_ROSEN_DRAWING
-        SkPaint paint;
-        paint.setARGB(0x80, 0, 0xFF, 0); // transparent green
-        canvas_->drawRect(node.contextClipRect_.value(), paint);
-#else
-        Drawing::Brush brush;
-        brush.SetARGB(0, 0xFF, 0, 0x80); // transparent green
-        canvas_->AttachBrush(brush);
-        canvas_->DrawRect(node.contextClipRect_.value());
-        canvas_->DetachBrush();
-#endif
-    }
-    ProcessChildren(node);
-}
-
-void RSUniRenderVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
-{
-    RS_LOGD("RSUniRenderVisitor::ProcessRootRenderNode node: %" PRIu64 ", child size:%u", node.GetId(),
-        node.GetChildrenCount());
-    if (!node.ShouldPaint()) {
-        RS_LOGD("RSUniRenderVisitor::ProcessRootRenderNode, no need process");
-        return;
-    }
-    if (!canvas_) {
-        RS_LOGE("RSUniRenderVisitor::ProcessRootRenderNode, canvas is nullptr");
-        return;
-    }
-
-    ColorFilterMode colorFilterMode = renderEngine_->GetColorFilterMode();
-    int saveCount;
-    if (colorFilterMode >= ColorFilterMode::INVERT_COLOR_ENABLE_MODE &&
-        colorFilterMode <= ColorFilterMode::INVERT_DALTONIZATION_TRITANOMALY_MODE) {
-        RS_LOGD("RsDebug RSBaseRenderEngine::SetColorFilterModeToPaint mode:%d", static_cast<int32_t>(colorFilterMode));
-#ifndef USE_ROSEN_DRAWING
-        SkPaint paint;
-        RSBaseRenderUtil::SetColorFilterModeToPaint(colorFilterMode, paint);
-#ifdef RS_ENABLE_GL
-#ifdef NEW_RENDER_CONTEXT
-            RSTagTracker tagTracker(
-                renderEngine_->GetDrawingContext()->GetDrawingContext(),
-                RSTagTracker::TAG_SAVELAYER_COLOR_FILTER);
-#else
-            RSTagTracker tagTracker(
-                renderEngine_->GetRenderContext()->GetGrContext(), RSTagTracker::TAG_SAVELAYER_COLOR_FILTER);
-#endif
-#endif
-        saveCount = canvas_->saveLayer(nullptr, &paint);
-    } else {
-        saveCount = canvas_->save();
-    }
-    ProcessCanvasRenderNode(node);
-    canvas_->restoreToCount(saveCount);
-#else
-        Drawing::Brush brush;
-        RSBaseRenderUtil::SetColorFilterModeToPaint(colorFilterMode, brush);
-        Drawing::SaveLayerOps saveLayerOps(nullptr, &brush);
-        saveCount = canvas_->GetSaveCount();
-        canvas_->SaveLayer(saveLayerOps);
-    } else {
-        saveCount = canvas_->GetSaveCount();
-        canvas_->Save();
-    }
-    ProcessCanvasRenderNode(node);
-    canvas_->RestoreToCount(saveCount);
-#endif
-}
-
-bool RSUniRenderVisitor::GenerateNodeContentCache(RSRenderNode& node)
-{
-    std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-    // Node cannot have cache.
-    if (node.GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE) {
-        if (cacheRenderNodeMap.count(node.GetId()) > 0) {
-            node.SetCacheType(CacheType::NONE);
-            RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-            cacheRenderNodeMap.erase(node.GetId());
-            groupedTransitionNodes.erase(node.GetId());
-        }
-        return false;
-    }
-
-    // The node goes down the tree to clear the cache.
-    if (!node.IsOnTheTree() && cacheRenderNodeMap.count(node.GetId()) > 0) {
-        node.SetCacheType(CacheType::NONE);
-        RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-        cacheRenderNodeMap.erase(node.GetId());
-        groupedTransitionNodes.erase(node.GetId());
-        return false;
-    }
-    return true;
-}
-
-bool RSUniRenderVisitor::InitNodeCache(RSRenderNode& node)
-{
-    if (node.GetDrawingCacheType() == RSDrawingCacheType::FORCED_CACHE ||
-        node.GetDrawingCacheType() == RSDrawingCacheType::TARGETED_CACHE) {
-        uint32_t cacheRenderNodeMapCnt = CACHE_RENDER_NODE_MAP_COUNT;
-        {
-            std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-            cacheRenderNodeMapCnt = cacheRenderNodeMap.count(node.GetId());
-        }
-        if (cacheRenderNodeMapCnt == 0) {
-#ifndef USE_ROSEN_DRAWING
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->getTotalMatrix() };
-#else
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->GetTotalMatrix() };
-#endif
-            curGroupedNodes_.push(val);
-            groupedTransitionNodes[node.GetId()] = { val, {} };
-            node.SetCacheType(CacheType::CONTENT);
-            RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-            if (UpdateCacheSurface(node)) {
-                node.UpdateCompletedCacheSurface();
-                ChangeCacheRenderNodeMap(node);
-                cacheReuseTimes = 0;
-            }
-            curGroupedNodes_.pop();
-            return true;
-        }
-    }
-    return false;
-}
-
-void RSUniRenderVisitor::ChangeCacheRenderNodeMap(RSRenderNode& node, const uint32_t count) {
-    std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-    cacheRenderNodeMap[node.GetId()] = count;
-}
-
-void RSUniRenderVisitor::UpdateCacheRenderNodeMap(RSRenderNode& node)
-{
-    if (InitNodeCache(node)) {
-        RS_LOGD("RSUniRenderVisitor::UpdateCacheRenderNodeMap, generate the node cache for the first time.");
-        return;
-    }
-    uint32_t updateTimes = 0;
-    if (node.GetDrawingCacheType() == RSDrawingCacheType::FORCED_CACHE) {
-        // Regardless of the number of consecutive refreshes, the current cache is forced to be updated.
-        if (node.GetDrawingCacheChanged()) {
-#ifndef USE_ROSEN_DRAWING
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->getTotalMatrix() };
-#else
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->GetTotalMatrix() };
-#endif
-            curGroupedNodes_.push(val);
-            groupedTransitionNodes[node.GetId()] = { val, {} };
-            {
-                std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-                updateTimes = cacheRenderNodeMap[node.GetId()] + 1;
-            }
-            node.SetCacheType(CacheType::CONTENT);
-            if (UpdateCacheSurface(node)) {
-                node.UpdateCompletedCacheSurface();
-                ChangeCacheRenderNodeMap(node, updateTimes);
-                cacheReuseTimes = 0;
-            }
-            curGroupedNodes_.pop();
-            return;
-        }
-    }
-    if (node.GetDrawingCacheType() == RSDrawingCacheType::TARGETED_CACHE) {
-        // If the number of consecutive refreshes exceeds CACHE_MAX_UPDATE_TIME times, the cache is cleaned,
-        // otherwise the cache is updated.
-        if (node.GetDrawingCacheChanged()) {
-            {
-                std::lock_guard<std::mutex> lock(cacheRenderNodeMapMutex);
-                updateTimes = cacheRenderNodeMap[node.GetId()] + 1;
-            }
-            if (updateTimes >= CACHE_MAX_UPDATE_TIME) {
-                node.SetCacheType(CacheType::NONE);
-                RSUniRenderUtil::ClearCacheSurface(node, threadIndex_, false);
-                ChangeCacheRenderNodeMap(node, updateTimes);
-                cacheReuseTimes = 0;
+        if (!surfaceNodeSet) {
+            auto &geoPtr = curDisplayNode_->GetRenderProperties().GetBoundsGeometry();
+            if (!geoPtr) {
                 return;
             }
-#ifndef USE_ROSEN_DRAWING
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->getTotalMatrix() };
-#else
-            RenderParam val { node.ReinterpretCastTo<RSRenderNode>(), canvas_->GetAlpha(), canvas_->GetTotalMatrix() };
-#endif
-            curGroupedNodes_.push(val);
-            groupedTransitionNodes[node.GetId()] = { val, {} };
-            node.SetCacheType(CacheType::CONTENT);
-            UpdateCacheSurface(node);
-            node.UpdateCompletedCacheSurface();
-            ChangeCacheRenderNodeMap(node, updateTimes);
-            cacheReuseTimes = 0;
-            curGroupedNodes_.pop();
+            tempRect = geoPtr->MapAbsRect(tempRect.ConvertTo<float>());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(tempRect, true);
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay() const
+{
+    if (!screenManager_ || !curDisplayNode_) {
+        RS_LOGE(
+            "RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay screenmanager or displaynode is nullptr");
+        return;
+    }
+
+    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
+    if (screenManager_->GetScreenType(curDisplayNode_->GetScreenId(), screenType) != SUCCESS) {
+        RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay get screen type failed.");
+        return;
+    }
+    if (screenType == EXTERNAL_TYPE_SCREEN) {
+        RectI dirtyRectTop, dirtyRectBottom;
+        if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
+            curDisplayNode_->GetId(), dirtyRectTop, RoundCornerDisplayManager::RCDLayerType::TOP)) {
+            RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge topRcdNode dirty "
+                    "%{public}s, global dirty %{public}s, add rect %{public}s",
+                std::to_string(curDisplayNode_->GetScreenId()).c_str(),
+                curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                dirtyRectTop.ToString().c_str());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectTop);
+        }
+        if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
+            curDisplayNode_->GetId(), dirtyRectBottom, RoundCornerDisplayManager::RCDLayerType::BOTTOM)) {
+            RS_LOGD("RSUniRenderVisitor::CheckMergeDisplayDirtyByRoundCornerDisplay global merge bottomRcdNode dirty "
+                    "%{public}s, global dirty %{public}s, add rect %{public}s",
+                std::to_string(curDisplayNode_->GetScreenId()).c_str(),
+                curDisplayDirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str(),
+                dirtyRectBottom.ToString().c_str());
+            curDisplayNode_->GetDirtyManager()->MergeDirtyRect(dirtyRectBottom);
+        }
+    }
+}
+
+void RSUniRenderVisitor::CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node)
+{
+    bool hasAnim = ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation();
+    if (!node.IsScale() || hasAnim || curCornerRadius_.IsZero() || curAlpha_ < 1) {
+        node.SetGpuOverDrawBufferOptimizeNode(false);
+        return;
+    }
+
+    for (auto& child : *(node.GetChildren())) {
+        if (!child || !(child->IsInstanceOf<RSSurfaceRenderNode>() &&
+            RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child)->IsLeashOrMainWindow())) {
+            continue;
+        }
+        auto rootNode = child->GetFirstChild();
+        if (!rootNode) {
+            break;
+        }
+        auto canvasNode = rootNode->GetFirstChild();
+        if (!canvasNode) {
+            break;
+        }
+        const auto& surfaceProperties = node.GetRenderProperties();
+        const auto& canvasProperties = canvasNode->GetRenderProperties();
+        if (canvasProperties.GetAlpha() >= 1
+            && canvasProperties.GetBackgroundColor().GetAlpha() >= MAX_ALPHA
+            && canvasProperties.GetFrameWidth() == surfaceProperties.GetFrameWidth()
+            && canvasProperties.GetFrameHeight() == surfaceProperties.GetFrameHeight()) {
+            node.SetGpuOverDrawBufferOptimizeNode(true);
+            node.SetOverDrawBufferNodeCornerRadius(curCornerRadius_);
             return;
         }
     }
-    // The cache is not refreshed continuously.
-    ChangeCacheRenderNodeMap(node);
-    cacheReuseTimes++;
-    RS_TRACE_NAME("RSUniRenderVisitor::UpdateCacheRenderNodeMap ,NodeId: " + std::to_string(node.GetId()) +
-        " ,CacheRenderNodeMapCnt: " + std::to_string(cacheReuseTimes));
+
+    node.SetGpuOverDrawBufferOptimizeNode(false);
 }
 
-void RSUniRenderVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
-{
-    processedCanvasNodeInCurrentSurface_++;
-    if (!node.ShouldPaint()) {
-        return;
-    }
-#ifdef RS_ENABLE_EGLQUERYSURFACE
-    if (isOpDropped_ && (curSurfaceNode_ != nullptr)) {
-        // If all the child nodes have drawing areas that do not exceed the current node, then current node
-        // can be directly skipped if not intersect with any dirtyregion.
-        // Otherwise, its childrenRect_ should be considered.
-        RectI dirtyRect = node.HasChildrenOutOfRect() ?
-            node.GetOldDirtyInSurface().JoinRect(node.GetChildrenRect()) : node.GetOldDirtyInSurface();
-        if (isSubNodeOfSurfaceInProcess_ && !dirtyRect.IsEmpty() && !node.IsAncestorDirty() &&
-            !curSurfaceNode_->SubNodeNeedDraw(dirtyRect, partialRenderType_)) {
-            auto parent = node.GetParent().lock();
-            bool isParentLeashWindow = parent && parent->ReinterpretCastTo<RSSurfaceRenderNode>() &&
-                parent->ReinterpretCastTo<RSSurfaceRenderNode>()->IsLeashWindow();
-            if (!isParentLeashWindow) {
-                return;
-            }
-        }
-    }
-#endif
-    if (!canvas_) {
-        RS_LOGE("RSUniRenderVisitor::ProcessCanvasRenderNode, canvas is nullptr");
-        return;
-    }
-#if defined(RS_ENABLE_DRIVEN_RENDER) && defined(RS_ENABLE_GL)
-    // clip hole for driven render
-    if (drivenInfo_ && !drivenInfo_->prepareInfo.hasInvalidScene &&
-        drivenInfo_->currDrivenRenderMode != DrivenUniRenderMode::RENDER_WITH_NORMAL) {
-        // skip render driven node sub tree
-        if (RSDrivenRenderManager::GetInstance().ClipHoleForDrivenNode(*canvas_, node)) {
-            return;
-        }
-    }
-#endif
-    // in case preparation'update is skipped
-    node.GetMutableRenderProperties().CheckEmptyBounds();
-#ifndef USE_ROSEN_DRAWING
-    canvas_->save();
-#else
-    canvas_->Save();
-#endif
-    if (node.GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        RSUniRenderUtil::FloorTransXYInCanvasMatrix(*canvas_);
-    }
-    // draw self and children in sandbox which will not be affected by parent's transition
-    const auto& sandboxMatrix = node.GetRenderProperties().GetSandBoxMatrix();
-    if (sandboxMatrix) {
-#ifndef USE_ROSEN_DRAWING
-        canvas_->setMatrix(*sandboxMatrix);
-#else
-        canvas_->SetMatrix(*sandboxMatrix);
-#endif
-    }
-    const auto& property = node.GetRenderProperties();
-    if (property.IsSpherizeValid()) {
-        DrawSpherize(node);
-        return;
-    }
-    if (auto drawingNode = node.ReinterpretCastTo<RSCanvasDrawingRenderNode>()) {
-#ifndef USE_ROSEN_DRAWING
-        auto clearFunc = [id = threadIndex_](sk_sp<SkSurface> surface) {
-            RSUniRenderUtil::ClearNodeCacheSurface(surface, nullptr, id);
-        };
-#else
-        auto clearFunc = [id = threadIndex_](std::shared_ptr<Drawing::Surface> surface) {
-            RSUniRenderUtil::ClearNodeCacheSurface(surface, nullptr, id);
-        };
-#endif
-        drawingNode->SetSurfaceClearFunc({ threadIndex_, clearFunc });
-    }
-    CheckAndSetNodeCacheType(node);
-    DrawChildRenderNode(node);
-#ifndef USE_ROSEN_DRAWING
-    canvas_->restore();
-#else
-    canvas_->Restore();
-#endif
-}
-
-void RSUniRenderVisitor::ProcessEffectRenderNode(RSEffectRenderNode& node)
-{
-    if (!node.ShouldPaint()) {
-        RS_LOGD("RSUniRenderVisitor::ProcessEffectRenderNode, no need process");
-        return;
-    }
-    if (!canvas_) {
-        RS_LOGE("RSUniRenderVisitor::ProcessEffectRenderNode, canvas is nullptr");
-        return;
-    }
-#ifndef USE_ROSEN_DRAWING
-    int saveCount = canvas_->save();
-#else
-    int saveCount = canvas_->GetSaveCount();
-    canvas_->Save();
-#endif
-    node.ProcessRenderBeforeChildren(*canvas_);
-    ProcessChildren(node);
-    node.ProcessRenderAfterChildren(*canvas_);
-#ifndef USE_ROSEN_DRAWING
-    canvas_->restoreToCount(saveCount);
-#else
-    canvas_->RestoreToCount(saveCount);
-#endif
-}
-
-void RSUniRenderVisitor::RecordAppWindowNodeAndPostTask(RSSurfaceRenderNode& node, float width, float height)
-{
-#ifndef USE_ROSEN_DRAWING
-    RSRecordingCanvas canvas(width, height);
-#if (defined RS_ENABLE_GL)
-#ifdef NEW_SKIA
-    canvas.SetGrRecordingContext(canvas_->recordingContext());
-#else
-    canvas.SetGrContext(canvas_->getGrContext()); // SkImage::MakeFromCompressed need GrContext
-#endif
-#endif
-    auto recordingCanvas = std::make_shared<RSPaintFilterCanvas>(&canvas);
-#else // USE_ROSEN_DRAWING
-    Drawing::RecordingCanvas canvas(width, height);
-    auto recordingCanvas = std::make_shared<RSPaintFilterCanvas>(&canvas);
-#endif
-    swap(canvas_, recordingCanvas);
-    ProcessChildren(node);
-    swap(canvas_, recordingCanvas);
-    RSColdStartManager::Instance().PostPlayBackTask(node.GetId(), canvas.GetDrawCmdList(), width, height);
-}
-
-void RSUniRenderVisitor::PrepareOffscreenRender(RSRenderNode& node)
-{
-    RS_TRACE_NAME("PrepareOffscreenRender");
-    // cleanup
-    canvasBackup_ = nullptr;
-    offscreenSurface_ = nullptr;
-    // check offscreen size and hardware renderer
-    int32_t offscreenWidth = node.GetRenderProperties().GetFrameWidth();
-    int32_t offscreenHeight = node.GetRenderProperties().GetFrameHeight();
-    if (offscreenWidth <= 0 || offscreenHeight <= 0) {
-        RS_LOGD("RSUniRenderVisitor::PrepareOffscreenRender, offscreenWidth or offscreenHeight is invalid");
-        return;
-    }
-#ifndef USE_ROSEN_DRAWING
-    if (canvas_->GetSurface() == nullptr) {
-        canvas_->clipRect(SkRect::MakeWH(offscreenWidth, offscreenHeight));
-        RS_LOGD("RSUniRenderVisitor::PrepareOffscreenRender, current surface is nullptr (software renderer?)");
-        return;
-    }
-    // create offscreen surface and canvas
-    offscreenSurface_ = canvas_->GetSurface()->makeSurface(offscreenWidth, offscreenHeight);
-    if (offscreenSurface_ == nullptr) {
-        RS_LOGD("RSUniRenderVisitor::PrepareOffscreenRender, offscreenSurface is nullptr");
-        canvas_->clipRect(SkRect::MakeWH(offscreenWidth, offscreenHeight));
-        return;
-    }
-    auto offscreenCanvas = std::make_shared<RSPaintFilterCanvas>(offscreenSurface_.get());
-
-    // copy current canvas properties into offscreen canvas
-    offscreenCanvas->CopyConfiguration(*canvas_);
-
-    // backup current canvas and replace with offscreen canvas
-    canvasBackup_ = std::exchange(canvas_, offscreenCanvas);
-#else
-    if (canvas_->GetSurface() == nullptr) {
-        canvas_->ClipRect(Drawing::Rect(0, 0, offscreenWidth, offscreenHeight), Drawing::ClipOp::INTERSECT, false);
-        RS_LOGD("RSUniRenderVisitor::PrepareOffscreenRender, current surface is nullptr (software renderer?)");
-        return;
-    }
-#endif
-}
-
-void RSUniRenderVisitor::FinishOffscreenRender()
-{
-    if (canvasBackup_ == nullptr) {
-        RS_LOGD("RSUniRenderVisitor::FinishOffscreenRender, canvasBackup_ is nullptr");
-        return;
-    }
-    RS_TRACE_NAME("RSUniRenderVisitor::OffscreenRender finish");
-    // flush offscreen canvas, maybe unnecessary
-#ifndef USE_ROSEN_DRAWING
-    canvas_->flush();
-    // draw offscreen surface to current canvas
-    SkPaint paint;
-    paint.setAntiAlias(true);
-#ifdef NEW_SKIA
-    canvasBackup_->drawImage(offscreenSurface_->makeImageSnapshot(), 0, 0, SkSamplingOptions(), &paint);
-#else
-    canvasBackup_->drawImage(offscreenSurface_->makeImageSnapshot(), 0, 0, &paint);
-#endif
-#else
-    canvas_->Flush();
-    // draw offscreen surface to current canvas
-    Drawing::Brush paint;
-    paint.SetAntiAlias(true);
-    canvasBackup_->AttachBrush(paint);
-    Drawing::SamplingOptions sampling =
-        Drawing::SamplingOptions(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NEAREST);
-    canvasBackup_->DrawImage(*offscreenSurface_->GetImageSnapshot().get(), 0, 0, sampling);
-    canvasBackup_->DetachBrush();
-#endif
-    // restore current canvas and cleanup
-    offscreenSurface_ = nullptr;
-    canvas_ = std::move(canvasBackup_);
-}
-
-bool RSUniRenderVisitor::AdaptiveSubRenderThreadMode(bool doParallel)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK))
-    doParallel = (doParallel && (parallelRenderType_ != ParallelRenderingType::DISABLE));
-    if (!doParallel) {
-        return doParallel;
-    }
-    auto parallelRenderManager = RSParallelRenderManager::Instance();
-    switch (parallelRenderType_) {
-        case ParallelRenderingType::AUTO:
-            parallelRenderManager->SetParallelMode(doParallel);
-            break;
-        case ParallelRenderingType::DISABLE:
-            parallelRenderManager->SetParallelMode(false);
-            break;
-        case ParallelRenderingType::ENABLE:
-            parallelRenderManager->SetParallelMode(true);
-            break;
-    }
-    return doParallel;
-#else
-    return false;
-#endif
-}
-void RSUniRenderVisitor::ParallelRenderEnableHardwareComposer(RSSurfaceRenderNode& node)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined (RS_ENABLE_GL)
-    if (isParallel_ && !isUIFirst_) {
-        const auto& property = node.GetRenderProperties();
-        auto dstRect = node.GetDstRect();
-        RectF clipRect = {dstRect.GetLeft(), dstRect.GetTop(), dstRect.GetWidth(), dstRect.GetHeight()};
-        RSParallelRenderManager::Instance()->AddSelfDrawingSurface(parallelRenderVisitorIndex_,
-            property.GetCornerRadius().IsZero(), clipRect, property.GetCornerRadius());
-    }
-#endif
-}
-
-void RSUniRenderVisitor::ClosePartialRenderWhenAnimatingWindows(std::shared_ptr<RSDisplayRenderNode>& node)
-{
-    if (!doAnimate_) {
-        return;
-    }
-    if (appWindowNum_ > PHONE_MAX_APP_WINDOW_NUM) {
-        node->GetDirtyManager()->MergeSurfaceRect();
-    } else {
-        isPartialRenderEnabled_ = false;
-        isOpDropped_ = false;
-        RS_TRACE_NAME("ClosePartialRender 0 Window Animation");
-    }
-}
-
-void RSUniRenderVisitor::SetHardwareEnabledNodes(
-    const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& hardwareEnabledNodes)
-{
-    hardwareEnabledNodes_ = hardwareEnabledNodes;
-}
-
-bool RSUniRenderVisitor::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNode)
-{
-    if (!IsHardwareComposerEnabled()) {
-        RS_LOGD("RSUniRenderVisitor::DoDirectComposition HardwareComposer disabled");
-        return false;
-    }
-    RS_TRACE_NAME("DoDirectComposition");
-    auto child = rootNode->GetSortedChildren().front();
-    if (child == nullptr || !child->IsInstanceOf<RSDisplayRenderNode>()) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition child type not match");
-        return false;
-    }
-    auto displayNode = child->ReinterpretCastTo<RSDisplayRenderNode>();
-    if (!displayNode ||
-        displayNode->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition displayNode state error");
-        return false;
-    }
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    screenInfo_ = screenManager->QueryScreenInfo(displayNode->GetScreenId());
-    if (screenInfo_.state != ScreenState::HDI_OUTPUT_ENABLE) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition: ScreenState error!");
-        return false;
-    }
-    processor_ = RSProcessorFactory::CreateProcessor(displayNode->GetCompositeType());
-    if (processor_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition: RSProcessor is null!");
-        return false;
-    }
-
-    if (renderEngine_ == nullptr) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition: renderEngine is null!");
-        return false;
-    }
-    if (!processor_->Init(*displayNode, displayNode->GetDisplayOffsetX(), displayNode->GetDisplayOffsetY(),
-        INVALID_SCREEN_ID, renderEngine_)) {
-        RS_LOGE("RSUniRenderVisitor::DoDirectComposition: processor init failed!");
-        return false;
-    }
-    processor_->ProcessDisplaySurface(*displayNode);
-    for (auto& node: hardwareEnabledNodes_) {
-        if (!node->IsHardwareForcedDisabled()) {
-            processor_->ProcessSurface(*node);
-        }
-    }
-    processor_->PostProcess();
-    RS_LOGD("RSUniRenderVisitor::DoDirectComposition end");
-    return true;
-}
-
-void RSUniRenderVisitor::DrawWatermarkIfNeed()
-{
-    if (RSMainThread::Instance()->GetWatermarkFlag()) {
-#ifndef USE_ROSEN_DRAWING
-        sk_sp<SkImage> skImage = RSMainThread::Instance()->GetWatermarkImg();
-        SkPaint rectPaint;
-        auto skSrcRect = SkRect::MakeWH(skImage->width(), skImage->height());
-        auto skDstRect = SkRect::MakeWH(screenInfo_.width, screenInfo_.height);
-#ifdef NEW_SKIA
-        canvas_->drawImageRect(
-            skImage, skSrcRect, skDstRect, SkSamplingOptions(), &rectPaint, SkCanvas::kStrict_SrcRectConstraint);
-#else
-        canvas_->drawImageRect(skImage, skSrcRect, skDstRect, &rectPaint);
-#endif
-#else
-        std::shared_ptr<Drawing::Image> drImage = RSMainThread::Instance()->GetWatermarkImg();
-        if (drImage == nullptr) {
-            return;
-        }
-        Drawing::Brush rectPaint;
-        canvas_->AttachBrush(rectPaint);
-        auto srcRect = Drawing::Rect(0, 0, drImage->GetWidth(), drImage->GetHeight());
-        auto dstRect = Drawing::Rect(0, 0, screenInfo_.width, screenInfo_.height);
-        canvas_->DrawImageRect(*drImage, srcRect, dstRect, Drawing::SamplingOptions(),
-            Drawing::SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
-        canvas_->DetachBrush();
-#endif
-    }
-}
-
-
-void RSUniRenderVisitor::SetAppWindowNum(uint32_t num)
-{
-    appWindowNum_ = num;
-}
-
-bool RSUniRenderVisitor::ParallelComposition(const std::shared_ptr<RSBaseRenderNode> rootNode)
-{
-#if defined(RS_ENABLE_PARALLEL_RENDER) && defined (RS_ENABLE_GL)
-    auto parallelRenderManager = RSParallelRenderManager::Instance();
-    doParallelComposition_ = true;
-    doParallelComposition_ = AdaptiveSubRenderThreadMode(doParallelComposition_) &&
-                             parallelRenderManager->GetParallelMode();
-    if (doParallelComposition_) {
-        parallelRenderManager->PackParallelCompositionTask(shared_from_this(), rootNode);
-        parallelRenderManager->LoadBalanceAndNotify(TaskType::COMPOSITION_TASK);
-        parallelRenderManager->WaitCompositionEnd();
-    } else {
-        return false;
-    }
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool RSUniRenderVisitor::PrepareSharedTransitionNode(RSBaseRenderNode& node)
-{
-    auto renderChild = node.ReinterpretCastTo<RSRenderNode>();
-    if (!renderChild) {
-        // non-render node, prepare directly
-        return true;
-    }
-
-    auto transitionParam = renderChild->GetSharedTransitionParam();
-    if (!transitionParam.has_value()) {
-        // non-transition node, prepare directly
-        return true;
-    }
-
-    // use transition key (aka in node id) as map index.
-    auto key = transitionParam->first;
-    // If the paired node has already been visited (this means all sanity checks passed), process both nodes in order.
-    if (auto existingNodeIter = unpairedTransitionNodes_.find(key);
-        existingNodeIter != unpairedTransitionNodes_.end()) {
-        // backup environment variables
-        auto curAlpha = curAlpha_;
-        auto clipRect = prepareClipRect_;
-
-        // hack to ensure that dirty region will include the shared-transition nodes
-        prepareClipRect_.SetAll(0, 0, INT_MAX, INT_MAX);
-
-        // set curAlpha_ and prepare paired node
-        [[maybe_unused]] auto& [node, alpha, unused_matrix] = existingNodeIter->second;
-        curAlpha_ = alpha;
-        node->Prepare(shared_from_this());
-        unpairedTransitionNodes_.erase(existingNodeIter);
-
-        // restore environment variables and continue prepare node
-        curAlpha_ = curAlpha;
-        prepareClipRect_ = clipRect;
-        return true;
-    }
-
-    auto pairedNode = transitionParam->second.lock();
-    if (pairedNode == nullptr) {
-        // paired node is already destroyed, clear transition param and prepare directly
-        renderChild->SetSharedTransitionParam(std::nullopt);
-        return true;
-    }
-
-    auto& pairedParam = pairedNode->GetSharedTransitionParam();
-    if (!pairedParam.has_value() || pairedParam->first != transitionParam->first) {
-        // if 1. paired node is not a transition node or 2. paired node is not paired with this node, then clear
-        // transition param and prepare directly
-        renderChild->SetSharedTransitionParam(std::nullopt);
-        return true;
-    }
-
-    // all sanity checks passed, add this node and render params (only alpha for prepare phase) into
-    // unpairedTransitionNodes_.
-    RenderParam value { std::move(renderChild), curAlpha_, std::nullopt };
-    unpairedTransitionNodes_.emplace(key, std::move(value));
-
-    // skip prepare for shared transition node and its children
-    return false;
-}
-
-bool RSUniRenderVisitor::ProcessSharedTransitionNode(RSBaseRenderNode& node)
-{
-    auto renderChild = node.ReinterpretCastTo<RSRenderNode>();
-    if (!renderChild) {
-        // non-render node, process directly
-        return true;
-    }
-
-    auto& transitionParam = renderChild->GetSharedTransitionParam();
-    if (!transitionParam.has_value()) {
-        // non-transition node, process directly
-        return true;
-    }
-
-    // Note: Sanity checks for shared transition nodes are already done in prepare phase, no need to do it again.
-    // use transition key (in node id) as map index.
-    auto key = transitionParam->first;
-    // paired node is already visited, process both nodes in order.
-    if (auto existingNodeIter = unpairedTransitionNodes_.find(key);
-        existingNodeIter != unpairedTransitionNodes_.end()) {
-        RSAutoCanvasRestore acr(canvas_);
-        // restore render context and process the paired node.
-        auto& [node, alpha, matrix] = existingNodeIter->second;
-        canvas_->SetAlpha(alpha);
-#ifndef USE_ROSEN_DRAWING
-        canvas_->setMatrix(matrix.value());
-#else
-        canvas_->SetMatrix(matrix.value());
-#endif
-        node->Process(shared_from_this());
-        unpairedTransitionNodes_.erase(existingNodeIter);
-        return true;
-    }
-
-    for (auto& [_, pair] : groupedTransitionNodes) {
-        if (auto existingNodeIter = pair.second.find(key); existingNodeIter != pair.second.end()) {
-            RSAutoCanvasRestore acr(canvas_);
-            // restore render context and process the paired node.
-            auto& [_, preAlpha, preMatrix] = pair.first;
-            auto& [child, alpha, matrix] = existingNodeIter->second;
-            canvas_->SetAlpha(alpha * preAlpha);
-    #ifndef USE_ROSEN_DRAWING
-            canvas_->setMatrix(SkMatrix::Concat(preMatrix.value(), matrix.value()));
-    #else
-            canvas_->SetMatrix(matrix.value());
-    #endif
-            child->Process(shared_from_this());
-            return true;
-        }
-    }
-
-    auto pairedNode = transitionParam->second.lock();
-    if (pairedNode->GetGlobalAlpha() <= 0.0f) {
-        // visitor may never visit the paired node, ignore the transition logic and process directly.
-        return true;
-    }
-
-    if (!curGroupedNodes_.empty()) {
-        // if in node group cache, add this node and render params (alpha and matrix) into groupedTransitionNodes.
-        auto& [child, alpha, matrix] = curGroupedNodes_.top();
-#ifndef USE_ROSEN_DRAWING
-        RenderParam value { std::move(renderChild), canvas_->GetAlpha() / alpha, canvas_->getTotalMatrix() };
-        if (!matrix->invert(&std::get<2>(value).value())) { // 2 means to get the second element from the tuple
-            RS_LOGE("RSUniRenderVisitor::ProcessSharedTransitionNode invert failed");
-        }
-#else
-        RenderParam value { std::move(renderChild), canvas_->GetAlpha(), canvas_->GetTotalMatrix() };
-#endif
-        groupedTransitionNodes[child->GetId()].second.emplace(key, std::move(value));
-        return false;
-    }
-
-    // all sanity checks passed, add this node and render params (alpha and matrix) into unpairedTransitionNodes_.
-#ifndef USE_ROSEN_DRAWING
-    RenderParam value { std::move(renderChild), canvas_->GetAlpha(), canvas_->getTotalMatrix() };
-#else
-    RenderParam value { std::move(renderChild), canvas_->GetAlpha(), canvas_->GetTotalMatrix() };
-#endif
-    unpairedTransitionNodes_.emplace(key, std::move(value));
-
-    // skip processing the current node and all its children.
-    return false;
-}
-
-void RSUniRenderVisitor::ResetFrameRateRangeMaps()
-{
-    rsFrameRateRangeMap_.clear();
-    uiFrameRateRangeMap_.clear();
-    finalFrameRateRangeMap_.clear();
-    frameRateMgr_->ResetFrameRateRangeMap();
-}
-
-void RSUniRenderVisitor::FindAndSendRefreshRate()
-{
-    frameRateMgr_->FindAndSendRefreshRate();
-}
-
-void RSUniRenderVisitor::CalcSurfaceDrawingFrameRate()
-{
-    for (auto idToPair : uiFrameRateRangeMap_) {
-        frameRateMgr_->CalcSurfaceDrawingFrameRate(idToPair.first,
-            idToPair.second.first, idToPair.second.second);
-    }
-}
 } // namespace Rosen
 } // namespace OHOS

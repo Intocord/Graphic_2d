@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -70,6 +70,11 @@ void Path::ArcTo(scalar rx, scalar ry, scalar angle, PathDirection direction, sc
     impl_->ArcTo(rx, ry, angle, direction, endX, endY);
 }
 
+void Path::ArcTo(scalar x1, scalar y1, scalar x2, scalar y2, scalar radius)
+{
+    impl_->ArcTo(x1, y1, x2, y2, radius);
+}
+
 void Path::CubicTo(scalar ctrlPt1X, scalar ctrlPt1Y, scalar ctrlPt2X, scalar ctrlPt2Y, scalar endPtX, scalar endPtY)
 {
     impl_->CubicTo(ctrlPt1X, ctrlPt1Y, ctrlPt2X, ctrlPt2Y, endPtX, endPtY);
@@ -90,9 +95,49 @@ void Path::QuadTo(const Point& ctrlPt, const Point endPt)
     impl_->QuadTo(ctrlPt.GetX(), ctrlPt.GetY(), endPt.GetX(), endPt.GetY());
 }
 
+void Path::ConicTo(scalar ctrlX, scalar ctrlY, scalar endX, scalar endY, scalar weight)
+{
+    impl_->ConicTo(ctrlX, ctrlY, endX, endY, weight);
+}
+
+void Path::RMoveTo(scalar dx, scalar dy)
+{
+    impl_->RMoveTo(dx, dy);
+}
+
+void Path::RLineTo(scalar dx, scalar dy)
+{
+    impl_->RLineTo(dx, dy);
+}
+
+void Path::RArcTo(scalar rx, scalar ry, scalar angle, PathDirection direction, scalar dx, scalar dy)
+{
+    impl_->RArcTo(rx, ry, angle, direction, dx, dy);
+}
+
+void Path::RCubicTo(scalar dx1, scalar dy1, scalar dx2, scalar dy2, scalar dx3, scalar dy3)
+{
+    impl_->RCubicTo(dx1, dy1, dx2, dy2, dx3, dy3);
+}
+
+void Path::RConicTo(scalar ctrlPtX, scalar ctrlPtY, scalar endPtX, scalar endPtY, scalar weight)
+{
+    impl_->RConicTo(ctrlPtX, ctrlPtY, endPtX, endPtY, weight);
+}
+
+void Path::RQuadTo(scalar dx1, scalar dy1, scalar dx2, scalar dy2)
+{
+    impl_->RQuadTo(dx1, dy1, dx2, dy2);
+}
+
 void Path::AddRect(const Rect& rect, PathDirection dir)
 {
     impl_->AddRect(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom(), dir);
+}
+
+void Path::AddRect(const Rect& rect, unsigned start, PathDirection dir)
+{
+    impl_->AddRect(rect, start, dir);
 }
 
 void Path::AddRect(scalar left, scalar top, scalar right, scalar bottom, PathDirection dir)
@@ -103,6 +148,11 @@ void Path::AddRect(scalar left, scalar top, scalar right, scalar bottom, PathDir
 void Path::AddOval(const Rect& oval, PathDirection dir)
 {
     impl_->AddOval(oval.GetLeft(), oval.GetTop(), oval.GetRight(), oval.GetBottom(), dir);
+}
+
+void Path::AddOval(const Rect& oval, unsigned start, PathDirection dir)
+{
+    impl_->AddOval(oval.GetLeft(), oval.GetTop(), oval.GetRight(), oval.GetBottom(), start, dir);
 }
 
 void Path::AddArc(const Rect& oval, scalar startAngle, scalar sweepAngle)
@@ -130,19 +180,24 @@ void Path::AddRoundRect(const RoundRect& rrect, PathDirection dir)
     impl_->AddRoundRect(rrect, dir);
 }
 
-void Path::AddPath(const Path& src, scalar dx, scalar dy)
+void Path::AddPath(const Path& src, scalar dx, scalar dy, PathAddMode mode)
 {
-    impl_->AddPath(src, dx, dy);
+    impl_->AddPath(src, dx, dy, mode);
 }
 
-void Path::AddPath(const Path& src)
+void Path::AddPath(const Path& src, PathAddMode mode)
 {
-    impl_->AddPath(src);
+    impl_->AddPath(src, mode);
 }
 
-void Path::AddPath(const Path& src, const Matrix& matrix)
+void Path::AddPath(const Path& src, const Matrix& matrix, PathAddMode mode)
 {
-    impl_->AddPathWithMatrix(src, matrix);
+    impl_->AddPath(src, matrix, mode);
+}
+
+bool Path::Contains(scalar x, scalar y) const
+{
+    return impl_->Contains(x, y);
 }
 
 void Path::ReverseAddPath(const Path& src)
@@ -160,6 +215,11 @@ void Path::SetFillStyle(PathFillType fillstyle)
     impl_->SetFillStyle(fillstyle);
 }
 
+PathFillType Path::GetFillStyle() const
+{
+    return impl_->GetFillStyle();
+}
+
 bool Path::Interpolate(const Path& ending, scalar weight, Path& out)
 {
     return impl_->Interpolate(ending, weight, out);
@@ -170,6 +230,11 @@ bool Path::BuildFromInterpolate(const Path& src, const Path& ending, scalar weig
     return impl_->InitWithInterpolate(src, ending, weight);
 }
 
+void Path::TransformWithPerspectiveClip(const Matrix& matrix, Path* dst, bool applyPerspectiveClip)
+{
+    impl_->TransformWithPerspectiveClip(matrix, dst, applyPerspectiveClip);
+}
+
 void Path::Transform(const Matrix& matrix)
 {
     impl_->Transform(matrix);
@@ -178,6 +243,11 @@ void Path::Transform(const Matrix& matrix)
 void Path::Offset(scalar dx, scalar dy)
 {
     impl_->Offset(dx, dy);
+}
+
+void Path::Offset(Path* dst, scalar dx, scalar dy)
+{
+    impl_->Offset(dst, dx, dy);
 }
 
 bool Path::Op(const Path& path1, Path& path2, PathOp op)
@@ -208,6 +278,26 @@ scalar Path::GetLength(bool forceClosed) const
 bool Path::GetPositionAndTangent(scalar distance, Point& position, Point& tangent, bool forceClosed) const
 {
     return impl_->GetPositionAndTangent(distance, position, tangent, forceClosed);
+}
+
+bool Path::IsClosed(bool forceClosed) const
+{
+    return impl_->IsClosed(forceClosed);
+}
+
+bool Path::GetMatrix(bool forceClosed, float distance, Matrix* matrix, PathMeasureMatrixFlags flag)
+{
+    return impl_->GetMatrix(forceClosed, distance, matrix, flag);
+}
+
+std::shared_ptr<Data> Path::Serialize() const
+{
+    return impl_->Serialize();
+}
+
+bool Path::Deserialize(std::shared_ptr<Data> data)
+{
+    return impl_->Deserialize(data);
 }
 
 } // namespace Drawing

@@ -12,21 +12,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
+#ifndef RS_MEMORY_MANAGER_H
+#define RS_MEMORY_MANAGER_H
 #include <vector>
 
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-#include "include/gpu/GrDirectContext.h"
-#else
-#include "include/gpu/GrContext.h"
-#endif
-#else
 #include "image/gpu_context.h"
-#endif
 
 #include "memory/rs_dfx_string.h"
 #include "memory/rs_memory_graphic.h"
+#include "memory/rs_memory_snapshot.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/rs_surface_render_node.h"
 
@@ -34,69 +28,60 @@ namespace OHOS::Rosen {
 
 class MemoryManager {
 public:
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-    static void DumpMemoryUsage(DfxString& log, const GrDirectContext* grContext, std::string& type);
-    static void DumpPidMemory(DfxString& log, int pid, const GrDirectContext* grContext);
-    static void DumpDrawingGpuMemory(DfxString& log, const GrDirectContext* grContext);
-    // Count memory for hidumper
-    static MemoryGraphic CountPidMemory(int pid, const GrDirectContext* grContext);
-    static void CountMemory(std::vector<pid_t> pids, const GrDirectContext* grContext,
-        std::vector<MemoryGraphic>& mems);
-    static void ReleaseUnlockGpuResource(GrDirectContext* grContext, NodeId surfaceNodeId);
-    static void ReleaseUnlockGpuResource(GrDirectContext* grContext, pid_t pid);
-    static void ReleaseUnlockGpuResource(GrDirectContext* grContext, GrGpuResourceTag& tag);
-    static void ReleaseAllGpuResource(GrDirectContext* grContext, pid_t pid);
-    static void ReleaseAllGpuResource(GrDirectContext* grContext, GrGpuResourceTag& tag);
-    static void ReleaseUnlockGpuResource(GrDirectContext* grContext, bool scratchResourcesOnly = true);
-    static void ReleaseUnlockAndSafeCacheGpuResource(GrDirectContext* grContext);
-#else
-    static void DumpMemoryUsage(DfxString& log, const GrContext* grContext, std::string& type);
-    static void DumpPidMemory(DfxString& log, int pid, const GrContext* grContext);
-    static void DumpDrawingGpuMemory(DfxString& log, const GrContext* grContext);
-    // Count memory for hidumper
-    static MemoryGraphic CountPidMemory(int pid, const GrContext* grContext);
-    static void CountMemory(std::vector<pid_t> pids, const GrContext* grContext, std::vector<MemoryGraphic>& mems);
-    static void ReleaseUnlockGpuResource(GrContext* grContext, GrGpuResourceTag& tag);
-    static void ReleaseUnlockGpuResource(GrContext* grContext, NodeId surfaceNodeId);
-    static void ReleaseUnlockGpuResource(GrContext* grContext, pid_t pid);
-    static void ReleaseAllGpuResource(GrContext* grContext, GrGpuResourceTag& tag);
-    static void ReleaseAllGpuResource(GrContext* grContext, pid_t pid);
-    static void ReleaseUnlockGpuResource(GrContext* grContext, bool scratchResourcesOnly = true);
-    static void ReleaseUnlockAndSafeCacheGpuResource(GrContext* grContext);
-#endif
-#else
-    static void DumpMemoryUsage(DfxString& log, const Drawing::GPUContext* gpuContext, std::string& type);
+    static void DumpMemoryUsage(DfxString& log, std::string& type);
     static void DumpPidMemory(DfxString& log, int pid, const Drawing::GPUContext* gpuContext);
-    static void DumpDrawingGpuMemory(DfxString& log, const Drawing::GPUContext* grContext);
+    static void DumpDrawingGpuMemory(DfxString& log, const Drawing::GPUContext* grContext,
+        std::vector<std::pair<NodeId, std::string>>& nodeTags);
+    static void DumpExitPidMem(std::string& log, int pid);
     // Count memory for hidumper
     static MemoryGraphic CountPidMemory(int pid, const Drawing::GPUContext* gpuContext);
     static void CountMemory(std::vector<pid_t> pids,
         const Drawing::GPUContext* gpuContext, std::vector<MemoryGraphic>& mems);
     static void ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, NodeId surfaceNodeId);
     static void ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, pid_t pid);
+    static void ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, Drawing::GPUResourceTag& tag);
+    static void ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, std::set<pid_t> exitedPidSet);
+    static void PurgeCacheBetweenFrames(Drawing::GPUContext* gpuContext, bool scratchResourceOnly,
+        std::set<pid_t>& exitedPidSet, std::set<pid_t>& protectedPidSet);
     static void ReleaseAllGpuResource(Drawing::GPUContext* gpuContext, pid_t pid);
+    static void ReleaseAllGpuResource(Drawing::GPUContext* gpuContext, Drawing::GPUResourceTag& tag);
     static void ReleaseUnlockGpuResource(Drawing::GPUContext* grContext, bool scratchResourcesOnly = true);
     static void ReleaseUnlockAndSafeCacheGpuResource(Drawing::GPUContext* grContext);
-#endif
-
+    static float GetAppGpuMemoryInMB(Drawing::GPUContext* gpuContext);
+    static void InitMemoryLimit();
+    static void SetGpuMemoryLimit(Drawing::GPUContext* gpuContext);
+    static void MemoryOverCheck(Drawing::GPUContext* gpuContext);
+    static void MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu);
+    static void VmaDefragment(Drawing::GPUContext* gpuContext);
+    static void SetGpuCacheSuppressWindowSwitch(Drawing::GPUContext* gpuContext, bool enabled);
+    static void SetGpuMemoryAsyncReclaimerSwitch(
+        Drawing::GPUContext* gpuContext, bool enabled, const std::function<void()>& setThreadPriority);
+    static void FlushGpuMemoryInWaitQueue(Drawing::GPUContext* gpuContext);
+    static void SuppressGpuCacheBelowCertainRatio(
+        Drawing::GPUContext* gpuContext, const std::function<bool(void)>& nextFrameHasArrived);
 private:
     // rs memory = rs + skia cpu + skia gpu
     static void DumpRenderServiceMemory(DfxString& log);
     static void DumpDrawingCpuMemory(DfxString& log);
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-    static void DumpAllGpuInfo(DfxString& log, const GrDirectContext* grContext);
-    static void DumpGpuCache(
-        DfxString& log, const GrDirectContext* grContext, GrGpuResourceTag* tag, std::string& name);
-#else
-    static void DumpGpuCache(DfxString& log, const GrContext* grContext, GrGpuResourceTag* tag, std::string& name);
-    static void DumpAllGpuInfo(DfxString& log, const GrContext* grContext);
-#endif
-#else
-    static void DumpAllGpuInfo(DfxString& log, const Drawing::GPUContext* grContext);
-#endif
+    static void DumpGpuCache(DfxString& log, const Drawing::GPUContext* gpuContext,
+        Drawing::GPUResourceTag* tag, std::string& name);
+    static void DumpAllGpuInfo(DfxString& log, const Drawing::GPUContext* grContext,
+        std::vector<std::pair<NodeId, std::string>>& nodeTags);
     //jemalloc info
+    static void DumpGpuStats(DfxString& log, const Drawing::GPUContext* gpuContext);
     static void DumpMallocStat(std::string& log);
+    static void DumpMemorySnapshot(DfxString& log);
+    static void MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& bundleName,
+        const std::string& reportName);
+    static void TotalMemoryOverReport(const std::unordered_map<pid_t, MemorySnapshotInfo>& infoMap);
+    static void ErasePidInfo(const std::set<pid_t>& exitedPidSet);
+
+    static std::mutex mutex_;
+    static std::unordered_map<pid_t, std::pair<std::string, uint64_t>> pidInfo_;
+    static uint32_t frameCount_;
+    static uint64_t memoryWarning_;
+    static uint64_t gpuMemoryControl_;
+    static uint64_t totalMemoryReportTime_;
 };
 } // namespace OHOS::Rosen
+#endif

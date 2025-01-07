@@ -18,14 +18,20 @@
 #include <sstream>
 #include <string>
 
-#include "EGL/egl.h"
 #include "rs_trace.h"
 #include "window.h"
 
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
+
+#ifdef RS_ENABLE_GL
+#include "EGL/egl.h"
+#endif
 
 #include "memory/rs_tag_tracker.h"
 
-#include "utils/log.h"
+#include "render_context_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -92,13 +98,8 @@ static EGLDisplay GetPlatformEglDisplay(EGLenum platform, void* native_display, 
 }
 
 RenderContext::RenderContext()
-#ifndef USE_ROSEN_DRAWING
-    : grContext_(nullptr),
-      skSurface_(nullptr),
-#else
     : drGPUContext_(nullptr),
       surface_(nullptr),
-#endif
       nativeWindow_(nullptr),
       eglDisplay_(EGL_NO_DISPLAY),
       eglContext_(EGL_NO_CONTEXT),
@@ -125,13 +126,8 @@ RenderContext::~RenderContext()
     eglContext_ = EGL_NO_CONTEXT;
     eglSurface_ = EGL_NO_SURFACE;
     pbufferSurface_ = EGL_NO_SURFACE;
-#ifndef USE_ROSEN_DRAWING
-    grContext_ = nullptr;
-    skSurface_ = nullptr;
-#else
     drGPUContext_ = nullptr;
     surface_ = nullptr;
-#endif
     mHandler_ = nullptr;
 }
 
@@ -216,6 +212,12 @@ void RenderContext::MakeCurrent(EGLSurface surface, EGLContext context)
     eglSurface_ = surface;
 }
 
+void RenderContext::SetAndMakeCurrentShareContex(EGLContext shareContext)
+{
+    eglMakeCurrent(eglDisplay_, eglSurface_, eglSurface_, shareContext);
+    eglContext_ = shareContext;
+}
+
 void RenderContext::ShareMakeCurrent(EGLContext shareContext)
 {
     eglMakeCurrent(eglDisplay_, eglSurface_, eglSurface_, shareContext);
@@ -278,135 +280,65 @@ EGLSurface RenderContext::CreateEGLSurface(EGLNativeWindowType eglNativeWindow)
     return surface;
 }
 
-void RenderContext::SetColorSpace(GraphicColorGamut colorSpace)
-{
-    colorSpace_ = colorSpace;
-}
-
-#ifndef USE_ROSEN_DRAWING
-bool RenderContext::SetUpGrContext()
-{
-    if (grContext_ != nullptr) {
-        LOGD("grContext has already created!!");
-        return true;
-    }
-
-    sk_sp<const GrGLInterface> glInterface(GrGLCreateNativeInterface());
-    if (glInterface.get() == nullptr) {
-        LOGE("SetUpGrContext failed to make native interface");
-        return false;
-    }
-
-    GrContextOptions options;
-    options.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
-    options.fPreferExternalImagesOverES3 = true;
-    options.fDisableDistanceFieldPaths = true;
-
-    mHandler_ = std::make_shared<MemoryHandler>();
-    auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-    auto size = glesVersion ? strlen(glesVersion) : 0;
-    if (isUniRenderMode_) {
-        cacheDir_ = UNIRENDER_CACHE_DIR;
-    }
-    mHandler_->ConfigureContext(&options, glesVersion, size, cacheDir_, isUniRenderMode_);
-
-#if defined(NEW_SKIA)
-    sk_sp<GrDirectContext> grContext(GrDirectContext::MakeGL(std::move(glInterface), options));
-#else
-    sk_sp<GrContext> grContext(GrContext::MakeGL(std::move(glInterface), options));
-#endif
-    if (grContext == nullptr) {
-        LOGE("SetUpGrContext grContext is null");
-        return false;
-    }
-    grContext_ = std::move(grContext);
-    return true;
-}
-#else
-bool RenderContext::SetUpGpuContext()
+bool RenderContext::SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext)
 {
     if (drGPUContext_ != nullptr) {
         LOGD("Drawing GPUContext has already created!!");
         return true;
     }
-    mHandler_ = std::make_shared<MemoryHandler>();
-    auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-    if (isUniRenderMode_) {
-        cacheDir_ = UNIRENDER_CACHE_DIR;
-    }
-    Drawing::GPUContextOptions options;
-    auto size = glesVersion ? strlen(glesVersion) : 0;
-    mHandler_->ConfigureContext(&options, glesVersion, size, cacheDir_, isUniRenderMode_);
+#ifdef RS_ENABLE_GL
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        mHandler_ = std::make_shared<MemoryHandler>();
+        auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        if (isUniRenderMode_) {
+            cacheDir_ = UNIRENDER_CACHE_DIR;
+        }
+        Drawing::GPUContextOptions options;
+        if (glesVersion != nullptr) {
+            auto size = glesVersion ? strlen(glesVersion) : 0;
+            mHandler_->ConfigureContext(&options, glesVersion, size, cacheDir_, isUniRenderMode_);
+        }
 
-    auto drGPUContext = std::make_shared<Drawing::GPUContext>();
-    if (!drGPUContext->BuildFromGL(options)) {
-        LOGE("SetUpGrContext drGPUContext is null");
-        return false;
+        auto drGPUContext = std::make_shared<Drawing::GPUContext>();
+        if (!drGPUContext->BuildFromGL(options)) {
+            LOGE("SetUpGrContext drGPUContext is null");
+            return false;
+        }
+        drGPUContext_ = std::move(drGPUContext);
+        return true;
     }
-    drGPUContext_ = std::move(drGPUContext);
-    return true;
-}
 #endif
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        if (drawingContext == nullptr) {
+            drawingContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
+        }
+        std::shared_ptr<Drawing::GPUContext> drGPUContext(drawingContext);
+        drGPUContext_ = std::move(drGPUContext);
+        return true;
+    }
+#endif
+    return false;
+}
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkSurface> RenderContext::AcquireSurface(int width, int height)
+#ifdef RS_ENABLE_VK
+void RenderContext::AbandonContext()
 {
-    if (!SetUpGrContext()) {
-        LOGE("GrContext is not ready!!!");
-        return nullptr;
+    if (!RSSystemProperties::IsUseVulkan()) {
+        return;
     }
-
-    GrGLFramebufferInfo framebufferInfo;
-    framebufferInfo.fFBOID = 0;
-    framebufferInfo.fFormat = GL_RGBA8;
-
-    SkColorType colorType = kRGBA_8888_SkColorType;
-
-    GrBackendRenderTarget backendRenderTarget(width, height, 0, 8, framebufferInfo);
-#if defined(NEW_SKIA)
-    SkSurfaceProps surfaceProps(0, kRGB_H_SkPixelGeometry);
-#else
-    SkSurfaceProps surfaceProps = SkSurfaceProps::kLegacyFontHost_InitType;
-#endif
-
-    sk_sp<SkColorSpace> skColorSpace = nullptr;
-
-    switch (colorSpace_) {
-        // [planning] in order to stay consistant with the colorspace used before, we disabled
-        // GRAPHIC_COLOR_GAMUT_SRGB to let the branch to default, then skColorSpace is set to nullptr
-        case GRAPHIC_COLOR_GAMUT_DISPLAY_P3:
-#if defined(NEW_SKIA)
-            skColorSpace = SkColorSpace::MakeRGB(SkNamedTransferFn::kSRGB, SkNamedGamut::kDisplayP3);
-#else
-            skColorSpace = SkColorSpace::MakeRGB(SkNamedTransferFn::kSRGB, SkNamedGamut::kDCIP3);
-#endif
-            break;
-        case GRAPHIC_COLOR_GAMUT_ADOBE_RGB:
-            skColorSpace = SkColorSpace::MakeRGB(SkNamedTransferFn::kSRGB, SkNamedGamut::kAdobeRGB);
-            break;
-        case GRAPHIC_COLOR_GAMUT_BT2020:
-            skColorSpace = SkColorSpace::MakeRGB(SkNamedTransferFn::kSRGB, SkNamedGamut::kRec2020);
-            break;
-        default:
-            break;
+    if (drGPUContext_ == nullptr) {
+        LOGD("grContext is nullptr.");
+        return;
     }
-
-    RSTagTracker tagTracker(GetGrContext(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
-
-    skSurface_ = SkSurface::MakeFromBackendRenderTarget(
-        GetGrContext(), backendRenderTarget, kBottomLeft_GrSurfaceOrigin, colorType, skColorSpace, &surfaceProps);
-    if (skSurface_ == nullptr) {
-        LOGW("skSurface is nullptr");
-        return nullptr;
-    }
-
-    LOGD("CreateCanvas successfully!!!");
-    return skSurface_;
+    drGPUContext_->FlushAndSubmit(true);
+    drGPUContext_->PurgeUnlockAndSafeCacheGpuResources();
 }
-#else
+#endif
+
 std::shared_ptr<Drawing::Surface> RenderContext::AcquireSurface(int width, int height)
 {
-    if (!SetUpGpuContext()) {
+    if (!SetUpGpuContext(nullptr)) {
         LOGE("GrContext is not ready!!!");
         return nullptr;
     }
@@ -432,6 +364,8 @@ std::shared_ptr<Drawing::Surface> RenderContext::AcquireSurface(int width, int h
             break;
     }
 
+    RSTagTracker tagTracker(GetDrGPUContext(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+
     struct Drawing::FrameBuffer bufferInfo;
     bufferInfo.width = width;
     bufferInfo.height = height;
@@ -439,6 +373,12 @@ std::shared_ptr<Drawing::Surface> RenderContext::AcquireSurface(int width, int h
     bufferInfo.Format = GL_RGBA8;
     bufferInfo.gpuContext = drGPUContext_;
     bufferInfo.colorSpace = colorSpace;
+    bufferInfo.colorType = Drawing::COLORTYPE_RGBA_8888;
+
+    if (pixelFormat_ == GRAPHIC_PIXEL_FMT_RGBA_1010102) {
+        bufferInfo.Format = GL_RGB10_A2;
+        bufferInfo.colorType = Drawing::COLORTYPE_RGBA_1010102;
+    }
 
     surface_ = std::make_shared<Drawing::Surface>();
     if (!surface_->Bind(bufferInfo)) {
@@ -450,22 +390,15 @@ std::shared_ptr<Drawing::Surface> RenderContext::AcquireSurface(int width, int h
     LOGD("CreateCanvas successfully!!!");
     return surface_;
 }
-#endif
 
 void RenderContext::RenderFrame()
 {
     RS_TRACE_FUNC();
     // flush commands
-#ifndef USE_ROSEN_DRAWING
-    if (skSurface_->getCanvas() != nullptr) {
-        LOGD("RenderFrame: Canvas");
-        RSTagTracker tagTracker(GetGrContext(), RSTagTracker::TAGTYPE::TAG_RENDER_FRAME);
-        skSurface_->getCanvas()->flush();
-#else
     if (surface_ != nullptr && surface_->GetCanvas() != nullptr) {
         LOGD("RenderFrame: Canvas");
+        RSTagTracker tagTracker(GetDrGPUContext(), RSTagTracker::TAGTYPE::TAG_RENDER_FRAME);
         surface_->GetCanvas()->Flush();
-#endif
     } else {
         LOGW("canvas is nullptr!!!");
     }
@@ -539,22 +472,79 @@ void RenderContext::DamageFrame(const std::vector<RectI> &rects)
 void RenderContext::ClearRedundantResources()
 {
     RS_TRACE_FUNC();
-#ifndef USE_ROSEN_DRAWING
-    if (grContext_ != nullptr) {
-        LOGD("grContext clear redundant resources");
-        grContext_->flush();
-        // GPU resources that haven't been used in the past 10 seconds
-        grContext_->purgeResourcesNotUsedInMs(std::chrono::seconds(10));
-    }
-#else
     if (drGPUContext_ != nullptr) {
         LOGD("grContext clear redundant resources");
         drGPUContext_->Flush();
         // GPU resources that haven't been used in the past 10 seconds
         drGPUContext_->PerformDeferredCleanup(std::chrono::seconds(10));
     }
-#endif
 }
+
+std::shared_ptr<Drawing::ColorSpace> RenderContext::ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut)
+{
+    std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr;
+    switch (colorGamut) {
+        // [planning] in order to stay consistant with the colorspace used before, we disabled
+        // GRAPHIC_COLOR_GAMUT_SRGB to let the branch to default, then skColorSpace is set to nullptr
+        case GRAPHIC_COLOR_GAMUT_DISPLAY_P3:
+            colorSpace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB,
+                Drawing::CMSMatrixType::DCIP3);
+            break;
+        case GRAPHIC_COLOR_GAMUT_ADOBE_RGB:
+            colorSpace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB,
+                Drawing::CMSMatrixType::ADOBE_RGB);
+            break;
+        case GRAPHIC_COLOR_GAMUT_BT2020:
+            colorSpace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB,
+                Drawing::CMSMatrixType::REC2020);
+            break;
+        default:
+            colorSpace = Drawing::ColorSpace::CreateSRGB();
+            break;
+    }
+
+    return colorSpace;
+}
+
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+std::string RenderContext::GetShaderCacheSize() const
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        if (RsVulkanContext::GetSingleton().GetMemoryHandler()) {
+            return RsVulkanContext::GetSingleton().GetMemoryHandler()->QuerryShader();
+        }
+    }
+#else
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        if (mHandler_) {
+            return mHandler_->QuerryShader();
+        }
+    }
+#endif
+    LOGD("GetShaderCacheSize no shader cache");
+    return "";
+}
+
+std::string RenderContext::CleanAllShaderCache() const
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        if (RsVulkanContext::GetSingleton().GetMemoryHandler()) {
+            return RsVulkanContext::GetSingleton().GetMemoryHandler()->ClearShader();
+        }
+    }
+#else
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        if (mHandler_) {
+            return mHandler_->ClearShader();
+        }
+    }
+#endif
+    LOGD("CleanAllShaderCache no shader cache");
+    return "";
+}
+#endif
 
 RenderContextFactory& RenderContextFactory::GetInstance()
 {

@@ -16,15 +16,16 @@
 #ifndef SKIA_GPUCONTEXT_H
 #define SKIA_GPUCONTEXT_H
 
-#ifdef NEW_SKIA
-#include "include/gpu/GrDirectContext.h"
-#else
-#include "include/gpu/GrContext.h"
-#endif
-#include "include/gpu/GrContextOptions.h"
+#include <unordered_map>
+#include <array>
 
-#include "impl_interface/gpu_context_impl.h"
+#include "include/core/SkExecutor.h"
+#include "include/gpu/GrContextOptions.h"
+#include "include/gpu/GrDirectContext.h"
+
 #include "image/gpu_context.h"
+#include "impl_interface/gpu_context_impl.h"
+
 
 namespace OHOS {
 namespace Rosen {
@@ -43,8 +44,9 @@ private:
 class SkiaGPUContext : public GPUContextImpl {
 public:
     static inline constexpr AdapterType TYPE = AdapterType::SKIA_ADAPTER;
+
     SkiaGPUContext();
-    ~SkiaGPUContext() override = default;;
+    ~SkiaGPUContext() override = default;
 
     AdapterType GetType() const override
     {
@@ -53,27 +55,84 @@ public:
 
     bool BuildFromGL(const GPUContextOptions& options) override;
 
+#ifdef RS_ENABLE_VK
+    bool BuildFromVK(const GrVkBackendContext& context) override;
+    bool BuildFromVK(const GrVkBackendContext& context, const GPUContextOptions& options) override;
+#endif
+
     void Flush() override;
+    void FlushAndSubmit(bool syncCpu) override;
+    void Submit() override;
     void PerformDeferredCleanup(std::chrono::milliseconds msNotUsed) override;
 
-    void GetResourceCacheLimits(int& maxResource, size_t& maxResourceBytes) const override;
+    void GetResourceCacheLimits(int* maxResource, size_t* maxResourceBytes) const override;
     void SetResourceCacheLimits(int maxResource, size_t maxResourceBytes) override;
 
-#ifdef NEW_SKIA
-    sk_sp<GrDirectContext> GetGrContext() const;
-    void SetGrContext(const sk_sp<GrDirectContext>& grContext);
-#else
-    sk_sp<GrContext> GetGrContext() const;
-    void SetGrContext(const sk_sp<GrContext>& grContext);
+    void GetResourceCacheUsage(int* resourceCount, size_t* resourceBytes) const override;
+
+    void FreeGpuResources() override;
+
+    void DumpGpuStats(std::string& out) override;
+
+    void DumpAllResource(std::stringstream& dump) override;
+
+    void ReleaseResourcesAndAbandonContext() override;
+
+    void PurgeUnlockedResources(bool scratchResourcesOnly) override;
+
+    void PurgeUnlockedResourcesByTag(bool scratchResourcesOnly, const GPUResourceTag &tag) override;
+
+    void PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet) override;
+
+    void PurgeUnlockAndSafeCacheGpuResources() override;
+
+    void ReleaseByTag(const GPUResourceTag &tag) override;
+
+    void PurgeCacheBetweenFrames(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet,
+        const std::set<pid_t>& protectedPidSet) override;
+
+    void ResetContext() override;
+
+    void DumpMemoryStatisticsByTag(TraceMemoryDump* traceMemoryDump, GPUResourceTag &tag) override;
+
+    void DumpMemoryStatistics(TraceMemoryDump* traceMemoryDump) override;
+
+    void SetCurrentGpuResourceTag(const GPUResourceTag &tag) override;
+
+    void GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out) override;
+
+    void InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t size) override;
+#ifdef RS_ENABLE_VK
+    void StoreVkPipelineCacheData() override;
 #endif
 
+    sk_sp<GrDirectContext> GetGrContext() const;
+    void SetGrContext(const sk_sp<GrDirectContext>& grContext);
+    const sk_sp<GrDirectContext> ExportSkiaContext() const
+    {
+        return grContext_;
+    }
+    void RegisterPostFunc(const std::function<void(const std::function<void()>& task)>& func) override;
+
+    static std::function<void(const std::function<void()>& task)> GetPostFunc(sk_sp<GrDirectContext> grContext);
+
+    void VmaDefragment() override;
+
+    void BeginFrame() override;
+
+    void EndFrame() override;
+
+    void SetGpuCacheSuppressWindowSwitch(bool enabled) override;
+
+    void SetGpuMemoryAsyncReclaimerSwitch(bool enabled, const std::function<void()>& setThreadPriority) override;
+
+    void FlushGpuMemoryInWaitQueue() override;
+    
+    void SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived) override;
 private:
-#ifdef NEW_SKIA
     sk_sp<GrDirectContext> grContext_;
-#else
-    sk_sp<GrContext> grContext_;
-#endif
     std::shared_ptr<SkiaPersistentCache> skiaPersistentCache_;
+    static std::unordered_map<uintptr_t, std::function<void(const std::function<void()>& task)>> contextPostMap_;
 };
 } // namespace Drawing
 } // namespace Rosen

@@ -20,31 +20,14 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-TexgineTypeface::TexgineTypeface(): typeface_(SkTypeface::MakeDefault())
-{
-}
+TexgineTypeface::TexgineTypeface(): typeface_(RSTypeface::MakeDefault()) {}
 
-TexgineTypeface::TexgineTypeface(SkTypeface *tf) : TexgineTypeface(sk_sp<SkTypeface>(tf))
-{
-    if (tf) {
-        tf->ref();
-    }
-}
+TexgineTypeface::TexgineTypeface(std::shared_ptr<RSTypeface> typeface): typeface_(typeface) {}
 
-TexgineTypeface::TexgineTypeface(sk_sp<SkTypeface> typeface): typeface_(typeface)
-{
-}
+TexgineTypeface::TexgineTypeface(void *context) : typeface_(
+    std::shared_ptr<RSTypeface>{reinterpret_cast<RSTypeface *>(context), [](auto p) {}}) {}
 
-TexgineTypeface::TexgineTypeface(void *context)
-{
-    auto stf = reinterpret_cast<SkTypeface *>(context);
-    typeface_ = sk_sp<SkTypeface>(stf);
-    if (stf) {
-        stf->ref();
-    }
-}
-
-sk_sp<SkTypeface> TexgineTypeface::GetTypeface() const
+std::shared_ptr<RSTypeface> TexgineTypeface::GetTypeface() const
 {
     return typeface_;
 }
@@ -54,7 +37,7 @@ size_t TexgineTypeface::GetTableSize(uint32_t tag) const
     if (typeface_ == nullptr) {
         return 0;
     }
-    return typeface_->getTableSize(tag);
+    return typeface_->GetTableSize(tag);
 }
 
 size_t TexgineTypeface::GetTableData(uint32_t tag, size_t offset, size_t length, void *data) const
@@ -62,7 +45,7 @@ size_t TexgineTypeface::GetTableData(uint32_t tag, size_t offset, size_t length,
     if (typeface_ == nullptr) {
         return 0;
     }
-    return typeface_->getTableData(tag, offset, length, data);
+    return typeface_->GetTableData(tag, offset, length, data);
 }
 
 int TexgineTypeface::GetUnitsPerEm() const
@@ -70,7 +53,7 @@ int TexgineTypeface::GetUnitsPerEm() const
     if (typeface_ == nullptr) {
         return 0;
     }
-    return typeface_->getUnitsPerEm();
+    return typeface_->GetUnitsPerEm();
 }
 
 std::shared_ptr<TexgineTypeface> TexgineTypeface::MakeFromStream(
@@ -79,13 +62,13 @@ std::shared_ptr<TexgineTypeface> TexgineTypeface::MakeFromStream(
     if (stream == nullptr) {
         return nullptr;
     }
-    auto skTypeface = SkTypeface::MakeFromStream(stream->GetStream());
+    auto skTypeface = RSTypeface::MakeFromStream(stream->GetStream());
     return std::make_shared<TexgineTypeface>(skTypeface);
 }
 
 std::shared_ptr<TexgineTypeface> TexgineTypeface::MakeFromFile(const std::string &path, int index)
 {
-    auto st = SkTypeface::MakeFromFile(path.c_str(), index);
+    auto st = RSTypeface::MakeFromFile(path.c_str(), index);
     return std::make_shared<TexgineTypeface>(st);
 }
 
@@ -94,7 +77,7 @@ void TexgineTypeface::GetFamilyName(TexgineString *name) const
     if (typeface_ == nullptr || name == nullptr) {
         return;
     }
-    typeface_->getFamilyName(name->GetString());
+    *(name->GetString()) = typeface_->GetFamilyName();
 }
 
 std::shared_ptr<TexgineFontStyle> TexgineTypeface::GetFontStyle() const
@@ -102,11 +85,25 @@ std::shared_ptr<TexgineFontStyle> TexgineTypeface::GetFontStyle() const
     if (typeface_ == nullptr) {
         return nullptr;
     }
-
-    auto style = typeface_->fontStyle();
+    auto style = typeface_->GetFontStyle();
     auto texgineFontStyle = std::make_shared<TexgineFontStyle>();
     texgineFontStyle->SetStyle(style);
     return texgineFontStyle;
+}
+
+size_t TexgineTypeface::FontStyleDetection()
+{
+    return static_cast<size_t>(typeface_->GetFontStyle().GetSlant());
+}
+
+void TexgineTypeface::InputOriginalStyle(bool primitivism)
+{
+    rawInformation_ = primitivism;
+}
+
+bool TexgineTypeface::DetectRawInformation() const
+{
+    return rawInformation_;
 }
 } // namespace TextEngine
 } // namespace Rosen

@@ -14,7 +14,7 @@
 #####################hydra-fuzz###################
 import("//build/config/features.gni")
 import("//build/test.gni")
-module_output_path = "graphic_2d/render_service_base"
+module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("RSOverdrawControllerFuzzTest") {
@@ -26,19 +26,13 @@ ohos_fuzztest("RSOverdrawControllerFuzzTest") {
     "//foundation/graphic/graphic_2d/utils/log",
   ]
 
-  if (defined(use_new_skia) && use_new_skia) {
-    include_dirs += [ "//third_party/skia" ]
-  } else {
-    include_dirs += [ "//third_party/flutter/skia" ]
-  }
+  include_dirs += [ "//third_party/skia" ]
 
   deps = [
-    "//foundation/graphic/graphic_2d:libsurface",
     "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics:2d_graphics",
     "//foundation/graphic/graphic_2d/rosen/modules/render_service:librender_service",
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/zlib:libz",
   ]
   cflags = [
     "-g",
@@ -47,6 +41,12 @@ ohos_fuzztest("RSOverdrawControllerFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [ "rsoverdrawcontroller_fuzzer.cpp" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "zlib:libz",
+  ]
 }
 
 ###############################################################################

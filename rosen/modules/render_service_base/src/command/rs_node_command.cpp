@@ -14,9 +14,15 @@
  */
 
 #include "command/rs_node_command.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+RSNodeCommandHelper::DumpNodeTreeProcessor gDumpNodeTreeProcessor = nullptr;
+RSNodeCommandHelper::CommitDumpNodeTreeProcessor gCommitDumpNodeTreeProcessor = nullptr;
+}
+
 void RSNodeCommandHelper::AddModifier(RSContext& context, NodeId nodeId,
     const std::shared_ptr<RSRenderModifier>& modifier)
 {
@@ -36,6 +42,15 @@ void RSNodeCommandHelper::RemoveModifier(RSContext& context, NodeId nodeId, Prop
     }
 }
 
+void RSNodeCommandHelper::RemoveAllModifiers(RSContext& context, NodeId nodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->RemoveAllModifiers();
+    }
+}
+
 void RSNodeCommandHelper::SetFreeze(RSContext& context, NodeId nodeId, bool isFreeze)
 {
     auto& nodeMap = context.GetNodeMap();
@@ -45,49 +60,66 @@ void RSNodeCommandHelper::SetFreeze(RSContext& context, NodeId nodeId, bool isFr
     }
 }
 
-void RSNodeCommandHelper::MarkNodeGroup(RSContext& context, NodeId nodeId, bool isNodeGroup)
+void RSNodeCommandHelper::SetNodeName(RSContext& context, NodeId nodeId, std::string& nodeName)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->SetNodeName(nodeName);
+    }
+}
+
+void RSNodeCommandHelper::MarkNodeGroup(RSContext& context, NodeId nodeId, bool isNodeGroup, bool isForced,
+    bool includeProperty)
 {
     auto& nodeMap = context.GetNodeMap();
     if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
-        node->MarkNodeGroup(RSRenderNode::GROUPED_BY_USER, isNodeGroup);
+        node->MarkNodeGroup(isForced ? RSRenderNode::GROUPED_BY_USER : RSRenderNode::GROUPED_BY_UI, isNodeGroup,
+            includeProperty);
     }
 }
 
-void RSNodeCommandHelper::MarkDrivenRender(RSContext& context, NodeId nodeId, bool flag)
+void RSNodeCommandHelper::MarkNodeSingleFrameComposer(RSContext& context,
+    NodeId nodeId, bool isNodeSingleFrameComposer, pid_t pid)
 {
-    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->SetIsMarkDriven(flag);
-        auto& nodeMap = context.GetMutableNodeMap();
-        if (flag) {
-            nodeMap.AddDrivenRenderNode(node);
-        } else {
-            nodeMap.RemoveDrivenRenderNode(nodeId);
-        }
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        RSSingleFrameComposer::AddOrRemoveAppPidToMap(isNodeSingleFrameComposer, pid);
+        node->MarkNodeSingleFrameComposer(isNodeSingleFrameComposer, pid);
     }
 }
 
-void RSNodeCommandHelper::MarkDrivenRenderItemIndex(RSContext& context, NodeId nodeId, int32_t index)
+void RSNodeCommandHelper::MarkSuggestOpincNode(RSContext& context, NodeId nodeId,
+    bool isOpincNode, bool isNeedCalculate)
 {
-    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->SetItemIndex(index);
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->MarkSuggestOpincNode(isOpincNode, isNeedCalculate);
     }
 }
 
-void RSNodeCommandHelper::MarkDrivenRenderFramePaintState(RSContext& context, NodeId nodeId, bool flag)
+void RSNodeCommandHelper::MarkUifirstNode(RSContext& context, NodeId nodeId, bool isUifirstNode)
 {
-    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->SetPaintState(flag);
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->MarkUifirstNode(isUifirstNode);
     }
 }
 
-void RSNodeCommandHelper::MarkContentChanged(RSContext& context, NodeId nodeId, bool isChanged)
+void RSNodeCommandHelper::ForceUifirstNode(RSContext& context, NodeId nodeId, bool isForceFlag,
+    bool isUifirstEnable)
 {
-    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->SetIsContentChanged(isChanged);
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->MarkUifirstNode(isForceFlag, isUifirstEnable);
+    }
+}
+
+void RSNodeCommandHelper::SetUIFirstSwitch(RSContext& context, NodeId nodeId, RSUIFirstSwitch uiFirstSwitch)
+{
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->SetUIFirstSwitch(uiFirstSwitch);
     }
 }
 
@@ -100,19 +132,32 @@ void RSNodeCommandHelper::SetDrawRegion(RSContext& context, NodeId nodeId, std::
     }
 }
 
+void RSNodeCommandHelper::SetOutOfParent(RSContext& context, NodeId nodeId, OutOfParentType outOfParent)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->SetOutOfParent(outOfParent);
+    }
+}
+
 void RSNodeCommandHelper::RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId)
 {
     auto& nodeMap = context.GetNodeMap();
     auto inNode = nodeMap.GetRenderNode<RSRenderNode>(inNodeId);
     auto outNode = nodeMap.GetRenderNode<RSRenderNode>(outNodeId);
-    if (inNode && outNode) {
-        // used inNode id as transition key
-        RSRenderNode::SharedTransitionParam inNodeParam { inNode->GetId(), outNode };
-        inNode->SetSharedTransitionParam(std::move(inNodeParam));
-
-        RSRenderNode::SharedTransitionParam outNodeParam { inNode->GetId(), inNode };
-        outNode->SetSharedTransitionParam(std::move(outNodeParam));
+    if (inNode == nullptr || outNode == nullptr) {
+        return;
     }
+    if (inNode->GetInstanceRootNodeId() == 0 || outNode->GetInstanceRootNodeId() == 0) {
+        ROSEN_LOGE("SharedTransition:Register SharedTransition failed due to invalid instanceRootNodeId,"
+            " inNode:[%{public}" PRIu64 "], outNode:[%{public}" PRIu64 "]",
+            inNode->GetInstanceRootNodeId(), outNode->GetInstanceRootNodeId());
+        return;
+    }
+    auto sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode);
+    inNode->SetSharedTransitionParam(sharedTransitionParam);
+    outNode->SetSharedTransitionParam(sharedTransitionParam);
 }
 
 void RSNodeCommandHelper::UnregisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId)
@@ -121,22 +166,35 @@ void RSNodeCommandHelper::UnregisterGeometryTransitionPair(RSContext& context, N
     auto inNode = nodeMap.GetRenderNode<RSRenderNode>(inNodeId);
     auto outNode = nodeMap.GetRenderNode<RSRenderNode>(outNodeId);
     // Sanity check, if any check failed, RSUniRenderVisitor will auto unregister the pair, we do nothing here.
-    if (inNode && outNode &&
-        inNode->GetSharedTransitionParam().has_value() &&
-        inNode->GetSharedTransitionParam()->first == inNode->GetId() &&
-        outNode->GetSharedTransitionParam().has_value() &&
-        outNode->GetSharedTransitionParam()->first == inNode->GetId()) {
-        inNode->SetSharedTransitionParam(std::nullopt);
-        outNode->SetSharedTransitionParam(std::nullopt);
+    if (inNode && outNode && inNode->GetSharedTransitionParam() == outNode->GetSharedTransitionParam()) {
+        inNode->SetSharedTransitionParam(nullptr);
+        outNode->SetSharedTransitionParam(nullptr);
     }
 }
 
-void RSNodeCommandHelper::SetUIFrameRateRange(RSContext& context, NodeId nodeId, FrameRateRange range)
+void RSNodeCommandHelper::DumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId)
 {
-    auto& nodeMap = context.GetNodeMap();
-    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
-        node->SetUIFrameRateRange(range);
+    if (gDumpNodeTreeProcessor) {
+        gDumpNodeTreeProcessor(nodeId, pid, taskId);
     }
+}
+
+void RSNodeCommandHelper::SetDumpNodeTreeProcessor(DumpNodeTreeProcessor processor)
+{
+    gDumpNodeTreeProcessor = processor;
+}
+
+void RSNodeCommandHelper::CommitDumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
+    const std::string& result)
+{
+    if (gCommitDumpNodeTreeProcessor) {
+        gCommitDumpNodeTreeProcessor(nodeId, pid, taskId, result);
+    }
+}
+
+void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor)
+{
+    gCommitDumpNodeTreeProcessor = processor;
 }
 } // namespace Rosen
 } // namespace OHOS

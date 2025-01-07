@@ -20,30 +20,35 @@
 #include <parameters.h>
 #include <sstream>
 
-#include "../wrapper_log.h"
+#include "wrapper_log.h"
+#include "directory_ex.h"
+#include "egl_bundle_mgr_helper.h"
 
 namespace OHOS {
 namespace {
-#ifndef __aarch64__
-    constexpr const char *DEBUG_LAYERS_LIB_DIR = "/system/lib/";
-#else
+#if (defined(__aarch64__) || defined(__x86_64__))
     constexpr const char *DEBUG_LAYERS_LIB_DIR = "/system/lib64/";
+#else
+    constexpr const char *DEBUG_LAYERS_LIB_DIR = "/system/lib/";
 #endif
 constexpr const char *DEBUG_LAYERS_PREFIX = "lib";
 constexpr const char *DEBUG_LAYERS_SUFFIX = ".so";
 constexpr const char *DEBUG_LAYERS_DELIMITER = ":";
 constexpr const char *DEBUG_LAYER_INIT_FUNC = "DebugLayerInitialize";
 constexpr const char *DEBUG_LAYER_GET_PROC_ADDR_FUNC = "DebugLayerGetProcAddr";
-constexpr const char *DEBUG_LAYER_NAME = "debug_layer";
+constexpr const char *DEBUG_LAYER_NAME = "debug.graphic.debug_layer";
+constexpr const char *DEBUG_HAP_NAME = "debug.graphic.debug_hap";
+constexpr const char *DEBUG_SANDBOX_DIR = "/data/storage/el1/bundle/";
 }
 
-static std::string strLayers;
+static std::string g_strLayers;
+static AppExecFwk::BundleInfo g_bundleInfo;
 
 static void GetWrapperDebugLayers(const char *key, const char *value, void *context)
 {
     WLOGD("");
-    strLayers = std::string(value);
-    WLOGD("strLayers is %{public}s", strLayers.c_str());
+    g_strLayers = std::string(value);
+    WLOGD("g_strLayers is %{public}s", g_strLayers.c_str());
 }
 
 static void UpdateApiEntries(LayerSetupFunc func,
@@ -73,7 +78,7 @@ static void SetupFuncMaps(FunctionTable &table,
         if (table.find(name) == table.end()) {
             table[name] = *curr;
         } else {
-            WLOGW("duplicate function name(%{public}s)", name);
+            WLOGD("duplicate function name(%{public}s)", name);
         }
 
         entries++;
@@ -115,15 +120,15 @@ static std::vector<std::string> GetDebugLayers(void)
     WLOGD("");
     std::vector<std::string> layers;
 
-    strLayers = system::GetParameter(DEBUG_LAYER_NAME, "");
-    WLOGD("strLayers is %{public}s", strLayers.c_str());
+    g_strLayers = system::GetParameter(DEBUG_LAYER_NAME, "");
+    WLOGD("g_strLayers is %{public}s", g_strLayers.c_str());
     auto ret = WatchParameter(DEBUG_LAYER_NAME, GetWrapperDebugLayers, nullptr);
     if (ret) {
         WLOGD("WatchParameter faild.");
     }
 
-    if (!strLayers.empty()) {
-        SplitEnvString(strLayers, &layers);
+    if (!g_strLayers.empty()) {
+        SplitEnvString(g_strLayers, &layers);
     } else {
         WLOGD("OPENGL_WRAPPER_DEBUG_LAYERS is not set.");
     }
@@ -135,6 +140,25 @@ static std::vector<std::string> GetDebugLayers(void)
     return layers;
 }
 
+static std::vector<std::string> GetDebugLayerPaths()
+{
+    WLOGD("GetDebugLayerPaths");
+    std::vector<std::string> layerPaths = {std::string(DEBUG_LAYERS_LIB_DIR)};
+    std::string pathStr(DEBUG_SANDBOX_DIR);
+
+    std::string appLibPath = g_bundleInfo.applicationInfo.nativeLibraryPath;
+    if (!appLibPath.empty()) {
+        layerPaths.push_back(pathStr + appLibPath + "/");
+    }
+
+    for (auto hapModuleInfo: g_bundleInfo.hapModuleInfos) {
+        if (!hapModuleInfo.nativeLibraryPath.empty()) {
+            layerPaths.push_back(hapModuleInfo.nativeLibraryPath + "/");
+        }
+    }
+    return layerPaths;
+}
+
 EglWrapperLayer& EglWrapperLayer::GetInstance()
 {
     static EglWrapperLayer layer;
@@ -144,6 +168,10 @@ EglWrapperLayer& EglWrapperLayer::GetInstance()
 EglWrapperLayer::~EglWrapperLayer()
 {
     WLOGD("");
+    if (dlhandle_) {
+        dlclose(dlhandle_);
+        dlhandle_ = nullptr;
+    }
 }
 
 bool EglWrapperLayer::Init(EglWrapperDispatchTable *table)
@@ -170,51 +198,45 @@ bool EglWrapperLayer::Init(EglWrapperDispatchTable *table)
     return true;
 }
 
-bool EglWrapperLayer::LoadLayers()
+bool EglWrapperLayer::InitBundleInfo()
 {
-    WLOGD("");
-    std::vector<std::string> layers = GetDebugLayers();
-    for (int32_t i = layers.size() - 1; i >= 0; i--) {
-        std::string layerLib = std::string(DEBUG_LAYERS_PREFIX) + layers[i] + std::string(DEBUG_LAYERS_SUFFIX);
-        std::string layerPath = std::string(DEBUG_LAYERS_LIB_DIR) + layerLib;
-        WLOGD("layerPath = %{public}s", layerPath.c_str());
-
-        void *dlhandle = dlopen(layerPath.c_str(), RTLD_NOW | RTLD_LOCAL);
-        if (dlhandle == nullptr) {
-            WLOGE("dlopen failed. error: %{public}s.", dlerror());
-            return false;
-        }
-
-        LayerInitFunc initFunc = (LayerInitFunc)dlsym(dlhandle, DEBUG_LAYER_INIT_FUNC);
-        if (initFunc == nullptr) {
-            WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_INIT_FUNC);
-            return false;
-        }
-        layerInit_.push_back(initFunc);
-
-        LayerSetupFunc setupFunc = (LayerSetupFunc)dlsym(dlhandle, DEBUG_LAYER_GET_PROC_ADDR_FUNC);
-        if (setupFunc == nullptr) {
-            WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_GET_PROC_ADDR_FUNC);
-            return false;
-        }
-        layerSetup_.push_back(setupFunc);
+    std::string debugHap = system::GetParameter(DEBUG_HAP_NAME, "");
+    if (debugHap.empty()) {
+        WLOGD("The parameter for debug hap name is not set!");
+        return false;
     }
-    return true;
+    auto eglBundleMgrHelper = DelayedSingleton<AppExecFwk::EGLBundleMgrHelper>::GetInstance();
+    if (eglBundleMgrHelper == nullptr) {
+        WLOGE("eglBundleMgrHelper is null!");
+        return false;
+    }
+
+    if (eglBundleMgrHelper->GetBundleInfoForSelf(
+        AppExecFwk::GetBundleInfoFlag::GET_BUNDLE_INFO_WITH_APPLICATION, g_bundleInfo) == ERR_OK) {
+        if (g_bundleInfo.name == debugHap) {
+            return true;
+        } else {
+            WLOGD("this hap is %{public}s, the debug hap is %{public}s",
+                g_bundleInfo.name.c_str(), debugHap.c_str());
+        }
+    } else {
+        WLOGE("Call GetBundleInfoForSelf func failed!");
+    }
+    return false;
 }
 
-void EglWrapperLayer::InitLayers(EglWrapperDispatchTable *table)
+void EglWrapperLayer::SetupLayerFuncTbl(EglWrapperDispatchTable *table)
 {
-    WLOGD("");
-    if (layerInit_.empty() || layerSetup_.empty()) {
-        return;
-    }
-
     layerFuncTbl_.resize(layerSetup_.size() + 1);
     char const * const *entries;
     EglWrapperFuncPointer *curr;
 
     entries = gWrapperApiNames;
     curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->wrapper);
+    SetupFuncMaps(layerFuncTbl_[0], entries, curr);
+
+    entries = gGlApiNames2;
+    curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table2);
     SetupFuncMaps(layerFuncTbl_[0], entries, curr);
 
     entries = gGlApiNames3;
@@ -230,11 +252,100 @@ void EglWrapperLayer::InitLayers(EglWrapperDispatchTable *table)
         UpdateApiEntries(layerSetup_[i], curr, entries);
         SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
 
+        entries = gGlApiNames2;
+        curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table2);
+        UpdateApiEntries(layerSetup_[i], curr, entries);
+        SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
+
         entries = gGlApiNames3;
         curr = reinterpret_cast<EglWrapperFuncPointer*>(&table->gl.table3);
         UpdateApiEntries(layerSetup_[i], curr, entries);
         SetupFuncMaps(layerFuncTbl_[i + 1], entries, curr);
     }
+}
+
+bool EglWrapperLayer::LoadLayers()
+{
+    WLOGD("");
+    std::vector<std::string> layers = GetDebugLayers();
+
+    std::vector<std::string> systemLayers = eglSystemLayersManager_.GetSystemLayers();
+
+#if USE_IGRAPHICS_EXTENDS_HOOKS
+    std::string iGraphicsLibName("iGraphicsCore.z");
+    for (const auto &i : systemLayers) {
+        if (i == iGraphicsLibName) {
+            iGraphicsLogic = true;
+        } else {
+            layers.push_back(i);
+        }
+    }
+#else
+    layers.insert(layers.end(), systemLayers.begin(), systemLayers.end());
+#endif
+
+    if (layers.empty()) {
+        WLOGD("layers is empty");
+        return false;
+    }
+
+    if (!InitBundleInfo()) {
+        WLOGD("Get BundleInfo failed.");
+    }
+
+    for (int32_t i = layers.size() - 1; i >= 0; i--) {
+        std::string layerLib = std::string(DEBUG_LAYERS_PREFIX) + layers[i] + std::string(DEBUG_LAYERS_SUFFIX);
+        std::vector<std::string> allLayerPaths = GetDebugLayerPaths();
+        for (std::string layerPath: allLayerPaths) {
+            layerPath += layerLib;
+            std::string realLayerPath;
+            if (!PathToRealPath(layerPath, realLayerPath)) {
+                continue;
+            }
+            if (!LoadLayerFuncs(realLayerPath)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool EglWrapperLayer::LoadLayerFuncs(const std::string& realLayerPath)
+{
+    dlhandle_ = dlopen(realLayerPath.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (dlhandle_ == nullptr) {
+        WLOGE("dlopen failed. error: %{public}s.", dlerror());
+        return false;
+    }
+
+    LayerInitFunc initFunc = (LayerInitFunc)dlsym(dlhandle_, DEBUG_LAYER_INIT_FUNC);
+    if (initFunc == nullptr) {
+        WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_INIT_FUNC);
+        dlclose(dlhandle_);
+        dlhandle_ = nullptr;
+        return false;
+    }
+    layerInit_.push_back(initFunc);
+
+    LayerSetupFunc setupFunc = (LayerSetupFunc)dlsym(dlhandle_, DEBUG_LAYER_GET_PROC_ADDR_FUNC);
+    if (setupFunc == nullptr) {
+        WLOGE("can't find %{public}s in debug layer library.", DEBUG_LAYER_GET_PROC_ADDR_FUNC);
+        dlclose(dlhandle_);
+        dlhandle_ = nullptr;
+        return false;
+    }
+    layerSetup_.push_back(setupFunc);
+    return true;
+}
+
+void EglWrapperLayer::InitLayers(EglWrapperDispatchTable *table)
+{
+    WLOGD("");
+    if (layerInit_.empty() || layerSetup_.empty()) {
+        return;
+    }
+
+    SetupLayerFuncTbl(table);
 #ifdef EGL_WRAPPER_DEBUG_ENABLE
     WLOGD("layer function table info: ");
     int count = 0;

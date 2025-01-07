@@ -17,9 +17,6 @@
 
 #include "ui/rs_node.h"
 
-#ifndef USE_ROSEN_DRAWING
-class SkCanvas;
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -37,13 +34,9 @@ public:
 
     ~RSCanvasNode() override;
 
-    static SharedPtr Create(bool isRenderServiceNode = false);
+    static SharedPtr Create(bool isRenderServiceNode = false, bool isTextureExportNode = false);
 
-#ifndef USE_ROSEN_DRAWING
-    SkCanvas* BeginRecording(int width, int height);
-#else
-    Drawing::RecordingCanvas* BeginRecording(int width, int height);
-#endif
+    ExtendRecordingCanvas* BeginRecording(int width, int height);
     bool IsRecording() const;
     void FinishRecording();
     float GetPaintWidth() const;
@@ -52,26 +45,32 @@ public:
 
     void SetFreeze(bool isFreeze) override;
 
+    void SetHDRPresent(bool hdrPresent);
+    
+    void SetBoundsChangedCallback(BoundsChangedCallback callback) override;
+
+    void CheckThread();
 protected:
-    RSCanvasNode(bool isRenderServiceNode);
+    RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode = false);
     RSCanvasNode(const RSCanvasNode&) = delete;
     RSCanvasNode(const RSCanvasNode&&) = delete;
     RSCanvasNode& operator=(const RSCanvasNode&) = delete;
     RSCanvasNode& operator=(const RSCanvasNode&&) = delete;
+    BoundsChangedCallback boundsChangedCallback_;
 
 private:
-#ifndef USE_ROSEN_DRAWING
-    SkCanvas* recordingCanvas_ = nullptr;
-#else
-    Drawing::RecordingCanvas* recordingCanvas_ = nullptr;
-#endif
+    ExtendRecordingCanvas* recordingCanvas_ = nullptr;
     bool recordingUpdated_ = false;
+    mutable std::mutex mutex_;
 
     friend class RSUIDirector;
     friend class RSAnimation;
     friend class RSPathAnimation;
     friend class RSPropertyAnimation;
     friend class RSNodeMap;
+    void OnBoundsSizeChanged() const override;
+    void CreateRenderNodeForTextureExportSwitch() override;
+    pid_t tid_;
 };
 } // namespace Rosen
 } // namespace OHOS

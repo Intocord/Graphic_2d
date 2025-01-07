@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkPath.h>
+#include "drawing.h"
 
 #include "texgine_rect.h"
 
@@ -40,12 +40,12 @@ public:
     /*
      * @brief Returns the SkPath that user sets to TexginePath or TexginePath`s own SkPath
      */
-    std::shared_ptr<SkPath> GetPath() const;
+    std::shared_ptr<RSPath> GetPath() const;
 
     /*
      * @brief Sets SkPath to TexginePath
      */
-    void SetPath(const std::shared_ptr<SkPath> path);
+    void SetPath(const std::shared_ptr<RSPath> path);
 
     /*
      * @brief Adds oval to path, Oval is upright ellipse bounded by SkRect oval with
@@ -77,7 +77,7 @@ public:
     TexginePath &LineTo(const TexginePoint &p);
 
 private:
-    std::shared_ptr<SkPath> path_ = std::make_shared<SkPath>();
+    std::shared_ptr<RSPath> path_ = std::make_shared<RSPath>();
 };
 } // namespace TextEngine
 } // namespace Rosen

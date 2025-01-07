@@ -32,6 +32,11 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+constexpr float SET_XORY1 = 1.0f;
+constexpr float SET_XORY2 = 2.0f;
+constexpr uint32_t SET_SIZE = 2;
+constexpr uint32_t SET_TOP = 100;
+constexpr uint32_t SET_BOTTOM = 100;
 class RSCPUOverdrawCanvasListenerTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -45,61 +50,50 @@ void RSCPUOverdrawCanvasListenerTest::TearDownTestCase() {}
 void RSCPUOverdrawCanvasListenerTest::SetUp() {}
 void RSCPUOverdrawCanvasListenerTest::TearDown() {}
 
-class MockSkCanvas : public SkCanvas {
+class MockDrawingCanvas : public Drawing::Canvas {
 public:
-    MOCK_METHOD2(onDrawRegion, void(const SkRegion& region, const SkPaint& paint));
+    MOCK_METHOD1(DrawRegion, void(const Drawing::Region& region));
 };
 
-/*
- * Function: mock draw 3 intersecting regions
- * Type: Function
- * EnvConditions: N/A
- * CaseDescription: 1. new mock MockSkCanvas
- *                  2. expect MockSkCanvas call onDrawRegion 3 times
- *                  3. new RSCPUOverdrawCanvasListener from MockSkCanvas
- *                  4. call RSCPUOverdrawCanvasListener's onDrawRect 3 times
- *                      - rect{  0,   0, 600, 600}
- *                      - rect{100, 100, 400, 400}
- *                      - rect{200, 200, 200, 200}
- */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, Intersect, Function | SmallTest | Level2)
-{
-    PART("CaseDescription")
+class TextBlobImplTest : public Drawing::TextBlobImpl {
+public:
+    TextBlobImplTest() {}
+    // Corrected constructor
+    std::shared_ptr<Drawing::Data> Serialize(void* ctx) const override
     {
-        std::unique_ptr<MockSkCanvas> mockSkCanvas = nullptr;
-        STEP("1. new mock MockSkCanvas")
-        {
-            mockSkCanvas = std::make_unique<MockSkCanvas>();
-        }
-
-        STEP("2. expect MockSkCanvas call onDrawRegion 3 times")
-        {
-            EXPECT_CALL(*mockSkCanvas, onDrawRegion(_, _)).Times(3);
-        }
-
-        std::unique_ptr<RSCPUOverdrawCanvasListener> rsOverdrawCanvasListener = nullptr;
-        STEP("3. new RSCPUOverdrawCanvasListener from MockSkCanvas")
-        {
-            rsOverdrawCanvasListener = std::make_unique<RSCPUOverdrawCanvasListener>(*mockSkCanvas);
-        }
-
-        STEP("4. call RSCPUOverdrawCanvasListener's onDrawRect 3 times")
-        {
-            rsOverdrawCanvasListener->onDrawRRect(SkRRect::MakeOval(SkRect::MakeXYWH(0, 0, 600, 600)), {});
-            rsOverdrawCanvasListener->onDrawRRect(SkRRect::MakeOval(SkRect::MakeXYWH(100, 100, 400, 400)), {});
-            rsOverdrawCanvasListener->onDrawRRect(SkRRect::MakeOval(SkRect::MakeXYWH(200, 200, 200, 200)), {});
-            rsOverdrawCanvasListener->Draw();
-        }
+        std::shared_ptr<Drawing::Data> data = std::make_shared<Drawing::Data>();
+        EXPECT_TRUE(data);
+        return data;
     }
-}
+
+    std::shared_ptr<Drawing::Rect> Bounds() const override
+    {
+        std::shared_ptr<Drawing::Rect> rect = std::make_shared<Drawing::Rect>();
+        EXPECT_TRUE(rect);
+        return rect;
+    }
+    Drawing::AdapterType GetType() const override
+    {
+        return Drawing::AdapterType::SKIA_ADAPTER;
+    }
+    uint32_t UniqueID() const override
+    {
+        static uint32_t idCounter = 0;
+        return idCounter++;
+    }
+    int GetIntercepts(const float bounds[], float intervals[], const Drawing::Paint* paint) const override
+    {
+        return 0;
+    }
+};
 
 /*
  * Function: mock draw 3 regions that do not intersect each other
  * Type: Function
  * EnvConditions: N/A
- * CaseDescription: 1. new mock MockSkCanvas
- *                  2. expect MockSkCanvas call onDrawRegion once
- *                  3. new RSCPUOverdrawCanvasListener from MockSkCanvas
+ * CaseDescription: 1. new mock MockDrawingCanvas
+ *                  2. expect MockDrawingCanvas call DrawRegion once
+ *                  3. new RSCPUOverdrawCanvasListener from MockDrawingCanvas
  *                  4. call RSCPUOverdrawCanvasListener's onDrawRect 3 times
  *                      - rect{  0,   0, 100, 100}
  *                      - rect{200, 200, 100, 100}
@@ -109,128 +103,187 @@ HWTEST_F(RSCPUOverdrawCanvasListenerTest, NoIntersect, Function | SmallTest | Le
 {
     PART("CaseDescription")
     {
-        std::unique_ptr<MockSkCanvas> mockSkCanvas = nullptr;
-        STEP("1. new mock MockSkCanvas")
+        std::unique_ptr<MockDrawingCanvas> mockDrawingCanvas = nullptr;
+        STEP("1. new mock MockDrawingCanvas")
         {
-            mockSkCanvas = std::make_unique<MockSkCanvas>();
+            mockDrawingCanvas = std::make_unique<MockDrawingCanvas>();
         }
 
-        STEP("2. expect MockSkCanvas call onDrawRegion once")
+        STEP("2. expect MockDrawingCanvas call DrawRegion once")
         {
-            EXPECT_CALL(*mockSkCanvas, onDrawRegion(_, _)).Times(1);
+            EXPECT_CALL(*mockDrawingCanvas, DrawRegion(_)).Times(1);
         }
 
         std::unique_ptr<RSCPUOverdrawCanvasListener> rsOverdrawCanvasListener = nullptr;
-        STEP("3. new RSCPUOverdrawCanvasListener from MockSkCanvas")
+        STEP("3. new RSCPUOverdrawCanvasListener from MockDrawingCanvas")
         {
-            rsOverdrawCanvasListener = std::make_unique<RSCPUOverdrawCanvasListener>(*mockSkCanvas);
+            rsOverdrawCanvasListener = std::make_unique<RSCPUOverdrawCanvasListener>(*mockDrawingCanvas);
         }
 
         STEP("4. call RSCPUOverdrawCanvasListener's onDrawRect 3 times")
         {
-            rsOverdrawCanvasListener->onDrawRect(SkRect::MakeXYWH(0, 0, 100, 100), {});
-            rsOverdrawCanvasListener->onDrawRect(SkRect::MakeXYWH(200, 200, 100, 100), {});
-            rsOverdrawCanvasListener->onDrawRect(SkRect::MakeXYWH(400, 400, 100, 100), {});
+            rsOverdrawCanvasListener->DrawRect(Drawing::Rect(0, 0, 100, 100));
+            rsOverdrawCanvasListener->DrawRect(Drawing::Rect(200, 200, 300, 300));
+            rsOverdrawCanvasListener->DrawRect(Drawing::Rect(400, 400, 500, 500));
             rsOverdrawCanvasListener->Draw();
         }
     }
 }
 
 /**
- * @tc.name: onDrawTextBlob001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
+ * @tc.name: DrawText001
+ * @tc.desc: Draw Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
  */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, onDrawTextBlob001, TestSize.Level1)
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, DrawText001, TestSize.Level1)
 {
-    MockSkCanvas canvas;
-    SkScalar x = 0.1;
-    SkScalar y = 0.1;
-    SkPaint paint;
-    RSCPUOverdrawCanvasListener listener(canvas);
-    listener.onDrawTextBlob(nullptr, x, y, paint);
-    string out = "Hello";
-    sk_sp<SkTextBlob> SkTextBlob = SkTextBlob::MakeFromString(out.c_str(), SkFont(nullptr, 24.0f, 1.0f, 0.0f));
-    listener.onDrawTextBlob(SkTextBlob.get(), x, y, paint);
+    // configuration AppendRegion functions condition
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+    Drawing::Region region;
+
+    canvasListener.regions_.emplace(0, region);
+    canvasListener.regions_.emplace(1, region);
+    ASSERT_EQ(canvasListener.regions_.size(), SET_SIZE);
+
+    canvasListener.Draw();
 }
 
 /**
- * @tc.name: onDrawDrawable001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
+ * @tc.name: DrawTextBlobAndAppendRegionTest002
+ * @tc.desc: DrawTextBlob and AppendRegion Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
  */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, onDrawDrawable001, TestSize.Level1)
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, DrawTextBlobAndAppendRegionTest002, TestSize.Level1)
 {
-    MockSkCanvas canvas;
-    RSCPUOverdrawCanvasListener listener(canvas);
-    SkMatrix matrix = SkMatrix::I();
-    listener.onDrawDrawable(nullptr, &matrix);
-    const char data[] = { '0', '0' };
-    sk_sp<SkDrawable> inSkDrawable = SkDrawable::Deserialize(data, sizeof(data));
-    listener.onDrawDrawable(inSkDrawable.get(), nullptr);
-    listener.onDrawDrawable(inSkDrawable.get(), &matrix);
+    // configuration AppendRegion functions condition
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+    Drawing::Region region;
+    canvasListener.regions_.emplace(0, region);
+    canvasListener.regions_.emplace(1, region);
+    ASSERT_EQ(canvasListener.regions_.size(), SET_SIZE);
+
+    // TextBlob is nullptr
+    Drawing::TextBlob* blobText1 = nullptr;
+    canvasListener.DrawTextBlob(blobText1, SET_XORY1, SET_XORY1);
+
+    // TextBlob is not nullptr
+    std::shared_ptr<TextBlobImplTest> textBlobImplTest = std::make_shared<TextBlobImplTest>();
+    EXPECT_TRUE(textBlobImplTest);
+    Drawing::TextBlob blobText2(textBlobImplTest);
+    EXPECT_TRUE(blobText2.Bounds());
+    canvasListener.DrawTextBlob(&blobText2, SET_XORY1, SET_XORY1);
 }
 
 /**
- * @tc.name: onDrawPicture001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
+ * @tc.name: RSCPUOverdrawCanvasShapeDrawerTest003
+ * @tc.desc: RSCPUOverdrawCanvasShapeDrawer Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
  */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, onDrawPicture001, TestSize.Level1)
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, RSCPUOverdrawCanvasShapeDrawerTest003, TestSize.Level1)
 {
-    MockSkCanvas canvas;
-    RSCPUOverdrawCanvasListener listener(canvas);
-    SkMatrix matrix = SkMatrix::I();
-    SkPaint paint;
-    listener.onDrawPicture(nullptr, &matrix, &paint);
-    SkRect rect = SkRect::MakeXYWH(1.f, 1.f, 2.f, 3.f);
-    sk_sp<SkPicture> skpicture = SkPicture::MakePlaceholder(rect);
-    listener.onDrawPicture(skpicture.get(), nullptr, nullptr);
-    listener.onDrawPicture(skpicture.get(), &matrix, &paint);
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+
+    canvasListener.DrawPoint(Drawing::Point(SET_XORY1, SET_XORY1));
+    canvasListener.DrawLine(Drawing::Point(SET_XORY1, SET_XORY1), Drawing::Point(SET_XORY2, SET_XORY2));
+
+    Drawing::RoundRect roundRectTest1;
+    canvasListener.DrawRoundRect(roundRectTest1);
+
+    Drawing::RoundRect roundRectTest2;
+    Drawing::RoundRect roundRectTest3;
+    canvasListener.DrawNestedRoundRect(roundRectTest2, roundRectTest3);
+    ASSERT_TRUE(canvasListener.regions_.size() != 0);
 }
 
 /**
- * @tc.name: onDrawPoints001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
+ * @tc.name: RSCPUOverdrawCanvasRendererTest004
+ * @tc.desc: RSCPUOverdrawCanvasRenderer Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
  */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, onDrawPoints001, TestSize.Level1)
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, RSCPUOverdrawCanvasRendererTest004, TestSize.Level1)
 {
-    MockSkCanvas canvas;
-    SkPaint paint;
-    size_t count = 1;
-    SkScalar x = 0.1;
-    SkScalar y = 0.2;
-    SkPoint point = SkPoint::Make(x, y);
-    SkPoint pts[] = { point };
-    RSCPUOverdrawCanvasListener listener(canvas);
-    listener.onDrawPoints(SkCanvas::PointMode::kLines_PointMode, count, pts, paint);
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+    canvasListener.DrawArc(Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM), SET_XORY1, SET_XORY1);
+
+    canvasListener.DrawPie(Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM), SET_XORY2, SET_XORY2);
+
+    canvasListener.DrawOval(Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM));
+
+    canvasListener.DrawCircle(Drawing::Point(SET_XORY1, SET_XORY1), SET_XORY1);
+
+    Drawing::Path path;
+    canvasListener.DrawPath(path);
+    ASSERT_TRUE(canvasListener.regions_.size() != 0);
 }
 
 /**
- * @tc.name: onDrawEdgeAAQuad001
- * @tc.desc: test
- * @tc.type:FUNC
- * @tc.require:
+ * @tc.name: DrawRegionWithSpecifiedRegionTest005
+ * @tc.desc: DrawRegionWithSpecifiedRegion Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
  */
-HWTEST_F(RSCPUOverdrawCanvasListenerTest, onDrawEdgeAAQuad001, TestSize.Level1)
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, DrawRegionWithSpecifiedRegionTest005, TestSize.Level1)
 {
-    MockSkCanvas canvas;
-    SkRect rect;
-    SkCanvas::QuadAAFlags aaFlags = SkCanvas::QuadAAFlags::kAll_QuadAAFlags;
-    SkColor4f color;
-    SkBlendMode mode = SkBlendMode::kClear;
-    RSCPUOverdrawCanvasListener listener(canvas);
-    listener.onDrawEdgeAAQuad(rect, {}, aaFlags, color, mode);
-    SkScalar x = 0.1;
-    SkScalar y = 0.2;
-    SkPoint point = SkPoint::Make(x, y);
-    SkPoint clip[4] = { point };
-    listener.onDrawEdgeAAQuad(rect, clip, aaFlags, color, mode);
+    // The calling function is empty internally
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+    Drawing::Brush brush;
+    canvasListener.DrawBackground(brush);
+
+    Drawing::Path path;
+    Drawing::Point3 planeParams;
+    Drawing::Point3 devLightPos;
+    Drawing::Color ambientColor;
+    Drawing::Color spotColor;
+    canvasListener.DrawShadow(
+        path, planeParams, devLightPos, SET_XORY1, ambientColor, spotColor, Drawing::ShadowFlags::NONE);
+
+    Drawing::Region region;
+    canvasListener.DrawRegion(region);
+
+    Drawing::Picture picture;
+    canvasListener.DrawPicture(picture);
+
+    canvasListener.Clear(Drawing::Color::COLOR_BLACK);
+    ASSERT_TRUE(canvasListener.regions_.size() != 0);
+}
+
+/**
+ * @tc.name: DrawImageRectanglesTest006
+ * @tc.desc: DrawImageRectangles Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9NDED
+ */
+HWTEST_F(RSCPUOverdrawCanvasListenerTest, DrawImageRectanglesTest006, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    RSCPUOverdrawCanvasListener canvasListener(canvas);
+
+    Drawing::Bitmap bitmap;
+    canvasListener.DrawBitmap(bitmap, SET_XORY1, SET_XORY1);
+
+    Drawing::Image imageTest1;
+    Drawing::SamplingOptions samplingTest1;
+    canvasListener.DrawImage(imageTest1, SET_XORY2, SET_XORY2, samplingTest1);
+
+    Drawing::Image imageTest2;
+    Drawing::SamplingOptions samplingTest2;
+    canvasListener.DrawImageRect(imageTest2, Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM),
+        Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM), samplingTest2,
+        Drawing::SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
+
+    Drawing::Image imageTest3;
+    Drawing::SamplingOptions samplingTest3;
+    canvasListener.DrawImageRect(imageTest3, Drawing::Rect(0, 0, SET_TOP, SET_BOTTOM), samplingTest3);
+    ASSERT_TRUE(canvasListener.regions_.size() != 0);
 }
 } // namespace Rosen
 } // namespace OHOS

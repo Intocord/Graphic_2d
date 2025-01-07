@@ -26,13 +26,14 @@
 
 namespace OHOS {
 namespace Rosen {
-RSCanvasDrawingNode::RSCanvasDrawingNode(bool isRenderServiceNode) : RSCanvasNode(isRenderServiceNode) {}
+RSCanvasDrawingNode::RSCanvasDrawingNode(bool isRenderServiceNode, bool isTextureExportNode)
+    : RSCanvasNode(isRenderServiceNode, isTextureExportNode) {}
 
 RSCanvasDrawingNode::~RSCanvasDrawingNode() {}
 
-RSCanvasDrawingNode::SharedPtr RSCanvasDrawingNode::Create(bool isRenderServiceNode)
+RSCanvasDrawingNode::SharedPtr RSCanvasDrawingNode::Create(bool isRenderServiceNode, bool isTextureExportNode)
 {
-    SharedPtr node(new RSCanvasDrawingNode(isRenderServiceNode));
+    SharedPtr node(new RSCanvasDrawingNode(isRenderServiceNode, isTextureExportNode));
     RSNodeMap::MutableInstance().RegisterNode(node);
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -40,15 +41,42 @@ RSCanvasDrawingNode::SharedPtr RSCanvasDrawingNode::Create(bool isRenderServiceN
         return node;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasDrawingNodeCreate>(node->GetId());
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSCanvasDrawingNodeCreate>(node->GetId(), isTextureExportNode);
     transactionProxy->AddCommand(command, node->IsRenderServiceNode());
     return node;
 }
 
-#ifndef USE_ROSEN_DRAWING
-bool RSCanvasDrawingNode::GetBitmap(SkBitmap& bitmap, std::shared_ptr<DrawCmdList> drawCmdList, const SkRect* rect)
+bool RSCanvasDrawingNode::ResetSurface(int width, int height)
 {
-    if (IsUniRenderEnabled()) {
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (!transactionProxy) {
+        return false;
+    }
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasDrawingNodeResetSurface>(GetId(), width, height);
+    transactionProxy->AddCommand(command, IsRenderServiceNode());
+    return true;
+}
+
+void RSCanvasDrawingNode::CreateRenderNodeForTextureExportSwitch()
+{
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        return;
+    }
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasDrawingNodeCreate>(GetId(), isTextureExportNode_);
+    if (IsRenderServiceNode()) {
+        hasCreateRenderNodeInRS_ = true;
+    } else {
+        hasCreateRenderNodeInRT_ = true;
+    }
+    transactionProxy->AddCommand(command, IsRenderServiceNode());
+}
+
+bool RSCanvasDrawingNode::GetBitmap(Drawing::Bitmap& bitmap,
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
+{
+    if (IsRenderServiceNode()) {
         auto renderServiceClient =
             std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
         if (renderServiceClient == nullptr) {
@@ -64,34 +92,69 @@ bool RSCanvasDrawingNode::GetBitmap(SkBitmap& bitmap, std::shared_ptr<DrawCmdLis
         auto node =
             RSRenderThread::Instance().GetContext().GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(GetId());
         if (node == nullptr) {
-            RS_LOGE("RSCanvasDrawingNode::GetBitmap cannot find NodeId: [%" PRIu64 "]", GetId());
+            RS_LOGE("RSCanvasDrawingNode::GetBitmap cannot find NodeId: [%{public}" PRIu64 "]", GetId());
             return false;
         }
         if (node->GetType() != RSRenderNodeType::CANVAS_DRAWING_NODE) {
             RS_LOGE("RSCanvasDrawingNode::GetBitmap RenderNodeType != RSRenderNodeType::CANVAS_DRAWING_NODE");
             return false;
         }
-        auto getBitmapTask = [&]() { node->GetBitmap(bitmap); };
+        auto getBitmapTask = [&node, &bitmap]() { bitmap = node->GetBitmap(); };
         RSRenderThread::Instance().PostSyncTask(getBitmapTask);
-        if (bitmap.empty()) {
+        if (bitmap.IsValid()) {
             return false;
         }
     }
     if (drawCmdList == nullptr) {
         RS_LOGD("RSCanvasDrawingNode::GetBitmap drawCmdList == nullptr");
     } else {
-        SkCanvas canvas(bitmap);
+        Drawing::Canvas canvas;
+        canvas.Bind(bitmap);
         drawCmdList->Playback(canvas, rect);
     }
     return true;
 }
-#else
-bool RSCanvasDrawingNode::GetBitmap(Drawing::Bitmap& bitmap,
+
+bool RSCanvasDrawingNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelmap,
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
 {
-    ROSEN_LOGE("[%s:%d] Drawing is not supported", __func__, __LINE__);
-    return false;
+    if (!pixelmap) {
+        RS_LOGE("RSCanvasDrawingNode::GetPixelmap: pixelmap is nullptr");
+        return false;
+    }
+    if (IsRenderServiceNode()) {
+        auto renderServiceClient =
+            std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+        if (renderServiceClient == nullptr) {
+            ROSEN_LOGE("RSCanvasDrawingNode::GetPixelmap: renderServiceClient is nullptr!");
+            return false;
+        }
+        bool ret = renderServiceClient->GetPixelmap(GetId(), pixelmap, rect, drawCmdList);
+        if (!ret || !pixelmap) {
+            ROSEN_LOGD("RSCanvasDrawingNode::GetPixelmap: GetPixelmap failed");
+            return false;
+        }
+    } else {
+        auto node =
+            RSRenderThread::Instance().GetContext().GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(GetId());
+        if (node == nullptr) {
+            RS_LOGE("RSCanvasDrawingNode::GetPixelmap: cannot find NodeId: [%{public}" PRIu64 "]", GetId());
+            return false;
+        }
+        if (node->GetType() != RSRenderNodeType::CANVAS_DRAWING_NODE) {
+            RS_LOGE("RSCanvasDrawingNode::GetPixelmap: RenderNodeType != RSRenderNodeType::CANVAS_DRAWING_NODE");
+            return false;
+        }
+        bool ret = false;
+        auto getPixelmapTask = [&node, &pixelmap, rect, &ret, &drawCmdList]() {
+            ret = node->GetPixelmap(pixelmap, rect);
+        };
+        RSRenderThread::Instance().PostSyncTask(getPixelmapTask);
+        if (!ret || !pixelmap) {
+            return false;
+        }
+    }
+    return true;
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS

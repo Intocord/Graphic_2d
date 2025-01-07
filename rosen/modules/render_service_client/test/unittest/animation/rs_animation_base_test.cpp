@@ -74,19 +74,24 @@ void RSAnimationBaseTest::InitAnimationWindow()
         return;
     }
     sptr<WindowOption> option = new WindowOption();
-    option->SetWindowType(WindowType::WINDOW_TYPE_FLOAT);
-    option->SetWindowMode(WindowMode::WINDOW_MODE_FLOATING);
+    option->SetWindowType(WindowType::WINDOW_TYPE_PANEL);
+    option->SetWindowMode(WindowMode::WINDOW_MODE_FULLSCREEN);
     option->SetWindowRect({ 0, 0, 720, 1280 });
     window = Window::Create("animation_ut", option);
+    while (!window) {
+        window = Window::Create("animation_ut", option);
+    }
     window->Show();
-    auto rect = window->GetRect();
+    sleep(1);
+    auto rect = window->GetRequestRect();
     while (rect.width_ == 0 && rect.height_ == 0) {
         std::cout << "animation_ut create window failed: " << rect.width_ << " " << rect.height_ << std::endl;
         window->Hide();
         window->Destroy();
         window = Window::Create("animation_ut", option);
         window->Show();
-        rect = window->GetRect();
+        sleep(1);
+        rect = window->GetRequestRect();
     }
     std::cout << "animation_ut create window " << rect.width_ << " " << rect.height_ << std::endl;
     animationSurfaceNode = window->GetSurfaceNode();
@@ -95,9 +100,7 @@ void RSAnimationBaseTest::InitAnimationWindow()
     auto runner = OHOS::AppExecFwk::EventRunner::Create(true);
     auto handler = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
     rsUiDirector->SetUITaskRunner(
-        [handler](const std::function<void()>& task) {
-            handler->PostTask(task);
-        });
+        [handler](const std::function<void()>& task, uint32_t delay) { handler->PostTask(task); });
     runner->Run();
     RSTransaction::FlushImplicitTransaction();
     sleep(DELAY_TIME_ONE);
@@ -143,7 +146,8 @@ void RSAnimationBaseTest::NotifyStartAnimation()
     int64_t startNum = START_NUMBER;
     bool hasRunningAnimation = true;
     while (hasRunningAnimation) {
-        hasRunningAnimation = rsUiDirector->RunningCustomAnimation(startNum);
+        hasRunningAnimation = rsUiDirector->FlushAnimation(startNum);
+        rsUiDirector->FlushModifier();
         rsUiDirector->SendMessages();
         startNum += INCREASE_NUMBER;
         usleep(DELAY_TIME_REFRESH);

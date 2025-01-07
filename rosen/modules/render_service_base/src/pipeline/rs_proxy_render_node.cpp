@@ -23,17 +23,24 @@
 namespace OHOS {
 namespace Rosen {
 RSProxyRenderNode::RSProxyRenderNode(
-    NodeId id, std::weak_ptr<RSSurfaceRenderNode> target, NodeId targetId, std::weak_ptr<RSContext> context)
+    NodeId id, std::weak_ptr<RSSurfaceRenderNode> target, NodeId targetId, const std::weak_ptr<RSContext>& context)
     : RSRenderNode(id, context), target_(target), targetId_(targetId)
 {
+#ifndef ROSEN_ARKUI_X
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
+#endif
+    MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
 
 RSProxyRenderNode::~RSProxyRenderNode()
 {
-    ROSEN_LOGD("RSProxyRenderNode::~RSProxyRenderNode, proxy id:%" PRIu64 " target:%" PRIu64, GetId(), targetId_);
+    ROSEN_LOGD("RSProxyRenderNode::~RSProxyRenderNode, proxy id:%{public}" PRIu64 " target:%{public}" PRIu64,
+        GetId(), targetId_);
+#ifndef ROSEN_ARKUI_X
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
+#endif
+    MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
     CleanUp(true);
 }
 
@@ -42,6 +49,7 @@ void RSProxyRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
+    ApplyModifiers();
     visitor->PrepareProxyRenderNode(*this);
 }
 
@@ -54,11 +62,7 @@ void RSProxyRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
     visitor->ProcessProxyRenderNode(*this);
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSProxyRenderNode::SetContextMatrix(const std::optional<SkMatrix>& matrix)
-#else
 void RSProxyRenderNode::SetContextMatrix(const std::optional<Drawing::Matrix>& matrix)
-#endif
 {
     if (contextMatrix_ == matrix) {
         return;
@@ -88,11 +92,7 @@ void RSProxyRenderNode::SetContextAlpha(float alpha)
     SendCommandFromRT(command, GetId());
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSProxyRenderNode::SetContextClipRegion(const std::optional<SkRect>& clipRegion)
-#else
 void RSProxyRenderNode::SetContextClipRegion(const std::optional<Drawing::Rect>& clipRegion)
-#endif
 {
     if (contextClipRect_ == clipRegion) {
         return;
@@ -118,10 +118,7 @@ void RSProxyRenderNode::ResetContextVariableCache()
 void RSProxyRenderNode::OnTreeStateChanged()
 {
     RSRenderNode::OnTreeStateChanged();
-    if (IsOnTheTree()) {
-        // new added to tree
-        SetContentDirty();
-    } else {
+    if (!IsOnTheTree()) {
         // removed from tree, clean up context variables
         CleanUp(false);
     }

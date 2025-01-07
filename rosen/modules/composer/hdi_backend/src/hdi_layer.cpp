@@ -15,8 +15,16 @@
 
 #include "hdi_layer.h"
 #include "hdi_log.h"
+#include <algorithm>
 namespace OHOS {
 namespace Rosen {
+constexpr float SIXTY_SIX_INTERVAL_IN_MS = 66.f;
+constexpr float THIRTY_THREE_INTERVAL_IN_MS = 33.f;
+constexpr float SIXTEEN_INTERVAL_IN_MS = 16.67f;
+constexpr float FPS_TO_MS = 1000000.f;
+const std::string GENERIC_METADATA_KEY_SDR_RATIO = "SDRBrightnessRatio";
+const std::string GENERIC_METADATA_KEY_BRIGHTNESS_NIT = "BrightnessNit";
+const std::string GENERIC_METADATA_KEY_SOURCE_CROP_TUNING = "SourceCropTuning";
 
 template<typename T>
 bool Compare(const T& lhs, const T& rhs)
@@ -54,8 +62,7 @@ std::shared_ptr<HdiLayer> HdiLayer::CreateHdiLayer(uint32_t screenId)
 
 HdiLayer::HdiLayer(uint32_t screenId) : screenId_(screenId)
 {
-    prevSbuffer_ = new LayerBufferInfo();
-    currSbuffer_ = new LayerBufferInfo();
+    currBufferInfo_ = new LayerBufferInfo();
 }
 
 HdiLayer::~HdiLayer()
@@ -108,13 +115,6 @@ int32_t HdiLayer::SetHdiDeviceMock(HdiDevice* hdiDeviceMock)
 
 int32_t HdiLayer::CreateLayer(const LayerInfoPtr &layerInfo)
 {
-    GraphicLayerInfo hdiLayerInfo = {
-        .width = layerInfo->GetLayerSize().w,
-        .height = layerInfo->GetLayerSize().h,
-        .type = GRAPHIC_LAYER_TYPE_GRAPHIC,
-        .pixFormat = GRAPHIC_PIXEL_FMT_RGBA_8888,
-    };
-
     int32_t retCode = InitDevice();
     if (retCode != GRAPHIC_DISPLAY_SUCCESS) {
         return GRAPHIC_DISPLAY_NULL_PTR;
@@ -122,18 +122,30 @@ int32_t HdiLayer::CreateLayer(const LayerInfoPtr &layerInfo)
 
     sptr<IConsumerSurface> surface = layerInfo->GetSurface();
     if (surface == nullptr) {
-        HLOGE("Create layer failed because the consumer surface is nullptr.");
-        return GRAPHIC_DISPLAY_NULL_PTR;
+        if (layerInfo->GetCompositionType() ==
+            GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
+            bufferCacheCountMax_ = 0;
+        } else {
+            HLOGE("Create layer failed because the consumer surface is nullptr.");
+            return GRAPHIC_DISPLAY_NULL_PTR;
+        }
+    } else {
+        bufferCacheCountMax_ = surface->GetQueueSize();
     }
-    bufferCacheCountMax_ = surface->GetQueueSize();
     uint32_t layerId = INT_MAX;
+    GraphicLayerInfo hdiLayerInfo = {
+        .width = layerInfo->GetLayerSize().w,
+        .height = layerInfo->GetLayerSize().h,
+        .type = layerInfo->GetType(),
+        .pixFormat = GRAPHIC_PIXEL_FMT_RGBA_8888,
+    };
     int32_t ret = device_->CreateLayer(screenId_, hdiLayerInfo, bufferCacheCountMax_, layerId);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
         HLOGE("Create hwc layer failed, ret is %{public}d", ret);
         return ret;
     }
-
-    bufferCache_.resize(bufferCacheCountMax_);
+    ClearBufferCache();
+    bufferCache_.reserve(bufferCacheCountMax_);
     layerId_ = layerId;
 
     HLOGD("Create hwc layer succeed, layerId is %{public}u", layerId_);
@@ -239,26 +251,25 @@ int32_t HdiLayer::SetLayerDirtyRegion()
     return GRAPHIC_DISPLAY_SUCCESS;
 }
 
-bool HdiLayer::CheckAndUpdateLayerBufferCahce(sptr<SurfaceBuffer> buffer, uint32_t& index,
+bool HdiLayer::CheckAndUpdateLayerBufferCahce(uint32_t sequence, uint32_t& index,
                                               std::vector<uint32_t>& deletingList)
 {
-    for (uint32_t i = 0; i < bufferCacheCountMax_; i++) {
-        if (bufferCache_[i] == buffer) {
+    uint32_t bufferCacheSize = (uint32_t)bufferCache_.size();
+    for (uint32_t i = 0; i < bufferCacheSize; i++) {
+        if (bufferCache_[i] == sequence) {
             index = i;
             return true;
         }
     }
 
-    if (bufferCacheIndex_ >= bufferCacheCountMax_) {
-        for (uint32_t i = 0; i < bufferCacheCountMax_; i++) {
-            bufferCache_[i] = nullptr;
+    if (bufferCacheSize >= bufferCacheCountMax_) {
+        for (uint32_t i = 0; i < bufferCacheSize; i++) {
             deletingList.push_back(i);
         }
-        bufferCacheIndex_ = 0;
+        ClearBufferCache();
     }
-    bufferCache_[bufferCacheIndex_] = buffer;
-    index = bufferCacheIndex_;
-    bufferCacheIndex_++;
+    index = (uint32_t)bufferCache_.size();
+    bufferCache_.push_back(sequence);
     return false;
 }
 
@@ -281,11 +292,10 @@ int32_t HdiLayer::SetLayerBuffer()
     std::vector<uint32_t> deletingList = {};
     bool bufferCached = false;
     if (bufferCacheCountMax_ == 0) {
-        bufferCache_.clear();
-        bufferCacheIndex_ = INVALID_BUFFER_CACHE_INDEX;
+        ClearBufferCache();
         HLOGE("The count of this layer buffer cache is 0.");
     } else {
-        bufferCached = CheckAndUpdateLayerBufferCahce(currBuffer, index, deletingList);
+        bufferCached = CheckAndUpdateLayerBufferCahce(currBuffer->GetSeqNum(), index, deletingList);
     }
 
     GraphicLayerBuffer layerBuffer;
@@ -348,6 +358,20 @@ int32_t HdiLayer::SetLayerPreMulti()
 
     int32_t ret = device_->SetLayerPreMulti(screenId_, layerId_, layerInfo_->IsPreMulti());
     return ret;
+}
+
+int32_t HdiLayer::SetLayerColor()
+{
+    if (doLayerInfoCompare_ && layerInfo_->GetLayerColor().r == prevLayerInfo_->GetLayerColor().r
+    && layerInfo_->GetLayerColor().g == prevLayerInfo_->GetLayerColor().g
+    && layerInfo_->GetLayerColor().b == prevLayerInfo_->GetLayerColor().b
+    && layerInfo_->GetLayerColor().a == prevLayerInfo_->GetLayerColor().a) {
+        return GRAPHIC_DISPLAY_SUCCESS;
+    }
+
+    // because hdi interface func is not implemented, delete CheckRet to avoid excessive print of log
+    device_->SetLayerColor(screenId_, layerId_, layerInfo_->GetLayerColor());
+    return GRAPHIC_DISPLAY_SUCCESS;
 }
 
 int32_t HdiLayer::SetLayerColorTransform()
@@ -509,20 +533,25 @@ int32_t HdiLayer::SetHdiLayerInfo()
     CheckRet(ret, "SetTransformMode");
     ret = SetLayerVisibleRegion();
     CheckRet(ret, "SetLayerVisibleRegion");
-    ret = SetLayerDirtyRegion();
-    CheckRet(ret, "SetLayerDirtyRegion");
+    // The crop needs to be set in the first order
+    ret = SetLayerCrop();
+    CheckRet(ret, "SetLayerCrop");
+    // The data space contained in the layerbuffer needs to be set in the second order
     ret = SetLayerBuffer();
     CheckRet(ret, "SetLayerBuffer");
+    // The dirty region needs to be set in the third order
+    ret = SetLayerDirtyRegion();
+    CheckRet(ret, "SetLayerDirtyRegion");
     ret = SetLayerCompositionType();
     CheckRet(ret, "SetLayerCompositionType");
     ret = SetLayerBlendType();
     CheckRet(ret, "SetLayerBlendType");
-    ret = SetLayerCrop();
-    CheckRet(ret, "SetLayerCrop");
     ret = SetLayerZorder();
     CheckRet(ret, "SetLayerZorder");
     ret = SetLayerPreMulti();
     CheckRet(ret, "SetLayerPreMulti");
+    ret = SetLayerColor();
+    CheckRet(ret, "SetLayerColor");
     // This method may not be supported, the return value is not check here
     (void)SetLayerColorTransform();
     ret = SetLayerColorDataSpace();
@@ -537,6 +566,8 @@ int32_t HdiLayer::SetHdiLayerInfo()
     CheckRet(ret, "SetLayerPresentTimestamp");
     ret = SetLayerMaskInfo();
     CheckRet(ret, "SetLayerMask");
+    ret = SetPerFrameParameters();
+    CheckRet(ret, "SetPerFrameParameters");
 
     return GRAPHIC_DISPLAY_SUCCESS;
 }
@@ -546,7 +577,7 @@ uint32_t HdiLayer::GetLayerId() const
     return layerId_;
 }
 
-const LayerInfoPtr& HdiLayer::GetLayerInfo()
+const LayerInfoPtr HdiLayer::GetLayerInfo()
 {
     return layerInfo_;
 }
@@ -574,41 +605,94 @@ void HdiLayer::UpdateLayerInfo(const LayerInfoPtr &layerInfo)
     isInUsing_ = true;
     layerInfo_ = layerInfo;
 
-    prevSbuffer_->sbuffer_ = currSbuffer_->sbuffer_;
-    prevSbuffer_->acquireFence_ = currSbuffer_->acquireFence_;
+    prevSbuffer_ = currBufferInfo_->sbuffer_;
+    currBufferInfo_->sbuffer_ = layerInfo_->GetBuffer();
+}
 
-    currSbuffer_->sbuffer_ = layerInfo_->GetBuffer();
-    currSbuffer_->acquireFence_ = layerInfo_->GetAcquireFence();
+void HdiLayer::SetReleaseFence(const sptr<SyncFence> &layerReleaseFence)
+{
+    if (currBufferInfo_ == nullptr || layerReleaseFence == nullptr) {
+        return;
+    }
+    currBufferInfo_->releaseFence_ = layerReleaseFence;
 }
 
 sptr<SyncFence> HdiLayer::GetReleaseFence() const
 {
-    if (currSbuffer_ == nullptr) {
-        return SyncFence::INVALID_FENCE;
+    if (currBufferInfo_ == nullptr) {
+        return SyncFence::InvalidFence();
     }
-    return currSbuffer_->releaseFence_;
+    return currBufferInfo_->releaseFence_;
 }
 
-void HdiLayer::RecordPresentTime(int64_t timestamp)
+bool HdiLayer::RecordPresentTime(int64_t timestamp)
 {
-    if (currSbuffer_->sbuffer_ != prevSbuffer_->sbuffer_) {
-        presentTimeRecords[count] = timestamp;
-        count = (count + 1) % FRAME_RECORDS_NUM;
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (currBufferInfo_->sbuffer_ != prevSbuffer_) {
+        presentTimeRecords_[count_].presentTime = timestamp;
+        presentTimeRecords_[count_].windowsName = layerInfo_->GetWindowsName();
+        count_ = (count_ + 1) % FRAME_RECORDS_NUM;
+        return true;
     }
+    return false;
+}
+
+void HdiLayer::SelectHitchsInfo(std::string windowName, std::string &result)
+{
+    int sixtySixTimes = 0;
+    int thirtyThreeTimes = 0;
+    int sixteenTimes = 0;
+    {
+        std::unique_lock<std::mutex> lock(mutex_);
+        const uint32_t offset = count_;
+        for (uint32_t i = 0; i < FRAME_RECORDS_NUM; i++) {
+            uint32_t order = (offset + FRAME_RECORDS_NUM - i - 1) % FRAME_RECORDS_NUM;
+            auto windowsName = presentTimeRecords_[order].windowsName;
+            auto iter = std::find(windowsName.begin(), windowsName.end(), windowName);
+            int64_t lastFlushTimestamp = 0;
+            int64_t nowFlushTimestamp = 0;
+            if (iter != windowsName.end()) {
+                nowFlushTimestamp = presentTimeRecords_[order].presentTime;
+                if (lastFlushTimestamp != 0) {
+                    float time = (nowFlushTimestamp - lastFlushTimestamp) / FPS_TO_MS;
+                    if (time > SIXTY_SIX_INTERVAL_IN_MS) {
+                        sixtySixTimes++;
+                    } else if (time > THIRTY_THREE_INTERVAL_IN_MS) {
+                        thirtyThreeTimes++;
+                    } else if (time > SIXTEEN_INTERVAL_IN_MS) {
+                        sixteenTimes++;
+                    }
+                }
+            }
+            lastFlushTimestamp = nowFlushTimestamp;
+        }
+    }
+    result += "more than 66 ms       " + std::to_string(sixtySixTimes) + "\n";
+    result += "more than 33 ms       " + std::to_string(thirtyThreeTimes) + "\n";
+    result += "more than 16.67 ms    " + std::to_string(sixteenTimes) + "\n";
+}
+
+void HdiLayer::RecordMergedPresentTime(int64_t timestamp)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    mergedPresentTimeRecords_[mergedCount_] = timestamp;
+    mergedCount_ = (mergedCount_ + 1) % FRAME_RECORDS_NUM;
 }
 
 void HdiLayer::MergeWithFramebufferFence(const sptr<SyncFence> &fbAcquireFence)
 {
-    if (fbAcquireFence != nullptr) {
-        currSbuffer_->releaseFence_ = Merge(currSbuffer_->releaseFence_, fbAcquireFence);
+    if (currBufferInfo_ == nullptr || fbAcquireFence == nullptr) {
+        return;
     }
+    currBufferInfo_->releaseFence_ = Merge(currBufferInfo_->releaseFence_, fbAcquireFence);
 }
 
 void HdiLayer::MergeWithLayerFence(const sptr<SyncFence> &layerReleaseFence)
 {
-    if (layerReleaseFence != nullptr) {
-        currSbuffer_->releaseFence_ = Merge(currSbuffer_->releaseFence_, layerReleaseFence);
+    if (currBufferInfo_ == nullptr || layerReleaseFence == nullptr) {
+        return;
     }
+    currBufferInfo_->releaseFence_ = Merge(currBufferInfo_->releaseFence_, layerReleaseFence);
 }
 
 void HdiLayer::UpdateCompositionType(GraphicCompositionType type)
@@ -643,17 +727,117 @@ void HdiLayer::SavePrevLayerInfo()
 
 void HdiLayer::Dump(std::string &result)
 {
-    const uint32_t offset = count;
+    std::unique_lock<std::mutex> lock(mutex_);
+    const uint32_t offset = count_;
     for (uint32_t i = 0; i < FRAME_RECORDS_NUM; i++) {
-        uint32_t order = (offset + i) % FRAME_RECORDS_NUM;
-        result += std::to_string(presentTimeRecords[order]) + "\n";
+        uint32_t order = (offset + FRAME_RECORDS_NUM - i - 1) % FRAME_RECORDS_NUM;
+        result += std::to_string(presentTimeRecords_[order].presentTime) + "\n";
+    }
+}
+
+void HdiLayer::DumpByName(std::string windowName, std::string &result)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    const uint32_t offset = count_;
+    for (uint32_t i = 0; i < FRAME_RECORDS_NUM; i++) {
+        uint32_t order = (offset + FRAME_RECORDS_NUM - i - 1) % FRAME_RECORDS_NUM;
+        auto windowsName = presentTimeRecords_[order].windowsName;
+        auto iter = std::find(windowsName.begin(), windowsName.end(), windowName);
+        if (iter != windowsName.end()) {
+            result += std::to_string(presentTimeRecords_[order].presentTime) + "\n";
+        }
+    }
+}
+
+void HdiLayer::DumpMergedResult(std::string &result)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    const uint32_t offset = mergedCount_;
+    for (uint32_t i = 0; i < FRAME_RECORDS_NUM; i++) {
+        uint32_t order = (offset + FRAME_RECORDS_NUM - i - 1) % FRAME_RECORDS_NUM;
+        result += std::to_string(mergedPresentTimeRecords_[order]) + "\n";
     }
 }
 
 void HdiLayer::ClearDump()
 {
-    presentTimeRecords.fill(0);
+    std::vector<std::string> windowName = {};
+    FPSInfo defaultFPSInfo = {0, windowName};
+
+    std::unique_lock<std::mutex> lock(mutex_);
+    presentTimeRecords_.fill(defaultFPSInfo);
+    mergedPresentTimeRecords_.fill(0);
 }
 
+int32_t HdiLayer::SetPerFrameParameters()
+{
+    const auto& supportedKeys = device_->GetSupportedLayerPerFrameParameterKey();
+    int32_t ret = GRAPHIC_DISPLAY_SUCCESS;
+    for (const auto& key : supportedKeys) {
+        if (key == GENERIC_METADATA_KEY_BRIGHTNESS_NIT) {
+            ret = SetPerFrameParameterDisplayNit();
+            CheckRet(ret, "SetPerFrameParameterDisplayNit");
+        } else if (key == GENERIC_METADATA_KEY_SDR_RATIO) {
+            ret = SetPerFrameParameterBrightnessRatio();
+            CheckRet(ret, "SetPerFrameParameterBrightnessRatio");
+        } else if (key == GENERIC_METADATA_KEY_SOURCE_CROP_TUNING) {
+            ret = SetPerFrameLayerSourceTuning();
+            CheckRet(ret, "SetLayerSourceTuning");
+        }
+    }
+    return ret;
+}
+
+int32_t HdiLayer::SetPerFrameParameterDisplayNit()
+{
+    if (prevLayerInfo_ != nullptr) {
+        if (layerInfo_->GetDisplayNit() == prevLayerInfo_->GetDisplayNit()) {
+            return GRAPHIC_DISPLAY_SUCCESS;
+        }
+    }
+
+    std::vector<int8_t> valueBlob(sizeof(int32_t));
+    *reinterpret_cast<int32_t*>(valueBlob.data()) = layerInfo_->GetDisplayNit();
+    return device_->SetLayerPerFrameParameterSmq(
+        screenId_, layerId_, GENERIC_METADATA_KEY_BRIGHTNESS_NIT, valueBlob);
+}
+
+int32_t HdiLayer::SetPerFrameParameterBrightnessRatio()
+{
+    if (prevLayerInfo_ != nullptr) {
+        if (layerInfo_->GetBrightnessRatio() == prevLayerInfo_->GetBrightnessRatio()) {
+            return GRAPHIC_DISPLAY_SUCCESS;
+        }
+    }
+
+    std::vector<int8_t> valueBlob(sizeof(float));
+    *reinterpret_cast<float*>(valueBlob.data()) = layerInfo_->GetBrightnessRatio();
+    return device_->SetLayerPerFrameParameterSmq(
+        screenId_, layerId_, GENERIC_METADATA_KEY_SDR_RATIO, valueBlob);
+}
+
+int32_t HdiLayer::SetPerFrameLayerSourceTuning()
+{
+    if (prevLayerInfo_ != nullptr) {
+        if (layerInfo_->GetLayerSourceTuning() == prevLayerInfo_->GetLayerSourceTuning()) {
+            return GRAPHIC_DISPLAY_SUCCESS;
+        }
+    }
+
+    std::vector<int8_t> valueBlob(sizeof(int32_t));
+    *reinterpret_cast<int32_t*>(valueBlob.data()) = layerInfo_->GetLayerSourceTuning();
+    return device_->SetLayerPerFrameParameterSmq(
+        screenId_, layerId_, GENERIC_METADATA_KEY_SOURCE_CROP_TUNING, valueBlob);
+}
+
+void HdiLayer::ClearBufferCache()
+{
+    if (bufferCache_.empty()) {
+        return;
+    }
+    int32_t ret = device_->ClearLayerBuffer(screenId_, layerId_);
+    CheckRet(ret, "ClearLayerBuffer");
+    bufferCache_.clear();
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -29,6 +29,9 @@ public:
     static void TearDownTestCase();
     void SetUp();
     void TearDown();
+
+    static constexpr char config[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
+    static constexpr char invalidConfig[] = "/sys_prod/etc/graphic/invalid_config.xml";
 };
 
 void HgmXmlParserTest::SetUpTestCase() {}
@@ -51,8 +54,16 @@ HWTEST_F(HgmXmlParserTest, LoadConfiguration, Function | SmallTest | Level1)
             STEP_ASSERT_NE(parser, nullptr);
         }
         STEP("2. check the result of configuration") {
-            int32_t load = parser->LoadConfiguration();
-            STEP_ASSERT_EQ(load, 0);
+            int32_t load = parser->LoadConfiguration(invalidConfig);
+            STEP_ASSERT_EQ(load, static_cast<int32_t>(HgmErrCode::XML_FILE_LOAD_FAIL));
+            STEP_ASSERT_EQ(parser->xmlDocument_, nullptr);
+            STEP_ASSERT_EQ(parser->Parse(), static_cast<int32_t>(HgmErrCode::HGM_ERROR));
+            STEP_ASSERT_EQ(parser->mParsedData_, nullptr);
+            load = parser->LoadConfiguration(config);
+            STEP_ASSERT_GE(load, 0);
+            STEP_ASSERT_NE(parser->mParsedData_, nullptr);
+            load = parser->LoadConfiguration(config);
+            STEP_ASSERT_GE(load, 0);
         }
     }
 }
@@ -66,27 +77,75 @@ HWTEST_F(HgmXmlParserTest, LoadConfiguration, Function | SmallTest | Level1)
 HWTEST_F(HgmXmlParserTest, Parse, Function | SmallTest | Level1)
 {
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
-    int32_t load = parser->LoadConfiguration();
-    int32_t parse = parser->Parse();
-    auto parsedData = parser->GetParsedData();
-    auto translateDynamicSetting = parsedData->dynamicSetting_.find("translate")->second;
-    auto scaleDynamicSetting = parsedData->dynamicSetting_.find("scale")->second;
-    auto rotationDynamicSetting = parsedData->dynamicSetting_.find("rotation")->second;
+    parser->LoadConfiguration(config);
+    parser->Parse();
+    parser->GetParsedData();
+}
 
-    PART("CaseDescription") {
-        STEP("1. get an xml parser") {
-            STEP_ASSERT_EQ(load, 0);
-            STEP_ASSERT_EQ(parse, 0);
-        }
-        STEP("2. check the parsing result ") {
-            STEP_ASSERT_EQ(parsedData->isDynamicFrameRateEnable_, "1");
-            STEP_ASSERT_NE(parsedData->customerSettingConfig_.size(), 0);
-            STEP_ASSERT_NE(parsedData->detailedStrategies_.size(), 0);
-            STEP_ASSERT_NE(parsedData->animationDynamicStrats_.size(), 0);
-            STEP_ASSERT_NE(translateDynamicSetting.size(), 0);
-            STEP_ASSERT_NE(scaleDynamicSetting.size(), 0);
-            STEP_ASSERT_NE(rotationDynamicSetting.size(), 0);
-        }
+/**
+ * @tc.name: StringToVector001
+ * @tc.desc: Verify the result of StringToVector001 functions
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmXmlParserTest, StringToVector001, Function | SmallTest | Level1)
+{
+    std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
+    std::string emptyInput = "";
+    std::vector<uint32_t> result = parser->StringToVector(emptyInput);
+    EXPECT_TRUE(result.empty());
+}
+
+/**
+ * @tc.name: StringToVector002
+ * @tc.desc: Verify the result of StringToVector002 functions
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmXmlParserTest, StringToVector002, Function | SmallTest | Level1)
+{
+    std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
+    std::string spacesBetweenNumbersInput = "1 2   3  45 ";
+    std::vector<uint32_t> expected = {1, 2, 3, 45};
+    std::vector<uint32_t> result = parser->StringToVector(spacesBetweenNumbersInput);
+    EXPECT_EQ(expected, result);
+}
+
+/**
+ * @tc.name: StringToVector003
+ * @tc.desc: Verify the result of StringToVector003 functions
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmXmlParserTest, StringToVector003, Function | SmallTest | Level1)
+{
+    std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
+    std::string invalidInput = "abc";
+    std::vector<uint32_t> result = parser->StringToVector(invalidInput);
+    EXPECT_TRUE(result.empty());
+}
+
+/**
+ * @tc.name: IsNumber
+ * @tc.desc: Verify the result of IsNumber function
+ * @tc.type: FUNC
+ * @tc.require: IBCFDD
+ */
+HWTEST_F(HgmXmlParserTest, IsNumber, Function | SmallTest | Level1)
+{
+    std::vector<std::pair<std::string, bool>> cases = {
+        {"", false},
+        {"123456789", false},
+        {"a023", false},
+        {"02a3", false},
+        {"023a", false},
+        {"123", true},
+        {"-123", true},
+        {"023", true},
+        {"12345678", true}
+    };
+    for (const auto& [str, res] : cases) {
+        EXPECT_EQ(XMLParser::IsNumber(str), res);
     }
 }
 } // namespace Rosen

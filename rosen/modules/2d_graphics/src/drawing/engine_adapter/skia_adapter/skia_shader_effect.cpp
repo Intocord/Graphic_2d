@@ -16,14 +16,16 @@
 #include "skia_shader_effect.h"
 
 #include <vector>
-
 #include "include/core/SkMatrix.h"
+#include "include/core/SkSamplingOptions.h"
 #include "include/core/SkTileMode.h"
 #include "include/effects/SkGradientShader.h"
-#if defined(USE_CANVASKIT0310_SKIA) || defined(NEW_SKIA)
-#include "include/core/SkSamplingOptions.h"
-#endif
+#include "include/effects/SkRuntimeEffect.h"
+#include "src/core/SkReadBuffer.h"
+#include "src/core/SkWriteBuffer.h"
+#include "src/shaders/SkShaderBase.h"
 
+#include "skia_helper.h"
 #include "skia_image.h"
 #include "skia_matrix.h"
 #include "skia_picture.h"
@@ -32,15 +34,32 @@
 #include "image/image.h"
 #include "image/picture.h"
 #include "utils/matrix.h"
+#include "utils/data.h"
+#include "utils/log.h"
+#ifdef RS_ENABLE_SDF
+#include "draw/sdf_shape.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+
 SkiaShaderEffect::SkiaShaderEffect() noexcept : shader_(nullptr) {}
 
 void SkiaShaderEffect::InitWithColor(ColorQuad color)
 {
     shader_ = SkShaders::Color(color);
+}
+
+void SkiaShaderEffect::InitWithColorSpace(const Color4f& color, std::shared_ptr<ColorSpace> colorSpace)
+{
+    const SkColor4f& skC4f = { .fR = color.redF_, .fG = color.greenF_, .fB = color.blueF_, .fA = color.alphaF_ };
+    if (colorSpace == nullptr) {
+        shader_ = SkShaders::Color(skC4f, nullptr);
+        return;
+    }
+    auto skiaColorSpace = colorSpace->GetImpl<SkiaColorSpace>();
+    shader_ = SkShaders::Color(skC4f, skiaColorSpace ? skiaColorSpace->GetColorSpace() : nullptr);
 }
 
 void SkiaShaderEffect::InitWithBlend(const ShaderEffect& s1, const ShaderEffect& s2, BlendMode mode)
@@ -66,7 +85,6 @@ void SkiaShaderEffect::InitWithImage(
         skiaMatrix = m->ExportSkiaMatrix();
         skiaImage = i->GetImage();
         if (skiaImage != nullptr) {
-#if defined(USE_CANVASKIT0310_SKIA) || defined(NEW_SKIA)
             SkSamplingOptions samplingOptions;
             if (sampling.GetUseCubic()) {
                 samplingOptions = SkSamplingOptions({ sampling.GetCubicCoffB(), sampling.GetCubicCoffC() });
@@ -75,9 +93,6 @@ void SkiaShaderEffect::InitWithImage(
                     static_cast<SkMipmapMode>(sampling.GetMipmapMode()));
             }
             shader_ = skiaImage->makeShader(modeX, modeY, samplingOptions, &skiaMatrix);
-#else
-            shader_ = skiaImage->makeShader(modeX, modeY, &skiaMatrix);
-#endif
         }
     }
 }
@@ -97,92 +112,173 @@ void SkiaShaderEffect::InitWithPicture(
         skiaPicture = p->GetPicture();
         skiaMatrix = m->ExportSkiaMatrix();
         if (skiaPicture != nullptr) {
-#if defined(USE_CANVASKIT0310_SKIA) || defined(NEW_SKIA)
             SkFilterMode skFilterMode = static_cast<SkFilterMode>(mode);
             shader_ = skiaPicture->makeShader(modeX, modeY, skFilterMode, &skiaMatrix, &r);
-#else
-            shader_ = skiaPicture->makeShader(modeX, modeY, &skiaMatrix, &r);
-#endif
         }
     }
 }
 
 void SkiaShaderEffect::InitWithLinearGradient(const Point& startPt, const Point& endPt,
-    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode)
+    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix)
 {
     SkPoint pts[2];
     pts[0].set(startPt.GetX(), startPt.GetY());
     pts[1].set(endPt.GetX(), endPt.GetY());
 
-    size_t count = (colors.size() == pos.size()) ? colors.size() : 0;
-    if (count == 0) {
+    if (colors.empty()) {
         return;
     }
+    size_t colorsCount = colors.size();
+
     std::vector<SkColor> c;
     std::vector<SkScalar> p;
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < colorsCount; ++i) {
         c.emplace_back(colors[i]);
+    }
+    for (size_t i = 0; i < pos.size(); ++i) {
         p.emplace_back(pos[i]);
     }
-    shader_ = SkGradientShader::MakeLinear(pts, &c[0], &p[0], count, static_cast<SkTileMode>(mode));
+    const SkMatrix *skMatrix = nullptr;
+    if (matrix != nullptr) {
+        skMatrix = &matrix->GetImpl<SkiaMatrix>()->ExportSkiaMatrix();
+    }
+    shader_ = SkGradientShader::MakeLinear(pts, &c[0], pos.empty() ? nullptr : &p[0],
+        colorsCount, static_cast<SkTileMode>(mode), 0, skMatrix);
 }
 
 void SkiaShaderEffect::InitWithRadialGradient(const Point& centerPt, scalar radius,
-    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode)
+    const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix)
 {
     SkPoint center;
     center.set(centerPt.GetX(), centerPt.GetY());
 
-    size_t count = (colors.size() == pos.size()) ? colors.size() : 0;
-    if (count == 0) {
+    if (colors.empty()) {
         return;
     }
+    size_t colorsCount = colors.size();
+
     std::vector<SkColor> c;
     std::vector<SkScalar> p;
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < colorsCount; ++i) {
         c.emplace_back(colors[i]);
+    }
+    for (size_t i = 0; i < pos.size(); ++i) {
         p.emplace_back(pos[i]);
     }
-    shader_ = SkGradientShader::MakeRadial(center, radius, &c[0], &p[0], count, static_cast<SkTileMode>(mode));
+    const SkMatrix *skMatrix = nullptr;
+    if (matrix != nullptr) {
+        skMatrix = &matrix->GetImpl<SkiaMatrix>()->ExportSkiaMatrix();
+    }
+    shader_ = SkGradientShader::MakeRadial(center, radius, &c[0],
+        pos.empty() ? nullptr : &p[0], colorsCount, static_cast<SkTileMode>(mode), 0, skMatrix);
 }
 
 void SkiaShaderEffect::InitWithTwoPointConical(const Point& startPt, scalar startRadius, const Point& endPt,
-    scalar endRadius, const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode)
+    scalar endRadius, const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode,
+    const Matrix *matrix)
 {
     SkPoint start;
     SkPoint end;
     start.set(startPt.GetX(), startPt.GetY());
     end.set(endPt.GetX(), endPt.GetY());
 
-    size_t count = (colors.size() == pos.size()) ? colors.size() : 0;
-    if (count == 0) {
+    if (colors.empty()) {
         return;
     }
+    size_t colorsCount = colors.size();
+
     std::vector<SkColor> c;
     std::vector<SkScalar> p;
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < colorsCount; ++i) {
         c.emplace_back(colors[i]);
+    }
+    for (size_t i = 0; i < pos.size(); ++i) {
         p.emplace_back(pos[i]);
     }
-    shader_ = SkGradientShader::MakeTwoPointConical(
-        start, startRadius, end, endRadius, &c[0], &p[0], count, static_cast<SkTileMode>(mode));
+    const SkMatrix *skMatrix = nullptr;
+    if (matrix != nullptr) {
+        skMatrix = &matrix->GetImpl<SkiaMatrix>()->ExportSkiaMatrix();
+    }
+
+    shader_ = SkGradientShader::MakeTwoPointConical(start, startRadius, end, endRadius,
+        &c[0], pos.empty() ? nullptr : &p[0], colorsCount, static_cast<SkTileMode>(mode), 0, skMatrix);
 }
 
 void SkiaShaderEffect::InitWithSweepGradient(const Point& centerPt, const std::vector<ColorQuad>& colors,
-    const std::vector<scalar>& pos, TileMode mode, scalar startAngle, scalar endAngle)
+    const std::vector<scalar>& pos, TileMode mode, scalar startAngle, scalar endAngle, const Matrix *matrix)
 {
-    size_t count = (colors.size() == pos.size()) ? colors.size() : 0;
-    if (count == 0) {
+    if (colors.empty()) {
         return;
     }
+    size_t colorsCount = colors.size();
+
     std::vector<SkColor> c;
     std::vector<SkScalar> p;
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < colorsCount; ++i) {
         c.emplace_back(colors[i]);
+    }
+    for (size_t i = 0; i < pos.size(); ++i) {
         p.emplace_back(pos[i]);
     }
-    shader_ = SkGradientShader::MakeSweep(centerPt.GetX(), centerPt.GetY(), &c[0], &p[0], count,
-        static_cast<SkTileMode>(mode), startAngle, endAngle, 0, nullptr);
+    const SkMatrix *skMatrix = nullptr;
+    if (matrix != nullptr) {
+        skMatrix = &matrix->GetImpl<SkiaMatrix>()->ExportSkiaMatrix();
+    }
+    shader_ = SkGradientShader::MakeSweep(centerPt.GetX(), centerPt.GetY(), &c[0],
+        pos.empty() ? nullptr : &p[0], colorsCount,
+        static_cast<SkTileMode>(mode), startAngle, endAngle, 0, skMatrix);
+}
+
+void SkiaShaderEffect::InitWithLightUp(const float& lightUpDeg, const ShaderEffect& imageShader)
+{
+    auto imageShaderImpl_ = imageShader.GetImpl<SkiaShaderEffect>();
+    if (imageShaderImpl_ != nullptr) {
+        static constexpr char prog[] = R"(
+            uniform half lightUpDeg;
+            uniform shader imageShader;
+            vec3 rgb2hsv(in vec3 c)
+            {
+                vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+                vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+                vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+                float d = q.x - min(q.w, q.y);
+                float e = 1.0e-10;
+                return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+            }
+            vec3 hsv2rgb(in vec3 c)
+            {
+                vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                return c.z * mix(vec3(1.0), rgb, c.y);
+            }
+            half4 main(float2 coord)
+            {
+                vec3 color = imageShader.eval(coord).rgb;
+                vec3 rgb = max(color, 0.0);
+                vec3 hsv = rgb2hsv(rgb);
+                float satUpper = clamp(hsv.y * 1.2, 0.0, 1.0);
+                hsv.y = mix(satUpper, hsv.y, lightUpDeg);
+                hsv.z += lightUpDeg - 1.0;
+                hsv.z = max(hsv.z, 0.0);
+                return vec4(hsv2rgb(hsv), imageShader.eval(coord).a);
+            }
+        )";
+        auto [effect, err] = SkRuntimeEffect::MakeForShader(SkString(prog));
+        sk_sp<SkShader> children[] = {imageShaderImpl_->GetShader()};
+        size_t childCount = 1;
+        shader_ = effect->makeShader(SkData::MakeWithCopy(
+            &lightUpDeg, sizeof(lightUpDeg)), children, childCount, nullptr, false);
+    } else {
+        LOGE("SkiaShaderEffect::InitWithLightUp: imageShader is nullptr");
+    }
+}
+
+void SkiaShaderEffect::InitWithSdf(const SDFShapeBase& shape)
+{
+    sk_sp<SkShader> skShader = shape.Build<sk_sp<SkShader>>();
+    if (skShader == nullptr) {
+        return;
+    }
+    shader_ = skShader;
 }
 
 sk_sp<SkShader> SkiaShaderEffect::GetShader() const
@@ -194,6 +290,34 @@ void SkiaShaderEffect::SetSkShader(const sk_sp<SkShader>& skShader)
 {
     shader_ = skShader;
 }
+
+std::shared_ptr<Data> SkiaShaderEffect::Serialize() const
+{
+    if (shader_ == nullptr) {
+        LOGD("SkiaShaderEffect::Serialize, shader_ is nullptr!");
+        return nullptr;
+    }
+
+    SkBinaryWriteBuffer writer;
+    writer.writeFlattenable(shader_.get());
+    size_t length = writer.bytesWritten();
+    std::shared_ptr<Data> data = std::make_shared<Data>();
+    data->BuildUninitialized(length);
+    writer.writeToMemory(data->WritableData());
+    return data;
+}
+
+bool SkiaShaderEffect::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaShaderEffect::Deserialize, data is invalid!");
+        return false;
+    }
+    SkReadBuffer reader(data->GetData(), data->GetSize());
+    shader_ = reader.readShader();
+    return true;
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

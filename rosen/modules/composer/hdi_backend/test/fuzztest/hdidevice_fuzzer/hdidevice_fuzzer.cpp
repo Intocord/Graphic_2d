@@ -70,6 +70,12 @@ namespace OHOS {
         device->SetLayerTunnelHandle(screenId, layerId, nullptr);
         device->GetPresentTimestamp(screenId, layerId, timestamp);
         device->SetLayerMaskInfo(screenId, layerId, maskInfo);
+
+        // DISPLAY ENGINE
+        std::vector<std::string> keys = device->GetSupportedLayerPerFrameParameterKey();
+        std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
+        std::string validKey = "ArsrDoEnhance";
+        device->SetLayerPerFrameParameter(screenId, layerId, validKey, valueBlob);
     }
 
     void HdiDeviceFuzzTest2()
@@ -97,7 +103,7 @@ namespace OHOS {
         float matrixElement = GetData<float>();
         std::vector<float> matrix = { matrixElement };
         GraphicColorDataSpace colorSpace = GetData<GraphicColorDataSpace>();
-        
+
         uint32_t deletingIndex = GetData<uint32_t>();
         std::vector<uint32_t> deletingList = { deletingIndex };
 
@@ -162,9 +168,6 @@ namespace OHOS {
         device->GetScreenCompChange(screenId, layersId, types);
         device->SetScreenClientBuffer(screenId, nullptr, cacheIndex, fence);
         device->SetScreenClientDamage(screenId, damageRects);
-        std::vector<uint32_t> layers;
-        std::vector<sptr<SyncFence>> fences;
-        device->GetScreenReleaseFence(screenId, layers, fences);
         std::vector<GraphicColorGamut> gamuts;
         device->GetScreenSupportedColorGamuts(screenId, gamuts);
         device->SetScreenGamutMap(screenId, gamutMap);

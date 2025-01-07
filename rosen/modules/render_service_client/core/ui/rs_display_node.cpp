@@ -15,9 +15,15 @@
 
 #include "ui/rs_display_node.h"
 
+#include "rs_trace.h"
+#ifdef ROSEN_OHOS
+#include "base/hiviewdfx/hisysevent/interfaces/native/innerkits/hisysevent/include/hisysevent.h"
+#include "sandbox_utils.h"
+#endif
 #include "command/rs_display_node_command.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
+#include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"
 namespace OHOS {
 namespace Rosen {
@@ -27,13 +33,77 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(const RSDisplayNodeConfig& displa
     SharedPtr node(new RSDisplayNode(displayNodeConfig));
     RSNodeMap::MutableInstance().RegisterNode(node);
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
+    if (LIKELY(!displayNodeConfig.isSync)) {
+        std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
+        auto transactionProxy = RSTransactionProxy::GetInstance();
+        if (transactionProxy != nullptr) {
+            transactionProxy->AddCommand(command, true);
+        }
+    } else {
+        if (!node->CreateNode(displayNodeConfig, node->GetId())) {
+            ROSEN_LOGE("RSDisplayNode::Create: CreateNode Failed.");
+            return nullptr;
+        }
+    }
+    ROSEN_LOGI("RSDisplayNode::Create, id:%{public}" PRIu64, node->GetId());
+    return node;
+}
+
+bool RSDisplayNode::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
+{
+    return std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
+        CreateNode(displayNodeConfig, nodeId);
+}
+
+void RSDisplayNode::AddDisplayNodeToTree()
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeAddToTree>(GetId());
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSDisplayNode::Create, id:%" PRIu64, node->GetId());
-    return node;
+    ROSEN_LOGI("RSDisplayNode::AddDisplayNodeToTree, id:%{public}" PRIu64, GetId());
+}
+
+void RSDisplayNode::RemoveDisplayNodeFromTree()
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeRemoveFromTree>(GetId());
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGI("RSDisplayNode::RemoveDisplayNodeFromTree, id:%{public}" PRIu64, GetId());
+}
+
+bool RSDisplayNode::Marshalling(Parcel& parcel) const
+{
+    return parcel.WriteUint64(GetId()) && parcel.WriteUint64(screenId_) && parcel.WriteBool(isMirroredDisplay_);
+}
+
+RSDisplayNode::SharedPtr RSDisplayNode::Unmarshalling(Parcel& parcel)
+{
+    uint64_t id = UINT64_MAX;
+    uint64_t screenId = UINT64_MAX;
+    bool isMirrored = false;
+    if (!(parcel.ReadUint64(id) && parcel.ReadUint64(screenId) && parcel.ReadBool(isMirrored))) {
+        ROSEN_LOGE("RSDisplayNode::Unmarshalling, read param failed");
+        return nullptr;
+    }
+
+    if (auto prevNode = RSNodeMap::Instance().GetNode(id)) {
+        // if the node id is already in the map, we should not create a new node
+        return prevNode->ReinterpretCastTo<RSDisplayNode>();
+    }
+
+    RSDisplayNodeConfig config { .screenId = screenId, .isMirrored = isMirrored };
+
+    SharedPtr displayNode(new RSDisplayNode(config, id));
+    RSNodeMap::MutableInstance().RegisterNode(displayNode);
+
+    // for nodes constructed by unmarshalling, we should not destroy the corresponding render node on destruction
+    displayNode->skipDestroyCommandInDestructor_ = true;
+
+    return displayNode;
 }
 
 void RSDisplayNode::ClearChildren()
@@ -53,7 +123,31 @@ void RSDisplayNode::SetScreenId(uint64_t screenId)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSDisplayNode::SetScreenId, ScreenId:%" PRIu64, screenId);
+#ifdef ROSEN_OHOS
+    int32_t ret = HiSysEventWrite(
+        OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC,
+        "SET_SCREENID",
+        OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
+        "CURRENT_SCREENID", screenId);
+    if (ret != 0) {
+        ROSEN_LOGE("SET_SCREENID Write HiSysEvent error, ret: %{public}d" PRIu64, ret);
+    }
+#endif
+    ROSEN_LOGI(
+        "RSDisplayNode::SetScreenId, DisplayNode: %{public}" PRIu64 ", ScreenId: %{public}" PRIu64, GetId(), screenId);
+    RS_TRACE_NAME_FMT("RSDisplayNode::SetScreenId, DisplayNode: %" PRIu64 ", ScreenId: %" PRIu64, GetId(), screenId);
+}
+
+void RSDisplayNode::OnBoundsSizeChanged() const
+{
+    auto bounds = GetStagingProperties().GetBounds();
+    ROSEN_LOGD("RSDisplayNode::OnBoundsSizeChanged, w: %{public}d, h: %{public}d.",
+        (uint32_t)bounds.z_, (uint32_t)bounds.w_);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetRogSize>(GetId(), bounds.z_, bounds.w_);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
 }
 
 void RSDisplayNode::SetDisplayOffset(int32_t offsetX, int32_t offsetY)
@@ -63,7 +157,7 @@ void RSDisplayNode::SetDisplayOffset(int32_t offsetX, int32_t offsetY)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSDisplayNode::SetDisplayOffset, offsetX:%d, offsetY:%d", offsetX, offsetY);
+    ROSEN_LOGD("RSDisplayNode::SetDisplayOffset, offsetX:%{public}d, offsetY:%{public}d", offsetX, offsetY);
 }
 
 void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
@@ -74,8 +168,8 @@ void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%" PRIu64 "] isSecurityDisplay:[%s]", GetId(),
-        isSecurityDisplay ? "true" : "false");
+    ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%{public}" PRIu64 "]"
+        " isSecurityDisplay:[%{public}s]", GetId(), isSecurityDisplay ? "true" : "false");
 }
 
 bool RSDisplayNode::GetSecurityDisplay() const
@@ -91,8 +185,37 @@ void RSDisplayNode::SetDisplayNodeMirrorConfig(const RSDisplayNodeConfig& displa
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, true);
     }
-    ROSEN_LOGD("RSDisplayNode::SetDisplayNodeMirrorConfig, displayNodeId:[%" PRIu64 "] isMirrored:[%s]", GetId(),
-        displayNodeConfig.isMirrored ? "true" : "false");
+    ROSEN_LOGD("RSDisplayNode::SetDisplayNodeMirrorConfig, displayNodeId:[%{public}" PRIu64 "]"
+        " isMirrored:[%{public}s]", GetId(), displayNodeConfig.isMirrored ? "true" : "false");
+}
+
+void RSDisplayNode::SetScreenRotation(const uint32_t& rotation)
+{
+    ScreenRotation screenRotation = ScreenRotation::ROTATION_0;
+    switch (rotation) {
+        case 0: // Rotation::ROTATION_0
+            screenRotation = ScreenRotation::ROTATION_0;
+            break;
+        case 1: // Rotation::ROTATION_90
+            screenRotation = ScreenRotation::ROTATION_90;
+            break;
+        case 2: // Rotation::ROTATION_180
+            screenRotation = ScreenRotation::ROTATION_180;
+            break;
+        case 3: // Rotation::ROTATION_270
+            screenRotation = ScreenRotation::ROTATION_270;
+            break;
+        default:
+            screenRotation = ScreenRotation::INVALID_SCREEN_ROTATION;
+            break;
+    }
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetScreenRotation>(GetId(), screenRotation);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    ROSEN_LOGI("RSDisplayNode::SetScreenRotation, displayNodeId:[%{public}" PRIu64 "]"
+               " screenRotation:[%{public}d]", GetId(), rotation);
 }
 
 bool RSDisplayNode::IsMirrorDisplay() const
@@ -106,6 +229,43 @@ RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config)
     (void)screenId_;
     (void)offsetX_;
     (void)offsetY_;
+}
+
+RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, NodeId id)
+    : RSNode(true, id), screenId_(config.screenId), offsetX_(0), offsetY_(0), isMirroredDisplay_(config.isMirrored)
+{}
+
+void RSDisplayNode::SetBootAnimation(bool isBootAnimation)
+{
+    isBootAnimation_ = isBootAnimation;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetBootAnimation>(GetId(), isBootAnimation);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+}
+
+bool RSDisplayNode::GetBootAnimation() const
+{
+    return isBootAnimation_;
+}
+
+void RSDisplayNode::SetScbNodePid(const std::vector<int32_t>& oldScbPids, int32_t currentScbPid)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetNodePid>(GetId(), oldScbPids, currentScbPid);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+    }
+    std::ostringstream oldPidsStr;
+    oldPidsStr << " NodeId: " << GetId();
+    oldPidsStr << " currentScbPid: " << currentScbPid;
+    oldPidsStr << " oldScbPids:";
+    for (auto iter = oldScbPids.begin(); iter != oldScbPids.end(); ++iter) {
+        oldPidsStr << *iter << ",";
+    }
+    DoFlushModifier();
+    ROSEN_LOGI("SetScbNodePid %{public}s", oldPidsStr.str().c_str());
 }
 
 RSDisplayNode::~RSDisplayNode() = default;

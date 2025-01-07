@@ -16,43 +16,46 @@
 #include "render/rs_mask.h"
 
 #include "include/core/SkPictureRecorder.h"
+#include "recording/recording_handle.h"
+#include "draw/pen.h"
 
+#include "recording/mask_cmd_list.h"
+#include "recording/cmd_list_helper.h"
+#include "effect/shader_effect.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_pixel_map_util.h"
 
 namespace OHOS {
 namespace Rosen {
-#ifndef USE_ROSEN_DRAWING
-std::shared_ptr<RSMask> RSMask::CreateGradientMask(const SkPaint& maskPaint)
-#else
 std::shared_ptr<RSMask> RSMask::CreateGradientMask(const Drawing::Brush& maskBrush)
-#endif
 {
     auto mask = std::make_shared<RSMask>();
     if (mask) {
-#ifndef USE_ROSEN_DRAWING
-        mask->SetMaskPaint(maskPaint);
-#else
         mask->SetMaskBrush(maskBrush);
-#endif
         mask->SetMaskType(MaskType::GRADIENT);
     }
     return mask;
 }
 
-#ifndef USE_ROSEN_DRAWING
-std::shared_ptr<RSMask> RSMask::CreatePathMask(const SkPath& maskPath, const SkPaint& maskPaint)
-#else
 std::shared_ptr<RSMask> RSMask::CreatePathMask(const Drawing::Path& maskPath, const Drawing::Brush& maskBrush)
-#endif
 {
     auto mask = std::make_shared<RSMask>();
     if (mask) {
         mask->SetMaskPath(maskPath);
-#ifndef USE_ROSEN_DRAWING
-        mask->SetMaskPaint(maskPaint);
-#else
         mask->SetMaskBrush(maskBrush);
-#endif
+        mask->SetMaskType(MaskType::PATH);
+    }
+    return mask;
+}
+
+std::shared_ptr<RSMask> RSMask::CreatePathMask(
+    const Drawing::Path& maskPath, const Drawing::Pen& maskPen, const Drawing::Brush& maskBrush)
+{
+    auto mask = std::make_shared<RSMask>();
+    if (mask) {
+        mask->SetMaskPath(maskPath);
+        mask->SetMaskPen(maskPen);
+        mask->SetMaskBrush(maskBrush);
         mask->SetMaskType(MaskType::PATH);
     }
     return mask;
@@ -73,8 +76,19 @@ std::shared_ptr<RSMask> RSMask::CreateSVGMask(double x, double y, double scaleX,
     return mask;
 }
 
+std::shared_ptr<RSMask> RSMask::CreatePixelMapMask(const std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    auto mask = std::make_shared<RSMask>();
+    if (mask) {
+        mask->SetPixelMap(pixelMap);
+        mask->SetMaskType(MaskType::PIXEL_MAP);
+    }
+    return mask;
+}
+
 RSMask::RSMask()
 {
+    maskPath_ = std::make_shared<Drawing::Path>();
 }
 
 RSMask::~RSMask()
@@ -121,35 +135,26 @@ double RSMask::GetScaleY() const
     return scaleY_;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSMask::SetMaskPath(const SkPath& path)
-#else
 void RSMask::SetMaskPath(const Drawing::Path& path)
-#endif
 {
-    maskPath_ = path;
+    maskPath_ = std::make_shared<Drawing::Path>(path);
 }
 
-#ifndef USE_ROSEN_DRAWING
-SkPath RSMask::GetMaskPath() const
-#else
-Drawing::Path RSMask::GetMaskPath() const
-#endif
+std::shared_ptr<Drawing::Path> RSMask::GetMaskPath() const
 {
     return maskPath_;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSMask::SetMaskPaint(const SkPaint& paint)
+void RSMask::SetMaskPen(const Drawing::Pen& pen)
 {
-    maskPaint_ = paint;
+    maskPen_ = pen;
 }
 
-SkPaint RSMask::GetMaskPaint() const
+Drawing::Pen RSMask::GetMaskPen() const
 {
-    return maskPaint_;
+    return maskPen_;
 }
-#else
+
 void RSMask::SetMaskBrush(const Drawing::Brush& brush)
 {
     maskBrush_ = brush;
@@ -159,7 +164,6 @@ Drawing::Brush RSMask::GetMaskBrush() const
 {
     return maskBrush_;
 }
-#endif
 
 void RSMask::SetSvgDom(const sk_sp<SkSVGDOM>& svgDom)
 {
@@ -171,11 +175,7 @@ sk_sp<SkSVGDOM> RSMask::GetSvgDom() const
     return svgDom_;
 }
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkPicture> RSMask::GetSvgPicture() const
-#else
 std::shared_ptr<Drawing::Picture> RSMask::GetSvgPicture() const
-#endif
 {
     return svgPicture_;
 }
@@ -183,6 +183,22 @@ std::shared_ptr<Drawing::Picture> RSMask::GetSvgPicture() const
 void RSMask::SetMaskType(MaskType type)
 {
     type_ = type;
+}
+
+void RSMask::SetPixelMap(const std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    pixelMap_ = pixelMap;
+    image_ = RSPixelMapUtil::ExtractDrawingImage(pixelMap_);
+}
+
+std::shared_ptr<Media::PixelMap> RSMask::GetPixelMap() const
+{
+    return pixelMap_;
+}
+
+std::shared_ptr<Drawing::Image> RSMask::GetImage() const
+{
+    return image_;
 }
 
 bool RSMask::IsSvgMask() const
@@ -195,9 +211,45 @@ bool RSMask::IsGradientMask() const
     return (type_ == MaskType::GRADIENT);
 }
 
+bool RSMask::IsPixelMapMask() const
+{
+    return (type_ == MaskType::PIXEL_MAP);
+}
+
 bool RSMask::IsPathMask() const
 {
     return (type_ == MaskType::PATH);
+}
+
+void RSMask::Dump(std::string& out) const
+{
+    out += "[maskType:" + std::to_string(static_cast<int>(type_));
+    out += " x:" + std::to_string(svgX_) + " y:" + std::to_string(svgY_);
+    out += " scaleX:" + std::to_string(scaleX_) + " scaleY:" + std::to_string(scaleY_);
+    out += " pen";
+    maskPen_.Dump(out);
+    out += " brush";
+    maskBrush_.Dump(out);
+    out += " path[";
+    if (maskPath_ != nullptr) {
+        out += "isValid:" + std::to_string(maskPath_->IsValid());
+        auto bounds = maskPath_->GetBounds();
+        out += " bounds[top:" + std::to_string(bounds.GetTop()) + " bottom:" + std::to_string(bounds.GetBottom());
+        out += " left:" + std::to_string(bounds.GetLeft()) + " right:" + std::to_string(bounds.GetRight()) + "]";
+        out += " drawingType:" + std::to_string(static_cast<int>(maskPath_->GetDrawingType()));
+    }
+    out += "] pixelMap[";
+    if (pixelMap_ != nullptr) {
+        out += " width:" + std::to_string(pixelMap_->GetWidth());
+        out += " height:" + std::to_string(pixelMap_->GetHeight());
+        out += " byteCount:" + std::to_string(pixelMap_->GetByteCount());
+    }
+    out += ']';
+    if (image_ != nullptr) {
+        out += " image";
+        image_->Dump(out);
+    }
+    out += ']';
 }
 
 #ifdef ROSEN_OHOS
@@ -207,26 +259,64 @@ bool RSMask::Marshalling(Parcel& parcel) const
             RSMarshallingHelper::Marshalling(parcel, svgX_) &&
             RSMarshallingHelper::Marshalling(parcel, svgY_) &&
             RSMarshallingHelper::Marshalling(parcel, scaleX_) &&
-            RSMarshallingHelper::Marshalling(parcel, scaleY_) &&
-#ifndef USE_ROSEN_DRAWING
-            RSMarshallingHelper::Marshalling(parcel, maskPaint_) &&
-#else
-            RSMarshallingHelper::Marshalling(parcel, maskBrush_) &&
-#endif
-            RSMarshallingHelper::Marshalling(parcel, maskPath_))) {
+            RSMarshallingHelper::Marshalling(parcel, scaleY_))) {
         ROSEN_LOGE("RSMask::Marshalling failed!");
         return false;
     }
-    if (IsSvgMask()) {
-        ROSEN_LOGD("SVG RSMask::Marshalling");
-        SkPictureRecorder recorder;
-        SkCanvas* recordingCanvas = recorder.beginRecording(SkRect::MakeSize(svgDom_->containerSize()));
-        svgDom_->render(recordingCanvas);
-        sk_sp<SkPicture> picture = recorder.finishRecordingAsPicture();
-        if (!RSMarshallingHelper::Marshalling(parcel, picture)) {
-            ROSEN_LOGE("RSMask::Marshalling SkPicture failed!");
-            return false;
-        }
+
+    if (!MarshallingPathAndBrush(parcel)) {
+        ROSEN_LOGE("RSMask::Marshalling failed!");
+        return false;
+    }
+
+    if (IsPixelMapMask() && !RSMarshallingHelper::Marshalling(parcel, pixelMap_)) {
+        ROSEN_LOGE("RSMask::Marshalling Pixelmap failed!");
+        return false;
+    }
+    return true;
+}
+
+bool RSMask::MarshallingPathAndBrush(Parcel& parcel) const
+{
+    Drawing::CmdListData listData;
+    auto maskCmdList = Drawing::MaskCmdList::CreateFromData(listData, true);
+    Drawing::Filter filter = maskBrush_.GetFilter();
+    Drawing::BrushHandle brushHandle = {
+        maskBrush_.GetColor(),
+        maskBrush_.GetBlendMode(),
+        maskBrush_.IsAntiAlias(),
+        maskBrush_.GetBlenderEnabled(),
+        filter.GetFilterQuality(),
+        Drawing::CmdListHelper::AddColorSpaceToCmdList(*maskCmdList,
+            maskBrush_.GetColorSpace()),
+        Drawing::CmdListHelper::AddShaderEffectToCmdList(*maskCmdList,
+            maskBrush_.GetShaderEffect()),
+        Drawing::CmdListHelper::AddColorFilterToCmdList(*maskCmdList,
+            filter.GetColorFilter()),
+        Drawing::CmdListHelper::AddImageFilterToCmdList(*maskCmdList,
+            filter.GetImageFilter()),
+        Drawing::CmdListHelper::AddMaskFilterToCmdList(*maskCmdList,
+            filter.GetMaskFilter()),
+    };
+    maskCmdList->AddOp<Drawing::MaskBrushOpItem>(brushHandle);
+
+    Drawing::PenHandle penHandle = {
+        maskPen_.GetWidth(),
+        maskPen_.GetMiterLimit(),
+        maskPen_.GetCapStyle(),
+        maskPen_.GetJoinStyle(),
+        Drawing::CmdListHelper::AddPathEffectToCmdList(*maskCmdList,
+            maskPen_.GetPathEffect()),
+        maskPen_.GetColor(),
+    };
+    maskCmdList->AddOp<Drawing::MaskPenOpItem>(penHandle);
+
+    auto pathHandle = Drawing::CmdListHelper::AddPathToCmdList(*maskCmdList, *maskPath_);
+    maskCmdList->AddOp<Drawing::MaskPathOpItem>(pathHandle);
+
+    if (!RSMarshallingHelper::Marshalling(parcel, maskCmdList)) {
+        ROSEN_LOGE("RSMask::MarshallingPathAndBrush failed!");
+        return false;
     }
     return true;
 }
@@ -238,22 +328,27 @@ RSMask* RSMask::Unmarshalling(Parcel& parcel)
             RSMarshallingHelper::Unmarshalling(parcel, rsMask->svgX_) &&
             RSMarshallingHelper::Unmarshalling(parcel, rsMask->svgY_) &&
             RSMarshallingHelper::Unmarshalling(parcel, rsMask->scaleX_) &&
-            RSMarshallingHelper::Unmarshalling(parcel, rsMask->scaleY_) &&
-#ifndef USE_ROSEN_DRAWING
-            RSMarshallingHelper::Unmarshalling(parcel, rsMask->maskPaint_) &&
-#else
-            RSMarshallingHelper::Unmarshalling(parcel, rsMask->maskBrush_) &&
-#endif
-            RSMarshallingHelper::Unmarshalling(parcel, rsMask->maskPath_))) {
+            RSMarshallingHelper::Unmarshalling(parcel, rsMask->scaleY_))) {
         ROSEN_LOGE("RSMask::Unmarshalling failed!");
         return nullptr;
     }
-    if (rsMask->IsSvgMask()) {
-        ROSEN_LOGD("SVG RSMask::Unmarshalling");
-        if (!RSMarshallingHelper::Unmarshalling(parcel, rsMask->svgPicture_)) {
-            ROSEN_LOGE("RSMask::Unmarshalling SkPicture failed!");
-            return nullptr;
-        }
+
+    std::shared_ptr<Drawing::MaskCmdList> maskCmdList = nullptr;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, maskCmdList)) {
+        ROSEN_LOGE("RSMask::Unmarshalling failed!");
+        return nullptr;
+    }
+    if (maskCmdList) {
+        maskCmdList->Playback(rsMask->maskPath_, rsMask->maskPen_, rsMask->maskBrush_);
+    }
+
+    if (rsMask->IsPixelMapMask() && !RSMarshallingHelper::Unmarshalling(parcel, rsMask->pixelMap_)) {
+        ROSEN_LOGE("RSMask::Unmarshalling pixelmap failed!");
+        return nullptr;
+    }
+
+    if (!rsMask->image_ && rsMask->pixelMap_) {
+        rsMask->image_ = RSPixelMapUtil::ExtractDrawingImage(rsMask->pixelMap_);
     }
     return rsMask.release();
 }

@@ -81,7 +81,7 @@ HWTEST_F(SurfaceTest, SurfaceBind002, TestSize.Level1)
     ASSERT_TRUE(surface->Bind(bitmap));
 }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
 /**
  * @tc.name: SurfaceBind003
  * @tc.desc: Test for binding texture Surface.
@@ -233,6 +233,37 @@ HWTEST_F(SurfaceTest, GetImageSnapshot005, TestSize.Level1)
     auto ret = surface->GetImageSnapshot(bounds);
     ASSERT_TRUE(ret == nullptr);
 }
+
+#ifdef RS_ENABLE_GL
+/**
+ * @tc.name: Wait006
+ * @tc.desc: Test wait for the surface.
+ * @tc.type: FUNC
+ * @tc.require:IALEIN
+ */
+HWTEST_F(SurfaceTest, Wait006, TestSize.Level1)
+{
+    auto surface = std::make_unique<Surface>();
+    ASSERT_TRUE(surface != nullptr);
+    std::vector<GrGLsync> syncs;
+    surface->Wait(syncs);
+}
+#endif
+
+#ifdef RS_ENABLE_VK
+/**
+ * @tc.name: ClearDrawingArea001
+ * @tc.desc: Test wait for the surface.
+ * @tc.type: FUNC
+ * @tc.require:IALEIN
+ */
+HWTEST_F(SurfaceTest, ClearDrawingArea001, TestSize.Level1)
+{
+    auto surface = std::make_unique<Surface>();
+    ASSERT_TRUE(surface != nullptr);
+    surface->ClearDrawingArea();
+}
+#endif
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

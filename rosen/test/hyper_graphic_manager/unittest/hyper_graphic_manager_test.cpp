@@ -17,6 +17,7 @@
 #include <test_header.h>
 
 #include "hgm_core.h"
+#include "hgm_frame_rate_manager.h"
 
 #include "screen_manager/screen_types.h"
 
@@ -25,6 +26,20 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+    int32_t width = 720;
+    int32_t height = 1080;
+    int32_t phyWidth = 685;
+    int32_t phyHeight = 1218;
+    ScreenSize screenSize = {width, height, phyWidth, phyHeight};
+
+    constexpr int32_t settingMode1 = 1;
+    constexpr int32_t settingMode2 = 2;
+    constexpr int32_t settingMode3 = 3;
+    constexpr int32_t IDEAL_30_PERIOD = 33333333;
+    constexpr int32_t IDEAL_60_PERIOD = 16666666;
+
+}
 class HyperGraphicManagerTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -58,6 +73,73 @@ HWTEST_F(HyperGraphicManagerTest, Instance, Function | SmallTest | Level4)
 }
 
 /**
+ * @tc.name: Instance2
+ * @tc.desc: Verify the independency of HgmCore instance2
+ * @tc.type: FUNC
+ * @tc.require: I7DMS1
+ */
+HWTEST_F(HyperGraphicManagerTest, Instance2, Function | SmallTest | Level4)
+{
+    PART("CaseDescription") {
+        STEP("1. call GetInstance twice") {
+            auto defaultRateMode = "0";
+            auto newRateMode = "1";
+            RSSystemProperties::SetHgmRefreshRateModesEnabled(newRateMode);
+            auto &instance1 = HgmCore::Instance();
+            RSSystemProperties::SetHgmRefreshRateModesEnabled(defaultRateMode);
+            auto &instance2 = HgmCore::Instance();
+            STEP_ASSERT_EQ(&instance1, &instance2);
+        }
+    }
+}
+
+/**
+ * @tc.name: SetAsConfigTest
+ * @tc.desc: Verify the independency of HgmCore SetAsConfigTest
+ * @tc.type: FUNC
+ * @tc.require: I7DMS1
+ */
+HWTEST_F(HyperGraphicManagerTest, SetAsConfigTest, Function | SmallTest | Level4)
+{
+    PART("CaseDescription") {
+        STEP("1. call GetInstance twice") {
+            auto &instance1 = HgmCore::Instance();
+            auto curScreenStrategyId = instance1.hgmFrameRateMgr_->GetCurScreenStrategyId();
+            auto& curScreenSetting = instance1.mPolicyConfigData_->screenConfigs_[
+                curScreenStrategyId][std::to_string(instance1.customFrameRateMode_)];
+            instance1.SetASConfig(curScreenSetting);
+            STEP_ASSERT_EQ(instance1.adaptiveSync_, 0);
+            curScreenSetting.ltpoConfig["adaptiveSync"] = "1";
+            instance1.SetASConfig(curScreenSetting);
+            STEP_ASSERT_EQ(instance1.adaptiveSync_, 1);
+            curScreenSetting.ltpoConfig["adaptiveSync"] = "2";
+            instance1.SetASConfig(curScreenSetting);
+            STEP_ASSERT_EQ(instance1.adaptiveSync_, 0);
+        }
+    }
+}
+
+
+/**
+ * @tc.name: GetActiveScreenTest
+ * @tc.desc: Verify the independency of HgmCore GetActiveScreenTest
+ * @tc.type: FUNC
+ * @tc.require: I7DMS1
+ */
+HWTEST_F(HyperGraphicManagerTest, GetActiveScreenTest, Function | SmallTest | Level4)
+{
+    PART("CaseDescription") {
+        STEP("1. call GetInstance twice") {
+            auto &instance1 = HgmCore::Instance();
+            STEP_ASSERT_NE(instance1.GetActiveScreen(), nullptr);
+            instance1.hgmFrameRateMgr_->curScreenId_.store(INVALID_SCREEN_ID);
+            STEP_ASSERT_EQ(instance1.GetActiveScreen(), nullptr);
+        }
+    }
+}
+
+
+/**
  * @tc.name: IsInit
  * @tc.desc: Verify the result of initialization
  * @tc.type: FUNC
@@ -69,8 +151,11 @@ HWTEST_F(HyperGraphicManagerTest, IsInit, Function | SmallTest | Level2)
 
     PART("CaseDescription") {
         STEP("1. check if IsInit() is true") {
-            bool init = instance.IsInit();
-            STEP_ASSERT_EQ(init, true);
+            bool enabled = instance.IsEnabled();
+            STEP_ASSERT_EQ(enabled, true);
+            instance.GetPolicyConfigData();
+            auto hgmFrameRateMgr_ = instance.GetFrameRateMgr();
+            STEP_ASSERT_NE(hgmFrameRateMgr_, nullptr);
         }
     }
 }
@@ -86,13 +171,7 @@ HWTEST_F(HyperGraphicManagerTest, AddScreen, Function | MediumTest | Level2)
     auto &instance = HgmCore::Instance();
     int sizeListBefore = 0;
     int sizeListAfter = 0;
-
-    PART("EnvConditions") {
-        STEP("get Instance") {
-            bool init = instance.IsInit();
-            STEP_ASSERT_EQ(init, true);
-        }
-    }
+    int sizeScreenIds = 0;
 
     PART("CaseDescription") {
         STEP("1. mark screenList_ size before add") {
@@ -102,7 +181,7 @@ HWTEST_F(HyperGraphicManagerTest, AddScreen, Function | MediumTest | Level2)
 
         STEP("2. add new screen") {
             ScreenId screenId = 2;
-            auto addScreen = instance.AddScreen(screenId, 0);
+            auto addScreen = instance.AddScreen(screenId, 0, screenSize);
             STEP_ASSERT_EQ(addScreen, 0);
         }
 
@@ -110,8 +189,13 @@ HWTEST_F(HyperGraphicManagerTest, AddScreen, Function | MediumTest | Level2)
             sizeListAfter = instance.GetScreenListSize();
         }
 
-        STEP("3. check screenList_ size") {
+        STEP("4. check screenList_ size") {
             STEP_ASSERT_EQ(sizeListAfter, sizeListBefore + 1);
+        }
+
+        STEP("5. mark screenIds Size") {
+            sizeScreenIds  = instance.GetScreenIds().size();
+            STEP_ASSERT_EQ(sizeScreenIds, sizeListAfter);
         }
     }
 }
@@ -130,8 +214,13 @@ HWTEST_F(HyperGraphicManagerTest, GetScreen, Function | SmallTest | Level2)
 
     PART("EnvConditions") {
         STEP("get Instance and call Init and add a screen") {
-            auto addScreen = instance5.AddScreen(screenId, 0);
+            auto addScreen = instance5.AddScreen(screenId, 0, screenSize);
+            auto activeScreen = instance5.GetActiveScreen();
+
+            instance5.SetActiveScreenId(screenId);
+            activeScreen = instance5.GetActiveScreen();
             STEP_ASSERT_GE(addScreen, 0);
+            STEP_ASSERT_GE(instance5.GetActiveScreenId(), 0);
         }
     }
 
@@ -160,7 +249,7 @@ HWTEST_F(HyperGraphicManagerTest, AddScreenModeInfo, Function | SmallTest | Leve
 
     PART("EnvConditions") {
         STEP("get Instance and add a screen") {
-            auto addScreen = instance6.AddScreen(screenId, 0);
+            auto addScreen = instance6.AddScreen(screenId, 0, screenSize);
             STEP_ASSERT_GE(addScreen, 0);
         }
     }
@@ -172,7 +261,7 @@ HWTEST_F(HyperGraphicManagerTest, AddScreenModeInfo, Function | SmallTest | Leve
         }
 
         STEP("2. add a supported config to the new screen") {
-            addMode = instance6.AddScreen(screenId, addMode);
+            addMode = instance6.AddScreen(screenId, addMode, screenSize);
         }
 
         STEP("3. verify adding result") {
@@ -196,9 +285,7 @@ HWTEST_F(HyperGraphicManagerTest, RemoveScreen, Function | MediumTest | Level2)
 
     PART("EnvConditions") {
         STEP("get Instance and call Init and add a screen") {
-            bool init = instance7.IsInit();
-            STEP_ASSERT_EQ(init, true);
-            auto addScreen = instance7.AddScreen(screenId, 0);
+            auto addScreen = instance7.AddScreen(screenId, 0, screenSize);
             STEP_ASSERT_EQ(addScreen, 0);
         }
     }
@@ -244,45 +331,30 @@ HWTEST_F(HyperGraphicManagerTest, SetScreenRefreshRate, Function | MediumTest | 
     int32_t height0 = 2772;
     uint32_t rate0 = 60;
     int32_t mode0 = 0;
-
-    PART("EnvConditions") {
-        STEP("get Instance") {
-            bool init = instance8.IsInit();
-            STEP_ASSERT_EQ(init, true);
-        }
-    }
+    int32_t timestamp = 1704038400; // 2024-01-01 00:00:00
 
     PART("CaseDescription") {
         STEP("1. add a new screen") {
-            auto addScreen = instance8.AddScreen(screenId, 0);
+            auto addScreen = instance8.AddScreen(screenId, 0, screenSize);
             STEP_ASSERT_EQ(addScreen, 0);
-        }
-
-        STEP("2. add a config mode - rate : 1, 120 to the new screen") {
             auto addScreenProfile = instance8.AddScreenInfo(screenId, width, height, rate, mode);
             STEP_ASSERT_EQ(addScreenProfile, 0);
             auto addScreenProfile0 = instance8.AddScreenInfo(screenId, width0, height0, rate0, mode0);
             STEP_ASSERT_EQ(addScreenProfile0, 0);
-        }
-
-        STEP("3. set the rate of default screen to 500") {
             auto setRate500 = instance8.SetScreenRefreshRate(screenId, 0, 500);
             STEP_ASSERT_EQ(setRate500, -1);
-        }
-
-        STEP("4. chech that the result is fail") {
             screen = instance8.GetScreen(screenId);
             STEP_ASSERT_NE(screen->GetActiveRefreshRate(), 500);
-        }
-
-        STEP("5. set the rate of default screen to 120") {
             auto setRate120 = instance8.SetScreenRefreshRate(screenId, 0, 120);
             STEP_ASSERT_NE(setRate120, -1);
-        }
-
-        STEP("6. check that the result is success") {
             screen = instance8.GetScreen(screenId);
             STEP_ASSERT_EQ(screen->GetActiveRefreshRate(), 120);
+            auto modeListToApply = instance8.GetModesToApply();
+            STEP_ASSERT_NE(modeListToApply->size(), 0);
+            instance8.SetPendingScreenRefreshRate(rate0);
+            STEP_ASSERT_EQ(instance8.GetPendingScreenRefreshRate(), rate0);
+            instance8.SetTimestamp(timestamp);
+            STEP_ASSERT_EQ(instance8.GetCurrentTimestamp(), timestamp);
         }
     }
 }
@@ -302,18 +374,11 @@ HWTEST_F(HyperGraphicManagerTest, SetRefreshRateMode, Function | SmallTest | Lev
     int32_t height = 2772;
     uint32_t rate = 120;
     int32_t mode = 1;
-    RefreshRateMode modeToSet = HGM_REFRESHRATE_MODE_MEDIUM;
-
-    PART("EnvConditions") {
-        STEP("get Instance") {
-            bool init = instance.IsInit();
-            STEP_ASSERT_EQ(init, true);
-        }
-    }
+    int32_t modeToSet = 2;
 
     PART("CaseDescription") {
         STEP("1. add a new screen") {
-            auto addScreen = instance.AddScreen(screenId, 0);
+            auto addScreen = instance.AddScreen(screenId, 0, screenSize);
             STEP_ASSERT_GE(addScreen, 0);
         }
 
@@ -324,7 +389,7 @@ HWTEST_F(HyperGraphicManagerTest, SetRefreshRateMode, Function | SmallTest | Lev
 
         STEP("3. set the refreshrate mode") {
             auto setMode2 = instance.SetRefreshRateMode(modeToSet);
-            STEP_ASSERT_EQ(setMode2, -1);
+            STEP_ASSERT_EQ(setMode2, 0);
         }
     }
 }
@@ -340,55 +405,92 @@ HWTEST_F(HyperGraphicManagerTest, HgmScreenTests, Function | MediumTest | Level2
     auto &instance = HgmCore::Instance();
     ScreenId screenId1 = 7;
     ScreenId screenId2 = 8;
-    sptr<HgmScreen> screen = nullptr;
     int32_t width = 1344;
     int32_t height = 2772;
+    int32_t width2 = 640;
+    int32_t height2 = 1320;
     uint32_t rate = 120;
     uint32_t rate2 = 60;
+    uint32_t rate3 = 150;
+    uint32_t rate4 = 0;
+    uint32_t rate5 = 80;
     int32_t mode = 1;
     int32_t mode2 = 2;
-    instance.AddScreen(screenId2, 1);
+    instance.AddScreen(screenId2, 1, screenSize);
     instance.AddScreenInfo(screenId2, width, height, rate, mode);
+    EXPECT_EQ(instance.AddScreenInfo(screenId2, width, height, rate, mode), HgmErrCode::HGM_SCREEN_PARAM_ERROR);
     instance.AddScreenInfo(screenId2, width, height, rate2, mode2);
+    sptr<HgmScreen> screen = instance.GetScreen(screenId1);
     sptr<HgmScreen> screen2 = instance.GetScreen(screenId2);
 
-    PART("Prepare") {
+    instance.AddScreen(screenId1, 0, screenSize);
+    EXPECT_GE(screen->GetActiveRefreshRate(), 0);
+    EXPECT_EQ(screen2->SetActiveRefreshRate(screenId2, rate2), 2);
+    EXPECT_EQ(screen2->SetActiveRefreshRate(screenId2, rate2), -1);
+    EXPECT_EQ(screen2->SetActiveRefreshRate(screenId2, rate3), -1);
+    EXPECT_EQ(screen2->SetActiveRefreshRate(screenId2, rate3), -1);
+    EXPECT_EQ(screen2->SetActiveRefreshRate(SWITCH_SCREEN_SCENE, rate2), 2);
+    screen2->SetRateAndResolution(screenId2, rate2, width, height);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate, width, height), mode);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate3, width, height), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate4, width, height), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate5, width, height), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate5, width2, height2), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate5, width, height2), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate5, width2, height), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate, width2, height2), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate, width, height2), -1);
+    EXPECT_EQ(screen2->SetRateAndResolution(screenId2, rate, width2, height), -1);
+    screen2->AddScreenModeInfo(width, height, rate, mode);
+    EXPECT_EQ(screen2->SetRefreshRateRange(rate2, rate), 0);
+}
+
+/**
+ * @tc.name: HgmScreenTests2
+ * @tc.desc: Others functions in HgmScreen
+ * @tc.type: FUNC
+ * @tc.require: I7NJ2G
+ */
+HWTEST_F(HyperGraphicManagerTest, HgmScreenTests2, Function | MediumTest | Level2) {
+    PART("HgmScreen") {
         STEP("screen tests") {
             sptr<HgmScreen> screen1 = new HgmScreen();
-            delete screen1;
+            STEP_ASSERT_EQ(screen1->GetId(), 0);
+            STEP_ASSERT_EQ(screen1->GetActiveMode(), 0);
+            STEP_ASSERT_EQ(screen1->GetSupportedRates().size(), 0);
+            STEP_ASSERT_EQ(screen1->IsSupportRate(OLED_30_HZ), false);
+            STEP_ASSERT_EQ(screen1->GetActiveRefreshRateMode(), -1);
+            STEP_ASSERT_EQ(screen1->GetWidth(), 0);
+            STEP_ASSERT_EQ(screen1->GetHeight(), 0);
+            STEP_ASSERT_EQ(screen1->GetPhyWidth(), 0);
+            STEP_ASSERT_EQ(screen1->GetPhyHeight(), 0);
+            STEP_ASSERT_EQ(screen1->GetPpi(), 0);
+            STEP_ASSERT_EQ(screen1->GetXDpi(), 0);
+            STEP_ASSERT_EQ(screen1->GetYDpi(), 0);
+
+            int32_t invalidValue = 66;
+            STEP_ASSERT_EQ(screen1->GetModeIdViaRate(invalidValue), -1); // invalid mode id
+            uint32_t savedActiveMode = screen1->GetActiveMode();
+            STEP_ASSERT_NE(screen1->GetModeIdViaRate(0), -2);
+            screen1->activeModeId_ = invalidValue; // invalid active mode
+            STEP_ASSERT_EQ(screen1->IfSwitchToRate(screen1->GetActiveMode(), OLED_30_HZ), false);
+            STEP_ASSERT_EQ(screen1->GetModeIdViaRate(0), -1);
+            screen1->activeModeId_ = savedActiveMode;
+
             screen1 = nullptr;
             STEP_ASSERT_EQ(screen1, nullptr);
         }
-    }
+        STEP("screen constructor tests") {
+            // format<width, height, phyWidth, phyHeight>
+            ScreenSize screenSize1 = {0, 0, 0, 0};
+            sptr<HgmScreen> screen1 = new HgmScreen(0, 0, screenSize1);
+            screen1 = nullptr;
+            STEP_ASSERT_EQ(screen1, nullptr);
 
-    PART("HgmScreen") {
-        STEP("1. add a new screen") {
-            instance.AddScreen(screenId1, 0);
-            screen = instance.GetScreen(screenId1);
-            uint32_t modeGot = screen->GetActiveRefreshRate();
-            STEP_ASSERT_NE(modeGot, rate);
-        }
-
-        STEP("2. set rate and resolution") {
-            int32_t setResult = screen2->SetActiveRefreshRate(screenId2, rate2);
-            STEP_ASSERT_EQ(setResult, 2);
-        }
-
-        STEP("3. set the refreshrate mode") {
-            int32_t setResult = screen2->SetRateAndResolution(screenId2, rate2, width, height);
-            STEP_ASSERT_NE(setResult, mode2);
-            setResult = screen2->SetRateAndResolution(screenId2, rate, width, height);
-            STEP_ASSERT_EQ(setResult, mode);
-        }
-
-        STEP("4. mode already exists") {
-            int32_t addResult = screen2->AddScreenModeInfo(width, height, rate, mode);
-            STEP_ASSERT_NE(addResult, 0);
-        }
-
-        STEP("5. setrange") {
-            int32_t setResult = screen2->SetRefreshRateRange(rate2, rate);
-            STEP_ASSERT_EQ(setResult, 0);
+            ScreenSize screenSize2 = {720, 1080, 685, 1218};
+            sptr<HgmScreen> screen2 = new HgmScreen(0, 0, screenSize2);
+            screen2 = nullptr;
+            STEP_ASSERT_EQ(screen2, nullptr);
         }
     }
 }
@@ -412,32 +514,30 @@ HWTEST_F(HyperGraphicManagerTest, HgmCoreTests, Function | MediumTest | Level2)
     uint32_t rate3 = -1;
     int32_t mode = 1;
     int32_t mode2 = 2;
-    instance.AddScreen(screenId2, 1);
+    instance.AddScreen(screenId2, 1, screenSize);
     instance.AddScreenInfo(screenId2, width, height, rate, mode);
     instance.AddScreenInfo(screenId2, width, height, rate2, mode2);
 
     PART("HgmCore") {
         STEP("1. set active mode") {
-            int32_t setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_HIGH);
-            setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_LOW);
-            setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_HIGH);
-            setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_HIGH);
-            STEP_ASSERT_NE(setResult, 0);
+            int32_t setResult = instance.SetRefreshRateMode(settingMode1);
+            setResult = instance.SetRefreshRateMode(settingMode3);
+            setResult = instance.SetRefreshRateMode(settingMode1);
+            STEP_ASSERT_EQ(setResult, 0);
         }
 
         STEP("2. set refresh rate via core") {
             int32_t setResult = instance.SetScreenRefreshRate(screenId3, 0, rate);
             setResult = instance.SetScreenRefreshRate(screenId2, 0, rate3);
             setResult = instance.SetScreenRefreshRate(screenId2, 0, rate2);
-            setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_HIGH);
-            setResult = instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_HIGH);
+            setResult = instance.SetRefreshRateMode(settingMode1);
             STEP_ASSERT_GE(setResult, -1);
         }
 
         STEP("3. set rate and resolution") {
             int32_t setResult = instance.SetRateAndResolution(screenId2, 0, 0, 0, 0);
             STEP_ASSERT_EQ(setResult, -1);
-            int32_t addResult = instance.AddScreen(screenId2, 1);
+            int32_t addResult = instance.AddScreen(screenId2, 1, screenSize);
             STEP_ASSERT_GE(addResult, -1);
         }
 
@@ -449,59 +549,214 @@ HWTEST_F(HyperGraphicManagerTest, HgmCoreTests, Function | MediumTest | Level2)
             std::vector<uint32_t> getVResult = instance.GetScreenSupportedRefreshRates(screenId3);
             STEP_ASSERT_EQ(getVResult.size(), 0);
         }
+
+        STEP("5. add screen info, screen exist") {
+            instance.GetScreenCurrentRefreshRate(screenId2);
+            std::vector<uint32_t> getVResult = instance.GetScreenSupportedRefreshRates(screenId2);
+            auto screenComponentRefreshRates = instance.GetScreenComponentRefreshRates(screenId2);
+        }
     }
 }
 
 /**
- * @tc.name: HgmFrameRateToolTest
- * @tc.desc: Verify the result of HgmFrameRateToolTest
+ * @tc.name: SetRefreshRateMode002
+ * @tc.desc: HgmCore.SetRefreshRateMode002
  * @tc.type: FUNC
- * @tc.require: I7DMS1
+ * @tc.require:
  */
-HWTEST_F(HyperGraphicManagerTest, HgmFrameRateToolTest, Function | SmallTest | Level2)
+HWTEST_F(HyperGraphicManagerTest, SetRefreshRateMode002, Function | MediumTest | Level2)
 {
-    auto &hgm_core = HgmCore::Instance();
-    ScreenId id = 1;
-    int32_t phyWidth = 685; // 685 means dayu200 phyWidth
-    int32_t phyHeight = 1218; // 1218 means dayu200 phyHeight
-    int32_t width = 720; // 720 means dayu200 weight
-    int32_t height = 1080; // 1080 means dayu200 height
+    auto &instance = HgmCore::Instance();
+    ScreenId screenId2 = 8;
+    sptr<HgmScreen> screen = nullptr;
+    int32_t width = 1344;
+    int32_t height = 2772;
+    uint32_t rate = 120;
+    uint32_t rate2 = 60;
+    int32_t mode = 1;
+    int32_t mode2 = 2;
+    instance.AddScreen(screenId2, 1, screenSize);
+    instance.AddScreenInfo(screenId2, width, height, rate, mode);
+    instance.AddScreenInfo(screenId2, width, height, rate2, mode2);
 
-    PART("CaseDescription") {
-        STEP("1. call GetInstance twice") {
-            auto instance1 = HgmFrameRateTool::GetInstance();
-            auto instance2 = HgmFrameRateTool::GetInstance();
-            STEP_ASSERT_EQ(instance1, instance2);
-        }
+    PART("HgmCore") {
+        STEP("1. set active mode") {
+            int32_t setResult = instance.SetRefreshRateMode(settingMode1);
+            STEP_ASSERT_EQ(setResult, 0);
+            auto refreshRateMode = instance.GetCurrentRefreshRateMode();
+            STEP_ASSERT_EQ(refreshRateMode, settingMode1);
 
-        STEP("2. add screenProfile ") {
-            auto res = hgm_core.AddScreenProfile(id, width, height, phyWidth, phyHeight);
-            STEP_ASSERT_EQ(res, 0);
-        }
+            setResult = instance.SetRefreshRateMode(settingMode2);
+            STEP_ASSERT_EQ(setResult, 0);
+            refreshRateMode = instance.GetCurrentRefreshRateMode();
+            STEP_ASSERT_EQ(refreshRateMode, settingMode2);
 
-        STEP("3. set activeScreenProfile") {
-            hgm_core.SetActiveScreenId(id);
-            STEP_ASSERT_EQ(hgm_core.GetActiveScreenId(), id);
-        }
-
-        STEP("4. cal translate modifier preferred") {
-            HgmModifierProfile hgmModifierProfile = {0, 0, HgmModifierType::TRANSLATE};
-            auto preferred = hgm_core.CalModifierPreferred(hgmModifierProfile);
-            STEP_ASSERT_GT(preferred, 0);
-        }
-
-        STEP("5. cal scale modifier preferred") {
-            HgmModifierProfile hgmModifierProfile = {0, 0, HgmModifierType::SCALE};
-            auto preferred = hgm_core.CalModifierPreferred(hgmModifierProfile);
-            STEP_ASSERT_GT(preferred, 0);
-        }
-
-        STEP("6. cal rotation modifier preferred") {
-            HgmModifierProfile hgmModifierProfile = {0, 0, HgmModifierType::TRANSLATE};
-            auto preferred = hgm_core.CalModifierPreferred(hgmModifierProfile);
-            STEP_ASSERT_GT(preferred, 0);
+            setResult = instance.SetRefreshRateMode(settingMode1);
+            STEP_ASSERT_EQ(setResult, 0);
+            refreshRateMode = instance.GetCurrentRefreshRateMode();
+            STEP_ASSERT_EQ(refreshRateMode, settingMode1);
         }
     }
+}
+
+/**
+ * @tc.name: GetIdealPeriod
+ * @tc.desc: Test GetIdealPeriod
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, GetIdealPeriod, Function | SmallTest | Level2)
+{
+    auto &instance = HgmCore::Instance();
+    EXPECT_EQ(instance.GetIdealPeriod(30), IDEAL_30_PERIOD);
+    EXPECT_EQ(instance.GetIdealPeriod(60), IDEAL_60_PERIOD);
+    int32_t invalidValue = 0;
+    EXPECT_EQ(instance.GetIdealPeriod(invalidValue), 0);
+}
+
+/**
+ * @tc.name: GetLtpoEnabled
+ * @tc.desc: Test GetLtpoEnabled
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, GetLtpoEnabled, Function | SmallTest | Level2)
+{
+    auto &instance = HgmCore::Instance();
+    instance.SetLtpoEnabled(true);
+    instance.SetSupportedMaxTE(360);
+    instance.SetRefreshRateMode(HGM_REFRESHRATE_MODE_AUTO);
+    EXPECT_EQ(instance.IsLTPOSwitchOn(), true);
+    EXPECT_EQ(instance.GetSupportedMaxTE(), 360);
+    EXPECT_EQ(instance.GetCurrentRefreshRateMode(), static_cast<int32_t>(HGM_REFRESHRATE_MODE_AUTO));
+    EXPECT_EQ(instance.GetLtpoEnabled(), true);
+}
+
+/**
+ * @tc.name: NotifyScreenPowerStatus
+ * @tc.desc: Test NotifyScreenPowerStatus
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, NotifyScreenPowerStatus, Function | SmallTest | Level2)
+{
+    ScreenId screenId = 8;
+    auto &instance = HgmCore::Instance();
+    instance.NotifyScreenPowerStatus(screenId, POWER_STATUS_ON);
+    if (instance.hgmFrameRateMgr_ != nullptr) {
+        EXPECT_NE(instance.hgmFrameRateMgr_->curScreenId_, screenId);
+    }
+}
+
+
+/**
+ * @tc.name: RefreshRateModeChangeCallback
+ * @tc.desc: Test RefreshRateModeChangeCallback
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, RefreshRateModeChangeCallback, Function | SmallTest | Level2)
+{
+    auto &instance = HgmCore::Instance();
+    instance.RegisterRefreshRateModeChangeCallback([](int32_t num) {return;});
+    EXPECT_NE(instance.GetRefreshRateModeChangeCallback(), nullptr);
+}
+
+/**
+ * @tc.name: SetEnableDynamicMode
+ * @tc.desc: Test SetEnableDynamicMode
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, SetEnableDynamicMode, Function | SmallTest | Level1)
+{
+    auto &instance = HgmCore::Instance();
+    EXPECT_EQ(instance.GetEnableDynamicMode(), true);
+    instance.SetEnableDynamicMode(false);
+    EXPECT_EQ(instance.GetEnableDynamicMode(), false);
+}
+
+/**
+ * @tc.name: TestAbnormalCase
+ * @tc.desc: Verify the abnormal case of HgmCore
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, TestAbnormalCase, Function | SmallTest | Level4)
+{
+    auto &hgm = HgmCore::Instance();
+    hgm.Init();
+
+    auto mgr = hgm.GetFrameRateMgr();
+    std::string savedScreenStrategyId = mgr->curScreenStrategyId_;
+    EXPECT_EQ(savedScreenStrategyId, "LTPO-DEFAULT");
+    std::string invalidScreenStrategyId = "DEFAULT-INVALID";
+    mgr->curScreenStrategyId_ = invalidScreenStrategyId;
+    hgm.CheckCustomFrameRateModeValid();
+    mgr->curScreenStrategyId_ = savedScreenStrategyId;
+
+    int32_t savedFrameRateMode = hgm.customFrameRateMode_;
+    EXPECT_EQ(savedFrameRateMode, -1);
+    int32_t invalidValue = 66;
+    hgm.customFrameRateMode_ = invalidValue;
+    hgm.CheckCustomFrameRateModeValid();
+    hgm.GetCurrentRefreshRateModeName();
+
+    EXPECT_NE(hgm.mPolicyConfigData_, nullptr);
+    std::shared_ptr<PolicyConfigData> cachedPolicyConfigData = nullptr;
+    std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
+    EXPECT_EQ(hgm.mPolicyConfigData_, nullptr);
+    hgm.customFrameRateMode_ = invalidValue;
+    EXPECT_EQ(hgm.GetCurrentRefreshRateModeName(), invalidValue);
+    hgm.customFrameRateMode_ = 1;
+    EXPECT_EQ(hgm.GetCurrentRefreshRateModeName(), 60);
+    ScreenId screenId = 8;
+    hgm.GetScreenComponentRefreshRates(screenId);
+    hgm.customFrameRateMode_ = savedFrameRateMode;
+    std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
+    EXPECT_NE(hgm.mPolicyConfigData_, nullptr);
+}
+
+/**
+ * @tc.name: SetActualTimestamp
+ * @tc.desc: Verify the result of SetActualTimestamp function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, SetActualTimestamp, Function | SmallTest | Level2)
+{
+    auto &hgmCore = HgmCore::Instance();
+    int64_t timestamp = 1700;
+    hgmCore.SetActualTimestamp(timestamp);
+    EXPECT_EQ(hgmCore.GetActualTimestamp() == timestamp, true);
+}
+
+/**
+ * @tc.name: SetVsyncId
+ * @tc.desc: Verify the result of SetVsyncId function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, SetVsyncId, Function | SmallTest | Level2)
+{
+    auto &hgmCore = HgmCore::Instance();
+    uint64_t vsyncId = 1800;
+    hgmCore.SetVsyncId(vsyncId);
+    EXPECT_EQ(hgmCore.GetVsyncId() == vsyncId, true);
+}
+
+/**
+ * @tc.name: SetForceRefreshFlag
+ * @tc.desc: Verify the result of SetForceRefreshFlag function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, SetForceRefreshFlag, Function | SmallTest | Level2)
+{
+    auto &hgmCore = HgmCore::Instance();
+    bool isForceRefresh = false;
+    hgmCore.SetForceRefreshFlag(isForceRefresh);
+    EXPECT_EQ(hgmCore.GetForceRefreshFlag() == isForceRefresh, true);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkFontMgr.h>
+#include "drawing.h"
 
 #include "texgine_font_style.h"
 #include "texgine_font_style_set.h"
@@ -29,17 +29,19 @@ namespace Rosen {
 namespace TextEngine {
 class TexgineFontManager {
 public:
+    TexgineFontManager();
+
     /*
      * @brief Get default font manager
      */
     static std::shared_ptr<TexgineFontManager> RefDefault();
-    TexgineFontManager();
 
     /*
      * @brief Get the font manager
      */
-    sk_sp<SkFontMgr> GetFontMgr() const;
-    void SetFontMgr(const sk_sp<SkFontMgr> mgr);
+    std::shared_ptr<RSFontMgr> GetFontMgr() const;
+
+    void SetFontMgr(const std::shared_ptr<RSFontMgr> mgr);
 
     /*
      * @brief Use the system fallback to find a typeface for the given character.
@@ -61,8 +63,11 @@ public:
      */
     std::shared_ptr<TexgineFontStyleSet> MatchFamily(const std::string &familyName);
 
+    std::shared_ptr<TexgineTypeface> MatchFamilyStyle(const std::string &familyName,
+        const TexgineFontStyle &style);
+
 private:
-    sk_sp<SkFontMgr> fontMgr_;
+    std::shared_ptr<RSFontMgr> fontMgr_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

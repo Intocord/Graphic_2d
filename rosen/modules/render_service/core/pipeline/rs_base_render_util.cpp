@@ -1,3 +1,4 @@
+
 /*
  * Copyright (c) 2022 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,29 +16,51 @@
 
 #include "rs_base_render_util.h"
 
-#include <sys/time.h>
-#include <unordered_set>
 #include <parameters.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <unistd.h>
+#include <unordered_set>
 
 #include "common/rs_matrix3.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector3.h"
-#include "include/utils/SkCamera.h"
-#include "platform/common/rs_log.h"
-#include "png.h"
-#include "rs_trace.h"
-#include "transaction/rs_transaction_data.h"
-
-#ifdef USE_ROSEN_DRAWING
 #include "draw/clip.h"
+#include "drawable/rs_display_render_node_drawable.h"
 #include "effect/color_filter.h"
 #include "effect/color_matrix.h"
+#include "include/utils/SkCamera.h"
+#include "params/rs_surface_render_params.h"
+#include "pipeline/rs_surface_handler.h"
+#include "pipeline/rs_uni_render_thread.h"
+#include "pipeline/rs_uni_render_util.h"
+#include "platform/common/rs_log.h"
+#include "png.h"
+#include "rs_frame_rate_vote.h"
+#include "rs_trace.h"
+#include "system/rs_system_parameters.h"
+#include "transaction/rs_transaction_data.h"
 #include "utils/camera3d.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+const std::string DUMP_CACHESURFACE_DIR = "/data/cachesurface";
+const std::string DUMP_CANVASDRAWING_DIR = "/data/canvasdrawing";
+constexpr uint32_t API14 = 14;
+constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
+
+inline int64_t GenerateCurrentTimeStamp()
+{
+    struct timeval now;
+    if (gettimeofday(&now, nullptr) == 0) {
+        constexpr int64_t secToUsec = 1000 * 1000;
+        return static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    }
+    return 0;
+}
+}
 namespace Detail {
 // [PLANNING]: Use GPU to do the gamut conversion instead of these following works.
 using PixelTransformFunc = std::function<float(float)>;
@@ -49,9 +72,6 @@ const uint32_t STUB_PIXEL_FMT_RGBA_16161616 = 0X7fff0001;
 const uint32_t STUB_PIXEL_FMT_RGBA_1010102 = 0X7fff0002;
 constexpr uint32_t MATRIX_SIZE = 20; // colorMatrix size
 constexpr int BITMAP_DEPTH = 8;
-#ifdef USE_ROSEN_DRAWING
-constexpr int BYTES_PER_PIXEL = 4;
-#endif
 
 inline constexpr float PassThrough(float v)
 {
@@ -76,20 +96,20 @@ inline float SafePow(float x, float e)
 
 inline PixelTransformFunc GenOETF(float gamma)
 {
-    if (gamma == 1.0f || gamma == 0.0f) {
+    if (ROSEN_EQ(gamma, 1.0f) || ROSEN_EQ(gamma, 0.0f)) {
         return PassThrough;
     }
 
-    return std::bind(SafePow, std::placeholders::_1, 1.0f / gamma);
+    return [gamma](float x) { return SafePow(x, 1.0f / gamma); };
 }
 
 inline PixelTransformFunc GenEOTF(float gamma)
 {
-    if (gamma == 1.0f) {
+    if (ROSEN_EQ(gamma, 1.0f)) {
         return PassThrough;
     }
 
-    return std::bind(SafePow, std::placeholders::_1, gamma);
+    return [gamma](float x) { return SafePow(x, gamma); };
 }
 
 struct TransferParameters {
@@ -137,28 +157,28 @@ inline constexpr float FullResponse(float x, const TransferParameters& p)
 
 inline PixelTransformFunc GenOETF(const TransferParameters& params)
 {
-    if (params.g < 0) { // HDR
-        return std::bind(RcpResponsePq, std::placeholders::_1, params);
+    if (params.g < 0.0f) { // HDR
+        return [params](float x) { return RcpResponsePq(x, params); };
     }
 
-    if (params.e == 0.0f && params.f == 0.0f) {
-        return std::bind(RcpResponse, std::placeholders::_1, params);
+    if (ROSEN_EQ(params.e, 0.0f) && ROSEN_EQ(params.f, 0.0f)) {
+        return [params](float x) { return RcpResponse(x, params); };
     }
 
-    return std::bind(RcpFullResponse, std::placeholders::_1, params);
+    return [params](float x) { return RcpFullResponse(x, params); };
 }
 
 inline PixelTransformFunc GenEOTF(const TransferParameters& params)
 {
-    if (params.g < 0) {
-        return std::bind(ResponsePq, std::placeholders::_1, params);
+    if (params.g < 0.0f) {
+        return [params](float x) { return ResponsePq(x, params); };
     }
 
-    if (params.e == 0.0f && params.f == 0.0f) {
-        return std::bind(Response, std::placeholders::_1, params);
+    if (ROSEN_EQ(params.e, 0.0f) && ROSEN_EQ(params.f, 0.0f)) {
+        return [params](float x) { return Response(x, params); };
     }
 
-    return std::bind(FullResponse, std::placeholders::_1, params);
+    return [params](float x) { return FullResponse(x, params); };
 }
 
 float ACESToneMapping(float color, float targetLum)
@@ -179,7 +199,7 @@ inline PixelTransformFunc GenACESToneMapping(float targetLum)
         const float defaultLum = 200.f;
         targetLum = defaultLum;
     }
-    return std::bind(ACESToneMapping, std::placeholders::_1, targetLum);
+    return [targetLum](float color) { return ACESToneMapping(color, targetLum); };
 }
 
 Matrix3f GenRGBToXYZMatrix(const std::array<Vector2f, 3>& basePoints, const Vector2f& whitePoint)
@@ -214,20 +234,7 @@ Matrix3f GenRGBToXYZMatrix(const std::array<Vector2f, 3>& basePoints, const Vect
         BYBy * B.x_, BY, BYBy * (1 - B.x_ - B.y_)
     };
 }
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& InvertColorMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
-        0.402,  -1.174, -0.228, 1.0, 0.0,
-        -0.598, -0.174, -0.228, 1.0, 0.0,
-        -0.599, -1.175, 0.772,  1.0, 0.0,
-        0.0,    0.0,    0.0,    1.0, 0.0
-    };
-    static auto invertColorMat = SkColorFilters::Matrix(colorMatrix);
-    return invertColorMat;
-}
-#else
-static const std::shared_ptr<Drawing::ColorFilter>& InvertColorMat()
+static const std::shared_ptr<Drawing::ColorFilter> InvertColorMat(float hdrBrightnessRatio)
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
         0.402,  -1.174, -0.228, 1.0, 0.0,
@@ -235,26 +242,19 @@ static const std::shared_ptr<Drawing::ColorFilter>& InvertColorMat()
         -0.599, -1.175, 0.772,  1.0, 0.0,
         0.0,    0.0,    0.0,    1.0, 0.0
     };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto invertColorMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
+    if (!ROSEN_EQ(hdrBrightnessRatio, 1.f)) {
+        const Drawing::scalar brightnessMatrixArray[MATRIX_SIZE] = {
+            1.0,  0.0, 0.0, hdrBrightnessRatio - 1.0, 0.0,
+            0.0,  1.0, 0.0, hdrBrightnessRatio - 1.0, 0.0,
+            0.0,  0.0, 1.0, hdrBrightnessRatio - 1.0, 0.0,
+            0.0,  0.0, 0.0, 1.0, 0.0
+        };
+        return Drawing::ColorFilter::CreateComposeColorFilter(brightnessMatrixArray, colorMatrixArray);
+    }
+    static auto invertColorMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return invertColorMat;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& ProtanomalyMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
-        0.622,  0.377,  0.0, 0.0, 0.0,
-        0.264,  0.736,  0.0, 0.0, 0.0,
-        0.217,  -0.217, 1.0, 0.0, 0.0,
-        0.0,    0.0,    0.0, 1.0, 0.0
-    };
-    static auto protanomalyMat = SkColorFilters::Matrix(colorMatrix);
-    return protanomalyMat;
-}
-#else
 static const std::shared_ptr<Drawing::ColorFilter>& ProtanomalyMat()
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
@@ -263,26 +263,10 @@ static const std::shared_ptr<Drawing::ColorFilter>& ProtanomalyMat()
         0.217,  -0.217, 1.0, 0.0, 0.0,
         0.0,    0.0,    0.0, 1.0, 0.0
     };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto protanomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
+    static auto protanomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return protanomalyMat;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& DeuteranomalyMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
-        0.288,  0.712, 0.0, 0.0, 0.0,
-        0.053,  0.947, 0.0, 0.0, 0.0,
-        -0.258, 0.258, 1.0, 0.0, 0.0,
-        0.0,    0.0,   0.0, 1.0, 0.0
-    };
-    static auto deuteranomalyMat = SkColorFilters::Matrix(colorMatrix);
-    return deuteranomalyMat;
-}
-#else
 static const std::shared_ptr<Drawing::ColorFilter>& DeuteranomalyMat()
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
@@ -291,26 +275,10 @@ static const std::shared_ptr<Drawing::ColorFilter>& DeuteranomalyMat()
         -0.258, 0.258, 1.0, 0.0, 0.0,
         0.0,    0.0,   0.0, 1.0, 0.0
     };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto deuteranomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
+    static auto deuteranomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return deuteranomalyMat;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& TritanomalyMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
-        1.0, -0.806, 0.806, 0.0, 0.0,
-        0.0, 0.379,  0.621, 0.0, 0.0,
-        0.0, 0.105,  0.895, 0.0, 0.0,
-        0.0, 0.0,    0.0,   1.0, 0.0
-    };
-    static auto tritanomalyMat = SkColorFilters::Matrix(colorMatrix);
-    return tritanomalyMat;
-}
-#else
 static const std::shared_ptr<Drawing::ColorFilter>& TritanomalyMat()
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
@@ -319,96 +287,45 @@ static const std::shared_ptr<Drawing::ColorFilter>& TritanomalyMat()
         0.0, 0.105,  0.895, 0.0, 0.0,
         0.0, 0.0,    0.0,   1.0, 0.0
     };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto tritanomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
+    static auto tritanomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return tritanomalyMat;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& InvertProtanomalyMat()
+static const std::shared_ptr<Drawing::ColorFilter>& InvertProtanomalyMat()
 {
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
+    static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
         -0.109, -0.663, -0.228, 1.0, 0.0,
         -0.468, -0.304, -0.228, 1.0, 0.0,
         -0.516, -1.258, 0.772,  1.0, 0.0,
         0.0,    0.0,    0.0,    1.0, 0.0
     };
-    static auto invertProtanomalyMat = SkColorFilters::Matrix(colorMatrix);
+    static auto invertProtanomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return invertProtanomalyMat;
 }
-#else
-static const std::shared_ptr<Drawing::ColorFilter>& InvertProtanomalyMat()
+
+static const std::shared_ptr<Drawing::ColorFilter>& InvertDeuteranomalyMat()
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
-        0.025,  -0.796, -0.228, 1.0, 0.0,
-        -0.334, -0.438, -0.228, 1.0, 0.0,
-        -0.382, -1.392, 0.772,  1.0, 0.0,
-        0.0,    0.0,    0.0,    1.0, 0.0
-    };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto invertProtanomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
-    return invertProtanomalyMat;
-}
-#endif
-
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& InvertDeuteranomalyMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
         0.113,  -0.885, -0.228, 1.0, 0.0,
         -0.123, -0.649, -0.228, 1.0, 0.0,
         -0.434, -1.341, 0.772,  1.0, 0.0,
         0.0,    0.0,    0.0,    1.0, 0.0
     };
-    static auto invertDeuteranomalyMat = SkColorFilters::Matrix(colorMatrix);
+    static auto invertDeuteranomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return invertDeuteranomalyMat;
 }
-#else
-static const std::shared_ptr<Drawing::ColorFilter>& InvertDeuteranomalyMat()
+
+static const std::shared_ptr<Drawing::ColorFilter>& InvertTritanomalyMat()
 {
     static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
-        -0.31,  -0.462, -0.228, 1.0, 0.0,
-        -0.545, -0.227, -0.228, 1.0, 0.0,
-        -0.857, -0.917, 0.772,  1.0, 0.0,
-        0.0,    0.0,    0.0,    1.0, 0.0
-    };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto invertDeuteranomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
-    return invertDeuteranomalyMat;
-}
-#endif
-
-#ifndef USE_ROSEN_DRAWING
-static const sk_sp<SkColorFilter>& InvertTritanomalyMat()
-{
-    static const SkScalar colorMatrix[MATRIX_SIZE] = {
         0.402,  -0.792, -0.609, 1.0, 0.0,
         -0.598, 0.392,  -0.794, 1.0, 0.0,
         -0.598, 0.118,  -0.521, 1.0, 0.0,
         0.0,    0.0,    0.0,    1.0, 0.0
     };
-    static auto invertTritanomalyMat = SkColorFilters::Matrix(colorMatrix);
+    static auto invertTritanomalyMat = Drawing::ColorFilter::CreateFloatColorFilter(colorMatrixArray);
     return invertTritanomalyMat;
 }
-#else
-static const std::shared_ptr<Drawing::ColorFilter>& InvertTritanomalyMat()
-{
-    static const Drawing::scalar colorMatrixArray[MATRIX_SIZE] = {
-        0.401,  -1.98,  0.578, 1.0, 0.0,
-        -0.599, -0.796, 0.393, 1.0, 0.0,
-        -0.599, -1.07,  0.667, 1.0, 0.0,
-        0.0,    0.0,    0.0,   1.0, 0.0
-    };
-    Drawing::ColorMatrix colorMatrix;
-    colorMatrix.SetArray(colorMatrixArray);
-    static auto invertTritanomalyMat = Drawing::ColorFilter::CreateMatrixColorFilter(colorMatrix);
-    return invertTritanomalyMat;
-}
-#endif
 
 class SimpleColorSpace {
 public:
@@ -416,7 +333,7 @@ public:
     SimpleColorSpace(
         const std::array<Vector2f, 3>& basePoints,
         const Vector2f& whitePoint,
-        float gamma,
+        float gamma = 0.0f,
         PixelTransformFunc clamper = Saturate<float>
     ) noexcept
         : rgbToXyz_(GenRGBToXYZMatrix(basePoints, whitePoint)),
@@ -528,7 +445,7 @@ SimpleColorSpace &GetBT2020ColorSpace()
 bool IsValidMetaData(const std::vector<GraphicHDRMetaData> &metaDatas)
 {
     uint16_t validFlag = 0;
-    for (auto metaData : metaDatas) {
+    for (const auto& metaData : metaDatas) {
         validFlag ^= 1 << metaData.key;
     }
 
@@ -621,7 +538,7 @@ SimpleColorSpace& GetColorSpaceOfCertainGamut(GraphicColorGamut colorGamut,
     }
 }
 
-const uint16_t maxUint10 = 1023;
+const uint16_t MAX_UINT10 = 1023;
 float RGBUint8ToFloat(uint8_t val)
 {
     return val * 1.0f / 255.0f; // 255.0f is the max value.
@@ -630,7 +547,7 @@ float RGBUint8ToFloat(uint8_t val)
 // Used to transfer integers of pictures with color depth of 10 bits to float
 float RGBUint10ToFloat(uint16_t val)
 {
-    return val * 1.0f / maxUint10; // 1023.0f is the max value
+    return val * 1.0f / MAX_UINT10; // 1023.0f is the max value
 }
 
 uint8_t RGBFloatToUint8(float val)
@@ -642,7 +559,7 @@ uint8_t RGBFloatToUint8(float val)
 uint16_t RGBFloatToUint10(float val)
 {
     // 1023.0 is the max value, + 0.5f to avoid negative.
-    return static_cast<uint16_t>(Saturate(val) * maxUint10 + 0.5f);
+    return static_cast<uint16_t>(Saturate(val) * MAX_UINT10 + 0.5f);
 }
 
 Offset RGBUintToFloat(uint8_t* dst, uint8_t* src, int32_t pixelFormat, Vector3f &srcColor,
@@ -707,7 +624,7 @@ Offset RGBUintToFloat(uint8_t* dst, uint8_t* src, int32_t pixelFormat, Vector3f 
             return std::make_pair(4, 4); // 4 bytes per pixel.
         }
         default: {
-            RS_LOGE("RGBUintToFloat: unexpected pixelFormat(%d).", pixelFormat);
+            RS_LOGE("RGBUintToFloat: unexpected pixelFormat(%{public}d).", pixelFormat);
             return std::make_pair(0, 0);
         }
     }
@@ -765,25 +682,6 @@ bool ConvertBufferColorGamut(std::vector<uint8_t>& dstBuf, const sptr<OHOS::Surf
 
     return true;
 }
-
-#ifndef USE_ROSEN_DRAWING
-SkImageInfo GenerateSkImageInfo(const sptr<OHOS::SurfaceBuffer>& buffer)
-{
-    SkColorType colorType = (buffer->GetFormat() == GRAPHIC_PIXEL_FMT_BGRA_8888) ?
-        kBGRA_8888_SkColorType : kRGBA_8888_SkColorType;
-    return SkImageInfo::Make(buffer->GetWidth(), buffer->GetHeight(),
-        colorType, kPremul_SkAlphaType);
-}
-#else
-Drawing::BitmapFormat GenerateDrawingBitmapFormat(const sptr<OHOS::SurfaceBuffer>& buffer)
-{
-    Drawing::ColorType colorType = (buffer->GetFormat() == GRAPHIC_PIXEL_FMT_BGRA_8888) ?
-        Drawing::ColorType::COLORTYPE_BGRA_8888 : Drawing::ColorType::COLORTYPE_RGBA_8888;
-    Drawing::AlphaType alphaType = Drawing::AlphaType::ALPHATYPE_PREMUL;
-    Drawing::BitmapFormat format { colorType, alphaType };
-    return format;
-}
-#endif
 
 // YUV to RGBA: Pixel value conversion table
 static int Table_fv1[256] = { -180, -179, -177, -176, -174, -173, -172, -170, -169, -167, -166, -165, -163, -162,
@@ -853,8 +751,8 @@ bool ConvertYUV420SPToRGBA(std::vector<uint8_t>& rgbaBuf, const sptr<OHOS::Surfa
     int32_t bufferStride = srcBuf->GetStride();
     int32_t bufferSize = static_cast<int32_t>(srcBuf->GetSize());
     if (bufferWidth < 1 || bufferHeight < 1 || bufferStride < 1 || bufferSize < 1) {
-        RS_LOGE("RSBaseRenderUtil::ConvertYUV420SPToRGBA invalid buffer size, w/h/stride/size = [%d, %d, %d, %d]",
-            bufferWidth, bufferHeight, bufferStride, bufferSize);
+        RS_LOGE("RSBaseRenderUtil::ConvertYUV420SPToRGBA invalid buffer size, w/h/stride/size = [%{public}d,"
+            " %{public}d, %{public}d, %{public}d]", bufferWidth, bufferHeight, bufferStride, bufferSize);
         return false;
     }
 #ifdef PADDING_HEIGHT_32
@@ -869,7 +767,7 @@ bool ConvertYUV420SPToRGBA(std::vector<uint8_t>& rgbaBuf, const sptr<OHOS::Surfa
     int32_t totalLen = static_cast<int32_t>(len * yuvSizeFactor);
     if (bufferSize < totalLen) {
         RS_LOGE("RSBaseRenderUtil::ConvertYUV420SPToRGBA invalid buffer size, "
-            "w/h/stride/size/totalLen = [%d, %d, %d, %d, %d]",
+            "w/h/stride/size/totalLen = [%{public}d, %{public}d, %{public}d, %{public}d, %{public}d]",
             bufferWidth, srcBuf->GetHeight(), bufferStride, bufferSize, totalLen);
         return false;
     }
@@ -922,7 +820,7 @@ void RSBaseRenderUtil::SetNeedClient(bool flag)
 
 bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
 {
-    if (IsForceClient()) {
+    if (RSSystemProperties::IsForceClient()) {
         RS_LOGD("RsDebug RSBaseRenderUtil::IsNeedClient: client composition is force enabled.");
         return true;
     }
@@ -933,15 +831,6 @@ bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
     }
 
     const auto& property = node.GetRenderProperties();
-#ifndef USE_ROSEN_DRAWING
-    auto backgroundColor = static_cast<SkColor>(property.GetBackgroundColor().AsArgbInt());
-    // If node's gravity is not RESIZE and backgroundColor is not transparent,
-    // we check the src and dst size to decide whether to use client composition or not.
-    if (property.GetFrameGravity() != Gravity::RESIZE && SkColorGetA(backgroundColor) != SK_AlphaTRANSPARENT &&
-        (info.srcRect.w != info.dstRect.w || info.srcRect.h != info.dstRect.h)) {
-        return true;
-    }
-#else
     auto backgroundColor = static_cast<Drawing::ColorQuad>(property.GetBackgroundColor().AsArgbInt());
     // If node's gravity is not RESIZE and backgroundColor is not transparent,
     // we check the src and dst size to decide whether to use client composition or not.
@@ -950,7 +839,6 @@ bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
         (info.srcRect.w != info.dstRect.w || info.srcRect.h != info.dstRect.h)) {
         return true;
     }
-#endif
 
     if (property.GetBackgroundFilter() || property.GetFilter()) {
         RS_LOGD("RsDebug RSBaseRenderUtil::IsNeedClient enable composition client need filter");
@@ -974,13 +862,8 @@ bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
     return false;
 }
 
-bool RSBaseRenderUtil::IsForceClient()
-{
-    return (std::atoi((system::GetParameter("rosen.client_composition.enabled", "0")).c_str()) != 0);
-}
-
-BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(
-    const ScreenInfo& screenInfo, bool isPhysical)
+BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenInfo& screenInfo, bool isPhysical,
+    bool isProtected, GraphicColorGamut colorGamut, GraphicPixelFormat pixelFormat)
 {
     BufferRequestConfig config {};
     const auto width = isPhysical ? screenInfo.width : screenInfo.GetRotatedWidth();
@@ -988,100 +871,200 @@ BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(
     config.width = static_cast<int32_t>(width);
     config.height = static_cast<int32_t>(height);
     config.strideAlignment = 0x8; // default stride is 8 Bytes.
-    config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    config.colorGamut = isPhysical ? colorGamut : static_cast<GraphicColorGamut>(screenInfo.colorGamut);
+    config.format = isPhysical ? pixelFormat : screenInfo.pixelFormat;
     config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_MEM_FB;
+    if (isProtected) {
+        config.usage |= BUFFER_USAGE_PROTECTED | BUFFER_USAGE_DRM_REDRAW; // for redraw frameBuffer mem reservation
+    }
     config.timeout = 0;
     return config;
 }
 
-GSError RSBaseRenderUtil::DropFrameProcess(RSSurfaceHandler& node)
+GSError RSBaseRenderUtil::DropFrameProcess(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen)
 {
-    auto availableBufferCnt = node.GetAvailableBufferCount();
-    const auto& surfaceConsumer = node.GetConsumer();
+    auto availableBufferCnt = surfaceHandler.GetAvailableBufferCount();
+    const auto surfaceConsumer = surfaceHandler.GetConsumer();
     if (surfaceConsumer == nullptr) {
-        RS_LOGE("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %" PRIu64 "): surfaceConsumer is null!",
-            node.GetNodeId());
+        RS_LOGE("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "): surfaceConsumer is null!",
+            surfaceHandler.GetNodeId());
         return OHOS::GSERROR_NO_CONSUMER;
     }
 
-    int32_t maxDirtyListSize = static_cast<int32_t>(surfaceConsumer->GetQueueSize()) - 1;
-    // maxDirtyListSize > 2 means QueueSize >3 too
-    if (maxDirtyListSize > 2 && availableBufferCnt >= maxDirtyListSize) {
+    // maxDirtyListSize should minus one buffer used for displaying, and another one that has just been acquried.
+    int32_t maxDirtyListSize = static_cast<int32_t>(surfaceConsumer->GetQueueSize()) - 1 - 1;
+    // maxDirtyListSize > 1 means QueueSize >3 too
+    if (maxDirtyListSize > 1 && availableBufferCnt >= maxDirtyListSize) {
         RS_TRACE_NAME("DropFrame");
-        OHOS::sptr<SurfaceBuffer> cbuffer;
-        Rect damage;
-        sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
-        int64_t timestamp = 0;
-        auto ret = surfaceConsumer->AcquireBuffer(cbuffer, acquireFence, timestamp, damage);
+        IConsumerSurface::AcquireBufferReturnValue returnValue;
+        returnValue.fence = SyncFence::InvalidFence();
+        int32_t ret = surfaceConsumer->AcquireBuffer(returnValue, static_cast<int64_t>(presentWhen), false);
         if (ret != OHOS::SURFACE_ERROR_OK) {
-            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %" PRIu64 "): AcquireBuffer failed(ret: %d), do nothing ",
-                node.GetNodeId(), ret);
+            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64 "): AcquireBuffer failed("
+                " ret: %{public}d), do nothing ", surfaceHandler.GetNodeId(), ret);
             return OHOS::GSERROR_NO_BUFFER;
         }
 
-        ret = surfaceConsumer->ReleaseBuffer(cbuffer, SyncFence::INVALID_FENCE);
+        ret = surfaceConsumer->ReleaseBuffer(returnValue.buffer, returnValue.fence);
         if (ret != OHOS::SURFACE_ERROR_OK) {
-            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %" PRIu64
-                    "): ReleaseBuffer failed(ret: %d), Acquire done ",
-                node.GetNodeId(), ret);
+            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64
+                    "): ReleaseBuffer failed(ret: %{public}d), Acquire done ",
+                surfaceHandler.GetNodeId(), ret);
         }
-        node.ReduceAvailableBuffer();
-        RS_LOGD("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %" PRIu64 "), drop one frame", node.GetNodeId());
+        surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(surfaceConsumer->GetAvailableBufferCount()));
+        RS_LOGD("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "), drop one frame",
+            surfaceHandler.GetNodeId());
     }
 
     return OHOS::GSERROR_OK;
 }
 
-bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler)
+Drawing::ColorType RSBaseRenderUtil::GetColorTypeFromBufferFormat(int32_t pixelFmt)
 {
-    auto availableBufferCnt = surfaceHandler.GetAvailableBufferCount();
-    if (availableBufferCnt <= 0) {
-        // this node has no new buffer, try use old buffer.
+    switch (pixelFmt) {
+        case GRAPHIC_PIXEL_FMT_RGBA_8888:
+            return Drawing::ColorType::COLORTYPE_RGBA_8888;
+        case GRAPHIC_PIXEL_FMT_RGBX_8888:
+            return Drawing::ColorType::COLORTYPE_RGB_888X;
+        case GRAPHIC_PIXEL_FMT_BGRA_8888 :
+            return Drawing::ColorType::COLORTYPE_BGRA_8888;
+        case GRAPHIC_PIXEL_FMT_RGB_565:
+            return Drawing::ColorType::COLORTYPE_RGB_565;
+        case GRAPHIC_PIXEL_FMT_YCBCR_P010:
+        case GRAPHIC_PIXEL_FMT_YCRCB_P010:
+        case GRAPHIC_PIXEL_FMT_RGBA_1010102:
+            return Drawing::ColorType::COLORTYPE_RGBA_1010102;
+        default:
+            return Drawing::ColorType::COLORTYPE_RGBA_8888;
+    }
+}
+
+Rect RSBaseRenderUtil::MergeBufferDamages(const std::vector<Rect>& damages)
+{
+    RectI damage;
+    std::for_each(damages.begin(), damages.end(), [&damage](const Rect& damageRect) {
+        damage = damage.JoinRect(RectI(damageRect.x, damageRect.y, damageRect.w, damageRect.h));
+    });
+    return {damage.left_, damage.top_, damage.width_, damage.height_};
+}
+
+bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
+    uint64_t presentWhen, bool dropFrameByPidEnable)
+{
+    if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
     }
-    auto& consumer = surfaceHandler.GetConsumer();
+    const auto& consumer = surfaceHandler.GetConsumer();
     if (consumer == nullptr) {
+        RS_LOGE("Consume and update buffer fail for consumer is nullptr");
         return false;
     }
 
-    DropFrameProcess(surfaceHandler);
-    sptr<SurfaceBuffer> buffer;
-    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
-    int64_t timestamp = 0;
-    Rect damage;
-    auto ret = consumer->AcquireBuffer(buffer, acquireFence, timestamp, damage);
-    if (buffer == nullptr || ret != SURFACE_ERROR_OK) {
-        RS_LOGE("RsDebug surfaceHandler(id: %" PRIu64 ") AcquireBuffer failed(ret: %d)!",
-            surfaceHandler.GetNodeId(), ret);
-        return false;
+    // check presentWhen conversion validation range
+    bool presentWhenValid = presentWhen <= static_cast<uint64_t>(INT64_MAX);
+    bool acqiureWithPTSEnable =
+        RSUniRenderJudgement::IsUniRender() && RSSystemParameters::GetControlBufferConsumeEnabled();
+    uint64_t acquireTimeStamp = presentWhen;
+    if (!presentWhenValid || !acqiureWithPTSEnable) {
+        acquireTimeStamp = CONSUME_DIRECTLY;
+        RS_LOGD("RSBaseRenderUtil::ConsumeAndUpdateBuffer ignore presentWhen "\
+            "[acqiureWithPTSEnable:%{public}d, presentWhenValid:%{public}d]", acqiureWithPTSEnable, presentWhenValid);
     }
 
-    surfaceHandler.SetBuffer(buffer, acquireFence, damage, timestamp);
-    surfaceHandler.SetCurrentFrameBufferConsumed();
-    RS_LOGD("RsDebug surfaceHandler(id: %" PRIu64 ") AcquireBuffer success, timestamp = %" PRId64 ".",
-        surfaceHandler.GetNodeId(), timestamp);
-    surfaceHandler.ReduceAvailableBuffer();
+    std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer;
+    if (surfaceHandler.GetHoldBuffer() == nullptr) {
+        IConsumerSurface::AcquireBufferReturnValue returnValue;
+        int32_t ret;
+        if (acqiureWithPTSEnable && dropFrameByPidEnable) {
+            ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
+        } else {
+            ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
+        }
+        if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
+            RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
+                surfaceHandler.GetNodeId(), ret);
+            surfaceBuffer = nullptr;
+            return false;
+        }
+        surfaceBuffer = std::make_shared<RSSurfaceHandler::SurfaceBufferEntry>();
+        surfaceBuffer->buffer = returnValue.buffer;
+        surfaceBuffer->acquireFence = returnValue.fence;
+        surfaceBuffer->timestamp = returnValue.timestamp;
+        RS_LOGD_IF(DEBUG_PIPELINE,
+            "RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
+            "%{public}" PRIu64 ", buffer timestamp = %{public}" PRId64 ", seq = %{public}" PRIu32 ".",
+            surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp, surfaceBuffer->buffer->GetSeqNum());
+        RS_TRACE_NAME_FMT("RsDebug surfaceHandler(id: %" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
+            "%" PRIu64 ", buffer timestamp = %" PRId64 ", seq = %" PRIu32 ".",
+            surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
+            surfaceBuffer->buffer->GetSeqNum());
+        // The damages of buffer will be merged here, only single damage is supported so far
+        Rect damageAfterMerge = MergeBufferDamages(returnValue.damages);
+        if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
+                surfaceHandler.GetNodeId());
+        }
+        // Flip damage because the rect is specified relative to the bottom-left of the surface in gl,
+        // but the damages is specified relative to the top-left in rs.
+        // The damages in vk is also transformed to the same as gl now.
+        // [planning]: Unify the damage's coordinate systems of vk and gl.
+        damageAfterMerge.y = surfaceBuffer->buffer->GetHeight() - damageAfterMerge.y - damageAfterMerge.h;
+        surfaceBuffer->damageRect = damageAfterMerge;
+        if (consumer->IsBufferHold()) {
+            surfaceHandler.SetHoldBuffer(surfaceBuffer);
+            surfaceBuffer = nullptr;
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") set hold buffer",
+                surfaceHandler.GetNodeId());
+            return true;
+        }
+    }
+    if (consumer->IsBufferHold()) {
+        surfaceBuffer = surfaceHandler.GetHoldBuffer();
+        surfaceHandler.SetHoldBuffer(nullptr);
+        consumer->SetBufferHold(false);
+        RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") consume hold buffer", surfaceHandler.GetNodeId());
+    }
+    if (surfaceBuffer == nullptr || surfaceBuffer->buffer == nullptr) {
+        RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") no buffer to consume", surfaceHandler.GetNodeId());
+        return false;
+    }
+    surfaceHandler.ConsumeAndUpdateBuffer(*surfaceBuffer);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
+        consumer->GetSurfaceSourceType(), surfaceBuffer->buffer);
+    surfaceBuffer = nullptr;
+    surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
+    // should drop frame after acquire buffer to avoid drop key frame
+    DropFrameProcess(surfaceHandler, acquireTimeStamp);
+#ifdef RS_ENABLE_GPU
+    auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+    if (!renderEngine) {
+        return true;
+    }
+    renderEngine->RegisterDeleteBufferListener(surfaceHandler);
     return true;
+#else
+    return true;
+#endif
 }
 
 bool RSBaseRenderUtil::ReleaseBuffer(RSSurfaceHandler& surfaceHandler)
 {
-    auto& consumer = surfaceHandler.GetConsumer();
+    auto consumer = surfaceHandler.GetConsumer();
     if (consumer == nullptr) {
         return false;
     }
 
-    auto& preBuffer = surfaceHandler.GetPreBuffer();
-    if (preBuffer.buffer != nullptr) {
-        auto ret = consumer->ReleaseBuffer(preBuffer.buffer, preBuffer.releaseFence);
+    auto preBuffer = surfaceHandler.GetPreBuffer();
+    if (preBuffer != nullptr) {
+        auto ret = consumer->ReleaseBuffer(preBuffer, surfaceHandler.GetPreBufferReleaseFence());
         if (ret != OHOS::SURFACE_ERROR_OK) {
-            RS_LOGE("RsDebug surfaceHandler(id: %" PRIu64 ") ReleaseBuffer failed(ret: %d)!",
+            RS_LOGD("RsDebug surfaceHandler(id: %{public}" PRIu64 ") ReleaseBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);
             return false;
         }
         // reset prevBuffer if we release it successfully,
         // to avoid releasing the same buffer next frame in some situations.
-        preBuffer.Reset();
+        surfaceHandler.ResetPreBuffer();
     }
 
     return true;
@@ -1109,46 +1092,13 @@ bool RSBaseRenderUtil::IsColorFilterModeValid(ColorFilterMode mode)
     return valid;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSBaseRenderUtil::SetColorFilterModeToPaint(ColorFilterMode colorFilterMode, SkPaint& paint)
-{
-    switch (colorFilterMode) {
-        case ColorFilterMode::INVERT_COLOR_ENABLE_MODE:
-            paint.setColorFilter(Detail::InvertColorMat());
-            break;
-        case ColorFilterMode::DALTONIZATION_PROTANOMALY_MODE:
-            paint.setColorFilter(Detail::ProtanomalyMat());
-            break;
-        case ColorFilterMode::DALTONIZATION_DEUTERANOMALY_MODE:
-            paint.setColorFilter(Detail::DeuteranomalyMat());
-            break;
-        case ColorFilterMode::DALTONIZATION_TRITANOMALY_MODE:
-            paint.setColorFilter(Detail::TritanomalyMat());
-            break;
-        case ColorFilterMode::INVERT_DALTONIZATION_PROTANOMALY_MODE:
-            paint.setColorFilter(Detail::InvertProtanomalyMat());
-            break;
-        case ColorFilterMode::INVERT_DALTONIZATION_DEUTERANOMALY_MODE:
-            paint.setColorFilter(Detail::InvertDeuteranomalyMat());
-            break;
-        case ColorFilterMode::INVERT_DALTONIZATION_TRITANOMALY_MODE:
-            paint.setColorFilter(Detail::InvertTritanomalyMat());
-            break;
-        // INVERT_COLOR_DISABLE_MODE and DALTONIZATION_NORMAL_MODE couldn't be in this process
-        case ColorFilterMode::INVERT_COLOR_DISABLE_MODE:
-        case ColorFilterMode::DALTONIZATION_NORMAL_MODE:
-        case ColorFilterMode::COLOR_FILTER_END:
-        default:
-            paint.setColorFilter(nullptr);
-    }
-}
-#else
-void RSBaseRenderUtil::SetColorFilterModeToPaint(ColorFilterMode colorFilterMode, Drawing::Brush& paint)
+void RSBaseRenderUtil::SetColorFilterModeToPaint(ColorFilterMode colorFilterMode,
+    Drawing::Brush& paint, float hdrBrightnessRatio)
 {
     Drawing::Filter filter;
     switch (colorFilterMode) {
         case ColorFilterMode::INVERT_COLOR_ENABLE_MODE:
-            filter.SetColorFilter(Detail::InvertColorMat());
+            filter.SetColorFilter(Detail::InvertColorMat(hdrBrightnessRatio));
             break;
         case ColorFilterMode::DALTONIZATION_PROTANOMALY_MODE:
             filter.SetColorFilter(Detail::ProtanomalyMat());
@@ -1178,7 +1128,6 @@ void RSBaseRenderUtil::SetColorFilterModeToPaint(ColorFilterMode colorFilterMode
     }
     paint.SetFilter(filter);
 }
-#endif
 
 bool RSBaseRenderUtil::IsBufferValid(const sptr<SurfaceBuffer>& buffer)
 {
@@ -1187,38 +1136,53 @@ bool RSBaseRenderUtil::IsBufferValid(const sptr<SurfaceBuffer>& buffer)
         return false;
     }
     auto addr = buffer->GetVirAddr();
-    if (addr == nullptr) {
+    // DRM buffers addr is nullptr
+    if (addr == nullptr && !(buffer->GetUsage() & BUFFER_USAGE_PROTECTED)) {
         RS_LOGE("RSBaseRenderUtil: buffer has no vir addr");
         return false;
     }
     if (buffer->GetWidth() <= 0 || buffer->GetHeight() <= 0) {
-        RS_LOGE("RSBaseRenderUtil: this buffer has negative width or height [%d %d]",
+        RS_LOGE("RSBaseRenderUtil: this buffer has negative width or height [%{public}d %{public}d]",
             buffer->GetWidth(), buffer->GetHeight());
         return false;
     }
     return true;
 }
 
-#ifndef USE_ROSEN_DRAWING
-SkMatrix RSBaseRenderUtil::GetSurfaceTransformMatrix(GraphicTransformType rotationTransform, const RectF& bounds)
+GraphicTransformType RSBaseRenderUtil::GetSurfaceBufferTransformType(
+    const sptr<IConsumerSurface>& consumer, const sptr<SurfaceBuffer>& buffer)
 {
-    SkMatrix matrix;
-    const float boundsWidth = bounds.GetWidth();
-    const float boundsHeight = bounds.GetHeight();
+    auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    if (consumer == nullptr || buffer == nullptr) {
+        return transformType;
+    }
+    if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
+        RS_LOGE("RSBaseRenderUtil::GetSurfaceBufferTransformType GetSurfaceBufferTransformType failed");
+    }
+    return transformType;
+}
+
+Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(
+    GraphicTransformType rotationTransform, const RectF &bounds, const RectF &bufferBounds, Gravity gravity)
+{
+    Drawing::Matrix matrix;
+    const float bufferWidth = bufferBounds.GetWidth();
+    const float bufferHeight = bufferBounds.GetHeight();
+
     switch (rotationTransform) {
         case GraphicTransformType::GRAPHIC_ROTATE_90: {
-            matrix.preTranslate(0, boundsHeight);
-            matrix.preRotate(-90); // rotate 90 degrees anti-clockwise at last.
+            matrix.PreTranslate(0, bufferHeight);
+            matrix.PreRotate(-90);  // rotate 90 degrees anti-clockwise at last.
             break;
         }
         case GraphicTransformType::GRAPHIC_ROTATE_180: {
-            matrix.preTranslate(boundsWidth, boundsHeight);
-            matrix.preRotate(-180); // rotate 180 degrees anti-clockwise at last.
+            matrix.PreTranslate(bufferWidth, bufferHeight);
+            matrix.PreRotate(-180);  // rotate 180 degrees anti-clockwise at last.
             break;
         }
         case GraphicTransformType::GRAPHIC_ROTATE_270: {
-            matrix.preTranslate(boundsWidth, 0);
-            matrix.preRotate(-270); // rotate 270 degrees anti-clockwise at last.
+            matrix.PreTranslate(bufferWidth, 0);
+            matrix.PreRotate(-270); // rotate 270 degrees anti-clockwise at last.
             break;
         }
         default:
@@ -1227,21 +1191,38 @@ SkMatrix RSBaseRenderUtil::GetSurfaceTransformMatrix(GraphicTransformType rotati
 
     return matrix;
 }
-#else
-Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(GraphicTransformType rotationTransform, const RectF& bounds)
+
+Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrixForRotationFixed(
+    GraphicTransformType rotationTransform, const RectF &bounds, const RectF &bufferBounds, Gravity gravity)
 {
     Drawing::Matrix matrix;
     const float boundsWidth = bounds.GetWidth();
     const float boundsHeight = bounds.GetHeight();
+    const float bufferHeight = bufferBounds.GetHeight();
+    float heightAdjust = boundsHeight;
+
+    static std::unordered_set<Gravity> resizeGravities = {Gravity::RESIZE,
+        Gravity::RESIZE_ASPECT,
+        Gravity::RESIZE_ASPECT_TOP_LEFT,
+        Gravity::RESIZE_ASPECT_BOTTOM_RIGHT,
+        Gravity::RESIZE_ASPECT_FILL,
+        Gravity::RESIZE_ASPECT_FILL_TOP_LEFT,
+        Gravity::RESIZE_ASPECT_FILL_BOTTOM_RIGHT};
+    if (resizeGravities.find(gravity) != resizeGravities.end()) {
+        heightAdjust = boundsHeight;
+    } else if (bufferHeight > 0) {
+        heightAdjust = std::min(bufferHeight, boundsHeight);
+    }
+
     switch (rotationTransform) {
         case GraphicTransformType::GRAPHIC_ROTATE_90: {
-            matrix.PreTranslate(0, boundsHeight);
-            matrix.PreRotate(-90); // rotate 90 degrees anti-clockwise at last.
+            matrix.PreTranslate(0, heightAdjust);
+            matrix.PreRotate(-90);  // rotate 90 degrees anti-clockwise at last.
             break;
         }
         case GraphicTransformType::GRAPHIC_ROTATE_180: {
-            matrix.PreTranslate(boundsWidth, boundsHeight);
-            matrix.PreRotate(-180); // rotate 180 degrees anti-clockwise at last.
+            matrix.PreTranslate(boundsWidth, heightAdjust);
+            matrix.PreRotate(-180);  // rotate 180 degrees anti-clockwise at last.
             break;
         }
         case GraphicTransformType::GRAPHIC_ROTATE_270: {
@@ -1255,27 +1236,17 @@ Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(GraphicTransformType
 
     return matrix;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-SkMatrix RSBaseRenderUtil::GetGravityMatrix(Gravity gravity, const sptr<SurfaceBuffer>& buffer, const RectF& bounds)
-{
-    SkMatrix gravityMatrix;
-#else
 Drawing::Matrix RSBaseRenderUtil::GetGravityMatrix(
-    Gravity gravity, const sptr<SurfaceBuffer>& buffer, const RectF& bounds)
+    Gravity gravity, const RectF& bufferSize, const RectF& bounds)
 {
     Drawing::Matrix gravityMatrix;
-#endif
-    if (buffer == nullptr) {
-        return gravityMatrix;
-    }
 
-    auto frameWidth = static_cast<float>(buffer->GetSurfaceBufferWidth());
-    auto frameHeight = static_cast<float>(buffer->GetSurfaceBufferHeight());
+    auto frameWidth = bufferSize.GetWidth();
+    auto frameHeight = bufferSize.GetHeight();
     const float boundsWidth = bounds.GetWidth();
     const float boundsHeight = bounds.GetHeight();
-    if (frameWidth == boundsWidth && frameHeight == boundsHeight) {
+    if (ROSEN_EQ(frameWidth, boundsWidth) && ROSEN_EQ(frameHeight, boundsHeight)) {
         return gravityMatrix;
     }
 
@@ -1287,67 +1258,123 @@ Drawing::Matrix RSBaseRenderUtil::GetGravityMatrix(
     return gravityMatrix;
 }
 
+ScreenId RSBaseRenderUtil::GetScreenIdFromSurfaceRenderParams(RSSurfaceRenderParams* nodeParams)
+{
+    ScreenId screenId = 0;
+    if (gettid() == RSUniRenderThread::Instance().GetTid()) { // Check whether the thread is in the UniRenderThread.
+        auto ancestorDrawable = nodeParams->GetAncestorDisplayDrawable().lock();
+        if (ancestorDrawable == nullptr) {
+            return screenId;
+        }
+        auto ancestorDisplayDrawable =
+            std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(ancestorDrawable);
+        if (ancestorDisplayDrawable == nullptr) {
+            return screenId;
+        }
+        auto& ancestorParam = ancestorDisplayDrawable->GetRenderParams();
+        if (ancestorParam == nullptr) {
+            return screenId;
+        }
+        auto renderParams = static_cast<RSDisplayRenderParams*>(ancestorParam.get());
+        if (renderParams == nullptr) {
+            return screenId;
+        }
+        screenId = renderParams->GetScreenId();
+    } else {
+        std::shared_ptr<RSDisplayRenderNode> ancestor = nullptr;
+        auto displayLock = nodeParams->GetAncestorDisplayNode().lock();
+        if (displayLock != nullptr) {
+            ancestor = displayLock->ReinterpretCastTo<RSDisplayRenderNode>();
+        }
+        if (ancestor == nullptr) {
+            return screenId;
+        }
+        screenId = ancestor->GetScreenId();
+    }
+    return screenId;
+}
+
+int32_t RSBaseRenderUtil::GetScreenRotationOffset(RSSurfaceRenderParams* nodeParams)
+{
+    int32_t rotationDegree = 0;
+    if (nodeParams == nullptr) {
+        return rotationDegree;
+    }
+
+    bool isCameraRotationCompensation = RSSystemParameters::GetMultimediaEnableCameraRotationCompensation();
+    uint32_t apiCompatibleVersion = nodeParams->GetApiCompatibleVersion();
+    if (isCameraRotationCompensation && apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION &&
+        apiCompatibleVersion < API14) {
+        return rotationDegree;
+    }
+
+    ScreenId screenId = GetScreenIdFromSurfaceRenderParams(nodeParams);
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager) {
+        rotationDegree =
+            static_cast<int32_t>(RSBaseRenderUtil::RotateEnumToInt(screenManager->GetScreenCorrection(screenId)));
+    } else {
+        RS_LOGE("RSBaseRenderUtil::GetScreenRotationOffset: screenManager is nullptr");
+    }
+    RS_LOGD("RSBaseRenderUtil::GetScreenRotationOffset: ScreenId: %{public}" PRIu64 ", RotationOffset: %{public}d",
+        screenId, rotationDegree);
+    return rotationDegree;
+}
+
+#ifdef RS_ENABLE_GPU
 void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType transform, Gravity gravity,
-    RectF& localBounds, BufferDrawParam& params)
+    RectF &localBounds, BufferDrawParam &params, RSSurfaceRenderParams *nodeParams)
 {
     // the surface can rotate itself.
     auto rotationTransform = GetRotateTransform(transform);
-#ifndef USE_ROSEN_DRAWING
-    params.matrix.preConcat(RSBaseRenderUtil::GetSurfaceTransformMatrix(rotationTransform, localBounds));
-#else
-    params.matrix.PreConcat(RSBaseRenderUtil::GetSurfaceTransformMatrix(rotationTransform, localBounds));
-#endif
+    int extraRotation = 0;
+    if (nodeParams != nullptr && nodeParams->GetFixRotationByUser()) {
+        int32_t rotationDegree = GetScreenRotationOffset(nodeParams);
+        int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(nodeParams->GetLayerInfo().matrix);
+        extraRotation = degree - rotationDegree;
+    }
+
+    rotationTransform = static_cast<GraphicTransformType>(
+        (rotationTransform + extraRotation / RS_ROTATION_90 + SCREEN_ROTATION_NUM) % SCREEN_ROTATION_NUM);
+
+    RectF bufferBounds = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (params.buffer != nullptr) {
+        bufferBounds = {0.0f, 0.0f, params.buffer->GetSurfaceBufferWidth(), params.buffer->GetSurfaceBufferHeight()};
+        if (rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+            rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_270) {
+            std::swap(bufferBounds.width_, bufferBounds.height_);
+        }
+    }
+
+    // deal with buffer's gravity effect in node's inner space.
+    params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, bufferBounds, localBounds));
+    params.matrix.PreConcat(
+        RSBaseRenderUtil::GetSurfaceTransformMatrix(rotationTransform, localBounds, bufferBounds, gravity));
     if (rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_270) {
         // after rotate, we should swap dstRect and bound's width and height.
         std::swap(localBounds.width_, localBounds.height_);
-#ifndef USE_ROSEN_DRAWING
-        params.dstRect = SkRect::MakeWH(localBounds.GetWidth(), localBounds.GetHeight());
-#else
-        params.dstRect = Drawing::Rect(0, 0, localBounds.GetWidth(), localBounds.GetHeight());
-#endif
     }
-
-    // deal with buffer's gravity effect in node's inner space.
-#ifndef USE_ROSEN_DRAWING
-    params.matrix.preConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, params.buffer, localBounds));
-#else
-    params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, params.buffer, localBounds));
-#endif
     // because we use the gravity matrix above(which will implicitly includes scale effect),
     // we must disable the scale effect that from srcRect to dstRect.
-    params.dstRect = params.srcRect;
+    if (UNLIKELY(params.hasCropMetadata)) {
+        params.dstRect = Drawing::Rect(0, 0,
+            params.buffer->GetSurfaceBufferWidth(), params.buffer->GetSurfaceBufferHeight());
+    } else {
+        params.dstRect = params.srcRect;
+    }
 }
-
+#endif
 void RSBaseRenderUtil::FlipMatrix(GraphicTransformType transform, BufferDrawParam& params)
 {
-#ifndef USE_ROSEN_DRAWING
-    const int angle = 180;
-    Sk3DView sk3DView;
-    switch (GetFlipTransform(transform)) {
-        case GraphicTransformType::GRAPHIC_FLIP_H: {
-            sk3DView.rotateY(angle);
-            break;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_V: {
-            sk3DView.rotateX(angle);
-            break;
-        }
-        default: {
-            return;
-        }
+    GraphicTransformType type = GetFlipTransform(transform);
+    if (type != GraphicTransformType::GRAPHIC_FLIP_H && type != GraphicTransformType::GRAPHIC_FLIP_V) {
+        return;
     }
-    RS_LOGD("RSBaseRenderUtil::FlipMatrix %d", transform);
-    SkMatrix flip;
-    sk3DView.getMatrix(&flip);
-    const float half = 0.5f;
-    flip.preTranslate(-half * params.dstRect.width(), -half * params.dstRect.height());
-    flip.postTranslate(half * params.dstRect.width(), half * params.dstRect.height());
-    params.matrix.preConcat(flip);
-#else
+
     const int angle = 180;
     Drawing::Camera3D camera3D;
-    switch (GetFlipTransform(transform)) {
+    switch (type) {
         case GraphicTransformType::GRAPHIC_FLIP_H: {
             camera3D.RotateYDegrees(angle);
             break;
@@ -1360,33 +1387,17 @@ void RSBaseRenderUtil::FlipMatrix(GraphicTransformType transform, BufferDrawPara
             return;
         }
     }
-    RS_LOGD("RSBaseRenderUtil::FlipMatrix %d", transform);
+    RS_LOGD("RSBaseRenderUtil::FlipMatrix %{public}d", transform);
     Drawing::Matrix flip;
     camera3D.ApplyToMatrix(flip);
     const float half = 0.5f;
     flip.PreTranslate(-half * params.dstRect.GetWidth(), -half * params.dstRect.GetHeight());
-    Drawing::Matrix tmpMatrix;
-    tmpMatrix.Translate(half * params.dstRect.GetWidth(), half * params.dstRect.GetHeight());
-    flip = tmpMatrix * flip;
-    params.matrix = params.matrix * flip;
-#endif
+    flip.PostTranslate(half * params.dstRect.GetWidth(), half * params.dstRect.GetHeight());
+    params.matrix.PreConcat(flip);
 }
 
 void RSBaseRenderUtil::SetPropertiesForCanvas(RSPaintFilterCanvas& canvas, const BufferDrawParam& params)
 {
-#ifndef USE_ROSEN_DRAWING
-    if (params.isNeedClip) {
-        if (!params.cornerRadius.IsZero()) {
-            canvas.clipRRect(RSPropertiesPainter::RRect2SkRRect(params.clipRRect), true);
-        } else {
-            canvas.clipRect(params.clipRect);
-        }
-    }
-    if (SkColorGetA(params.backgroundColor) != SK_AlphaTRANSPARENT) {
-        canvas.drawColor(params.backgroundColor);
-    }
-    canvas.concat(params.matrix);
-#else
     if (params.isNeedClip) {
         if (!params.cornerRadius.IsZero()) {
             canvas.ClipRoundRect(
@@ -1396,19 +1407,13 @@ void RSBaseRenderUtil::SetPropertiesForCanvas(RSPaintFilterCanvas& canvas, const
         }
     }
     if (Drawing::Color::ColorQuadGetA(params.backgroundColor) != Drawing::Color::COLOR_TRANSPARENT) {
-        canvas.Clear(params.backgroundColor);
+        canvas.DrawColor(params.backgroundColor);
     }
     canvas.ConcatMatrix(params.matrix);
-#endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-bool RSBaseRenderUtil::ConvertBufferToBitmap(sptr<SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
-    GraphicColorGamut dstGamut, SkBitmap& bitmap, const std::vector<GraphicHDRMetaData>& metaDatas)
-#else
 bool RSBaseRenderUtil::ConvertBufferToBitmap(sptr<SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
     GraphicColorGamut dstGamut, Drawing::Bitmap& bitmap, const std::vector<GraphicHDRMetaData>& metaDatas)
-#endif
 {
     if (!IsBufferValid(buffer)) {
         return false;
@@ -1431,22 +1436,6 @@ bool RSBaseRenderUtil::ConvertBufferToBitmap(sptr<SurfaceBuffer> buffer, std::ve
     return bitmapCreated;
 }
 
-#ifndef USE_ROSEN_DRAWING
-bool RSBaseRenderUtil::CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
-    SkBitmap& bitmap)
-{
-    newBuffer.resize(buffer->GetWidth() * buffer->GetHeight() * 4, 0); // 4 is color channel
-    if (!Detail::ConvertYUV420SPToRGBA(newBuffer, buffer)) {
-        return false;
-    }
-
-    SkColorType colorType = kRGBA_8888_SkColorType;
-    SkImageInfo imageInfo = SkImageInfo::Make(buffer->GetWidth(), buffer->GetHeight(),
-        colorType, kPremul_SkAlphaType);
-    SkPixmap pixmap(imageInfo, newBuffer.data(), buffer->GetWidth() * 4); // 4 is color channel
-    return bitmap.installPixels(pixmap);
-}
-#else
 bool RSBaseRenderUtil::CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
     Drawing::Bitmap& bitmap)
 {
@@ -1455,43 +1444,30 @@ bool RSBaseRenderUtil::CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, s
         return false;
     }
 
-    Drawing::BitmapFormat format { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
-    bitmap.Build(buffer->GetWidth(), buffer->GetHeight(), format);
-    bitmap.SetPixels(newBuffer.data());
+    Drawing::ImageInfo imageInfo(buffer->GetWidth(), buffer->GetHeight(),
+        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    bitmap.InstallPixels(imageInfo, newBuffer.data(), buffer->GetWidth() * 4);
     return true;
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-bool RSBaseRenderUtil::CreateBitmap(sptr<OHOS::SurfaceBuffer> buffer, SkBitmap& bitmap)
-{
-    SkImageInfo imageInfo = Detail::GenerateSkImageInfo(buffer);
-    SkPixmap pixmap(imageInfo, buffer->GetVirAddr(), buffer->GetStride());
-    return bitmap.installPixels(pixmap);
-}
-
-bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
-    SkBitmap& bitmap, GraphicColorGamut srcGamut, GraphicColorGamut dstGamut,
-    const std::vector<GraphicHDRMetaData>& metaDatas)
-{
-    bool convertRes = Detail::ConvertBufferColorGamut(newBuffer, buffer, srcGamut, dstGamut, metaDatas);
-    if (convertRes) {
-        RS_LOGW("CreateNewColorGamutBitmap: convert color gamut succeed, use new buffer to create bitmap.");
-        SkImageInfo imageInfo = Detail::GenerateSkImageInfo(buffer);
-        SkPixmap pixmap(imageInfo, newBuffer.data(), buffer->GetStride());
-        return bitmap.installPixels(pixmap);
-    } else {
-        RS_LOGW("CreateNewColorGamutBitmap: convert color gamut failed, use old buffer to create bitmap.");
-        return CreateBitmap(buffer, bitmap);
-    }
-}
-#else
 bool RSBaseRenderUtil::CreateBitmap(sptr<OHOS::SurfaceBuffer> buffer, Drawing::Bitmap& bitmap)
 {
-    Drawing::BitmapFormat format = Detail::GenerateDrawingBitmapFormat(buffer);
+    Drawing::BitmapFormat format = GenerateDrawingBitmapFormat(buffer);
     bitmap.Build(buffer->GetWidth(), buffer->GetHeight(), format, buffer->GetStride());
     bitmap.SetPixels(buffer->GetVirAddr());
     return true;
+}
+
+Drawing::BitmapFormat RSBaseRenderUtil::GenerateDrawingBitmapFormat(const sptr<OHOS::SurfaceBuffer>& buffer)
+{
+    Drawing::BitmapFormat format;
+    if (buffer == nullptr) {
+        return format;
+    }
+    Drawing::ColorType colorType = GetColorTypeFromBufferFormat(buffer->GetFormat());
+    Drawing::AlphaType alphaType = Drawing::AlphaType::ALPHATYPE_PREMUL;
+    format = { colorType, alphaType };
+    return format;
 }
 
 bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
@@ -1501,7 +1477,7 @@ bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffe
     bool convertRes = Detail::ConvertBufferColorGamut(newBuffer, buffer, srcGamut, dstGamut, metaDatas);
     if (convertRes) {
         RS_LOGW("CreateNewColorGamutBitmap: convert color gamut succeed, use new buffer to create bitmap.");
-        Drawing::BitmapFormat format = Detail::GenerateDrawingBitmapFormat(buffer);
+        Drawing::BitmapFormat format = GenerateDrawingBitmapFormat(buffer);
         bitmap.Build(buffer->GetWidth(), buffer->GetHeight(), format, buffer->GetStride());
         bitmap.SetPixels(newBuffer.data());
         return true;
@@ -1510,7 +1486,8 @@ bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffe
         return CreateBitmap(buffer, bitmap);
     }
 }
-#endif
+
+pid_t RSBaseRenderUtil::lastSendingPid_ = 0;
 
 std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(MessageParcel& parcel)
 {
@@ -1521,7 +1498,8 @@ std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(Messag
         RS_LOGE("UnMarsh RSTransactionData fail!");
         return nullptr;
     }
-    RS_TRACE_NAME("UnMarsh RSTransactionData: recv data from " + std::to_string(transactionData->GetSendingPid()));
+    lastSendingPid_ = transactionData->GetSendingPid();
+    RS_TRACE_NAME("UnMarsh RSTransactionData: recv data from " + std::to_string(lastSendingPid_));
     std::unique_ptr<RSTransactionData> transData(transactionData);
     return transData;
 }
@@ -1529,14 +1507,14 @@ std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(Messag
 bool RSBaseRenderUtil::WriteSurfaceRenderNodeToPng(const RSSurfaceRenderNode& node)
 {
     auto type = RSSystemProperties::GetDumpSurfaceType();
-    if (type == DumpSurfaceType::DISABLED || type == DumpSurfaceType::PIXELMAP) {
+    if (type != DumpSurfaceType::SINGLESURFACE && type != DumpSurfaceType::ALLSURFACES) {
         return false;
     }
     uint64_t id = static_cast<uint64_t>(RSSystemProperties::GetDumpSurfaceId());
     if (type == DumpSurfaceType::SINGLESURFACE && !ROSEN_EQ(node.GetId(), id)) {
         return false;
     }
-    sptr<SurfaceBuffer> buffer = node.GetBuffer();
+    sptr<SurfaceBuffer> buffer = node.GetRSSurfaceHandler()->GetBuffer();
     if (!buffer) {
         return false;
     }
@@ -1545,10 +1523,7 @@ bool RSBaseRenderUtil::WriteSurfaceRenderNodeToPng(const RSSurfaceRenderNode& no
         return false;
     }
 
-    struct timeval now;
-    gettimeofday(&now, nullptr);
-    constexpr int secToUsec = 1000 * 1000;
-    int64_t nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    int64_t nowVal = GenerateCurrentTimeStamp();
     std::string filename = "/data/SurfaceRenderNode_" +
         node.GetName() + "_"  +
         std::to_string(node.GetId()) + "_" +
@@ -1566,44 +1541,24 @@ bool RSBaseRenderUtil::WriteSurfaceRenderNodeToPng(const RSSurfaceRenderNode& no
 bool RSBaseRenderUtil::WriteCacheRenderNodeToPng(const RSRenderNode& node)
 {
     auto type = RSSystemProperties::GetDumpSurfaceType();
-    if (type == DumpSurfaceType::DISABLED || type == DumpSurfaceType::PIXELMAP) {
+    if (type != DumpSurfaceType::SINGLESURFACE && type != DumpSurfaceType::ALLSURFACES) {
         return false;
     }
     uint64_t id = static_cast<uint64_t>(RSSystemProperties::GetDumpSurfaceId());
     if (type == DumpSurfaceType::SINGLESURFACE && !ROSEN_EQ(node.GetId(), id)) {
         return false;
     }
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkSurface> surface = node.GetCacheSurface();
-#else
     std::shared_ptr<Drawing::Surface> surface = node.GetCacheSurface();
-#endif
     if (!surface) {
         return false;
     }
 
-    struct timeval now;
-    gettimeofday(&now, nullptr);
-    constexpr int secToUsec = 1000 * 1000;
-    int64_t nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    int64_t nowVal = GenerateCurrentTimeStamp();
     std::string filename = "/data/CacheRenderNode_" +
         std::to_string(node.GetId()) + "_" +
         std::to_string(nowVal) + ".png";
     WriteToPngParam param;
 
-#ifndef USE_ROSEN_DRAWING
-    SkImageInfo info = SkImageInfo::Make(surface->width(), surface->height(),
-        kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    SkBitmap bitmap;
-    bitmap.setInfo(info);
-    bitmap.allocPixels();
-    surface->readPixels(bitmap, 0, 0);
-    param.width = static_cast<uint32_t>(surface->width());
-    param.height = static_cast<uint32_t>(surface->height());
-    param.data = static_cast<uint8_t *>(bitmap.getPixels());
-    param.stride = static_cast<uint32_t>(bitmap.rowBytes());
-    param.bitDepth = Detail::BITMAP_DEPTH;
-#else
     auto image = surface->GetImageSnapshot();
     if (!image) {
         return false;
@@ -1615,9 +1570,124 @@ bool RSBaseRenderUtil::WriteCacheRenderNodeToPng(const RSRenderNode& node)
     param.width = static_cast<uint32_t>(image->GetWidth());
     param.height = static_cast<uint32_t>(image->GetHeight());
     param.data = static_cast<uint8_t *>(bitmap.GetPixels());
-    param.stride = static_cast<uint32_t>(image->GetWidth() * Detail::BYTES_PER_PIXEL);
+    param.stride = static_cast<uint32_t>(bitmap.GetRowBytes());
     param.bitDepth = Detail::BITMAP_DEPTH;
-#endif
+
+    return WriteToPng(filename, param);
+}
+
+bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Surface> surface, std::string debugInfo)
+{
+    if (!RSSystemProperties::GetDumpImgEnabled()) {
+        return false;
+    }
+    if (!surface) {
+        return false;
+    }
+
+    // create dir if not exists
+    if (access(DUMP_CACHESURFACE_DIR.c_str(), F_OK) == -1) {
+        if (mkdir(DUMP_CACHESURFACE_DIR.c_str(), (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) != 0) {
+            RS_LOGE("WriteCacheImageRenderNodeToPng create %s directory failed, errno: %d",
+                DUMP_CACHESURFACE_DIR.c_str(), errno);
+            return false;
+        }
+    }
+    const uint32_t maxLen = 80;
+    time_t now = time(nullptr);
+    tm* curr_tm = localtime(&now);
+    char timechar[maxLen] = {0};
+    (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
+    std::string filename = DUMP_CACHESURFACE_DIR + "/" + "CacheRenderNode_Draw_"
+        + std::string(timechar) + "_" + debugInfo + ".png";
+    WriteToPngParam param;
+
+    auto image = surface->GetImageSnapshot();
+    if (!image) {
+        RS_LOGE("RSSubThread::DrawableCache no image to dump");
+        return false;
+    }
+    Drawing::BitmapFormat format = { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+    Drawing::Bitmap bitmap;
+    bitmap.Build(image->GetWidth(), image->GetHeight(), format);
+    image->ReadPixels(bitmap, 0, 0);
+    param.width = static_cast<uint32_t>(image->GetWidth());
+    param.height = static_cast<uint32_t>(image->GetHeight());
+    param.data = static_cast<uint8_t *>(bitmap.GetPixels());
+    param.stride = static_cast<uint32_t>(bitmap.GetRowBytes());
+    param.bitDepth = Detail::BITMAP_DEPTH;
+
+    return WriteToPng(filename, param);
+}
+
+bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Bitmap> bitmap, std::string debugInfo)
+{
+    if (!bitmap) {
+        RS_LOGE("RSSubThread::DrawableCache no bitmap to dump");
+        return false;
+    }
+    // create dir if not exists
+    if (access(DUMP_CANVASDRAWING_DIR.c_str(), F_OK) == -1) {
+        if (mkdir(DUMP_CANVASDRAWING_DIR.c_str(), (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) != 0) {
+            RS_LOGE("DumpImageDrawingToPng create %s directory failed, errno: %d",
+                DUMP_CANVASDRAWING_DIR.c_str(), errno);
+            return false;
+        }
+    }
+    const uint32_t maxLen = 80;
+    time_t now = time(nullptr);
+    tm* curr_tm = localtime(&now);
+    char timechar[maxLen] = {0};
+    (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
+    std::string filename = DUMP_CANVASDRAWING_DIR + "/" + "CacheRenderNode_Draw_"
+        + std::string(timechar) + "_" + debugInfo + ".png";
+
+    WriteToPngParam param;
+    param.width = static_cast<uint32_t>(bitmap->GetWidth());
+    param.height = static_cast<uint32_t>(bitmap->GetHeight());
+    param.data = static_cast<uint8_t *>(bitmap->GetPixels());
+    param.stride = static_cast<uint32_t>(bitmap->GetRowBytes());
+    param.bitDepth = Detail::BITMAP_DEPTH;
+
+    return WriteToPng(filename, param);
+}
+
+bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Image> image, std::string debugInfo)
+{
+    if (!RSSystemProperties::GetDumpImgEnabled()) {
+        return false;
+    }
+
+    // create dir if not exists
+    if (access(DUMP_CACHESURFACE_DIR.c_str(), F_OK) == -1) {
+        if (mkdir(DUMP_CACHESURFACE_DIR.c_str(), (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) != 0) {
+            RS_LOGE("WriteCacheImageRenderNodeToPng create %s directory failed, errno: %d",
+                DUMP_CACHESURFACE_DIR.c_str(), errno);
+            return false;
+        }
+    }
+    const uint32_t maxLen = 80;
+    time_t now = time(nullptr);
+    tm* curr_tm = localtime(&now);
+    char timechar[maxLen] = {0};
+    (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
+    std::string filename = DUMP_CACHESURFACE_DIR + "/" + "CacheRenderNode_Draw_"
+        + std::string(timechar) + "_" + debugInfo + ".png";
+    WriteToPngParam param;
+
+    if (!image) {
+        RS_LOGE("RSSubThread::DrawableCache no image to dump");
+        return false;
+    }
+    Drawing::BitmapFormat format = { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+    Drawing::Bitmap bitmap;
+    bitmap.Build(image->GetWidth(), image->GetHeight(), format);
+    image->ReadPixels(bitmap, 0, 0);
+    param.width = static_cast<uint32_t>(image->GetWidth());
+    param.height = static_cast<uint32_t>(image->GetHeight());
+    param.data = static_cast<uint8_t *>(bitmap.GetPixels());
+    param.stride = static_cast<uint32_t>(bitmap.GetRowBytes());
+    param.bitDepth = Detail::BITMAP_DEPTH;
 
     return WriteToPng(filename, param);
 }
@@ -1628,10 +1698,7 @@ bool RSBaseRenderUtil::WritePixelMapToPng(Media::PixelMap& pixelMap)
     if (type != DumpSurfaceType::PIXELMAP) {
         return false;
     }
-    struct timeval now;
-    gettimeofday(&now, nullptr);
-    constexpr int secToUsec = 1000 * 1000;
-    int64_t nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    int64_t nowVal = GenerateCurrentTimeStamp();
     std::string filename = "/data/PixelMap_" + std::to_string(nowVal) + ".png";
 
     WriteToPngParam param;
@@ -1644,19 +1711,48 @@ bool RSBaseRenderUtil::WritePixelMapToPng(Media::PixelMap& pixelMap)
     return WriteToPng(filename, param);
 }
 
+bool RSBaseRenderUtil::WriteSurfaceBufferToPng(sptr<SurfaceBuffer>& buffer, uint64_t id)
+{
+    auto type = RSSystemProperties::GetDumpSurfaceType();
+    if (type != DumpSurfaceType::SURFACEBUFFER) {
+        return false;
+    }
+    if (!buffer) {
+        RS_LOGE("RSBaseRenderUtil::WriteSurfaceBufferToPng buffer is nullptr");
+        return false;
+    }
+
+    int64_t nowVal = GenerateCurrentTimeStamp();
+    std::string filename = "/data/SurfaceBuffer_" + std::to_string(id) + "_" + std::to_string(nowVal) + ".png";
+    BufferHandle *bufferHandle = buffer->GetBufferHandle();
+    if (bufferHandle == nullptr) {
+        RS_LOGE("RSBaseRenderUtil::WriteSurfaceBufferToPng bufferHandle is nullptr");
+        return false;
+    }
+    WriteToPngParam param;
+    param.width = static_cast<uint32_t>(bufferHandle->width);
+    param.height = static_cast<uint32_t>(bufferHandle->height);
+    param.data = static_cast<uint8_t *>(buffer->GetVirAddr());
+    param.stride = static_cast<uint32_t>(bufferHandle->stride);
+    param.bitDepth = Detail::BITMAP_DEPTH;
+
+    return WriteToPng(filename, param);
+}
+
 bool RSBaseRenderUtil::WriteToPng(const std::string &filename, const WriteToPngParam &param)
 {
     if (filename.empty()) {
         RS_LOGI("RSBaseRenderUtil::WriteToPng filename is empty");
         return false;
     }
-    RS_LOGI("RSBaseRenderUtil::WriteToPng filename = %s", filename.c_str());
+    RS_LOGI("RSBaseRenderUtil::WriteToPng filename = %{public}s", filename.c_str());
     png_structp pngStruct = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
     if (pngStruct == nullptr) {
         return false;
     }
     png_infop pngInfo = png_create_info_struct(pngStruct);
     if (pngInfo == nullptr) {
+        RS_LOGE("RSBaseRenderUtil::WriteDataPng fail, pngInfo is nullptr");
         png_destroy_write_struct(&pngStruct, nullptr);
         return false;
     }
@@ -1664,6 +1760,7 @@ bool RSBaseRenderUtil::WriteToPng(const std::string &filename, const WriteToPngP
     FILE *fp = fopen(filename.c_str(), "wb");
     if (fp == nullptr) {
         png_destroy_write_struct(&pngStruct, &pngInfo);
+        RS_LOGE("WriteToPng file: %s open file failed, errno: %d", filename.c_str(), errno);
         return false;
     }
     png_init_io(pngStruct, fp);
@@ -1693,6 +1790,10 @@ bool RSBaseRenderUtil::WriteToPng(const std::string &filename, const WriteToPngP
 GraphicTransformType RSBaseRenderUtil::GetRotateTransform(GraphicTransformType transform)
 {
     switch (transform) {
+        case GraphicTransformType::GRAPHIC_FLIP_H:
+        case GraphicTransformType::GRAPHIC_FLIP_V: {
+            return GraphicTransformType::GRAPHIC_ROTATE_NONE;
+        }
         case GraphicTransformType::GRAPHIC_FLIP_H_ROT90:
         case GraphicTransformType::GRAPHIC_FLIP_V_ROT90: {
             return GraphicTransformType::GRAPHIC_ROTATE_90;
@@ -1757,6 +1858,15 @@ GraphicTransformType RSBaseRenderUtil::ClockwiseToAntiClockwiseTransform(Graphic
     }
 }
 
+int RSBaseRenderUtil::RotateEnumToInt(ScreenRotation rotation)
+{
+    static const std::map<ScreenRotation, int> screenRotationEnumToIntMap = {
+        {ScreenRotation::ROTATION_0, 0}, {ScreenRotation::ROTATION_90, 90},
+        {ScreenRotation::ROTATION_180, 180}, {ScreenRotation::ROTATION_270, 270}};
+    auto iter = screenRotationEnumToIntMap.find(rotation);
+    return iter != screenRotationEnumToIntMap.end() ? iter->second : 0;
+}
+
 int RSBaseRenderUtil::RotateEnumToInt(GraphicTransformType rotation)
 {
     static const std::map<GraphicTransformType, int> transformTypeEnumToIntMap = {
@@ -1790,5 +1900,28 @@ GraphicTransformType RSBaseRenderUtil::RotateEnumToInt(int angle, GraphicTransfo
         return iter != pairToEnumMap.end() ? iter->second : GraphicTransformType::GRAPHIC_ROTATE_NONE;
     }
 }
+
+int RSBaseRenderUtil::GetAccumulatedBufferCount()
+{
+    return std::max(acquiredBufferCount_ -  1, 0);
+}
+
+void RSBaseRenderUtil::IncAcquiredBufferCount()
+{
+    ++acquiredBufferCount_;
+    RS_TRACE_NAME_FMT("Inc Acq BufferCount %d", acquiredBufferCount_.load());
+}
+
+void RSBaseRenderUtil::DecAcquiredBufferCount()
+{
+    --acquiredBufferCount_;
+    RS_TRACE_NAME_FMT("Dec Acq BufferCount %d", acquiredBufferCount_.load());
+}
+
+pid_t RSBaseRenderUtil::GetLastSendingPid()
+{
+    return lastSendingPid_;
+}
+
 } // namespace Rosen
 } // namespace OHOS

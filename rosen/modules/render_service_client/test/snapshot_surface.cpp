@@ -77,7 +77,7 @@ bool WriteToPng(const std::string &filename, const WriteToPngParam &param)
         RS_LOGI("WriteToPng filename is empty");
         return false;
     }
-    RS_LOGI("WriteToPng filename = %s", filename.c_str());
+    RS_LOGI("WriteToPng filename = %{public}s", filename.c_str());
     png_structp pngStruct = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
     if (pngStruct == nullptr) {
         return false;
@@ -120,9 +120,11 @@ bool WriteToPng(const std::string &filename, const WriteToPngParam &param)
 bool WritePixelMapToPng(PixelMap& pixelMap, std::string filename)
 {
     struct timeval now;
-    gettimeofday(&now, nullptr);
-    constexpr int secToUsec = 1000 * 1000;
-    int64_t nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    int64_t nowVal = 0;
+    if (gettimeofday(&now, nullptr) == 0) {
+        constexpr int secToUsec = 1000 * 1000;
+        nowVal =  static_cast<int64_t>(now.tv_sec) * secToUsec + static_cast<int64_t>(now.tv_usec);
+    }
     if (filename.size() == 0) {
         filename = "/data/PixelMap_" + std::to_string(nowVal) + ".png";
     }
@@ -143,7 +145,8 @@ int main()
     uint64_t input;
     cin >> input;
     shared_ptr<SurfaceCaptureFuture> callback = make_shared<SurfaceCaptureFuture>();
-    RSInterfaces::GetInstance().TakeSurfaceCapture(input, callback);
+    RSSurfaceCaptureConfig captureConfig;
+    RSInterfaces::GetInstance().TakeSurfaceCapture(input, callback, captureConfig);
     sleep(2);
     shared_ptr<PixelMap> pixelmap = callback->GetPixelMap();
     if (pixelmap == nullptr) {

@@ -12,29 +12,41 @@
 # limitations under the License.
 
 import("//build/test.gni")
-import("//foundation/arkui/ace_engine/ace_config.gni")
+import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic/rosen_engine/render_service_base/common"
+module_output_path = "graphic_2d/rosen_engine/render_service_base/common"
 
 ##############################  RSRenderServiceBaseCommonTest  ##################################
 ohos_unittest("RSRenderServiceBaseCommonTest") {
   module_out_path = module_output_path
 
   sources = [
+    "rs_background_thread_test.cpp",
     "rs_color_test.cpp",
     "rs_common_def_test.cpp",
+    "rs_common_hook_test.cpp",
+    "rs_common_tools_test.cpp",
     "rs_obj_abs_geometry_test.cpp",
     "rs_occlusion_region_test.cpp",
-    "rs_shared_context_test.cpp",
+    "rs_rect_test.cpp",
+    "rs_special_layer_manager_test.cpp",
     "rs_thread_handler_generic_test.cpp",
     "rs_thread_looper_generic_test.cpp",
     "rs_thread_looper_impl_test.cpp",
+    "rs_threshold_detector_test.cpp",
+    "rs_vector3_test.cpp",
+    "rs_vector4_test.cpp",
+    "rs_xcollie_test.cpp",
+  ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
 
   configs = [
     ":common_test",
-    "$ace_root:ace_test_config",
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
   ]
 
@@ -47,22 +59,22 @@ ohos_unittest("RSRenderServiceBaseCommonTest") {
     "$graphic_2d_root/rosen/include",
     "$graphic_2d_root/rosen/test/include",
   ]
-
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    public_deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+  }
   deps = [
+    "../../../../../modules/render_service_base:librender_service_base",
     "../../../../../modules/render_service_base:render_service_base_src",
     "//third_party/googletest:gtest_main",
   ]
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-    include_dirs += [ "//third_party/skia/src" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-    include_dirs += [ "//third_party/flutter/skia/src" ]
-  }
+  include_dirs += [ "//third_party/skia/src" ]
   external_deps = [
     "c_utils:utils",
+    "hilog:libhilog",
+    "image_framework:image_native",
     "init:libbegetutil",
     "ipc:ipc_core",
+    "skia:skia_canvaskit",
   ]
 
   subsystem_name = "graphic"

@@ -18,7 +18,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-TexgineFontStyleSet::TexgineFontStyleSet(SkFontStyleSet *set)
+TexgineFontStyleSet::TexgineFontStyleSet(RSFontStyleSet *set)
 {
     set_ = set;
 }
@@ -26,7 +26,7 @@ TexgineFontStyleSet::TexgineFontStyleSet(SkFontStyleSet *set)
 TexgineFontStyleSet::~TexgineFontStyleSet()
 {
     if (set_) {
-        set_->unref();
+        delete set_;
     }
 }
 
@@ -35,7 +35,7 @@ int TexgineFontStyleSet::Count() const
     if (set_ == nullptr) {
         return 0;
     }
-    return set_->count();
+    return set_->Count();
 }
 
 void TexgineFontStyleSet::GetStyle(const int index, std::shared_ptr<TexgineFontStyle> style,
@@ -44,8 +44,7 @@ void TexgineFontStyleSet::GetStyle(const int index, std::shared_ptr<TexgineFontS
     if (set_ == nullptr || style == nullptr || name == nullptr) {
         return;
     }
-
-    set_->getStyle(index, style->GetFontStyle().get(), name->GetString());
+    set_->GetStyle(index, style->GetFontStyle().get(), name->GetString());
 }
 
 std::shared_ptr<TexgineTypeface> TexgineFontStyleSet::CreateTypeface(int index)
@@ -53,7 +52,7 @@ std::shared_ptr<TexgineTypeface> TexgineFontStyleSet::CreateTypeface(int index)
     if (set_ == nullptr) {
         return nullptr;
     }
-    auto typeface = set_->createTypeface(index);
+    RSTypeface* typeface = set_->CreateTypeface(index);
     return std::make_shared<TexgineTypeface>(typeface);
 }
 
@@ -63,14 +62,8 @@ std::shared_ptr<TexgineTypeface> TexgineFontStyleSet::MatchStyle(std::shared_ptr
         return nullptr;
     }
     auto style = *pattern->GetFontStyle();
-    auto typeface = set_->matchStyle(style);
+    RSTypeface* typeface = set_->MatchStyle(style);
     return std::make_shared<TexgineTypeface>(typeface);
-}
-
-std::shared_ptr<TexgineFontStyleSet> TexgineFontStyleSet::CreateEmpty()
-{
-    auto fss = SkFontStyleSet::CreateEmpty();
-    return std::make_shared<TexgineFontStyleSet>(fss);
 }
 } // namespace TextEngine
 } // namespace Rosen

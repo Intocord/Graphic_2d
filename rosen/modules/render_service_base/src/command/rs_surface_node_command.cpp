@@ -15,9 +15,12 @@
 
 #include "command/rs_surface_node_command.h"
 
+#include "command/rs_command_verify_helper.h"
 #include "common/rs_vector4.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_render_node_gc.h"
+#include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_type.h"
 #endif
@@ -25,19 +28,54 @@
 namespace OHOS {
 namespace Rosen {
 
-void SurfaceNodeCommandHelper::Create(RSContext& context, NodeId id)
+void SurfaceNodeCommandHelper::Create(RSContext& context, NodeId id, RSSurfaceNodeType type, bool isTextureExportNode)
 {
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context.weak_from_this());
-    auto& nodeMap = context.GetMutableNodeMap();
-    nodeMap.RegisterRenderNode(node);
+    if (!context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        if (!RsCommandVerifyHelper::GetInstance().IsSurfaceNodeCreateCommandVaild(ExtractPid(id))) {
+            ROSEN_LOGI("SurfaceNodeCommandHelper::Create command is not vaild because there "
+            "have been too many surfaceNodes, nodeId:%{public}" PRIu64 "", id);
+            return;
+        }
+        auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(id,
+            context.weak_from_this(), isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+        node->SetSurfaceNodeType(type);
+        auto& nodeMap = context.GetMutableNodeMap();
+        nodeMap.RegisterRenderNode(node);
+    }
 }
 
-#ifndef USE_ROSEN_DRAWING
-void SurfaceNodeCommandHelper::SetContextMatrix(RSContext& context, NodeId id, const std::optional<SkMatrix>& matrix)
-#else
+void SurfaceNodeCommandHelper::CreateWithConfig(
+    RSContext& context, NodeId nodeId, std::string name, uint8_t type, enum SurfaceWindowType windowType)
+{
+    RSSurfaceRenderNodeConfig config = {
+        .id = nodeId, .name = name,
+        .nodeType = static_cast<RSSurfaceNodeType>(type), .surfaceWindowType = windowType
+    };
+    if (!RsCommandVerifyHelper::GetInstance().IsSurfaceNodeCreateCommandVaild(ExtractPid(nodeId))) {
+        ROSEN_LOGI("SurfaceNodeCommandHelper::CreateWithConfig command is not vaild because there "
+            "have been too many surfaceNodes, nodeId:%{public}" PRIu64 "", nodeId);
+        return;
+    }
+    auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    context.GetMutableNodeMap().RegisterRenderNode(node);
+}
+
+std::shared_ptr<RSSurfaceRenderNode> SurfaceNodeCommandHelper::CreateWithConfigInRS(
+    const RSSurfaceRenderNodeConfig& config, RSContext& context)
+{
+    if (!RsCommandVerifyHelper::GetInstance().IsSurfaceNodeCreateCommandVaild(ExtractPid(config.id))) {
+        ROSEN_LOGI("SurfaceNodeCommandHelper::CreateWithConfigInRS command is not vaild because there have "
+            "been too many surfaceNodes, nodeId:%{public}" PRIu64 "", config.id);
+        return nullptr;
+    }
+    auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
+        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    return node;
+}
+
 void SurfaceNodeCommandHelper::SetContextMatrix(
     RSContext& context, NodeId id, const std::optional<Drawing::Matrix>& matrix)
-#endif
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
         node->SetContextMatrix(matrix, false);
@@ -51,13 +89,8 @@ void SurfaceNodeCommandHelper::SetContextAlpha(RSContext& context, NodeId id, fl
     }
 }
 
-#ifndef USE_ROSEN_DRAWING
-void SurfaceNodeCommandHelper::SetContextClipRegion(
-    RSContext& context, NodeId id, const std::optional<SkRect>& clipRect)
-#else
 void SurfaceNodeCommandHelper::SetContextClipRegion(
     RSContext& context, NodeId id, const std::optional<Drawing::Rect>& clipRect)
-#endif
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
         node->SetContextClipRegion(clipRect, false);
@@ -71,6 +104,34 @@ void SurfaceNodeCommandHelper::SetSecurityLayer(RSContext& context, NodeId id, b
     }
 }
 
+void SurfaceNodeCommandHelper::SetLeashPersistentId(RSContext& context, NodeId id, LeashPersistentId leashPersistentId)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        node->SetLeashPersistentId(leashPersistentId);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetIsTextureExportNode(RSContext& context, NodeId id, bool isTextureExportNode)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        node->SetIsTextureExportNode(isTextureExportNode);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetSkipLayer(RSContext& context, NodeId id, bool isSkipLayer)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        node->SetSkipLayer(isSkipLayer);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetSnapshotSkipLayer(RSContext& context, NodeId id, bool isSnapshotSkipLayer)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        node->SetSnapshotSkipLayer(isSnapshotSkipLayer);
+    }
+}
+
 void SurfaceNodeCommandHelper::SetFingerprint(RSContext& context, NodeId id, bool hasFingerprint)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
@@ -78,14 +139,12 @@ void SurfaceNodeCommandHelper::SetFingerprint(RSContext& context, NodeId id, boo
     }
 }
 
-#ifndef ROSEN_CROSS_PLATFORM
 void SurfaceNodeCommandHelper::SetColorSpace(RSContext& context, NodeId id, GraphicColorGamut colorSpace)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
         node->SetColorSpace(colorSpace);
     }
 }
-#endif
 
 void SurfaceNodeCommandHelper::UpdateSurfaceDefaultSize(RSContext& context, NodeId id, float width, float height)
 {
@@ -148,10 +207,10 @@ void SurfaceNodeCommandHelper::SetSurfaceNodeType(RSContext& context, NodeId nod
 }
 
 void SurfaceNodeCommandHelper::SetContainerWindow(
-    RSContext& context, NodeId nodeId, bool hasContainerWindow, float density)
+    RSContext& context, NodeId nodeId, bool hasContainerWindow, RRect rrect)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
-        node->SetContainerWindow(hasContainerWindow, density);
+        node->SetContainerWindow(hasContainerWindow, rrect);
     }
 }
 
@@ -166,9 +225,14 @@ void SurfaceNodeCommandHelper::AttachToDisplay(RSContext& context, NodeId nodeId
 {
     const auto& nodeMap = context.GetNodeMap();
     auto surfaceRenderNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (surfaceRenderNode == nullptr) {
+        return;
+    }
     nodeMap.TraverseDisplayNodes(
         [&surfaceRenderNode, &screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
-            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId) {
+            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
+                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation() ||
+                !displayRenderNode->IsOnTheTree()) {
                 return;
             }
             displayRenderNode->AddChild(surfaceRenderNode);
@@ -179,13 +243,127 @@ void SurfaceNodeCommandHelper::DetachToDisplay(RSContext& context, NodeId nodeId
 {
     const auto& nodeMap = context.GetNodeMap();
     auto surfaceRenderNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (surfaceRenderNode == nullptr) {
+        return;
+    }
     nodeMap.TraverseDisplayNodes(
         [&surfaceRenderNode, &screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
-            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId) {
+            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
+                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation()) {
                 return;
             }
             displayRenderNode->RemoveChild(surfaceRenderNode);
         });
+}
+
+void SurfaceNodeCommandHelper::SetBootAnimation(RSContext& context, NodeId nodeId, bool isBootAnimation)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetBootAnimation(isBootAnimation);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetGlobalPositionEnabled(RSContext& context, NodeId nodeId, bool isEnabled)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetGlobalPositionEnabled(isEnabled);
+    }
+}
+
+#ifdef USE_SURFACE_TEXTURE
+void SurfaceNodeCommandHelper::CreateSurfaceExt(RSContext& context, NodeId id,
+    const std::shared_ptr<RSSurfaceTexture>& surfaceExt)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+    if (node != nullptr) {
+        node->SetSurfaceTexture(surfaceExt);
+    }
+}
+#endif
+
+void SurfaceNodeCommandHelper::SetForceHardwareAndFixRotation(RSContext& context, NodeId nodeId, bool flag)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetForceHardwareAndFixRotation(flag);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetForeground(RSContext& context, NodeId nodeId, bool isForeground)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetForeground(isForeground);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetSurfaceId(RSContext& context, NodeId nodeId, SurfaceId surfaceId)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetSurfaceId(surfaceId);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetForceUIFirst(RSContext& context, NodeId nodeId, bool forceUIFirst)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetForceUIFirst(forceUIFirst);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetAncoFlags(RSContext& context, NodeId nodeId, uint32_t flags)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetAncoFlags(flags);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetHDRPresent(RSContext& context, NodeId nodeId, bool hdrPresent)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetHDRPresent(hdrPresent);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetSkipDraw(RSContext& context, NodeId nodeId, bool skip)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetSkipDraw(skip);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetWatermarkEnabled(RSContext& context, NodeId nodeId,
+    const std::string& name, bool isEnabled)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetWatermarkEnabled(name, isEnabled);
+    }
+}
+
+void SurfaceNodeCommandHelper::SetAbilityState(RSContext& context, NodeId nodeId,
+    RSSurfaceNodeAbilityState abilityState)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (!node) {
+        ROSEN_LOGE("SurfaceNodeCommandHelper::SetAbilityState node is null!");
+        return;
+    }
+    node->SetAbilityState(abilityState);
+}
+
+void SurfaceNodeCommandHelper::SetApiCompatibleVersion(RSContext& context, NodeId nodeId, uint32_t apiCompatibleVersion)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (!node) {
+        RS_LOGE("SurfaceNodeCommandHelper::SetApiCompatibleVersion node is null!");
+        return;
+    }
+    node->SetApiCompatibleVersion(apiCompatibleVersion);
+}
+
+void SurfaceNodeCommandHelper::SetHardwareEnableHint(RSContext& context, NodeId nodeId, bool enable)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetHardwareEnableHint(enable);
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -20,6 +20,10 @@
 #include "sync_fence.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_hardware_thread.h"
+#include "pipeline/parallel_render/rs_sub_thread_manager.h"
+#include "rs_trace.h"
+#include "common/rs_optional_trace.h"
+#include "pipeline/rs_task_dispatcher.h"
 
 #ifndef NDEBUG
 #include <cassert>
@@ -147,7 +151,7 @@ NativeWindowBuffer* CastFromEGLClientBuffer(EGLClientBuffer eglClientBuffer)
 
 EGLImageKHR CreateEGLImage(
     EGLDisplay eglDisplay,
-    EGLContext EGLContext,
+    EGLContext eglContext,
     const NativeWindowBufferObject& nativeBuffer)
 {
     EGLint attrs[] = {
@@ -157,7 +161,7 @@ EGLImageKHR CreateEGLImage(
     };
 
     return GetEGLCreateImageKHRFunc()(
-        eglDisplay, EGLContext, EGL_NATIVE_BUFFER_OHOS, CastToEGLClientBuffer(nativeBuffer), attrs);
+        eglDisplay, eglContext, EGL_NATIVE_BUFFER_OHOS, CastToEGLClientBuffer(nativeBuffer), attrs);
 }
 } // namespace Detail
 
@@ -218,7 +222,7 @@ std::unique_ptr<ImageCacheSeq> ImageCacheSeq::Create(
 
     EGLImageKHR img = Detail::CreateEGLImage(eglDisplay, eglContext, nativeBuffer);
     if (img == EGL_NO_IMAGE_KHR) {
-        RS_LOGE("ImageCacheSeq::Create: eglCreateImageKHR failed, error %s.",
+        RS_LOGE("ImageCacheSeq::Create: eglCreateImageKHR failed, error %{public}s.",
             Detail::EGLErrorString(eglGetError()));
         return nullptr;
     }
@@ -243,17 +247,22 @@ void RSEglImageManager::WaitAcquireFence(const sptr<SyncFence>& acquireFence)
     acquireFence->Wait(3000); // 3000ms
 }
 
-GLuint RSEglImageManager::CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer)
+GLuint RSEglImageManager::CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
+    const pid_t threadIndex)
 {
     auto bufferId = buffer->GetSeqNum();
     auto imageCache = ImageCacheSeq::Create(eglDisplay_, EGL_NO_CONTEXT, buffer);
     if (imageCache == nullptr) {
-        RS_LOGE("RSEglImageManager::CreateImageCacheFromBuffer: failed to create ImageCache for buffer id %d.",
+        RS_LOGE("RSEglImageManager::CreateImageCacheFromBuffer: failed to create ImageCache for buffer id %{public}d.",
             bufferId);
         return 0; // return texture id 0.
     }
+    imageCache->SetThreadIndex(threadIndex);
     auto textureId = imageCache->TextureId();
-    imageCacheSeqs_[bufferId] = std::move(imageCache);
+    {
+        std::lock_guard<std::mutex> lock(opMutex_);
+        imageCacheSeqs_[bufferId] = std::move(imageCache);
+    }
     cacheQueue_.push(bufferId);
     return textureId;
 }
@@ -265,7 +274,7 @@ std::unique_ptr<ImageCacheSeq> RSEglImageManager::CreateImageCacheFromBuffer(con
     auto bufferId = buffer->GetSeqNum();
     auto imageCache = ImageCacheSeq::Create(eglDisplay_, EGL_NO_CONTEXT, buffer);
     if (imageCache == nullptr) {
-        RS_LOGE("RSEglImageManager::CreateImageCacheFromBuffer: failed to create ImageCache for buffer id %d.",
+        RS_LOGE("RSEglImageManager::CreateImageCacheFromBuffer: failed to create ImageCache for buffer id %{public}d.",
             bufferId);
         return nullptr;
     }
@@ -273,17 +282,23 @@ std::unique_ptr<ImageCacheSeq> RSEglImageManager::CreateImageCacheFromBuffer(con
 }
 
 GLuint RSEglImageManager::MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
-    const sptr<SyncFence>& acquireFence)
+    const sptr<SyncFence>& acquireFence, pid_t threadIndex)
 {
     WaitAcquireFence(acquireFence);
-    std::lock_guard<std::mutex> lock(opMutex_);
     auto bufferId = buffer->GetSeqNum();
-    if (imageCacheSeqs_.count(bufferId) == 0 || imageCacheSeqs_[bufferId] == nullptr) {
-        // cache not found, create it.
-        return CreateImageCacheFromBuffer(buffer);
-    } else {
-        return imageCacheSeqs_[bufferId]->TextureId();
+    RS_OPTIONAL_TRACE_NAME_FMT("MapEglImage seqNum: %d", bufferId);
+    RS_LOGD("RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}d", bufferId);
+    {
+        bool isImageCacheNotFound = false;
+        std::lock_guard<std::mutex> lock(opMutex_);
+        isImageCacheNotFound = imageCacheSeqs_.count(bufferId) == 0 || imageCacheSeqs_[bufferId] == nullptr;
+        if (!isImageCacheNotFound) {
+            const auto& imageCache = imageCacheSeqs_[bufferId];
+            return imageCache->TextureId();
+        }
     }
+    // cache not found, create it.
+    return CreateImageCacheFromBuffer(buffer, threadIndex);
 }
 
 void RSEglImageManager::ShrinkCachesIfNeeded(bool isForUniRedraw)
@@ -301,19 +316,36 @@ void RSEglImageManager::ShrinkCachesIfNeeded(bool isForUniRedraw)
 
 void RSEglImageManager::UnMapEglImageFromSurfaceBuffer(int32_t seqNum)
 {
-    auto mainThread = RSMainThread::Instance();
-    mainThread->PostTask([this, seqNum]() {
+    pid_t threadIndex = 0;
+    {
+        std::lock_guard<std::mutex> lock(opMutex_);
         if (imageCacheSeqs_.count(seqNum) == 0) {
             return;
         }
-        (void)imageCacheSeqs_.erase(seqNum);
-        RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBuffer");
-    });
+        if (imageCacheSeqs_[seqNum]) {
+            threadIndex = imageCacheSeqs_[seqNum]->GetThreadIndex();
+        }
+    }
+    auto func = [this, seqNum]() {
+        std::unique_ptr<ImageCacheSeq> imageCacheSeq;
+        {
+            std::lock_guard<std::mutex> lock(opMutex_);
+            if (imageCacheSeqs_.count(seqNum) == 0) {
+                return;
+            }
+            imageCacheSeq = std::move(imageCacheSeqs_[seqNum]);
+        }
+        imageCacheSeq.reset();
+        RS_OPTIONAL_TRACE_NAME_FMT("UnmapEglImage seqNum: %d", seqNum);
+        RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBuffer: %{public}d", seqNum);
+    };
+    RSTaskDispatcher::GetInstance().PostTask(threadIndex, func);
 }
 
 void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum)
 {
     RSHardwareThread::Instance().PostTask([this, seqNum]() {
+        std::lock_guard<std::mutex> lock(opMutex_);
         if (imageCacheSeqs_.count(seqNum) == 0) {
             return;
         }

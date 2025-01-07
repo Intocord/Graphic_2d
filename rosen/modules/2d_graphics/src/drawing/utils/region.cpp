@@ -22,6 +22,22 @@ namespace Rosen {
 namespace Drawing {
 Region::Region() : impl_(ImplFactory::CreateRegionImpl()) {}
 
+Region::Region(const Region& other) : Region()
+{
+    impl_->Clone(other);
+}
+
+Region& Region::operator=(const Region& other)
+{
+    impl_->Clone(other);
+    return *this;
+}
+
+bool Region::Contains(int32_t x, int32_t y) const
+{
+    return impl_->Contains(x, y);
+}
+
 bool Region::SetRect(const RectI& rectI)
 {
     return impl_->SetRect(rectI);
@@ -32,14 +48,49 @@ bool Region::SetPath(const Path& path, const Region& clip)
     return impl_->SetPath(path, clip);
 }
 
+bool Region::GetBoundaryPath(Path* path) const
+{
+    return impl_->GetBoundaryPath(path);
+}
+
 bool Region::IsIntersects(const Region& other) const
 {
     return impl_->IsIntersects(other);
 }
 
+bool Region::IsEmpty() const
+{
+    return impl_->IsEmpty();
+}
+
+bool Region::IsRect() const
+{
+    return impl_->IsRect();
+}
+
+bool Region::IsRegionContained(const Region& other) const
+{
+    return impl_->IsRegionContained(other);
+}
+
 bool Region::Op(const Region& region, RegionOp op)
 {
     return impl_->Op(region, op);
+}
+
+bool Region::QuickReject(const RectI& rectI) const
+{
+    return impl_->QuickReject(rectI);
+}
+
+std::shared_ptr<Data> Region::Serialize() const
+{
+    return impl_->Serialize();
+}
+
+bool Region::Deserialize(std::shared_ptr<Data> data)
+{
+    return impl_->Deserialize(data);
 }
 } // namespace Drawing
 } // namespace Rosen

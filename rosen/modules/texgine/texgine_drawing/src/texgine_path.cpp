@@ -18,12 +18,12 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-std::shared_ptr<SkPath> TexginePath::GetPath() const
+std::shared_ptr<RSPath> TexginePath::GetPath() const
 {
     return path_;
 }
 
-void TexginePath::SetPath(const std::shared_ptr<SkPath> path)
+void TexginePath::SetPath(const std::shared_ptr<RSPath> path)
 {
     path_ = path;
 }
@@ -31,44 +31,34 @@ void TexginePath::SetPath(const std::shared_ptr<SkPath> path)
 TexginePath &TexginePath::AddOval(const TexgineRect &oval, TexginePathDirection dir)
 {
     if (path_ != nullptr && oval.GetRect() != nullptr) {
-#ifdef NEW_SKIA
-        *path_ = path_->addOval(*oval.GetRect(), static_cast<SkPathDirection>(dir));
-#else
-        *path_ = path_->addOval(*oval.GetRect(), static_cast<SkPath::Direction>(dir));
-#endif
+        path_->AddOval(*oval.GetRect(), static_cast<Drawing::PathDirection>(dir));
     }
-
     return *this;
 }
 
 TexginePath &TexginePath::MoveTo(const TexginePoint &p)
 {
-    SkPoint point({p.fX, p.fY});
     if (path_ != nullptr) {
-        *path_ = path_->moveTo(point);
+        path_->MoveTo(p.fX, p.fY);
     }
-
     return *this;
 }
 
 TexginePath &TexginePath::QuadTo(const TexginePoint &p1, const TexginePoint &p2)
 {
-    SkPoint point1({p1.fX, p1.fY});
-    SkPoint point2({p2.fX, p2.fY});
+    RSPoint pointL(p1.fX, p1.fY);
+    RSPoint pointR(p2.fX, p2.fY);
     if (path_ != nullptr) {
-        *path_ = path_->quadTo(point1, point2);
+        path_->QuadTo(pointL, pointR);
     }
-
     return *this;
 }
 
 TexginePath &TexginePath::LineTo(const TexginePoint &p)
 {
-    SkPoint point({p.fX, p.fY});
     if (path_ != nullptr) {
-        *path_ = path_->lineTo(point);
+        path_->LineTo(p.fX, p.fY);
     }
-
     return *this;
 }
 } // namespace TextEngine

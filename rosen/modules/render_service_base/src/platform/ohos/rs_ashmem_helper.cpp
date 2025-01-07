@@ -20,6 +20,8 @@
 #include <unistd.h>
 
 #include "ashmem.h"
+#include "ipc_file_descriptor.h"
+#include "ipc_types.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #include "securec.h"
@@ -28,6 +30,10 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+constexpr size_t LARGE_MALLOC = 200000000;
+thread_local bool g_isUnmarshalThread = false;
+}
 std::unique_ptr<AshmemAllocator> AshmemAllocator::CreateAshmemAllocator(size_t size, int mapType)
 {
     static pid_t pid_ = GetRealPid();
@@ -37,14 +43,14 @@ std::unique_ptr<AshmemAllocator> AshmemAllocator::CreateAshmemAllocator(size_t s
 
     int fd = AshmemCreate(name.c_str(), size);
     if (fd < 0) {
-        ROSEN_LOGE("CreateAshmemAllocator: AshmemCreate failed, fd:%d", fd);
+        ROSEN_LOGE("CreateAshmemAllocator: AshmemCreate failed, fd:%{public}d", fd);
         return nullptr;
     }
     auto allocator = std::make_unique<AshmemAllocator>(fd, size);
 
     int result = AshmemSetProt(fd, PROT_READ | PROT_WRITE);
     if (result < 0) {
-        ROSEN_LOGE("CreateAshmemAllocator: AshmemSetProt failed, result:%d", result);
+        ROSEN_LOGE("CreateAshmemAllocator: AshmemSetProt failed, result:%{public}d", result);
         return nullptr;
     }
 
@@ -103,7 +109,7 @@ bool AshmemAllocator::WriteToAshmem(const void *data, size_t size)
     }
     errno_t err = memcpy_s(data_, size, data, size);
     if (err != EOK) {
-        ROSEN_LOGE("AshmemAllocator::WriteToAshmem memcpy_s failed, err:%d", err);
+        ROSEN_LOGE("AshmemAllocator::WriteToAshmem memcpy_s failed, err:%{public}d", err);
         return false;
     }
     return true;
@@ -114,9 +120,12 @@ void* AshmemAllocator::CopyFromAshmem(size_t size)
     if (size_ < size) {
         return nullptr;
     }
+    if (size > LARGE_MALLOC) {
+        ROSEN_LOGW("AshmemAllocator::CopyFromAshmem this time malloc large memory, size:%{public}zu", size);
+    }
     void* base = malloc(size);
     if (base == nullptr) {
-        ROSEN_LOGE("AshmemAllocator::CopyFromAshmem malloc failed, size:%zu", size);
+        ROSEN_LOGE("AshmemAllocator::CopyFromAshmem malloc failed, size:%{public}zu", size);
         return nullptr;
     }
 
@@ -124,7 +133,7 @@ void* AshmemAllocator::CopyFromAshmem(size_t size)
     if (err != EOK) {
         free(base);
         base = nullptr;
-        ROSEN_LOGE("AshmemAllocator::CopyFromAshmem memcpy_s failed, err:%d", err);
+        ROSEN_LOGE("AshmemAllocator::CopyFromAshmem memcpy_s failed, err:%{public}d", err);
         return nullptr;
     }
     return base;
@@ -170,11 +179,147 @@ void* AshmemAllocator::Alloc(size_t size)
 void* AshmemAllocator::Realloc(void* data, size_t newSize)
 {
     ROSEN_LOGW("AshmemAllocator::Realloc");
-    return nullptr;
+    return data_;
+}
+
+AshmemFdContainer& AshmemFdContainer::Instance()
+{
+    static AshmemFdContainer instance;
+    return instance;
+}
+
+void AshmemFdContainer::SetIsUnmarshalThread(bool isUnmarshalThread)
+{
+    g_isUnmarshalThread = isUnmarshalThread;
+}
+
+int AshmemFdContainer::ReadSafeFd(Parcel &parcel, std::function<int(Parcel&)> readFdDefaultFunc)
+{
+    if (!g_isUnmarshalThread || !isUseFdContainer_) {
+        if (readFdDefaultFunc == nullptr) {
+            return static_cast<MessageParcel*>(&parcel)->ReadFileDescriptor();
+        }
+        return readFdDefaultFunc(parcel);
+    }
+
+    size_t offset = parcel.GetReadPosition();
+    sptr<IPCFileDescriptor> descriptor = parcel.ReadObject<IPCFileDescriptor>();
+
+    int containerFd = INVALID_FD;
+    auto it = fds_.find(offset);
+    if (it != fds_.end()) {
+        containerFd = it->second;
+        fds_.erase(it);
+    } else {
+        ROSEN_LOGE("AshmemFdContainer::ReadSafeFd failed: offset %{public}zu not found", offset);
+    }
+    if (containerFd < 0) {
+        ROSEN_LOGE("AshmemFdContainer::ReadSafeFd failed: containerFd = %{public}d", containerFd);
+        return INVALID_FD;
+    }
+
+    int safeFd = dup(containerFd);
+    if (safeFd < 0) {
+        ROSEN_LOGE("AshmemFdContainer::ReadSafeFd dup failed: containerFd = %{public}d, errno = %{public}d",
+            containerFd, errno);
+        return safeFd;
+    }
+
+    if (descriptor == nullptr) {
+        ROSEN_LOGW("AshmemFdContainer::ReadSafeFd ReadObject failed");
+    } else {
+        int parcelFd = descriptor->GetFd();
+        if (parcelFd != containerFd) {
+            ROSEN_LOGW("AshmemFdContainer::ReadSafeFd inconsistent parcelFd = %{public}d, containerFd = %{public}d",
+                parcelFd, containerFd);
+        }
+    }
+
+    return safeFd;
+}
+
+void AshmemFdContainer::Merge(const std::unordered_map<binder_size_t, int>& fds)
+{
+    if (!g_isUnmarshalThread) {
+        return;
+    }
+    isUseFdContainer_ = true;
+    fds_ = fds;
+}
+
+void AshmemFdContainer::Clear()
+{
+    if (!g_isUnmarshalThread) {
+        return;
+    }
+    isUseFdContainer_ = false;
+    if (!fds_.empty()) {
+        ROSEN_LOGW_IF(DEBUG_IPC, "AshmemFdContainer::Clear not empty, fds = %{public}s", PrintFds().c_str());
+        fds_.clear();
+    }
+}
+
+std::string AshmemFdContainer::PrintFds() const
+{
+    std::string ret = "{";
+    for (const auto& [offset, fd]: fds_) {
+        ret += std::to_string(offset);
+        ret += ":";
+        ret += std::to_string(fd);
+        ret += ", ";
+    }
+    ret += "}";
+    return ret;
+}
+
+AshmemFdWorker::~AshmemFdWorker()
+{
+    if (needManualCloseFds_) {
+        for (const int fd : fdsToBeClosed_) {
+            if (fd > 0) {
+                ::close(fd);
+            }
+        }
+    }
+    if (!isFdContainerUpdated_) {
+        return;
+    }
+    AshmemFdContainer::Instance().Clear();
+}
+
+void AshmemFdWorker::InsertFdWithOffset(int fd, binder_size_t offset, bool shouldCloseFd)
+{
+    if (shouldCloseFd) {
+        fdsToBeClosed_.insert(fd);
+    }
+    if (isFdContainerUpdated_) {
+        return;
+    }
+    auto [it, isNewElement] = fds_.try_emplace(offset, fd);
+    if (isNewElement) {
+        return;
+    }
+    ROSEN_LOGW("AshmemFdWorker::InsertFdWithOffset existed offset %{public}" PRIu64 "is overriden, "
+        "old fd = %{public}d, new fd = %{public}d", static_cast<uint64_t>(offset), it->second, fd);
+    it->second = fd;
+}
+
+void AshmemFdWorker::PushFdsToContainer()
+{
+    if (isFdContainerUpdated_) {
+        return;
+    }
+    AshmemFdContainer::Instance().Merge(fds_);
+    isFdContainerUpdated_ = true;
+}
+
+void AshmemFdWorker::EnableManualCloseFds()
+{
+    needManualCloseFds_ = true;
 }
 
 void RSAshmemHelper::CopyFileDescriptor(
-    std::shared_ptr<MessageParcel>& ashmemParcel, std::shared_ptr<MessageParcel>& dataParcel)
+    MessageParcel* ashmemParcel, std::shared_ptr<MessageParcel>& dataParcel)
 {
     binder_size_t* object = reinterpret_cast<binder_size_t*>(dataParcel->GetObjectOffsets());
     size_t objectNum = dataParcel->GetOffsetsSize();
@@ -183,29 +328,37 @@ void RSAshmemHelper::CopyFileDescriptor(
         const flat_binder_object* flat = reinterpret_cast<flat_binder_object*>(data + object[i]);
         if (flat->hdr.type == BINDER_TYPE_FD) {
             if (!ashmemParcel->WriteFileDescriptor(flat->handle)) {
-                ROSEN_LOGE("RSAshmemHelper::CopyFileDescriptor failed, fd:%d", flat->handle);
+                ROSEN_LOGE("RSAshmemHelper::CopyFileDescriptor failed, fd:%{public}d", flat->handle);
             }
         }
     }
 }
 
-void RSAshmemHelper::InjectFileDescriptor(std::shared_ptr<MessageParcel>& dataParcel, MessageParcel* ashmemParcel)
+void RSAshmemHelper::InjectFileDescriptor(std::shared_ptr<MessageParcel>& dataParcel, MessageParcel* ashmemParcel,
+    std::unique_ptr<AshmemFdWorker>& ashmemFdWorker)
 {
+    ashmemFdWorker = std::make_unique<AshmemFdWorker>();
     binder_size_t* object = reinterpret_cast<binder_size_t*>(dataParcel->GetObjectOffsets());
     size_t objectNum = dataParcel->GetOffsetsSize();
     uintptr_t data = dataParcel->GetData();
     for (size_t i = 0; i < objectNum; i++) {
-        if (object[i] + sizeof(flat_binder_object) > dataParcel->GetDataSize()) {
+        binder_size_t offset = object[i];
+        if (offset + sizeof(flat_binder_object) > dataParcel->GetDataSize()) {
             ROSEN_LOGW("RSAshmemHelper::InjectFileDescriptor offset invalid");
             continue;
         }
-        flat_binder_object* flat = reinterpret_cast<flat_binder_object*>(data + object[i]);
+        flat_binder_object* flat = reinterpret_cast<flat_binder_object*>(data + offset);
         if (flat->hdr.type == BINDER_TYPE_FD || flat->hdr.type == BINDER_TYPE_FDR) {
             int32_t val = ashmemParcel->ReadFileDescriptor();
             if (val < 0) {
-                ROSEN_LOGW("RSAshmemHelper::InjectFileDescriptor failed, fd:%d", val);
+                ROSEN_LOGW("RSAshmemHelper::InjectFileDescriptor failed, fd:%{public}d, handle:%{public}d", val,
+                    flat->handle);
             }
             flat->handle = static_cast<uint32_t>(val);
+            if (ashmemFdWorker) {
+                bool shouldCloseFd = flat->hdr.type == BINDER_TYPE_FD;
+                ashmemFdWorker->InsertFdWithOffset(val, offset, shouldCloseFd);
+            }
         }
     }
 }
@@ -231,7 +384,7 @@ std::shared_ptr<MessageParcel> RSAshmemHelper::CreateAshmemParcel(std::shared_pt
     int fd = ashmemAllocator->GetFd();
     std::shared_ptr<MessageParcel> ashmemParcel = std::make_shared<MessageParcel>();
     ashmemParcel->WriteInt32(1); // 1: indicate ashmem parcel
-    ashmemParcel->WriteInt32(dataSize);
+    ashmemParcel->WriteUint32(dataSize);
     ashmemParcel->WriteFileDescriptor(fd);
 
     // 2. save fds and their offsets
@@ -242,16 +395,29 @@ std::shared_ptr<MessageParcel> RSAshmemHelper::CreateAshmemParcel(std::shared_pt
         ashmemParcel->WriteBuffer(
             reinterpret_cast<void*>(dataParcel->GetObjectOffsets()), sizeof(binder_size_t) * offsetSize);
         // save all fds of origin parcel
-        CopyFileDescriptor(ashmemParcel, dataParcel);
+        ROSEN_LOGD("CreateAshmemParcel invoke CopyFileDescriptor, offsetSize:%{public}zu", offsetSize);
+        CopyFileDescriptor(ashmemParcel.get(), dataParcel);
     }
 
     return ashmemParcel;
 }
 
-std::shared_ptr<MessageParcel> RSAshmemHelper::ParseFromAshmemParcel(MessageParcel* ashmemParcel)
+std::shared_ptr<MessageParcel> RSAshmemHelper::ParseFromAshmemParcel(MessageParcel* ashmemParcel,
+    std::unique_ptr<AshmemFdWorker>& ashmemFdWorker,
+    std::shared_ptr<AshmemFlowControlUnit> &ashmemFlowControlUnit, pid_t callingPid)
 {
-    int32_t dataSize = ashmemParcel->ReadInt32();
+    uint32_t dataSize = ashmemParcel->ReadUint32();
     RS_TRACE_NAME("ParseFromAshmemParcel data size:" + std::to_string(dataSize));
+    // ashmem parcel flow control begins
+    ashmemFlowControlUnit = AshmemFlowControlUnit::CheckOverflowAndCreateInstance(callingPid, dataSize);
+    if (ashmemFlowControlUnit == nullptr) {
+        // discard this ashmem parcel since callingPid is submitting too many data to RS simultaneously
+        RS_TRACE_NAME_FMT("RSAshmemHelper::ParseFromAshmemParcel reject ashmem buffer size %" PRIu32
+            " from pid %d", dataSize, static_cast<int>(callingPid));
+        ROSEN_LOGE("RSAshmemHelper::ParseFromAshmemParcel reject ashmem buffer size %{public}" PRIu32
+            " from pid %{public}d", dataSize, static_cast<int>(callingPid));
+        return nullptr;
+    }
 
     int fd = ashmemParcel->ReadFileDescriptor();
     auto ashmemAllocator = AshmemAllocator::CreateAshmemAllocatorWithFd(fd, dataSize, PROT_READ | PROT_WRITE);
@@ -273,7 +439,7 @@ std::shared_ptr<MessageParcel> RSAshmemHelper::ParseFromAshmemParcel(MessageParc
         // restore array that record the offsets of all fds
         dataParcel->InjectOffsets(reinterpret_cast<binder_size_t>(offsets), offsetSize);
         // restore all fds
-        InjectFileDescriptor(dataParcel, ashmemParcel);
+        InjectFileDescriptor(dataParcel, ashmemParcel, ashmemFdWorker);
     }
 
     if (dataParcel->ReadInt32() != 0) { // identify normal parcel

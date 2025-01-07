@@ -16,11 +16,11 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_TRANSITION_RS_TRANSITION_H
 #define RENDER_SERVICE_CLIENT_CORE_TRANSITION_RS_TRANSITION_H
 
+#include <cinttypes>
 #include "animation/rs_animation.h"
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_interpolator.h"
 #include "animation/rs_transition_effect.h"
-#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -37,7 +37,6 @@ public:
     void SetTimingCurve(const RSAnimationTimingCurve& timingCurve)
     {
         if (timingCurve.type_ != RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-            ROSEN_LOGE("RSTransition::SetTimingCurve: invalid timing curve type");
             return;
         }
         timingCurve_ = timingCurve;
@@ -56,7 +55,7 @@ protected:
 
 private:
     bool isCustom_ { false };
-    bool isTransitionIn_;
+    bool isTransitionIn_ { false };
     std::shared_ptr<const RSTransitionEffect> effect_;
     RSAnimationTimingCurve timingCurve_ { RSAnimationTimingCurve::DEFAULT };
 };

@@ -14,15 +14,21 @@
  */
 #include "thread_private_data_ctl.h"
 
+#include "EGL/egl_wrapper_entry.h"
 #include "wrapper_log.h"
 namespace OHOS {
 constexpr int32_t PTHREAD_KEY_T_NOT_INITIALIZED = -1;
 pthread_key_t ThreadPrivateDataCtl::key_ = PTHREAD_KEY_T_NOT_INITIALIZED;
+pthread_key_t ThreadPrivateDataCtl::tableKey_ = PTHREAD_KEY_T_NOT_INITIALIZED;
 pthread_once_t ThreadPrivateDataCtl::onceCtl_ = PTHREAD_ONCE_INIT;
 
 void ThreadPrivateDataCtl::KeyInit()
 {
     if (pthread_key_create(&key_, nullptr) != 0) {
+        WLOGE("Failed to create thread key.");
+        return;
+    }
+    if (pthread_key_create(&tableKey_, nullptr) != 0) {
         WLOGE("Failed to create thread key.");
         return;
     }
@@ -54,7 +60,17 @@ void ThreadPrivateDataCtl::ClearPrivateData()
             delete data;
         }
     }
+    if (tableKey_ != static_cast<pthread_key_t>(PTHREAD_KEY_T_NOT_INITIALIZED)) {
+        pthread_setspecific(tableKey_, nullptr);
+    }
 }
+
+#ifdef EGL_ERROR_ENABLE
+void ThreadPrivateDataCtl::ClearError()
+{
+    OHOS::EglGetErrorImpl();
+}
+#endif
 
 EGLint ThreadPrivateDataCtl::GetError()
 {
@@ -77,7 +93,7 @@ void ThreadPrivateDataCtl::SetError(EGLint error)
 {
     ValidateKey();
     ThreadPrivateData *data = GetPrivateData();
-    if (data->error != error) {
+    if (data && data->error != error) {
         WLOGW("ThreadPrivateDataCtl::SetError error = %{public}d.", error);
         data->error = error;
     }
@@ -106,20 +122,15 @@ EGLContext ThreadPrivateDataCtl::GetContext()
 void ThreadPrivateDataCtl::SetGlHookTable(GlHookTable *table)
 {
     ValidateKey();
-    GetPrivateData()->table = table;
+    pthread_setspecific(tableKey_, table);
 }
 
 GlHookTable *ThreadPrivateDataCtl::GetGlHookTable()
 {
-    if (key_ == static_cast<pthread_key_t>(PTHREAD_KEY_T_NOT_INITIALIZED)) {
+    if (tableKey_ == static_cast<pthread_key_t>(PTHREAD_KEY_T_NOT_INITIALIZED)) {
         return nullptr;
     }
-
-    ThreadPrivateData *data = static_cast<ThreadPrivateData *>(pthread_getspecific(key_));
-    if (!data) {
-        return nullptr;
-    }
-
-    return data->table;
+    return static_cast<GlHookTable *>(pthread_getspecific(tableKey_));
 }
+
 } // namespace OHOS

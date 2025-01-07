@@ -14,62 +14,37 @@
 */
 
 #include "memory_handler.h"
-#include "utils/log.h"
+#include "render_context_log.h"
 #include <set>
 #include <cmath>
 
 namespace OHOS {
 namespace Rosen {
-#ifndef USE_ROSEN_DRAWING
-void MemoryHandler::ConfigureContext(GrContextOptions* context, const char* identity,
-    const size_t size, const std::string& cacheFilePath, bool isUni)
-{
-    context->fAllowPathMaskCaching = true;
-    auto &cache = ShaderCache::Instance();
-    cache.SetFilePath(cacheFilePath);
-    cache.InitShaderCache(identity, size, isUni);
-    context->fPersistentCache = &cache;
-}
-#else
 void MemoryHandler::ConfigureContext(Drawing::GPUContextOptions* context, const char* identity,
     const size_t size, const std::string& cacheFilePath, bool isUni)
 {
+    context->SetAllowPathMaskCaching(true);
     auto& cache = ShaderCache::Instance();
     cache.SetFilePath(cacheFilePath);
     cache.InitShaderCache(identity, size, isUni);
     context->SetPersistentCache(&cache);
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-#if defined(NEW_SKIA)
-void MemoryHandler::ClearRedundantResources(GrDirectContext* grContext)
-#else
-void MemoryHandler::ClearRedundantResources(GrContext* grContext)
-#endif
-{
-    if (grContext != nullptr) {
-        LOGD("grContext clear redundant resources");
-        grContext->flush();
-        // GPU resources that haven't been used in the past 10 seconds
-        grContext->purgeResourcesNotUsedInMs(std::chrono::seconds(10));
-    }
-}
-#else
 void MemoryHandler::ClearRedundantResources(Drawing::GPUContext* gpuContext)
 {
     if (gpuContext != nullptr) {
-        LOGD("Drawing is not supported");
+        LOGD("gpuContext clear redundant resources");
         gpuContext->Flush();
+        // GPU resources that haven't been used in the past 10 seconds
+        gpuContext->PerformDeferredCleanup(std::chrono::seconds(10));
     }
 }
-#endif
 
 std::string MemoryHandler::QuerryShader()
 {
     const auto& cache = ShaderCache::Instance();
     if (!cache.IfInitialized()) {
-        LOGW("ShaderCache is not intialized.");
+        LOGD("ShaderCache is not intialized.");
     }
     size_t shaderRam = cache.QuerryShaderSize();
     size_t shaderNum = cache.QuerryShaderNum();
@@ -81,10 +56,9 @@ std::string MemoryHandler::QuerryShader()
 std::string MemoryHandler::ClearShader()
 {
     const auto& cache = ShaderCache::Instance();
-    LOGW("All shaders are cleaned");
-    size_t cleanedRam = cache.CleanAllShaders();
-    std::string ramString = "All shaders are cleaned, RAM freed: " + std::to_string(cleanedRam);
-    return ramString;
+    LOGD("All shaders are cleaned");
+    cache.CleanAllShaders();
+    return "All shaders are cleaned, RAM freed: 0";
 }
 }   // namespace Rosen
 }   // namespace OHOS

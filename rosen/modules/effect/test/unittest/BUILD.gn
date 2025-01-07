@@ -20,59 +20,59 @@ module_output_path = "graphic_2d/rosen/modules/effect"
 ohos_unittest("EffectTest") {
   module_out_path = module_output_path
 
-  deps = [
-    "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog",
-    "//third_party/googletest:gtest_main",
-  ]
+  deps = [ "//third_party/googletest:gtest_main" ]
 
   sources = [
+    "color_picker_common_unittest.cpp",
     "color_picker_unittest.cpp",
     "test_picture_files.cpp",
   ]
 
   if (effect_enable_gpu) {
     sources += [
-      "algo_filter_unittest.cpp",
-      "brightness_filter_unittest.cpp",
-      "contrast_filter_unittest.cpp",
-      "effect_chain_unittest.cpp",
-      "filter_factory_unittest.cpp",
-      "filter_unittest.cpp",
-      "gaussian_blur_filter_unittest.cpp",
-      "horizontal_blur_filter_unittest.cpp",
-      "image_chain_unittest.cpp",
-      "input_unittest.cpp",
-      "mesh_unittest.cpp",
-      "output_unittest.cpp",
-      "program_unittest.cpp",
-      "saturation_filter_unittest.cpp",
-      "scale_filter_unittest.cpp",
-      "vertical_blur_filter_unittest.cpp",
+      "effect_filter_unittest.cpp",
+      "egl_manager_test.cpp",
+      "filter_common_unittest.cpp",
+      "sk_image_chain_unittest.cpp",
+      "sk_image_filter_factory_unittest.cpp",
     ]
   }
 
   deps += [
-    "$graphic_2d_root:libgl",
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+    "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     "$graphic_2d_root/rosen/modules/effect/color_picker:color_picker",
-    "$graphic_2d_root/rosen/modules/effect/effectChain:libeffectchain",
+    "$graphic_2d_root/rosen/modules/effect/effect_common:effect_common",
+    "$graphic_2d_root/rosen/modules/effect/effect_ndk:native_effect_ndk",
     "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect",
+    "$graphic_2d_root/rosen/modules/effect/skia_effectChain:skeffectchain",
     "$graphic_2d_root/utils/color_manager:color_manager",
-    "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog",
     "//foundation/multimedia/image_framework/interfaces/innerkits:image_native",
     "//foundation/multimedia/image_framework/interfaces/kits/js/common:image",
   ]
 
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-  }
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
 
   configs = [
     ":effect_test_config",
     "$graphic_2d_root/utils/color_manager:color_manager_public_config",
   ]
-  external_deps = [ "c_utils:utils" ]
+  external_deps = [
+    "cJSON:cjson",
+    "c_utils:utils",
+    "hilog:libhilog",
+    "image_framework:image",
+    "image_framework:pixelmap",
+  ]
+
+  if (defined(use_new_skia) && use_new_skia) {
+    external_deps += [ "skia:skia_canvaskit" ]
+  } else {
+    include_dirs += [ "$flutter_root" ]
+  }
 }
 
 config("effect_test_config") {
@@ -82,7 +82,8 @@ config("effect_test_config") {
     "//third_party/openGLES/api",
     "//third_party/skia",
     "$graphic_2d_root/rosen/modules/effect/color_picker/include",
-    "$graphic_2d_root/rosen/modules/effect/effectChain/include",
+    "$graphic_2d_root/rosen/modules/effect/effect_common/include",
+    "$graphic_2d_root/rosen/modules/effect/effect_ndk/include",
     "$graphic_2d_root/rosen/modules/effect/egl/include",
     "$graphic_2d_root/utils/color_manager/export",
     "//base/hiviewdfx/hilog/interfaces/native/innerkits/include",

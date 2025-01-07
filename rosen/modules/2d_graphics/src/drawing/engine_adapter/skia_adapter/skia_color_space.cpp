@@ -14,10 +14,11 @@
  */
 
 #include "skia_color_space.h"
-
+#include "skia_data.h"
 #include "skia_image.h"
 
 #include "image/image.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -65,11 +66,7 @@ static inline skcms_Matrix3x3 ConvertToSkCMSMatrix3x3(const CMSMatrixType& matri
         case CMSMatrixType::ADOBE_RGB:
             return SkNamedGamut::kAdobeRGB;
         case CMSMatrixType::DCIP3:
-#ifdef NEW_SKIA
             return SkNamedGamut::kDisplayP3;
-#else
-            return SkNamedGamut::kDCIP3;
-#endif
         case CMSMatrixType::REC2020:
             return SkNamedGamut::kRec2020;
         case CMSMatrixType::XYZ:
@@ -82,10 +79,78 @@ void SkiaColorSpace::InitWithRGB(const CMSTransferFuncType& func, const CMSMatri
     colorSpace_ = SkColorSpace::MakeRGB(ConvertToSkCMSTransferFunction(func), ConvertToSkCMSMatrix3x3(matrix));
 }
 
+void SkiaColorSpace::InitWithCustomRGB(const CMSTransferFunction& func, const CMSMatrix3x3& matrix)
+{
+    skcms_Matrix3x3 skMatrix3x3;
+    for (int i = 0; i < MATRIX3_SIZE; i++) {
+        for (int j = 0; j < MATRIX3_SIZE; j++) {
+            skMatrix3x3.vals[i][j] = matrix.vals[i][j];
+        }
+    }
+    skcms_TransferFunction skTransferFunc = { func.g, func.a, func.b, func.d, func.e, func.f };
+    colorSpace_ = SkColorSpace::MakeRGB(skTransferFunc, skMatrix3x3);
+}
+
+void SkiaColorSpace::SetColorSpace(sk_sp<SkColorSpace> skColorSpace)
+{
+    colorSpace_ = skColorSpace;
+}
+
 sk_sp<SkColorSpace> SkiaColorSpace::GetColorSpace() const
 {
     return colorSpace_;
 }
+
+sk_sp<SkColorSpace> SkiaColorSpace::GetSkColorSpace() const
+{
+    return colorSpace_;
+}
+
+std::shared_ptr<Data> SkiaColorSpace::Serialize() const
+{
+    if (colorSpace_ == nullptr) {
+        LOGD("SkiaColorSpace::Serialize, colorSpace_ is nullptr!");
+        return nullptr;
+    }
+
+    auto skData = colorSpace_->serialize();
+    std::shared_ptr<Data> data = std::make_shared<Data>();
+    data->GetImpl<SkiaData>()->SetSkData(skData);
+    return data;
+}
+
+bool SkiaColorSpace::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaColorSpace::Deserialize, data is invalid!");
+        return false;
+    }
+
+    colorSpace_ = SkColorSpace::Deserialize(data->GetData(), data->GetSize());
+    return true;
+}
+
+bool SkiaColorSpace::IsSRGB() const
+{
+    if (colorSpace_ == nullptr) {
+        LOGD("SkiaColorSpace::IsSRGB, colorSpace_ is nullptr!");
+        return false;
+    }
+    return colorSpace_->isSRGB();
+}
+
+bool SkiaColorSpace::Equals(const std::shared_ptr<ColorSpace>& colorSpace) const
+{
+    sk_sp<SkColorSpace> skColorSpace = nullptr;
+    if (colorSpace != nullptr) {
+        auto skiaColorSpace = colorSpace->GetImpl<SkiaColorSpace>();
+        if (skiaColorSpace != nullptr) {
+            skColorSpace = skiaColorSpace->colorSpace_;
+        }
+    }
+    return SkColorSpace::Equals(colorSpace_.get(), skColorSpace.get());
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

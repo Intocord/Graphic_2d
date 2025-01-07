@@ -17,65 +17,35 @@
 #include <memory>
 
 #include "pixel_map.h"
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkImage.h"
-#else
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "drawing/engine_adapter/impl_interface/bitmap_impl.h"
-#endif
+#include "image/yuv_info.h"
 
 namespace OHOS {
 namespace Rosen {
 using namespace Media;
-
-#ifndef USE_ROSEN_DRAWING
-static sk_sp<SkColorSpace> ColorSpaceToSkColorSpace(ColorSpace colorSpace)
-{
-    switch (colorSpace) {
-        case ColorSpace::LINEAR_SRGB:
-            return SkColorSpace::MakeSRGBLinear();
-        case ColorSpace::SRGB:
-        default:
-            return SkColorSpace::MakeSRGB();
-    }
+namespace {
+    constexpr float HALF_F = 2;
 }
-#else
-static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(ColorSpace colorSpace)
+
+static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(
+    ColorManager::ColorSpaceName colorSpaceName)
 {
-    switch (colorSpace) {
-        case ColorSpace::LINEAR_SRGB:
+    switch (colorSpaceName) {
+        case ColorManager::ColorSpaceName::DCI_P3:
+        case ColorManager::ColorSpaceName::DISPLAY_P3:
+            return Drawing::ColorSpace::CreateRGB(
+                Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+        case ColorManager::ColorSpaceName::LINEAR_SRGB:
             return Drawing::ColorSpace::CreateSRGBLinear();
-        case ColorSpace::SRGB:
+        case ColorManager::ColorSpaceName::SRGB:
+            return Drawing::ColorSpace::CreateSRGB();
         default:
             return Drawing::ColorSpace::CreateSRGB();
     }
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static SkColorType PixelFormatToSkColorType(PixelFormat pixelFormat)
-{
-    switch (pixelFormat) {
-        case PixelFormat::RGB_565:
-            return SkColorType::kRGB_565_SkColorType;
-        case PixelFormat::RGBA_8888:
-            return SkColorType::kRGBA_8888_SkColorType;
-        case PixelFormat::BGRA_8888:
-            return SkColorType::kBGRA_8888_SkColorType;
-        case PixelFormat::ALPHA_8:
-            return SkColorType::kAlpha_8_SkColorType;
-        case PixelFormat::RGBA_F16:
-            return SkColorType::kRGBA_F16_SkColorType;
-        case PixelFormat::UNKNOWN:
-        case PixelFormat::ARGB_8888:
-        case PixelFormat::RGB_888:
-        case PixelFormat::NV21:
-        case PixelFormat::NV12:
-        case PixelFormat::CMYK:
-        default:
-            return SkColorType::kUnknown_SkColorType;
-    }
-}
-#else
 static Drawing::ColorType PixelFormatToDrawingColorType(PixelFormat pixelFormat)
 {
     switch (pixelFormat) {
@@ -88,6 +58,9 @@ static Drawing::ColorType PixelFormatToDrawingColorType(PixelFormat pixelFormat)
         case PixelFormat::ALPHA_8:
             return Drawing::ColorType::COLORTYPE_ALPHA_8;
         case PixelFormat::RGBA_F16:
+            return Drawing::ColorType::COLORTYPE_RGBA_F16;
+        case PixelFormat::RGBA_1010102:
+            return Drawing::ColorType::COLORTYPE_RGBA_1010102;
         case PixelFormat::UNKNOWN:
         case PixelFormat::ARGB_8888:
         case PixelFormat::RGB_888:
@@ -98,25 +71,7 @@ static Drawing::ColorType PixelFormatToDrawingColorType(PixelFormat pixelFormat)
             return Drawing::ColorType::COLORTYPE_UNKNOWN;
     }
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static SkAlphaType AlphaTypeToSkAlphaType(AlphaType alphaType)
-{
-    switch (alphaType) {
-        case AlphaType::IMAGE_ALPHA_TYPE_UNKNOWN:
-            return SkAlphaType::kUnknown_SkAlphaType;
-        case AlphaType::IMAGE_ALPHA_TYPE_OPAQUE:
-            return SkAlphaType::kOpaque_SkAlphaType;
-        case AlphaType::IMAGE_ALPHA_TYPE_PREMUL:
-            return SkAlphaType::kPremul_SkAlphaType;
-        case AlphaType::IMAGE_ALPHA_TYPE_UNPREMUL:
-            return SkAlphaType::kUnpremul_SkAlphaType;
-        default:
-            return SkAlphaType::kUnknown_SkAlphaType;
-    }
-}
-#else
 static Drawing::AlphaType AlphaTypeToDrawingAlphaType(AlphaType alphaType)
 {
     switch (alphaType) {
@@ -132,25 +87,7 @@ static Drawing::AlphaType AlphaTypeToDrawingAlphaType(AlphaType alphaType)
             return Drawing::AlphaType::ALPHATYPE_UNKNOWN;
     }
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-static SkImageInfo MakeSkImageInfo(const ImageInfo& imageInfo)
-{
-    SkColorType ct = PixelFormatToSkColorType(imageInfo.pixelFormat);
-    SkAlphaType at = AlphaTypeToSkAlphaType(imageInfo.alphaType);
-    sk_sp<SkColorSpace> cs = ColorSpaceToSkColorSpace(imageInfo.colorSpace);
-    return SkImageInfo::Make(imageInfo.size.width, imageInfo.size.height, ct, at, cs);
-}
-#else
-static Drawing::BitmapFormat MakeDrawingBitmapFormat(const ImageInfo& imageInfo)
-{
-    Drawing::ColorType ct = PixelFormatToDrawingColorType(imageInfo.pixelFormat);
-    Drawing::AlphaType at = AlphaTypeToDrawingAlphaType(imageInfo.alphaType);
-    std::shared_ptr<Drawing::ColorSpace> cs = ColorSpaceToDrawingColorSpace(imageInfo.colorSpace);
-    return Drawing::BitmapFormat { ct, at };
-}
-#endif
 
 struct PixelMapReleaseContext {
     explicit PixelMapReleaseContext(std::shared_ptr<PixelMap> pixelMap) : pixelMap_(pixelMap) {}
@@ -164,7 +101,6 @@ private:
     std::shared_ptr<PixelMap> pixelMap_;
 };
 
-#ifndef USE_ROSEN_DRAWING
 static void PixelMapReleaseProc(const void* /* pixels */, void* context)
 {
     PixelMapReleaseContext* ctx = static_cast<PixelMapReleaseContext*>(context);
@@ -174,18 +110,15 @@ static void PixelMapReleaseProc(const void* /* pixels */, void* context)
     }
 }
 
-sk_sp<SkImage> RSPixelMapUtil::ExtractSkImage(std::shared_ptr<Media::PixelMap> pixelMap)
+std::shared_ptr<Drawing::ColorSpace> RSPixelMapUtil::GetPixelmapColorSpace(
+    const std::shared_ptr<Media::PixelMap>& pixelMap)
 {
     if (!pixelMap) {
-        return nullptr;
+        return Drawing::ColorSpace::CreateSRGB();
     }
-    ImageInfo imageInfo;
-    pixelMap->GetImageInfo(imageInfo);
-    auto skImageInfo = MakeSkImageInfo(imageInfo);
-    SkPixmap skPixmap(skImageInfo, reinterpret_cast<const void*>(pixelMap->GetPixels()), pixelMap->GetRowBytes());
-    return SkImage::MakeFromRaster(skPixmap, PixelMapReleaseProc, new PixelMapReleaseContext(pixelMap));
+    return ColorSpaceToDrawingColorSpace(pixelMap->InnerGetGrColorSpace().GetColorSpaceName());
 }
-#else
+
 std::shared_ptr<Drawing::Image> RSPixelMapUtil::ExtractDrawingImage(
     std::shared_ptr<Media::PixelMap> pixelMap)
 {
@@ -194,17 +127,188 @@ std::shared_ptr<Drawing::Image> RSPixelMapUtil::ExtractDrawingImage(
     }
     ImageInfo imageInfo;
     pixelMap->GetImageInfo(imageInfo);
-
-    Drawing::BitmapFormat format = MakeDrawingBitmapFormat(imageInfo);
-    Drawing::Bitmap bitmap;
-    bitmap.Build(imageInfo.size.width, imageInfo.size.height, format);
-    bitmap.SetPixels((void*)pixelMap->GetPixels());
-
-    auto image = std::make_shared<Drawing::Image>();
-    image->BuildFromBitmap(bitmap);
+    Drawing::ImageInfo drawingImageInfo { imageInfo.size.width, imageInfo.size.height,
+        PixelFormatToDrawingColorType(imageInfo.pixelFormat),
+        AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
+        ColorSpaceToDrawingColorSpace(pixelMap->InnerGetGrColorSpace().GetColorSpaceName()) };
+    Drawing::Pixmap imagePixmap(drawingImageInfo,
+        reinterpret_cast<const void*>(pixelMap->GetPixels()), pixelMap->GetRowStride());
+    PixelMapReleaseContext* releaseContext = new PixelMapReleaseContext(pixelMap);
+    auto image = Drawing::Image::MakeFromRaster(imagePixmap, PixelMapReleaseProc, releaseContext);
+    if (!image) {
+        RS_LOGE("RSPixelMapUtil::ExtractDrawingImage fail");
+        delete releaseContext;
+        releaseContext = nullptr;
+    }
     return image;
 }
 
+
+void RSPixelMapUtil::TransformDataSetForAstc(std::shared_ptr<Media::PixelMap> pixelMap,
+                                             Drawing::Rect& src, Drawing::Rect& dst, Drawing::Canvas& canvas)
+{
+    TransformData transformData;
+    pixelMap->GetTransformData(transformData);
+    Size realSize;
+    pixelMap->GetAstcRealSize(realSize);
+    dst.SetLeft(dst.GetLeft() - (realSize.width - src.GetRight()) / HALF_F);
+    dst.SetTop(dst.GetTop() - (realSize.height - src.GetBottom()) / HALF_F);
+    dst.SetRight(dst.GetRight() + (realSize.width - src.GetRight()) / HALF_F);
+    dst.SetBottom(dst.GetBottom() + (realSize.height - src.GetBottom()) / HALF_F);
+    if (transformData.scaleX != 0 && transformData.scaleY != 0) {
+        src.SetRight(src.GetRight() / abs(transformData.scaleX));
+        src.SetBottom(src.GetBottom() / abs(transformData.scaleY));
+    }
+    Drawing::Matrix matrix;
+    matrix.PostScale(transformData.scaleX, transformData.scaleY, dst.GetLeft() / HALF_F + dst.GetRight() / HALF_F,
+                     dst.GetTop() / HALF_F + dst.GetBottom() / HALF_F);
+    matrix.PostRotate(transformData.rotateD, dst.GetLeft() / HALF_F + dst.GetRight() / HALF_F,
+                      dst.GetTop() / HALF_F + dst.GetBottom() / HALF_F);
+    if (transformData.flipX) {
+        matrix.PostScale(-1, 1, dst.GetLeft() / HALF_F + dst.GetRight() / HALF_F,
+                         dst.GetTop() / HALF_F + dst.GetBottom() / HALF_F);
+    }
+    if (transformData.flipY) {
+        matrix.PostScale(1, -1, dst.GetLeft() / HALF_F + dst.GetRight() / HALF_F,
+                         dst.GetTop() / HALF_F + dst.GetBottom() / HALF_F);
+    }
+    canvas.ConcatMatrix(matrix);
+    if (transformData.cropLeft >= 0 && transformData.cropTop >= 0 && transformData.cropWidth > 0 &&
+        transformData.cropHeight > 0 && transformData.cropLeft + transformData.cropWidth <= realSize.width &&
+        transformData.cropTop + transformData.cropHeight <= realSize.height) {
+        float rightMinus = src.GetRight() - transformData.cropLeft - transformData.cropWidth;
+        float bottomMinus = src.GetBottom() - transformData.cropTop - transformData.cropHeight;
+        src.SetLeft(src.GetLeft() + transformData.cropLeft);
+        src.SetTop(src.GetTop() + transformData.cropTop);
+        src.SetRight(src.GetRight() - rightMinus);
+        src.SetBottom(src.GetBottom() - bottomMinus);
+        dst.SetLeft(dst.GetLeft() + (realSize.width - transformData.cropWidth) / HALF_F);
+        dst.SetTop(dst.GetTop() + (realSize.height - transformData.cropHeight) / HALF_F);
+        dst.SetRight(dst.GetRight() - (realSize.width - transformData.cropWidth) / HALF_F);
+        dst.SetBottom(dst.GetBottom() - (realSize.height - transformData.cropHeight) / HALF_F);
+    }
+    if (transformData.scaleX != 0 && transformData.scaleY != 0) {
+        dst.SetLeft(dst.GetLeft() + transformData.translateX / HALF_F / abs(transformData.scaleX));
+        dst.SetTop(dst.GetTop() + transformData.translateY / HALF_F / abs(transformData.scaleY));
+        dst.SetRight(dst.GetRight() + transformData.translateX / HALF_F / abs(transformData.scaleX));
+        dst.SetBottom(dst.GetBottom() + transformData.translateY / HALF_F / abs(transformData.scaleY));
+    }
+}
+
+void RSPixelMapUtil::DrawPixelMap(Drawing::Canvas& canvas, Media::PixelMap& pixelMap,
+                                  const Drawing::scalar px, const Drawing::scalar py)
+{
+    ImageInfo imageInfo;
+    pixelMap.GetImageInfo(imageInfo);
+    Drawing::ImageInfo drawingImageInfo { imageInfo.size.width, imageInfo.size.height,
+        PixelFormatToDrawingColorType(imageInfo.pixelFormat),
+        AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
+        ColorSpaceToDrawingColorSpace(pixelMap.InnerGetGrColorSpace().GetColorSpaceName()) };
+    Drawing::Bitmap pixelBitmap;
+    pixelBitmap.InstallPixels(
+        drawingImageInfo, reinterpret_cast<void*>(pixelMap.GetWritablePixels()),
+        static_cast<uint32_t>(pixelMap.GetRowBytes()));
+    canvas.DrawBitmap(pixelBitmap, px, py);
+}
+
+bool RSPixelMapUtil::IsYUVFormat(std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    if (!pixelMap) {
+        return false;
+    }
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    if (pixelMap->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC) {
+        return false;
+    }
 #endif
+    ImageInfo imageInfo;
+    pixelMap->GetImageInfo(imageInfo);
+    return imageInfo.pixelFormat == PixelFormat::NV21 || imageInfo.pixelFormat == PixelFormat::NV12
+        || imageInfo.pixelFormat == PixelFormat::YCBCR_P010
+        || imageInfo.pixelFormat == PixelFormat::YCRCB_P010;
+}
+
+static Drawing::YUVInfo::PlaneConfig YUVPixelFormatToPlaneConfig(PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case PixelFormat::NV12:
+        case PixelFormat::YCBCR_P010:
+            return Drawing::YUVInfo::PlaneConfig::Y_UV;
+        case PixelFormat::NV21:
+        case PixelFormat::YCRCB_P010:
+            return Drawing::YUVInfo::PlaneConfig::Y_VU;
+        default:
+            return Drawing::YUVInfo::PlaneConfig::UNKNOWN;
+    }
+}
+
+static Drawing::YUVInfo::SubSampling YUVPixelFormatToSubSampling(PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case PixelFormat::NV12:
+        case PixelFormat::NV21:
+        case PixelFormat::YCBCR_P010:
+        case PixelFormat::YCRCB_P010:
+            return Drawing::YUVInfo::SubSampling::K420;
+        default:
+            return Drawing::YUVInfo::SubSampling::UNKNOWN;
+    }
+}
+
+static Drawing::YUVInfo::YUVColorSpace YUVPixelFormatToYUVColorSpace(PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case PixelFormat::NV12:
+        case PixelFormat::NV21:
+            return Drawing::YUVInfo::YUVColorSpace::JPEG_FULL_YUVCOLORSPACE;
+        case PixelFormat::YCBCR_P010:
+        case PixelFormat::YCRCB_P010:
+            return Drawing::YUVInfo::YUVColorSpace::BT2020_10BIT_LIMITED_YUVCOLORSPACE;
+        default:
+            return Drawing::YUVInfo::YUVColorSpace::IDENTITY_YUVCOLORSPACE;
+    }
+}
+
+static Drawing::YUVInfo::YUVDataType YUVPixelFormatToYUVDataType(PixelFormat pixelFormat)
+{
+    switch (pixelFormat) {
+        case PixelFormat::NV12:
+        case PixelFormat::NV21:
+            return Drawing::YUVInfo::YUVDataType::UNORM_8;
+        case PixelFormat::YCBCR_P010:
+        case PixelFormat::YCRCB_P010:
+            return Drawing::YUVInfo::YUVDataType::UNORM_16;
+        default:
+            return Drawing::YUVInfo::YUVDataType::UNORM_8;
+    }
+}
+
+std::shared_ptr<Drawing::Image> RSPixelMapUtil::ConvertYUVPixelMapToDrawingImage(
+    std::shared_ptr<Drawing::GPUContext> gpuContext, std::shared_ptr<Media::PixelMap> pixelMap)
+{
+    if (gpuContext && pixelMap && IsYUVFormat(pixelMap)) {
+        ImageInfo imageInfo;
+        pixelMap->GetImageInfo(imageInfo);
+        Drawing::YUVInfo info(pixelMap->GetWidth(), pixelMap->GetHeight(),
+            YUVPixelFormatToPlaneConfig(imageInfo.pixelFormat),
+            YUVPixelFormatToSubSampling(imageInfo.pixelFormat),
+            YUVPixelFormatToYUVColorSpace(imageInfo.pixelFormat),
+            YUVPixelFormatToYUVDataType(imageInfo.pixelFormat));
+#ifdef RS_ENABLE_GPU
+        return Drawing::Image::MakeFromYUVAPixmaps(*gpuContext, info,
+            const_cast<void *>(reinterpret_cast<const void*>(pixelMap->GetPixels())));
+#endif
+    }
+    return nullptr;
+}
+
+bool RSPixelMapUtil::IsSupportZeroCopy(std::shared_ptr<Media::PixelMap> pixelMap,
+    const Drawing::SamplingOptions& sampling)
+{
+    if (!(pixelMap->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC)) {
+        return false;
+    }
+    return RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL;
+}
 } // namespace Rosen
 } // namespace OHOS

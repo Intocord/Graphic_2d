@@ -23,7 +23,7 @@
 #include <map>
 #include <mutex>
 #include "EGL/egl.h"
-#include "pipeline/parallel_render/rs_render_task.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 #include "pipeline/rs_base_render_node.h"
 #include "render_context/render_context.h"
 
@@ -32,13 +32,27 @@ class RSSubThreadManager {
 public:
     static RSSubThreadManager *Instance();
     void Start(RenderContext *context);
-    void PostTask(const std::function<void()>& task, uint32_t threadIndex);
+    void PostTask(const std::function<void()>& task, uint32_t threadIndex, bool isSyncTask = false);
     void WaitNodeTask(uint64_t nodeId);
     void NodeTaskNotify(uint64_t nodeId);
     void SubmitSubThreadTask(const std::shared_ptr<RSDisplayRenderNode>& node,
         const std::list<std::shared_ptr<RSSurfaceRenderNode>>& subThreadNodes);
     void ResetSubThreadGrContext();
+    void CancelReleaseResourceTask();
+    void ReleaseTexture();
+    void TryReleaseTextureForIdleThread();
+    void CancelReleaseTextureTask();
+    void ForceReleaseResource();
     void DumpMem(DfxString& log);
+    float GetAppGpuMemoryInMB();
+    std::vector<MemoryGraphic> CountSubMem(int pid);
+    void ReleaseSurface(uint32_t threadIndex) const;
+    void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface, uint32_t threadIndex);
+    std::unordered_map<uint32_t, pid_t> GetReThreadIndexMap() const;
+    void ScheduleRenderNodeDrawable(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    void ScheduleReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
+    std::shared_ptr<Drawing::GPUContext> GetGrContextFromSubThread(pid_t tid);
+
 private:
     RSSubThreadManager() = default;
     ~RSSubThreadManager() = default;
@@ -47,13 +61,17 @@ private:
     RSSubThreadManager &operator = (const RSSubThreadManager &) = delete;
     RSSubThreadManager &operator = (const RSSubThreadManager &&) = delete;
 
-    RenderContext* renderContext_ = nullptr;
     uint32_t minLoadThreadIndex_ = 0;
+    uint32_t defaultThreadIndex_ = 0;
     std::mutex parallelRenderMutex_;
     std::condition_variable cvParallelRender_;
     std::map<uint64_t, uint8_t> nodeTaskState_;
     std::vector<std::shared_ptr<RSSubThread>> threadList_;
+    std::unordered_map<pid_t, uint32_t> threadIndexMap_;
+    std::unordered_map<uint32_t, pid_t> reThreadIndexMap_;
     bool needResetContext_ = false;
+    bool needCancelTask_ = false;
+    bool needCancelReleaseTextureTask_ = false;
 };
 }
 #endif // RENDER_SERVICE_CORE_PIPELINE_PARALLEL_RENDER_RS_SUB_THREAD_MANAGER_H

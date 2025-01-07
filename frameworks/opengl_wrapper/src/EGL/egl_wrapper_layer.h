@@ -18,6 +18,7 @@
 #include <vector>
 #include <EGL/egl.h>
 #include "egl_defs.h"
+#include "egl_system_layers_manager.h"
 
 namespace OHOS {
 using GetNextLayerAddr = void *(*)(void *, const char *);
@@ -30,16 +31,27 @@ public:
     static EglWrapperLayer& GetInstance();
     ~EglWrapperLayer();
     bool Init(EglWrapperDispatchTable *table);
+#if USE_IGRAPHICS_EXTENDS_HOOKS
+    bool GetIGraphicsLogicStatus() const { return iGraphicsLogic; }
+#endif
+    bool InitBundleInfo();
 
 private:
-    EglWrapperLayer() : initialized_(false) {};
+    EglWrapperLayer() : initialized_(false), dlhandle_(nullptr) {};
     bool LoadLayers(void);
+    bool LoadLayerFuncs(const std::string& realLayerPath);
     void InitLayers(EglWrapperDispatchTable *table);
+    void SetupLayerFuncTbl(EglWrapperDispatchTable *table);
 
     std::vector<LayerInitFunc> layerInit_;
     std::vector<LayerSetupFunc> layerSetup_;
     std::vector<FunctionTable> layerFuncTbl_;
     bool initialized_;
+    void *dlhandle_;
+    EglSystemLayersManager eglSystemLayersManager_;
+#if USE_IGRAPHICS_EXTENDS_HOOKS
+    bool iGraphicsLogic = false;
+#endif
 };
 } // namespace OHOS
 #endif // FRAMEWORKS_OPENGL_WRAPPER_EGL_WRAPPER_LAYER_H

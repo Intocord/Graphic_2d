@@ -20,34 +20,38 @@
 #include <mutex>
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#else
 #include <memory>
 #include "draw/canvas.h"
-#endif
+#include "memory/rs_dfx_string.h"
+#include "pipeline/rs_paint_filter_canvas.h"
 #include "transaction/rs_marshalling_helper.h"
+
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+#include "external_window.h"
+#include "surface_buffer.h"
+#endif
 
 namespace OHOS {
 namespace Media {
 class PixelMap;
 }
 namespace Rosen {
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+namespace NativeBufferUtils {
+class VulkanCleanupHelper;
+}
+#endif
 class RSB_EXPORT RSImageBase {
 public:
     RSImageBase() = default;
     virtual ~RSImageBase();
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-    virtual void DrawImage(SkCanvas& canvas, const SkSamplingOptions& samplingOptions, const SkPaint& paint);
-#else
-    virtual void DrawImage(SkCanvas& canvas, const SkPaint& paint);
-#endif
-    void SetImage(const sk_sp<SkImage> image);
-#else
-    virtual void DrawImage(Drawing::Canvas& canvas, const Drawing::Brush& brush);
+    virtual void DrawImage(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
+        Drawing::SrcRectConstraint constraint = Drawing::SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
     void SetImage(const std::shared_ptr<Drawing::Image> image);
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    void SetDmaImage(const std::shared_ptr<Drawing::Image> image);
+    void MarkYUVImage();
 #endif
     void SetPixelMap(const std::shared_ptr<Media::PixelMap>& pixelMap);
     void SetSrcRect(const RectF& dstRect);
@@ -56,41 +60,58 @@ public:
     void UpdateNodeIdToPicture(NodeId nodeId);
     void MarkRenderServiceImage();
     std::shared_ptr<Media::PixelMap> GetPixelMap() const;
+    void DumpPicture(DfxString& info) const;
+    uint64_t GetUniqueId() const;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) const;
     [[nodiscard]] static RSImageBase* Unmarshalling(Parcel& parcel);
 #endif
 
+    void ConvertPixelMapToDrawingImage(bool parallelUpload = false);
+
+    void Purge();
+    enum class CanPurgeFlag : int8_t {
+        UNINITED = -1,
+        DISABLED = 0,
+        ENABLED = 1,
+    };
+    CanPurgeFlag canPurgeShareMemFlag_ = CanPurgeFlag::UNINITED;
+
 protected:
-#ifndef USE_ROSEN_DRAWING
-    void ConvertPixelMapToSkImage();
-#else
-    void ConvertPixelMapToDrawingImage();
-#endif
     void GenUniqueId(uint32_t id);
-#ifndef USE_ROSEN_DRAWING
-    static bool UnmarshallingSkImageAndPixelMap(Parcel& parcel, uint64_t uniqueId, bool& useSkImage,
-        sk_sp<SkImage>& img, std::shared_ptr<Media::PixelMap>& pixelMap, void*& imagepixelAddr);
-#else
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    void ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContext);
+#if defined(RS_ENABLE_VK)
+    void BindPixelMapToDrawingImage(Drawing::Canvas& canvas);
+    std::shared_ptr<Drawing::Image> MakeFromTextureForVK(Drawing::Canvas& canvas, SurfaceBuffer* surfaceBuffer);
+#endif
+#endif
     static bool UnmarshallingDrawingImageAndPixelMap(Parcel& parcel, uint64_t uniqueId, bool& useDrawingImage,
         std::shared_ptr<Drawing::Image>& img, std::shared_ptr<Media::PixelMap>& pixelMap, void*& imagepixelAddr);
-#endif
     static void IncreaseCacheRefCount(uint64_t uniqueId,
             bool useSkImage = true, std::shared_ptr<Media::PixelMap> pixelMap = nullptr);
 
     mutable std::mutex mutex_;
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkImage> image_;
-#else
     std::shared_ptr<Drawing::Image> image_;
-#endif
     void* imagePixelAddr_ = nullptr;
     std::shared_ptr<Media::PixelMap> pixelMap_;
 
     RectF srcRect_;
     RectF dstRect_;
+    Drawing::Rect src_;
+    Drawing::Rect dst_;
+    Drawing::Rect lastRect_;
+    bool isDrawn_ = false;
     uint64_t uniqueId_ = 0;
     bool renderServiceImage_ = false;
+    bool isYUVImage_ = false;
+
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+    mutable OHNativeWindowBuffer* nativeWindowBuffer_ = nullptr;
+    mutable pid_t tid_ = 0;
+    mutable Drawing::BackendTexture backendTexture_ = {};
+    mutable NativeBufferUtils::VulkanCleanupHelper* cleanUpHelper_ = nullptr;
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

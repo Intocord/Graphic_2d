@@ -17,9 +17,9 @@
 #include <parameters.h>
 
 #include "common/rs_obj_abs_geometry.h"
-#include "parameters.h"
 #include "platform/common/rs_log.h"
 #include "property/rs_properties_painter.h"
+#include "render/rs_drawing_filter.h"
 #include "render/rs_skia_filter.h"
 
 namespace OHOS {
@@ -34,39 +34,24 @@ BufferDrawParam RSDividedRenderUtil::CreateBufferDrawParam(
     (void)(forceCPU); // unused param.
     params.useCPU = true;
 #endif // RS_ENABLE_EGLIMAGE
-#ifndef USE_ROSEN_DRAWING
-    params.paint.setAlphaf(node.GetGlobalAlpha());
-    params.paint.setAntiAlias(true);
-#ifndef NEW_SKIA
-    params.paint.setFilterQuality(SkFilterQuality::kLow_SkFilterQuality);
-#endif
-#else
     params.paint.SetAlphaF(node.GetGlobalAlpha());
     params.paint.SetAntiAlias(true);
     Drawing::Filter filter;
     filter.SetFilterQuality(Drawing::Filter::FilterQuality::LOW);
     params.paint.SetFilter(filter);
-#endif
     params.setColorFilter = setColorFilter;
+    params.threadIndex = static_cast<uint32_t>(gettid());
 
     const RSProperties& property = node.GetRenderProperties();
     auto backgroundColor = property.GetBackgroundColor();
     auto backgroundAlpha = backgroundColor.GetAlpha();
     int16_t finalBackgroundAlpha = static_cast<int16_t>(backgroundAlpha * node.GetGlobalAlpha());
     backgroundColor.SetAlpha(finalBackgroundAlpha);
-#ifndef USE_ROSEN_DRAWING
-    params.backgroundColor = static_cast<SkColor>(backgroundColor.AsArgbInt());
-
-    const RectF absBounds = {
-        node.GetTotalMatrix().getTranslateX(), node.GetTotalMatrix().getTranslateY(),
-        property.GetBoundsWidth(), property.GetBoundsHeight()};
-#else
     params.backgroundColor = static_cast<Drawing::ColorQuad>(backgroundColor.AsArgbInt());
 
     const RectF absBounds = {
         node.GetTotalMatrix().Get(Drawing::Matrix::TRANS_X), node.GetTotalMatrix().Get(Drawing::Matrix::TRANS_Y),
         property.GetBoundsWidth(), property.GetBoundsHeight()};
-#endif
     RectF localBounds = {0.0f, 0.0f, absBounds.GetWidth(), absBounds.GetHeight()};
 
     // calculate clipRect and clipRRect(if has cornerRadius) for canvas.
@@ -75,38 +60,28 @@ BufferDrawParam RSDividedRenderUtil::CreateBufferDrawParam(
     // inLocalCoordinate: reset the translate to (0, 0).
     // else: use node's total matrix.
     if (inLocalCoordinate) {
-#ifndef USE_ROSEN_DRAWING
-        params.matrix = SkMatrix::I();
-#else
         params.matrix = Drawing::Matrix();
-#endif
     } else {
         params.matrix = node.GetTotalMatrix();
     }
 
     // we can use only the bound's size (ignore its offset) now,
     // (the canvas was moved to the node's left-top point correctly).
-#ifndef USE_ROSEN_DRAWING
-    params.dstRect = SkRect::MakeWH(localBounds.GetWidth(), localBounds.GetHeight());
-#else
     params.dstRect = Drawing::Rect(0, 0, localBounds.GetWidth(), localBounds.GetHeight());
-#endif
-
-    const sptr<IConsumerSurface>& surface = node.GetConsumer();
-    const sptr<SurfaceBuffer>& buffer = node.GetBuffer();
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    const sptr<IConsumerSurface>& surface = surfaceHandler->GetConsumer();
+    const sptr<SurfaceBuffer>& buffer = surfaceHandler->GetBuffer();
     if (isClipHole || surface == nullptr || buffer == nullptr) {
         return params;
     }
 
     params.buffer = buffer;
-    params.acquireFence = node.GetAcquireFence();
-#ifndef USE_ROSEN_DRAWING
-    params.srcRect = SkRect::MakeWH(buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
-#else
+    params.acquireFence = surfaceHandler->GetAcquireFence();
     params.srcRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
-#endif
+#ifdef RS_ENABLE_GPU
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(surface->GetTransform(), property.GetFrameGravity(),
         localBounds, params);
+#endif
     RSBaseRenderUtil::FlipMatrix(surface->GetTransform(), params);
     return params;
 }
@@ -123,22 +98,14 @@ void RSDividedRenderUtil::CalculateSurfaceNodeClipRects(
     params.isNeedClip = property.GetClipToFrame();
     if (inLocalCoordinate) {
         // in canvas's local coordinate system.
-#ifndef USE_ROSEN_DRAWING
-        params.clipRect = SkRect::MakeWH(localBounds.GetWidth(), localBounds.GetHeight());
-#else
         params.clipRect = Drawing::Rect(0, 0, localBounds.GetWidth(), localBounds.GetHeight());
-#endif
         params.clipRRect = RRect(localBounds, params.cornerRadius);
     } else {
         // in logical screen's coordinate system.
-        const auto& clipRect = node.GetDstRect();
-#ifndef USE_ROSEN_DRAWING
-        params.clipRect = SkRect::MakeXYWH(
-            clipRect.GetLeft(), clipRect.GetTop(), clipRect.GetWidth(), clipRect.GetHeight());
-#else
+        auto clipRect = node.GetDstRect();
+        clipRect = clipRect.Offset(node.GetOffSetX() * -1, node.GetOffSetY() * -1);
         params.clipRect = Drawing::Rect(clipRect.GetLeft(), clipRect.GetTop(),
             clipRect.GetWidth() + clipRect.GetLeft(), clipRect.GetHeight() + clipRect.GetTop());
-#endif
         params.clipRRect = RRect(absBounds, params.cornerRadius);
     }
 }

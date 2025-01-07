@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkCanvas.h>
+#include "drawing.h"
 
 #include "texgine_rect.h"
 #include "texgine_paint.h"
@@ -40,9 +40,24 @@ public:
     void DrawRect(const TexgineRect &rect, const TexginePaint &paint) const;
 
     /*
+     * @brief Draws SkRRect rect using SkPaint paint.
+     */
+    void DrawRRect(const TexgineRect &rect, const TexginePaint &paint) const;
+
+    /*
      * @brief Draws SkTextBlob blob at (x, y), using clip, SkMatrix, and SkPaint paint.
      */
     void DrawTextBlob(const std::shared_ptr<TexgineTextBlob> &blob, float x, float y, const TexginePaint &paint);
+
+    /*
+     * @brief Draws symbol at point, using clip, SkMatrix, and paint.
+     */
+    void DrawSymbol(const RSHMSymbolData &symbol, RSPoint locate, const TexginePaint &paint);
+
+    /*
+     * @brief Draws Path , using SkPath path and SkPaint paint.
+     */
+    void DrawPath(const RSPath &path, const TexginePaint &paint);
 
     /*
      * @brief Fills clip with color color using SkBlendMode::kSrc.
@@ -64,7 +79,7 @@ public:
     /*
      * @brief Returns the pointer of SkCanvas what user sets to TexgineCanvas
      */
-    SkCanvas *GetCanvas() const;
+    RSCanvas *GetCanvas() const;
 
     /*
      * @brief Removes changes to SkMatrix and clip since SkCanvas state was
@@ -75,10 +90,10 @@ public:
     /*
      * @brief Sets SkCanvas to TexgineCanvas what user want
      */
-    void SetCanvas(SkCanvas *canvas);
+    void SetCanvas(RSCanvas *canvas);
 
 private:
-    SkCanvas *canvas_ = nullptr;
+    RSCanvas *canvas_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

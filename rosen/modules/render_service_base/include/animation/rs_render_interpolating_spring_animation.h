@@ -28,8 +28,11 @@ public:
         const std::shared_ptr<RSRenderPropertyBase>& originValue,
         const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue);
 
+    void DumpAnimationInfo(std::string& out) const override;
+
     void SetSpringParameters(
         float response, float dampingRatio, float normalizedInitialVelocity, float minimumAmplitudeRatio = 0.00025f);
+    void SetZeroThreshold(float zeroThreshold);
 
     ~RSRenderInterpolatingSpringAnimation() override = default;
 
@@ -39,6 +42,7 @@ public:
 #endif
 protected:
     void OnSetFraction(float fraction) override;
+    void UpdateFractionAfterContinue() override;
     void OnAnimate(float fraction) override;
     void InitValueEstimator() override;
     void OnInitialize(int64_t time) override;
@@ -48,10 +52,20 @@ private:
     bool ParseParam(Parcel& parcel) override;
 #endif
     RSRenderInterpolatingSpringAnimation() = default;
+    std::shared_ptr<RSRenderPropertyBase> CalculateVelocity(float time) const;
+    bool GetNeedLogicallyFinishCallback() const;
+    void CallLogicallyFinishCallback() const;
+    float CalculateTimeFraction(float targetFraction);
 
     std::shared_ptr<RSRenderPropertyBase> startValue_;
     std::shared_ptr<RSRenderPropertyBase> endValue_;
     float normalizedInitialVelocity_ = 0.0;
+    bool needLogicallyFinishCallback_ = false;
+
+    // used to determine whether the animation is near finish
+    float zeroThreshold_ = 0.0f;
+
+    friend class RSInterpolatingSpringAnimation;
 };
 
 } // namespace Rosen

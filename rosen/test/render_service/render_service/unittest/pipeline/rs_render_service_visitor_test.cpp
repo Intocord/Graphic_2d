@@ -15,17 +15,20 @@
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "pipeline/rs_render_service_visitor.h"
+#include "rs_test_util.h"
 
+#include "common/rs_obj_abs_geometry.h"
 #include "pipeline/rs_base_render_node.h"
 #include "pipeline/rs_display_render_node.h"
-#include "pipeline/rs_root_render_node.h"
-#include "pipeline/rs_render_node.h"
-#include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_processor_factory.h"
+#include "pipeline/rs_render_node.h"
+#include "pipeline/rs_render_service_visitor.h"
+#include "pipeline/rs_render_thread.h"
+#include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_surface_render_node.h"
+#include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/rs_uni_render_thread.h"
 #include "screen_manager/rs_screen_manager.h"
-#include "common/rs_obj_abs_geometry.h"
-#include "rs_test_util.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -39,11 +42,26 @@ public:
     void TearDown() override;
 };
 
-void RSRenderServiceVisitorTest::SetUpTestCase() {}
+void RSRenderServiceVisitorTest::SetUpTestCase()
+{
+    RSTestUtil::InitRenderNodeGC();
+}
 void RSRenderServiceVisitorTest::TearDownTestCase() {}
-void RSRenderServiceVisitorTest::SetUp() {}
+void RSRenderServiceVisitorTest::SetUp()
+{
+    if (RSUniRenderJudgement::IsUniRender()) {
+        auto& uniRenderThread = RSUniRenderThread::Instance();
+        uniRenderThread.uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
+    }
+}
 void RSRenderServiceVisitorTest::TearDown() {}
 
+std::shared_ptr<RSRenderServiceVisitor> GetRenderServiceVisitor()
+{
+    auto visitor = std::make_shared<RSRenderServiceVisitor>();
+    EXPECT_NE(visitor, nullptr);
+    return visitor;
+}
 /*
  * @tc.name: CreateAndDestroy001
  * @tc.desc: Test RSRenderServiceVisitorTest.RSRenderServiceVisitor
@@ -52,7 +70,7 @@ void RSRenderServiceVisitorTest::TearDown() {}
  */
 HWTEST_F(RSRenderServiceVisitorTest, CreateAndDestroy001, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
 }
 
 /**
@@ -65,8 +83,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareChildren001, TestSize.Level1)
 {
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    RSRenderServiceVisitor rsRenderServiceVisitor;
-    rsRenderServiceVisitor.PrepareChildren(rsSurfaceRenderNode);
+    rsSurfaceRenderNode.stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(rsSurfaceRenderNode.GetId());
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
+    rsRenderServiceVisitor->PrepareChildren(rsSurfaceRenderNode);
 }
 
 /**
@@ -78,10 +97,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareChildren001, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -93,10 +113,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode001, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -108,10 +129,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode002, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -123,10 +145,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode003, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -138,10 +161,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode004, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -153,10 +177,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode005, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -168,10 +193,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode006, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -183,10 +209,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode007, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    EXPECT_NE(node, nullptr);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -198,17 +225,17 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode008, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode009, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    auto& property = node.GetMutableRenderProperties();
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    auto& property = node->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 400, 600 });
     property.SetFrameWidth(0);
     property.SetFrameHeight(0);
-    auto absGeo = (property.GetBoundsGeometry());
+    auto& absGeo = (property.GetBoundsGeometry());
     absGeo->SetRotation(90);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -220,17 +247,17 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode009, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode010, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    auto& property = node.GetMutableRenderProperties();
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    auto& property = node->GetMutableRenderProperties();
     EXPECT_NE(&property, nullptr);
     property.SetBounds({ 0, 0, 400, 600 });
     property.SetFrameWidth(0);
     property.SetFrameHeight(0);
-    auto absGeo = (property.GetBoundsGeometry());
+    auto& absGeo = (property.GetBoundsGeometry());
     absGeo->SetRotation(270);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -242,11 +269,11 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode010, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode011, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
     config.isMirrored = true;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -261,8 +288,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode012, TestSize.Level
     RSRenderServiceVisitor rsRenderServiceVisitor(true);
     RSDisplayNodeConfig config;
     config.isMirrored = true;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    ASSERT_NE(node, nullptr);
+    rsRenderServiceVisitor.PrepareDisplayRenderNode(*node);
 }
 
 /**
@@ -277,11 +305,13 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode013, TestSize.Level
     RSRenderServiceVisitor rsRenderServiceVisitor(true);
     RSDisplayNodeConfig config;
     config.isMirrored = true;
-    RSDisplayRenderNode mirroredNode(nodeId, config);
+    auto mirroredNode = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    ASSERT_NE(mirroredNode, nullptr);
     RSDisplayNodeConfig config1;
     auto displayNode = std::make_shared<RSDisplayRenderNode>(TestSrc::limitNumber::Uint64[6], config1);
-    mirroredNode.SetMirrorSource(displayNode);
-    rsRenderServiceVisitor.PrepareDisplayRenderNode(mirroredNode);
+    ASSERT_NE(displayNode, nullptr);
+    mirroredNode->SetMirrorSource(displayNode);
+    rsRenderServiceVisitor.PrepareDisplayRenderNode(*mirroredNode);
 }
 
 /**
@@ -292,59 +322,27 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareDisplayRenderNode013, TestSize.Level
  */
 HWTEST_F(RSRenderServiceVisitorTest, PrepareSurfaceRenderNode001, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.PrepareSurfaceRenderNode(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->PrepareSurfaceRenderNode(rsSurfaceRenderNode);
 }
 
 /**
  * @tc.name: PrepareSurfaceRenderNode002
  * @tc.desc: Test RSRenderServiceVisitorTest.PrepareSurfaceRenderNode
  * @tc.type: FUNC
- * @tc.require: issueI614P1
+ * @tc.require: issueI80HL4
  */
 HWTEST_F(RSRenderServiceVisitorTest, PrepareSurfaceRenderNode002, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.isSecurityDisplay_ = true;
-    rsSurfaceRenderNode.SetSecurityLayer(true);
-    rsRenderServiceVisitor.PrepareSurfaceRenderNode(rsSurfaceRenderNode);
-}
-
-/**
- * @tc.name: PrepareSurfaceRenderNode003
- * @tc.desc: Test RSRenderServiceVisitorTest.PrepareSurfaceRenderNode
- * @tc.type: FUNC
- * @tc.require: issueI614P1
- */
-HWTEST_F(RSRenderServiceVisitorTest, PrepareSurfaceRenderNode003, TestSize.Level1)
-{
-    RSRenderServiceVisitor rsRenderServiceVisitor;
-    RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    std::unique_ptr<SkCanvas> skCanvas = std::make_unique<SkCanvas>(10, 10); // width height
-    rsRenderServiceVisitor.canvas_ = std::make_shared<RSPaintFilterCanvas>(skCanvas.get());
-    rsRenderServiceVisitor.PrepareSurfaceRenderNode(rsSurfaceRenderNode);
-}
-
-/**
- * @tc.name: PrepareSurfaceRenderNode004
- * @tc.desc: Test RSRenderServiceVisitorTest.PrepareSurfaceRenderNode
- * @tc.type: FUNC
- * @tc.require: issueI614P1
- */
-HWTEST_F(RSRenderServiceVisitorTest, PrepareSurfaceRenderNode004, TestSize.Level1)
-{
-    RSRenderServiceVisitor rsRenderServiceVisitor;
-    RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    std::unique_ptr<SkCanvas> skCanvas = std::make_unique<SkCanvas>(10, 10); // width height
-    rsRenderServiceVisitor.canvas_ = std::make_shared<RSPaintFilterCanvas>(skCanvas.get());
-    rsSurfaceRenderNode.renderProperties_.SetAlpha(0.0f);
-    rsRenderServiceVisitor.PrepareSurfaceRenderNode(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->isSecurityDisplay_ = true;
+    rsSurfaceRenderNode.SetSkipLayer(true);
+    ASSERT_EQ(true, rsSurfaceRenderNode.GetSkipLayer());
+    rsRenderServiceVisitor->PrepareSurfaceRenderNode(rsSurfaceRenderNode);
 }
 
 /**
@@ -356,9 +354,10 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareSurfaceRenderNode004, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    node.stagingRenderParams_ = std::make_unique<RSRenderParams>(node.GetId());
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -370,9 +369,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode001, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -384,9 +383,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode002, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -398,9 +397,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode003, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -412,9 +411,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode004, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -426,9 +425,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode005, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -440,9 +439,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode006, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -454,9 +453,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode007, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareCanvasRenderNode(node);
+    rsRenderServiceVisitor->PrepareCanvasRenderNode(node);
 }
 
 /**
@@ -468,9 +467,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareCanvasRenderNode008, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -482,9 +481,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode001, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -496,9 +495,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode002, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -510,9 +509,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode003, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -524,9 +523,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode004, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -538,9 +537,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode005, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -552,9 +551,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode006, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -566,9 +565,9 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode007, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.PrepareRootRenderNode(node);
+    rsRenderServiceVisitor->PrepareRootRenderNode(node);
 }
 
 /**
@@ -579,10 +578,10 @@ HWTEST_F(RSRenderServiceVisitorTest, PrepareRootRenderNode008, TestSize.Level1)
  */
 HWTEST_F(RSRenderServiceVisitorTest, ProcessChildren001, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.ProcessChildren(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->ProcessChildren(rsSurfaceRenderNode);
 }
 
 /*
@@ -595,8 +594,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessChildren002, TestSize.Level1)
 {
     RSRenderServiceVisitor rsRenderServiceVisitor(true);
     RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.ProcessChildren(rsSurfaceRenderNode);
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    rsRenderServiceVisitor.ProcessChildren(*rsSurfaceRenderNode);
 }
 
 /**
@@ -608,10 +608,11 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessChildren002, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(node->GetId());
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -623,10 +624,11 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode001, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(node->GetId());
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -638,10 +640,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode002, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -653,10 +655,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode003, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -668,10 +670,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode004, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -683,10 +685,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode005, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -698,10 +700,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode006, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -713,10 +715,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode007, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSDisplayNodeConfig config;
-    RSDisplayRenderNode node(nodeId, config);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor->ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -730,8 +732,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode009, TestSize.Level
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
     RSRenderServiceVisitor rsRenderServiceVisitor(true);
     auto screenManager = CreateOrGetScreenManager();
-
+    ASSERT_NE(screenManager, nullptr);
     auto rsScreen = std::make_unique<impl::RSScreen>(0, false, HdiOutput::CreateHdiOutput(0), nullptr);
+    ASSERT_NE(rsScreen, nullptr);
     auto csurface = IConsumerSurface::Create();
     auto producer = csurface->GetProducer();
     auto psurface = Surface::CreateSurfaceAsProducer(producer);
@@ -741,9 +744,8 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode009, TestSize.Level
 
     RSDisplayNodeConfig config;
     config.screenId = 0;
-    RSDisplayRenderNode node(nodeId, config);
-    node.frameCount_ = 0;
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(node);
+    auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
+    rsRenderServiceVisitor.ProcessDisplayRenderNode(*node);
 }
 
 /**
@@ -757,7 +759,7 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode010, TestSize.Level
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
     RSRenderServiceVisitor rsRenderServiceVisitor(true);
     auto screenManager = CreateOrGetScreenManager();
-
+    ASSERT_NE(screenManager, nullptr);
 
     auto rsScreen = std::make_unique<impl::RSScreen>(0, false, HdiOutput::CreateHdiOutput(0), nullptr);
     auto csurface = IConsumerSurface::Create();
@@ -769,11 +771,11 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode010, TestSize.Level
 
     RSDisplayNodeConfig config;
     config.isMirrored = true;
-    RSDisplayRenderNode mirroredNode(nodeId, config);
+    auto mirroredNode = std::make_shared<RSDisplayRenderNode>(nodeId, config);
     RSDisplayNodeConfig config1;
     auto displayNode = std::make_shared<RSDisplayRenderNode>(TestSrc::limitNumber::Uint64[6], config1);
-    mirroredNode.SetMirrorSource(displayNode);
-    rsRenderServiceVisitor.ProcessDisplayRenderNode(mirroredNode);
+    mirroredNode->SetMirrorSource(displayNode);
+    rsRenderServiceVisitor.ProcessDisplayRenderNode(*mirroredNode);
 }
 
 /**
@@ -784,10 +786,10 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessDisplayRenderNode010, TestSize.Level
  */
 HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode001, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
     RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.ProcessSurfaceRenderNode(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->ProcessSurfaceRenderNode(rsSurfaceRenderNode);
 }
 
 /**
@@ -798,12 +800,12 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode001, TestSize.Level
  */
 HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode002, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.processor_ =
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    rsRenderServiceVisitor->processor_ =
         RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
-    rsRenderServiceVisitor.ProcessSurfaceRenderNode(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->ProcessSurfaceRenderNode(*rsSurfaceRenderNode);
 }
 
 /**
@@ -814,14 +816,14 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode002, TestSize.Level
  */
 HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode003, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.processor_ =
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    rsRenderServiceVisitor->processor_ =
         RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
-    rsRenderServiceVisitor.isSecurityDisplay_ = true;
-    rsSurfaceRenderNode.SetSecurityLayer(true);
-    rsRenderServiceVisitor.ProcessSurfaceRenderNode(rsSurfaceRenderNode);
+    rsRenderServiceVisitor->isSecurityDisplay_ = true;
+    rsSurfaceRenderNode->SetSecurityLayer(true);
+    rsRenderServiceVisitor->ProcessSurfaceRenderNode(*rsSurfaceRenderNode);
 }
 
 /**
@@ -832,13 +834,31 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode003, TestSize.Level
  */
 HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode004, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSSurfaceRenderNodeConfig config;
-    RSSurfaceRenderNode rsSurfaceRenderNode(config);
-    rsRenderServiceVisitor.processor_ =
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    rsRenderServiceVisitor->processor_ =
         RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
-    rsSurfaceRenderNode.renderProperties_.SetAlpha(0.0f);
-    rsRenderServiceVisitor.ProcessSurfaceRenderNode(rsSurfaceRenderNode);
+    rsSurfaceRenderNode->GetMutableRenderProperties().SetAlpha(0.0f);
+    rsRenderServiceVisitor->ProcessSurfaceRenderNode(*rsSurfaceRenderNode);
+}
+
+/**
+ * @tc.name: ProcessSurfaceRenderNode005
+ * @tc.desc: Test RSRenderServiceVisitorTest.ProcessSurfaceRenderNode
+ * @tc.type: FUNC
+ * @tc.require: issueI80HL4
+ */
+HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode005, TestSize.Level1)
+{
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
+    RSSurfaceRenderNodeConfig config;
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    rsRenderServiceVisitor->processor_ =
+        RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
+    rsSurfaceRenderNode->SetSkipLayer(true);
+    ASSERT_EQ(true, rsSurfaceRenderNode->GetSkipLayer());
+    rsRenderServiceVisitor->ProcessSurfaceRenderNode(*rsSurfaceRenderNode);
 }
 
 /**
@@ -850,9 +870,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessSurfaceRenderNode004, TestSize.Level
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -864,9 +884,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode001, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -878,9 +898,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode002, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -892,9 +912,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode003, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -906,9 +926,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode004, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -920,9 +940,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode005, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -934,9 +954,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode006, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -948,9 +968,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode007, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSCanvasRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessCanvasRenderNode(node);
+    rsRenderServiceVisitor->ProcessCanvasRenderNode(node);
 }
 
 /**
@@ -962,9 +982,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessCanvasRenderNode008, TestSize.Level1
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode001, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -976,9 +996,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode001, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode002, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[2];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -990,9 +1010,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode002, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode003, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[3];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1004,9 +1024,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode003, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode004, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[4];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1018,9 +1038,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode004, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode005, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[5];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1032,9 +1052,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode005, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode006, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[6];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1046,9 +1066,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode006, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode007, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[7];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1060,9 +1080,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode007, TestSize.Level1)
 HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode008, TestSize.Level1)
 {
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
-    RSRenderServiceVisitor rsRenderServiceVisitor;
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
     RSRootRenderNode node(nodeId);
-    rsRenderServiceVisitor.ProcessRootRenderNode(node);
+    rsRenderServiceVisitor->ProcessRootRenderNode(node);
 }
 
 /**
@@ -1073,8 +1093,9 @@ HWTEST_F(RSRenderServiceVisitorTest, ProcessRootRenderNode008, TestSize.Level1)
  */
 HWTEST_F(RSRenderServiceVisitorTest, SetAnimateState, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
-    rsRenderServiceVisitor.SetAnimateState(true);
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
+    rsRenderServiceVisitor->SetAnimateState(true);
+    ASSERT_TRUE(rsRenderServiceVisitor->doAnimate_);
 }
 
 /**
@@ -1085,7 +1106,7 @@ HWTEST_F(RSRenderServiceVisitorTest, SetAnimateState, TestSize.Level1)
  */
 HWTEST_F(RSRenderServiceVisitorTest, ShouldForceSerial, TestSize.Level1)
 {
-    RSRenderServiceVisitor rsRenderServiceVisitor;
-    ASSERT_EQ(false, rsRenderServiceVisitor.ShouldForceSerial());
+    auto rsRenderServiceVisitor = GetRenderServiceVisitor();
+    ASSERT_EQ(false, rsRenderServiceVisitor->ShouldForceSerial());
 }
 } // namespace OHOS::Rosen

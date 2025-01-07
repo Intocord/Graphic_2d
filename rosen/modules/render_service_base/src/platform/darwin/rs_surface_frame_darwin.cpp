@@ -34,20 +34,23 @@ int32_t RSSurfaceFrameDarwin::GetBufferAge() const
     return -1;
 }
 
-SkCanvas* RSSurfaceFrameDarwin::GetCanvas()
+Drawing::Canvas* RSSurfaceFrameDarwin::GetCanvas()
 {
     if (surface_ == nullptr) {
         CreateSurface();
     }
 
     if (surface_ != nullptr) {
-        return surface_->getCanvas();
+        return surface_->GetCanvas().get();
     }
     return nullptr;
 }
 
-sk_sp<SkSurface> RSSurfaceFrameDarwin::GetSurface()
+std::shared_ptr<Drawing::Surface> RSSurfaceFrameDarwin::GetSurface()
 {
+    if (surface_ == nullptr) {
+        CreateSurface();
+    }
     return surface_;
 }
 
@@ -63,8 +66,9 @@ void RSSurfaceFrameDarwin::CreateSurface()
         return;
     }
 
-    const auto &info = SkImageInfo::Make(width_, height_, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    surface_ = SkSurface::MakeRasterDirect(info, addr_.get(), width_);
+    Drawing::ImageInfo info = Drawing::ImageInfo(width_, height_,
+        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL);
+    surface_ = Drawing::Surface::MakeRasterDirect(info, addr_.get(), width_);
 }
 } // namespace Rosen
 } // namespace OHOS

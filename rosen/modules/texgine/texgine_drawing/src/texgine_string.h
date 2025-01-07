@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkString.h>
+#include <string>
 
 namespace OHOS {
 namespace Rosen {
@@ -28,18 +28,13 @@ public:
     /*
      * @brief Returns the pointer of SkString
      */
-    SkString *GetString() const;
+    std::string *GetString();
 
     /*
      * @brief Sets SkString to TexgineString
      * @param string SkString
      */
-    void SetString(const std::shared_ptr<SkString> string);
-
-    /*
-     * @brief Sets string to TexgineString
-     */
-    void SetString(const std::string &s);
+    void SetString(const std::shared_ptr<std::string> string);
 
     /*
      * @brief Covert SkString to String
@@ -47,7 +42,7 @@ public:
     std::string ToString() const;
 
 private:
-    std::shared_ptr<SkString> string_ = std::make_shared<SkString>();
+    std::shared_ptr<std::string> string_ = std::make_shared<std::string>();
 };
 } // namespace TextEngine
 } // namespace Rosen

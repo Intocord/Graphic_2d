@@ -16,6 +16,9 @@
 #ifndef POINT_H
 #define POINT_H
 
+#include <cfloat>
+#include <string>
+#include "utils/drawing_macros.h"
 #include "utils/scalar.h"
 
 namespace OHOS {
@@ -25,7 +28,7 @@ class PointF;
 
 typedef PointF Point;
 
-class PointF {
+class DRAWING_API PointF {
 public:
     inline PointF() noexcept;
     inline PointF(const PointF& p) noexcept;
@@ -38,6 +41,11 @@ public:
 
     inline void SetX(scalar x);
     inline void SetY(scalar y);
+    inline void Set(scalar x, scalar y);
+
+    inline bool IsZero() const;
+
+    inline void Offset(scalar x, scalar y);
 
     inline PointF& operator+=(const PointF& p);
     inline PointF& operator-=(const PointF& p);
@@ -53,6 +61,8 @@ public:
     friend inline const PointF operator-(const PointF& p);
     friend inline bool operator==(const PointF& p1, const PointF& p2);
     friend inline bool operator!=(const PointF& p1, const PointF& p2);
+
+    inline void Dump(std::string& out) const;
 
 private:
     scalar x_;
@@ -85,6 +95,23 @@ inline void PointF::SetY(scalar y)
     y_ = y;
 }
 
+inline void PointF::Set(scalar x, scalar y)
+{
+    x_ = x;
+    y_ = y;
+}
+
+inline bool PointF::IsZero() const
+{
+    return (0 == x_) && (0 == y_);
+}
+
+inline void PointF::Offset(scalar x, scalar y)
+{
+    x_ += x;
+    y_ += y;
+}
+
 inline PointF& PointF::operator+=(const PointF& p)
 {
     x_ += p.x_;
@@ -108,7 +135,7 @@ inline PointF& PointF::operator*=(scalar scale)
 
 inline PointF& PointF::operator/=(scalar divisor)
 {
-    if (divisor == 0) {
+    if (fabs(divisor) < FLT_EPSILON) {
         return *this;
     }
     x_ /= divisor;
@@ -116,9 +143,17 @@ inline PointF& PointF::operator/=(scalar divisor)
     return *this;
 }
 
+inline void PointF::Dump(std::string& out) const
+{
+    out += "[";
+    out += "x:" + std::to_string(x_);
+    out += " y:" + std::to_string(y_);
+    out += "]";
+}
+
 inline const PointF operator+(const PointF& p1, const PointF& p2)
 {
-    return PointF(p1.x_ + p1.y_, p2.x_ + p2.y_);
+    return PointF(p1.x_ + p2.x_, p1.y_ + p2.y_);
 }
 
 inline const PointF operator-(const PointF& p1, const PointF& p2)
@@ -138,6 +173,9 @@ inline const PointF operator*(const PointF& p, scalar scale)
 
 inline const PointF operator/(const PointF& p, scalar divisor)
 {
+    if (fabs(divisor) < FLT_EPSILON) {
+        return PointF(p.x_, p.y_);
+    }
     return PointF(p.x_ / divisor, p.y_ / divisor);
 }
 
@@ -161,7 +199,7 @@ inline bool operator!=(const PointF& p1, const PointF& p2)
     return !IsScalarAlmostEqual(p1.x_, p2.x_) || !IsScalarAlmostEqual(p1.y_, p2.y_);
 }
 
-class PointI {
+class DRAWING_API PointI {
 public:
     inline PointI() noexcept;
     inline PointI(const PointI& p) noexcept;
@@ -174,6 +212,7 @@ public:
 
     inline void SetX(int x);
     inline void SetY(int y);
+    inline void Set(int x, int y);
 
     inline PointI& operator+=(const PointI& p);
     inline PointI& operator-=(const PointI& p);
@@ -221,6 +260,12 @@ inline void PointI::SetY(int y)
     y_ = y;
 }
 
+inline void PointI::Set(int x, int y)
+{
+    x_ = x;
+    y_ = y;
+}
+
 inline PointI& PointI::operator+=(const PointI& p)
 {
     x_ += p.x_;
@@ -254,7 +299,7 @@ inline PointI& PointI::operator/=(scalar divisor)
 
 inline const PointI operator+(const PointI& p1, const PointI& p2)
 {
-    return PointI(p1.x_ + p1.y_, p2.x_ + p2.y_);
+    return PointI(p1.x_ + p2.x_, p1.y_ + p2.y_);
 }
 
 inline const PointI operator-(const PointI& p1, const PointI& p2)

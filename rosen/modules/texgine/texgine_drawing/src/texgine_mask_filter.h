@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkMaskFilter.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -30,16 +30,14 @@ public:
         K_SOLID_SK_BLUR_STYLE,  // solid inner and blur outer
         K_OUTER_SK_BLUR_STYLE,  // only blur outer
         K_INNER_SK_BLUR_STYLE,  // only blur inner
-
         K_LAST_ENUM_SK_BLUR_STYLE = K_INNER_SK_BLUR_STYLE,
     };
-
-    sk_sp<SkMaskFilter> GetMaskFilter() const;
+    std::shared_ptr<RSMaskFilter> GetMaskFilter() const;
 
     /*
      * @brief Sets SkMaskFilter that user want to TexgineMaskFilter
      */
-    void SetMaskFilter(const sk_sp<SkMaskFilter> filter);
+    void SetMaskFilter(const std::shared_ptr<RSMaskFilter> filter);
 
     /*
      * @brief Create a blur maskfilter
@@ -51,7 +49,7 @@ public:
         float sigma, bool respectCTM = true);
 
 private:
-    sk_sp<SkMaskFilter> filter_ = nullptr;
+    std::shared_ptr<RSMaskFilter> filter_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

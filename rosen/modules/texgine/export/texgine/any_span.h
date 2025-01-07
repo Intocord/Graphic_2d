@@ -24,6 +24,9 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
+#define MAXRGB 255
+#define MAXALPHA 255
+
 /*
  * @brief AnySpanAlignment is the alignment of the AnySpan in a Typography.
  */
@@ -74,15 +77,61 @@ public:
 
     /*
      * @brief This method will be called when the Typography is drawn.
-     * @param canvas  Canvas to be drawn.
+     * @param canvas Canvas to be drawn.
      * @param offsetx The Offset in x-asix of the starting point for drawing the AnySpan
      * @param offsety The Offset in y-asix of the starting point for drawing the AnySpan
      */
     virtual void Paint(TexgineCanvas& canvas, double offsetx, double offsety) = 0;
 
+    void SetTextStyle(const TextStyle& style)
+    {
+        xs_ = style;
+    }
+
+    void SetRoundRectType(const RoundRectType type)
+    {
+        roundRectType_ = type;
+    }
+
+    void SetTopInGroup(const double top)
+    {
+        topInGroup_ = top;
+    }
+
+    double GetTopInGroup() const
+    {
+        return topInGroup_;
+    }
+
+    void SetBottomInGroup(const double bottom)
+    {
+        bottomInGroup_ = bottom;
+    }
+
+    double GetBottomInGroup() const
+    {
+        return bottomInGroup_;
+    }
+
+    void SetMaxRoundRectRadius(const double radius)
+    {
+        maxRoundRectRadius_ = radius;
+    }
+
+    double GetMaxRoundRectRadius() const
+    {
+        return maxRoundRectRadius_;
+    }
+
 private:
     friend void ReportMemoryUsage(const std::string& member, const AnySpan& that, const bool needThis);
     void ReportMemoryUsage(const std::string& member, const bool needThis) const override;
+
+    double topInGroup_ = 0.0;
+    double bottomInGroup_ = 0.0;
+    double maxRoundRectRadius_ = 0.0;
+    TextStyle xs_;
+    RoundRectType roundRectType_ = RoundRectType::NONE;
 };
 } // namespace TextEngine
 } // namespace Rosen

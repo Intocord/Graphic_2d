@@ -13,9 +13,12 @@
  * limitations under the License.
  */
 #include "gtest/gtest.h"
-#include "pipeline/rs_egl_image_manager.h"
+#include "rs_test_util.h"
+#include "surface_buffer_impl.h"
 
+#include "drawable/rs_display_render_node_drawable.h"
 #include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_egl_image_manager.h"
 #include "pipeline/rs_main_thread.h"
 #include "render_context/render_context.h"
 #include "rs_test_util.h"
@@ -40,8 +43,9 @@ std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nul
 void RSEglImageManagerTest::SetUpTestCase()
 {
     renderContext_->InitializeEglContext();
-    renderContext_->SetUpGrContext();
+    renderContext_->SetUpGpuContext();
     eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    RSTestUtil::InitRenderNodeGC();
 }
 
 void RSEglImageManagerTest::TearDownTestCase()
@@ -76,11 +80,27 @@ HWTEST_F(RSEglImageManagerTest, CreateInvalidImageCache001, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, CreateAndShrinkImageCacheFromBuffer001, TestSize.Level1)
 {
-    NodeId displayId = 0;
-    auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(displayId);
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR || !RSUniRenderJudgement::IsUniRender()) {
+        return;
+    }
+    NodeId id = 0;
+    RSDisplayNodeConfig config;
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config);
+    node->InitRenderParams();
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    auto displayDrawable =
+        std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(node->GetRenderDrawable());
+    auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
+    surfaceHandler->SetConsumer(consumer);
+    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
+    int64_t timestamp = 0;
+    Rect damage;
+    sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
+    surfaceHandler->SetBuffer(buffer, acquireFence, damage, timestamp);
     ASSERT_NE(node, nullptr);
     if (auto displayNode = node->ReinterpretCastTo<RSDisplayRenderNode>()) {
-        sptr<OHOS::SurfaceBuffer> buffer = displayNode->GetBuffer();
+        sptr<OHOS::SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
         // create image with null fence
         auto invalidFenceCache = eglImageManager_->CreateImageCacheFromBuffer(buffer, nullptr);
         ASSERT_NE(invalidFenceCache, nullptr);
@@ -93,7 +113,7 @@ HWTEST_F(RSEglImageManagerTest, CreateAndShrinkImageCacheFromBuffer001, TestSize
         eglImageManager_->ShrinkCachesIfNeeded(true);
 
         // create cache from buffer directly
-        auto ret = eglImageManager_->CreateImageCacheFromBuffer(buffer);
+        auto ret = eglImageManager_->CreateImageCacheFromBuffer(buffer, 0);
         ASSERT_NE(ret, 0);
         eglImageManager_->ShrinkCachesIfNeeded(false);
     }
@@ -107,13 +127,29 @@ HWTEST_F(RSEglImageManagerTest, CreateAndShrinkImageCacheFromBuffer001, TestSize
  */
 HWTEST_F(RSEglImageManagerTest, MapEglImageFromSurfaceBuffer001, TestSize.Level1)
 {
-    NodeId displayId = 0;
-    auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(displayId);
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR || !RSUniRenderJudgement::IsUniRender()) {
+        return;
+    }
+    NodeId id = 0;
+    RSDisplayNodeConfig config;
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config);
+    node->InitRenderParams();
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
+    auto displayDrawable =
+        std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(node->GetRenderDrawable());
+    auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
+    surfaceHandler->SetConsumer(consumer);
+    sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
+    int64_t timestamp = 0;
+    Rect damage;
+    sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
+    surfaceHandler->SetBuffer(buffer, acquireFence, damage, timestamp);
     ASSERT_NE(node, nullptr);
     if (auto displayNode = node->ReinterpretCastTo<RSDisplayRenderNode>()) {
-        sptr<OHOS::SurfaceBuffer> buffer = displayNode->GetBuffer();
+        sptr<OHOS::SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
         sptr<SyncFence> acquireFence;
-        auto ret = eglImageManager_->MapEglImageFromSurfaceBuffer(buffer, acquireFence);
+        auto ret = eglImageManager_->MapEglImageFromSurfaceBuffer(buffer, acquireFence, 0);
         ASSERT_NE(ret, 0);
     }
 }
@@ -154,16 +190,16 @@ HWTEST_F(RSEglImageManagerTest, ShrinkCachesIfNeeded001, TestSize.Level1)
 
 /**
  * @tc.name: ShrinkCachesIfNeeded001
- * @tc.desc: UnMap eglImage with invaild seqNum
+ * @tc.desc: UnMap eglImage with invalid seqNum
  * @tc.type: FUNC
  * @tc.require: issueI7A39J
  */
 HWTEST_F(RSEglImageManagerTest, UnMapEglImage001, TestSize.Level1)
 {
     ASSERT_NE(eglImageManager_, nullptr);
-    const int invaildSeqNum = -1;
-    eglImageManager_->UnMapEglImageFromSurfaceBuffer(invaildSeqNum);
-    eglImageManager_->UnMapEglImageFromSurfaceBufferForUniRedraw(invaildSeqNum);
+    const int invalidSeqNum = -1;
+    eglImageManager_->UnMapEglImageFromSurfaceBuffer(invalidSeqNum);
+    eglImageManager_->UnMapEglImageFromSurfaceBufferForUniRedraw(invalidSeqNum);
 }
 
 /**
@@ -175,9 +211,10 @@ HWTEST_F(RSEglImageManagerTest, UnMapEglImage001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, ImageCacheSeqCreate001, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    auto imageCache = ImageCacheSeq::Create(EGL_NO_DISPLAY, EGL_NO_IMAGE_KHR, node->GetBuffer());
+    auto imageCache = ImageCacheSeq::Create(EGL_NO_DISPLAY, EGL_NO_IMAGE_KHR, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_EQ(imageCache, nullptr);
-    imageCache = ImageCacheSeq::Create(renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetBuffer());
+    imageCache = ImageCacheSeq::Create(
+        renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_NE(imageCache, nullptr);
 }
 
@@ -190,7 +227,8 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqCreate001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, ImageCacheSeqBindToTexture001, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    auto imageCache = ImageCacheSeq::Create(renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetBuffer());
+    auto imageCache = ImageCacheSeq::Create(
+        renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_NE(imageCache, nullptr);
     ASSERT_EQ(imageCache->BindToTexture(), true);
     imageCache->eglImage_ =  EGL_NO_IMAGE_KHR;

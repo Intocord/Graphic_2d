@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 #include <hilog/log.h>
 
+#include "platform/common/rs_system_properties.h"
 #include "render_context.h"
 
 using namespace testing::ext;
@@ -43,6 +44,10 @@ void RenderContextTest::TearDown() {}
 HWTEST_F(RenderContextTest, CreateEGLSurfaceTest001, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start CreateEGLSurfaceTest001 test
     RenderContext renderContext;
     EGLSurface eglSurface = renderContext.CreateEGLSurface(nullptr);
@@ -58,6 +63,10 @@ HWTEST_F(RenderContextTest, CreateEGLSurfaceTest001, Function | SmallTest | Leve
 HWTEST_F(RenderContextTest, CreateEGLSurfaceTest002, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start CreateEGLSurfaceTest002 test
     RenderContext renderContext;
     renderContext.InitializeEglContext();
@@ -74,9 +83,13 @@ HWTEST_F(RenderContextTest, CreateEGLSurfaceTest002, Function | SmallTest | Leve
 HWTEST_F(RenderContextTest, SetUpGrContextTest, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start SetUpGrContextTest test
     RenderContext renderContext;
-    bool grContext = renderContext.SetUpGrContext();
+    bool grContext = renderContext.SetUpGpuContext();
     EXPECT_EQ(grContext, false);
 #endif
 }
@@ -89,6 +102,10 @@ HWTEST_F(RenderContextTest, SetUpGrContextTest, Function | SmallTest | Level2)
 HWTEST_F(RenderContextTest, AcquireSurfaceTest, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start AcquireSurfaceTest test
     RenderContext renderContext;
     auto surface = renderContext.AcquireSurface(0, 0);
@@ -104,6 +121,10 @@ HWTEST_F(RenderContextTest, AcquireSurfaceTest, Function | SmallTest | Level2)
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest001, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start QueryEglBufferAgeTest001 test
     RenderContext renderContext;
     EGLint bufferAge = renderContext.QueryEglBufferAge();
@@ -119,10 +140,277 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest001, Function | SmallTest | Lev
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest002, Function | SmallTest | Level2)
 {
 #ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     // start QueryEglBufferAgeTest002 test
     RenderContext renderContext;
     EGLint bufferAge = renderContext.QueryEglBufferAge();
     EXPECT_EQ(bufferAge, EGL_UNKNOWN);
 #endif
+}
+
+/**
+ * @tc.name: ClearRedundantResourcesTest001
+ * @tc.desc: Verify the ClearRedundantResourcesTest002 of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, ClearRedundantResourcesTest001, Level1)
+{
+#ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    // start ClearRedundantResourcesTest001 test
+    RenderContext renderContext;
+    renderContext.InitializeEglContext();
+    renderContext.ClearRedundantResources();
+#endif
+}
+
+/**
+ * @tc.name: DamageFrameTest001
+ * @tc.desc: Verify the DamageFrameTest001 of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, DamageFrameTest001, Level1)
+{
+#ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    // start DamageFrameTest001 test
+    RenderContext renderContext;
+    renderContext.InitializeEglContext();
+    renderContext.DamageFrame(0, 0, 0, 0);
+#endif
+}
+
+/**
+ * @tc.name: MakeSelfCurrentTest001
+ * @tc.desc: Verify the MakeSelfCurrentTest001 of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, MakeSelfCurrentTest001, Level1)
+{
+#ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    // start MakeSelfCurrentTest001 test
+    RenderContext renderContext;
+    renderContext.InitializeEglContext();
+    renderContext.MakeSelfCurrent();
+#endif
+}
+
+/**
+ * @tc.name: ColorSpaceTest001
+ * @tc.desc: Verify the SetColorSpaceTest and GetColorSpaceTest of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, ColorSpaceTest001, Level1)
+{
+#ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    // start ColorSpaceTest001 test
+    RenderContext renderContext;
+    renderContext.SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    ASSERT_EQ(renderContext.GetColorSpace(), GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+#endif
+}
+
+/**
+ * @tc.name: PixelFormatTest001
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
+{
+#ifdef ACE_ENABLE_GL
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    // start PixelFormatTest001 test
+    RenderContext renderContext;
+    renderContext.SetPixelFormat(GRAPHIC_PIXEL_FMT_RGBA_1010102);
+    ASSERT_EQ(renderContext.GetPixelFormat(), GRAPHIC_PIXEL_FMT_RGBA_1010102);
+#endif
+}
+
+/**
+ * @tc.name: DiscodingTest001
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, DiscodingTest001, Level1)
+{
+    RenderContext* renderContext = new RenderContext();
+    EXPECT_NE(renderContext, nullptr);
+    delete renderContext;
+    renderContext = nullptr;
+}
+
+/**
+ * @tc.name: CreatePbufferSurfaceTest001
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->CreatePbufferSurface();
+}
+
+/**
+ * @tc.name: ClearRedundantTest
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, ClearRedundantTest, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->drGPUContext_ = nullptr;
+    renderContext->ClearRedundantResources();
+    renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    renderContext->ClearRedundantResources();
+}
+
+/**
+ * @tc.name: DamageFrameTest003
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->eglDisplay_ = nullptr;
+    renderContext->DamageFrame({});
+}
+
+/**
+ * @tc.name: DamageFrameTest004
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, DamageFrameTest004, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->eglDisplay_ = nullptr;
+    renderContext->DamageFrame(1, 1, 1, 1);
+}
+
+/**
+ * @tc.name: RenderFrameTest
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->surface_ = nullptr;
+    renderContext->RenderFrame();
+    renderContext->surface_ = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(renderContext->surface_, nullptr);
+    renderContext->RenderFrame();
+}
+
+/**
+ * @tc.name: QueryEglBufferAgeTest
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, QueryEglBufferAgeTest, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    renderContext->eglDisplay_ = nullptr;
+    EXPECT_EQ(EGL_UNKNOWN, renderContext->QueryEglBufferAge());
+}
+
+/**
+ * @tc.name: SetUpGpuContextTest
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, SetUpGpuContextTest, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    EXPECT_TRUE(renderContext->SetUpGpuContext());
+}
+
+/**
+ * @tc.name: CreateEGLSurfaceTest
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, CreateEGLSurfaceTest, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    EXPECT_TRUE(renderContext->SetUpGpuContext());
+}
+
+/**
+ * @tc.name: AbandonContextTest001
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, AbandonContextTest001, Level1)
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+        renderContext->drGPUContext_ = nullptr;
+        renderContext->AbandonContext();
+        renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+        renderContext->AbandonContext();
+    } else {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+    }
+#endif
+}
+
+
+/**
+ * @tc.name: QueryEglBufferAgeTest003
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    renderContext->InitializeEglContext();
+    EXPECT_NE(nullptr, renderContext->eglDisplay_);
+    renderContext->QueryEglBufferAge();
+}
+
+/**
+ * @tc.name: DamageFrameTest002
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, DamageFrameTest002, Level1)
+{
+    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    renderContext->InitializeEglContext();
+    EXPECT_NE(nullptr, renderContext->eglDisplay_);
+    renderContext->DamageFrame({});
+    RectI rect{0, 0, 1, 1};
+    auto rects = {rect};
+    renderContext->DamageFrame(rects);
 }
 } // namespace OHOS::Rosen

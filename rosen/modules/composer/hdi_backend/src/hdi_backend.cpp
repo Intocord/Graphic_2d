@@ -14,9 +14,12 @@
  */
 
 #include "hdi_backend.h"
+#include "hdi_log.h"
 
 #include <scoped_bytrace.h>
 #include "surface_buffer.h"
+#include "hitrace_meter.h"
+#include "sync_fence_tracker.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -52,6 +55,30 @@ RosenError HdiBackend::RegScreenHotplug(OnScreenHotplugFunc func, void* data)
     return ROSEN_ERROR_OK;
 }
 
+RosenError HdiBackend::RegScreenRefresh(OnScreenRefreshFunc func, void* data)
+{
+    if (func == nullptr) {
+        HLOGE("OnScreenRefreshFunc is null");
+        return ROSEN_ERROR_INVALID_ARGUMENTS;
+    }
+
+    onScreenRefreshCb_ = func;
+    onRefreshCbData_ = data;
+
+    RosenError retCode = InitDevice();
+    if (retCode != ROSEN_ERROR_OK) {
+        return retCode;
+    }
+
+    int32_t ret = device_->RegRefreshCallback(HdiBackend::OnHdiBackendRefreshEvent, this);
+    if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+        HLOGE("RegRefreshCallback failed, ret is %{public}d", ret);
+        return ROSEN_ERROR_API_FAILED;
+    }
+
+    return ROSEN_ERROR_OK;
+}
+
 RosenError HdiBackend::RegPrepareComplete(OnPrepareCompleteFunc func, void* data)
 {
     if (func == nullptr) {
@@ -63,6 +90,25 @@ RosenError HdiBackend::RegPrepareComplete(OnPrepareCompleteFunc func, void* data
     onPrepareCompleteCbData_ = data;
 
     return ROSEN_ERROR_OK;
+}
+
+void HdiBackend::OnHdiBackendRefreshEvent(uint32_t deviceId, void *data)
+{
+    HdiBackend *hdiBackend = nullptr;
+    if (data != nullptr) {
+        hdiBackend = static_cast<HdiBackend *>(data);
+    } else {
+        hdiBackend = HdiBackend::GetInstance();
+    }
+
+    hdiBackend->OnScreenRefresh(deviceId);
+}
+
+void HdiBackend::OnScreenRefresh(uint32_t deviceId)
+{
+    if (onScreenRefreshCb_ != nullptr) {
+        onScreenRefreshCb_(deviceId, onRefreshCbData_);
+    }
 }
 
 RosenError HdiBackend::RegHwcDeadListener(OnHwcDeadCallback func, void* data)
@@ -77,7 +123,7 @@ RosenError HdiBackend::RegHwcDeadListener(OnHwcDeadCallback func, void* data)
         return retCode;
     }
 
-    int32_t ret = device_->RegHwcDeadCallback(func, data);
+    bool ret = device_->RegHwcDeadCallback(func, data);
     if (!ret) {
         HLOGE("RegHwcDeadCallback failed, ret is %{public}d", ret);
         return ROSEN_ERROR_API_FAILED;
@@ -86,20 +132,42 @@ RosenError HdiBackend::RegHwcDeadListener(OnHwcDeadCallback func, void* data)
     return ROSEN_ERROR_OK;
 }
 
+RosenError HdiBackend::RegScreenVBlankIdleCallback(OnVBlankIdleCallback func, void* data)
+{
+    if (func == nullptr) {
+        HLOGE("OnScreenVBlankIdleFunc is null.");
+        return ROSEN_ERROR_INVALID_ARGUMENTS;
+    }
+
+    RosenError retCode = InitDevice();
+    if (retCode != ROSEN_ERROR_OK) {
+        return retCode;
+    }
+
+    int32_t ret = device_->RegScreenVBlankIdleCallback(func, data);
+    if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+        HLOGE("RegScreenVBlankIdleCallback failed, ret is %{public}d", ret);
+        return ROSEN_ERROR_API_FAILED;
+    }
+
+    return ROSEN_ERROR_OK;
+}
+
+void HdiBackend::SetPendingMode(const OutputPtr &output, int64_t period, int64_t timestamp)
+{
+    if (output == nullptr) {
+        HLOGE("output is nullptr.");
+        return;
+    }
+    output->SetPendingMode(period, timestamp);
+}
+
 int32_t HdiBackend::PrepareCompleteIfNeed(const OutputPtr &output, bool needFlush)
 {
     std::vector<LayerPtr> compClientLayers;
+    output->GetComposeClientLayers(compClientLayers);
     std::vector<LayerInfoPtr> newLayerInfos;
-    const std::unordered_map<uint32_t, LayerPtr> &layersMap = output->GetLayers();
-    for (auto iter = layersMap.begin(); iter != layersMap.end(); ++iter) {
-        const LayerPtr &layer = iter->second;
-        newLayerInfos.emplace_back(layer->GetLayerInfo());
-        if (layer->GetLayerInfo()->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT ||
-            layer->GetLayerInfo()->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT_CLEAR ||
-            layer->GetLayerInfo()->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_TUNNEL) {
-            compClientLayers.emplace_back(layer);
-        }
-    }
+    output->GetLayerInfos(newLayerInfos);
 
     if (compClientLayers.size() > 0) {
         needFlush = true;
@@ -124,20 +192,39 @@ void HdiBackend::Repaint(const OutputPtr &output)
     }
 
     bool needFlush = false;
-    int32_t ret = output->PreProcessLayersComp(needFlush);
+    int32_t skipState = INT32_MAX;
+    int32_t ret = output->PreProcessLayersComp();
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+        HLOGE("PreProcessLayersComp failed, ret is %{public}d", ret);
         return;
     }
 
-    ret = PrepareCompleteIfNeed(output, needFlush);
+    sptr<SyncFence> fbFence = SyncFence::InvalidFence();
+    ret = output->CommitAndGetReleaseFence(fbFence, skipState, needFlush, false);
     if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-        return;
+        HLOGE("first commit failed, ret is %{public}d, skipState is %{public}d", ret, skipState);
     }
-    sptr<SyncFence> fbFence = SyncFence::INVALID_FENCE;
-    ret = output->Commit(fbFence);
-    if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-        HLOGE("commit failed, ret is %{public}d", ret);
-        // return
+
+    if (skipState != GRAPHIC_DISPLAY_SUCCESS) {
+        ret = output->UpdateLayerCompType();
+        if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+            return;
+        }
+        ret = PrepareCompleteIfNeed(output, needFlush);
+        if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+            return;
+        }
+        skipState = INT32_MAX;
+        ret = output->CommitAndGetReleaseFence(fbFence, skipState, needFlush, true);
+        HLOGD("%{public}s: ValidateDisplay", __func__);
+        if (ret != GRAPHIC_DISPLAY_SUCCESS) {
+            HLOGE("second commit failed, ret is %{public}d", ret);
+        }
+    }
+
+    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+        static SyncFenceTracker presentFenceThread("Present Fence");
+        presentFenceThread.TrackFence(fbFence);
     }
 
     ret = output->UpdateInfosAfterCommit(fbFence);
@@ -152,11 +239,41 @@ void HdiBackend::Repaint(const OutputPtr &output)
     HLOGD("%{public}s: end", __func__);
 }
 
+void HdiBackend::StartSample(const OutputPtr &output)
+{
+    if (output == nullptr) {
+        HLOGE("output is nullptr.");
+        return;
+    }
+    output->StartVSyncSampler(true); // force resample
+}
+ 
+void HdiBackend::SetVsyncSamplerEnabled(const OutputPtr &output, bool enabled)
+{
+    if (output == nullptr) {
+        HLOGE("output is nullptr.");
+        return;
+    }
+    output->SetVsyncSamplerEnabled(enabled);
+}
+
+bool HdiBackend::GetVsyncSamplerEnabled(const OutputPtr &output)
+{
+    if (output == nullptr) {
+        HLOGE("output is nullptr.");
+        return false;
+    }
+    return output->GetVsyncSamplerEnabled();
+}
+
 void HdiBackend::ResetDevice()
 {
     if (device_) {
         device_->Destroy();
         device_ = nullptr;
+    }
+    for (auto [id, output] : outputs_) {
+        output->ResetDevice();
     }
     outputs_.clear();
 }
@@ -181,6 +298,9 @@ void HdiBackend::OnPrepareComplete(bool needFlush, const OutputPtr &output, std:
 
 static inline bool Cmp(const LayerInfoPtr &layer1, const LayerInfoPtr &layer2)
 {
+    if (layer1 == nullptr || layer2 == nullptr) {
+        return false;
+    }
     return layer1->GetZorder() < layer2->GetZorder();
 }
 

@@ -345,10 +345,8 @@ HWTEST_F(HdiLayerInfoTest, TunnelHandle002, Function | MediumTest | Level1)
 
     sptr<SurfaceTunnelHandle> tunnelHandle = new SurfaceTunnelHandle;
 
-    GraphicExtDataHandle *handleSet = new GraphicExtDataHandle();
-    handleSet->fd = -1;
-    handleSet->reserveInts = 1;
-    handleSet->reserve[0] = 0;
+    uint32_t reserveInts = 1;
+    GraphicExtDataHandle *handleSet = AllocExtDataHandle(reserveInts);
     ASSERT_EQ(tunnelHandle->SetHandle(handleSet), OHOS::GSERROR_OK);
     ASSERT_NE(tunnelHandle, nullptr);
     HdiLayerInfoTest::hdiLayerInfo_->SetTunnelHandle(tunnelHandle);
@@ -376,6 +374,88 @@ HWTEST_F(HdiLayerInfoTest, ColorTransform001, Function | MediumTest | Level1)
     HdiLayerInfoTest::hdiLayerInfo_->SetColorTransform(matrix);
     const std::vector<float>& transform = HdiLayerInfoTest::hdiLayerInfo_->GetColorTransform();
     ASSERT_EQ(transform.size(), 9);
+}
+
+/*
+* Function: SetLayerColor and GetColorTransform
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetLayerColor
+*                  2. call SetLayerColor and check ret
+* @tc.require: issueI5H317
+ */
+HWTEST_F(HdiLayerInfoTest, LayerColor001, Function | MediumTest | Level1)
+{
+    const uint32_t COLOR_R = 155;
+    const uint32_t COLOR_G = 224;
+    const uint32_t COLOR_B = 88;
+    const uint32_t COLOR_A = 128;
+
+    GraphicLayerColor layercolor = {
+        .r = COLOR_R,
+        .g = COLOR_G,
+        .b = COLOR_B,
+        .a = COLOR_A
+    };
+
+    HdiLayerInfoTest::hdiLayerInfo_->SetLayerColor(layercolor);
+    GraphicLayerColor color = HdiLayerInfoTest::hdiLayerInfo_->GetLayerColor();
+    ASSERT_EQ(color.r, layercolor.r);
+    ASSERT_EQ(color.g, layercolor.g);
+    ASSERT_EQ(color.b, layercolor.b);
+    ASSERT_EQ(color.a, layercolor.a);
+}
+
+/*
+* Function: SetBackgroundColor and GetBackgroundColor
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetBackgroundColor
+*                  2. call GetBackgroundColor and check ret
+* @tc.require: issueIAX2NE
+ */
+HWTEST_F(HdiLayerInfoTest, BackgroundColor001, Function | MediumTest | Level1)
+{
+    const uint32_t COLOR_R = 155;
+    const uint32_t COLOR_G = 224;
+    const uint32_t COLOR_B = 88;
+    const uint32_t COLOR_A = 128;
+
+    GraphicLayerColor backgroundColor = {
+        .r = COLOR_R,
+        .g = COLOR_G,
+        .b = COLOR_B,
+        .a = COLOR_A
+    };
+
+    HdiLayerInfoTest::hdiLayerInfo_->SetBackgroundColor(backgroundColor);
+    GraphicLayerColor color = HdiLayerInfoTest::hdiLayerInfo_->GetBackgroundColor();
+    ASSERT_EQ(color.r, backgroundColor.r);
+    ASSERT_EQ(color.g, backgroundColor.g);
+    ASSERT_EQ(color.b, backgroundColor.b);
+    ASSERT_EQ(color.a, backgroundColor.a);
+}
+
+/*
+* Function: SetCornerRadiusInfoForDRM and GetCornerRadiusInfoForDRM
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetCornerRadiusInfoForDRM
+*                  2. call GetCornerRadiusInfoForDRM and check ret
+* @tc.require: issueIAX2NE
+ */
+HWTEST_F(HdiLayerInfoTest, CornerRadiusInfoForDRM001, Function | MediumTest | Level1)
+{
+    float testNum = 1.0f;
+    std::vector<float> cornerRadiusInfo = {testNum, testNum, testNum, testNum,
+        testNum, testNum, testNum, testNum};
+    HdiLayerInfoTest::hdiLayerInfo_->SetCornerRadiusInfoForDRM(cornerRadiusInfo);
+    const std::vector<float>& res = HdiLayerInfoTest::hdiLayerInfo_->GetCornerRadiusInfoForDRM();
+    int expectResSize = 8;
+    ASSERT_EQ(res.size(), expectResSize);
 }
 
 /*

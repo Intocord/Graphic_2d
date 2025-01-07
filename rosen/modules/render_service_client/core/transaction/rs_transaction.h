@@ -16,13 +16,14 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_UI_RS_TRANSACTION_H
 #define RENDER_SERVICE_CLIENT_CORE_UI_RS_TRANSACTION_H
 
+#include <event_handler.h>
 #include <message_parcel.h>
+#include <mutex>
 #include <parcel.h>
 #include <refbase.h>
 
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
-#include "ipc_callbacks/rs_isync_transaction_controller.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -39,31 +40,47 @@ public:
     static RSTransaction* Unmarshalling(Parcel& parcel);
     bool Marshalling(Parcel& parcel) const override;
 
-    void MarshallTransactionSyncController(MessageParcel& parcel);
-    void UnmarshallTransactionSyncController(MessageParcel& parcel);
-
     static void FlushImplicitTransaction();
-    void OpenSyncTransaction();
-    void CloseSyncTransaction(const uint64_t transactionCount);
+    void OpenSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr);
+    void CloseSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr);
 
     void Begin();
     void Commit();
+
+    void SetDuration(int32_t duration) { duration_ = duration; }
+    int32_t GetDuration() const { return duration_; }
+
+    void SetParentPid(int32_t parentPid)
+    {
+        parentPid_ = parentPid;
+    }
+
+    int32_t GetParentPid() const
+    {
+        return parentPid_;
+    }
+
+    bool IsOpenSyncTransaction() const
+    {
+        return isOpenSyncTransaction_;
+    }
+
+    uint64_t GetSyncId() const
+    {
+        return syncId_;
+    }
 
 private:
     uint64_t GenerateSyncId();
     void ResetSyncTransactionInfo();
     bool UnmarshallingParam(Parcel& parcel);
-    void CallCreateStartCallback();
-    void CallCreateFinishCallback();
-    void CreateTransactionFinish();
-    void SetCreateStartCallback(const std::function<void()>& callback);
-    void SetCreateFinishCallback(const std::function<void()>& callback);
 
     uint64_t syncId_ { 0 };
     std::mutex mutex_;
-    std::vector<sptr<RSISyncTransactionController>> controllers_;
-    std::function<void()> createStartCallback_;
-    std::function<void()> createFinishCallback_;
+    mutable int32_t transactionCount_ { 0 };
+    int32_t duration_ = 0;
+    int32_t parentPid_ { -1 };
+    bool isOpenSyncTransaction_ = false;
 
     friend class RSSyncTransactionController;
 };

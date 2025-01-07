@@ -15,60 +15,29 @@
 
 #include "vsync_receiver.h"
 #include <memory>
+#include <mutex>
 #include <unistd.h>
 #include <scoped_bytrace.h>
 #include <fcntl.h>
+#include <hitrace_meter.h>
+
+#include "accesstoken_kit.h"
 #include "event_handler.h"
 #include "graphic_common.h"
+#include "ipc_skeleton.h"
+#include "parameters.h"
+#include "rs_frame_report_ext.h"
 #include "vsync_log.h"
 #include "sandbox_utils.h"
+#include <rs_trace.h>
+#include "qos.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr int32_t INVALID_FD = -1;
+static const int32_t APP_VSYNC_PRIORITY = system::GetIntParameter("const.graphic.app_vsync_priority", -1);
 }
-void VSyncCallBackListener::OnReadable(int32_t fileDescriptor)
-{
-    if (fileDescriptor < 0) {
-        return;
-    }
-    // 3 is array size.
-    int64_t data[3];
-    int64_t now = 0;
-    ssize_t ret = 0;
-    ssize_t dataCount = 0;
-    do {
-        // only take the latest timestamp
-        ret = read(fileDescriptor, data, sizeof(data));
-        if (ret == 0) {
-            return;
-        }
-        if (ret == -1) {
-            if (errno == EINTR) {
-                ret = 0;
-                continue;
-            }
-        } else {
-            dataCount += ret;
-        }
-    } while (ret != -1);
-
-    VSyncCallback cb = nullptr;
-    {
-        std::lock_guard<std::mutex> locker(mtx_);
-        cb = vsyncCallbacks_;
-    }
-    now = data[0];
-    VLOGD("dataCount:%{public}d, cb == nullptr:%{public}d", dataCount, (cb == nullptr));
-    // 1, 2: index of array data.
-    ScopedBytrace func("ReceiveVsync dataCount:" + std::to_string(dataCount) + "bytes now:" + std::to_string(now) +
-        " expectedEnd:" + std::to_string(data[1]) + " vsyncId:" + std::to_string(data[2]));
-    if (dataCount > 0 && cb != nullptr) {
-        cb(now, userData_);
-    }
-}
-
 VSyncReceiver::VSyncReceiver(const sptr<IVSyncConnection>& conn,
     const sptr<IRemoteObject>& token,
     const std::shared_ptr<OHOS::AppExecFwk::EventHandler>& looper,
@@ -81,6 +50,21 @@ VSyncReceiver::VSyncReceiver(const sptr<IVSyncConnection>& conn,
 {
 };
 
+void VSyncReceiver::RegisterFileDescriptorListener()
+{
+    auto selfToken = IPCSkeleton::GetSelfTokenID();
+    auto tokenType = Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(static_cast<uint32_t>(selfToken));
+    bool isApp = (tokenType == Security::AccessToken::ATokenTypeEnum::TOKEN_HAP);
+    if (isApp && (static_cast<int32_t>(AppExecFwk::EventQueue::Priority::VIP) <= APP_VSYNC_PRIORITY) &&
+        (static_cast<int32_t>(AppExecFwk::EventQueue::Priority::IDLE) >= APP_VSYNC_PRIORITY)) {
+        listener_->SetDeamonWaiter();
+        looper_->AddFileDescriptorListener(fd_, AppExecFwk::FILE_DESCRIPTOR_INPUT_EVENT, listener_, "vSyncTask",
+            static_cast<AppExecFwk::EventQueue::Priority>(APP_VSYNC_PRIORITY));
+    } else {
+        looper_->AddFileDescriptorListener(fd_, AppExecFwk::FILE_DESCRIPTOR_INPUT_EVENT, listener_, "vSyncTask");
+    }
+}
+
 VsyncError VSyncReceiver::Init()
 {
     std::lock_guard<std::mutex> locker(initMutex_);
@@ -91,6 +75,18 @@ VsyncError VSyncReceiver::Init()
         return VSYNC_ERROR_NULLPTR;
     }
 
+    if (looper_ == nullptr) {
+        std::shared_ptr<AppExecFwk::EventRunner> runner = AppExecFwk::EventRunner::Create("OS_VSyncThread");
+        if (runner == nullptr) {
+            return VSYNC_ERROR_API_FAILED;
+        }
+        looper_ = std::make_shared<AppExecFwk::EventHandler>(runner);
+        runner->Run();
+        looper_->PostTask([] {
+            SetThreadQos(QOS::QosLevel::QOS_USER_INTERACTIVE);
+        });
+    }
+
     VsyncError ret = connection_->GetReceiveFd(fd_);
     if (ret != VSYNC_ERROR_OK) {
         return ret;
@@ -98,37 +94,91 @@ VsyncError VSyncReceiver::Init()
 
     int32_t retVal = fcntl(fd_, F_SETFL, O_NONBLOCK); // set fd to NonBlock mode
     if (retVal != 0) {
-        VLOGW("%{public}s fcntl set fd_ NonBlock failed", __func__);
+        VLOGW("%{public}s fcntl set fd_:%{public}d NonBlock failed, retVal:%{public}d, errno:%{public}d",
+            __func__, fd_, retVal, errno);
     }
 
-    if (looper_ == nullptr) {
-        std::shared_ptr<AppExecFwk::EventRunner> runner = AppExecFwk::EventRunner::Create(true);
-        looper_ = std::make_shared<AppExecFwk::EventHandler>(runner);
-        runner->Run();
-    }
+    listener_->SetName(name_);
+    listener_->RegisterFdShutDownCallback([this](int32_t fileDescriptor) {
+        std::lock_guard<std::mutex> locker(initMutex_);
+        if (fileDescriptor != fd_) {
+            VLOGE("OnShutdown Invalid fileDescriptor:%{public}d, fd_:%{public}d", fileDescriptor, fd_);
+            return;
+        }
+        RemoveAndCloseFdLocked();
+    });
+    listener_->RegisterReadableCallback([this](int32_t fileDescriptor) -> bool {
+        std::lock_guard<std::mutex> locker(initMutex_);
+        if (fileDescriptor != fd_) {
+            VLOGE("OnReadable Invalid fileDescriptor:%{public}d, fd_:%{public}d", fileDescriptor, fd_);
+            return false;
+        }
+        return true;
+    });
 
-    looper_->AddFileDescriptorListener(fd_, OHOS::AppExecFwk::FILE_DESCRIPTOR_INPUT_EVENT, listener_);
+    RegisterFileDescriptorListener();
     init_ = true;
     return VSYNC_ERROR_OK;
 }
 
 VSyncReceiver::~VSyncReceiver()
 {
-    if (fd_ != INVALID_FD) {
+    listener_->RegisterFdShutDownCallback(nullptr);
+    listener_->RegisterReadableCallback(nullptr);
+    std::lock_guard<std::mutex> locker(initMutex_);
+    RemoveAndCloseFdLocked();
+    DestroyLocked();
+}
+
+void VSyncReceiver::RemoveAndCloseFdLocked()
+{
+    if (looper_ != nullptr) {
         looper_->RemoveFileDescriptorListener(fd_);
+        VLOGI("%{public}s looper remove fd listener, fd=%{public}d", __func__, fd_);
+    }
+
+    std::lock_guard<std::mutex> locker(listener_->fdMutex_);
+    if (fd_ >= 0) {
         close(fd_);
+        listener_->SetFdClosedFlagLocked(true);
         fd_ = INVALID_FD;
     }
 }
 
 VsyncError VSyncReceiver::RequestNextVSync(FrameCallback callback)
 {
+    return RequestNextVSync(callback, "unknown", 0);
+}
+
+VsyncError VSyncReceiver::RequestNextVSync(FrameCallback callback, const std::string &fromWhom, int64_t lastVSyncTS)
+{
     std::lock_guard<std::mutex> locker(initMutex_);
     if (!init_) {
-        return VSYNC_ERROR_API_FAILED;
+        VLOGE("%{public}s not init", __func__);
+        return VSYNC_ERROR_NOT_INIT;
     }
     listener_->SetCallback(callback);
-    ScopedBytrace func("VSyncReceiver::_name:" + name_);
+    listener_->SetRNVFlag(true);
+    ScopedDebugTrace func("VSyncReceiver::RequestNextVSync:" + name_);
+    if (OHOS::Rosen::RsFrameReportExt::GetInstance().GetEnable()) {
+        OHOS::Rosen::RsFrameReportExt::GetInstance().RequestNextVSync();
+    }
+    return connection_->RequestNextVSync(fromWhom, lastVSyncTS);
+}
+
+VsyncError VSyncReceiver::RequestNextVSyncWithMultiCallback(FrameCallback callback)
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    if (!init_) {
+        VLOGE("%{public}s not init", __func__);
+        return VSYNC_ERROR_NOT_INIT;
+    }
+    listener_->AddCallback(callback);
+    listener_->SetRNVFlag(true);
+    ScopedDebugTrace func("VSyncReceiver::RequestNextVSync:" + name_);
+    if (OHOS::Rosen::RsFrameReportExt::GetInstance().GetEnable()) {
+        OHOS::Rosen::RsFrameReportExt::GetInstance().RequestNextVSync();
+    }
     return connection_->RequestNextVSync();
 }
 
@@ -142,17 +192,101 @@ VsyncError VSyncReceiver::SetVSyncRate(FrameCallback callback, int32_t rate)
     return connection_->SetVSyncRate(rate);
 }
 
+/* 设置每帧回调 */
+VsyncError VSyncReceiver::SetVsyncCallBackForEveryFrame(FrameCallback callback, bool isOpen)
+{
+    if (isOpen) {
+        return SetVSyncRate(callback, 1);
+    } else {
+        return SetVSyncRate(callback, -1);
+    }
+}
+
 VsyncError VSyncReceiver::GetVSyncPeriod(int64_t &period)
+{
+    int64_t timeStamp;
+    return GetVSyncPeriodAndLastTimeStamp(period, timeStamp);
+}
+
+VsyncError VSyncReceiver::GetVSyncPeriodAndLastTimeStamp(int64_t &period, int64_t &timeStamp, bool isThreadShared)
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    if (!init_) {
+        VLOGE("%{public}s not init", __func__);
+        return VSYNC_ERROR_NOT_INIT;
+    }
+    if (isThreadShared == false) {
+        int64_t periodNotShared = listener_->GetPeriod();
+        int64_t timeStampNotShared = listener_->GetTimeStamp();
+        if (periodNotShared == 0 || timeStampNotShared == 0) {
+            VLOGD("%{public}s Hardware vsync is not available. please try again later!", __func__);
+            return VSYNC_ERROR_UNKOWN;
+        }
+        period = periodNotShared;
+        timeStamp = timeStampNotShared;
+    } else {
+        int64_t periodShared = listener_->GetPeriodShared();
+        int64_t timeStampShared = listener_->GetTimeStampShared();
+        if (periodShared == 0 || timeStampShared == 0) {
+            VLOGD("%{public}s Hardware vsync is not available. please try again later!", __func__);
+            return VSYNC_ERROR_UNKOWN;
+        }
+        period = periodShared;
+        timeStamp = timeStampShared;
+    }
+    RS_TRACE_NAME_FMT("VSyncReceiver:period:%ld timeStamp:%ld isThreadShared:%d", period, timeStamp, isThreadShared);
+    return VSYNC_ERROR_OK;
+}
+
+void VSyncReceiver::CloseVsyncReceiverFd()
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    RemoveAndCloseFdLocked();
+}
+
+VsyncError VSyncReceiver::DestroyLocked()
+{
+    if (connection_ == nullptr) {
+        return VSYNC_ERROR_API_FAILED;
+    }
+    return connection_->Destroy();
+}
+
+bool VSyncReceiver::IsRequestedNextVSync()
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    if (!init_) {
+        return false;
+    }
+    return listener_->GetRNVFlag();
+}
+
+VsyncError VSyncReceiver::SetUiDvsyncSwitch(bool dvsyncSwitch)
 {
     std::lock_guard<std::mutex> locker(initMutex_);
     if (!init_) {
         return VSYNC_ERROR_API_FAILED;
     }
-    VsyncError ret = connection_->GetVSyncPeriod(period);
-    if (ret != VSYNC_ERROR_OK) {
-        VLOGE("%{public}s get vsync period failed", __func__);
+    return connection_->SetUiDvsyncSwitch(dvsyncSwitch);
+}
+
+VsyncError VSyncReceiver::SetUiDvsyncConfig(int32_t bufferCount)
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    if (!init_) {
+        return VSYNC_ERROR_API_FAILED;
     }
-    return ret;
+    VLOGI("%{public}s bufferCount:%{public}d", __func__, bufferCount);
+    return connection_->SetUiDvsyncConfig(bufferCount);
+}
+
+VsyncError VSyncReceiver::SetNativeDVSyncSwitch(bool dvsyncSwitch)
+{
+    std::lock_guard<std::mutex> locker(initMutex_);
+    if (!init_) {
+        return VSYNC_ERROR_API_FAILED;
+    }
+    return connection_->SetNativeDVSyncSwitch(dvsyncSwitch);
 }
 } // namespace Rosen
 } // namespace OHOS

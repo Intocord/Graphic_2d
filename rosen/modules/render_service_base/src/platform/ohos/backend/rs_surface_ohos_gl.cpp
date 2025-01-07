@@ -39,16 +39,16 @@ void RSSurfaceOhosGl::SetSurfacePixelFormat(int32_t pixelFormat)
 
 RSSurfaceOhosGl::~RSSurfaceOhosGl()
 {
-    DestoryNativeWindow(mWindow);
     if (context_ != nullptr) {
         context_->DestroyEGLSurface(mEglSurface);
     }
+    DestoryNativeWindow(mWindow);
     mWindow = nullptr;
     mEglSurface = EGL_NO_SURFACE;
 }
 
 std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int32_t height,
-    uint64_t uiTimestamp, bool useAFBC)
+    uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
     RenderContext* context = GetRenderContext();
     if (context == nullptr) {
@@ -56,6 +56,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int
         return nullptr;
     }
     context->SetColorSpace(colorSpace_);
+    context->SetPixelFormat(pixelFormat_);
     if (mWindow == nullptr) {
         mWindow = CreateNativeWindowFromSurface(&producer_);
         mEglSurface = context->CreateEGLSurface((EGLNativeWindowType)mWindow);

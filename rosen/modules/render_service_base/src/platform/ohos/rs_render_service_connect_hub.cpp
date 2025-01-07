@@ -42,20 +42,17 @@ sptr<RSRenderServiceConnectHub> RSRenderServiceConnectHub::GetInstance()
 
 void RSRenderServiceConnectHub::Init()
 {
-    RS_LOGI("RSRenderServiceConnectHub::Init");
     instance_ = new RSRenderServiceConnectHub();
     ::atexit(&RSRenderServiceConnectHub::Destroy);
 }
 
 void RSRenderServiceConnectHub::Destroy()
 {
-    RS_LOGI("RSRenderServiceConnectHub::Destroy");
     instance_ = nullptr;
 }
 
 RSRenderServiceConnectHub::RSRenderServiceConnectHub()
 {
-    RS_LOGI("RSRenderServiceConnectHub: ctor");
 }
 
 RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
@@ -63,7 +60,6 @@ RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
     if (renderService_ && renderService_->AsObject() && deathRecipient_) {
         renderService_->AsObject()->RemoveDeathRecipient(deathRecipient_);
     }
-    RS_LOGI("~RSRenderServiceConnectHub: dtor");
 }
 
 sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderService()
@@ -74,11 +70,9 @@ sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderService()
 
 sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderServiceConnection()
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (conn_ != nullptr && renderService_ != nullptr) {
-            return conn_;
-        }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (conn_ != nullptr && renderService_ != nullptr) {
+        return conn_;
     }
 
     if (!Connect()) {
@@ -86,13 +80,12 @@ sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderServiceConn
         return nullptr;
     }
 
-    std::lock_guard<std::mutex> lock(mutex_);
     return conn_;
 }
 
 bool RSRenderServiceConnectHub::Connect()
 {
-    RS_LOGI("RSRenderServiceConnectHub::Connect");
+    RS_LOGD("RSRenderServiceConnectHub::Connect");
     int tryCnt = 0;
     sptr<RSIRenderService> renderService = nullptr;
     do {
@@ -101,7 +94,7 @@ bool RSRenderServiceConnectHub::Connect()
         ++tryCnt;
         // try most 5 times to get render service.
         if (tryCnt == 5) {
-            ROSEN_LOGE("RSRenderServiceConnectHub::Connect failed, tried %d times.", tryCnt);
+            ROSEN_LOGD("RSRenderServiceConnectHub::Connect failed, tried %{public}d times.", tryCnt);
             break;
         }
 
@@ -120,10 +113,9 @@ bool RSRenderServiceConnectHub::Connect()
     } while (true);
 
     if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceConnectHub::Connect, failed to get render service proxy.");
+        ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to get render service proxy.");
         return false;
     }
-
     wptr<RSRenderServiceConnectHub> rsConnhub = this;
     deathRecipient_ = new RenderServiceDeathRecipient(rsConnhub);
     if (!renderService->AsObject()->AddDeathRecipient(deathRecipient_)) {
@@ -133,21 +125,18 @@ bool RSRenderServiceConnectHub::Connect()
     if (token_ == nullptr) {
         token_ = new IRemoteStub<RSIConnectionToken>();
     }
-
     sptr<RSIRenderServiceConnection> conn = renderService->CreateConnection(token_);
+
     if (conn == nullptr) {
-        ROSEN_LOGE("RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
+        ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
         return false;
     }
 
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        renderService_ = renderService;
-        conn_ = conn;
-    
-        if (onConnectCallback_) {
-            onConnectCallback_(conn_);
-        }
+    renderService_ = renderService;
+    conn_ = conn;
+
+    if (onConnectCallback_) {
+        onConnectCallback_(conn_);
     }
 
     return true;
@@ -156,13 +145,14 @@ bool RSRenderServiceConnectHub::Connect()
 void RSRenderServiceConnectHub::ConnectDied()
 {
     mutex_.lock();
-    RS_LOGI("RSRenderServiceConnectHub::ConnectDied lock pid: %d", getpid());
     renderService_ = nullptr;
+    if (conn_) {
+        conn_->RunOnRemoteDiedCallback();
+    }
     conn_ = nullptr;
     deathRecipient_ = nullptr;
     token_ = nullptr;
     mutex_.unlock();
-    RS_LOGI("RSRenderServiceConnectHub::ConnectDied unlock pid: %d", getpid());
 }
 
 void RSRenderServiceConnectHub::RenderServiceDeathRecipient::OnRemoteDied(const wptr<IRemoteObject>& remote)

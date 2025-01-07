@@ -25,17 +25,28 @@ namespace Drawing {
 class SkiaRegion : public RegionImpl {
 public:
     static inline constexpr AdapterType TYPE = AdapterType::SKIA_ADAPTER;
+
     SkiaRegion() noexcept;
     ~SkiaRegion() override {};
+
     AdapterType GetType() const override
     {
         return AdapterType::SKIA_ADAPTER;
     }
 
+    bool Contains(int32_t x, int32_t y) const override;
     bool SetRect(const RectI& rectI) override;
     bool SetPath(const Path& path, const Region& clip) override;
+    bool GetBoundaryPath(Path* path) const override;
     bool IsIntersects(const Region& other) const override;
+    bool IsEmpty() const override;
+    bool IsRect() const override;
+    bool IsRegionContained(const Region& other) const override;
     bool Op(const Region& region, RegionOp op) override;
+    bool QuickReject(const RectI& rectI) const override;
+    void Clone(const Region& other) override;
+    std::shared_ptr<Data> Serialize() const override;
+    bool Deserialize(std::shared_ptr<Data> data) override;
 
     /*
      * @brief   Export Skia member variables for use by the adaptation layer.

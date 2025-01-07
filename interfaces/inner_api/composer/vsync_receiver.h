@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-
 #ifndef VSYNC_VSYNC_RECEIVER_H
 #define VSYNC_VSYNC_RECEIVER_H
 
@@ -25,20 +24,26 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <stdint.h>
 #include <string>
+#include <vector>
 
 namespace OHOS {
 namespace Rosen {
 class VSyncCallBackListener : public OHOS::AppExecFwk::FileDescriptorListener {
 public:
     using VSyncCallback = std::function<void(int64_t, void*)>;
+    using VSyncCallbackWithId = std::function<void(int64_t, int64_t, void*)>;
+    using FdShutDownCallback = std::function<void(int32_t)>;
+    using ReadableCallback = std::function<bool(int32_t)>;
     struct FrameCallback {
         void *userData_;
         VSyncCallback callback_;
+        VSyncCallbackWithId callbackWithId_;
     };
-    VSyncCallBackListener() : vsyncCallbacks_(nullptr), userData_(nullptr)
-    {
-    }
+    VSyncCallBackListener()
+        : vsyncCallbacks_(nullptr), vsyncCallbacksWithId_(nullptr), userData_(nullptr)
+    {}
 
     ~VSyncCallBackListener()
     {
@@ -46,15 +51,83 @@ public:
     void SetCallback(FrameCallback cb)
     {
         std::lock_guard<std::mutex> locker(mtx_);
-        vsyncCallbacks_ = cb.callback_;
         userData_ = cb.userData_;
+        vsyncCallbacks_ = cb.callback_;
+        vsyncCallbacksWithId_ = cb.callbackWithId_;
+    }
+    void SetName(std::string &name)
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        name_ = name;
+    }
+    void SetRNVFlag(bool RNVFlag)
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        RNVFlag_ = RNVFlag;
+    }
+    bool GetRNVFlag()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return RNVFlag_;
     }
 
+    int64_t GetPeriod()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return period_;
+    }
+
+    int64_t GetTimeStamp()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return timeStamp_;
+    }
+
+    int64_t GetPeriodShared()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return periodShared_;
+    }
+
+    int64_t GetTimeStampShared()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return timeStampShared_;
+    }
+
+    void AddCallback(FrameCallback cb)
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        frameCallbacks_.push_back(cb);
+    }
+
+    void RegisterFdShutDownCallback(FdShutDownCallback cb);
+    void RegisterReadableCallback(ReadableCallback cb);
+
+    void SetFdClosedFlagLocked(bool fdClosed);
+
+    std::mutex fdMutex_;
 private:
     void OnReadable(int32_t fileDescriptor) override;
+    void OnShutdown(int32_t fileDescriptor) override;
+    int64_t CalculateExpectedEndLocked(int64_t now);
+    void HandleVsyncCallbacks(int64_t data[], ssize_t dataCount, int32_t fileDescriptor);
+    VsyncError ReadFdInternal(int32_t fd, int64_t (&data)[3], ssize_t &dataCount);
     VSyncCallback vsyncCallbacks_;
+    VSyncCallbackWithId vsyncCallbacksWithId_;
     void *userData_;
     std::mutex mtx_;
+    std::string name_;
+    bool RNVFlag_ = false;
+    int64_t period_ = 0;
+    int64_t timeStamp_ = 0;
+    thread_local static inline int64_t periodShared_ = 0;
+    thread_local static inline int64_t timeStampShared_ = 0;
+    std::vector<FrameCallback> frameCallbacks_ = {};
+    bool fdClosed_ = false;
+    FdShutDownCallback fdShutDownCallback_ = nullptr;
+    ReadableCallback readableCallback_ = nullptr;
+    std::mutex cbMutex_;
 };
 
 #ifdef __OHOS__
@@ -76,8 +149,26 @@ public:
     virtual VsyncError RequestNextVSync(FrameCallback callback);
     virtual VsyncError SetVSyncRate(FrameCallback callback, int32_t rate);
     virtual VsyncError GetVSyncPeriod(int64_t &period);
+    virtual VsyncError GetVSyncPeriodAndLastTimeStamp(int64_t &period, int64_t &timeStamp,
+                                                        bool isThreadShared = false);
+    int32_t GetFd() { return fd_; }
 
+    /* transfer the FD to other process(want to use the FD),
+      the current process does not use the FD, so close FD, but not close vsync connection
+    */
+    void CloseVsyncReceiverFd();
+    virtual VsyncError RequestNextVSync(FrameCallback callback, const std::string &fromWhom,
+                                        int64_t lastVSyncTS);
+    virtual bool IsRequestedNextVSync();
+    virtual VsyncError SetVsyncCallBackForEveryFrame(FrameCallback callback, bool isOpen);
+    virtual VsyncError SetUiDvsyncSwitch(bool dvsyncSwitch);
+    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount);
+    virtual VsyncError RequestNextVSyncWithMultiCallback(FrameCallback callback);
+    virtual VsyncError SetNativeDVSyncSwitch(bool dvsyncSwitch);
 private:
+    void RegisterFileDescriptorListener();
+    VsyncError DestroyLocked();
+    void RemoveAndCloseFdLocked();
     sptr<IVSyncConnection> connection_;
     sptr<IRemoteObject> token_;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> looper_;

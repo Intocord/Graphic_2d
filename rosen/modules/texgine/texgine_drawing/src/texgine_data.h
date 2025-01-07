@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkData.h>
+#include "drawing.h"
 
 #include "texgine_canvas.h"
 #include "texgine_picture.h"
@@ -31,21 +31,16 @@ public:
     /*
      * @brief Return the instance of SkData
      */
-    sk_sp<SkData> GetData() const;
+    std::shared_ptr<RSData> GetData() const;
 
     /*
      * @brief Set SkData to TexgineData
      */
-    void SetData(const sk_sp<SkData> &data);
-
-    /*
-     * @brief Create a TexgineData from file
-     * @param path The file path
-     */
+    void SetData(const std::shared_ptr<RSData> &data);
     static std::shared_ptr<TexgineData> MakeFromFileName(const std::string &path);
 
 private:
-    sk_sp<SkData> data_ = nullptr;
+    std::shared_ptr<RSData> data_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

@@ -26,6 +26,8 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
+constexpr static float FLOAT_DATA_INIT = 0.5f;
+
 class RSModifierTest : public testing::Test {
 public:
     constexpr static float floatData[] = {
@@ -491,6 +493,90 @@ HWTEST_F(RSModifierTest, ScaleModifier002, TestSize.Level1)
     value = Vector2f(0.5f, 0.5f);
     prop->Set(value);
     ASSERT_EQ(node->GetStagingProperties().GetScale(), value);
+}
+
+/**
+ * @tc.name: SkewModifier001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, SkewModifier001, TestSize.Level1)
+{
+    auto value = Vector2f(2.f, 2.f);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector2f>>(value);
+    auto modifier = std::make_shared<RSSkewModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetSkew(), value);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetSkew(), node1->GetStagingProperties().GetSkew());
+}
+
+/**
+ * @tc.name: SkewModifier002
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, SkewModifier002, TestSize.Level1)
+{
+    auto value = Vector2f();
+    auto prop = std::make_shared<RSAnimatableProperty<Vector2f>>(value);
+    auto modifier = std::make_shared<RSSkewModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetSkew(), value);
+
+    value = Vector2f(0.5f, 0.5f);
+    prop->Set(value);
+    ASSERT_EQ(node->GetStagingProperties().GetSkew(), value);
+}
+
+/**
+ * @tc.name: PerspModifier001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, PerspModifier001, TestSize.Level1)
+{
+    auto value = Vector2f(FLOAT_DATA_INIT, FLOAT_DATA_INIT);
+    auto prop = std::make_shared<RSAnimatableProperty<Vector2f>>(value);
+    auto modifier = std::make_shared<RSPerspModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetPersp(), value);
+
+    node->RemoveModifier(modifier);
+    auto node1 = RSCanvasNode::Create();
+    ASSERT_EQ(node->GetStagingProperties().GetPersp(), node1->GetStagingProperties().GetPersp());
+}
+
+/**
+ * @tc.name: PerspModifier002
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, PerspModifier002, TestSize.Level1)
+{
+    auto value = Vector2f();
+    auto prop = std::make_shared<RSAnimatableProperty<Vector2f>>(value);
+    auto modifier = std::make_shared<RSPerspModifier>(prop);
+
+    auto node = RSCanvasNode::Create();
+    node->AddModifier(modifier);
+    ASSERT_TRUE(node != nullptr);
+    ASSERT_EQ(node->GetStagingProperties().GetPersp(), value);
+
+    value = Vector2f(FLOAT_DATA_INIT, FLOAT_DATA_INIT);
+    prop->Set(value);
+    ASSERT_EQ(node->GetStagingProperties().GetPersp(), value);
 }
 
 /**
@@ -1767,7 +1853,7 @@ HWTEST_F(RSModifierTest, ShadowPathModifier002, TestSize.Level1)
  */
 HWTEST_F(RSModifierTest, MaskModifier001, TestSize.Level1)
 {
-    auto value = RSMask::CreateGradientMask(SkPaint());
+    auto value = RSMask::CreateGradientMask(Drawing::Brush());
     auto prop = std::make_shared<RSProperty<std::shared_ptr<RSMask>>>(value);
     auto modifier = std::make_shared<RSMaskModifier>(prop);
 
@@ -1797,7 +1883,7 @@ HWTEST_F(RSModifierTest, MaskModifier002, TestSize.Level1)
     ASSERT_TRUE(node != nullptr);
     ASSERT_EQ(node->GetStagingProperties().GetMask(), value);
 
-    value = RSMask::CreateGradientMask(SkPaint());
+    value = RSMask::CreateGradientMask(Drawing::Brush());
     prop->Set(value);
     ASSERT_EQ(node->GetStagingProperties().GetMask(), value);
 }
@@ -1816,5 +1902,125 @@ HWTEST_F(RSModifierTest, ModifierManager001, TestSize.Level1)
     auto modifier = std::make_shared<RSAlphaModifier>(prop);
     manager.AddModifier(modifier);
     manager.Draw();
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: ModifierManager002
+ * @tc.desc: animation is exit
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager002, TestSize.Level1)
+{
+    RSModifierManager manager;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>();
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager003
+ * @tc.desc: animation is nullptr
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager003, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 0;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>(id);
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager004
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager004, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 10;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>();
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.RemoveAnimation(id);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager005
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager005, TestSize.Level1)
+{
+    RSModifierManager manager;
+    AnimationId id = 0;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    auto animation = std::make_shared<RSRenderAnimation>(id);
+    ASSERT_NE(animation, nullptr);
+    manager.AddAnimation(animation);
+    manager.RemoveAnimation(id);
+    manager.AddModifier(modifier);
+    manager.Draw();
+}
+
+/**
+ * @tc.name: ModifierManager006
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager006, TestSize.Level1)
+{
+    RSModifierManager manager;
+    int64_t time = 0;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    manager.Animate(time);
+    manager.AddModifier(modifier);
+    manager.Draw();
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: ModifierManager007
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSModifierTest, ModifierManager007, TestSize.Level1)
+{
+    RSModifierManager manager;
+    int64_t time = 10;
+    manager.Draw();
+
+    auto prop = std::make_shared<RSAnimatableProperty<float>>(floatData[0]);
+    auto modifier = std::make_shared<RSAlphaModifier>(prop);
+    manager.Animate(time);
+    manager.AddModifier(modifier);
+    manager.Draw();
+    ASSERT_TRUE(true);
 }
 } // namespace OHOS::Rosen

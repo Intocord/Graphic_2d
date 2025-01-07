@@ -73,7 +73,7 @@ bool RSSurfaceNodeFuzzTest(const uint8_t* data, size_t size)
     Parcel parcel;
     bool isAppFreeze = GetData<bool>();
     bool hasContainerWindow = GetData<bool>();
-    float density = GetData<float>();
+    RRect rrect = GetData<RRect>();
 
     std::shared_ptr<RSSurfaceNode> surfaceNode = RSSurfaceNode::Create(surfaceNodeConfig);
     if (!surfaceNode) {
@@ -89,7 +89,7 @@ bool RSSurfaceNodeFuzzTest(const uint8_t* data, size_t size)
     RSSurfaceNode::Unmarshalling(parcel);
     RSSurfaceNode::UnmarshallingAsProxyNode(parcel);
     surfaceNode->SetFreeze(isAppFreeze);
-    surfaceNode->SetContainerWindow(hasContainerWindow, density);
+    surfaceNode->SetContainerWindow(hasContainerWindow, rrect);
 
     return true;
 }
@@ -103,6 +103,8 @@ void RSNodeFuzzTestInner01(std::shared_ptr<RSSurfaceNode> surfaceNode)
     Quaternion quaternion(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     Vector2f translate(GetData<float>(), GetData<float>());
     Vector2f scale(GetData<float>(), GetData<float>());
+    Vector2f skew(GetData<float>(), GetData<float>());
+    Vector2f persp(GetData<float>(), GetData<float>());
 
     surfaceNode->SetBounds(bounds);
     surfaceNode->SetBounds(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
@@ -142,6 +144,18 @@ void RSNodeFuzzTestInner01(std::shared_ptr<RSSurfaceNode> surfaceNode)
     surfaceNode->SetScaleX(GetData<float>());
     surfaceNode->SetScaleY(GetData<float>());
 
+    surfaceNode->SetSkew(GetData<float>());
+    surfaceNode->SetSkew(GetData<float>(), GetData<float>());
+    surfaceNode->SetSkew(skew);
+    surfaceNode->SetSkewX(GetData<float>());
+    surfaceNode->SetSkewY(GetData<float>());
+
+    surfaceNode->SetPersp(GetData<float>());
+    surfaceNode->SetPersp(GetData<float>(), GetData<float>());
+    surfaceNode->SetPersp(persp);
+    surfaceNode->SetPerspX(GetData<float>());
+    surfaceNode->SetPerspY(GetData<float>());
+
     surfaceNode->SetAlpha(GetData<float>());
     surfaceNode->SetAlphaOffscreen(GetData<float>());
 }
@@ -169,6 +183,10 @@ void RSNodeFuzzTestInner02(std::shared_ptr<RSSurfaceNode> surfaceNode)
     surfaceNode->SetBorderWidth(GetData<float>());
     surfaceNode->SetBorderWidth(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     surfaceNode->SetBorderWidth(width);
+    surfaceNode->SetBorderDashWidth(width);
+    surfaceNode->SetBorderDashGap(width);
+    surfaceNode->SetOutlineDashWidth(width);
+    surfaceNode->SetOutlineDashGap(width);
     surfaceNode->SetBorderStyle(GetData<uint32_t>());
     surfaceNode->SetBorderStyle(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
     surfaceNode->SetBorderStyle(style);
@@ -202,6 +220,10 @@ bool RSNodeFuzzTest(const uint8_t* data, size_t size)
 
     RSSurfaceNodeConfig surfaceNodeConfig;
     std::shared_ptr<RSSurfaceNode> surfaceNode = RSSurfaceNode::Create(surfaceNodeConfig);
+
+    if (!surfaceNode) {
+        return false;
+    }
 
     RSNodeFuzzTestInner01(surfaceNode);
     RSNodeFuzzTestInner02(surfaceNode);

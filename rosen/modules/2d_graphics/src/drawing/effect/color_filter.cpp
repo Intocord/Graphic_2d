@@ -28,16 +28,42 @@ ColorFilter::ColorFilter(FilterType t, ColorQuad c, BlendMode mode) noexcept : C
     impl_->InitWithBlendMode(c, mode);
 }
 
-ColorFilter::ColorFilter(FilterType t, const ColorMatrix& m) noexcept : ColorFilter()
+ColorFilter::ColorFilter(FilterType t, const ColorMatrix& m, Clamp clamp) noexcept : ColorFilter()
 {
     type_ = t;
-    impl_->InitWithColorMatrix(m);
+    impl_->InitWithColorMatrix(m, clamp);
+}
+
+ColorFilter::ColorFilter(FilterType t, const float f[20], Clamp clamp) noexcept : ColorFilter()
+{
+    type_ = t;
+    impl_->InitWithColorFloat(f, clamp);
 }
 
 ColorFilter::ColorFilter(FilterType t, ColorFilter& f1, ColorFilter& f2) noexcept : ColorFilter()
 {
     type_ = t;
     impl_->InitWithCompose(f1, f2);
+}
+
+ColorFilter::ColorFilter(FilterType t, const float f1[MATRIX_SIZE],
+    const float f2[MATRIX_SIZE], Clamp clamp) noexcept : ColorFilter()
+{
+    type_ = t;
+    impl_->InitWithCompose(f1, f2, clamp);
+}
+
+ColorFilter::ColorFilter(FilterType t,
+    const ColorQuad colors[OVER_DRAW_COLOR_NUM]) noexcept : ColorFilter()
+{
+    type_ = t;
+    impl_->InitWithOverDrawColor(colors);
+}
+
+void ColorFilter::InitWithCompose(const float f1[MATRIX_SIZE], const float f2[MATRIX_SIZE], Clamp clamp)
+{
+    type_ = ColorFilter::FilterType::COMPOSE;
+    impl_->InitWithCompose(f1, f2, clamp);
 }
 
 ColorFilter::ColorFilter(FilterType t) noexcept : ColorFilter()
@@ -85,9 +111,20 @@ std::shared_ptr<ColorFilter> ColorFilter::CreateComposeColorFilter(ColorFilter& 
     return std::make_shared<ColorFilter>(ColorFilter::FilterType::COMPOSE, f1, f2);
 }
 
-std::shared_ptr<ColorFilter> ColorFilter::CreateMatrixColorFilter(const ColorMatrix& m)
+std::shared_ptr<ColorFilter> ColorFilter::CreateComposeColorFilter(
+    const float (&f1)[MATRIX_SIZE], const float (&f2)[MATRIX_SIZE], Clamp clamp)
 {
-    return std::make_shared<ColorFilter>(ColorFilter::FilterType::MATRIX, m);
+    return std::make_shared<ColorFilter>(ColorFilter::FilterType::COMPOSE, f1, f2, clamp);
+}
+
+std::shared_ptr<ColorFilter> ColorFilter::CreateMatrixColorFilter(const ColorMatrix& m, Clamp clamp)
+{
+    return std::make_shared<ColorFilter>(ColorFilter::FilterType::MATRIX, m, clamp);
+}
+
+std::shared_ptr<ColorFilter> ColorFilter::CreateFloatColorFilter(const float (&f)[MATRIX_SIZE], Clamp clamp)
+{
+    return std::make_shared<ColorFilter>(ColorFilter::FilterType::MATRIX, f, clamp);
 }
 
 std::shared_ptr<ColorFilter> ColorFilter::CreateLinearToSrgbGamma()
@@ -104,6 +141,28 @@ std::shared_ptr<ColorFilter> ColorFilter::CreateLumaColorFilter()
 {
     return std::make_shared<ColorFilter>(ColorFilter::FilterType::LUMA);
 }
+
+std::shared_ptr<ColorFilter> ColorFilter::CreateOverDrawColorFilter(
+    const ColorQuad colors[OVER_DRAW_COLOR_NUM])
+{
+    return std::make_shared<ColorFilter>(ColorFilter::FilterType::OVER_DRAW, colors);
+}
+
+std::shared_ptr<Data> ColorFilter::Serialize() const
+{
+    return impl_->Serialize();
+}
+
+bool ColorFilter::Deserialize(std::shared_ptr<Data> data)
+{
+    return impl_->Deserialize(data);
+}
+
+bool ColorFilter::AsAColorMatrix(scalar matrix[MATRIX_SIZE]) const
+{
+    return impl_->AsAColorMatrix(matrix);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

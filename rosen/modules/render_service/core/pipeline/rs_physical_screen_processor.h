@@ -23,6 +23,12 @@ namespace OHOS {
 namespace Rosen {
 class RSPhysicalScreenProcessor : public RSProcessor {
 public:
+    static inline constexpr RSProcessorType Type = RSProcessorType::PHYSICAL_SCREEN_PROCESSOR;
+    RSProcessorType GetType() const override
+    {
+        return Type;
+    }
+    
     RSPhysicalScreenProcessor();
     ~RSPhysicalScreenProcessor() noexcept override;
 
@@ -30,7 +36,7 @@ public:
               std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
     void ProcessSurface(RSSurfaceRenderNode& node) override;
     void ProcessDisplaySurface(RSDisplayRenderNode& node) override;
-    void ProcessDrivenSurface(RSDrivenSurfaceRenderNode& node) override;
+    void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
 private:
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers);
@@ -38,7 +44,7 @@ private:
     void ClosePerf(uint32_t layerLevel);
     void RequestPerf(uint32_t layerLevel);
 
-    std::unique_ptr<RSComposerAdapter> composerAdapter_;
+    std::unique_ptr<RSComposerAdapter> composerAdapter_ = nullptr;
     std::vector<LayerInfoPtr> layers_;
 };
 } // namespace Rosen

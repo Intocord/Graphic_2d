@@ -15,16 +15,17 @@
 
 #include "pipeline/rs_divided_ui_capture.h"
 
+#include <memory>
 #include <mutex>
-
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkMatrix.h"
-#else
-#include "utils/matrix.h"
+#ifdef ROSEN_OHOS
+#include <sys/mman.h>
 #endif
+
+#include "utils/matrix.h"
 
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "offscreen_render/rs_offscreen_render_thread.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_render_node_map.h"
@@ -32,12 +33,15 @@
 #include "pipeline/rs_root_render_node.h"
 #include "render/rs_pixel_map_util.h"
 #include "transaction/rs_render_service_client.h"
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 
 namespace OHOS {
 namespace Rosen {
 
 const int FAKE_WIDTH = 10; // When the width and height of the node are not set, use the fake width
 const int FAKE_HEIGHT = 10; // When the width and height of the node are not set, use the fake height
+const int MAX_WAIT_TIME = 2000;
 
 std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
 {
@@ -52,11 +56,7 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
     }
     std::shared_ptr<RSDividedUICaptureVisitor> visitor =
         std::make_shared<RSDividedUICaptureVisitor>(nodeId_, scaleX_, scaleY_);
-#ifndef USE_ROSEN_DRAWING
-    auto recordingCanvas = std::make_shared<RSRecordingCanvas>(FAKE_WIDTH, FAKE_HEIGHT);
-#else
-    auto recordingCanvas = std::make_shared<Drawing::RecordingCanvas>(FAKE_WIDTH, FAKE_HEIGHT);
-#endif
+    auto recordingCanvas = std::make_shared<ExtendRecordingCanvas>(FAKE_WIDTH, FAKE_HEIGHT);
     PostTaskToRTRecord(recordingCanvas, node, visitor);
     auto drawCallList = recordingCanvas->GetDrawCmdList();
     std::shared_ptr<Media::PixelMap> pixelmap = CreatePixelMapByNode(node);
@@ -64,19 +64,11 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
         ROSEN_LOGE("RSDividedUICapture::TakeLocalCapture: pixelmap == nullptr!");
         return nullptr;
     }
-#ifndef USE_ROSEN_DRAWING
-    auto skSurface = CreateSurface(pixelmap);
-    if (skSurface == nullptr) {
-        return nullptr;
-    }
-    auto canvas = std::make_shared<RSPaintFilterCanvas>(skSurface.get());
-#else
     auto drSurface = CreateSurface(pixelmap);
     if (drSurface == nullptr) {
         return nullptr;
     }
     auto canvas = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
-#endif
     drawCallList->Playback(*canvas);
     return pixelmap;
 }
@@ -91,12 +83,8 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::CreatePixelMapByNode(std::s
     return Media::PixelMap::Create(opts);
 }
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkSurface> RSDividedUICapture::CreateSurface(const std::shared_ptr<Media::PixelMap>& pixelmap) const
-#else
 std::shared_ptr<Drawing::Surface> RSDividedUICapture::CreateSurface(
     const std::shared_ptr<Media::PixelMap>& pixelmap) const
-#endif
 {
     if (pixelmap == nullptr) {
         ROSEN_LOGE("RSDividedUICapture::CreateSurface: pixelmap == nullptr");
@@ -107,11 +95,6 @@ std::shared_ptr<Drawing::Surface> RSDividedUICapture::CreateSurface(
         ROSEN_LOGE("RSDividedUICapture::CreateSurface: address == nullptr");
         return nullptr;
     }
-#ifndef USE_ROSEN_DRAWING
-    SkImageInfo info = SkImageInfo::Make(pixelmap->GetWidth(), pixelmap->GetHeight(),
-        kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    return SkSurface::MakeRasterDirect(info, address, pixelmap->GetRowBytes());
-#else
     Drawing::BitmapFormat format = { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
     Drawing::Bitmap bitmap;
     bitmap.Build(pixelmap->GetWidth(), pixelmap->GetHeight(), format);
@@ -120,39 +103,36 @@ std::shared_ptr<Drawing::Surface> RSDividedUICapture::CreateSurface(
     auto surface = std::make_shared<Drawing::Surface>();
     surface->Bind(bitmap);
     return surface;
-#endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSDividedUICapture::RSDividedUICaptureVisitor::SetCanvas(std::shared_ptr<RSRecordingCanvas> canvas)
-#else
-void RSDividedUICapture::RSDividedUICaptureVisitor::SetCanvas(std::shared_ptr<Drawing::RecordingCanvas> canvas)
-#endif
+void RSDividedUICapture::RSDividedUICaptureVisitor::SetCanvas(std::shared_ptr<ExtendRecordingCanvas> canvas)
 {
     if (canvas == nullptr) {
         ROSEN_LOGE("RSDividedUICaptureVisitor::SetCanvas: canvas == nullptr");
         return;
     }
-#ifndef USE_ROSEN_DRAWING
-    canvas_ = std::make_shared<RSPaintFilterCanvas>(canvas.get());
-    canvas_->scale(scaleX_, scaleY_);
-#else
     canvas_ = std::make_shared<RSPaintFilterCanvas>(canvas.get());
     canvas_->Scale(scaleX_, scaleY_);
-#endif
+    canvas_->SetRecordingState(true);
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSDividedUICapture::PostTaskToRTRecord(std::shared_ptr<RSRecordingCanvas> canvas,
+void RSDividedUICapture::RSDividedUICaptureVisitor::SetPaintFilterCanvas(std::shared_ptr<RSPaintFilterCanvas> canvas)
+{
+    if (canvas == nullptr) {
+        ROSEN_LOGE("RSDividedUICaptureVisitor::SetCanvas: canvas == nullptr");
+        return;
+    }
+    canvas_ = canvas;
+    canvas_->Scale(scaleX_, scaleY_);
+}
+
+void RSDividedUICapture::PostTaskToRTRecord(std::shared_ptr<ExtendRecordingCanvas> canvas,
     std::shared_ptr<RSRenderNode> node, std::shared_ptr<RSDividedUICaptureVisitor> visitor)
-#else
-void RSDividedUICapture::PostTaskToRTRecord(std::shared_ptr<Drawing::RecordingCanvas> canvas,
-    std::shared_ptr<RSRenderNode> node, std::shared_ptr<RSDividedUICaptureVisitor> visitor)
-#endif
 {
     std::function<void()> recordingDrawCall = [canvas, node, visitor]() -> void {
         visitor->SetCanvas(canvas);
         if (!node->IsOnTheTree()) {
+            node->ApplyModifiers();
             node->Prepare(visitor);
         }
         node->Process(visitor);
@@ -162,7 +142,7 @@ void RSDividedUICapture::PostTaskToRTRecord(std::shared_ptr<Drawing::RecordingCa
 
 void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessChildren(RSRenderNode& node)
 {
-    for (auto& child : node.GetSortedChildren()) {
+    for (auto& child : *node.GetSortedChildren()) {
         child->Process(shared_from_this());
     }
 }
@@ -179,15 +159,9 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessRootRenderNode(RSRoot
         return;
     }
 
-#ifndef USE_ROSEN_DRAWING
-    canvas_->save();
-    ProcessCanvasRenderNode(node);
-    canvas_->restore();
-#else
     canvas_->Save();
     ProcessCanvasRenderNode(node);
     canvas_->Restore();
-#endif
 }
 
 void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
@@ -203,48 +177,25 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessCanvasRenderNode(RSCa
     if (node.GetId() == nodeId_) {
         // When drawing nodes, canvas will offset the bounds value, so we will move in reverse here first
         const auto& property = node.GetRenderProperties();
-        auto geoPtr = (property.GetBoundsGeometry());
-#ifndef USE_ROSEN_DRAWING
-        SkMatrix relativeMatrix = SkMatrix::I();
-        relativeMatrix.setScaleY(scaleX_);
-        relativeMatrix.setScaleY(scaleY_);
-        SkMatrix invertMatrix;
-        if (geoPtr->GetMatrix().invert(&invertMatrix)) {
-            relativeMatrix.preConcat(invertMatrix);
-        }
-        canvas_->setMatrix(relativeMatrix);
-#else
+        auto& geoPtr = (property.GetBoundsGeometry());
         Drawing::Matrix relativeMatrix;
         relativeMatrix.Set(Drawing::Matrix::SCALE_X, scaleX_);
         relativeMatrix.Set(Drawing::Matrix::SCALE_Y, scaleY_);
         Drawing::Matrix invertMatrix;
-        if (geoPtr->GetMatrix().Invert(invertMatrix)) {
+        if (geoPtr && geoPtr->GetMatrix().Invert(invertMatrix)) {
             relativeMatrix.PreConcat(invertMatrix);
         }
         canvas_->SetMatrix(relativeMatrix);
-#endif
     }
     node.ProcessRenderBeforeChildren(*canvas_);
     if (node.GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
         auto canvasDrawingNode = node.ReinterpretCastTo<RSCanvasDrawingRenderNode>();
-        if (!node.IsOnTheTree()) {
+        if (!canvasDrawingNode->IsOnTheTree()) {
             canvasDrawingNode->ProcessRenderContents(*canvas_);
+        } else {
+            Drawing::Bitmap bitmap = canvasDrawingNode->GetBitmap();
+            canvas_->DrawBitmap(bitmap, 0, 0);
         }
-#ifndef USE_ROSEN_DRAWING
-        SkBitmap bitmap;
-        canvasDrawingNode->GetBitmap(bitmap);
-#ifndef NEW_SKIA
-        canvas_->drawBitmap(bitmap, node.GetRenderProperties().GetBoundsPositionX(),
-            node.GetRenderProperties().GetBoundsPositionY());
-#else
-        canvas_->drawImage(bitmap.asImage(), node.GetRenderProperties().GetBoundsPositionX(),
-            node.GetRenderProperties().GetBoundsPositionY());
-#endif
-#else
-        Drawing::Bitmap bitmap;
-        canvasDrawingNode->GetBitmap(bitmap);
-        canvas_->DrawBitmap(bitmap, 0, 0);
-#endif
     } else {
         node.ProcessRenderContents(*canvas_);
     }
@@ -267,7 +218,6 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessEffectRenderNode(RSEf
     node.ProcessRenderAfterChildren(*canvas_);
 }
 
-
 class RSOffscreenRenderCallback : public SurfaceCaptureCallback {
 public:
     void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override
@@ -287,7 +237,7 @@ public:
     {
         std::unique_lock<std::mutex> lock(mutex_);
         if (!conditionVariable_.wait_for(lock, std::chrono::milliseconds(timeOut), [this] { return IsReady(); })) {
-            ROSEN_LOGE("wait for %lu timeout", timeOut);
+            ROSEN_LOGE("wait for %{public}lu timeout", timeOut);
         }
         return pixelMap_;
     }
@@ -306,34 +256,37 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessSurfaceRenderNode(RSS
     }
     if (!node.GetRenderProperties().GetVisible()) {
         ROSEN_LOGI(
-            "RSDividedUICaptureVisitor::ProcessSurfaceRenderNode node : %" PRIu64 " is invisible", node.GetId());
+            "RSDividedUICaptureVisitor::ProcessSurfaceRenderNode node : %{public}" PRIu64 " is invisible",
+            node.GetId());
         return;
     }
     std::shared_ptr<RSOffscreenRenderCallback> callback = std::make_shared<RSOffscreenRenderCallback>();
     auto renderServiceClient = std::make_unique<RSRenderServiceClient>();
-    renderServiceClient->TakeSurfaceCapture(node.GetId(), callback, scaleX_, scaleY_);
-    std::shared_ptr<Media::PixelMap> pixelMap = callback->GetResult(2000);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = scaleX_;
+    captureConfig.scaleY = scaleY_;
+    captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
+    renderServiceClient->TakeSurfaceCapture(node.GetId(), callback, captureConfig);
+    std::shared_ptr<Media::PixelMap> pixelMap = callback->GetResult(MAX_WAIT_TIME);
     if (pixelMap == nullptr) {
         ROSEN_LOGE("RSDividedUICaptureVisitor::TakeLocalCapture failed to get pixelmap, return nullptr!");
         return;
     }
     // draw pixelmap in canvas
-#ifndef USE_ROSEN_DRAWING
-    auto image = RSPixelMapUtil::ExtractSkImage(pixelMap);
-    canvas_->drawImage(
-        image, node.GetRenderProperties().GetBoundsPositionX(), node.GetRenderProperties().GetBoundsPositionY());
-#else
     auto image = RSPixelMapUtil::ExtractDrawingImage(pixelMap);
+    if (image == nullptr) {
+        ROSEN_LOGE("RSDividedUICaptureVisitor::ProcessSurfaceRenderNode, failed to extract drawing image from "
+                   "pixelMap, image is nullptr");
+        return;
+    }
     canvas_->DrawImage(*image, node.GetRenderProperties().GetBoundsPositionX(),
         node.GetRenderProperties().GetBoundsPositionY(), Drawing::SamplingOptions());
-#endif
     ProcessChildren(node);
 }
 
 void RSDividedUICapture::RSDividedUICaptureVisitor::PrepareChildren(RSRenderNode& node)
 {
-    node.ApplyChildrenModifiers();
-    for (auto& child : node.GetSortedChildren()) {
+    for (auto& child : *node.GetSortedChildren()) {
         child->Prepare(shared_from_this());
     }
 }
@@ -363,6 +316,5 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::PrepareEffectRenderNode(RSEf
     node.Update(*dirtyManager, nullptr, false);
     PrepareChildren(node);
 }
-
 } // namespace Rosen
 } // namespace OHOS

@@ -14,11 +14,7 @@
  */
 #ifndef RS_TAG_TRACKER
 #define RS_TAG_TRACKER
-#ifndef NEW_SKIA
-#include "include/gpu/GrContext.h"
-#else
-#include "include/gpu/GrDirectContext.h"
-#endif
+#include "image/gpu_context.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "platform/common/rs_system_properties.h"
@@ -29,37 +25,27 @@ class RSB_EXPORT RSTagTracker {
 public:
     enum TAGTYPE : uint32_t {
         TAG_DRAW_SURFACENODE = 1, // don't change head and tail, insert the middle if u add data.
+        TAG_SUB_THREAD,
         TAG_SAVELAYER_DRAW_NODE,
         TAG_RESTORELAYER_DRAW_NODE,
         TAG_SAVELAYER_COLOR_FILTER,
-        TAG_COLD_START,
-        TAG_SUB_THREAD,
         TAG_ACQUIRE_SURFACE,
         TAG_FILTER,
         TAG_RENDER_FRAME,
+        TAG_UNTAGGED,
         TAG_CAPTURE,
     };
-#if defined(NEW_SKIA)
-    RSTagTracker(GrDirectContext* grContext, RSTagTracker::TAGTYPE tagType);
-    RSTagTracker(GrDirectContext* grContext, NodeId nodeId, RSTagTracker::TAGTYPE tagType);
-    RSTagTracker(GrDirectContext* grContext, GrGpuResourceTag& tag);
-#else
-    RSTagTracker(GrContext* grContext, RSTagTracker::TAGTYPE tagType);
-    RSTagTracker(GrContext* grContext, NodeId nodeId, RSTagTracker::TAGTYPE tagType);
-    RSTagTracker(GrContext* grContext, GrGpuResourceTag& tag);
-#endif
+    RSTagTracker(Drawing::GPUContext* gpuContext, RSTagTracker::TAGTYPE tagType);
+    RSTagTracker(Drawing::GPUContext* gpuContext, NodeId nodeId,
+        RSTagTracker::TAGTYPE tagType, const std::string& name);
+    RSTagTracker(Drawing::GPUContext* gpuContext, Drawing::GPUResourceTag& tag);
     void SetTagEnd();
     ~RSTagTracker();
-    static void UpdateReleaseGpuResourceEnable(ReleaseGpuResourceType releaseResEnable);
+    static void UpdateReleaseResourceEnabled(bool releaseResEnabled);
     static std::string TagType2String(TAGTYPE type);
 private:
     bool isSetTagEnd_ = false;
-#if defined(NEW_SKIA)
-    GrDirectContext* grContext_ = nullptr;
-#else
-    GrContext* grContext_ = nullptr;
-#endif
-    static ReleaseGpuResourceType releaseGpuResourceEnable_;
+    Drawing::GPUContext* gpuContext_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -18,18 +18,18 @@
 
 #include <memory>
 
-#include <include/core/SkPicture.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
 class TexginePicture {
 public:
-    sk_sp<SkPicture> GetPicture() const;
-    void SetPicture(const sk_sp<SkPicture> picture);
+    std::shared_ptr<RSPicture> GetPicture() const;
+    void SetPicture(const std::shared_ptr<RSPicture> picture);
 
 private:
-    sk_sp<SkPicture> picture_ = nullptr;
+    std::shared_ptr<RSPicture> picture_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

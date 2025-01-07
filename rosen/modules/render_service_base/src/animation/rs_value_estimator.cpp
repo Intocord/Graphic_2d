@@ -45,12 +45,12 @@ std::shared_ptr<RSFilter> RSValueEstimator::Estimate(
     }
 
     if (endValue == nullptr || !endValue->IsValid()) {
-        if (startValue->GetFilterType() == RSFilter::MATERIAL && fraction < 0.5f) {
+        if (startValue->GetFilterType() == RSFilter::MATERIAL) {
             auto material =
-                std::static_pointer_cast<RSMaterialFilter>(startValue)->TransformFilter(1.0f - fraction * 2);
+                std::static_pointer_cast<RSMaterialFilter>(startValue)->TransformFilter(1.0f - fraction);
             return material;
         }
-        return (fraction < 0.5f) ? startValue * (1.0f - fraction * 2) : endValue;
+        return startValue * (1.0f - fraction);
     }
 
     if (startValue->GetFilterType() == endValue->GetFilterType()) {
@@ -63,6 +63,10 @@ std::shared_ptr<RSFilter> RSValueEstimator::Estimate(
 template<>
 float RSCurveValueEstimator<float>::EstimateFraction(const std::shared_ptr<RSInterpolator>& interpolator)
 {
+    if (interpolator == nullptr) {
+        ROSEN_LOGD("Interpolator is null, return FRACTION_MIN.");
+        return FRACTION_MIN;
+    }
     float start = FRACTION_MIN;
     float end = FRACTION_MAX;
     auto byValue = endValue_ - startValue_;

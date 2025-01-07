@@ -21,6 +21,7 @@ group("unittest") {
 
   deps = [
     ":hdibackend_unit_test",
+    ":hdidevice_unit_test",
     ":hdiframebuffersurface_unit_test",
     ":hdilayer_unit_test",
     ":hdilayerinfo_unit_test",
@@ -39,8 +40,6 @@ ohos_unittest("hdibackend_unit_test") {
   ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdibackend_unit_test }}}
@@ -52,8 +51,6 @@ ohos_unittest("hdiframebuffersurface_unit_test") {
   sources = [ "hdiframebuffersurface_test.cpp" ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdiframebuffersurface_unit_test }}}
@@ -68,8 +65,6 @@ ohos_unittest("hdilayer_unit_test") {
   ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdilayer_unit_test }}}
@@ -81,8 +76,6 @@ ohos_unittest("hdilayerinfo_unit_test") {
   sources = [ "hdilayerinfo_test.cpp" ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdilayerinfo_unit_test }}}
@@ -96,9 +89,10 @@ ohos_unittest("hdioutput_unit_test") {
     "mock_hdi_device.cpp",
   ]
 
-  deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
+  deps = [
+    ":hdibackend_test_common",
+    "../../../vsync:libvsync",
+  ]
 }
 
 ## UnitTest hdioutput_unit_test }}}
@@ -113,8 +107,6 @@ ohos_unittest("hdiscreen_unit_test") {
   ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdiscreen_unit_test }}}
@@ -123,11 +115,12 @@ ohos_unittest("hdiscreen_unit_test") {
 ohos_unittest("hdidevice_unit_test") {
   module_out_path = module_out_path
 
-  sources = [ "hdidevice_test.cpp" ]
+  sources = [
+    "hdidevice_test.cpp",
+    "mock_hdi_device.cpp",
+  ]
 
   deps = [ ":hdibackend_test_common" ]
-
-  external_deps = [ "ipc:ipc_core" ]
 }
 
 ## UnitTest hdidevice_unit_test }}}
@@ -137,8 +130,6 @@ config("hdibackend_test_common_public_config") {
   include_dirs = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/include",
     "//foundation/graphic/graphic_2d/rosen/modules/composer/hdi_backend/test",
-    "//foundation/graphic/graphic_2d/interfaces/inner_api/surface",
-    "$graphic_2d_root/frameworks/surface/include",
   ]
 
   cflags = [
@@ -157,10 +148,16 @@ ohos_static_library("hdibackend_test_common") {
   public_configs = [ ":hdibackend_test_common_public_config" ]
 
   public_deps = [
-    "//foundation/graphic/graphic_2d:libsurface",
     "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
     "//third_party/googletest:gmock_main",
     "//third_party/googletest:gtest_main",
+  ]
+
+  public_external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "hilog:libhilog",
+    "ipc:ipc_core",
   ]
 }
 ## Build hdibackend_test_common.a }}}

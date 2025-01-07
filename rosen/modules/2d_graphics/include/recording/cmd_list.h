@@ -16,51 +16,70 @@
 #ifndef CMD_LIST_H
 #define CMD_LIST_H
 
+#include <map>
 #include <optional>
 #include <vector>
 
-#include "draw/color.h"
+#include "draw/canvas.h"
 #include "recording/op_item.h"
 #include "recording/mem_allocator.h"
+#include "recording/recording_handle.h"
+#include "utils/drawing_macros.h"
+#include "utils/extend_object.h"
+#ifdef ROSEN_OHOS
+#include "surface_buffer.h"
+#include "sync_fence.h"
+#endif
 
 namespace OHOS {
-namespace Media {
-class PixelMap;
-}
 namespace Rosen {
 namespace Drawing {
-struct ImageHandle {
-    uint32_t offset;
-    size_t size;
-    int32_t width;
-    int32_t height;
-    ColorType colorType;
-    AlphaType alphaType;
-};
-
-struct CmdListHandle {
-    uint32_t type;
-    uint32_t offset;
-    size_t size;
-    uint32_t imageOffset;
-    size_t imageSize;
-};
-
 using CmdListData = std::pair<const void*, size_t>;
+using NodeId = uint64_t;
+constexpr size_t MAX_OPITEMSIZE = 10000;
 
-class CmdList {
+class DRAWING_API ExtendImageObject {
+public:
+    virtual ~ExtendImageObject() = default;
+    virtual void Playback(Canvas& canvas, const Rect& rect,
+        const SamplingOptions& sampling, bool isBackground = false) = 0;
+    virtual void SetNodeId(NodeId id) {};
+    virtual void SetPaint(Paint paint) {};
+    virtual void Purge() {};
+};
+
+class DRAWING_API ExtendImageBaseObj {
+public:
+    virtual ~ExtendImageBaseObj() = default;
+    virtual void Playback(Canvas& canvas, const Rect& rect, const SamplingOptions& sampling,
+        SrcRectConstraint constraint = SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT) = 0;
+    virtual void SetNodeId(NodeId id) {};
+    virtual void Purge() {};
+};
+
+class DRAWING_API ExtendDrawFuncObj {
+public:
+    virtual ~ExtendDrawFuncObj () = default;
+    virtual void Playback(Canvas* canvas, const Rect* rect) = 0;
+};
+
+#ifdef ROSEN_OHOS
+struct SurfaceBufferEntry {
+    SurfaceBufferEntry() = default;
+    SurfaceBufferEntry(const sptr<SurfaceBuffer> surfaceBuffer, const sptr<SyncFence> acquireFence)
+        : surfaceBuffer_(surfaceBuffer), acquireFence_(acquireFence)
+    {}
+    sptr<SurfaceBuffer> surfaceBuffer_ = nullptr;
+    sptr<SyncFence> acquireFence_ = nullptr;
+};
+#endif
+
+class DRAWING_API CmdList {
 public:
     enum Type : uint32_t {
         CMD_LIST = 0,
-        COLOR_FILTER_CMD_LIST,
-        COLOR_SPACE_CMD_LIST,
         DRAW_CMD_LIST,
-        IMAGE_FILTER_CMD_LIST,
-        MASK_FILTER_CMD_LIST,
-        PATH_CMD_LIST,
-        PATH_EFFECT_CMD_LIST,
-        REGION_CMD_LIST,
-        SHADER_EFFECT_CMD_LIST,
+        MASK_CMD_LIST,
     };
 
     CmdList() = default;
@@ -72,7 +91,7 @@ public:
         return Type::CMD_LIST;
     }
 
-    /*
+    /**
      * @brief       Add OpItem to CmdList.
      * @param T     The name of OpItem class.
      * @param Args  Constructs arguments to the OpItem.
@@ -80,76 +99,211 @@ public:
     template<typename T, typename... Args>
     void AddOp(Args&&... args)
     {
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::lock_guard<std::recursive_mutex> lock(mutex_);
         T* op = opAllocator_.Allocate<T>(std::forward<Args>(args)...);
         if (op == nullptr) {
             return;
         }
 
-        uint32_t offset = opAllocator_.AddrToOffset(op);
+        size_t offset = opAllocator_.AddrToOffset(op);
         if (lastOpItemOffset_.has_value()) {
-            auto* lastOpItem = static_cast<OpItem*>(opAllocator_.OffsetToAddr(lastOpItemOffset_.value()));
+#ifdef CROSS_PLATFORM
+            auto* lastOpItem = static_cast<OpItem*>(
+                opAllocator_.OffsetToAddr(lastOpItemOffset_.__get(), sizeof(OpItem)));
+#else
+            auto* lastOpItem = static_cast<OpItem*>(
+                opAllocator_.OffsetToAddr(lastOpItemOffset_.value(), sizeof(OpItem)));
+#endif
             if (lastOpItem != nullptr) {
                 lastOpItem->SetNextOpItemOffset(offset);
             }
         }
         lastOpItemOffset_.emplace(offset);
+        opCnt_++;
     }
 
-    /*
+    /**
      * @brief       Add a contiguous buffers to the CmdList.
-     * @param src   A contiguous buffers.
+     * @param data  A contiguous buffers.
      * @return      Returns the offset of the contiguous buffers and CmdList head point.
      */
-    uint32_t AddCmdListData(const CmdListData& data);
+    size_t AddCmdListData(const CmdListData& data);
 
-    const void* GetCmdListData(uint32_t offset) const;
+    const void* GetCmdListData(size_t offset, size_t size) const;
 
-    /*
+    /**
      * @brief   Gets the contiguous buffers of CmdList.
      */
     CmdListData GetData() const;
 
     // using for recording, should to remove after using shared memory
     bool SetUpImageData(const void* data, size_t size);
-    uint32_t AddImageData(const void* data, size_t size);
-    const void* GetImageData(uint32_t offset) const;
+    size_t AddImageData(const void* data, size_t size);
+    const void* GetImageData(size_t offset, size_t size) const;
     CmdListData GetAllImageData() const;
 
-    /*
-     * @brief  return pixelmap index, negative is error.
-     */
-    uint32_t AddPixelMap(const std::shared_ptr<Media::PixelMap>& pixelMap);
+    OpDataHandle AddImage(const Image& image);
+    std::shared_ptr<Image> GetImage(const OpDataHandle& imageHandle);
+
+    size_t AddBitmapData(const void* data, size_t size);
+    const void* GetBitmapData(size_t offset, size_t size) const;
+    bool SetUpBitmapData(const void* data, size_t size);
+    CmdListData GetAllBitmapData() const;
 
     /*
-     * @brief  get pixelmap by index.
+     * @brief  return ExtendObject index. UINT32_MAX is error.
      */
-    std::shared_ptr<Media::PixelMap> GetPixelMap(uint32_t id);
+    uint32_t AddExtendObject(const std::shared_ptr<ExtendObject>& object);
 
     /*
-     * @brief  return pixelmaplist size, 0 is no pixelmap.
+     * @brief  get ExtendObject by index.
      */
-    uint32_t GetAllPixelMap(std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapList);
+    std::shared_ptr<ExtendObject> GetExtendObject(uint32_t index);
 
     /*
-     * @brief  return real setup pixelmap size.
+     * @brief  return ExtendObject size, 0 is no ExtendObject.
      */
-    uint32_t SetupPixelMap(const std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapList);
+    uint32_t GetAllExtendObject(std::vector<std::shared_ptr<ExtendObject>>& objectList);
+
+    /*
+     * @brief  return real setup ExtendObject size.
+     */
+    uint32_t SetupExtendObject(const std::vector<std::shared_ptr<ExtendObject>>& objectList);
+
+    /*
+     * @brief  return RecordCmd index. UINT32_MAX is error.
+     */
+    uint32_t AddRecordCmd(const std::shared_ptr<RecordCmd>& recordCmd);
+
+    /*
+     * @brief  get RecordCmd by index.
+     */
+    std::shared_ptr<RecordCmd> GetRecordCmd(uint32_t index);
+
+    /*
+     * @brief  return real setup RecordCmd size.
+     */
+    uint32_t SetupRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList);
+
+    /*
+     * @brief  return RecordCmd size, 0 is no RecordCmd.
+     */
+    uint32_t GetAllRecordCmd(std::vector<std::shared_ptr<RecordCmd>>& recordCmdList);
+
+    /*
+     * @brief  return imageObject index, negative is error.
+     */
+    uint32_t AddImageObject(const std::shared_ptr<ExtendImageObject>& object);
+
+    /*
+     * @brief  get imageObject by index.
+     */
+    std::shared_ptr<ExtendImageObject> GetImageObject(uint32_t id);
+
+    /*
+     * @brief  return imageObject size, 0 is no imageObject.
+     */
+    uint32_t GetAllObject(std::vector<std::shared_ptr<ExtendImageObject>>& objectList);
+
+    /*
+     * @brief  return real setup imageObject size.
+     */
+    uint32_t SetupObject(const std::vector<std::shared_ptr<ExtendImageObject>>& objectList);
+
+     /*
+     * @brief  return imageBaseObj index, negative is error.
+     */
+    uint32_t AddImageBaseObj(const std::shared_ptr<ExtendImageBaseObj>& object);
+
+    /*
+     * @brief  get imageBaseObj by index.
+     */
+    std::shared_ptr<ExtendImageBaseObj> GetImageBaseObj(uint32_t id);
+
+    /*
+     * @brief  return imageBaseObj size, 0 is no imageBaseObj.
+     */
+    uint32_t GetAllBaseObj(std::vector<std::shared_ptr<ExtendImageBaseObj>>& objectList);
+
+    /*
+     * @brief  return real setup imageBaseObj size.
+     */
+    uint32_t SetupBaseObj(const std::vector<std::shared_ptr<ExtendImageBaseObj>>& objectList);
+
+     /*
+     * @brief  return DrawFuncObj index, negative is error.
+     */
+    uint32_t AddDrawFuncOjb(const std::shared_ptr<ExtendDrawFuncObj>& object);
+
+    /*
+     * @brief  get DrawFuncObj by index.
+     */
+    std::shared_ptr<ExtendDrawFuncObj> GetDrawFuncObj(uint32_t id);
+
+    /*
+     * @brief  copy object vec to another CmdList.
+     */
+    void CopyObjectTo(CmdList& other) const;
+
+    /*
+     * @brief  return recording op count.
+     */
+    uint32_t GetOpCnt() const;
 
     CmdList(CmdList&&) = delete;
     CmdList(const CmdList&) = delete;
     CmdList& operator=(CmdList&&) = delete;
     CmdList& operator=(const CmdList&) = delete;
 
+    std::string ProfilerPushAllocators();
+    void ProfilerPopAllocators(const std::string& data);
+
+#ifdef ROSEN_OHOS
+    /*
+     * @brief  return surfaceBufferEntry index, negative is error.
+     */
+    uint32_t AddSurfaceBufferEntry(const std::shared_ptr<SurfaceBufferEntry>& surfaceBufferEntry);
+
+    /*
+     * @brief  get surfaceBufferEntry by index.
+     */
+    std::shared_ptr<SurfaceBufferEntry> GetSurfaceBufferEntry(uint32_t id);
+
+    /*
+     * @brief  return surfaceBufferEntry size, 0 is no surfaceBuffer.
+     */
+    uint32_t GetAllSurfaceBufferEntry(std::vector<std::shared_ptr<SurfaceBufferEntry>>& objectList);
+
+    /*
+     * @brief  return real setup surfaceBufferEntry size.
+     */
+    uint32_t SetupSurfaceBufferEntry(const std::vector<std::shared_ptr<SurfaceBufferEntry>>& objectList);
+#endif
+
 protected:
     MemAllocator opAllocator_;
     MemAllocator imageAllocator_;
-    std::optional<uint32_t> lastOpItemOffset_ = std::nullopt;
-    std::mutex mutex_;
-#ifdef SUPPORT_OHOS_PIXMAP
-    std::vector<std::shared_ptr<Media::PixelMap>> pixelMapVec_;
-    std::mutex pixelMapMutex_;
+    MemAllocator bitmapAllocator_;
+    std::optional<size_t> lastOpItemOffset_ = std::nullopt;
+    std::recursive_mutex mutex_;
+    std::map<size_t, std::shared_ptr<Image>> imageMap_;
+    std::vector<std::pair<size_t, OpDataHandle>> imageHandleVec_;
+    uint32_t opCnt_ = 0;
+
+    std::vector<std::shared_ptr<RecordCmd>> recordCmdVec_;
+    std::mutex recordCmdMutex_;
+    std::vector<std::shared_ptr<ExtendImageObject>> imageObjectVec_;
+    std::mutex imageObjectMutex_;
+    std::vector<std::shared_ptr<ExtendImageBaseObj>> imageBaseObjVec_;
+    std::mutex imageBaseObjMutex_;
+    std::vector<std::shared_ptr<ExtendObject>> extendObjectVec_;
+    std::mutex extendObjectMutex_;
+#ifdef ROSEN_OHOS
+    std::vector<std::shared_ptr<SurfaceBufferEntry>> surfaceBufferEntryVec_;
+    std::mutex surfaceBufferEntryMutex_;
 #endif
+    std::vector<std::shared_ptr<ExtendDrawFuncObj>> drawFuncObjVec_;
+    std::mutex drawFuncObjMutex_;
 };
 } // namespace Drawing
 } // namespace Rosen

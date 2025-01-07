@@ -15,10 +15,6 @@
 
 #include <iostream>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkColor.h"
-#include "include/core/SkTextBlob.h"
-#endif
 
 #include "property/rs_properties_def.h"
 #include "refbase.h"
@@ -26,7 +22,7 @@
 #include "transaction/rs_transaction.h"
 #include "ui/rs_surface_extractor.h"
 #include "ui/rs_surface_node.h"
-#include "wm/window.h"
+#include "window.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -62,10 +58,10 @@ class RsSurfaceNodeGravityTestDemo {
 public:
     RsSurfaceNodeGravityTestDemo()
     {
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
         renderContext_ = std::make_unique<RenderContext>();
         renderContext_->InitializeEglContext();
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
         sptr<WindowOption> option(new WindowOption());
         option->SetDisplayId(0); // default displayId is 0
@@ -111,11 +107,11 @@ public:
             return;
         }
 
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
         if (renderContext_ != nullptr) {
             rsSurface->SetRenderContext(renderContext_.get());
         }
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
         std::size_t gravityIdx = 0;
         // test 50 frames.
@@ -138,21 +134,8 @@ public:
                 std::cout << "Failed to create canvas!" << std::endl;
                 return;
             }
-#ifndef USE_ROSEN_DRAWING
-            canvas->clear(SK_ColorWHITE);
-            SkPaint paint;
-            paint.setAntiAlias(true);
-            paint.setStyle(SkPaint::kFill_Style);
-            paint.setStrokeWidth(20);
-            paint.setStrokeJoin(SkPaint::kRound_Join);
-            paint.setColor(SK_ColorBLUE);
-            sk_sp<SkTextBlob> textBlob = SkTextBlob::MakeFromString(
-                GravityString(gravity), SkFont(nullptr, 24.0f, 1.0f, 0.0f)); // font size: 24
-            canvas->drawTextBlob(textBlob.get(), 10, 100, paint);
-#else
             canvas->Clear(Drawing::Color::COLOR_WHITE);
             std::cout << "Drawing does not support TextBlob" << std::endl;
-#endif
             frame->SetDamageRegion(0, 0, 400, 400);
             rsSurface->FlushFrame(frame);
 
@@ -161,9 +144,9 @@ public:
     }
 
 private:
-#ifdef ACE_ENABLE_GPU
+#ifdef RS_ENABLE_GPU
     std::unique_ptr<RenderContext> renderContext_;
-#endif // ACE_ENABLE_GPU
+#endif // RS_ENABLE_GPU
 
     sptr<Window> window_;
     std::shared_ptr<RSSurfaceNode> surfaceNode_;

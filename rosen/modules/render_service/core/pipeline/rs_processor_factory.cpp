@@ -25,16 +25,20 @@ namespace Rosen {
 
 std::shared_ptr<RSProcessor> RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType type)
 {
-    switch(type) {
+    switch (type) {
         case RSDisplayRenderNode::CompositeType::SOFTWARE_COMPOSITE:
             return std::make_shared<RSVirtualScreenProcessor>();
         case RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE:
             return std::make_shared<RSPhysicalScreenProcessor>();
+#ifdef RS_ENABLE_GPU
         case RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE:
             return std::make_shared<RSUniRenderProcessor>();
+#endif
         case RSDisplayRenderNode::CompositeType::UNI_RENDER_MIRROR_COMPOSITE:
         case RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE:
+#ifdef RS_ENABLE_GPU
             return std::make_shared<RSUniRenderVirtualProcessor>();
+#endif
         default:
             return nullptr;
     }

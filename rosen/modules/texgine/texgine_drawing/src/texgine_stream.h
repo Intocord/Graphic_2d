@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkStream.h>
+#include "drawing.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -26,12 +26,13 @@ namespace TextEngine {
 class TexgineMemoryStream {
 public:
     TexgineMemoryStream();
-    explicit TexgineMemoryStream(std::unique_ptr<SkMemoryStream> stream);
+
+    explicit TexgineMemoryStream(std::unique_ptr<RSMemoryStream> stream);
 
     /*
      * @brief Returns SkMemoryStream that user init or set to TexgineMemoryStream
      */
-    std::unique_ptr<SkMemoryStream> GetStream();
+    std::unique_ptr<RSMemoryStream> GetStream();
 
     /*
      * @brief Returns a stream with a copy of the input data.
@@ -39,7 +40,7 @@ public:
     static std::unique_ptr<TexgineMemoryStream> MakeCopy(const void *data, size_t length);
 
 private:
-    std::unique_ptr<SkMemoryStream> memoryStream_ = nullptr;
+    std::unique_ptr<RSMemoryStream> memoryStream_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

@@ -18,12 +18,14 @@
 #include <securec.h>
 
 #include "vsync_controller.h"
+#include "vsync_distributor.h"
 
 namespace OHOS {
     namespace {
         const uint8_t* data_ = nullptr;
         size_t size_ = 0;
         size_t pos;
+        constexpr const int32_t WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS = 5;
     }
 
     /*
@@ -46,6 +48,20 @@ namespace OHOS {
         return object;
     }
 
+    /*
+    * get a string from data_
+    */
+    std::string GetStringFromData(int strlen)
+    {
+        char cstr[strlen];
+        cstr[strlen - 1] = '\0';
+        for (int i = 0; i < strlen - 1; i++) {
+            cstr[i] = GetData<char>();
+        }
+        std::string str(cstr);
+        return str;
+    }
+
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     {
         if (data == nullptr) {
@@ -60,13 +76,28 @@ namespace OHOS {
         // get data
         bool enable = GetData<bool>();
         int64_t offset = GetData<int64_t>();
+        int64_t now = GetData<int64_t>();
+        int64_t period = GetData<int64_t>();
+        uint32_t refreshRate = GetData<uint32_t>();
+        uint32_t vsyncMaxRefreshRate = GetData<uint32_t>();
+        VSyncMode vsyncMode = GetData<VSyncMode>();
+        int64_t phaseOffset = GetData<int64_t>();
+        uint64_t id = GetData<uint64_t>();
+        std::vector<std::pair<uint64_t, uint32_t>> refreshRates = { { id, refreshRate } };
 
         // test
         sptr<Rosen::VSyncGenerator> vsyncGenerator = Rosen::CreateVSyncGenerator();
         sptr<Rosen::VSyncController> vsyncController = new Rosen::VSyncController(vsyncGenerator, offset);
         vsyncController->SetEnable(enable, enable);
         vsyncController->SetPhaseOffset(offset);
+        sptr<Rosen::VSyncDistributor> vsyncDistributor = new Rosen::VSyncDistributor(vsyncController, "Fuzz");
+        vsyncController->SetCallback(vsyncDistributor);
+        vsyncController->OnVSyncEvent(now, period, refreshRate, vsyncMode, vsyncMaxRefreshRate);
+        vsyncController->OnPhaseOffsetChanged(phaseOffset);
+        vsyncController->OnConnsRefreshRateChanged(refreshRates);
 
+        vsyncController->SetEnable(false, enable);
+        sleep(WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS);
         return true;
     }
 }

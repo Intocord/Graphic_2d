@@ -16,16 +16,11 @@
 #include "rs_sync_transaction_controller.h"
 
 #include "platform/common/rs_log.h"
-#include "rs_process_transaction_controller.h"
+#include "platform/common/rs_system_properties.h"
 #include "rs_transaction.h"
 
 namespace OHOS {
 namespace Rosen {
-namespace {
-    const std::string CLOSE_SYNC_TRANSACTION_TIMEOUT_TASK = "RSCloseSyncTransactionTimeoutTask";
-    constexpr int64_t CLOSE_SYNC_TRANSACTION_TIMEOUT_MILLISECONDS = 100;
-}
-
 std::once_flag RSSyncTransactionController::flag_;
 RSSyncTransactionController* RSSyncTransactionController::instance_ = nullptr;
 
@@ -49,49 +44,22 @@ void RSSyncTransactionController::Destroy()
     instance_ = nullptr;
 }
 
-RSSyncTransactionController::RSSyncTransactionController()
+RSSyncTransactionController::RSSyncTransactionController() : rsTransaction_(std::make_shared<RSTransaction>()) {}
+
+std::shared_ptr<RSTransaction> RSSyncTransactionController::GetRSTransaction()
 {
-    runner_ = AppExecFwk::EventRunner::Create("RSSyncTransactionController");
-    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
-    rsTransaction_ = std::make_shared<RSTransaction>();
-    auto startCallback = [this]() {
-        StartCreateTransaction();
-    };
-    rsTransaction_->SetCreateStartCallback(startCallback);
-    auto finishCallback = [this]() {
-        CreateTransactionFinished();
-    };
-    rsTransaction_->SetCreateFinishCallback(finishCallback);
+    if (!needCloseSync_) {
+        return nullptr;
+    }
+    return rsTransaction_;
 }
 
-void RSSyncTransactionController::CreateTransactionFinished()
+void RSSyncTransactionController::OpenSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler)
 {
-    {
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (processCount_ == 0) {
-            return;
-        }
-        processCount_--;
-        transactionCount_++;
+    if (!RSSystemProperties::GetSyncTransactionEnabled()) {
+        return;
     }
-    if (processCount_ == 0) {
-        ROSEN_LOGD("RS sync transaction controller CreateTransactionFinished, processCount: %d", processCount_);
-        CloseSyncTransaction();
-    }
-}
 
-void RSSyncTransactionController::StartCreateTransaction()
-{
-    std::unique_lock<std::mutex> lock(mutex_);
-    if (processCount_ < 0) {
-        processCount_ = 0;
-    }
-    processCount_++;
-    ROSEN_LOGD("RS sync transaction controller StartCreateTransaction, processCount: %d", processCount_);
-}
-
-void RSSyncTransactionController::OpenSyncTransaction()
-{
     {
         std::unique_lock<std::mutex> lock(mutex_);
         if (needCloseSync_) {
@@ -101,18 +69,11 @@ void RSSyncTransactionController::OpenSyncTransaction()
     }
     ROSEN_LOGD("RS sync transaction controller OpenSyncTransaction");
     if (rsTransaction_) {
-        rsTransaction_->OpenSyncTransaction();
-    }
-    if (handler_) {
-        auto task = [this]() {
-            ROSEN_LOGD("RS sync transaction controller close timeout task run");
-            CloseSyncTransaction();
-        };
-        handler_->PostTask(task, CLOSE_SYNC_TRANSACTION_TIMEOUT_TASK, CLOSE_SYNC_TRANSACTION_TIMEOUT_MILLISECONDS);
+        rsTransaction_->OpenSyncTransaction(handler);
     }
 }
 
-void RSSyncTransactionController::CloseSyncTransaction()
+void RSSyncTransactionController::CloseSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler)
 {
     if (!needCloseSync_) {
         return;
@@ -120,12 +81,10 @@ void RSSyncTransactionController::CloseSyncTransaction()
 
     ROSEN_LOGD("RS sync transaction controller CloseSyncTransaction");
     if (rsTransaction_) {
-        rsTransaction_->CloseSyncTransaction(transactionCount_);
+        rsTransaction_->CloseSyncTransaction(handler);
     }
     {
         std::unique_lock<std::mutex> lock(mutex_);
-        processCount_ = 0;
-        transactionCount_ = 0;
         needCloseSync_ = false;
     }
 }

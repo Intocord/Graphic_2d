@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -14,20 +14,26 @@
  */
 
 #include "animation/rs_animation_callback.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
-AnimationCallback::AnimationCallback(const std::function<void()>& callback) : callback_(callback) {}
+AnimationCallback::AnimationCallback(const std::function<void()>&& callback) : callback_(std::move(callback))
+{
+    RS_TRACE_NAME_FMT("AnimationCallback %zd", std::hash<AnimationCallback*>()(this));
+}
 
 AnimationCallback::~AnimationCallback()
 {
+    RS_TRACE_NAME_FMT("~AnimationCallback %zd", std::hash<AnimationCallback*>()(this));
     if (callback_ != nullptr) {
         callback_();
     }
 }
 
-AnimationFinishCallback::AnimationFinishCallback(const std::function<void()>& callback, bool isTimingSensitive)
-    : AnimationCallback(callback), isTimingSensitive_(isTimingSensitive)
+AnimationFinishCallback::AnimationFinishCallback(
+    std::function<void()> callback, Rosen::FinishCallbackType finishCallbackType)
+    : AnimationCallback(std::move(callback)), finishCallbackType_(finishCallbackType)
 {}
 
 void AnimationFinishCallback::Execute()
@@ -45,5 +51,9 @@ void AnimationRepeatCallback::Execute()
         callback_();
     }
 }
+
+InteractiveAnimatorFinishCallback::InteractiveAnimatorFinishCallback(
+    std::function<void()> callback) : AnimationCallback(std::move(callback))
+{}
 } // namespace Rosen
 } // namespace OHOS

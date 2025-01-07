@@ -35,6 +35,30 @@ static OH_NativeVSync* OH_NativeVSync_NativeVSyncToOHNativeVSync(NativeVSync* na
     return reinterpret_cast<OH_NativeVSync*>(nativeVSync);
 }
 
+std::shared_ptr<OHOS::Rosen::VSyncReceiver> CreateAndInitVSyncReceiver(
+    const std::string& vsyncName,
+    uint64_t windowID = 0,
+    bool isAssociatedWindow = false)
+{
+    auto& rsClient = OHOS::Rosen::RSInterfaces::GetInstance();
+    std::shared_ptr<OHOS::Rosen::VSyncReceiver> receiver;
+    if (isAssociatedWindow) {
+        receiver = rsClient.CreateVSyncReceiver(vsyncName, 0, nullptr, windowID, true);
+    } else {
+        receiver = rsClient.CreateVSyncReceiver(vsyncName);
+    }
+    if (receiver == nullptr) {
+        VLOGE("Create VSyncReceiver failed");
+        return nullptr;
+    }
+    int ret = receiver->Init();
+    if (ret != 0) {
+        VLOGE("VSyncReceiver Init failed, ret:%{public}d", ret);
+        return nullptr;
+    }
+    return receiver;
+}
+
 OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length)
 {
     if (name == nullptr) {
@@ -42,15 +66,28 @@ OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length)
         return nullptr;
     }
     std::string vsyncName(name, length);
-    NativeVSync* nativeVSync = new NativeVSync;
-    auto& rsClient = OHOS::Rosen::RSInterfaces::GetInstance();
-    std::shared_ptr<OHOS::Rosen::VSyncReceiver> receiver = rsClient.CreateVSyncReceiver(vsyncName);
-    int ret = receiver->Init();
-    if (ret != 0) {
-        delete nativeVSync;
-        VLOGE("VSyncReceiver Init failed, ret:%{public}d", ret);
+    auto receiver = CreateAndInitVSyncReceiver(vsyncName);
+    if (receiver == nullptr) {
         return nullptr;
     }
+    NativeVSync* nativeVSync = new NativeVSync;
+    nativeVSync->receiver_ = receiver;
+    return OH_NativeVSync_NativeVSyncToOHNativeVSync(nativeVSync);
+}
+
+OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, const char* name, unsigned int length)
+{
+    if (name == nullptr) {
+        VLOGE("name is nullptr, please check");
+        return nullptr;
+    }
+    std::string vsyncName(name, length);
+    auto receiver = CreateAndInitVSyncReceiver(vsyncName, windowID, true);
+    if (receiver == nullptr) {
+        VLOGE("receiver is nullptr, please check");
+        return nullptr;
+    }
+    NativeVSync* nativeVSync = new NativeVSync;
     nativeVSync->receiver_ = receiver;
     return OH_NativeVSync_NativeVSyncToOHNativeVSync(nativeVSync);
 }
@@ -63,6 +100,7 @@ void OH_NativeVSync_Destroy(OH_NativeVSync *nativeVSync)
     }
 
     delete OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVSync);
+    nativeVSync = nullptr;
 }
 
 int OH_NativeVSync_RequestFrame(OH_NativeVSync *ohNativeVSync, OH_NativeVSync_FrameCallback callback, void* data)
@@ -70,11 +108,46 @@ int OH_NativeVSync_RequestFrame(OH_NativeVSync *ohNativeVSync, OH_NativeVSync_Fr
     NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(ohNativeVSync);
     if (nativeVSync == nullptr || nativeVSync->receiver_ == nullptr || callback == nullptr) {
         VLOGE("parameter is nullptr, please check");
-        return -1;
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
     OHOS::Rosen::VSyncReceiver::FrameCallback frameCallback = {
         .userData_ = data,
         .callback_ = callback,
     };
     return nativeVSync->receiver_->RequestNextVSync(frameCallback);
+}
+
+int OH_NativeVSync_RequestFrameWithMultiCallback(
+    OH_NativeVSync *ohNativeVSync, OH_NativeVSync_FrameCallback callback, void* data)
+{
+    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(ohNativeVSync);
+    if (nativeVSync == nullptr || nativeVSync->receiver_ == nullptr || callback == nullptr) {
+        VLOGE("parameter is nullptr, please check");
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+    OHOS::Rosen::VSyncReceiver::FrameCallback frameCallback = {
+        .userData_ = data,
+        .callback_ = callback,
+    };
+    return nativeVSync->receiver_->RequestNextVSyncWithMultiCallback(frameCallback);
+}
+
+int OH_NativeVSync_GetPeriod(OH_NativeVSync* nativeVsync, long long* period)
+{
+    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVsync);
+    if (nativeVSync == nullptr || nativeVSync->receiver_ == nullptr || period == nullptr) {
+        VLOGE("parameter is nullptr, please check");
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+    return nativeVSync->receiver_->GetVSyncPeriod(*reinterpret_cast<int64_t*>(period));
+}
+
+int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* ohNativeVSync, bool enable)
+{
+    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(ohNativeVSync);
+    if (nativeVSync == nullptr || nativeVSync->receiver_ == nullptr) {
+        VLOGE("parameter is nullptr, please check");
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+    return nativeVSync->receiver_->SetNativeDVSyncSwitch(enable);
 }

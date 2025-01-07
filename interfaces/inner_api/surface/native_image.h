@@ -13,9 +13,6 @@
  * limitations under the License.
  */
 
-#ifndef NDK_INCLUDE_NATIVE_IMAGE_H_
-#define NDK_INCLUDE_NATIVE_IMAGE_H_
-
 /**
  * @addtogroup OH_NativeImage
  * @{
@@ -32,9 +29,13 @@
  *
  * @brief Defines the functions for obtaining and using a native image.
  *
+ * @library libnative_image.so
  * @since 9
  * @version 1.0
  */
+ 
+#ifndef NDK_INCLUDE_NATIVE_IMAGE_H_
+#define NDK_INCLUDE_NATIVE_IMAGE_H_
 
 #include <stdint.h>
 
@@ -45,6 +46,34 @@ extern "C" {
 struct OH_NativeImage;
 typedef struct OH_NativeImage OH_NativeImage;
 typedef struct NativeWindow OHNativeWindow;
+/**
+ * @brief define the new type name OHNativeWindowBuffer for struct NativeWindowBuffer.
+ * @since 12
+ */
+typedef struct NativeWindowBuffer OHNativeWindowBuffer;
+
+/**
+ * @brief The callback function of frame available.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param context User defined context, returned to the user in the callback function
+ * @since 11
+ * @version 1.0
+ */
+typedef void (*OH_OnFrameAvailable)(void *context);
+
+/**
+ * @brief A listener for native image, use <b>OH_NativeImage_SetOnFrameAvailableListener</b> to register \n
+ * the listener object to <b>OH_NativeImage</b>, the callback will be triggered when there is available frame
+ *
+ * @since 11
+ * @version 1.0
+ */
+typedef struct OH_OnFrameAvailableListener {
+    void *context;
+    OH_OnFrameAvailable onFrameAvailable;
+} OH_OnFrameAvailableListener;
+
 
 /**
  * @brief Create a <b>OH_NativeImage</b> related to an Opengl ES texture and target. \n
@@ -60,8 +89,7 @@ typedef struct NativeWindow OHNativeWindow;
 OH_NativeImage* OH_NativeImage_Create(uint32_t textureId, uint32_t textureTarget);
 
 /**
- * @brief Acquire the OHNativeWindow for the OH_NativeImage. This OHNativeWindow should be released by \n
- * OH_NativeWindow_DestroyNativeWindow when no longer needed.
+ * @brief Acquire the OHNativeWindow for the OH_NativeImage.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
  * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
@@ -119,7 +147,7 @@ int32_t OH_NativeImage_UpdateSurfaceImage(OH_NativeImage* image);
 int64_t OH_NativeImage_GetTimestamp(OH_NativeImage* image);
 
 /**
- * @brief Return the transform matrix of the texture image set by the most recent call to \n
+ * @brief Obtains the transform matrix of the texture image set by the most recent call to \n
  * OH_NativeImage_UpdateSurfaceImage.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
@@ -128,8 +156,45 @@ int64_t OH_NativeImage_GetTimestamp(OH_NativeImage* image);
  * @return Returns an error code, 0 is success, otherwise, failed.
  * @since 9
  * @version 1.0
+ * @deprecated since 12
+ * @useinstead OH_NativeImage_GetTransformMatrixV2
  */
 int32_t OH_NativeImage_GetTransformMatrix(OH_NativeImage* image, float matrix[16]);
+
+/**
+ * @brief Obtains the native image's surface id.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param surfaceId Indicates the surface id.
+ * @return Returns an error code, 0 is success, otherwise, failed.
+ * @since 11
+ * @version 1.0
+ */
+int32_t OH_NativeImage_GetSurfaceId(OH_NativeImage* image, uint64_t* surfaceId);
+
+/**
+ * @brief Set the frame available callback.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param listener Indicates the callback function.
+ * @return Returns an error code, 0 is success, otherwise, failed.
+ * @since 11
+ * @version 1.0
+ */
+int32_t OH_NativeImage_SetOnFrameAvailableListener(OH_NativeImage* image, OH_OnFrameAvailableListener listener);
+
+/**
+ * @brief Unset the frame available callback.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @return Returns an error code, 0 is success, otherwise, failed.
+ * @since 11
+ * @version 1.0
+ */
+int32_t OH_NativeImage_UnsetOnFrameAvailableListener(OH_NativeImage* image);
 
 /**
  * @brief Destroy the <b>OH_NativeImage</b> created by OH_NativeImage_Create, and the pointer to \n
@@ -142,6 +207,123 @@ int32_t OH_NativeImage_GetTransformMatrix(OH_NativeImage* image, float matrix[16
  */
 void OH_NativeImage_Destroy(OH_NativeImage** image);
 
+/**
+ * @brief Obtains the transform matrix of the texture image by producer transform type.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param matrix Indicates the retrieved 4*4 transform matrix .
+ * @return 0 - Success.
+ *     40001000 - image is NULL.
+ * @since 12
+ * @version 1.0
+ */
+int32_t OH_NativeImage_GetTransformMatrixV2(OH_NativeImage* image, float matrix[16]);
+
+/**
+ * @brief Obtains the transform matrix that combines with crop rect.
+ *
+ * This API returns a transform matrix that combines the crop rect.
+ * Note that the matrix will not be updated until <b>OH_NativeImage_UpdateSurfaceImage</b> is called.\n
+ * This interface is a non-thread-safe type interface.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param matrix Indicates the retrieved 4*4 transform matrix .
+ * @return {@link NATIVE_ERROR_OK} 0 - Success.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - image is NULL.
+ *     {@link NATIVE_ERROR_MEM_OPERATION_ERROR} 30001000 - Memory operation error, failed to get transform matrix.
+ * @since 14
+ * @version 1.0
+ */
+int32_t OH_NativeImage_GetBufferMatrix(OH_NativeImage* image, float matrix[16]);
+/**
+ * @brief Acquire an <b>OHNativeWindowBuffer</b> through an <b>OH_NativeImage</b> instance for content consumer.\n
+ * This method can not be used at the same time with <b>OH_NativeImage_UpdateSurfaceImage</b>.\n
+ * This method will create an <b>OHNativeWindowBuffer</b>.\n
+ * If there is a situation when <b>OHNativeWindowBuffer</b> is still used after calling
+ * <b>OH_NativeImage_ReleaseNativeWindowBuffer</b>, you must pay attention to the following two points.\n
+ * 1) When using <b>OHNativeWindowBuffer</b>, need to increase its reference count
+ * by <b>OH_NativeWindow_NativeObjectReference</b>.\n
+ * 2) When the <b>OHNativeWindowBuffer</b> is used up, its reference count needs to be decremented
+ * by <b>OH_NativeWindow_NativeObjectUnreference</b>.\n
+ * This interface needs to be used in conjunction with <b>OH_NativeImage_ReleaseNativeWindowBuffer<\b>,
+ * otherwise memory leaks will occur.\n
+ * When the fenceFd is used up, you need to close it.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param nativeWindowBuffer Indicates the pointer to an <b>OHNativeWindowBuffer</b> point.
+ * @param fenceFd Indicates the pointer to a file descriptor handle.
+ * @return {@link NATIVE_ERROR_OK} 0 - Success.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - image, nativeWindowBuffer, fenceFd is NULL.
+ *     {@link NATIVE_ERROR_NO_BUFFER} 40601000 - No buffer for consume.
+ * @since 12
+ * @version 1.0
+ */
+int32_t OH_NativeImage_AcquireNativeWindowBuffer(OH_NativeImage* image,
+    OHNativeWindowBuffer** nativeWindowBuffer, int* fenceFd);
+
+/**
+ * @brief Release the <b>OHNativeWindowBuffer</b> to the buffer queue through an
+ * <b>OH_NativeImage</b> instance for reuse.\n
+ * The fenceFd will be close by system.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param nativeWindowBuffer Indicates the pointer to an <b>OHNativeWindowBuffer</b> instance.
+ * @param fenceFd Indicates a file descriptor handle, which is used for timing synchronization.
+ * @return {@link NATIVE_ERROR_OK} 0 - Success.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - image, nativeWindowBuffer is NULL.
+ *     {@link NATIVE_ERROR_BUFFER_STATE_INVALID} 41207000 - nativeWindowBuffer state invalid.
+ *     {@link NATIVE_ERROR_BUFFER_NOT_IN_CACHE} 41210000 - nativeWindowBuffer not in cache.
+ * @since 12
+ * @version 1.0
+ */
+int32_t OH_NativeImage_ReleaseNativeWindowBuffer(OH_NativeImage* image,
+    OHNativeWindowBuffer* nativeWindowBuffer, int fenceFd);
+
+/**
+ * @brief Create a <b>OH_NativeImage</b> as surface consumer. \n
+ * This method can not be used at the same time with <b>OH_NativeImage_UpdateSurfaceImage</b>.\n
+ * This interface needs to be used in conjunction with <b>OH_NativeImage_Destroy<\b>,
+ * otherwise memory leaks will occur.\n
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @return Returns the pointer to the <b>OH_NativeImage</b> instance created if the operation is successful, \n
+ * returns <b>NULL</b> otherwise.
+ * @since 12
+ * @version 1.0
+ */
+OH_NativeImage* OH_ConsumerSurface_Create();
+
+/**
+ * @brief Set the default usage of the <b>OH_NativeImage</b>.\n
+ * This interface dose not support concurrency.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param usage Indicates the usage of the <b>OH_NativeImage</b>.Refer to the enum <b>OH_NativeBuffer_Usage</b>.
+ * @return {@link NATIVE_ERROR_OK} 0 - Success.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - image is NULL.
+ * @since 13
+ * @version 1.0
+ */
+int32_t OH_ConsumerSurface_SetDefaultUsage(OH_NativeImage* image, uint64_t usage);
+
+/**
+ * @brief Set the default size of the <b>OH_NativeImage</b>.\n
+ * This interface dose not support concurrency.\n
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeImage
+ * @param image Indicates the pointer to a <b>OH_NativeImage</b> instance.
+ * @param width Indicates the width of the <b>OH_NativeImage</b>, and it should be greater than 0.
+ * @param height Indicates the height of the <b>OH_NativeImage</b>, and it should be greater than 0.
+ * @return {@link NATIVE_ERROR_OK} 0 - Success.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - image is NULL or width, height less than or equal to 0.
+ * @since 13
+ * @version 1.0
+ */
+int32_t OH_ConsumerSurface_SetDefaultSize(OH_NativeImage* image, int32_t width, int32_t height);
 #ifdef __cplusplus
 }
 #endif

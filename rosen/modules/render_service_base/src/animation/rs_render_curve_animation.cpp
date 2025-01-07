@@ -15,6 +15,7 @@
 
 #include "animation/rs_render_curve_animation.h"
 
+#include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_value_estimator.h"
 #include "platform/common/rs_log.h"
 #include "transaction/rs_marshalling_helper.h"
@@ -26,6 +27,20 @@ RSRenderCurveAnimation::RSRenderCurveAnimation(AnimationId id, const PropertyId&
     const std::shared_ptr<RSRenderPropertyBase>& endValue) : RSRenderPropertyAnimation(id, propertyId, originValue),
     startValue_(startValue), endValue_(endValue)
 {}
+
+void RSRenderCurveAnimation::DumpAnimationInfo(std::string& out) const
+{
+    out += "Type:RSRenderCurveAnimation";
+    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    if (property_ != nullptr) {
+        type = property_->GetPropertyType();
+        out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
+    } else {
+        out += ", ModifierType: INVALID";
+    }
+    out += ", StartValue: " + RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(startValue_, type);
+    out += ", EndValue: " + RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(endValue_, type);
+}
 
 void RSRenderCurveAnimation::SetInterpolator(const std::shared_ptr<RSInterpolator>& interpolator)
 {
@@ -77,14 +92,32 @@ bool RSRenderCurveAnimation::ParseParam(Parcel& parcel)
     }
 
     std::shared_ptr<RSInterpolator> interpolator(RSInterpolator::Unmarshalling(parcel));
+    if (interpolator == nullptr) {
+        ROSEN_LOGE("RSRenderCurveAnimation::ParseParam, Unmarshalling interpolator failed");
+        return false;
+    }
     SetInterpolator(interpolator);
     return true;
 }
 
 void RSRenderCurveAnimation::OnSetFraction(float fraction)
 {
-    OnAnimateInner(fraction, linearInterpolator_);
-    SetFractionInner(valueEstimator_->EstimateFraction(interpolator_));
+    if (valueEstimator_ == nullptr) {
+        return;
+    }
+    valueEstimator_->UpdateAnimationValue(fraction, GetAdditive());
+    SetValueFraction(fraction);
+    fractionChangeInfo_ = { true, fraction };
+}
+
+void RSRenderCurveAnimation::UpdateFractionAfterContinue()
+{
+    auto& [bChangeFraction, valueFraction] = fractionChangeInfo_;
+    if (valueEstimator_ != nullptr && bChangeFraction) {
+        SetFractionInner(valueEstimator_->EstimateFraction(interpolator_, valueFraction, GetDuration()));
+        bChangeFraction = false;
+        valueFraction = 0.0f;
+    }
 }
 
 void RSRenderCurveAnimation::OnAnimate(float fraction)
@@ -95,19 +128,27 @@ void RSRenderCurveAnimation::OnAnimate(float fraction)
 void RSRenderCurveAnimation::OnAnimateInner(float fraction, const std::shared_ptr<RSInterpolator>& interpolator)
 {
     if (GetPropertyId() == 0) {
+        // calculateAnimationValue_ is embedded modify for stat animate frame drop
+        calculateAnimationValue_ = false;
         return;
     }
 
-    if (valueEstimator_ == nullptr) {
+    if (valueEstimator_ == nullptr || interpolator == nullptr) {
         return;
     }
-    valueEstimator_->UpdateAnimationValue(interpolator_->Interpolate(fraction), GetAdditive());
+    auto interpolatorValue = interpolator->Interpolate(fraction);
+    SetValueFraction(interpolatorValue);
+    valueEstimator_->UpdateAnimationValue(interpolatorValue, GetAdditive());
 }
 
 void RSRenderCurveAnimation::InitValueEstimator()
 {
     if (valueEstimator_ == nullptr) {
         valueEstimator_ = property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
+    }
+    if (valueEstimator_ == nullptr) {
+        ROSEN_LOGE("RSRenderCurveAnimation::InitValueEstimator, valueEstimator_ is nullptr.");
+        return;
     }
     valueEstimator_->InitCurveAnimationValue(property_, startValue_, endValue_, lastValue_);
 }

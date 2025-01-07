@@ -36,7 +36,7 @@ ColorMatrix::~ColorMatrix() {}
 
 void ColorMatrix::SetIdentity()
 {
-    for (size_t i = 0; i < MATRIX_SIZE; i = i + 6) {
+    for (size_t i = 0; i < MATRIX_SIZE; i = i + 6) { // 6 means color vector scale
         array_[i] = 1; // identity matrix, the value of the elements on the main diagonal is 1
     }
 }
@@ -45,15 +45,15 @@ void ColorMatrix::SetArray(const scalar src[MATRIX_SIZE])
 {
     auto ret = memcpy_s(array_, sizeof(array_), src, sizeof(array_));
     if (ret != EOK) {
-        LOGE("Drawing: ColorMatrix memcpy_s failed");
+        LOGD("Drawing: ColorMatrix memcpy_s failed");
     }
 }
 
-void ColorMatrix::GetArray(scalar dst[MATRIX_SIZE]) const
+void ColorMatrix::GetArray(scalar (&dst)[MATRIX_SIZE]) const
 {
     auto ret = memcpy_s(dst, sizeof(array_), array_, sizeof(array_));
     if (ret != EOK) {
-        LOGE("Drawing: ColorMatrix memcpy_s failed");
+        LOGD("Drawing: ColorMatrix memcpy_s failed");
     }
 }
 
@@ -69,19 +69,25 @@ void ColorMatrix::SetConcat(const ColorMatrix& m1, const ColorMatrix& m2)
     }
 
     int index = 0;
-    for (int j = 0; j < MATRIX_SIZE; j = j + 5) {
-        for (int i = 0; i < 4; i++) { // Color matrix is a 4x5 float type matrix.
-            target[index++] = m1.array_[j + 0] * m2.array_[i + 0] + m1.array_[j + 1] * m2.array_[i + 5] +
-                m1.array_[j + 2] * m2.array_[i + 10] + m1.array_[j + 3] * m2.array_[i + 15];
+    // Color matrix is a 4x5 float type matrix.
+    for (int j = 0; j < MATRIX_SIZE; j = j + 5) { // 5 means color matrix cols
+        for (int i = 0; i < 4; i++) { // 4 means color matrix rows
+            target[index++] = m1.array_[j + 0] * m2.array_[i + 0] + // 0 means color matrix offset
+                m1.array_[j + 1] * m2.array_[i + 5] + //1 5 means color matrix offset
+                m1.array_[j + 2] * m2.array_[i + 10] + //2 10 means color matrix offset
+                m1.array_[j + 3] * m2.array_[i + 15]; //3 15 means color matrix offset
         }
-        target[index++] = m1.array_[j + 0] * m2.array_[4] + m1.array_[j + 1] * m2.array_[9] +
-            m1.array_[j + 2] * m2.array_[14] + m1.array_[j + 3] * m2.array_[19] + m1.array_[j + 4];
+        target[index++] = m1.array_[j + 0] * m2.array_[4] + //0 4 means color matrix offset
+            m1.array_[j + 1] * m2.array_[9] + //1 9 means color matrix offset
+            m1.array_[j + 2] * m2.array_[14] + //2 14 means color matrix offset
+            m1.array_[j + 3] * m2.array_[19] + //3 19 means color matrix offset
+            m1.array_[j + 4]; //4 means color matrix offset
     }
 
     if (target != array_) {
         auto ret = memcpy_s(array_, sizeof(array_), target, sizeof(array_));
         if (ret != EOK) {
-            LOGE("Drawing: ColorMatrix memcpy_s failed");
+            LOGD("Drawing: ColorMatrix memcpy_s failed");
         }
     }
 }
@@ -100,20 +106,20 @@ void ColorMatrix::SetScale(scalar sr, scalar sg, scalar sb, scalar sa)
 {
     auto ret = memset_s(array_, sizeof(array_), 0, sizeof(array_));
     if (ret != EOK) {
-        LOGE("Drawing: ColorMatrix memset_s failed");
+        LOGD("Drawing: ColorMatrix memset_s failed");
         return;
     }
-    array_[0] = sr;  // red vector scale
-    array_[6] = sg;  // green vector scale
-    array_[12] = sb; // blue vector scale
-    array_[18] = sa; // alpha vetor scale
+    array_[0] = sr;  // 0 means red vector scale
+    array_[6] = sg;  // 6 means green vector scale
+    array_[12] = sb; // 12 means blue vector scale
+    array_[18] = sa; // 18 means alpha vetor scale
 }
 
 void ColorMatrix::SetSaturation(scalar sat)
 {
     auto ret = memset_s(array_, sizeof(array_), 0, sizeof(array_));
     if (ret != EOK) {
-        LOGE("Drawing: ColorMatrix memset_s failed");
+        LOGD("Drawing: ColorMatrix memset_s failed");
         return;
     }
 

@@ -14,6 +14,7 @@
  */
 
 #include "skia_path_effect.h"
+#include "skia_helper.h"
 
 #include <memory>
 
@@ -21,9 +22,13 @@
 #include "include/effects/Sk1DPathEffect.h"
 #include "include/effects/SkCornerPathEffect.h"
 #include "include/effects/SkDashPathEffect.h"
+#include "include/effects/SkDiscretePathEffect.h"
 #include "skia_path.h"
 
 #include "effect/path_effect.h"
+#include "utils/data.h"
+#include "utils/log.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -39,6 +44,7 @@ void SkiaPathEffect::InitWithPathDash(const Path& path, scalar advance, scalar p
 {
     auto p = path.GetImpl<SkiaPath>();
     if (p != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         pathEffect_ =
             SkPath1DPathEffect::Make(p->GetPath(), advance, phase, static_cast<SkPath1DPathEffect::Style>(style));
     }
@@ -46,7 +52,14 @@ void SkiaPathEffect::InitWithPathDash(const Path& path, scalar advance, scalar p
 
 void SkiaPathEffect::InitWithCorner(scalar radius)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     pathEffect_ = SkCornerPathEffect::Make(radius);
+}
+
+void SkiaPathEffect::InitWithDiscrete(scalar segLength, scalar dev, uint32_t seedAssist)
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
+    pathEffect_ = SkDiscretePathEffect::Make(segLength, dev, seedAssist);
 }
 
 void SkiaPathEffect::InitWithSum(const PathEffect& e1, const PathEffect& e2)
@@ -76,6 +89,28 @@ void SkiaPathEffect::SetSkPathEffect(const sk_sp<SkPathEffect>& pathEffect)
 {
     pathEffect_ = pathEffect;
 }
+
+std::shared_ptr<Data> SkiaPathEffect::Serialize() const
+{
+    if (pathEffect_ == nullptr) {
+        LOGD("SkiaPathEffect::Serialize, pathEffect_ is nullptr!");
+        return nullptr;
+    }
+
+    return SkiaHelper::FlattenableSerialize(pathEffect_.get());
+}
+
+bool SkiaPathEffect::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaPathEffect::Deserialize, data is invalid!");
+        return false;
+    }
+
+    pathEffect_ = SkiaHelper::FlattenableDeserialize<SkPathEffect>(data);
+    return true;
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

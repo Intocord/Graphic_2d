@@ -30,32 +30,26 @@ RSApplicationAgentProxy::RSApplicationAgentProxy(const sptr<IRemoteObject>& impl
 
 void RSApplicationAgentProxy::OnTransaction(std::shared_ptr<RSTransactionData> transactionData)
 {
-    constexpr auto interfaceCode = IApplicationAgentInterfaceCode::COMMIT_TRANSACTION;
-    if (!securityManager_.IsInterfaceCodeAccessible(interfaceCode, callerPrefix_ + __func__)) {
-        return;
-    }
-
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
 
     if (!data.WriteInterfaceToken(IApplicationAgent::GetDescriptor())) {
+        RS_LOGE("RSApplicationAgentProxy::OnTransaction WriteInterfaceToken failed!");
         return;
     }
 
     if (!data.WriteParcelable(transactionData.get())) {
+        RS_LOGE("RSApplicationAgentProxy::OnTransaction WriteParcelable failed!");
         return;
     }
 
     option.SetFlags(MessageOption::TF_ASYNC);
-    uint32_t code = static_cast<uint32_t>(interfaceCode);
+    uint32_t code = static_cast<uint32_t>(IApplicationAgentInterfaceCode::COMMIT_TRANSACTION);
     int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        // [PLANNING]: Error log
+        RS_LOGE("RSApplicationAgentProxy::OnTransaction error = %{public}d", err);
     }
 }
-
-const RSInterfaceCodeSecurityManager<IApplicationAgentInterfaceCode> \
-    RSApplicationAgentProxy::securityManager_ = CreateIApplicationAgentInterfaceCodeSecurityManager();
 } // namespace Rosen
 } // namespace OHOS

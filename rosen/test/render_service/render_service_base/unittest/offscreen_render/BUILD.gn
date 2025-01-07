@@ -12,9 +12,10 @@
 # limitations under the License.
 
 import("//build/test.gni")
-import("//foundation/arkui/ace_engine/ace_config.gni")
+import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 
-module_output_path = "graphic/rosen_engine/render_service_base/offscreen_render"
+module_output_path =
+    "graphic_2d/rosen_engine/render_service_base/offscreen_render"
 
 ##############################  RSRenderServiceBaseOffscreenRenderTest  ##################################
 ohos_unittest("RSRenderServiceBaseOffscreenRenderTest") {
@@ -32,7 +33,6 @@ ohos_unittest("RSRenderServiceBaseOffscreenRenderTest") {
 
   configs = [
     ":render_test",
-    "$ace_root:ace_test_config",
     "../../../../../modules/render_service_base:export_config",
   ]
 
@@ -43,18 +43,17 @@ ohos_unittest("RSRenderServiceBaseOffscreenRenderTest") {
   ]
 
   deps = [
+    "../../../../../modules/render_service_base:librender_service_base",
     "../../../../../modules/render_service_base:render_service_base_src",
     "//third_party/googletest:gtest_main",
   ]
-  if (defined(use_new_skia) && use_new_skia) {
-    deps += [ "//third_party/skia:skia_ohos" ]
-  } else {
-    deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
-  }
 
   external_deps = [
     "c_utils:utils",
+    "graphic_surface:surface",
+    "image_framework:image_native",
     "init:libbegetutil",
+    "skia:skia_canvaskit",
   ]
 
   subsystem_name = "graphic"

@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include <include/core/SkTypeface.h>
+#include "drawing.h"
 
 #include "texgine_font_style.h"
 #include "texgine_stream.h"
@@ -30,10 +30,10 @@ namespace TextEngine {
 class TexgineTypeface {
 public:
     TexgineTypeface();
-    explicit TexgineTypeface(SkTypeface *tf);
-    explicit TexgineTypeface(sk_sp<SkTypeface> typeface);
     explicit TexgineTypeface(void *context);
-    sk_sp<SkTypeface> GetTypeface() const;
+    std::shared_ptr<RSTypeface> GetTypeface() const;
+    explicit TexgineTypeface(std::shared_ptr<RSTypeface>  typeface);
+
     /*
      * @brief Return the table contents that accroding table tag
      * @param tag The table tag
@@ -65,6 +65,7 @@ public:
      */
     std::shared_ptr<TexgineFontStyle> GetFontStyle() const;
 
+    size_t FontStyleDetection();
     /*
      * @brief Create a typeface accroding to the stream
      */
@@ -77,8 +78,13 @@ public:
      */
     static std::shared_ptr<TexgineTypeface> MakeFromFile(const std::string &path, int index = 0);
 
+    bool DetectRawInformation() const;
+
+    void InputOriginalStyle(bool primitivism);
+
 private:
-    sk_sp<SkTypeface> typeface_ = nullptr;
+    bool rawInformation_ = false;
+    std::shared_ptr<RSTypeface> typeface_ = nullptr;
 };
 } // namespace TextEngine
 } // namespace Rosen

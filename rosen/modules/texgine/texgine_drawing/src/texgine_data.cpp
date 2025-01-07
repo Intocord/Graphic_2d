@@ -18,12 +18,11 @@
 namespace OHOS {
 namespace Rosen {
 namespace TextEngine {
-sk_sp<SkData> TexgineData::GetData() const
+std::shared_ptr<RSData> TexgineData::GetData() const
 {
     return data_;
 }
-
-void TexgineData::SetData(const sk_sp<SkData> &data)
+void TexgineData::SetData(const std::shared_ptr<RSData> &data)
 {
     data_ = data;
 }
@@ -31,7 +30,7 @@ void TexgineData::SetData(const sk_sp<SkData> &data)
 std::shared_ptr<TexgineData> TexgineData::MakeFromFileName(const std::string &path)
 {
     auto data = std::make_shared<TexgineData>();
-    data->SetData(SkData::MakeFromFileName(path.c_str()));
+    data->SetData(RSData::MakeFromFileName(path.c_str()));
     return data;
 }
 } // namespace TextEngine

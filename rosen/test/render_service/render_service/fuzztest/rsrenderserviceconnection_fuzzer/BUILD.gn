@@ -1,4 +1,4 @@
-# Copyright (c) 2022 Huawei Device Co., Ltd.
+# Copyright (c) 2022-2024 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -14,21 +14,85 @@
 #####################hydra-fuzz###################
 import("//build/config/features.gni")
 import("//build/test.gni")
-module_output_path = "graphic_2d/render_service"
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("RSRenderServiceConnectionFuzzTest") {
   module_out_path = module_output_path
   fuzz_config_file = "//foundation/graphic/graphic_2d/rosen/test/render_service/render_service/fuzztest/rsrenderserviceconnection_fuzzer"
 
-  include_dirs = []
+  include_dirs = [
+    "../../../../../rosen/modules/platform/ipc_core",
+    "../../../../../rosen/modules/platform",
+    "../../../../../modules/hyper_graphic_manager/core/config",
+    "../../../../../modules/hyper_graphic_manager/core/frame_rate_manager",
+    "../../../../../modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "../../../../../modules/hyper_graphic_manager/core/utils",
+    "../../../../../modules/render_service/core",
+    "../../../../../modules/render_service_base/src",
+    "../../../../../test/include",
+    "../../../../../../../../../../base/account/os_account/services/accountmgr/test/mock/app_account",
+    "../../../../../../../../../../base/security/access_token/interfaces/innerkits/nativetoken/include",
+    "../../../../../../../../../../base/security/access_token/interfaces/innerkits/token_sptproc/include",
+    "$graphic_2d_root/frameworks/surface/include",
+    "$memmgr_root/interface/innerkits/include",
+    "$memmgr_root/services/memmgrservice/include/memory_level_manager",
+    "$memmgr_plugin_root/interface/innerkits/include",
+    "$memmgr_plugin_root/services/memmgrservice/include/memory_level_manager",
+  ]
+
+  deps = [
+    "../../../../../modules/2d_graphics:2d_graphics",
+    "../../../../../modules/composer:libcomposer",
+    "../../../../../modules/render_service:librender_service",
+    "../../../../../modules/render_service_base:librender_service_base",
+    "../../../../../modules/render_service_client:librender_service_client",
+  ]
+
   cflags = [
     "-g",
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
+
+  if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
+    defines = [ "OHOS_BUILD_ENABLE_MAGICCURSOR" ]
+  }
+
   sources = [ "rsrenderserviceconnection_fuzzer.cpp" ]
+
+  external_deps = [
+    "ability_base:base",
+    "ability_base:want",
+    "ability_runtime:abilitykit_native",
+    "ability_runtime:app_manager",
+    "access_token:libaccesstoken_sdk",
+    "c_utils:utils",
+    "common_event_service:cesfwk_core",
+    "common_event_service:cesfwk_innerkits",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "ipc:ipc_core",
+    "safwk:system_ability_fwk",
+    "samgr:samgr_proxy",
+  ]
+
+  defines = []
+  if (graphic_2d_support_access_token) {
+    external_deps += [
+      "access_token:libnativetoken",
+      "access_token:libtoken_setproc",
+    ]
+    defines += [ "SUPPORT_ACCESS_TOKEN" ]
+  }
+
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
 }
 
 ###############################################################################

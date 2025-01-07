@@ -21,20 +21,8 @@ group("color_manager") {
   ]
 }
 
-group("buffer_handle") {
-  public_deps = [ "buffer_handle:buffer_handle" ]
-}
-
 group("scoped_bytrace") {
   public_deps = [ "scoped_bytrace:scoped_bytrace" ]
-}
-
-group("promise") {
-  public_deps = [ "promise:promise" ]
-}
-
-group("semaphore") {
-  public_deps = [ "semaphore:semaphore" ]
 }
 
 group("socketpair") {
@@ -45,40 +33,12 @@ group("test_header") {
   public_deps = [ "test_header:test_header" ]
 }
 
-group("option_parser") {
-  public_deps = [ "option_parser:option_parser" ]
-}
-
-group("libgslogger") {
-  public_deps = [ "gslogger:libgslogger" ]
-}
-
-group("matrix") {
-  public_deps = [ "matrix:matrix" ]
-}
-
-group("raw_parser") {
-  public_deps = [ "raw_parser:raw_parser" ]
-}
-
-group("cpudraw") {
-  public_deps = [ "cpudraw:cpudraw" ]
-}
-
-group("gl_utils") {
-  public_deps = [ "gl_utils:gl_utils" ]
-}
-
-group("raw_maker") {
-  public_deps = [ "raw_maker:raw_maker" ]
-}
-
-group("sync_fence") {
-  public_deps = [ "sync_fence:sync_fence" ]
-}
-
 group("sandbox_utils") {
   public_deps = [ "sandbox:sandbox_utils" ]
+}
+
+group("rs_frame_report_ext") {
+  public_deps = [ "rs_frame_report_ext:rs_frame_report_ext" ]
 }
 
 ## Build libgraphic_utils.so {{{
@@ -89,21 +49,21 @@ config("libgraphic_utils_public_config") {
 ohos_shared_library("libgraphic_utils") {
   public_configs = [ ":libgraphic_utils_public_config" ]
 
-  public_deps = [
-    "buffer_handle:buffer_handle",
-    "color_manager:color_manager",
-    "cpudraw:cpudraw",
-    "gl_utils:gl_utils",
-    "gslogger:libgslogger",
-    "matrix:matrix",
-    "option_parser:option_parser",
-    "promise:promise",
-    "raw_maker:raw_maker",
-    "raw_parser:raw_parser",
-    "sandbox:sandbox_utils",
-    "scoped_bytrace:scoped_bytrace",
-    "semaphore:semaphore",
-    "test_header:test_header",
+  branch_protector_ret = "pac_ret"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    cfi_vcall_icall_only = true
+    debug = false
+  }
+
+  deps = [
+    ":color_manager",
+    ":sandbox_utils",
+    ":scoped_bytrace",
+    ":test_header",
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+    "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
   ]
 
   part_name = "graphic_2d"

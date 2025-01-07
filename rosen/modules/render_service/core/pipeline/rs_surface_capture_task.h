@@ -15,17 +15,15 @@
 
 #ifndef RS_SURFACE_CAPTURE_TASK
 #define RS_SURFACE_CAPTURE_TASK
+#define EGL_EGLEXT_PROTOTYPES
+#define GL_GLEXT_PROTOTYPES
 
 #include "common/rs_common_def.h"
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#include "include/core/SkMatrix.h"
-#include "include/core/SkSurface.h"
-#else
+#include "system/rs_system_parameters.h"
 #include "draw/canvas.h"
 #include "draw/surface.h"
 #include "utils/matrix.h"
-#endif
+#include "ipc_callbacks/surface_capture_callback.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -35,9 +33,11 @@
 
 namespace OHOS {
 namespace Rosen {
+bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_ptr<Media::PixelMap>& pixelmap,
+    std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr);
 class RSSurfaceCaptureVisitor : public RSNodeVisitor {
     public:
-        RSSurfaceCaptureVisitor(float scaleX, float scaleY, bool isUniRender);
+        RSSurfaceCaptureVisitor(const RSSurfaceCaptureConfig& captureConfig, bool isUniRender);
         ~RSSurfaceCaptureVisitor() noexcept override = default;
         void PrepareChildren(RSRenderNode& node) override {}
         void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override {}
@@ -48,18 +48,14 @@ class RSSurfaceCaptureVisitor : public RSNodeVisitor {
         void PrepareEffectRenderNode(RSEffectRenderNode& node) override {}
 
         void ProcessChildren(RSRenderNode& node) override;
-        void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override;
+        void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {}
         void ProcessDisplayRenderNode(RSDisplayRenderNode& node) override;
         void ProcessProxyRenderNode(RSProxyRenderNode& node) override {}
-        void ProcessRootRenderNode(RSRootRenderNode& node) override;
+        void ProcessRootRenderNode(RSRootRenderNode& node) override {}
         void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override;
-        void ProcessEffectRenderNode(RSEffectRenderNode& node) override;
+        void ProcessEffectRenderNode(RSEffectRenderNode& node) override {}
 
-#ifndef USE_ROSEN_DRAWING
-        void SetSurface(SkSurface* surface);
-#else
         void SetSurface(Drawing::Surface* surface);
-#endif
         void IsDisplayNode(bool isDisplayNode)
         {
             isDisplayNode_ = isDisplayNode;
@@ -70,76 +66,44 @@ class RSSurfaceCaptureVisitor : public RSNodeVisitor {
             return isUniRender_;
         }
 
-        bool GetHasingSecurityLayer() const
-        {
-            return hasSecurityLayer_;
-        }
-
-        void SetHasingSecurityLayer(const bool &hasSecurityLayer)
-        {
-            hasSecurityLayer_ = hasSecurityLayer;
-        }
-
     private:
-        void ProcessSurfaceRenderNodeWithUni(RSSurfaceRenderNode& node);
-        void CaptureSingleSurfaceNodeWithUni(RSSurfaceRenderNode& node);
-        void CaptureSurfaceInDisplayWithUni(RSSurfaceRenderNode& node);
         void ProcessSurfaceRenderNodeWithoutUni(RSSurfaceRenderNode& node);
         void CaptureSingleSurfaceNodeWithoutUni(RSSurfaceRenderNode& node);
         void CaptureSurfaceInDisplayWithoutUni(RSSurfaceRenderNode& node);
-        void DrawWatermarkIfNeed(float screenWidth, float screenHeight);
-        void FindHardwareEnabledNodes();
-        void AdjustZOrderAndDrawSurfaceNode();
+
         std::unique_ptr<RSPaintFilterCanvas> canvas_ = nullptr;
         bool isDisplayNode_ = false;
-        float scaleX_ = 1.0f;
-        float scaleY_ = 1.0f;
+        RSSurfaceCaptureConfig captureConfig_ = {};
         bool isUniRender_ = false;
-        bool hasSecurityLayer_ = false;
-        bool isUIFirst_ = false;
-
-#ifndef USE_ROSEN_DRAWING
-        SkMatrix captureMatrix_ = SkMatrix::I();
-#else
-        Drawing::Matrix captureMatrix_ = Drawing::Matrix();
-#endif
-
-        std::shared_ptr<RSBaseRenderEngine> renderEngine_;
-
-        std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
+        std::shared_ptr<RSBaseRenderEngine> renderEngine_ = nullptr;
 };
 
 class RSSurfaceCaptureTask {
 public:
-    explicit RSSurfaceCaptureTask(NodeId nodeId, float scaleX, float scaleY)
-        : nodeId_(nodeId), scaleX_(scaleX), scaleY_(scaleY) {}
+    explicit RSSurfaceCaptureTask(NodeId nodeId,
+        const RSSurfaceCaptureConfig& captureConfig)
+        : nodeId_(nodeId), captureConfig_(captureConfig) {}
     ~RSSurfaceCaptureTask() = default;
 
-    std::unique_ptr<Media::PixelMap> Run();
+    bool Run(sptr<RSISurfaceCaptureCallback> callback);
 
 private:
     std::shared_ptr<RSSurfaceCaptureVisitor> visitor_ = nullptr;
 
-#ifndef USE_ROSEN_DRAWING
-    sk_sp<SkSurface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap);
-    bool CopyDataToPixelMap(sk_sp<SkImage> img, const std::unique_ptr<Media::PixelMap>& pixelmap);
-#else
-    std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap);
-#endif
+    std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap,
+        std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr);
 
     std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurfaceRenderNode> node,
         bool isUniRender = false);
 
     std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node,
-        bool isUniRender = false, bool hasSecurityLayer = false);
+        bool isUniRender = false);
 
-    bool FindSecurityLayer();
+    NodeId nodeId_ = INVALID_NODEID;
 
-    NodeId nodeId_;
+    RSSurfaceCaptureConfig captureConfig_ = {};
 
-    float scaleX_;
-
-    float scaleY_;
+    ScreenRotation screenCorrection_ = ScreenRotation::ROTATION_0;
 };
 } // namespace Rosen
 } // namespace OHOS

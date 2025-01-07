@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -19,7 +19,9 @@
 #include "src/core/SkOpts.h"
 
 #include "common/rs_common_def.h"
+#include "common/rs_optional_trace.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "platform/common/rs_log.h"
 #include "property/rs_properties_painter.h"
 #include "platform/common/rs_system_properties.h"
 
@@ -30,19 +32,14 @@
 #include "include/effects/SkBlurImageFilter.h"
 #endif
 
-#ifdef RS_ENABLE_FILTER_CACHE
-#include "render/rs_filter_cache.h"
-#endif
-
 namespace OHOS {
 namespace Rosen {
 namespace {
-constexpr float BLUR_SIGMA_SCALE = 0.57735f;
 // style to MaterialParam map
-std::unordered_map<MATERIAL_BLUR_STYLE, MaterialParam> materialParams_ {
+static const std::unordered_map<MATERIAL_BLUR_STYLE, MaterialParam> MATERIAL_PARAM {
     // card blur params
     { STYLE_CARD_THIN_LIGHT,         { 23.0f,  1.05, 1.05, RSColor(0xFFFFFF33) } },
-    { STYLE_CARD_LIGHT,              { 50.0f,  1.8,  1.2,  RSColor(0xFAFAFA99) } },
+    { STYLE_CARD_LIGHT,              { 50.0f,  1.8,  1.0,  RSColor(0xFAFAFA99) } },
     { STYLE_CARD_THICK_LIGHT,        { 57.0f,  1.2,  1.1,  RSColor(0xFFFFFF8C) } },
     { STYLE_CARD_THIN_DARK,          { 75.0f,  1.35, 1.0,  RSColor(0x1A1A1A6B) } },
     { STYLE_CARD_DARK,               { 50.0f,  2.15, 1.0,  RSColor(0x1F1F1FD1) } },
@@ -57,47 +54,63 @@ std::unordered_map<MATERIAL_BLUR_STYLE, MaterialParam> materialParams_ {
     { STYLE_BACKGROUND_LARGE_DARK,   { 75.0f,  1.5,  1.0,  RSColor(0x0D0D0D80) } },
     { STYLE_BACKGROUND_XLARGE_DARK,  { 130.0f, 1.3,  1.0,  RSColor(0x0D0D0D80) } },
 };
+
+static const std::unordered_map<MATERIAL_BLUR_STYLE, MaterialParam> KAWASE_MATERIAL_PARAM {
+    // card blur params
+    { STYLE_CARD_THIN_LIGHT,         { 23.0f,  1.05, 1.05, RSColor(0xFFFFFF33) } },
+    { STYLE_CARD_LIGHT,              { 50.0f,  1.8,  1.0,  RSColor(0xFAFAFA99) } },
+    { STYLE_CARD_THICK_LIGHT,        { 57.0f,  1.2,  1.1,  RSColor(0xFFFFFF8C) } },
+    { STYLE_CARD_THIN_DARK,          { 75.0f,  1.35, 1.0,  RSColor(0x1A1A1A6B) } },
+    { STYLE_CARD_DARK,               { 50.0f,  2.15, 1.0,  RSColor(0x1F1F1FD1) } },
+    { STYLE_CARD_THICK_DARK,         { 75.0f,  2.15, 1.0,  RSColor(0x1F1F1FD1) } },
+    // background blur params
+    { STYLE_BACKGROUND_SMALL_LIGHT,  { 12.0f,  1.05, 1.0,  RSColor(0x80808033) } },
+    { STYLE_BACKGROUND_MEDIUM_LIGHT, { 29.0f,  1.1,  1.0,  RSColor(0x80808033) } },
+    { STYLE_BACKGROUND_LARGE_LIGHT,  { 45.0f,  1.2,  1.0,  RSColor(0x80808033) } },
+    { STYLE_BACKGROUND_XLARGE_LIGHT, { 120.0f, 1.3,  1.0,  RSColor(0x6666664C) } },
+    { STYLE_BACKGROUND_SMALL_DARK,   { 15.0f,  1.1,  1.0,  RSColor(0x0D0D0D80) } },
+    { STYLE_BACKGROUND_MEDIUM_DARK,  { 55.0f,  1.15, 1.0,  RSColor(0x0D0D0D80) } },
+    { STYLE_BACKGROUND_LARGE_DARK,   { 75.0f,  1.5,  1.0,  RSColor(0x0D0D0D80) } },
+    { STYLE_BACKGROUND_XLARGE_DARK,  { 130.0f, 1.3,  1.0,  RSColor(0x0D0D0D80) } },
+};
 } // namespace
 
-#ifndef USE_ROSEN_DRAWING
-std::shared_ptr<KawaseBlurFilter> RSMaterialFilter::kawaseFunc_ = std::make_shared<KawaseBlurFilter>();
-#endif
+const bool KAWASE_BLUR_ENABLED = RSSystemProperties::GetKawaseEnabled();
+const bool HPS_BLUR_ENABLED = RSSystemProperties::GetHpsBlurEnabled();
 
 RSMaterialFilter::RSMaterialFilter(int style, float dipScale, BLUR_COLOR_MODE mode, float ratio)
-#ifndef USE_ROSEN_DRAWING
-    : RSSkiaFilter(nullptr), colorMode_(mode)
-#else
-    : RSDrawingFilter(nullptr), colorMode_(mode)
-#endif
+    : RSDrawingFilterOriginal(nullptr), colorMode_(mode)
 {
     imageFilter_ = RSMaterialFilter::CreateMaterialStyle(static_cast<MATERIAL_BLUR_STYLE>(style), dipScale, ratio);
     type_ = FilterType::MATERIAL;
 
-#ifndef USE_ROSEN_DRAWING
     hash_ = SkOpts::hash(&type_, sizeof(type_), 0);
     hash_ = SkOpts::hash(&style, sizeof(style), hash_);
     hash_ = SkOpts::hash(&colorMode_, sizeof(colorMode_), hash_);
     hash_ = SkOpts::hash(&ratio, sizeof(ratio), hash_);
-#endif
 }
 
 RSMaterialFilter::RSMaterialFilter(MaterialParam materialParam, BLUR_COLOR_MODE mode)
-#ifndef USE_ROSEN_DRAWING
-    : RSSkiaFilter(nullptr), colorMode_(mode), radius_(materialParam.radius), saturation_(materialParam.saturation),
-#else
-    : RSDrawingFilter(nullptr), colorMode_(mode), radius_(materialParam.radius), saturation_(materialParam.saturation),
-#endif
+    : RSDrawingFilterOriginal(nullptr), colorMode_(mode),
+      radius_(materialParam.radius), saturation_(materialParam.saturation),
       brightness_(materialParam.brightness), maskColor_(materialParam.maskColor)
 {
     imageFilter_ = RSMaterialFilter::CreateMaterialFilter(
         materialParam.radius, materialParam.saturation, materialParam.brightness);
     type_ = FilterType::MATERIAL;
+    if (colorMode_ == FASTAVERAGE) {
+        colorMode_ = AVERAGE;
+    }
 
-#ifndef USE_ROSEN_DRAWING
+    float radiusForHash = DecreasePrecision(radius_);
+    float saturationForHash = DecreasePrecision(saturation_);
+    float brightnessForHash = DecreasePrecision(brightness_);
     hash_ = SkOpts::hash(&type_, sizeof(type_), 0);
-    hash_ = SkOpts::hash(&materialParam, sizeof(materialParam), hash_);
+    hash_ = SkOpts::hash(&radiusForHash, sizeof(radiusForHash), hash_);
+    hash_ = SkOpts::hash(&saturationForHash, sizeof(saturationForHash), hash_);
+    hash_ = SkOpts::hash(&brightnessForHash, sizeof(brightnessForHash), hash_);
+    hash_ = SkOpts::hash(&maskColor_, sizeof(maskColor_), hash_);
     hash_ = SkOpts::hash(&colorMode_, sizeof(colorMode_), hash_);
-#endif
 }
 
 RSMaterialFilter::~RSMaterialFilter() = default;
@@ -105,11 +118,7 @@ RSMaterialFilter::~RSMaterialFilter() = default;
 float RSMaterialFilter::RadiusVp2Sigma(float radiusVp, float dipScale)
 {
     float radiusPx = radiusVp * dipScale;
-#ifndef USE_ROSEN_DRAWING
-    return radiusPx > 0.0f ? BLUR_SIGMA_SCALE * radiusPx + SK_ScalarHalf : 0.0f;
-#else
     return radiusPx > 0.0f ? BLUR_SIGMA_SCALE * radiusPx + 0.5f : 0.0f;
-#endif
 }
 
 std::string RSMaterialFilter::GetDescription()
@@ -117,29 +126,38 @@ std::string RSMaterialFilter::GetDescription()
     return "RSMaterialFilter blur radius is " + std::to_string(radius_) + " sigma";
 }
 
-#ifndef USE_ROSEN_DRAWING
-std::shared_ptr<RSSkiaFilter> RSMaterialFilter::Compose(const std::shared_ptr<RSSkiaFilter>& other) const
-#else
-std::shared_ptr<RSDrawingFilter> RSMaterialFilter::Compose(const std::shared_ptr<RSDrawingFilter>& other) const
-#endif
+std::string RSMaterialFilter::GetDetailedDescription()
+{
+    char maskColorStr[UINT8_MAX] = { 0 };
+    auto ret = memset_s(maskColorStr, UINT8_MAX, 0, UINT8_MAX);
+    if (ret != EOK) {
+        return "Failed to memset_s for maskColorStr, ret=" + std::to_string(ret);
+    }
+    if (sprintf_s(maskColorStr, UINT8_MAX, "%08X", maskColor_.AsArgbInt()) != -1) {
+        return "RSMaterialFilterBlur, radius: " + std::to_string(radius_) + " sigma" +
+            ", saturation: " + std::to_string(saturation_) + ", brightness: " + std::to_string(brightness_) +
+            ", greyCoef1: " + std::to_string(greyCoef_ == std::nullopt ? 0.0f : greyCoef_->x_) +
+            ", greyCoef2: " + std::to_string(greyCoef_ == std::nullopt ? 0.0f : greyCoef_->y_) +
+            ", color: " + maskColorStr + ", colorMode: " + std::to_string(colorMode_);
+    };
+    return "RSMaterialFilterBlur, maskColorStr failed";
+}
+
+std::shared_ptr<RSDrawingFilterOriginal> RSMaterialFilter::Compose(
+    const std::shared_ptr<RSDrawingFilterOriginal>& other) const
 {
     if (other == nullptr) {
         return nullptr;
     }
     MaterialParam materialParam = {radius_, saturation_, brightness_, maskColor_};
     std::shared_ptr<RSMaterialFilter> result = std::make_shared<RSMaterialFilter>(materialParam, colorMode_);
-#ifndef USE_ROSEN_DRAWING
-    result->imageFilter_ = SkImageFilters::Compose(imageFilter_, other->GetImageFilter());
+    result->imageFilter_ = Drawing::ImageFilter::CreateComposeImageFilter(imageFilter_, other->GetImageFilter());
     auto otherHash = other->Hash();
     result->hash_ = SkOpts::hash(&otherHash, sizeof(otherHash), hash_);
-#else
-    result->imageFilter_ = Drawing::ImageFilter::CreateComposeImageFilter(imageFilter_, other->GetImageFilter());
-#endif
     return result;
 }
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkColorFilter> RSMaterialFilter::GetColorFilter(float sat, float brightness)
+std::shared_ptr<Drawing::ColorFilter> RSMaterialFilter::GetColorFilter(float sat, float brightness)
 {
     float normalizedDegree = brightness - 1.0;
     const float brightnessMat[] = {
@@ -149,63 +167,31 @@ sk_sp<SkColorFilter> RSMaterialFilter::GetColorFilter(float sat, float brightnes
         0.000000f, 0.000000f, 0.000000f, 1.000000f, 0.000000f,
     };
 
-    sk_sp<SkColorFilter> brightnessFilter = SkColorFilters::Matrix(brightnessMat); // brightness
-    SkColorMatrix cm;
-    cm.setSaturation(sat);
-    sk_sp<SkColorFilter> satFilter = SkColorFilters::Matrix(cm); // saturation
-    sk_sp<SkColorFilter> filterCompose = SkColorFilters::Compose(satFilter, brightnessFilter);
+    Drawing::ColorMatrix cm;
+    cm.SetSaturation(sat);
+    float cmArray[Drawing::ColorMatrix::MATRIX_SIZE];
+    cm.GetArray(cmArray);
+    std::shared_ptr<Drawing::ColorFilter> filterCompose =
+        Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat);
     return filterCompose;
 }
 
-sk_sp<SkImageFilter> RSMaterialFilter::CreateMaterialFilter(float radius, float sat, float brightness)
-{
-    colorFilter_ = GetColorFilter(sat, brightness);
-#if defined(NEW_SKIA)
-    useKawase_ = RSSystemProperties::GetKawaseEnabled();
-    sk_sp<SkImageFilter> blurFilter = SkImageFilters::Blur(radius, radius, SkTileMode::kClamp, nullptr); // blur
-#else
-    sk_sp<SkImageFilter> blurFilter = SkBlurImageFilter::Make(radius, radius, nullptr, nullptr,
-        SkBlurImageFilter::kClamp_TileMode); // blur
-#endif
-
-    return SkImageFilters::ColorFilter(colorFilter_, blurFilter);
-}
-#else
 std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialFilter(float radius, float sat, float brightness)
 {
-    std::shared_ptr<Drawing::ImageFilter> blurFilter =
-        Drawing::ImageFilter::CreateBlurImageFilter(radius, radius, Drawing::TileMode::CLAMP, nullptr);
-    float normalizedDegree = brightness - 1.0;
-    const Drawing::scalar brightnessMat[] = {
-        1.000000f, 0.000000f, 0.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 1.000000f, 0.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 0.000000f, 1.000000f, 0.000000f, normalizedDegree,
-        0.000000f, 0.000000f, 0.000000f, 1.000000f, 0.000000f,
-    };
-
-    Drawing::ColorMatrix bm;
-    bm.SetArray(brightnessMat);
-    std::shared_ptr<Drawing::ColorFilter> brightnessFilter =
-        Drawing::ColorFilter::CreateMatrixColorFilter(bm); // brightness
-    Drawing::ColorMatrix cm;
-    cm.SetSaturation(sat);
-    std::shared_ptr<Drawing::ColorFilter> satFilter = Drawing::ColorFilter::CreateMatrixColorFilter(cm); // saturation
-    std::shared_ptr<Drawing::ColorFilter> filterCompose =
-        Drawing::ColorFilter::CreateComposeColorFilter(*brightnessFilter, *satFilter); // saturation
-
-    return Drawing::ImageFilter::CreateColorFilterImageFilter(*filterCompose, blurFilter);
+    colorFilter_ = GetColorFilter(sat, brightness);
+    auto blurType = KAWASE_BLUR_ENABLED ? Drawing::ImageBlurType::KAWASE : Drawing::ImageBlurType::GAUSS;
+    if (colorFilter_) {
+        return Drawing::ImageFilter::CreateColorBlurImageFilter(*colorFilter_, radius, radius, blurType);
+    }
+    return Drawing::ImageFilter::CreateBlurImageFilter(radius, radius, Drawing::TileMode::CLAMP, nullptr, blurType);
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-sk_sp<SkImageFilter> RSMaterialFilter::CreateMaterialStyle(MATERIAL_BLUR_STYLE style, float dipScale, float ratio)
-#else
 std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialStyle(
     MATERIAL_BLUR_STYLE style, float dipScale, float ratio)
-#endif
 {
-    if (materialParams_.find(style) != materialParams_.end()) {
-        MaterialParam materialParam = materialParams_[style];
+    const auto& materialParams = KAWASE_BLUR_ENABLED ? KAWASE_MATERIAL_PARAM : MATERIAL_PARAM;
+    if (auto iter = materialParams.find(style); iter != materialParams.end()) {
+        const auto& materialParam = iter->second;
         maskColor_ = RSColor(materialParam.maskColor.AsRgbaInt());
         maskColor_.MultiplyAlpha(ratio);
         radius_ = RSMaterialFilter::RadiusVp2Sigma(materialParam.radius, dipScale) * ratio;
@@ -216,17 +202,6 @@ std::shared_ptr<Drawing::ImageFilter> RSMaterialFilter::CreateMaterialStyle(
     return nullptr;
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSMaterialFilter::PreProcess(sk_sp<SkImage> imageSnapshot)
-{
-    if (colorMode_ == AVERAGE && imageSnapshot != nullptr) {
-        // update maskColor while persevere alpha
-        SkColor colorPicker = RSPropertiesPainter::CalcAverageColor(imageSnapshot);
-        maskColor_ = RSColor(
-            SkColorGetR(colorPicker), SkColorGetG(colorPicker), SkColorGetB(colorPicker), maskColor_.GetAlpha());
-    }
-}
-#else
 void RSMaterialFilter::PreProcess(std::shared_ptr<Drawing::Image> imageSnapshot)
 {
     if (colorMode_ == AVERAGE && imageSnapshot != nullptr) {
@@ -236,19 +211,12 @@ void RSMaterialFilter::PreProcess(std::shared_ptr<Drawing::Image> imageSnapshot)
             Drawing::Color::ColorQuadGetB(colorPicker), maskColor_.GetAlpha());
     }
 }
-#endif
 
-void RSMaterialFilter::PostProcess(RSPaintFilterCanvas& canvas)
+void RSMaterialFilter::PostProcess(Drawing::Canvas& canvas)
 {
-#ifndef USE_ROSEN_DRAWING
-    SkPaint paint;
-    paint.setColor(maskColor_.AsArgbInt());
-    canvas.drawPaint(paint);
-#else
     Drawing::Brush brush;
     brush.SetColor(maskColor_.AsArgbInt());
     canvas.DrawBackground(brush);
-#endif
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::TransformFilter(float fraction) const
@@ -264,11 +232,8 @@ std::shared_ptr<RSFilter> RSMaterialFilter::TransformFilter(float fraction) cons
 
 bool RSMaterialFilter::IsValid() const
 {
-    constexpr float epsilon = 0.001f;
-    if (ROSEN_EQ(radius_, 0.f, epsilon)) {
-        return false;
-    }
-    return true;
+    constexpr float epsilon = 0.999f;
+    return radius_ > epsilon;
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::Add(const std::shared_ptr<RSFilter>& rhs)
@@ -283,12 +248,7 @@ std::shared_ptr<RSFilter> RSMaterialFilter::Add(const std::shared_ptr<RSFilter>&
     materialParam.saturation = saturation_ + materialR->saturation_;
     materialParam.brightness = brightness_ + materialR->brightness_;
     materialParam.maskColor = maskColor_ + materialR->maskColor_;
-
-#ifdef RS_ENABLE_FILTER_CACHE
-    return RSFilterCache::Instance().GetMaterialFilterFromCache(materialParam, materialR->colorMode_);
-#else
     return std::make_shared<RSMaterialFilter>(materialParam, materialR->colorMode_);
-#endif
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::Sub(const std::shared_ptr<RSFilter>& rhs)
@@ -302,11 +262,7 @@ std::shared_ptr<RSFilter> RSMaterialFilter::Sub(const std::shared_ptr<RSFilter>&
     materialParam.saturation = saturation_ - materialR->saturation_;
     materialParam.brightness = brightness_ - materialR->brightness_;
     materialParam.maskColor = maskColor_ - materialR->maskColor_;
-#ifdef RS_ENABLE_FILTER_CACHE
-    return RSFilterCache::Instance().GetMaterialFilterFromCache(materialParam, materialR->colorMode_);
-#else
     return std::make_shared<RSMaterialFilter>(materialParam, materialR->colorMode_);
-#endif
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::Multiply(float rhs)
@@ -316,11 +272,7 @@ std::shared_ptr<RSFilter> RSMaterialFilter::Multiply(float rhs)
     materialParam.saturation = saturation_ * rhs;
     materialParam.brightness = brightness_ * rhs;
     materialParam.maskColor = maskColor_ * rhs;
-#ifdef RS_ENABLE_FILTER_CACHE
-    return RSFilterCache::Instance().GetMaterialFilterFromCache(materialParam, colorMode_);
-#else
     return std::make_shared<RSMaterialFilter>(materialParam, colorMode_);
-#endif
 }
 
 std::shared_ptr<RSFilter> RSMaterialFilter::Negate()
@@ -330,39 +282,69 @@ std::shared_ptr<RSFilter> RSMaterialFilter::Negate()
     materialParam.saturation = -saturation_;
     materialParam.brightness = -brightness_;
     materialParam.maskColor = RSColor(0x00000000) - maskColor_;
-#ifdef RS_ENABLE_FILTER_CACHE
-    return RSFilterCache::Instance().GetMaterialFilterFromCache(materialParam, colorMode_);
-#else
     return std::make_shared<RSMaterialFilter>(materialParam, colorMode_);
-#endif
 }
 
-#ifndef USE_ROSEN_DRAWING
-void RSMaterialFilter::DrawImageRect(
-    SkCanvas& canvas, const sk_sp<SkImage>& image, const SkRect& src, const SkRect& dst) const
-#else
 void RSMaterialFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
-#endif
 {
-#ifndef USE_ROSEN_DRAWING
-    auto paint = GetPaint();
-#ifdef NEW_SKIA
+    auto brush = GetBrush();
     // if kawase blur failed, use gauss blur
-    KawaseParameter param = KawaseParameter(src, dst, radius_, colorFilter_, paint.getAlphaf());
-    if (useKawase_ && kawaseFunc_->ApplyKawaseBlur(canvas, image, param)) {
+    std::shared_ptr<Drawing::Image> greyImage = image;
+    if (greyCoef_.has_value()) {
+        greyImage = RSPropertiesPainter::DrawGreyAdjustment(canvas, image, greyCoef_.value());
+    }
+    if (greyImage == nullptr) {
+        greyImage = image;
+    }
+
+    // if hps blur failed, use kawase blur
+    Drawing::HpsBlurParameter hpsParam = Drawing::HpsBlurParameter(src, dst, GetRadius(), saturation_, brightness_);
+    if (HPS_BLUR_ENABLED &&
+        HpsBlurFilter::GetHpsBlurFilter().ApplyHpsBlur(canvas, greyImage, hpsParam, brush.GetColor().GetAlphaF())) {
+        RS_OPTIONAL_TRACE_NAME("ApplyHPSBlur " + std::to_string(GetRadius()));
         return;
     }
-    canvas.drawImageRect(image.get(), src, dst, SkSamplingOptions(), &paint, SkCanvas::kStrict_SrcRectConstraint);
-#else
-    canvas.drawImageRect(image.get(), src, dst, &paint);
-#endif
-#else
-    auto brush = GetBrush();
+
+    static bool DDGR_ENABLED = RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR;
+    KawaseParameter param = KawaseParameter(src, dst, radius_, colorFilter_, brush.GetColor().GetAlphaF());
+    if (!DDGR_ENABLED && KAWASE_BLUR_ENABLED &&
+        KawaseBlurFilter::GetKawaseBlurFilter()->ApplyKawaseBlur(canvas, greyImage, param)) {
+        return;
+    }
     canvas.AttachBrush(brush);
-    canvas.DrawImageRect(*image, src, dst, Drawing::SamplingOptions());
+    canvas.DrawImageRect(*greyImage, src, dst, Drawing::SamplingOptions());
     canvas.DetachBrush();
-#endif
+}
+
+void RSMaterialFilter::SetGreyCoef(const std::optional<Vector2f>& greyCoef)
+{
+    greyCoef_ = greyCoef;
+}
+
+float RSMaterialFilter::GetRadius() const
+{
+    return radius_;
+}
+
+float RSMaterialFilter::GetSaturation() const
+{
+    return saturation_;
+}
+
+float RSMaterialFilter::GetBrightness() const
+{
+    return brightness_;
+}
+
+RSColor RSMaterialFilter::GetMaskColor() const
+{
+    return maskColor_;
+}
+
+BLUR_COLOR_MODE RSMaterialFilter::GetColorMode() const
+{
+    return colorMode_;
 }
 
 bool RSMaterialFilter::CanSkipFrame() const
@@ -370,5 +352,41 @@ bool RSMaterialFilter::CanSkipFrame() const
     constexpr float HEAVY_BLUR_THRESHOLD = 25.0f;
     return radius_ > HEAVY_BLUR_THRESHOLD;
 };
+
+bool RSMaterialFilter::IsNearEqual(const std::shared_ptr<RSFilter>& other, float threshold) const
+{
+    auto otherMaterialFilter = std::static_pointer_cast<RSMaterialFilter>(other);
+    if (otherMaterialFilter == nullptr) {
+        ROSEN_LOGE("RSMaterialFilter::IsNearEqual: the types of filters are different.");
+        return true;
+    }
+    return ROSEN_EQ(radius_, otherMaterialFilter->radius_, 1.0f) &&
+           ROSEN_EQ(saturation_, otherMaterialFilter->saturation_, threshold) &&
+           ROSEN_EQ(brightness_, otherMaterialFilter->brightness_, threshold) &&
+           maskColor_.IsNearEqual(otherMaterialFilter->maskColor_, 0);
+}
+
+bool RSMaterialFilter::IsNearZero(float threshold) const
+{
+    return ROSEN_EQ(radius_, 0.0f, threshold);
+}
+
+bool RSMaterialFilter::IsEqual(const std::shared_ptr<RSFilter>& other) const
+{
+    auto otherMaterialFilter = std::static_pointer_cast<RSMaterialFilter>(other);
+    if (otherMaterialFilter == nullptr) {
+        ROSEN_LOGE("RSMaterialFilter::IsEqual: the types of filters are different.");
+        return true;
+    }
+    return ROSEN_EQ(radius_, otherMaterialFilter->radius_, 1.0f) &&
+           ROSEN_EQ(saturation_, otherMaterialFilter->saturation_) &&
+           ROSEN_EQ(brightness_, otherMaterialFilter->brightness_) &&
+           maskColor_.IsNearEqual(otherMaterialFilter->maskColor_, 0);
+}
+
+bool RSMaterialFilter::IsEqualZero() const
+{
+    return ROSEN_EQ(radius_, 0.0f);
+}
 } // namespace Rosen
 } // namespace OHOS

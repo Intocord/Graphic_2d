@@ -59,8 +59,10 @@ HWTEST_F(PenTest, CreateAndDestroy001, TestSize.Level1)
 HWTEST_F(PenTest, CopyConstructor001, TestSize.Level1)
 {
     Pen oldPen;
-    auto pen = std::make_unique<Pen>(oldPen);
-    ASSERT_TRUE(pen != nullptr);
+    Pen pen{oldPen};
+    ASSERT_TRUE(pen == oldPen);
+    pen.SetWidth(1);
+    ASSERT_TRUE(pen != oldPen);
 }
 
 /**
@@ -371,6 +373,38 @@ HWTEST_F(PenTest, GetterAndSetterOfAlpha002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetterAndSetterOfAlphaf001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfAlphaf001, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
+    scalar alpha = 0;
+    pen->SetAlphaF(alpha);
+    ASSERT_TRUE(IsScalarAlmostEqual(alpha, pen->GetAlphaF()));
+}
+
+/**
+ * @tc.name: GetterAndSetterOfWidth001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfWidth001, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
+    scalar w = 0;
+    pen->SetWidth(w);
+    ASSERT_TRUE(IsScalarAlmostEqual(w, pen->GetWidth()));
+}
+
+/**
  * @tc.name: SetAlphaF001
  * @tc.desc:
  * @tc.type: FUNC
@@ -521,6 +555,54 @@ HWTEST_F(PenTest, GetterAndSetterOfBlendMode002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetterAndSetterOfBlender001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfBlender001, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
+    std::shared_ptr<Blender> blender = std::make_unique<Blender>();
+    pen->SetBlender(blender);
+    ASSERT_EQ(blender, pen->GetBlender());
+}
+
+/**
+ * @tc.name: GetterAndSetterOfBlenderEnabled001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfBlenderEnabled001, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
+    pen->SetBlenderEnabled(true);
+    auto result = pen->GetBlenderEnabled();
+    EXPECT_TRUE(result == true);
+}
+
+/**
+ * @tc.name: GetterAndSetterOfBlenderEnabled002
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfBlenderEnabled002, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
+    pen->SetBlenderEnabled(false);
+    auto result = pen->GetBlenderEnabled();
+    EXPECT_TRUE(result == false);
+}
+
+/**
  * @tc.name: GetterAndSetterOfAntiAlias001
  * @tc.desc:
  * @tc.type: FUNC
@@ -603,6 +685,7 @@ HWTEST_F(PenTest, GetterAndSetterOfFilter001, TestSize.Level1)
     pen->SetFilter(filter);
     auto result = pen->GetFilter();
     EXPECT_EQ(result, filter);
+    EXPECT_TRUE(pen->HasFilter());
 }
 
 /**
@@ -620,6 +703,7 @@ HWTEST_F(PenTest, GetterAndSetterOfFilter002, TestSize.Level1)
     pen->SetFilter(filter);
     auto result = pen->GetFilter();
     EXPECT_EQ(result, filter);
+    EXPECT_TRUE(pen->HasFilter());
 }
 
 /**
@@ -633,6 +717,24 @@ HWTEST_F(PenTest, GetterAndSetterOfShaderEffect001, TestSize.Level1)
 {
     auto pen = std::make_unique<Pen>();
     ASSERT_TRUE(pen != nullptr);
+    auto shaderEffect = ShaderEffect::CreateColorShader(1);
+    ASSERT_TRUE(shaderEffect != nullptr);
+    pen->SetShaderEffect(shaderEffect);
+    auto result = pen->GetShaderEffect();
+    EXPECT_EQ(result, shaderEffect);
+}
+
+/**
+ * @tc.name: GetterAndSetterOfPathEffect003
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetterAndSetterOfPathEffect003, TestSize.Level1)
+{
+    auto pen = std::make_unique<Pen>();
+    ASSERT_TRUE(pen != nullptr);
     auto pathEffect = std::make_shared<PathEffect>(PathEffect::PathEffectType::NO_TYPE, 0.5f);
     ASSERT_TRUE(pathEffect != nullptr);
     pen->SetPathEffect(pathEffect);
@@ -642,13 +744,13 @@ HWTEST_F(PenTest, GetterAndSetterOfShaderEffect001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetterAndSetterOfShaderEffect002
+ * @tc.name: GetterAndSetterOfPathEffect004
  * @tc.desc:
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(PenTest, GetterAndSetterOfShaderEffect002, TestSize.Level1)
+HWTEST_F(PenTest, GetterAndSetterOfPathEffect004, TestSize.Level1)
 {
     auto pen = std::make_unique<Pen>();
     ASSERT_TRUE(pen != nullptr);
@@ -689,6 +791,29 @@ HWTEST_F(PenTest, OverrideEquals002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: OverrideEquals003
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.require: AR20240104201189
+ * @tc.author:
+ */
+HWTEST_F(PenTest, OverrideEquals003, TestSize.Level1)
+{
+    Pen pen1;
+    // 1.f 2.f  3.f and 0x12345678 is setted to compare.
+    float radius = 1.f;
+    Point point{2.f, 3.f};
+    Color color = Color(0x12345678);
+    std::shared_ptr<BlurDrawLooper> blurDrawLooper = BlurDrawLooper::CreateBlurDrawLooper(radius,
+        point.GetX(), point.GetY(), color);
+    pen1.SetLooper(blurDrawLooper);
+    Pen pen2 = pen1;
+    EXPECT_TRUE(pen1 == pen2);
+    pen2.SetLooper(nullptr);
+    EXPECT_TRUE(pen1 != pen2);
+}
+
+/**
  * @tc.name: OverrideNotEquals001
  * @tc.desc:
  * @tc.type: FUNC
@@ -713,7 +838,67 @@ HWTEST_F(PenTest, OverrideNotEquals002, TestSize.Level1)
 {
     Pen pen1 = Pen(128);
     Pen pen2 = Pen(0);
-    EXPECT_TRUE(pen1 != pen1);
+    EXPECT_TRUE(pen1 != pen2);
+}
+
+/**
+ * @tc.name: SetLoop001
+ * @tc.desc: Test for SetLooper
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, SetLoop001, TestSize.Level1)
+{
+    Pen pen;
+    auto looper = BlurDrawLooper::CreateBlurDrawLooper(1.0, 1, 1, Color::COLOR_BLACK);
+    pen.SetLooper(looper);
+    EXPECT_TRUE(looper == pen.GetLooper());
+}
+
+/**
+ * @tc.name: GetFillPath001
+ * @tc.desc: Test for GetFillPath
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, GetFillPath001, TestSize.Level1)
+{
+    Pen pen;
+    pen.SetWidth(10);
+    pen.SetPathEffect(PathEffect::CreateCornerPathEffect(10));
+    Path srcPath;
+    Path dstPath;
+    srcPath.LineTo(100, 100); // 100: x, y
+    Rect rect(0, 0, 100, 100); // 100: right, bottom
+    Matrix matrix;
+    bool ret = false;
+    ret = pen.GetFillPath(srcPath, dstPath, &rect, matrix);
+    EXPECT_TRUE(ret);
+    ret = pen.GetFillPath(srcPath, dstPath, nullptr, matrix);
+    EXPECT_TRUE(ret);
+}
+
+/**
+ * @tc.name: Dump001
+ * @tc.desc: Test for Dump
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(PenTest, Dump001, TestSize.Level1)
+{
+    Pen pen = Pen(100);
+    pen.SetWidth(10);
+    pen.SetMiterLimit(100.0f);
+    pen.SetJoinStyle(Pen::JoinStyle::ROUND_JOIN);
+    pen.SetCapStyle(Pen::CapStyle::FLAT_CAP);
+    pen.SetPathEffect(PathEffect::CreateCornerPathEffect(10));
+    pen.SetBlenderEnabled(true);
+    std::string dump = "";
+    pen.Dump(dump);
+    EXPECT_TRUE(dump != "");
 }
 } // namespace Drawing
 } // namespace Rosen

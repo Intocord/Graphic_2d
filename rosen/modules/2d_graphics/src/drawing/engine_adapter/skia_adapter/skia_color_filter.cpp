@@ -14,27 +14,41 @@
  */
 
 #include "skia_color_filter.h"
+#include "skia_helper.h"
 
 #include "include/effects/SkLumaColorFilter.h"
 #include "include/effects/SkOverdrawColorFilter.h"
+#include "src/core/SkColorFilterBase.h"
 
 #include "effect/color_filter.h"
+#include "utils/data.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 SkiaColorFilter::SkiaColorFilter() noexcept : filter_(nullptr) {}
 
+static SkColorFilters::Clamp ConverToSkClamp(Drawing::Clamp clamp)
+{
+    return (clamp == Drawing::Clamp::YES_CLAMP ? SkColorFilters::Clamp::kYes : SkColorFilters::Clamp::kNo);
+}
+
 void SkiaColorFilter::InitWithBlendMode(ColorQuad c, BlendMode mode)
 {
     filter_ = SkColorFilters::Blend(static_cast<SkColor>(c), static_cast<SkBlendMode>(mode));
 }
 
-void SkiaColorFilter::InitWithColorMatrix(const ColorMatrix& m)
+void SkiaColorFilter::InitWithColorMatrix(const ColorMatrix& m, Clamp clamp)
 {
     scalar dst[ColorMatrix::MATRIX_SIZE];
     m.GetArray(dst);
-    filter_ = SkColorFilters::Matrix(dst);
+    filter_ = SkColorFilters::Matrix(dst, ConverToSkClamp(clamp));
+}
+
+void SkiaColorFilter::InitWithColorFloat(const float f[20], Clamp clamp)
+{
+    filter_ = SkColorFilters::Matrix(f, ConverToSkClamp(clamp));
 }
 
 void SkiaColorFilter::InitWithLinearToSrgbGamma()
@@ -64,6 +78,17 @@ void SkiaColorFilter::Compose(const ColorFilter& f)
     }
 }
 
+void SkiaColorFilter::InitWithCompose(const float f1[MATRIX_SIZE], const float f2[MATRIX_SIZE], Clamp clamp)
+{
+    filter_ = SkColorFilters::Compose(SkColorFilters::Matrix(f1, ConverToSkClamp(clamp)),
+        SkColorFilters::Matrix(f2, ConverToSkClamp(clamp)));
+}
+
+void SkiaColorFilter::InitWithOverDrawColor(const ColorQuad colors[OVER_DRAW_COLOR_NUM])
+{
+    filter_ = SkOverdrawColorFilter::MakeWithSkColors(colors);
+}
+
 void SkiaColorFilter::InitWithLuma()
 {
     filter_ = SkLumaColorFilter::Make();
@@ -78,6 +103,37 @@ void SkiaColorFilter::SetColorFilter(const sk_sp<SkColorFilter>& filter)
 {
     filter_ = filter;
 }
+
+std::shared_ptr<Data> SkiaColorFilter::Serialize() const
+{
+    if (filter_ == nullptr) {
+        LOGD("SkiaColorFilter::Serialize, filter_ is nullptr!");
+        return nullptr;
+    }
+
+    return SkiaHelper::FlattenableSerialize(filter_.get());
+}
+
+bool SkiaColorFilter::Deserialize(std::shared_ptr<Data> data)
+{
+    if (data == nullptr) {
+        LOGD("SkiaColorFilter::Deserialize, data is invalid!");
+        return false;
+    }
+
+    filter_ = SkiaHelper::FlattenableDeserialize<SkColorFilterBase>(data);
+    return true;
+}
+
+bool SkiaColorFilter::AsAColorMatrix(scalar matrix[MATRIX_SIZE]) const
+{
+    if (filter_ == nullptr) {
+        LOGD("SkiaColorFilter::AsAColorMatrix filter_ is nullptr!");
+        return false;
+    }
+    return filter_->asAColorMatrix(matrix);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

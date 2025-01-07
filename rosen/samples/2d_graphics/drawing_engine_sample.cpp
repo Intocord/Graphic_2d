@@ -25,6 +25,13 @@
 #include <iostream>
 
 #include "include/core/SkBitmap.h"
+#include "include/core/SkCanvas.h"
+#include "draw/canvas.h"
+
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#include "surface_ohos_vulkan.h"
+#endif
 
 using namespace OHOS;
 using namespace OHOS::Rosen;
@@ -37,9 +44,11 @@ DrawingEngineSample::~DrawingEngineSample()
 {
     if (benchMark_ != nullptr) {
         delete benchMark_;
+        benchMark_ = nullptr;
     }
     if (drawingProxy != nullptr) {
         delete drawingProxy;
+        drawingProxy = nullptr;
     }
 }
 
@@ -85,7 +94,7 @@ void DrawingEngineSample::Run()
 
     auto runner = OHOS::AppExecFwk::EventRunner::Create(false);
     auto handler = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
-    g_receiver = new VSyncReceiver(vsyncConnection, handler);
+    g_receiver = new VSyncReceiver(vsyncConnection, nullptr, handler, "DrawingEngineSample");
     g_receiver->Init();
     handler->PostTask(std::bind(&DrawingEngineSample::Init, this));
     runner->Run();
@@ -181,7 +190,7 @@ void DrawingEngineSample::OnBufferAvailable()
 {
 }
 
-void DrawingEngineSample::ExcuteBenchMark(SkCanvas* canvas)
+void DrawingEngineSample::ExcuteBenchMark(Drawing::Canvas* canvas)
 {
     std::cout << "ExcuteBenchMark benchmark is " << benchMark_ << std::endl;
     if (benchMark_ == nullptr) {
@@ -194,26 +203,40 @@ void DrawingEngineSample::ExcuteBenchMark(SkCanvas* canvas)
 
 SurfaceError DrawingEngineSample::DoDraw()
 {
-    LOGI("DrawingEngineSample::DoDraw+");
-    std::shared_ptr<SurfaceBase> surface = OHOS::Rosen::SurfaceOhos::CreateSurface(drawingPSurface);
-    if (surface == nullptr) {
+    std::cout << "DrawingEngineSample::DoDraw+" << std::endl;
+    if (surface_ == nullptr) {
+        surface_ = OHOS::Rosen::SurfaceOhos::CreateSurface(drawingPSurface);
+    }
+    if (surface_ == nullptr) {
+        std::cout << "DrawingEngineSample::surface_ is nullptr" << std::endl;
         return SURFACE_ERROR_ERROR;
     }
-    surface->SetDrawingProxy(drawingProxy);
+    surface_->SetDrawingProxy(drawingProxy);
 
-    auto surfaceFrame = surface->RequestFrame(drawingWidth, drawingHeight);
+    std::unique_ptr<SurfaceFrame> surfaceFrame;
+
+#ifdef RS_ENABLE_VK
+    // For skia and DDGR by Nativewindow
+    surfaceFrame = surface_->NativeRequestFrame(drawingWidth, drawingHeight);
     if (surfaceFrame == nullptr) {
         std::cout << "Request Frame Failed" << std::endl;
         return SURFACE_ERROR_ERROR;
     }
+#else
+    // For DDGR by flutter vulkan swapchian and skia-gl by swapbuffer
+    surfaceFrame = surface_->RequestFrame(drawingWidth, drawingHeight);
+#endif
+    Drawing::Canvas* drcanvas = surface_->GetCanvas(surfaceFrame);
+    ExcuteBenchMark(drcanvas);
+#ifdef RS_ENABLE_VK
+    // For skia and DDGR by Nativewindow
+    surface_->NativeFlushFrame(surfaceFrame);
+#else
+    // For DDGR by flutter and skia-gl by swapbuffer
+    surface_->FlushFrame(surfaceFrame);
+#endif
 
-    SkCanvas* canvas = surface->GetCanvas(surfaceFrame);
-
-    ExcuteBenchMark(canvas);
-
-    surface->FlushFrame(surfaceFrame);
-
-    LOGI("DrawingEngineSample::DoDraw-");
+    std::cout << "DrawingEngineSample::DoDraw-" << std::endl;
     return SURFACE_ERROR_OK;
 }
 
@@ -346,6 +369,9 @@ void DrawingEngineSample::OnHotPlugEvent(const std::shared_ptr<HdiOutput> &outpu
      * Currently, IPC communication cannot be nested. Therefore, Vblank registration can be
      * initiated only after the initialization of the device is complete.
      */
+    if (output_ != nullptr) {
+        return;
+    }
     output_ = output;
     deviceConnected_ = connected;
 

@@ -171,10 +171,10 @@ bool RSImageCacheFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     uint64_t uniqueId = GetData<uint64_t>();
-    sk_sp<SkImage> img;
-    RSImageCache::Instance().CacheSkiaImage(uniqueId, img);
-    RSImageCache::Instance().GetSkiaImageCache(uniqueId);
-    RSImageCache::Instance().ReleaseSkiaImageCache(uniqueId);
+    std::shared_ptr<Drawing::Image> img;
+    RSImageCache::Instance().CacheDrawingImage(uniqueId, img);
+    RSImageCache::Instance().GetDrawingImageCache(uniqueId);
+    RSImageCache::Instance().ReleaseDrawingImageCache(uniqueId);
 
     return true;
 }
@@ -191,15 +191,16 @@ bool RSImageFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     RSImage other;
-    SkCanvas canvas;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
     float fLeft = GetData<float>();
     float fTop = GetData<float>();
     float fRight = GetData<float>();
     float fBottom = GetData<float>();
-    SkRect rect { fLeft, fTop, fRight, fBottom };
-    SkPaint paint;
+    Drawing::Rect rect { fLeft, fTop, fRight, fBottom };
+    Drawing::Brush brush;
     bool isBackground = GetData<bool>();
-    sk_sp<SkImage> image;
+    std::shared_ptr<Drawing::Image> image;
     float left = GetData<float>();
     float top = GetData<float>();
     float right = GetData<float>();
@@ -209,38 +210,48 @@ bool RSImageFuzzTest(const uint8_t* data, size_t size)
     int repeatNum = GetData<int>();
     float fX1 = GetData<float>();
     float fY1 = GetData<float>();
-    SkVector vector1 { fX1, fY1 };
     float fX2 = GetData<float>();
     float fY2 = GetData<float>();
-    SkVector vector2 { fX2, fY2 };
     float fX3 = GetData<float>();
     float fY3 = GetData<float>();
-    SkVector vector3 { fX3, fY3 };
     float fX4 = GetData<float>();
     float fY4 = GetData<float>();
-    SkVector vector4 { fX4, fY4 };
-    SkVector radius[] = { vector1, vector2, vector3, vector4 };
+    Drawing::Point vector1 { fX1, fY1 };
+    Drawing::Point vector2 { fX2, fY2 };
+    Drawing::Point vector3 { fX3, fY3 };
+    Drawing::Point vector4 { fX4, fY4 };
+    std::vector<Drawing::Point> radius = { vector1, vector2, vector3, vector4 };
     double scale = GetData<double>();
-    sk_sp<SkData> skData;
+    std::shared_ptr<Drawing::Data> drawingData;
     int width = GetData<int>();
     int height = GetData<int>();
     int id = GetData<int>();
 
+    Drawing::scalar sx = GetData<Drawing::scalar>();
+    Drawing::scalar sy = GetData<Drawing::scalar>();
+    Drawing::scalar sz = GetData<Drawing::scalar>();
+    Drawing::scalar dx = GetData<Drawing::scalar>();
+    Drawing::scalar dy = GetData<Drawing::scalar>();
+    Drawing::scalar dz = GetData<Drawing::scalar>();
+    Drawing::scalar tx = GetData<Drawing::scalar>();
+    Drawing::scalar ty = GetData<Drawing::scalar>();
+    Drawing::scalar tz = GetData<Drawing::scalar>();
+    Drawing::Matrix matrix;
+    matrix.SetMatrix(tx, ty, tz, sx, sy, sz, dx, dy, dz);
+
     RSImage rsImage;
     rsImage.IsEqual(other);
-#ifdef NEW_SKIA
-    rsImage.CanvasDrawImage(canvas, rect, SkSamplingOptions(), paint, isBackground);
-#else
-    rsImage.CanvasDrawImage(canvas, rect, paint, isBackground);
-#endif
+    canvas.AttachBrush(brush);
+    rsImage.CanvasDrawImage(canvas, rect, Drawing::SamplingOptions(), isBackground);
+    canvas.DetachBrush();
     rsImage.SetImage(image);
     rsImage.SetDstRect(dstRect);
     rsImage.SetImageFit(fitNum);
     rsImage.SetImageRepeat(repeatNum);
     rsImage.SetRadius(radius);
     rsImage.SetScale(scale);
-    rsImage.SetCompressData(skData, id, width, height);
-
+    rsImage.SetCompressData(drawingData, id, width, height);
+    rsImage.SetFitMatrix(matrix);
     return true;
 }
 
@@ -259,8 +270,8 @@ bool RSMaskFuzzTest(const uint8_t* data, size_t size)
     double y = GetData<double>();
     double scaleX = GetData<double>();
     double scaleY = GetData<double>();
-    SkPath skPath;
-    SkPaint skPaint;
+    Drawing::Path path;
+    Drawing::Brush brush;
     sk_sp<SkSVGDOM> svgDom;
     MaskType type = GetData<MaskType>();
 
@@ -269,8 +280,8 @@ bool RSMaskFuzzTest(const uint8_t* data, size_t size)
     rsMask.SetSvgY(y);
     rsMask.SetScaleX(scaleX);
     rsMask.SetScaleY(scaleY);
-    rsMask.SetMaskPath(skPath);
-    rsMask.SetMaskPaint(skPaint);
+    rsMask.SetMaskPath(path);
+    rsMask.SetMaskBrush(brush);
     rsMask.SetSvgDom(svgDom);
     rsMask.SetMaskType(type);
 
@@ -287,7 +298,7 @@ bool RSPathFuzzTest(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    SkPath skPath = SkPath();
+    Drawing::Path drPath = Drawing::Path();
     // std::string path = GetStringFromData(STR_LEN);
     float distance = GetData<float>();
     float x = GetData<float>();
@@ -297,7 +308,7 @@ bool RSPathFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<RSPath> rsPath1 = RSPath::CreateRSPath();
 
     rsPath1->GetPosTan(distance, pos, degrees);
-    rsPath1->SetSkiaPath(skPath);
+    rsPath1->SetDrawingPath(drPath);
 
     return true;
 }
@@ -313,8 +324,8 @@ bool RSShaderFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     std::shared_ptr<RSShader> shaderPtr = RSShader::CreateRSShader();
-    sk_sp<SkShader> skShader;
-    shaderPtr->SetSkShader(skShader);
+    std::shared_ptr<Drawing::ShaderEffect> shader;
+    shaderPtr->SetDrawingShader(shader);
 
     return true;
 }

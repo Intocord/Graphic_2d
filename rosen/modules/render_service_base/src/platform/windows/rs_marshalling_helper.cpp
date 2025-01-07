@@ -19,37 +19,13 @@
 #include <message_parcel.h>
 #include <unistd.h>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkDrawable.h"
-#include "include/core/SkImage.h"
-#include "include/core/SkMatrix.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkPicture.h"
-#include "include/core/SkSerialProcs.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkTextBlob.h"
-#include "include/core/SkTypeface.h"
-#include "include/core/SkVertices.h"
-#ifdef NEW_SKIA
-#include "include/core/SkSamplingOptions.h"
-#include "src/core/SkVerticesPriv.h"
-#endif
-#endif
 #include "securec.h"
-#ifndef USE_ROSEN_DRAWING
-#include "src/core/SkAutoMalloc.h"
-#include "src/core/SkPaintPriv.h"
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
-#include "src/image/SkImage_Base.h"
-#else
-#include "recording/recording_shader_effect.h"
-#include "recording/recording_path.h"
-#endif
 
 #include "animation/rs_render_curve_animation.h"
 #include "animation/rs_render_interpolating_spring_animation.h"
 #include "animation/rs_render_keyframe_animation.h"
+#include "animation/rs_render_particle.h"
+#include "animation/rs_particle_noise_field.h"
 #include "animation/rs_render_path_animation.h"
 #include "animation/rs_render_spring_animation.h"
 #include "animation/rs_render_transition.h"
@@ -58,10 +34,7 @@
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_render_modifier.h"
-#ifndef USE_ROSEN_DRAWING
-#include "pipeline/rs_draw_cmd.h"
-#include "pipeline/rs_draw_cmd_list.h"
-#endif
+#include "property/rs_properties_def.h"
 #include "pixel_map.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_blur_filter.h"
@@ -70,7 +43,9 @@
 #include "render/rs_image.h"
 #include "render/rs_image_base.h"
 #include "render/rs_light_up_effect_filter.h"
+#include "render/rs_magnifier_para.h"
 #include "render/rs_material_filter.h"
+#include "render/rs_motion_blur_filter.h"
 #include "render/rs_path.h"
 #include "render/rs_shader.h"
 #include "transaction/rs_ashmem_helper.h"
@@ -111,26 +86,7 @@ static inline sk_sp<T> sk_reinterpret_cast(sk_sp<P> ptr)
 }
 } // namespace
 
-#ifndef USE_ROSEN_DRAWING
-// SkData
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, sk_sp<SkData> val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkData>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::SkipSkData(Parcel& parcel)
-{
-    return {};
-}
 
-bool RSMarshallingHelper::UnmarshallingWithCopy(Parcel& parcel, sk_sp<SkData>& val)
-{
-    return {};
-}
-#else
 // Drawing::Data
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, std::shared_ptr<Drawing::Data> val)
 {
@@ -151,59 +107,18 @@ bool RSMarshallingHelper::UnmarshallingWithCopy(Parcel& parcel, std::shared_ptr<
 {
     return {};
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-// SkTypeface serial proc
-sk_sp<SkData> RSMarshallingHelper::SerializeTypeface(SkTypeface* tf, void* ctx)
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, std::shared_ptr<Drawing::Typeface>& typeface)
 {
     return {};
 }
 
-// SkTypeface deserial proc
-sk_sp<SkTypeface> RSMarshallingHelper::DeserializeTypeface(const void* data, size_t length, void* ctx)
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::Typeface>& typeface)
 {
     return {};
 }
 
-// SkTextBlob
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkTextBlob>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkTextBlob>& val)
-{
-    return {};
-}
-
-// SkPaint
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkPaint& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkPaint& val)
-{
-    return {};
-}
-#endif
-
-#ifndef USE_ROSEN_DRAWING
-// SkImage
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkImage>& val)
-{
-    return {};
-}
-
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkImage>& val)
-{
-    return {};
-}
-
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkImage>& val, void*& imagepixelAddr)
-{
-    return {};
-}
-#else
+// Drawing::Image
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Drawing::Image>& val)
 {
     return {};
@@ -213,125 +128,14 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
 {
     return {};
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-bool RSMarshallingHelper::SkipSkImage(Parcel& parcel)
-{
-    return {};
-}
-#else
 bool RSMarshallingHelper::SkipImage(Parcel& parcel)
 {
     return {};
 }
-#endif
 
-#ifndef USE_ROSEN_DRAWING
-// SkPicture
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkPicture>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkPicture>& val)
-{
-    return {};
-}
-
-// SkVertices
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkVertices>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkVertices>& val)
-{
-    return {};
-}
-
-// SkRect
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkRect& rect)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkRect& rect)
-{
-    return {};
-}
-
-// SkRegion
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkRegion& region)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkRegion& region)
-{
-    return {};
-}
-
-// SkBitmap
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkBitmap& val)
-{
-    return {};
-}
-
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkBitmap& val)
-{
-    return {};
-}
-
-// SKPath
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkPath& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkPath& val)
-{
-    return {};
-}
-
-// SkFlattenable
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkFlattenable>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkFlattenable>& val)
-{
-    return {};
-}
-
-// SkDrawable
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkDrawable>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkDrawable>& val)
-{
-    return {};
-}
-
-// SkImageFilter
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const sk_sp<SkImageFilter>& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, sk_sp<SkImageFilter>& val)
-{
-    return {};
-}
-#endif
 
 // RSShader
-#ifndef USE_ROSEN_DRAWING
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSShader>& val)
-{
-    return {};
-}
-
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSShader>& val)
-{
-    return {};
-}
-#else
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSShader>& val)
 {
     return {};
@@ -351,7 +155,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, Drawing::Matrix& val)
 {
     return {};
 }
-#endif
 
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSLinearGradientBlurPara>& val)
 {
@@ -363,8 +166,118 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSLinear
     return {};
 }
 
+// MotionBlurPara
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<MotionBlurParam>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<MotionBlurParam>& val)
+{
+    return {};
+}
+
+// MagnifierPara
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSMagnifierParams>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSMagnifierParams>& val)
+{
+    return {};
+}
+
+// Particle
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<EmitterUpdater>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<EmitterUpdater>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::vector<std::shared_ptr<EmitterUpdater>>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::vector<std::shared_ptr<EmitterUpdater>>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleNoiseField>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleNoiseField>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleNoiseFields>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleNoiseFields>& val)
+{
+    return {};
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const EmitterConfig& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, EmitterConfig& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const ParticleVelocity& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, ParticleVelocity& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const RenderParticleParaType<float>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, RenderParticleParaType<float>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const RenderParticleColorParaType& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, RenderParticleColorParaType& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleRenderParams>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleRenderParams>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::vector<std::shared_ptr<ParticleRenderParams>>& val)
+{
+    return {};
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::vector<std::shared_ptr<ParticleRenderParams>>& val)
+{
+    return {};
+}
+
 // RSPath
-#ifndef USE_ROSEN_DRAWING
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSPath>& val)
 {
     return {};
@@ -374,17 +287,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSPath>&
 {
     return {};
 }
-#else
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSPath>& val)
-{
-    return {};
-}
-
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSPath>& val)
-{
-    return {};
-}
-#endif
 
 // RSMask
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSMask>& val)
@@ -461,32 +363,19 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, RRectT<float>& val)
     return {};
 }
 
-#ifndef USE_ROSEN_DRAWING
-#ifdef NEW_SKIA
-// SkPaint
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const SkSamplingOptions& val)
-{
-    return {};
-}
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, SkSamplingOptions& val)
-{
-    return {};
-}
-#endif
-#endif
 
-#ifdef USE_ROSEN_DRAWING
 // Drawing::DrawCmdList
-bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val)
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val,
+    bool isRecordCmd)
 {
     return {};
 }
 
-bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val)
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val,
+    uint32_t* opItemCount)
 {
     return {};
 }
-#endif
 
 #define MARSHALLING_AND_UNMARSHALLING(TYPE)                                                 \
     bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<TYPE>& val) \
@@ -499,9 +388,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
     }
 MARSHALLING_AND_UNMARSHALLING(RSRenderTransition)
 MARSHALLING_AND_UNMARSHALLING(RSRenderTransitionEffect)
-#ifndef USE_ROSEN_DRAWING
-MARSHALLING_AND_UNMARSHALLING(DrawCmdList)
-#endif
 #undef MARSHALLING_AND_UNMARSHALLING
 
 #define MARSHALLING_AND_UNMARSHALLING(TEMPLATE)                                                    \
@@ -515,6 +401,7 @@ MARSHALLING_AND_UNMARSHALLING(DrawCmdList)
     }
 
 MARSHALLING_AND_UNMARSHALLING(RSRenderCurveAnimation)
+MARSHALLING_AND_UNMARSHALLING(RSRenderParticleAnimation)
 MARSHALLING_AND_UNMARSHALLING(RSRenderInterpolatingSpringAnimation)
 MARSHALLING_AND_UNMARSHALLING(RSRenderKeyframeAnimation)
 MARSHALLING_AND_UNMARSHALLING(RSRenderSpringAnimation)
@@ -565,35 +452,14 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     template bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<TEMPLATE<TYPE>>& val); \
     template bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<TEMPLATE<TYPE>>& val);
 
-#ifndef USE_ROSEN_DRAWING
-#define BATCH_EXPLICIT_INSTANTIATION(TEMPLATE)                            \
-    EXPLICIT_INSTANTIATION(TEMPLATE, bool)                                \
-    EXPLICIT_INSTANTIATION(TEMPLATE, float)                               \
-    EXPLICIT_INSTANTIATION(TEMPLATE, int)                                 \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Color)                               \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Gravity)                             \
-    EXPLICIT_INSTANTIATION(TEMPLATE, ForegroundColorStrategyType)         \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Matrix3f)                            \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Quaternion)                          \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSFilter>)           \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSImage>)            \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMask>)             \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSPath>)             \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSShader>)           \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSLinearGradientBlurPara>)    \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Vector2f)                            \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Vector4<uint32_t>)                   \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Vector4<Color>)                      \
-    EXPLICIT_INSTANTIATION(TEMPLATE, Vector4f)                            \
-    EXPLICIT_INSTANTIATION(TEMPLATE, RRectT<float>)                       \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<DrawCmdList>)        \
-    EXPLICIT_INSTANTIATION(TEMPLATE, SkMatrix)
-#else
 #define BATCH_EXPLICIT_INSTANTIATION(TEMPLATE)                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, bool)                         \
     EXPLICIT_INSTANTIATION(TEMPLATE, float)                        \
     EXPLICIT_INSTANTIATION(TEMPLATE, int)                          \
     EXPLICIT_INSTANTIATION(TEMPLATE, Color)                        \
+    EXPLICIT_INSTANTIATION(TEMPLATE, RSDynamicBrightnessPara)      \
+    EXPLICIT_INSTANTIATION(TEMPLATE, RSWaterRipplePara)            \
+    EXPLICIT_INSTANTIATION(TEMPLATE, RSFlyOutPara)                 \
     EXPLICIT_INSTANTIATION(TEMPLATE, Gravity)                      \
     EXPLICIT_INSTANTIATION(TEMPLATE, GradientDirection)            \
     EXPLICIT_INSTANTIATION(TEMPLATE, ForegroundColorStrategyType)  \
@@ -605,13 +471,19 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSPath>)      \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSShader>)    \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSLinearGradientBlurPara>)    \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<MotionBlurParam>)    \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMagnifierParams>)  \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<EmitterUpdater>)           \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::vector<std::shared_ptr<EmitterUpdater>>)  \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleNoiseField>)           \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleNoiseFields>)           \
+    EXPLICIT_INSTANTIATION(TEMPLATE, RSRenderParticleVector)       \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector2f)                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector4<uint32_t>)            \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector4<Color>)               \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector4f)                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<Drawing::DrawCmdList>) \
     EXPLICIT_INSTANTIATION(TEMPLATE, Drawing::Matrix)
-#endif
 
 BATCH_EXPLICIT_INSTANTIATION(RSRenderProperty)
 
@@ -650,7 +522,7 @@ bool RSMarshallingHelper::WriteToParcel(Parcel& parcel, const void* data, size_t
     return {};
 }
 
-const void* RSMarshallingHelper::ReadFromParcel(Parcel& parcel, size_t size)
+const void* RSMarshallingHelper::ReadFromParcel(Parcel& parcel, size_t size, bool& isMalloc)
 {
     return {};
 }
@@ -658,6 +530,25 @@ const void* RSMarshallingHelper::ReadFromParcel(Parcel& parcel, size_t size)
 bool RSMarshallingHelper::SkipFromParcel(Parcel& parcel, size_t size)
 {
     return {};
+}
+void RSMarshallingHelper::BeginNoSharedMem(std::thread::id tid) {}
+void RSMarshallingHelper::EndNoSharedMem() {}
+bool RSMarshallingHelper::GetUseSharedMem(std::thread::id tid)
+{
+    return true;
+}
+bool RSMarshallingHelper::CheckReadPosition(Parcel& parcel)
+{
+    return true;
+}
+void RSMarshallingHelper::SetCallingPid(pid_t callingPid) {}
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val)
+{
+    return true;
+}
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+{
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS

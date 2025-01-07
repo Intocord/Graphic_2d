@@ -18,11 +18,7 @@
 
 #include <memory>
 
-#ifndef USE_ROSEN_DRAWING
-#include "include/core/SkCanvas.h"
-#else
 #include "draw/canvas.h"
-#endif
 #include "rs_base_render_engine.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_processor.h"
@@ -63,11 +59,18 @@ public:
     }
 
 private:
-#ifndef USE_ROSEN_DRAWING
-    std::unique_ptr<SkCanvas> skCanvas_;
-#else
+    void CreateCanvas(int32_t width, int32_t height, bool isMirrored = false);
+    void GetLogicalScreenSize(
+        const RSDisplayRenderNode& node, const ScreenInfo& screenInfo, int32_t& width, int32_t& height);
+    bool CreateProcessor(RSDisplayRenderNode& node);
+    void UpdateDisplayNodeCompositeType(RSDisplayRenderNode& node, const ScreenInfo& screenInfo);
+    void StoreSurfaceNodeAttrsToDisplayNode(RSDisplayRenderNode& displayNode, const RSSurfaceRenderNode& surfaceNode);
+    void RestoreSurfaceNodeAttrsFromDisplayNode(
+        const RSDisplayRenderNode& displayNode, RSSurfaceRenderNode& surfaceNode);
+    void ResetSurfaceNodeAttrsInDisplayNode(RSDisplayRenderNode& displayNode);
+
+private:
     std::unique_ptr<Drawing::Canvas> drawingCanvas_;
-#endif
     std::shared_ptr<RSPaintFilterCanvas> canvas_;
     float globalZOrder_ = 0.0f;
     int32_t offsetX_ = 0;
@@ -75,9 +78,13 @@ private:
     bool isSecurityDisplay_ = false;
     bool mParallelEnable = false;
     bool mForceSerial = false;
+    ScreenId currentVisitDisplay_ = INVALID_SCREEN_ID;
+    std::map<ScreenId, bool> displayHasSecSurface_;
     std::shared_ptr<RSProcessor> processor_ = nullptr;
     std::shared_ptr<RSBaseRenderEngine> processorRenderEngine_ = nullptr;
     bool doAnimate_ = false;
+    std::unordered_map<NodeId, std::vector<std::function<void()>>> foregroundSurfaces_ = {};
+    std::shared_ptr<RSDisplayRenderNode> curDisplayNode_;
 };
 } // namespace Rosen
 } // namespace OHOS

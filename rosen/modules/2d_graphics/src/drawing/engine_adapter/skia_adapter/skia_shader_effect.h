@@ -19,6 +19,7 @@
 #include "include/core/SkShader.h"
 
 #include "impl_interface/shader_effect_impl.h"
+#include "include/effects/SkRuntimeEffect.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -26,33 +27,53 @@ namespace Drawing {
 class SkiaShaderEffect : public ShaderEffectImpl {
 public:
     static inline constexpr AdapterType TYPE = AdapterType::SKIA_ADAPTER;
+
     SkiaShaderEffect() noexcept;
     ~SkiaShaderEffect() override {};
+
     AdapterType GetType() const override
     {
         return AdapterType::SKIA_ADAPTER;
     }
 
     void InitWithColor(ColorQuad color) override;
+
+    void InitWithColorSpace(const Color4f& color, std::shared_ptr<ColorSpace> colorSpace) override;
+
     void InitWithBlend(const ShaderEffect& s1, const ShaderEffect& s2, BlendMode mode) override;
+
     void InitWithImage(const Image& image, TileMode tileX, TileMode tileY, const SamplingOptions& sampling,
         const Matrix& matrix) override;
+    
     void InitWithPicture(const Picture& picture, TileMode tileX, TileMode tileY, FilterMode mode, const Matrix& matrix,
         const Rect& rect) override;
+
     void InitWithLinearGradient(const Point& startPt, const Point& endPt, const std::vector<ColorQuad>& colors,
-        const std::vector<scalar>& pos, TileMode mode) override;
+        const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix) override;
+
     void InitWithRadialGradient(const Point& centerPt, scalar radius, const std::vector<ColorQuad>& colors,
-        const std::vector<scalar>& pos, TileMode mode) override;
-    void InitWithTwoPointConical(const Point& startPt, scalar startRadius, const Point& endPt, scalar endRadius,
-        const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode) override;
+        const std::vector<scalar>& pos, TileMode mode, const Matrix *matrix) override;
+
+    void InitWithTwoPointConical(const Point& startPt, scalar startRadius, const Point& endPt,
+        scalar endRadius, const std::vector<ColorQuad>& colors, const std::vector<scalar>& pos, TileMode mode,
+        const Matrix *matrix) override;
+
     void InitWithSweepGradient(const Point& centerPt, const std::vector<ColorQuad>& colors,
-        const std::vector<scalar>& pos, TileMode mode, scalar startAngle, scalar endAngle) override;
+        const std::vector<scalar>& pos, TileMode mode, scalar startAngle, scalar endAngle,
+        const Matrix *matrix) override;
+
+    void InitWithLightUp(const float& lightUpDeg, const ShaderEffect& imageShader) override;
+
+    void InitWithSdf(const SDFShapeBase& shape) override;
+
     sk_sp<SkShader> GetShader() const;
     /*
      * @brief  Update the member variable to skShader, adaptation layer calls.
      */
     void SetSkShader(const sk_sp<SkShader>& skShader);
 
+    std::shared_ptr<Data> Serialize() const override;
+    bool Deserialize(std::shared_ptr<Data> data) override;
 private:
     sk_sp<SkShader> shader_;
 };

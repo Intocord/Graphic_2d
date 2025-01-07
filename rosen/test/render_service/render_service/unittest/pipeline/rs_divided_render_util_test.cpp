@@ -30,7 +30,10 @@ public:
     void TearDown() override;
 };
 
-void RSDividedRenderUtilTest::SetUpTestCase() {}
+void RSDividedRenderUtilTest::SetUpTestCase()
+{
+    RSTestUtil::InitRenderNodeGC();
+}
 void RSDividedRenderUtilTest::TearDownTestCase() {}
 void RSDividedRenderUtilTest::SetUp() {}
 void RSDividedRenderUtilTest::TearDown() {}
@@ -45,11 +48,13 @@ HWTEST_F(RSDividedRenderUtilTest, CreateBufferDrawParam001, TestSize.Level1)
 {
     RSSurfaceRenderNodeConfig config;
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(config);
-    SkMatrix matrix = SkMatrix::MakeAll(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    node->InitRenderParams();
+    Drawing::Matrix matrix  = Drawing::Matrix();
+    matrix.SetMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
     auto param = RSDividedRenderUtil::CreateBufferDrawParam(*node, true);
     ASSERT_EQ(matrix, param.matrix);
 
-    matrix = SkMatrix::MakeAll(1, 2, 3, 4, 5, 6, 7, 8, 9);
+    matrix.SetMatrix(1, 2, 3, 4, 5, 6, 7, 8, 9);
     node->SetTotalMatrix(matrix);
     param = RSDividedRenderUtil::CreateBufferDrawParam(*node, false);
     ASSERT_EQ(matrix, param.matrix);
@@ -65,7 +70,7 @@ HWTEST_F(RSDividedRenderUtilTest, CreateBufferDrawParam002, TestSize.Level1)
 {
     RSSurfaceRenderNodeConfig config;
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(config);
-
+    node->InitRenderParams();
     auto param = RSDividedRenderUtil::CreateBufferDrawParam(*node, false, true);
     ASSERT_EQ(nullptr, param.buffer);
 

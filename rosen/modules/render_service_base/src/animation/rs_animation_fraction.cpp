@@ -33,7 +33,7 @@ static constexpr int MAX_SPEED = 1000000;
 constexpr const char* ANIMATION_SCALE_NAME = "persist.sys.graphic.animationscale";
 } // namespace
 
-bool RSAnimationFraction::isInitialized_ = false;
+std::atomic<bool> RSAnimationFraction::isInitialized_ = false;
 std::atomic<float> RSAnimationFraction::animationScale_ = 1.0f;
 
 RSAnimationFraction::RSAnimationFraction()
@@ -85,39 +85,53 @@ int64_t RSAnimationFraction::GetLastFrameTime() const
     return lastFrameTime_;
 }
 
+bool RSAnimationFraction::IsStartRunning(const int64_t deltaTime, const int64_t startDelayNs)
+{
+    float animationScale = GetAnimationScale();
+    if (direction_ == ForwardDirection::NORMAL) {
+        if (ROSEN_EQ(animationScale, 0.0f)) {
+            runningTime_ += static_cast<int64_t>(deltaTime * MAX_SPEED);
+        } else {
+            runningTime_ += static_cast<int64_t>(deltaTime * speed_ / animationScale);
+        }
+    } else {
+        if (ROSEN_EQ(animationScale, 0.0f)) {
+            runningTime_ -= static_cast<int64_t>(deltaTime * MAX_SPEED);
+        } else {
+            runningTime_ -= static_cast<int64_t>(deltaTime * speed_ / animationScale);
+        }
+    }
+
+    return runningTime_ > startDelayNs;
+}
+
 std::tuple<float, bool, bool, bool> RSAnimationFraction::GetAnimationFraction(int64_t time)
 {
     int64_t durationNs = duration_ * MS_TO_NS;
     int64_t startDelayNs = startDelay_ * MS_TO_NS;
     int64_t deltaTime = time - lastFrameTime_;
-    lastFrameTime_ = time;
     bool isInStartDelay = false;
     bool isRepeatFinished = false;
     bool isFinished = true;
+
+    // When the UI animation and spring animation are inherited, time will be passed the default value of -1 for
+    // lastFrameTime_, which is a normal situation.
+    if (deltaTime < 0 && time != -1) {
+        ROSEN_LOGE("RSAnimationFraction::GetAnimationFraction, "
+            "current time: %{public}lld is earlier than last frame time: %{public}lld",
+            static_cast<long long>(time), static_cast<long long>(lastFrameTime_));
+    }
+    lastFrameTime_ = time;
 
     if (durationNs <= 0 || (repeatCount_ <= 0 && repeatCount_ != INFINITE)) {
         isFinished = true;
         return { GetEndFraction(), isInStartDelay, isFinished, isRepeatFinished};
     }
     // 1. Calculates the total running fraction of animation
-    float animationScale = GetAnimationScale();
-    if (direction_ == ForwardDirection::NORMAL) {
-        if (animationScale == 0.0) {
-            runningTime_ += static_cast<int64_t>(deltaTime * MAX_SPEED);
-        } else {
-            runningTime_ += static_cast<int64_t>(deltaTime * speed_ / animationScale);
-        }
-    } else {
-        if (animationScale == 0.0) {
-            runningTime_ -= static_cast<int64_t>(deltaTime * MAX_SPEED);
-        } else {
-            runningTime_ -= static_cast<int64_t>(deltaTime * speed_ / animationScale);
-        }
-    }
-    if (runningTime_ < startDelayNs) {
+    if (!IsStartRunning(deltaTime, startDelayNs)) {
         isFinished = IsFinished();
         isInStartDelay = isFinished ? false : true;
-        return { GetStartFraction(), isInStartDelay, isFinished, isRepeatFinished};
+        return { GetStartFraction(), isInStartDelay, isFinished, isRepeatFinished };
     }
 
     // 2. Calculate the running time of the current cycle animation.
@@ -164,9 +178,10 @@ bool RSAnimationFraction::IsFinished() const
 {
     if (direction_ == ForwardDirection::NORMAL) {
         if (repeatCount_ == INFINITE) {
-            return false;
+            // When the animation scale is zero, the infinitely looping animation is considered to be finished
+            return ROSEN_EQ(RSAnimationFraction::GetAnimationScale(), 0.0f);
         }
-        int64_t totalDuration = (duration_ * repeatCount_ + startDelay_) * MS_TO_NS;
+        int64_t totalDuration = (static_cast<int64_t>(duration_) * repeatCount_ + startDelay_) * MS_TO_NS;
         return runningTime_ >= totalDuration;
     } else {
         return runningTime_ <= 0;
@@ -239,6 +254,23 @@ void RSAnimationFraction::ResetFraction()
     currentTimeFraction_ = 0.0f;
     currentRepeatCount_ = 0;
     currentIsReverseCycle_ = false;
+}
+
+int RSAnimationFraction::GetRemainingRepeatCount() const
+{
+    if (repeatCount_ == INFINITE) {
+        return INFINITE;
+    }
+    if (currentRepeatCount_ >= repeatCount_) {
+        return 0;
+    } else {
+        return repeatCount_ - currentRepeatCount_;
+    }
+}
+
+bool RSAnimationFraction::GetCurrentIsReverseCycle() const
+{
+    return currentIsReverseCycle_;
 }
 } // namespace Rosen
 } // namespace OHOS

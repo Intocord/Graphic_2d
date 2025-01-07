@@ -15,33 +15,26 @@
 
 #include "pipeline/rs_uni_render_listener.h"
 
+#include "common/rs_common_def.h"
 #include "pipeline/rs_main_thread.h"
-#include "pipeline/parallel_render/rs_parallel_render_manager.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
 RSUniRenderListener::~RSUniRenderListener() {}
 
-RSUniRenderListener::RSUniRenderListener(std::weak_ptr<RSDisplayRenderNode> displayRenderNode)
-    : displayRenderNode_(displayRenderNode) {}
+RSUniRenderListener::RSUniRenderListener(std::weak_ptr<RSSurfaceHandler> surfaceHandler)
+    : surfaceHandler_(surfaceHandler) {}
 
 void RSUniRenderListener::OnBufferAvailable()
 {
-    auto node = displayRenderNode_.lock();
-    if (node == nullptr) {
-        RS_LOGE("RSUniRenderListener::OnBufferAvailable node is nullptr");
+    auto surfaceHandler = surfaceHandler_.lock();
+    if (surfaceHandler == nullptr) {
+        RS_LOGE("RSUniRenderListener::OnBufferAvailable surfaceHandler is nullptr");
         return;
     }
-    RS_LOGD("RSUniRenderListener::OnBufferAvailable node id:%" PRIu64, node->GetId());
-    node->IncreaseAvailableBuffer();
-#ifdef RS_ENABLE_VK
-    if (node->IsParallelDisplayNode()) {
-        RSParallelRenderManager::Instance()->NotifyUniRenderFinish();
-        return;
-    }
-#endif
-    RSMainThread::Instance()->NotifyUniRenderFinish();
+    RS_LOGD("RSUniRenderListener::OnBufferAvailable node id:%{public}" PRIu64, surfaceHandler->GetNodeId());
+    surfaceHandler->IncreaseAvailableBuffer();
 }
 }
 }

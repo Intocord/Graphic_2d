@@ -15,6 +15,7 @@
  
 #include <string>
 
+
 #define ROSEN_TRACE_BEGIN(tag, name) OHOS::Rosen::RosenTraceBegin(name)
 #define RS_TRACE_BEGIN(name) OHOS::Rosen::RosenTraceBegin(name)
 #define ROSEN_TRACE_END(tag) OHOS::Rosen::RosenTraceEnd()

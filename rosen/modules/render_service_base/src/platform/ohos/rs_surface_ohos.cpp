@@ -39,6 +39,9 @@ GraphicColorGamut RSSurfaceOhos::GetColorSpace() const
 
 uint32_t RSSurfaceOhos::GetQueueSize() const
 {
+    if (producer_ == nullptr) {
+        return 0;
+    }
     return producer_->GetQueueSize();
 }
 
@@ -47,6 +50,11 @@ void RSSurfaceOhos::ClearAllBuffer()
     if (producer_ != nullptr) {
         producer_->Disconnect();
     }
+}
+
+void RSSurfaceOhos::SetTimeOut(int32_t timeOut)
+{
+    timeOut_ = timeOut;
 }
 } // namespace Rosen
 } // namespace OHOS

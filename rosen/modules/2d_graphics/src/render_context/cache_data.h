@@ -28,6 +28,14 @@ namespace OHOS {
 namespace Rosen {
 class CacheData {
 public:
+    enum class ErrorCode {
+        NO_ERR = 0,
+        KEY_NOT_FOUND,
+        VALUE_SIZE_TOO_SAMLL,
+        VALUE_SIZE_OVER_MAX_SIZE,
+        COPY_FAILED
+    };
+
     CacheData(const size_t maxKeySize, const size_t maxValueSize,
         const size_t maxTotalSize, const std::string& fileName);
 
@@ -35,11 +43,14 @@ public:
 
     void Rewrite(const void *key, const size_t keySize, const void *value, const size_t valueSize);
 
-    size_t Get(const void *key, const size_t keySize, void *value, const size_t valueSize);
+    std::tuple<CacheData::ErrorCode, size_t> Get(const void *key, const size_t keySize,
+        void *value, const size_t valueSize);
 
     size_t SerializedSize() const;
 
     int Serialize(uint8_t *buffer, const size_t size) const;
+
+    void CacheReadFromFile(const std::string filePath);
 
     void WriteToFile();
 
@@ -62,6 +73,12 @@ public:
     {
         return shaderPointers_.size();
     }
+
+    bool IsValidFile(uint8_t *buffer, size_t bufferSize);
+
+    uint32_t CrcGen(const uint8_t *buffer, size_t bufferSize);
+
+    void DumpAbnormalCacheToFile(uint8_t *buffer, size_t bufferSize);
 
 private:
     CacheData(const CacheData&);
@@ -158,12 +175,13 @@ private:
     std::vector<ShaderPointer> shaderPointers_;
     size_t numShaders_ = 0;
 
-    const size_t MAX_MULTIPLE_SIZE = 2;
-    const size_t CLEAN_LEVEL = 2;
+    const size_t maxMultipleSize_ = 2;
+    const size_t cleanLevel_ = 2;
     static const size_t ALIGN_FOUR = 3;
     static const int ERR_NUMBER = -1;
-    const int RAND_SHIFT = 16;
-    const int RAND_LENGTH = 3;
+    static const int TIME_MAX_LEN = 80;
+    const int randShift_ = 16;
+    const int randLength_ = 3;
 
     size_t maxKeySize_;
     size_t maxValueSize_;

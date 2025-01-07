@@ -18,6 +18,7 @@
 
 #include "common/rs_common_def.h"
 #include "property/rs_properties.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -42,6 +43,8 @@ public:
     Vector2f GetTranslate() const;
     float GetTranslateZ() const;
     Vector2f GetScale() const;
+    Vector2f GetSkew() const;
+    Vector2f GetPersp() const;
 
     float GetAlpha() const;
     bool GetAlphaOffscreen() const;
@@ -61,7 +64,16 @@ public:
     Vector4<Color> GetBorderColor() const;
     Vector4f GetBorderWidth() const;
     Vector4<uint32_t> GetBorderStyle() const;
+    Vector4f GetBorderDashWidth() const;
+    Vector4f GetBorderDashGap() const;
+    Vector4<Color> GetOutlineColor() const;
+    Vector4f GetOutlineWidth() const;
+    Vector4<uint32_t> GetOutlineStyle() const;
+    Vector4f GetOutlineDashWidth() const;
+    Vector4f GetOutlineDashGap() const;
+    Vector4f GetOutlineRadius() const;
 
+    float GetForegroundEffectRadius() const;
     std::shared_ptr<RSFilter> GetBackgroundFilter() const;
     std::shared_ptr<RSFilter> GetFilter() const;
 
@@ -73,6 +85,8 @@ public:
     float GetShadowRadius() const;
     std::shared_ptr<RSPath> GetShadowPath() const;
     bool GetShadowMask() const;
+    bool GetShadowIsFilled() const;
+    int GetShadowColorStrategy() const;
 
     Gravity GetFrameGravity() const;
 
@@ -84,6 +98,33 @@ public:
     std::shared_ptr<RSMask> GetMask() const;
     float GetSpherizeDegree() const;
     float GetLightUpEffectDegree() const;
+    float GetDynamicDimDegree() const;
+
+    float GetAttractionFractionValue() const;
+    Vector2f GetAttractionDstPointValue() const;
+
+    float GetBackgroundBlurRadius() const;
+    float GetBackgroundBlurSaturation() const;
+    float GetBackgroundBlurBrightness() const;
+    Color GetBackgroundBlurMaskColor() const;
+    int GetBackgroundBlurColorMode() const;
+    float GetBackgroundBlurRadiusX() const;
+    float GetBackgroundBlurRadiusY() const;
+
+    float GetForegroundBlurRadius() const;
+    float GetForegroundBlurSaturation() const;
+    float GetForegroundBlurBrightness() const;
+    Color GetForegroundBlurMaskColor() const;
+    int GetForegroundBlurColorMode() const;
+    float GetForegroundBlurRadiusX() const;
+    float GetForegroundBlurRadiusY() const;
+    
+    float GetLightIntensity() const;
+    Color GetLightColor() const;
+    Vector4f GetLightPosition() const;
+    float GetIlluminatedBorderWidth() const;
+    int GetIlluminatedType() const;
+    float GetBloom() const;
 
     std::string Dump() const;
 private:
