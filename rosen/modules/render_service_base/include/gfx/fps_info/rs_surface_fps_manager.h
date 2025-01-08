@@ -40,6 +40,7 @@ private:
     std::shared_ptr<RSSurfaceFps> GetSurfaceFps(NodeId id) const;
     std::shared_ptr<RSSurfaceFps> GetSurfaceFps(std::string name) const;
     std::unordered_map<NodeId, std::shared_ptr<RSSurfaceFps>> surfaceFpsMap_;
+    std::mutex mutex_;
 };
 }
 #endif

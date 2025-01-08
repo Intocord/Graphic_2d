@@ -36,6 +36,7 @@ bool RSSurfaceFpsManager::RegisterSurfaceFps(NodeId id, std::string name)
 
 bool RSSurfaceFpsManager::UnregisterSurfaceFps(NodeId id)
 {
+    std::unique_lock<std::mutex> lock(mutex_);
     if (surfaceFpsMap_.find(id) == surfaceFpsMap_.end()) {
         RS_LOGE("RSSurfaceFpsManager::Unregister node:%{public}" PRIu64 "not exist.", id);
         return false;
