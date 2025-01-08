@@ -601,9 +601,13 @@ HWTEST_F(HgmFrameRateMgrTest, CollectFrameRateChange, Function | SmallTest | Lev
         {frameRateLinkerId1, nullptr},
         {frameRateLinkerId2, appFrameRateLinker}
     };
-    EXPECT_EQ(mgr.CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers), false);
+    auto [frameRateChanged, appFrameRateChanged] = mgr.CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers);
+    EXPECT_EQ(frameRateChanged, false);
+    EXPECT_EQ(frameRateChanged, true);
     mgr.controller_ = nullptr;
-    EXPECT_EQ(mgr.CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers), false);
+    auto [frameRateChanged, appFrameRateChanged] = mgr.CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers);
+    EXPECT_EQ(frameRateChanged, false);
+    EXPECT_EQ(frameRateChanged, false);
 }
 
 
