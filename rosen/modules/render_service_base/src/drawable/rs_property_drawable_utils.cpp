@@ -516,6 +516,9 @@ void RSPropertyDrawableUtils::DrawColorFilter(
     }
     auto clipBounds = canvas->GetLocalClipBounds();
     Drawing::AutoCanvasRestore acr(*canvas, false);
+    // We remove the incorrect operation of setting the alpha for the brush in SaveLayer.
+    // To avoid changing the behaviour of the function, set the alpha of the brush here.
+    brush.SetAlphaF(canvas->GetAlpha());
     Drawing::SaveLayerOps slo(&clipBounds, &brush, Drawing::SaveLayerOps::Flags::INIT_WITH_PREVIOUS);
     canvas->SaveLayer(slo);
 }
@@ -1080,6 +1083,11 @@ void RSPropertyDrawableUtils::BeginBlender(RSPaintFilterCanvas& canvas, std::sha
 
     // save layer mode
     Drawing::Brush blendBrush_;
+    if (blendModeApplyType == static_cast<int>(RSColorBlendApplyType::SAVE_LAYER)) {
+        blendBrush_.SetAlphaF(canvas.GetAlpha());
+    } else if (blendModeApplyType == static_cast<int>(RSColorBlendApplyType::SAVE_LAYER_ALPHA)) {
+        blendBrush_.SetAlphaF(canvas.GetAlpha() * canvas.GetAlpha());
+    }
     blendBrush_.SetBlender(blender);
     Drawing::SaveLayerOps maskLayerRec(nullptr, &blendBrush_, 0);
     canvas.SaveLayer(maskLayerRec);

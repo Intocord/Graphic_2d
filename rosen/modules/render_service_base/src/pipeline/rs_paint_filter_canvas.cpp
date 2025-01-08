@@ -783,7 +783,8 @@ void RSPaintFilterCanvasBase::SaveLayer(const SaveLayerOps& saveLayerRec)
     Brush brush;
     if (saveLayerRec.GetBrush() != nullptr) {
         brush = *saveLayerRec.GetBrush();
-        OnFilterWithBrush(brush);
+        // The SaveLayer should not modify the alpha value of the brush by default,
+        // which is consistent with the behavior in skia
     }
     SaveLayerOps slo(saveLayerRec.GetBounds(), &brush, saveLayerRec.GetSaveLayerFlags());
 #ifdef SKP_RECORDING_ENABLED

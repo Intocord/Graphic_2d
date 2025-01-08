@@ -85,6 +85,9 @@ void RSRenderParams::ApplyAlphaAndMatrixToCanvas(RSPaintFilterCanvas& canvas, bo
             auto rect = RSPropertiesPainter::Rect2DrawingRect(GetLocalDrawRect());
             Drawing::Brush brush;
             brush.SetAlpha(static_cast<uint32_t>(std::clamp(alpha_, 0.f, 1.f) * UINT8_MAX));
+            // We remove the incorrect operation of setting the alpha for the brush in SaveLayer.
+            // To avoid changing the behaviour of the function, set the alpha of the brush again.
+            brush.SetAlpha(static_cast<uint32_t>(brush.GetAlpha() * canvas.GetAlpha()));
             Drawing::SaveLayerOps slr(&rect, &brush);
             canvas.SaveLayer(slr);
         } else {
