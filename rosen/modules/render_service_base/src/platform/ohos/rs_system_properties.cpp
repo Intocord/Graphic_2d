@@ -116,14 +116,30 @@ bool RSSystemProperties::GetVkQueuePriorityEnable()
     return vkQueuePriorityEnabled;
 }
 
-bool RSSystemProperties::GetInstantRecording()
+int32_t RSSystemProperties::GetInstantRecording()
 {
-    return (system::GetParameter("debug.graphic.instant.recording.enabled", "0") != "0");
+    static CachedHandle handle = CachedParameterCreate("debug.graphic.instant.recording.enabled", "0");
+    int32_t changed = 0;
+    const char* state = CachedParameterGetChanged(handle, &changed);
+    return ConvertToInt(state, 0);
 }
 
-void RSSystemProperties::SetInstantRecording(bool flag)
+void RSSystemProperties::SetInstantRecording(uint32_t param)
 {
-    system::SetParameter("debug.graphic.instant.recording.enabled", flag ? "1" : "0");
+    system::SetParameter("debug.graphic.instant.recording.enabled", std::to_string(param));
+}
+
+int32_t RSSystemProperties::GetRecordingFramenumber()
+{
+    static CachedHandle handle = CachedParameterCreate("debug.graphic.instant.recording.framenumber", "0");
+    int32_t changed = 0;
+    const char* state = CachedParameterGetChanged(handle, &changed);
+    return ConvertToInt(state, 0);
+}
+
+void RSSystemProperties::SetRecordingFramenumber(uint32_t param)
+{
+    system::SetParameter("debug.graphic.instant.recording.framenumber", std::to_string(param));
 }
 
 uint32_t RSSystemProperties::GetBetaRecordingMode()

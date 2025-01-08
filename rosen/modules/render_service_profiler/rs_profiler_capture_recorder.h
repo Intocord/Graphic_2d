@@ -52,6 +52,7 @@ public:
 
     void InvalidateDrawingCanvasNodeId();
     void SetDrawingCanvasNodeId(uint64_t nodeId);
+    bool GetCapturingMode();
 
     // to check if .rdc is recorded and send the filename to client
     static bool PullAndSendRdc();
@@ -69,6 +70,9 @@ private:
     void EndInstantCaptureSKP();
     Drawing::Canvas* TryCaptureMSKP(float width, float height);
     void EndCaptureMSKP();
+    void ResetRecording();
+
+    static std::string GenerateTimestamp();
 
     // used for .rdc capturing
     std::unique_ptr<ExtendRecordingCanvas> recordingCanvas_;
@@ -92,7 +96,11 @@ private:
     bool isMskpActive_ = false;
     uint64_t drawingCanvasNodeId_ = 0;
 
+    int32_t mskpFramenumberLocal_ = 0;
+
     bool profilerEnabled_ = false;
+    bool recordEnabled_ = false;
+    bool dirtyRegion_ = false;
 };
 
 } // namespace OHOS::Rosen

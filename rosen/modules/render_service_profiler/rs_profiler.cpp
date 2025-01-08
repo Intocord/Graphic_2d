@@ -948,7 +948,7 @@ std::string RSProfiler::TypefaceUnmarshalling(std::stringstream& stream, uint32_
         std::vector<uint8_t> fontData;
         std::stringstream fontStream;
         size_t fontStreamSize;
-        constexpr size_t fontStreamSizeMax = 10'000'000;
+        constexpr size_t fontStreamSizeMax = 100'000'000;
         
         stream.read(reinterpret_cast<char*>(&fontStreamSize), sizeof(fontStreamSize));
         if (fontStreamSize > fontStreamSizeMax) {
@@ -966,7 +966,7 @@ void RSProfiler::SaveRdc(const ArgList& args)
 {
     g_rdcSent = false;
     RSSystemProperties::SetSaveRDC(true);
-    RSSystemProperties::SetInstantRecording(true);
+    RSSystemProperties::SetInstantRecording(1);
 
     AwakeRenderServiceThread();
     Respond("Recording current frame cmds (for .rdc) into : /data/default.drawing");
@@ -977,12 +977,11 @@ void RSProfiler::SaveSkp(const ArgList& args)
     const auto nodeId = args.Node();
     RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
     if (nodeId == 0) {
-        RSSystemProperties::SetInstantRecording(true);
+        RSSystemProperties::SetInstantRecording(1);
         Respond("Recording full frame .skp");
     } else {
         Respond("Recording .skp for DrawingCanvasNode: id=" + std::to_string(nodeId));
     }
-    AwakeRenderServiceThread();
 }
 
 void RSProfiler::ProcessSendingRdc()

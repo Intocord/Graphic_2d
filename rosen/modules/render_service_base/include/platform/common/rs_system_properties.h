@@ -133,8 +133,10 @@ public:
 
     static bool GetProfilerEnabled();
     static void SetProfilerDisabled();
-    static bool GetInstantRecording();
-    static void SetInstantRecording(bool flag);
+    static int32_t GetInstantRecording();
+    static void SetInstantRecording(uint32_t param);
+    static int32_t GetRecordingFramenumber();
+    static void SetRecordingFramenumber(uint32_t param);
     static uint32_t GetBetaRecordingMode();
     static void SetBetaRecordingMode(uint32_t param);
     static bool GetSaveRDC();

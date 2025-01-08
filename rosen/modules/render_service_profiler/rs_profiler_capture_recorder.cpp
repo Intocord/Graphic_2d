@@ -32,6 +32,7 @@
 #include "draw/canvas.h"
 #include "drawing/engine_adapter/skia_adapter/skia_canvas.h"
 #include "pipeline/rs_recording_canvas.h"
+#include "pipeline/rs_main_thread.h"
 #include "platform/common/rs_system_properties.h"
 #include "transaction/rs_marshalling_helper.h"
 
@@ -39,6 +40,8 @@
 #include "rs_profiler_packet.h"
 #include "rs_profiler_settings.h"
 #include "rs_profiler_utils.h"
+
+using namespace std::chrono;
 
 namespace OHOS::Rosen {
 
@@ -62,7 +65,7 @@ void RSCaptureRecorder::SetProfilerEnabled(bool val)
 
 bool RSCaptureRecorder::IsRecordingEnabled()
 {
-    return profilerEnabled_ && RSSystemProperties::GetInstantRecording();
+    return RSSystemProperties::GetInstantRecording();
 }
 
 void RSCaptureRecorder::InvalidateDrawingCanvasNodeId()
@@ -75,6 +78,14 @@ void RSCaptureRecorder::SetDrawingCanvasNodeId(uint64_t nodeId)
     drawingCanvasNodeId_ = nodeId;
 }
 
+bool RSCaptureRecorder::GetCapturingMode()
+{
+    auto recFlag = RSSystemProperties::GetInstantRecording();
+    recordEnabled_ = recFlag > 0; // > 0 - capturing is on, <=0 - off
+    dirtyRegion_ = recFlag == 1; // 1 - dirty region only, >1 - fullframe
+    return (recordEnabled_ && !dirtyRegion_); // return flag for fullframe dirty region
+}
+
 Drawing::Canvas* RSCaptureRecorder::TryInstantCapture(float width, float height)
 {
     if (!IsRecordingEnabled()) {
@@ -85,11 +96,19 @@ Drawing::Canvas* RSCaptureRecorder::TryInstantCapture(float width, float height)
         recordingTriggeredFullFrame_ = true;
         return TryInstantCaptureDrawing(width, height);
     }
-    // for saving .mskp file
-    mskpMaxLocal_ = *MSKP_MAX;
-    mskpIdxNext_ = *MSKP_COUNTER;
 
-    if (*IS_MSKP) {
+    mskpFramenumberLocal_ = RSSystemProperties::GetRecordingFramenumber();
+    bool mskpLocalRecording = mskpFramenumberLocal_ > 0;
+    // for saving .mskp file
+    if (mskpLocalRecording) {
+        mskpMaxLocal_ = mskpFramenumberLocal_;
+        mskpIdxNext_ = mskpIdxCurrent_ + 1;
+    } else {
+        mskpMaxLocal_ = *MSKP_MAX;
+        mskpIdxNext_ = *MSKP_COUNTER;
+    }
+
+    if (*IS_MSKP || mskpLocalRecording) {
         // record next frame, triggered by profiler step
         if ((mskpIdxCurrent_ != mskpIdxNext_) && (mskpMaxLocal_ > 0)) {
             recordingTriggeredFullFrame_ = true;
@@ -177,9 +196,15 @@ bool RSCaptureRecorder::PullAndSendRdc()
 
 void RSCaptureRecorder::InitMSKP()
 {
-    auto stream = std::make_unique<SkFILEWStream>((*MSKP_PATH).data());
+    std::string mskpFilename = MSKP_PATH.ToString();
+    // check is MSKP_PATH is non-empty
+    const auto extSize = 4;
+    if (mskpFilename.size() <= extSize) {
+        mskpFilename = "/data/service/el0/render_service/capture_" + GenerateTimestamp() + ".mskp";
+    }
+    auto stream = std::make_unique<SkFILEWStream>(mskpFilename.data());
     if (!stream->isValid()) {
-        std::cout << "Could not open " << *MSKP_PATH << " for writing." << std::endl;
+        std::cout << "Could not open " << mskpFilename << " for writing." << std::endl;
         return;
     }
     openMultiPicStream_ = std::move(stream);
@@ -216,7 +241,7 @@ void RSCaptureRecorder::EndInstantCaptureDrawing()
     RSMarshallingHelper::EndNoSharedMem();
 
     if (!marshallingComplete) {
-        RSSystemProperties::SetInstantRecording(false);
+        RSSystemProperties::SetInstantRecording(0);
         return;
     }
 
@@ -227,7 +252,7 @@ void RSCaptureRecorder::EndInstantCaptureDrawing()
     const std::string drawCmdListFilename = "/data/default.drawing";
     FILE* f = Utils::FileOpen(drawCmdListFilename, "wbe");
     if (f == nullptr) {
-        RSSystemProperties::SetInstantRecording(false);
+        RSSystemProperties::SetInstantRecording(0);
         return;
     }
     Utils::FileWrite(reinterpret_cast<uint8_t*>(parcelBuf), sizeof(uint8_t), parcelSize, f);
@@ -235,7 +260,7 @@ void RSCaptureRecorder::EndInstantCaptureDrawing()
 
     Network::SendDclPath(drawCmdListFilename);
     Network::SendMessage("Saved locally");
-    RSSystemProperties::SetInstantRecording(false);
+    RSSystemProperties::SetInstantRecording(0);
 }
 
 Drawing::Canvas* RSCaptureRecorder::TryInstantCaptureSKP(float width, float height)
@@ -254,31 +279,37 @@ Drawing::Canvas* RSCaptureRecorder::TryInstantCaptureSKP(float width, float heig
 void RSCaptureRecorder::EndInstantCaptureSKP()
 {
     if (skRecorder_ == nullptr) {
-        RSSystemProperties::SetInstantRecording(false);
+        RSSystemProperties::SetInstantRecording(0);
         return;
     }
     InvalidateDrawingCanvasNodeId();
     picture_ = skRecorder_->finishRecordingAsPicture();
     Network::SendMessage("Finishing .skp capturing.");
-    if (picture_ != nullptr) {
-        if (picture_->approximateOpCount() > 0) {
-            Network::SendMessage("OpCount: " + std::to_string(picture_->approximateOpCount()));
-            SkSerialProcs procs;
-            procs.fTypefaceProc = [](SkTypeface* tf, void* ctx) {
-                return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
-            };
-            auto data = picture_->serialize(&procs);
-            if (data && (data->size() > 0)) {
-                Network::SendSkp(data->data(), data->size());
+    if ((picture_ == nullptr) || (picture_->approximateOpCount() <= 0)) {
+        Network::SendMessage("Empty, nothing to record to .skp");
+        ResetRecording();
+        return;
+    }
+    Network::SendMessage("OpCount: " + std::to_string(picture_->approximateOpCount()));
+    SkSerialProcs procs;
+    procs.fTypefaceProc = [](SkTypeface* tf, void* ctx) {
+        return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
+    };
+    auto data = picture_->serialize(&procs);
+    if (data && (data->size() > 0)) {
+        if (profilerEnabled_) {
+            Network::SendSkp(data->data(), data->size());
+        } else {
+            const std::string defaultSavingPath =
+                "/data/service/el0/render_service/capture_" + GenerateTimestamp() + ".skp";
+            FILE* skpFile = Utils::FileOpen(defaultSavingPath, "wbe");
+            if (Utils::IsFileValid(skpFile)) {
+                Utils::FileWrite(skpFile, data->data(), data->size());
+                Utils::FileClose(skpFile);
             }
         }
-    } else {
-        Network::SendMessage("Empty, nothing to record to .skp");
     }
-    recordingSkpCanvas_.reset();
-    skRecorder_.reset();
-
-    RSSystemProperties::SetInstantRecording(false);
+    ResetRecording();
 }
 
 Drawing::Canvas* RSCaptureRecorder::TryCaptureMSKP(float width, float height)
@@ -296,6 +327,9 @@ Drawing::Canvas* RSCaptureRecorder::TryCaptureMSKP(float width, float height)
     }
     recordingSkpCanvas_->GetImpl<Drawing::SkiaCanvas>()->ImportSkCanvas(skiaCanvas);
     isPageActive_ = true;
+    if (mskpIdxCurrent_ >= mskpMaxLocal_ - 1) {
+        mskpIdxCurrent_ = mskpIdxNext_ = -1;
+    }
     return recordingSkpCanvas_.get();
 }
 
@@ -307,14 +341,18 @@ void RSCaptureRecorder::EndCaptureMSKP()
     }
     isPageActive_ = false;
 
-    if (!*IS_MSKP || (mskpIdxNext_ == -1)) {
+    if ((!*IS_MSKP && (mskpFramenumberLocal_ == 0)) || (mskpIdxNext_ == -1)) {
         Network::SendMessage("Finishing / Serializing .mskp capturing");
-        RSSystemProperties::SetInstantRecording(false);
+        RSSystemProperties::SetInstantRecording(0);
         // setting to default
         mskpMaxLocal_ = 0;
         mskpIdxCurrent_ = -1;
         mskpIdxNext_ = -1;
         isMskpActive_ = false;
+
+        // reset mskp framenumber sys var in case it's local recording
+        RSSystemProperties::SetRecordingFramenumber(0);
+        mskpFramenumberLocal_ = 0;
 
         std::thread thread([this]() mutable {
             SkFILEWStream* stream = this->openMultiPicStream_.release();
@@ -328,4 +366,25 @@ void RSCaptureRecorder::EndCaptureMSKP()
     }
 }
 
+void RSCaptureRecorder::ResetRecording()
+{
+    recordingSkpCanvas_.reset();
+    skRecorder_.reset();
+    RSSystemProperties::SetInstantRecording(0);
+}
+
+std::string RSCaptureRecorder::GenerateTimestamp()
+{
+    const auto currenTimePoint { system_clock::now() };
+    const auto currentTime { system_clock::to_time_t(currenTimePoint) };
+    const auto currentLocaltime { *std::localtime(&currentTime) };
+    const auto currentTimeSinceEpoch { currenTimePoint.time_since_epoch() };
+    const auto currentMilliseconds { duration_cast<milliseconds>(currentTimeSinceEpoch).count() % 1000 };
+
+    const auto precision = 3;
+    std::ostringstream stream;
+    stream << std::put_time(&currentLocaltime, "%Y.%m.%d_%H.%M.%S") << "." << std::setw(precision)
+           << std::setfill('0') << currentMilliseconds;
+    return stream.str();
+}
 } // namespace OHOS::Rosen

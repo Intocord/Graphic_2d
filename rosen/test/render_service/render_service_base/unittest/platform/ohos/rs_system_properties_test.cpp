@@ -121,10 +121,10 @@ HWTEST_F(RSSystemPropertiesTest, GetProfilerEnabled, TestSize.Level1)
  */
 HWTEST_F(RSSystemPropertiesTest, SetInstantRecording, TestSize.Level1)
 {
-    bool flag = true;
+    uint32_t flag = 1;
     RSSystemProperties::SetInstantRecording(flag);
-    ASSERT_TRUE(flag);
-    flag = false;
+    ASSERT_EQ(RSSystemProperties::GetInstantRecording(), 1);
+    flag = 0;
     RSSystemProperties::SetInstantRecording(flag);
 }
 

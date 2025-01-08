@@ -62,4 +62,14 @@ void RSSkpCaptureDfx::EndCapture() const
     return;
 }
 
+void RSSkpCaptureDfx::SetCanvas(std::shared_ptr<RSPaintFilterCanvas>& curCanvas)
+{
+    curCanvas_ = curCanvas;
+}
+
+bool RSSkpCaptureDfx::CheckIfFullFrame() const
+{
+    return RSCaptureRecorder::GetInstance().GetCapturingMode();
+}
+
 } // namespace OHOS::Rosen
