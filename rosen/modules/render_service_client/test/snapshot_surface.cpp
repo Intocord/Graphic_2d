@@ -21,8 +21,8 @@
 #include <securec.h>
 #include <sys/time.h>
 
+#include "feature/capture_window/rs_surface_capture_task.h"
 #include "png.h"
-#include "pipeline/rs_surface_capture_task.h"
 #include "transaction/rs_interfaces.h"
 
 using namespace OHOS::Rosen;

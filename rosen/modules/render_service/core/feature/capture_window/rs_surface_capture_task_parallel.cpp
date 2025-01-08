@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "pipeline/rs_surface_capture_task_parallel.h"
+#include "feature/capture_window/rs_surface_capture_task_parallel.h"
 
 #include <memory>
 #include <sys/mman.h>
@@ -36,11 +36,11 @@
 #include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/rs_uni_render_util.h"
+#include "pipeline/rs_base_render_engine.h"
 #include "platform/common/rs_log.h"
 #include "platform/drawing/rs_surface.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_skia_filter.h"
-#include "rs_base_render_engine.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "screen_manager/rs_screen_mode_info.h"
 

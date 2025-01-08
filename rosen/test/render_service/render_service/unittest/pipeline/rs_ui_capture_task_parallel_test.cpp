@@ -18,10 +18,10 @@
 #include <memory>
 #include <unistd.h>
 
+#include "feature/capture_window/rs_surface_capture_task.h"
+#include "feature/capture_view/rs_ui_capture_task_parallel.h"
 #include "rs_test_util.h"
 #include "surface_buffer_impl.h"
-#include "pipeline/rs_surface_capture_task.h"
-#include "pipeline/rs_ui_capture_task_parallel.h"
 #include "pipeline/rs_base_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_root_render_node.h"
