@@ -142,7 +142,6 @@ public:
         for (int i = 0; i < predictDrawLargeAreaBlur.size(); i++) {
             predictDrawLargeAreaBlur.at(i) = predictDrawLargeAreaBlur_.at(i);
         }
-        
     }
 
     void resetPredictDrawLargeAreaBlur()
