@@ -104,6 +104,7 @@ public:
     // Only used in PC extend screen
     void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
     void RemoveCrossScreenChild(const SharedPtr& child);
+    void ClearCloneCrossNode();
 
     WeakPtr GetSourceCrossNode() const
     {
@@ -113,6 +114,15 @@ public:
     bool IsCloneCrossNode() const
     {
         return isCloneCrossNode_;
+    }
+
+    void SetCurCloneNodeParent(SharedPtr node)
+    {
+        curCloneNodeParent_ = node;
+    }
+    WeakPtr GetCurCloneNodeParent() const
+    {
+        return curCloneNodeParent_;
     }
 
     virtual void CollectSurface(const std::shared_ptr<RSRenderNode>& node,
@@ -939,6 +949,7 @@ private:
     bool isCloneCrossNode_ = false;
     WeakPtr sourceCrossNode_;
     std::vector<SharedPtr> cloneCrossNodeVec_;
+    WeakPtr curCloneNodeParent_;
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;
