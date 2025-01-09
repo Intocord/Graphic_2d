@@ -121,6 +121,7 @@ void RSFlyOutShaderFilter::DrawImageRect(Drawing::Canvas& canvas, const std::sha
 
     auto brush = GetBrush(image);
     canvas.AttachBrush(brush);
+    brush.SetAntiAlias(true);
 
     int imageWidth = image->GetWidth();
     int imageHeight = image->GetHeight();
