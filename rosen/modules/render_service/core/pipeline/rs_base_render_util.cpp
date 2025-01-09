@@ -49,7 +49,6 @@ namespace {
 const std::string DUMP_CACHESURFACE_DIR = "/data/cachesurface";
 const std::string DUMP_CANVASDRAWING_DIR = "/data/canvasdrawing";
 constexpr uint32_t API14 = 14;
-constexpr uint32_t API15 = 15;
 constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
 
 inline int64_t GenerateCurrentTimeStamp()
@@ -1348,7 +1347,7 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
     }
 
     if (nodeParams != nullptr && nodeParams->GetApiCompatibleVersion() != INVALID_API_COMPATIBLE_VERSION &&
-        nodeParams->GetApiCompatibleVersion() >= API15) {
+        nodeParams->GetApiCompatibleVersion() > API14) {
         // deal with buffer's gravity effect in node's inner space.
         params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, bufferBounds, localBounds));
         params.matrix.PreConcat(
