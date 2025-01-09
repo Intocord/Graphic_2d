@@ -158,12 +158,11 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
             };
             RSModifiersDrawThread::Instance().ScheduleTask(task);
         } else {
+#endif
             renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
             transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
+#ifdef RS_ENABLE_HYBRID_RENDER
         }
-#else
-        renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
-        transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
 #endif
         implicitRemoteTransactionData_ = std::make_unique<RSTransactionData>();
     } else {
