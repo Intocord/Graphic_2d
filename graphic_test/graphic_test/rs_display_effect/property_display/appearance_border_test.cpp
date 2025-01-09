@@ -304,4 +304,36 @@ GRAPHIC_TEST(AppearanceTest02, CONTENT_DISPLAY_TEST, Appearance_Border_Touch_Tes
         RegisterNode(testNode2);
     }
 }
+
+GRAPHIC_TEST(AppearanceTest02, CONTENT_DISPLAY_TEST, Appearance_Bounds_Test)
+{
+    int columnCount = 2;
+    int rowCount = 4;
+    auto sizeX = screenWidth / columnCount;
+    auto sizeY = screenHeight / rowCount;
+
+    std::vector<uint32_t> valueList = { -10, 0, 10, 100 };
+
+    // each row we draw a node with bounds width, and a node with bounds height
+    for (int i = 0; i < rowCount; i++) {
+        // node with bounds width
+        int x = 0;
+        int y = (i % rowCount) * sizeY;
+        auto testNodeBackGround = RSCanvasNode::Create();
+        testNodeBackGround->SetBackgroundColor(0xff00ffff); // Node BgColor set to Blue
+        testNodeBackGround->SetBounds({ x, y, sizeX - 10, sizeY - 10 });
+        testNodeBackGround->SetBoundsWidth(valueList[i]);
+        GetRootNode()->AddChild(testNodeBackGround);
+        RegisterNode(testNodeBackGround);
+
+        // node with bounds height
+        int x_node2 = sizeX;
+        auto testNodeBackGround = RSCanvasNode::Create();
+        testNodeBackGround->SetBackgroundColor(0xffff0000); // Node BgColor set to Red
+        testNodeBackGround->SetBounds({ x_node2, y, sizeX - 10, sizeY - 10 });
+        testNodeBackGround->SetBoundsHeight(valueList[i]);
+        GetRootNode()->AddChild(testNodeBackGround);
+        RegisterNode(testNodeBackGround);
+    };
+}
 } // namespace OHOS::Rosen
