@@ -857,27 +857,33 @@ void RSMainThread::Start()
 
 void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPredictively()
 {
+    if (predictDrawLargeAreaBlur_.size() != predictDrawLargeAreaBlurNum_) {
+        return;
+    }
     if (!predictBegin_) {
         RS_TRACE_NAME("prediction invalid frame");
         return;
     }
-    if (predictDrawLargeAreaBlur_[0]) {
+    if (predictDrawLargeAreaBlur_.at(0)) {
         RS_TRACE_NAME("prediction current long frame");
     } else {
         RS_TRACE_NAME("prediction current short frame");
     }
-    predictDrawLargeAreaBlur_[0] = false;
+    predictDrawLargeAreaBlur_.at(0) = false;
 }
 
 void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPrecisely()
 {
-    if (predictDrawLargeAreaBlur_[1]) {
+    if (predictDrawLargeAreaBlur_.size() != predictDrawLargeAreaBlurNum_) {
+        return;
+    }
+    if (predictDrawLargeAreaBlur_.at(1)) {
         RS_TRACE_NAME("current long frame");
         predictBegin_ = true;
     } else {
         RS_TRACE_NAME("current short frame");
     }
-    predictDrawLargeAreaBlur_[1] = false;
+    predictDrawLargeAreaBlur_.at(1) = false;
 }
 
 void RSMainThread::ProcessCommand()
@@ -2171,8 +2177,8 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
         rootNode->QuickPrepare(uniVisitor);
-        predictDrawLargeAreaBlur_ = uniVisitor->GetPredictDrawLargeAreaBlur();
-        uniVisitor->resetPredictDrawLargeAreaBlur();
+        uniVisitor->GetPredictDrawLargeAreaBlur(predictDrawLargeAreaBlur_);
+        uniVisitor->ResetPredictDrawLargeAreaBlur();
         if (deviceType_ != DeviceType::PHONE) {
             RSUniRenderUtil::MultiLayersPerf(uniVisitor->GetLayerNum());
         }

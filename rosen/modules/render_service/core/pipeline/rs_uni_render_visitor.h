@@ -132,16 +132,27 @@ public:
         screenInfo_ = screenInfo;
     }
 
-    void PredictDrawLargeAreaBlur(RSRenderNode& node);
-    std::array<bool, 2> GetPredictDrawLargeAreaBlur()
+    void PredictDrawLargeAreaBlur(RSRenderNode& node, std::deque<bool>& predictDrawLargeAreaBlur);
+    void GetPredictDrawLargeAreaBlur(std::deque<bool>& predictDrawLargeAreaBlur)
     {
-        return predictDrawLargeAreaBlur_;
+        if (predictDrawLargeAreaBlur.empty() || predictDrawLargeAreaBlur_.empty() ||
+            predictDrawLargeAreaBlur.size() != predictDrawLargeAreaBlur_.size()) {
+            return;
+        }
+        for (int i = 0; i < predictDrawLargeAreaBlur.size(); i++) {
+            predictDrawLargeAreaBlur.at(i) = predictDrawLargeAreaBlur_.at(i);
+        }
+        
     }
 
     void resetPredictDrawLargeAreaBlur()
     {
-        predictDrawLargeAreaBlur_[0] = false;
-        predictDrawLargeAreaBlur_[1] = false;
+        if (predictDrawLargeAreaBlur_.empty()) {
+            return;
+        }
+        for (int i = 0; i < predictDrawLargeAreaBlur_.size(); i++) {
+            predictDrawLargeAreaBlur_.at(i) = false;
+        }
     }
 
     // Use in updating hwcnode hardware state with background alpha
@@ -446,7 +457,7 @@ private:
     bool ancoHasGpu_ = false;
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
     uint32_t layerNum_ = 0;
-    std::array<bool, 2> predictDrawLargeAreaBlur_;
+    std::deque<bool> predictDrawLargeAreaBlur_ = {false, false};
 };
 } // namespace Rosen
 } // namespace OHOS

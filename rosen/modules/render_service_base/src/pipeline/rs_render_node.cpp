@@ -4434,8 +4434,11 @@ void RSRenderNode::UpdateSrcOrClipedAbsDrawRectChangeState(const RectI& clipRect
     srcOrClipedAbsDrawRectChangeFlag_ = (absDrawRect_ != oldAbsDrawRect_ || clipedAbsDrawRect != oldDirtyInSurface_);
 }
 
-std::array<bool, 2> RSRenderNode::nodeDrawLargeAreaBlur()
+void RSRenderNode::NodeDrawLargeAreaBlur(std::deque<bool>& nodeDrawLargeAreaBlur)
 {
+    if (nodeDrawLargeAreaBlur.empty() || nodeDrawLargeAreaBlur.size() != nodeDrawLargeAreaBlurNum_) {
+        return;
+    }
     auto backgroundFilterDrawable = GetFilterDrawable(false);
     auto compositingFilterDrawable = GetFilterDrawable(true);
     bool flagPredict = false;
@@ -4448,7 +4451,8 @@ std::array<bool, 2> RSRenderNode::nodeDrawLargeAreaBlur()
         flagPredict = flagPredict || compositingFilterDrawable->WouldDrawLargeAreaBlur();
         flagCurrent = flagCurrent || compositingFilterDrawable->WouldDrawLargeAreaBlurPrecisely();
     }
-    return {flagPredict, flagCurrent};
+    nodeDrawLargeAreaBlur.at(0) = flagPredict;
+    nodeDrawLargeAreaBlur.at(1) = flagCurrent;
 }
 
 void RSRenderNode::OnSync()

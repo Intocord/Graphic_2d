@@ -1387,11 +1387,19 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
     return IsLeashAndHasMainSubNode(node);
 }
 
-void RSUniRenderVisitor::PredictDrawLargeAreaBlur(RSRenderNode& node)
+void RSUniRenderVisitor::PredictDrawLargeAreaBlur(RSRenderNode& node, std::deque<bool>& predictDrawLargeAreaBlur)
 {
-    std:array<bool, 2> nodeDrawLargeAreaBlur = node.nodeDrawLargeAreaBlur();
-    predictDrawLargeAreaBlur_[0] = predictDrawLargeAreaBlur_[0] || nodeDrawLargeAreaBlur[0];
-    predictDrawLargeAreaBlur_[1] = predictDrawLargeAreaBlur_[1] || nodeDrawLargeAreaBlur[1];
+    if (predictDrawLargeAreaBlur.empty()) {
+        return;
+    }
+    std::deque<bool> nodeDrawLargeAreaBlur = {false, false};
+    node.NodeDrawLargeAreaBlur(nodeDrawLargeAreaBlur);
+    if (nodeDrawLargeAreaBlur.size() != predictDrawLargeAreaBlur.size()) {
+        return;
+    }
+    for (int i = 0; i < nodeDrawLargeAreaBlur.size(); i++) {
+        predictDrawLargeAreaBlur.at(i) = predictDrawLargeAreaBlur.at(i) || nodeDrawLargeAreaBlur.at(i);
+    }
 }
 
 void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
@@ -2792,7 +2800,7 @@ void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter(
                 globalFilter_.insert(*it);
             }
             filterNode->PostPrepareForBlurFilterNode(*(curDisplayNode_->GetDirtyManager()), needRequestNextVsync_);
-            PredictDrawLargeAreaBlur(*filterNode);
+            PredictDrawLargeAreaBlur(*filterNode, predictDrawLargeAreaBlur_);
         }
     }
 }
@@ -3438,7 +3446,7 @@ void RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty(RSRenderNode& node,
     }
     if (curSurfaceNode_ && !isNodeAddedToTransparentCleanFilters) {
         node.PostPrepareForBlurFilterNode(dirtyManager, needRequestNextVsync_);
-        PredictDrawLargeAreaBlur(node);
+        PredictDrawLargeAreaBlur(node, predictDrawLargeAreaBlur_);
     }
 }
 

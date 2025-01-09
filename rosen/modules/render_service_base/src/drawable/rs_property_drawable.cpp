@@ -216,8 +216,8 @@ void RSFilterDrawable::OnSync()
 
 bool RSFilterDrawable::WouldDrawLargeAreaBlur()
 {
-    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlur stagingIsLargeArea:%d canSkipFrame:%d
-        stagingUpdateInterval:%d stagingFilterInteractWithDirty:%d stagingNodeId[%llu]",
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlur stagingIsLargeArea:%d canSkipFrame:%d"
+        " stagingUpdateInterval:%d stagingFilterInteractWithDirty:%d stagingNodeId[%llu]",
         stagingIsLargeArea_, canSkipFrame_, stagingUpdateInterval_, stagingFilterInteractWithDirty_, stagingNodeId_);
     if (stagingIsLargeArea_) {
         if (!canSkipFrame_) {
@@ -230,9 +230,9 @@ bool RSFilterDrawable::WouldDrawLargeAreaBlur()
 
 bool RSFilterDrawable::WouldDrawLargeAreaBlurPrecisely()
 {
-    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlurPrecisely stagingIsLargeArea:%d stagingForceClearCache:%d
-        canSkipFrame:%d stagingFilterHashChanged:%d stagingFilterInteractWithDirty:%d stagingFilterRegionChanged:%d
-        stagingUpdateInterval:%d stagingLastCacheType:%d stagingNodeId[%llu]", stagingIsLargeArea_,
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlurPrecisely stagingIsLargeArea:%d stagingForceClearCache:%d"
+        " canSkipFrame:%d stagingFilterHashChanged:%d stagingFilterInteractWithDirty:%d stagingFilterRegionChanged:%d"
+        " stagingUpdateInterval:%d stagingLastCacheType:%d stagingNodeId[%llu]", stagingIsLargeArea_,
         stagingForceClearCache_, canSkipFrame_, stagingFilterHashChanged_, stagingFilterInteractWithDirty_,
         stagingFilterRegionChanged_, stagingUpdateInterval_, stagingLastCacheType_, stagingNodeId_);
     if (!stagingIsLargeArea_) {
@@ -250,7 +250,7 @@ bool RSFilterDrawable::WouldDrawLargeAreaBlurPrecisely()
     if (stagingUpdateInterval_ == 0) {
         return true;
     }
-    if (stagingLastCacheType_ == FilterCache::FILTERED_SNAPSHOT && stagingFilterHashChanged_) {
+    if (stagingLastCacheType_ == FilterCacheType::FILTERED_SNAPSHOT && stagingFilterHashChanged_) {
         return true;
     }
     return false;

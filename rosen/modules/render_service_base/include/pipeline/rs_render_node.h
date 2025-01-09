@@ -324,7 +324,7 @@ public:
     void UpdateAbsDrawRect();
 
     void ResetChangeState();
-    std::array<bool, 2> nodeDrawLargeAreaBlur();
+    void NodeDrawLargeAreaBlur(std::deque<bool>& nodeDrawLargeAreaBlur);
     bool UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManager, bool accumGeoDirty, const RectI& clipRect,
         const Drawing::Matrix& parentSurfaceMatrix);
     void UpdateDirtyRegionInfoForDFX(RSDirtyRegionManager& dirtyManager);
@@ -1040,6 +1040,7 @@ private:
     bool isUnchangeMarkEnable_ = false;
     bool isNeedCalculate_ = false;
     int tryCacheTimes_ = 0;
+    int nodeDrawLargeAreaBlurNum_ = 2;
     // aim to record children rect in abs coords, without considering clip
     RectI absChildrenRect_;
     // aim to record current frame clipped children dirty region, in abs coords
