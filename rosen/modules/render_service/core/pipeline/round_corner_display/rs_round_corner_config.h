@@ -100,7 +100,7 @@ struct RoundCornerLayer {
     int cldHeight = 0;
     uint32_t layerWidth = 0;
     uint32_t layerHeight = 0;
-    Drawing::Bitmap* curBitmap = nullptr;
+    std::shared_ptr<Drawing::Bitmap> curBitmap = nullptr;
     bool ReadXmlNode(const xmlNodePtr& ptr, const std::vector<std::string>& attrArray);
 };
 

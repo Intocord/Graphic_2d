@@ -176,7 +176,11 @@ ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(DrawableV2::RSDisplayRe
 
 ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(RSRcdSurfaceRenderNode& node) const
 {
-    const auto& buffer = node.GetBuffer(); // we guarantee the buffer is valid.
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        return ComposeInfo {};
+    }
+    const auto& buffer = surfaceHandler->GetBuffer(); // we guarantee the buffer is valid.
     if (buffer == nullptr) {
         RS_LOGW("RSUniRenderComposerAdapter::BuildComposeInfo RSRcdSurfaceRenderNode buffer is nullptr");
     }
@@ -193,12 +197,12 @@ ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(RSRcdSurfaceRenderNode&
     std::vector<GraphicIRect> dirtyRects;
     dirtyRects.emplace_back(GraphicIRect {0, 0, 0, 0});
     info.dirtyRects = dirtyRects;
-    info.zOrder = static_cast<int32_t>(node.GetGlobalZOrder());
+    info.zOrder = static_cast<int32_t>(surfaceHandler->GetGlobalZOrder());
     info.alpha.enGlobalAlpha = true;
     info.alpha.gAlpha = 255; // 255 means not transparent
-    SetPreBufferInfo(node, info);
+    SetPreBufferInfo(*surfaceHandler, info);
     info.buffer = buffer;
-    info.fence = node.GetAcquireFence();
+    info.fence = surfaceHandler->GetAcquireFence();
     info.blendType = GRAPHIC_BLEND_SRCOVER;
     info.needClient = false;
     info.matrix = GraphicMatrix {1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f};
@@ -1424,8 +1428,12 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& nod
         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
         return nullptr;
     }
-
-    if (node.GetBuffer() == nullptr) {
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer surfaceHandler is nullptr!");
+        return nullptr;
+    }
+    if (surfaceHandler->GetBuffer() == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer buffer is nullptr!");
         return nullptr;
     }
@@ -1442,7 +1450,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& nod
             info.buffer->GetSurfaceBufferHeight(), info.zOrder, info.blendType);
     }
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    SetComposeInfoToLayer(layer, info, node.GetConsumer());
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
     auto drawable = node.GetRenderDrawable();
     if (drawable) {
         LayerRotate(layer, *drawable);

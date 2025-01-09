@@ -24,6 +24,7 @@
 #include "screen_manager/screen_types.h"
 #include "visitor/rs_node_visitor.h"
 #include "transaction/rs_render_service_client.h"
+
 namespace OHOS {
 namespace Rosen {
 constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
@@ -203,6 +204,7 @@ void RSDisplayRenderNode::OnSync()
     auto syncDirtyManager = renderDrawable_->GetSyncDirtyManager();
     dirtyManager_->OnSync(syncDirtyManager);
     displayParams->SetZoomed(curZoomState_);
+    displayParams->SetRcdEnabled(isRcdEnabled_);
     displayParams->SetNeedSync(true);
     RSRenderNode::OnSync();
 #endif
@@ -277,6 +279,28 @@ void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRen
     displayParams->hasCaptureWindow_ = std::move(screenRenderParams.hasCaptureWindow);
 #endif
 }
+
+void RSDisplayRenderNode::UpdateRcdRenderParams(RSRcdRenderParams& topParams, RSRcdRenderParams& bottomParams)
+{
+#ifdef RS_ENABLE_GPU
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("RSDisplayRenderNode::UpdateRcdRenderParams displayParams is null");
+        return;
+    }
+    std::vector<RSRcdRenderParams>& rcdParams = displayParams->GetRcdRenderParams();
+    rcdParams.clear();
+    if (rcdSurfaceNodeTop_) {
+        topParams.rcdNode = rcdSurfaceNodeTop_;
+        rcdParams.push_back(topParams);
+    }
+    if (rcdSurfaceNodeBottom_) {
+        bottomParams.rcdNode = rcdSurfaceNodeBottom_;
+        rcdParams.push_back(bottomParams);
+    }
+#endif
+}
+
 
 void RSDisplayRenderNode::UpdateOffscreenRenderParams(bool needOffscreen)
 {
@@ -582,6 +606,39 @@ Occlusion::Region RSDisplayRenderNode::GetDisappearedSurfaceRegionBelowCurrent(N
 bool RSDisplayRenderNode::IsZoomStateChange() const
 {
     return preZoomState_ != curZoomState_;
+}
+
+void RSDisplayRenderNode::SetRoundCornerDisplayEnable(bool isEnable)
+{
+    if (isEnable != isRcdEnabled_) {
+        RS_LOGI("%{public}s rcd enabled state changed, current: %{public}s", __func__, isEnable ? "true" : "false");
+    }
+    isRcdEnabled_ = isEnable;
+}
+
+bool RSDisplayRenderNode::GetRoundCornerDisplayEnable() const
+{
+    return isRcdEnabled_;
+}
+
+void RSDisplayRenderNode::SetRcdSurfaceNodeTop(RSBaseRenderNode::SharedPtr node)
+{
+    rcdSurfaceNodeTop_ = node;
+}
+
+void RSDisplayRenderNode::SetRcdSurfaceNodeBottom(RSBaseRenderNode::SharedPtr node)
+{
+    rcdSurfaceNodeBottom_ = node;
+}
+
+RSBaseRenderNode::SharedPtr RSDisplayRenderNode::GetRcdSurfaceNodeTop()
+{
+    return rcdSurfaceNodeTop_;
+}
+
+RSBaseRenderNode::SharedPtr RSDisplayRenderNode::GetRcdSurfaceNodeBottom()
+{
+    return rcdSurfaceNodeBottom_;
 }
 } // namespace Rosen
 } // namespace OHOS

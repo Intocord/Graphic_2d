@@ -32,8 +32,9 @@
 #include "memory/rs_tag_tracker.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/round_corner_display/rs_rcd_render_manager.h"
+#include "pipeline/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
+#include "pipeline/round_corner_display/rs_message_bus.h"
 #include "pipeline/rs_anco_manager.h"
 #include "pipeline/rs_base_render_engine.h"
 #include "pipeline/rs_display_render_node.h"
@@ -111,21 +112,32 @@ Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& sc
     return region;
 }
 }
-void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::unique_ptr<RcdInfo>& rcdInfo,
-    const ScreenInfo& screenInfo)
+void DoScreenRcdTask(bool isRcdEnabled, std::shared_ptr<RSProcessor> &processor, RSDisplayRenderParams& params)
 {
+    if (processor == nullptr) {
+        RS_LOGD("DoScreenRcdTask has no processor");
+        return;
+    }
+    const auto &screenInfo = params.GetScreenInfo();
     if (!RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo)) {
         RS_LOGD("DoScreenRcdTask is not at HDI_OUPUT mode");
         return;
     }
-    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        RSSingleton<RoundCornerDisplayManager>::GetInstance().RunHardwareTask(id,
-            [id, &processor, &rcdInfo](void) {
-                auto hardInfo = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetHardwareInfo(id, true);
-                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer,
-                    hardInfo.resourceChanged};
-                RSRcdRenderManager::GetInstance().DoProcessRenderTask(id, rcdInfo->processInfo);
-            });
+    if (isRcdEnabled) {
+        auto rcdParams = params.GetRcdRenderParams();
+        bool res = true;
+        for (auto params : rcdParams) {
+            auto node = std::static_pointer_cast<RSRcdSurfaceRenderNode>(params.rcdNode);
+            if (!node) {
+                RS_LOGD("Rcd node is null");
+                continue;
+            }
+            res &= node->DoProcessRenderTask(processor, params);
+        }
+        if (res) {
+            RSSingleton<RsMessageBus>::GetInstance().SendMsg<NodeId, bool>(
+                TOPIC_RCD_DISPLAY_HWRESOURCE, params.GetId(), true);
+        }
     }
 }
 
@@ -436,9 +448,8 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     RSUifirstManager::Instance().CreateUIFirstLayer(processor);
 
     // commit RCD layers
-    auto rcdInfo = std::make_unique<RcdInfo>();
-    const auto& screenInfo = params.GetScreenInfo();
-    DoScreenRcdTask(params.GetId(), processor, rcdInfo, screenInfo);
+    DoScreenRcdTask(params.GetRcdEnabled(), processor, params);
+
     processor->PostProcess();
     return true;
 }
@@ -916,8 +927,8 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     // process round corner display
-    auto rcdInfo = std::make_unique<RcdInfo>();
-    DoScreenRcdTask(params->GetId(), processor, rcdInfo, screenInfo);
+    auto rcdParams = params->GetRcdRenderParams();
+    DoScreenRcdTask(params->GetRcdEnabled(), processor, *params);
 
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute");

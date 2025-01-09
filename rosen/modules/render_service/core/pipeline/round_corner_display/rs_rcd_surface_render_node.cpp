@@ -16,10 +16,14 @@
 #include "rs_rcd_surface_render_node.h"
 #include <fstream>
 #include "common/rs_singleton.h"
+#include "common/rs_optional_trace.h"
+#include "params/rs_display_render_params.h"
 #include "platform/common/rs_log.h"
 #include "transaction/rs_render_service_client.h"
 #include "pipeline/rs_canvas_render_node.h"
+#include "pipeline/rs_processor.h"
 #include "rs_round_corner_display_manager.h"
+#include "rs_rcd_render_visitor.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,20 +33,22 @@ const float RCD_LAYER_Z_TOP1 = static_cast<float>(0x7FFFFFFF); // toppest
 const float RCD_LAYER_Z_TOP2 = static_cast<float>(0x7FFFFEFF); // not set toppest - 1, float only 6 significant digits
 const int32_t BUFFER_TIME_OUT = 500;
 
-RSRcdSurfaceRenderNode::RSRcdSurfaceRenderNode(
-    NodeId id, RCDSurfaceType type, const std::weak_ptr<RSContext>& context)
-    : RSRenderNode(id, context), RSSurfaceHandler(id)
+RSRcdSurfaceRenderNode::RSRcdSurfaceRenderNode(NodeId id, RCDSurfaceType type, const std::weak_ptr<RSContext> &context)
+    : RSRenderNode(id, context)
 {
     RS_LOGD("RCD: Start Create RSRcdSurfaceRenderNode %{public}d", type);
     rcdExtInfo_.surfaceType = type;
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
+    surfaceHandler_ = std::make_shared<RSSurfaceHandler>(id);
 }
 
 RSRcdSurfaceRenderNode::SharedPtr RSRcdSurfaceRenderNode::Create(NodeId id, RCDSurfaceType type)
 {
-    return std::make_shared<RSRcdSurfaceRenderNode>(id, type);
+    auto node = std::make_shared<RSRcdSurfaceRenderNode>(id, type);
+    node->displayNodeId_ = id;
+    return node;
 }
 
 RSRcdSurfaceRenderNode::~RSRcdSurfaceRenderNode()
@@ -63,42 +69,80 @@ const RectI& RSRcdSurfaceRenderNode::GetDstRect() const
 
 void RSRcdSurfaceRenderNode::SetRenderTargetId(NodeId id)
 {
-    renerTargetId_ = id;
+    renderTargetId_ = id;
+}
+
+void RSRcdSurfaceRenderNode::PrepareHardwareResource(std::shared_ptr<rs_rcd::RoundCornerLayer> &layerInfo)
+{
+    auto visitor = std::make_shared<RSRcdRenderVisitor>();
+    auto res = visitor->PrepareResourceBuffer(*this, layerInfo);
+}
+
+bool RSRcdSurfaceRenderNode::DoProcessRenderTask(
+    std::shared_ptr<RSProcessor> processor, const RSRcdRenderParams& params)
+{
+    RS_TRACE_BEGIN("RSUniRender:DoRCDProcessTask");
+    if (!processor) {
+        RS_LOGE("RCD: processor is null");
+        RS_TRACE_END();
+        return false;
+    }
+    auto visitor = std::make_shared<RSRcdRenderVisitor>();
+    visitor->SetUniProcessor(processor);
+    auto res = visitor->ProcessRcdSurfaceRenderNode(*this, params);
+    RS_TRACE_END();
+    return res;
+}
+
+void RSRcdSurfaceRenderNode::DoProcessRenderMainThreadTask(std::shared_ptr<RSProcessor> processor, bool resourceChanged)
+{
+    RS_TRACE_BEGIN("RSUniRender:DoRCDProcessMainThreadTask");
+    if (!processor) {
+        RS_LOGE("RCD: Processor in MainThread is incorrect");
+        RS_TRACE_END();
+        return;
+    }
+    auto visitor = std::make_shared<RSRcdRenderVisitor>();
+    visitor->SetUniProcessor(processor);
+    visitor->ProcessRcdSurfaceRenderNodeMainThread(*this, resourceChanged);
+    RS_TRACE_END();
 }
 
 bool RSRcdSurfaceRenderNode::CreateSurface(sptr<IBufferConsumerListener> listener)
 {
     RS_LOGD("RCD: Start RSRcdSurfaceRenderNode CreateSurface");
-    if (consumer_ != nullptr && surface_ != nullptr) {
+    auto consumer = surfaceHandler_->GetConsumer();
+    if (consumer != nullptr && surface_ != nullptr) {
         RS_LOGD("RSRcdSurfaceRenderNode::CreateSurface already created, return");
         return true;
     }
     std::string surfaceName = "";
     RoundCornerDisplayManager::RCDLayerType type = RoundCornerDisplayManager::RCDLayerType::INVALID;
     if (IsTopSurface()) {
-        surfaceName = "RCDTopSurfaceNode" + std::to_string(renerTargetId_);
+        surfaceName = "RCDTopSurfaceNode" + std::to_string(renderTargetId_);
         type = RoundCornerDisplayManager::RCDLayerType::TOP;
     } else {
-        surfaceName = "RCDBottomSurfaceNode" + std::to_string(renerTargetId_);
+        surfaceName = "RCDBottomSurfaceNode" + std::to_string(renderTargetId_);
         type = RoundCornerDisplayManager::RCDLayerType::BOTTOM;
     }
-    consumer_ = IConsumerSurface::Create(surfaceName.c_str());
-    RSSingleton<RoundCornerDisplayManager>::GetInstance().AddLayer(surfaceName, renerTargetId_, type);
-    if (consumer_ == nullptr) {
+    consumer = IConsumerSurface::Create(surfaceName.c_str());
+    RSSingleton<RoundCornerDisplayManager>::GetInstance().AddLayer(surfaceName, renderTargetId_, type);
+    if (consumer == nullptr) {
         RS_LOGE("RSRcdSurfaceRenderNode::CreateSurface get consumer surface fail");
         return false;
     }
-    SurfaceError ret = consumer_->RegisterConsumerListener(listener);
+    SurfaceError ret = consumer->RegisterConsumerListener(listener);
     if (ret != SURFACE_ERROR_OK) {
         RS_LOGE("RSRcdSurfaceRenderNode::CreateSurface RegisterConsumerListener fail");
         return false;
     }
     consumerListener_ = listener;
-    auto producer = consumer_->GetProducer();
+    auto producer = consumer->GetProducer();
     sptr<Surface> surface = Surface::CreateSurfaceAsProducer(producer);
     auto client = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
     surface_ = client->CreateRSSurface(surface);
     rcdExtInfo_.surfaceCreated = true;
+    surfaceHandler_->SetConsumer(consumer);
     return true;
 }
 
@@ -154,7 +198,6 @@ BufferRequestConfig RSRcdSurfaceRenderNode::GetHardenBufferRequestConfig() const
 bool RSRcdSurfaceRenderNode::PrepareHardwareResourceBuffer(const std::shared_ptr<rs_rcd::RoundCornerLayer>& layerInfo)
 {
     RS_LOGD("RCD: Start PrepareHardwareResourceBuffer");
-
     if (layerInfo == nullptr) {
         RS_LOGE("RCD: layerInfo is nullptr");
         return false;
@@ -184,23 +227,23 @@ bool RSRcdSurfaceRenderNode::PrepareHardwareResourceBuffer(const std::shared_ptr
     if (IsTopSurface()) {
         rcdExtInfo_.srcRect_ = RectI(0, 0, bitmapWidth, bitmapHeight);
         rcdExtInfo_.dstRect_ = RectI(0, 0, bitmapWidth, bitmapHeight);
-        SetGlobalZOrder(RCD_LAYER_Z_TOP1);
+        surfaceHandler_->SetGlobalZOrder(RCD_LAYER_Z_TOP1);
     } else {
         rcdExtInfo_.srcRect_ = RectI(0, 0, bitmapWidth, bitmapHeight);
         rcdExtInfo_.dstRect_ = RectI(0, layerInfo->layerHeight - bitmapHeight, bitmapWidth, bitmapHeight);
-        SetGlobalZOrder(RCD_LAYER_Z_TOP2);
+        surfaceHandler_->SetGlobalZOrder(RCD_LAYER_Z_TOP2);
     }
     return true;
 }
 
-bool RSRcdSurfaceRenderNode::SetHardwareResourceToBuffer()
+bool RSRcdSurfaceRenderNode::SetHardwareResourceToBuffer(const RSRcdRenderParams &params)
 {
     RS_LOGD("RCD: Start RSRcdSurfaceRenderNode::SetHardwareResourceToBuffer");
-    if (layerBitmap.IsValid()) {
-        RS_LOGE("LayerBitmap is not valid");
+    if (!params.curBitmap || params.curBitmap->IsValid()) {
+        RS_LOGE("LayerBitmap is null or invalid");
         return false;
     }
-    sptr<SurfaceBuffer> nodeBuffer = GetBuffer();
+    sptr<SurfaceBuffer> nodeBuffer = surfaceHandler_->GetBuffer();
     if (nodeBuffer == nullptr) {
         RS_LOGE("RSRcdSurfaceRenderNode buffer is nullptr");
         return false;
@@ -211,31 +254,29 @@ bool RSRcdSurfaceRenderNode::SetHardwareResourceToBuffer()
         RS_LOGE("RSRcdSurfaceRenderNode:: copy layerBitmap to buffer failed");
         return false;
     }
-    if (!FillHardwareResource(cldLayerInfo, layerBitmap.GetHeight(), layerBitmap.GetWidth())) {
+    if (!FillHardwareResource(params, layerBitmap.GetHeight(), layerBitmap.GetWidth())) {
         RS_LOGE("RSRcdSurfaceRenderNode:: copy hardware resource to buffer failed");
         return false;
     }
     return true;
 }
 
-bool RSRcdSurfaceRenderNode::FillHardwareResource(HardwareLayerInfo &cldLayerInfo,
-    int height, int width)
+bool RSRcdSurfaceRenderNode::FillHardwareResource(const RSRcdRenderParams &params, int height, int width)
 {
-    sptr<SurfaceBuffer> nodeBuffer = GetBuffer();
+    sptr<SurfaceBuffer> nodeBuffer = surfaceHandler_->GetBuffer();
     if (nodeBuffer == nullptr) {
         RS_LOGE("RSRcdSurfaceRenderNode buffer is nullptr");
         return false;
     }
-    if (cldLayerInfo.bufferSize < 0 || cldLayerInfo.cldWidth < 0 ||
-        cldLayerInfo.cldHeight < 0 || width < 0 || height < 0) {
+    if (params.bufferSize < 0 || params.cldWidth < 0 || params.cldHeight < 0 || width < 0 || height < 0) {
         RS_LOGE("RSRcdSurfaceRenderNode check cldLayerInfo and size failed");
         return false;
     }
     const uint32_t bytesPerPixel = 4; // 4 means four bytes per pixel
-    cldInfo_.cldSize = static_cast<uint32_t>(cldLayerInfo.bufferSize);
-    cldInfo_.cldWidth = static_cast<uint32_t>(cldLayerInfo.cldWidth);
-    cldInfo_.cldHeight = static_cast<uint32_t>(cldLayerInfo.cldHeight);
-    cldInfo_.cldStride = static_cast<uint32_t>(cldLayerInfo.cldWidth * bytesPerPixel);
+    cldInfo_.cldSize = static_cast<uint32_t>(params.bufferSize);
+    cldInfo_.cldWidth = static_cast<uint32_t>(params.cldWidth);
+    cldInfo_.cldHeight = static_cast<uint32_t>(params.cldHeight);
+    cldInfo_.cldStride = static_cast<uint32_t>(params.cldWidth * bytesPerPixel);
     cldInfo_.exWidth = static_cast<uint32_t>(width);
     cldInfo_.exHeight = static_cast<uint32_t>(height);
 
@@ -273,7 +314,7 @@ bool RSRcdSurfaceRenderNode::FillHardwareResource(HardwareLayerInfo &cldLayerInf
 void RSRcdSurfaceRenderNode::PrintRcdNodeInfo()
 {
     std::string surfaceName = (IsTopSurface() ? "RCDTopSurfaceNode" : "RCDBottomSurfaceNode")  +
-        std::to_string(renerTargetId_);
+        std::to_string(renderTargetId_);
     RS_LOGI("[%{public}s] %{public}s node info", __func__, surfaceName.c_str());
     RS_LOGI("[%{public}s] rcd layerBitmap size %{public}d X %{public}d", __func__,
         layerBitmap.GetWidth(), layerBitmap.GetHeight());
@@ -302,8 +343,8 @@ void RSRcdSurfaceRenderNode::ClearBufferCache()
     if (surface_ != nullptr) {
         surface_->ClearBuffer();
     }
-    if (consumer_ != nullptr) {
-        consumer_->GoBackground();
+    if (surfaceHandler_->GetConsumer() != nullptr) {
+        surfaceHandler_->GetConsumer()->GoBackground();
     }
 }
 

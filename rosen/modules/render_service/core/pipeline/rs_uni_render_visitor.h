@@ -26,7 +26,6 @@
 #include "system/rs_system_parameters.h"
 
 #include "params/rs_render_thread_params.h"
-#include "pipeline/round_corner_display/rs_rcd_render_manager.h"
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_pointer_window_manager.h"
@@ -60,7 +59,7 @@ public:
     // prepareroot also used for quickprepare
     void PrepareRootRenderNode(RSRootRenderNode& node) override;
     void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {};
-    void PrepareEffectRenderNode(RSEffectRenderNode& node) override {};
+    void PrepareEffectRenderNode(RSEffectRenderNode &node) override{};
 
     void ProcessChildren(RSRenderNode& node) override {};
     void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {};
@@ -180,6 +179,7 @@ private:
     void UpdateLeashWindowVisibleRegionEmpty(RSSurfaceRenderNode& node);
     void UpdateSurfaceRenderNodeRotate(RSSurfaceRenderNode& node);
     void UpdateSurfaceDirtyAndGlobalDirty();
+    void UpdateDisplayRcdRenderNode();
     // should ensure that the surface size of dirty region manager has been set
     void ResetDisplayDirtyRegion();
     bool CheckScreenPowerChange() const;

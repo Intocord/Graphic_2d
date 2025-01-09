@@ -16,16 +16,17 @@
 #include <filesystem>
 #include "gtest/gtest.h"
 #include "common/rs_singleton.h"
+#include "params/rs_display_render_params.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "pipeline/round_corner_display/rs_message_bus.h"
 #include "pipeline/round_corner_display/rs_round_corner_display.h"
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
 #include "pipeline/round_corner_display/rs_round_corner_config.h"
-#include "pipeline/round_corner_display/rs_rcd_render_manager.h"
 #include "pipeline/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/round_corner_display/rs_rcd_render_listener.h"
 #include "pipeline/round_corner_display/rs_rcd_render_visitor.h"
 #include "pipeline/rs_display_render_node.h"
+#include "image/bitmap.h"
 #include "surface_buffer_impl.h"
 #include "rs_test_util.h"
 
@@ -183,7 +184,7 @@ HWTEST_F(RSRoundCornerTest, RSDrawRoundCornerTest, TestSize.Level1)
 HWTEST_F(RSRoundCornerTest, RSLoadImgTest, TestSize.Level1)
 {
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait;
     const char* path = "port_down.png";
 
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
@@ -211,7 +212,7 @@ HWTEST_F(RSRoundCornerTest, RSLoadImgTest, TestSize.Level1)
 HWTEST_F(RSRoundCornerTest, RSLoadImgTest001, TestSize.Level1)
 {
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait;
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
     rcdInstance.Init();
 
@@ -364,9 +365,8 @@ rs_rcd::ROGSetting* GetRogFromLcdModel(rs_rcd::LCDModel* lcdModel, int& width, i
  */
 HWTEST_F(RSRoundCornerTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1)
 {
-    // prepare test
     std::shared_ptr<Drawing::Image> imgBottomPortrait;
-    Drawing::Bitmap bitmapBottomPortrait;
+    std::shared_ptr<Drawing::Bitmap> bitmapBottomPortrait;
     const char* path = "port_down.png";
 
     auto& rcdInstance = RSSingleton<RoundCornerDisplay>::GetInstance();
@@ -397,7 +397,6 @@ HWTEST_F(RSRoundCornerTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1)
     EXPECT_TRUE(rcdInstance.rog_ != nullptr);
     rcdInstance.GetTopSurfaceSource();
     rcdInstance.GetBottomSurfaceSource();
-    rcdInstance.rog_ = nullptr;
 
     rs_rcd::RoundCornerHardware hardInfo;
     auto portrait = rog->GetPortrait(std::string(rs_rcd::NODE_PORTRAIT));
@@ -409,14 +408,15 @@ HWTEST_F(RSRoundCornerTest, ProcessRcdSurfaceRenderNode1, TestSize.Level1)
     hardInfo.bottomLayer = std::make_shared<rs_rcd::RoundCornerLayer>(portrait->layerDown);
     hardInfo.bottomLayer->layerWidth = width;
     hardInfo.bottomLayer->layerHeight = height;
-    hardInfo.bottomLayer->curBitmap = &bitmapBottomPortrait;
+    hardInfo.bottomLayer->curBitmap = bitmapBottomPortrait;
 
     auto bottomSurfaceNode = RSRcdSurfaceRenderNode::Create(0, RCDSurfaceType::BOTTOM);
-    HardwareLayerInfo info{};
-    bottomSurfaceNode->FillHardwareResource(info, 0, 0);
+    RSRcdRenderParams params = {bottomSurfaceNode, hardInfo.bottomLayer->bufferSize,
+        hardInfo.bottomLayer->cldWidth, hardInfo.bottomLayer->cldHeight,
+        hardInfo.bottomLayer->curBitmap, true};
+    bottomSurfaceNode->FillHardwareResource(params, 0, 0);
     auto visitor = std::make_shared<RSRcdRenderVisitor>();
-    // test
-    visitor->ProcessRcdSurfaceRenderNode(*bottomSurfaceNode, hardInfo.bottomLayer, true);
+    visitor->ProcessRcdSurfaceRenderNode(*bottomSurfaceNode, params);
 }
 
 /*
@@ -431,32 +431,33 @@ HWTEST_F(RSRoundCornerTest, ConsumeAndUpdateBufferTest, TestSize.Level1)
         std::make_shared<RSRcdSurfaceRenderNode>(0, RCDSurfaceType::TOP);
     std::shared_ptr<RSRcdSurfaceRenderNode> inValidSurfaceNode =
         std::make_shared<RSRcdSurfaceRenderNode>(0, RCDSurfaceType::INVALID);
-    rs_rcd::RoundCornerHardware hardInfo{};
+    RSRcdRenderParams params{};
+    params.resourceChanged = true;
     auto visitor = std::make_shared<RSRcdRenderVisitor>();
 
     // 1 null processor
     std::shared_ptr<RSProcessor> processorPtr = nullptr;
     visitor->SetUniProcessor(processorPtr);
     EXPECT_TRUE(visitor->uniProcessor_ == processorPtr);
-    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, hardInfo.bottomLayer, true);
+    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, params);
     visitor->ProcessRcdSurfaceRenderNodeMainThread(*topSurfaceNode, true);
 
     // 2 invalid node
     processorPtr =
         RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
     visitor->SetUniProcessor(processorPtr);
-    visitor->ProcessRcdSurfaceRenderNode(*inValidSurfaceNode, hardInfo.bottomLayer, true);
+    visitor->ProcessRcdSurfaceRenderNode(*inValidSurfaceNode, params);
     visitor->ProcessRcdSurfaceRenderNodeMainThread(*inValidSurfaceNode, true);
 
     // 3 resource not changed
-    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, hardInfo.bottomLayer, true);
+    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, params);
     visitor->ProcessRcdSurfaceRenderNodeMainThread(*topSurfaceNode, true);
 
     // processor node changedTag Ok
-    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, hardInfo.bottomLayer, true);
+    visitor->ProcessRcdSurfaceRenderNode(*topSurfaceNode, params);
     visitor->ProcessRcdSurfaceRenderNodeMainThread(*topSurfaceNode, true);
 
-    ASSERT_EQ(true, visitor->ConsumeAndUpdateBuffer(*topSurfaceNode));
+    ASSERT_EQ(true, visitor->ConsumeAndUpdateBuffer(*topSurfaceNode, params));
 }
 
 template<typename T1, typename T2, typename T3>
@@ -865,7 +866,8 @@ HWTEST_F(RSRoundCornerTest, RSRcdSurfaceRenderNode, TestSize.Level1)
         rcdRenderNode.SetRcdBufferSize(0);
         rcdRenderNode.SetRcdBufferHeight(0);
         rcdRenderNode.SetRcdBufferWidth(0);
-        rcdRenderNode.SetHardwareResourceToBuffer();
+        RSRcdRenderParams params{};
+        rcdRenderNode.SetHardwareResourceToBuffer(params);
         rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
         rs_rcd::RoundCornerLayer layer;
         rcdRenderNode.PrepareHardwareResourceBuffer(std::make_shared<rs_rcd::RoundCornerLayer>(layer));
@@ -884,7 +886,7 @@ HWTEST_F(RSRoundCornerTest, RSRcdSurfaceRenderNode, TestSize.Level1)
         auto bufferWidth = rcdRenderNode.GetRcdBufferWidth();
         EXPECT_EQ(bufferWidth, width);
         rcdRenderNode.GetHardenBufferRequestConfig();
-        rcdRenderNode.SetHardwareResourceToBuffer();
+        rcdRenderNode.SetHardwareResourceToBuffer(params);
         rcdRenderNode.PrepareHardwareResourceBuffer(nullptr);
         rcdRenderNode.PrepareHardwareResourceBuffer(std::make_shared<rs_rcd::RoundCornerLayer>(layer));
         width = 0;
@@ -1158,11 +1160,11 @@ HWTEST_F(RSRoundCornerTest, ProcessFillHardwareResource, TestSize.Level1)
         return;
     }
 
-    HardwareLayerInfo info{};
+    RSRcdRenderParams params{};
     sptr<SurfaceBufferImpl> surfaceBufferImpl = new SurfaceBufferImpl();
-    bottomSurfaceNode->buffer_.buffer = nullptr;
-    bool flag1 = bottomSurfaceNode->FillHardwareResource(info, 2, 2);
-    bottomSurfaceNode->buffer_.buffer = surfaceBufferImpl;
+    bottomSurfaceNode->surfaceHandler_->buffer_.buffer = nullptr;
+    bool flag1 = bottomSurfaceNode->FillHardwareResource(params, 2, 2);
+    bottomSurfaceNode->surfaceHandler_->buffer_.buffer = surfaceBufferImpl;
     EXPECT_TRUE(flag1 == false);
 
     BufferHandle* bufferHandle = AllocateBufferHandle(64, 128);
@@ -1172,29 +1174,29 @@ HWTEST_F(RSRoundCornerTest, ProcessFillHardwareResource, TestSize.Level1)
     surfaceBufferImpl->handle_->size = 64 + 128 + sizeof(BufferHandle);
 
     bool flag2 = true;
-    info.bufferSize = -1;
-    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
-    info.bufferSize = 10000;
-    info.cldWidth = -1;
-    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
-    info.cldWidth = 2;
-    info.cldHeight = -1;
-    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
-    info.cldHeight = 2;
-    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(info, -1, 2);
-    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(info, 2, -1);
-    info.pathBin = "";
+    params.bufferSize = -1;
+    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
+    params.bufferSize = 10000;
+    params.cldWidth = -1;
+    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
+    params.cldWidth = 2;
+    params.cldHeight = -1;
+    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
+    params.cldHeight = 2;
+    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(params, -1, 2);
+    flag2 = flag2 && !bottomSurfaceNode->FillHardwareResource(params, 2, -1);
+    bottomSurfaceNode->cldLayerInfo.pathBin = "";
     EXPECT_TRUE(flag2);
 
     bool flag3 = true;
-    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
+    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
     std::shared_ptr<uint8_t> buffer = std::make_shared<uint8_t>(10000);
     surfaceBufferImpl->handle_->virAddr = static_cast<void*>(buffer.get());
     surfaceBufferImpl->handle_->stride = -1;
-    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
+    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
     surfaceBufferImpl->handle_->stride = 1;
     surfaceBufferImpl->handle_->size = 0;
-    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(info, 2, 2);
+    flag3 = flag3 && !bottomSurfaceNode->FillHardwareResource(params, 2, 2);
     EXPECT_TRUE(flag3);
 
     surfaceBufferImpl->handle_= nullptr;
@@ -1292,22 +1294,24 @@ HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerNULLRcd, TestSize.Level1)
 HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerUpdate, TestSize.Level1)
 {
     auto& rcdInstance = RSSingleton<RoundCornerDisplayManager>::GetInstance();
-        // add layer and NodeId
+    rcdInstance.RegisterRcdMsg();
+    // add layer and NodeId
     NodeId id = 1;
     int status = 1;
     uint32_t w = 1080, h = 1920;
     auto rot = ScreenRotation::ROTATION_90;
     std::function<void()> task = []() {std::cout << "hardwareComposer RoundCornerDisplayManager Task" << std::endl;};
-    // normal flow
+    // normal with prepare info
     rcdInstance.AddRoundCornerDisplay(id);
     rcdInstance.UpdateDisplayParameter(id, w, h);
     rcdInstance.UpdateNotchStatus(id, status);
     rcdInstance.UpdateOrientationStatus(id, rot);
-    auto hardInfo = rcdInstance.GetHardwareInfo(id);
+    rcdInstance.RefreshFlagAndUpdateResource(id);
+    auto hardInfo = rcdInstance.PrepareHardwareInfo(id);
     rcdInstance.RunHardwareTask(id, task);
     auto res = rcdInstance.CheckExist(id);
     EXPECT_TRUE(res == true);
-    // no id flow
+    // no id flow with get info
     rcdInstance.RemoveRoundCornerDisplay(id);
     rcdInstance.UpdateDisplayParameter(id, w, h);
     rcdInstance.UpdateNotchStatus(id, status);
@@ -1364,54 +1368,6 @@ HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerDraw, TestSize.Level1)
         rcdInstance.DrawBottomRoundCorner(nodeId, canvas.get());
         EXPECT_TRUE(rcdInstance.CheckExist(nodeId) == false);
     }
-}
-
-/*
- * @tc.name: RSRcdRenderManager
- * @tc.desc: Test RSRcdRenderManager
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSRoundCornerTest, RSRcdRenderManager, TestSize.Level1)
-{
-    auto& rcdManagerInstance = RSRcdRenderManager::GetInstance();
-    rcdManagerInstance.InitInstance();
-    NodeId id = 1;
-    EXPECT_TRUE(rcdManagerInstance.GetRcdRenderEnabled() == true);
-    auto topLayer = rcdManagerInstance.GetTopSurfaceNode(id);
-    EXPECT_TRUE(topLayer == nullptr);
-    auto bottomLayer = rcdManagerInstance.GetBottomSurfaceNode(id);
-    EXPECT_TRUE(bottomLayer == nullptr);
-
-    RcdProcessInfo info{};
-    rcdManagerInstance.DoProcessRenderMainThreadTask(id, info);
-    rcdManagerInstance.DoProcessRenderTask(id, info);
-    auto topNode = rcdManagerInstance.GetTopRenderNode(id);
-    auto bottomNode = rcdManagerInstance.GetTopRenderNode(id);
-    RSRenderNodeMap nodeMap;
-    EXPECT_TRUE(RSRcdRenderManager::CheckExist(id, nodeMap) == false);
-
-    // to create layerInfo
-    std::shared_ptr<Drawing::Bitmap> bitMap = std::make_shared<Drawing::Bitmap>();
-    bitMap->Build(896, 1848,
-        Drawing::BitmapFormat{Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_OPAQUE});
-    rs_rcd::RoundCornerLayer layerTmp{"top.png", 0, 0, "top.bin", 8112, 2028, 1, 896, 1848, bitMap.get()};
-    std::shared_ptr<rs_rcd::RoundCornerLayer> topPtr = std::make_shared<rs_rcd::RoundCornerLayer>(layerTmp);
-    auto rsHardwareProcessor =
-        RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
-    info = {rsHardwareProcessor, topPtr, topPtr, true};
-    rcdManagerInstance.DoProcessRenderMainThreadTask(id, info);
-    rcdManagerInstance.DoProcessRenderTask(id, info);
-    RSContext context;
-    pid_t pid = ExtractPid(id);
-    context.nodeMap.renderNodeMap_[pid][id] = std::make_shared<RSRenderNode>(id);
-    rcdManagerInstance.CheckRenderTargetNode(context);
-    context.nodeMap.renderNodeMap_[pid][id] = std::make_shared<RSRenderNode>(id + 1);
-    rcdManagerInstance.CheckRenderTargetNode(context);
-    rcdManagerInstance.RemoveRcdResource(id);
-    context.nodeMap.renderNodeMap_.clear();
-    rcdManagerInstance.topSurfaceNodeMap_.clear();
-    rcdManagerInstance.bottomSurfaceNodeMap_.clear();
 }
 
 /*
@@ -1492,5 +1448,25 @@ HWTEST_F(RSRoundCornerTest, RoundCornerDisplayPrintRCD, TestSize.Level1)
         delete rcdInstance.rog_;
     }
     rcdInstance.rog_ = nullptr;
+}
+
+/*
+ * @tc.name: RcdSurfaceRenderNodeDraw
+ * @tc.desc: Test draw function of RSRcdSurfaceRenderNode
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdSurfaceRenderNodeDraw, TestSize.Level1)
+{
+    auto bottomSurfaceNode = RSRcdSurfaceRenderNode::Create(0, RCDSurfaceType::BOTTOM);
+    RSRcdRenderParams params{};
+
+    bottomSurfaceNode->DoProcessRenderMainThreadTask(nullptr, true);
+    EXPECT_TRUE(bottomSurfaceNode->DoProcessRenderTask(nullptr, params) == false);
+
+    auto rsHardwareProcessor =
+        RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE);
+    bottomSurfaceNode->DoProcessRenderMainThreadTask(rsHardwareProcessor, true);
+    EXPECT_TRUE(bottomSurfaceNode->DoProcessRenderTask(rsHardwareProcessor, params) == false);
 }
 } // OHOS::Rosen

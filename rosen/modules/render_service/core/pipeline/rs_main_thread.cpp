@@ -103,7 +103,7 @@
 
 #ifdef RS_ENABLE_GPU
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
-#include "pipeline/round_corner_display/rs_rcd_render_manager.h"
+#include "pipeline/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
 #include "pipeline/rs_ui_capture_task_parallel.h"
 #include "pipeline/rs_uni_render_engine.h"
@@ -241,21 +241,26 @@ void PerfRequest(int32_t perfRequestCode, bool onOffTag)
 }
 
 #ifdef RS_ENABLE_GPU
-void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::unique_ptr<RcdInfo>& rcdInfo,
-    const ScreenInfo& screenInfo)
+void DoScreenRcdTask(bool isRcdEnabled, std::shared_ptr<RSProcessor> &processor, const ScreenInfo &screenInfo,
+    std::vector<RSRcdRenderParams>& rcdParams)
 {
+    if (processor == nullptr) {
+        RS_LOGD("DoScreenRcdTask has no processor");
+        return;
+    }
     if (!RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo)) {
         RS_LOGD("DoScreenRcdTask is not at HDI_OUPUT mode");
         return;
     }
-    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        RSSingleton<RoundCornerDisplayManager>::GetInstance().RunHardwareTask(id,
-            [id, &processor, &rcdInfo](void) {
-                auto hardInfo = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetHardwareInfo(id);
-                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer,
-                    hardInfo.resourceChanged};
-                RSRcdRenderManager::GetInstance().DoProcessRenderMainThreadTask(id, rcdInfo->processInfo);
-            });
+    if (isRcdEnabled) {
+        for (auto params : rcdParams) {
+            auto node = std::static_pointer_cast<RSRcdSurfaceRenderNode>(params.rcdNode);
+            if (!node) {
+                RS_LOGD("Rcd node is null");
+                continue;
+            }
+            node->DoProcessRenderMainThreadTask(processor, params.resourceChanged);
+        }
     }
 }
 #endif
@@ -614,9 +619,6 @@ void RSMainThread::Init()
 #if defined(RS_ENABLE_UNI_RENDER)
     /* move to render thread ? */
     RSBackgroundThread::Instance().InitRenderContext(GetRenderEngine()->GetRenderContext().get());
-#endif
-#ifdef RS_ENABLE_GPU
-    RSRcdRenderManager::InitInstance();
 #endif
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #if defined (RS_ENABLE_VK)
@@ -2273,8 +2275,11 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
 #ifdef RS_ENABLE_GPU
     RSPointerWindowManager::Instance().HardCursorCreateLayerForDirect(processor);
     RSUifirstManager::Instance().CreateUIFirstLayer(processor);
-    auto rcdInfo = std::make_unique<RcdInfo>();
-    DoScreenRcdTask(displayNode->GetId(), processor, rcdInfo, screenInfo);
+    if (displayNode->GetRoundCornerDisplayEnable()) {
+        auto params = static_cast<RSDisplayRenderParams*>(displayNode->GetStagingRenderParams().get());
+        auto rcdParams = params->GetRcdRenderParams();
+        DoScreenRcdTask(params->GetRcdEnabled(), processor, screenInfo, rcdParams);
+    }
 #endif
     if (waitForRT) {
 #ifdef RS_ENABLE_GPU
