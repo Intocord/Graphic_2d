@@ -1346,8 +1346,7 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
         }
     }
 
-    if (nodeParams != nullptr && nodeParams->GetApiCompatibleVersion() != INVALID_API_COMPATIBLE_VERSION &&
-        nodeParams->GetApiCompatibleVersion() > API14) {
+    if (nodeParams != nullptr && nodeParams->GetApiCompatibleVersion() > API14) {
         // deal with buffer's gravity effect in node's inner space.
         params.matrix.PreConcat(RSBaseRenderUtil::GetGravityMatrix(gravity, bufferBounds, localBounds));
         params.matrix.PreConcat(
