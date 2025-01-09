@@ -216,8 +216,9 @@ void RSFilterDrawable::OnSync()
 
 bool RSFilterDrawable::WouldDrawLargeAreaBlur()
 {
-    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlur stagingIsLargeArea:%d canSkipFrame:%d stagingUpdateInterval:%d stagingFilterInteractWithDirty:%d
-        stagingNodeId[%llu]", stagingIsLargeArea_, canSkipFrame_, stagingUpdateInterval_, stagingFilterInteractWithDirty_, stagingNodeId_);
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlur stagingIsLargeArea:%d canSkipFrame:%d
+        stagingUpdateInterval:%d stagingFilterInteractWithDirty:%d stagingNodeId[%llu]",
+        stagingIsLargeArea_, canSkipFrame_, stagingUpdateInterval_, stagingFilterInteractWithDirty_, stagingNodeId_);
     if (stagingIsLargeArea_) {
         if (!canSkipFrame_) {
             return true;
@@ -229,9 +230,11 @@ bool RSFilterDrawable::WouldDrawLargeAreaBlur()
 
 bool RSFilterDrawable::WouldDrawLargeAreaBlurPrecisely()
 {
-    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlurPrecisely stagingIsLargeArea:%d stagingForceClearCache:%d canSkipFrame:%d stagingFilterHashChanged:%d stagingFilterInteractWithDirty:%d
-        stagingFilterRegionChanged:%d stagingUpdateInterval_:%d stagingLastCacheType_:%d stagingNodeId[%llu]", stagingIsLargeArea_, stagingForceClearCache_, canSkipFrame_
-        stagingFilterHashChanged_, stagingFilterInteractWithDirty_, stagingFilterRegionChanged_, stagingUpdateInterval_, stagingLastCacheType_, stagingNodeId_);
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlurPrecisely stagingIsLargeArea:%d stagingForceClearCache:%d
+        canSkipFrame:%d stagingFilterHashChanged:%d stagingFilterInteractWithDirty:%d stagingFilterRegionChanged:%d
+        stagingUpdateInterval:%d stagingLastCacheType:%d stagingNodeId[%llu]", stagingIsLargeArea_,
+        stagingForceClearCache_, canSkipFrame_, stagingFilterHashChanged_, stagingFilterInteractWithDirty_,
+        stagingFilterRegionChanged_, stagingUpdateInterval_, stagingLastCacheType_, stagingNodeId_);
     if (!stagingIsLargeArea_) {
         return false;
     }
