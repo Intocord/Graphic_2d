@@ -4448,7 +4448,6 @@ std::array<bool, 2> RSRenderNode::nodeDrawLargeAreaBlur()
         flagPredict = flagPredict || compositingFilterDrawable->WouldDrawLargeAreaBlur();
         flagCurrent = flagCurrent || compositingFilterDrawable->WouldDrawLargeAreaBlurPrecisely();
     }
-    
     return {flagPredict, flagCurrent};
 }
 
