@@ -144,7 +144,7 @@ public:
         }
     }
 
-    void resetPredictDrawLargeAreaBlur()
+    void ResetPredictDrawLargeAreaBlur()
     {
         if (predictDrawLargeAreaBlur_.empty()) {
             return;
