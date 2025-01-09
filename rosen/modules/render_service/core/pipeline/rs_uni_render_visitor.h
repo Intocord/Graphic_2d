@@ -132,6 +132,18 @@ public:
         screenInfo_ = screenInfo;
     }
 
+    void PredictDrawLargeAreaBlur(RSRenderNode& node);
+    std::array<bool, 2> GetPredictDrawLargeAreaBlur()
+    {
+        return predictDrawLargeAreaBlur_;
+    }
+
+    void resetPredictDrawLargeAreaBlur()
+    {
+        predictDrawLargeAreaBlur_[0] = false;
+        predictDrawLargeAreaBlur_[1] = false;
+    }
+
     // Use in updating hwcnode hardware state with background alpha
     void UpdateHardwareStateByHwcNodeBackgroundAlpha(const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes);
 
