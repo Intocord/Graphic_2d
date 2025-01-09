@@ -55,7 +55,8 @@ GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_TranslationZ_Test_2)
         int y = (i / 2) * 510;
         auto testNode = SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { x, y, 500, 500 });
         testNode->SetPivot(Vector2f(0, 0));
-        testNode->SetTranslate(Vector2f(transList[i], transList[i]));
+        testNode->SetTranslateX(transList[i]);
+        testNode->SetTranslateY(transList[i]);
         testNode->SetTranslateZ(transList[i]);
         GetRootNode()->AddChild(testNode);
         RegisterNode(testNode);
