@@ -1359,7 +1359,7 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
             std::swap(localBounds.width_, localBounds.height_);
         }
     } else {
-        param.matrix.PreConcat(
+        params.matrix.PreConcat(
             RSBaseRenderUtil::GetSurfaceTransformMatrixForRotationFixed(rotationTransform, localBounds, bufferBounds, gravity));
         if (rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_90 ||
             rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_270) {
