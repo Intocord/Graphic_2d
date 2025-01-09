@@ -446,6 +446,7 @@ private:
     bool ancoHasGpu_ = false;
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
     uint32_t layerNum_ = 0;
+    std::array<bool, 2> predictDrawLargeAreaBlur_;
 };
 } // namespace Rosen
 } // namespace OHOS
