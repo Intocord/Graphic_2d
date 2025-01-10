@@ -114,8 +114,6 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(),
         NativeBufferUtils::DeleteVkImageClient, cleanUpHelper);
     if (!drawingSurface) {
-        delete cleanUpHelper;
-        cleanUpHelper = nullptr;
         RS_LOGE("%{public}s MakeFromBackendTexture fail.", __func__);
     }
     DestroyNativeWindowBuffer(nativeWindowBufferTmp);
