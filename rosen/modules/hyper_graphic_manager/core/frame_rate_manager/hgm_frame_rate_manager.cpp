@@ -903,10 +903,10 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
         curScreenStrategyId_ = "LTPO-DEFAULT";
     }
     isLtpo_ = isLtpo;
-    lastCurScreenId_.store(curScreenId_.load());
-    curScreenId_.store(id);
-    hgmCore.SetActiveScreenId(curScreenId_.load());
-    HGM_LOGD("curScreen change:%{public}d", static_cast<int>(curScreenId_.load()));
+    lastCurScreenId_.store(curScreenId_);
+    curScreenId_ = id;
+    hgmCore.SetActiveScreenId(curScreenId_);
+    HGM_LOGD("curScreen change:%{public}d", static_cast<int>(curScreenId_));
 
     multiAppStrategy_.UpdateXmlConfigCache();
     UpdateEnergyConsumptionConfig();
