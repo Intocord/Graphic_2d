@@ -77,7 +77,8 @@ HWTEST_F(HgmXmlParserTest, LoadConfiguration, Function | SmallTest | Level1)
 HWTEST_F(HgmXmlParserTest, Parse, Function | SmallTest | Level1)
 {
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
-    parser->LoadConfiguration(config);
+    int32_t load = parser->LoadConfiguration(config);
+    EXPECT_GE(load, 0);
     parser->Parse();
     parser->GetParsedData();
 }
