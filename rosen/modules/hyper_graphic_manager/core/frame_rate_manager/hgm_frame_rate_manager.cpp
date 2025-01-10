@@ -437,10 +437,15 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     finalRange = {lastVoteInfo_.max, lastVoteInfo_.max, lastVoteInfo_.max};
     RS_TRACE_NAME_FMT("VoteRes: %s[%d, %d]", lastVoteInfo_.voterName.c_str(), lastVoteInfo_.min, lastVoteInfo_.max);
     currRefreshRate_ = CalcRefreshRate(curScreenId_.load(), finalRange);
-
-    bool frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers);
-    if (hgmCore.GetLtpoEnabled() && frameRateChanged) {
-        HandleFrameRateChangeForLTPO(timestamp, true);
+    auto [frameRateChanged, appFrameRateChanged] = CollectFrameRateChange(
+        finalRange, rsFrameRateLinker, appFrameRateLinkers);
+    if (hgmCore.GetLtpoEnabled()) {
+        if (frameRateChanged) {
+            HandleFrameRateChangeForLTPO(timestamp, true);
+        } else if (appFrameRateChanged && controller_) {
+            vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(
+                controllerRate_, appChangeData_, 0, false);
+        }
     }
     ReportHiSysEvent(lastVoteInfo_);
 }
@@ -527,15 +532,18 @@ void HgmFrameRateManager::CollectVRateChange(uint64_t linkerId, int& appFrameRat
                 linkerId, appFrameRate);
 }
 
-bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
-                                                 std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
-                                                 const FrameRateLinkerMap& appFrameRateLinkers)
+std::pair<bool, bool> HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
+    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker, const FrameRateLinkerMap& appFrameRateLinkers)
 {
     if (controller_ == nullptr) {
         HGM_LOGE("no valid controller, cannot work correctly, maybe Init() wasn't executed correctly.");
-        return false;
+        return { false, false };
+    }
+    if (rsFrameRateLinker == nullptr) {
+        return { false, false };
     }
     bool frameRateChanged = false;
+    bool appFrameRateChanged = false;
     bool controllerRateChanged = false;
     auto rsFrameRate = GetDrawingFrameRate(currRefreshRate_, finalRange);
     controllerRate_ = rsFrameRate > 0 ? rsFrameRate : controller_->GetCurrentRate();
@@ -564,7 +572,7 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
             appChangeData_.emplace_back(linker.second->GetId(), appFrameRate);
             HGM_LOGD("HgmFrameRateManager: appChangeData linkerId = %{public}" PRIu64 ", %{public}d",
                 linker.second->GetId(), appFrameRate);
-            frameRateChanged = true;
+            appFrameRateChanged = true;
         }
         if (expectedRange.min_ == OLED_NULL_HZ && expectedRange.preferred_ == OLED_NULL_HZ &&
             (expectedRange.max_ == OLED_144_HZ || expectedRange.max_ == OLED_NULL_HZ)) {
@@ -574,7 +582,7 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
             "appFrameRate = %d, appRange = (%d, %d, %d)", ExtractPid(linker.first), linker.second->GetId(),
             appFrameRate, expectedRange.min_, expectedRange.max_, expectedRange.preferred_);
     }
-    return frameRateChanged;
+    return { frameRateChanged, appFrameRateChanged };
 }
 
 void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool followRs)
@@ -1202,13 +1210,16 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
     schedulePreferredFpsChange_ = true;
     FrameRateReport();
 
-    bool frameRateChanged = false;
-    if (rsFrameRateLinker_ != nullptr) {
-        frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker_, appFrameRateLinkers_);
-    }
+    auto [frameRateChanged, appFrameRateChanged] = CollectFrameRateChange(
+        finalRange, rsFrameRateLinker_, appFrameRateLinkers_);
     auto& hgmCore = HgmCore::Instance();
     if (hgmCore.GetLtpoEnabled() && frameRateChanged) {
         HandleFrameRateChangeForLTPO(timestamp_.load(), false);
+    } else if (hgmCore.GetLtpoEnabled() && appFrameRateChanged) {
+        if (controller_) {
+            vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(
+                controllerRate_, appChangeData_, 0, false);
+        }
     } else {
         std::lock_guard<std::mutex> lock(pendingMutex_);
         pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
