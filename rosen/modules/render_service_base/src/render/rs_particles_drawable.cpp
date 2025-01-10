@@ -225,20 +225,33 @@ void RSParticlesDrawable::DrawCircle(Drawing::Canvas& canvas)
     canvas.DetachBrush();
 }
 
+std::shared_ptr<Drawing::Image> RSParticlesDrawable::GetImageFromVector(size_t index)
+{
+    if (imageVector_[index] == nullptr) {
+        return nullptr;
+    }
+
+    std::shared_ptr<Drawing::Image> image = imageVector_[index]->GetImage();
+    if (!image) {
+        auto pixelmap = imageVector_[index]->GetPixelMap();
+        if (!pixelmap) {
+            ROSEN_LOGE("RSParticlesDrawable::Draw!pixel");
+            return nullptr;
+        }
+        image = RSPixelMapUtil::ExtractDrawingImage(pixelmap);
+        if (!image) {
+            ROSEN_LOGE("RSParticlesDrawable::Draw!image");
+            return nullptr;
+        }
+    }
+    return image;
+}
+
 void RSParticlesDrawable::DrawImages(Drawing::Canvas& canvas)
 {
     while (imageCount_--) {
-        if (imageVector_[imageCount_] != nullptr) {
-            auto pixelmap = imageVector_[imageCount_]->GetPixelMap();
-            if (!pixelmap) {
-                ROSEN_LOGE("RSParticlesDrawable::Draw !pixel");
-                return;
-            }
-            auto image = RSPixelMapUtil::ExtractDrawingImage(pixelmap);
-            if (!image) {
-                ROSEN_LOGE("RSParticlesDrawable::Draw !image");
-                return;
-            }
+        std::shared_ptr<Drawing::Image> image = GetImageFromVector(imageCount_);
+        if (image != nullptr) {
             Drawing::Brush brush;
             brush.SetAntiAlias(true);
             int count = count_[imageCount_];

@@ -60,6 +60,7 @@ public:
     void UpdateNodeIdToPicture(NodeId nodeId);
     void MarkRenderServiceImage();
     std::shared_ptr<Media::PixelMap> GetPixelMap() const;
+    std::shared_ptr<Drawing::Image> GetImage() const;
     void DumpPicture(DfxString& info) const;
     uint64_t GetUniqueId() const;
 #ifdef ROSEN_OHOS
