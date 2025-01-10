@@ -51,6 +51,7 @@ public:
     {
         return nullptr;
     }
+    float GetRadius() const;
 
 private:
     float blurScale_ {};
