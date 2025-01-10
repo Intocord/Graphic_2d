@@ -1031,6 +1031,13 @@ void RSProfiler::RecordUpdate()
 
     const double currentTime = Utils::ToSeconds(g_frameBeginTimestamp);
     const double timeSinceRecordStart = currentTime - g_recordStartTime;
+    const uint64_t recordStartTimeNano = Utils::ToNanoseconds(g_recordStartTime);
+    double timeSinceRecordStartToSync;
+     if (g_frameSyncTimestamp > recordStartTimeNano)
+         timeSinceRecordStartToSync = Utils::ToSeconds(g_frameSyncTimestamp - recordStartTimeNano);
+     else
+         timeSinceRecordStartToSync = -Utils::ToSeconds(recordStartTimeNano - g_frameSyncTimestamp);
+ 
 
     if (timeSinceRecordStart > 0.0) {
         RSCaptureData captureData;
