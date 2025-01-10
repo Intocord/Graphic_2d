@@ -857,33 +857,27 @@ void RSMainThread::Start()
 
 void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPredictively()
 {
-    if (predictDrawLargeAreaBlur_.size() != predictDrawLargeAreaBlurNum_) {
-        return;
-    }
     if (!predictBegin_) {
         RS_TRACE_NAME("prediction invalid frame");
         return;
     }
-    if (predictDrawLargeAreaBlur_.at(0)) {
+    if (predictDrawLargeAreaBlur_.first) {
         RS_TRACE_NAME("prediction current long frame");
     } else {
         RS_TRACE_NAME("prediction current short frame");
     }
-    predictDrawLargeAreaBlur_.at(0) = false;
+    predictDrawLargeAreaBlur_.first = false;
 }
 
 void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPrecisely()
 {
-    if (predictDrawLargeAreaBlur_.size() != predictDrawLargeAreaBlurNum_) {
-        return;
-    }
-    if (predictDrawLargeAreaBlur_.at(1)) {
-        RS_TRACE_NAME("current long frame");
+    if (predictDrawLargeAreaBlur_.second) {
+        RS_TRACE_NAME("precise current long frame");
         predictBegin_ = true;
     } else {
-        RS_TRACE_NAME("current short frame");
+        RS_TRACE_NAME("precise current short frame");
     }
-    predictDrawLargeAreaBlur_.at(1) = false;
+    predictDrawLargeAreaBlur_.second = false;
 }
 
 void RSMainThread::ProcessCommand()

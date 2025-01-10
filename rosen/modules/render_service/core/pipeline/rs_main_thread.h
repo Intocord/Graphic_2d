@@ -783,8 +783,7 @@ private:
     bool needCreateVkPipeline_ = true;
 #endif
 
-    std::deque<bool> predictDrawLargeAreaBlur_ = {false, false};
-    int predictDrawLargeAreaBlurNum_ = 2;
+    std::pair<bool, bool> predictDrawLargeAreaBlur_ = {false, false};
     bool predictBegin_ = false;
 };
 } // namespace OHOS::Rosen

@@ -1387,19 +1387,12 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
     return IsLeashAndHasMainSubNode(node);
 }
 
-void RSUniRenderVisitor::PredictDrawLargeAreaBlur(RSRenderNode& node, std::deque<bool>& predictDrawLargeAreaBlur)
+void RSUniRenderVisitor::PredictDrawLargeAreaBlur(RSRenderNode& node, std::pair<bool, bool>& predictDrawLargeAreaBlur)
 {
-    if (predictDrawLargeAreaBlur.empty()) {
-        return;
-    }
-    std::deque<bool> nodeDrawLargeAreaBlur = {false, false};
+    std::pair<bool, bool> nodeDrawLargeAreaBlur = {false, false};
     node.NodeDrawLargeAreaBlur(nodeDrawLargeAreaBlur);
-    if (nodeDrawLargeAreaBlur.size() != predictDrawLargeAreaBlur.size()) {
-        return;
-    }
-    for (int i = 0; i < nodeDrawLargeAreaBlur.size(); i++) {
-        predictDrawLargeAreaBlur.at(i) = predictDrawLargeAreaBlur.at(i) || nodeDrawLargeAreaBlur.at(i);
-    }
+    predictDrawLargeAreaBlur.first = predictDrawLargeAreaBlur.first || nodeDrawLargeAreaBlur.first;
+    predictDrawLargeAreaBlur.second = predictDrawLargeAreaBlur.second || nodeDrawLargeAreaBlur.second;
 }
 
 void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
