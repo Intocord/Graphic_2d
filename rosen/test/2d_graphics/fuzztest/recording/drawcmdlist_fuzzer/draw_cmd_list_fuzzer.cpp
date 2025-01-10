@@ -68,7 +68,6 @@ void DrawCmdListFuzzTest000(const uint8_t* data, size_t size)
     drawCmdList->GetIsCache();
     drawCmdList->SetCachedHighContrast(static_cast<bool>(isCopy));
     drawCmdList->GetCachedHighContrast();
-    drawCmdList->CountTextBlobNum();
     if (obj != nullptr) {
         delete [] obj;
         obj = nullptr;

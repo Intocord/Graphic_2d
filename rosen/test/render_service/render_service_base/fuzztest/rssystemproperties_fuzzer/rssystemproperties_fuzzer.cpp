@@ -177,6 +177,10 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSSystemProperties::GetTransactionTerminateEnabled();
     RSSystemProperties::GetBlurEffectTerminateLimit();
     RSSystemProperties::GetHwcDirtyRegionEnabled();
+#ifdef RS_ENABLE_HYBRID_RENDER
+    RSSystemProperties::GetHybridRenderEnabled();
+    RSSystemProperties::GetHybridRenderDfxEnabled();
+#endif
     RSSystemProperties::GetVersionType();
     RSSystemProperties::GetVkQueuePriorityEnable();
     RSSystemProperties::SetInstantRecording(GetData<bool>());

@@ -252,8 +252,8 @@ bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
     if (!GetHybridRender()) {
         return false;
     }
-    if (!pixelMap) {
-        RS_LOGE("RSCanvasNode::GetPixelmap pixelMap is nullptr");
+    if (pixelMap == nullptr || rect == nullptr) {
+        RS_LOGE("RSCanvasNode::GetPixelmap pixelMap or rect is nullptr");
         return false;
     }
     auto srcPixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId());

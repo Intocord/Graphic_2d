@@ -26,11 +26,20 @@ class DrawOpItem;
 class DRAWING_API DrawCmdList : public CmdList {
 public:
 #ifdef RS_ENABLE_HYBRID_RENDER
+    /**
+     * @brief   there are five enable type for Hybrid Render
+     * @param   NONE       default type, not enable Hybrid Render
+     * @param   TEXT       text type
+     * @param   SVG        svg type
+     * @param   HMSYMBOL   HMSymbol type
+     * @param   CANVAS     canvasDrawingNode type
+     * @detail  enable type for Hybrid Render
+     */
     enum class HybridRenderType {
         NONE,
         TEXT,
-        HMSymbol,
         SVG,
+        HMSYMBOL,
         CANVAS
     };
 #endif
