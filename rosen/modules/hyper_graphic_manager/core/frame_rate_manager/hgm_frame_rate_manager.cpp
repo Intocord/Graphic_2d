@@ -57,6 +57,7 @@ namespace {
     const std::string VOTER_NAME[] = {
         "VOTER_THERMAL",
         "VOTER_VIRTUALDISPLAY",
+        "VOTER_MULTISELFOWNEDSCREEN",
         "VOTER_POWER_MODE",
         "VOTER_DISPLAY_ENGIN",
         "VOTER_GAMES",
@@ -829,6 +830,8 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
         HandleVirtualDisplayEvent(pid, eventInfo);
     } else if (eventName == "VOTER_GAMES") {
         HandleGamesEvent(pid, eventInfo);
+    } else if (eventName == "VOTER_MULTISELFOWNEDSCREEN") {
+        HandleMultiSelfOwnedScreenEvent(pid, eventInfo);
     } else {
         DeliverRefreshRateVote({eventName, eventInfo.minRefreshRate, eventInfo.maxRefreshRate, pid},
             eventInfo.eventStatus);
@@ -926,30 +929,33 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     lastScreenId = id;
 
     auto& hgmCore = HgmCore::Instance();
-    auto screenList = hgmCore.GetScreenIds();
-    auto screenPos = find(screenList.begin(), screenList.end(), id);
-    auto lastCurScreenId = curScreenId_;
-    curScreenId_ = (screenPos == screenList.end()) ? 0 : id;
-    if (lastCurScreenId == curScreenId_) {
+    auto screen = hgmCore.GetScreen(id);
+    if (!screen || !screen->GetSelfOwnedScreenFlag()) {
+        return;
+    }
+    if (hgmCore.GetMultiSelfOwnedScreenEnable()) {
         return;
     }
     HGM_LOGI("HandleScreenPowerStatus curScreen:%{public}d", static_cast<int>(curScreenId_));
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
-    isLtpo_ = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(curScreenId_));
-    std::string curScreenName = "screen" + std::to_string(curScreenId_) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
-
+    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
-            curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
-        }
-        if (curScreenStrategyId_.empty()) {
-            curScreenStrategyId_ = "LTPO-DEFAULT";
-        }
-        multiAppStrategy_.UpdateXmlConfigCache();
-        GetStylusVec(configData);
-        UpdateEnergyConsumptionConfig();
+    if (configData == nullptr) {
+        return;
     }
+    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+    curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    if (curScreenStrategyId_.empty()) {
+        curScreenStrategyId_ = "LTPO-DEFAULT";
+    }
+    isLtpo_ = isLtpo;
+    lastCurScreenId_.store(curScreenId_.load());
+    curScreenId_.store(id);
+    hgmCore.SetActiveScreenId(curScreenId_.load());
+    HGM_LOGD("curScreen change:%{public}d", static_cast<int>(curScreenId_.load()));
+
+    multiAppStrategy_.UpdateXmlConfigCache();
+    UpdateEnergyConsumptionConfig();
 
     multiAppStrategy_.CalcVote();
     hgmCore.SetLtpoConfig();
@@ -1057,6 +1063,14 @@ void HgmFrameRateManager::HandleGamesEvent(pid_t pid, EventInfo eventInfo)
     }
     DeliverRefreshRateVote(
         {"VOTER_GAMES", eventInfo.minRefreshRate, eventInfo.maxRefreshRate, gamePid}, eventInfo.eventStatus);
+}
+
+void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo eventInfo)
+{
+    HgmCore::Instance().SetMultiSelfOwnedScreenEnable(eventInfo.eventStatus);
+    DeliverRefreshRateVote(
+        {"VOTER_MULTISELFOWNEDSCREEN", eventInfo.minRefreshRate, eventInfo.maxRefreshRate, pid},
+        eventInfo.eventStatus);
 }
 
 void HgmFrameRateManager::MarkVoteChange()
