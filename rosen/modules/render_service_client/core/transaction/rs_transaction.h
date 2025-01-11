@@ -40,7 +40,7 @@ public:
     static RSTransaction* Unmarshalling(Parcel& parcel);
     bool Marshalling(Parcel& parcel) const override;
 
-    static void FlushImplicitTransaction();
+    static void FlushImplicitTransaction(bool isSync = false);
     void OpenSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr);
     void CloseSyncTransaction(std::shared_ptr<AppExecFwk::EventHandler> handler = nullptr);
 

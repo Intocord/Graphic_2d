@@ -55,11 +55,11 @@ std::shared_ptr<RSIRenderClient> RSIRenderClient::CreateRenderServiceClient()
     return client_;
 }
 
-void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, bool isSync)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
-        renderService->CommitTransaction(transactionData);
+        renderService->CommitTransaction(transactionData, isSync);
     } else {
         RS_LOGE_LIMIT(__func__, __line__, "RSRenderServiceClient::CommitTransaction failed, renderService is nullptr");
     }

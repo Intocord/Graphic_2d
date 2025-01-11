@@ -123,7 +123,7 @@ void RSTransactionProxy::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask
         isRenderServiceTask);
 }
 
-void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std::string& abilityName)
+void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std::string& abilityName, bool isSync)
 {
     std::unique_lock<std::mutex> cmdLock(mutex_);
     if (!implicitRemoteTransactionDataStack_.empty() && needSync_) {
@@ -144,7 +144,7 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
 
     if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
         implicitRemoteTransactionData_->timestamp_ = timestamp_;
-        renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
+        renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_, isSync);
         transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
         implicitRemoteTransactionData_ = std::make_unique<RSTransactionData>();
     } else {

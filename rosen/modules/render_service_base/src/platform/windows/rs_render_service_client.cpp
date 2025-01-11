@@ -27,7 +27,7 @@ std::shared_ptr<RSIRenderClient> RSIRenderClient::CreateRenderServiceClient()
     return client;
 }
 
-void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, bool isSync)
 {
 }
 
