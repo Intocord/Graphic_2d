@@ -129,6 +129,8 @@ public:
     void FlushGpuMemoryInWaitQueue() override;
     
     void SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived) override;
+
+    uint32_t GetEnabledFeatures() override;
 private:
     sk_sp<GrDirectContext> grContext_;
     std::shared_ptr<SkiaPersistentCache> skiaPersistentCache_;

@@ -107,6 +107,8 @@ public:
     virtual void FlushGpuMemoryInWaitQueue() = 0;
     
     virtual void SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived) = 0;
+
+    virtual uint32_t GetEnabledFeatures() = 0;
 };
 } // namespace Drawing
 } // namespace Rosen
