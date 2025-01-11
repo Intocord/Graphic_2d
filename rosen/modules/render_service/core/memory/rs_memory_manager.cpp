@@ -141,18 +141,28 @@ void MemoryManager::ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, Dr
 #endif
 }
 
-void MemoryManager::ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, std::set<pid_t> exitedPidSet)
+bool MemoryManager::ReleaseUnlockGpuResource(Drawing::GPUContext* gpuContext, std::set<pid_t> exitedPidSet)
 {
+    bool res = false;
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (!gpuContext) {
         RS_LOGE("ReleaseGpuResByPid fail, gpuContext is nullptr");
-        return;
+        return false;
     }
     RS_TRACE_NAME_FMT("ReleaseUnlockGpuResource exitedPidSet size: %d", exitedPidSet.size());
-    gpuContext->PurgeUnlockedResourcesByPid(false, exitedPidSet);
-    MemorySnapshot::Instance().EraseSnapshotInfoByPid(exitedPidSet);
-    ErasePidInfo(exitedPidSet);
+    res = gpuContext->PurgeUnlockedResourcesByPid(false, exitedPidSet);
+    if (res) {
+        MemorySnapshot::Instance().EraseSnapshotInfoByPid(exitedPidSet);
+        ErasePidInfo(exitedPidSet);
+    } else {
+        std::unordered_map<pid_t, size_t> gpuMemory;
+        gpuContext->GetUpdatedMemoryMap(gpuMemory);
+        std::unordered_map<pid_t, MemorySnapshotInfo> infoMap;
+        bool isTotalOver = false;
+        MemorySnapshot::Instance().UpdateGpuMemoryInfo(gpuMemory, infoMap, isTotalOver);
+    }
 #endif
+    return res;
 }
 
 void MemoryManager::PurgeCacheBetweenFrames(Drawing::GPUContext* gpuContext, bool scratchResourceOnly,

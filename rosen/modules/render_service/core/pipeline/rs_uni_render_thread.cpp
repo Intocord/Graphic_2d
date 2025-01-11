@@ -834,6 +834,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
         grContext->Flush();
         SkGraphics::PurgeAllCaches(); // clear cpu cache
         auto pid = *(this->exitedPidSet_.begin());
+        bool res = true;
         if (this->exitedPidSet_.size() == 1 && pid == -1) { // no exited app, just clear scratch resource
             if (deeply || this->deviceType_ != DeviceType::PHONE) {
                 MemoryManager::ReleaseUnlockAndSafeCacheGpuResource(grContext);
@@ -841,7 +842,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
                 MemoryManager::ReleaseUnlockGpuResource(grContext);
             }
         } else {
-            MemoryManager::ReleaseUnlockGpuResource(grContext, this->exitedPidSet_);
+            res = MemoryManager::ReleaseUnlockGpuResource(grContext, this->exitedPidSet_);
         }
         auto screenManager_ = CreateOrGetScreenManager();
         screenManager_->ClearFrameBufferIfNeed();
@@ -867,9 +868,13 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
             }
         }
         RSUifirstManager::Instance().TryReleaseTextureForIdleThread();
-        this->exitedPidSet_.clear();
-        this->clearMemDeeply_ = false;
-        this->SetClearMoment(ClearMemoryMoment::NO_CLEAR);
+        if (res) {
+            this->exitedPidSet_.clear();
+            this->SetClearMoment(ClearMemoryMoment::NO_CLEAR);
+        } else {
+            this->SetClearMoment(ClearMemoryMoment::PROCESS_EXIT);
+        }
+            this->clearMemDeeply_ = false;
     };
     if (!isDefaultClean) {
         PostTask(task, CLEAR_GPU_CACHE,

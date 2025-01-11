@@ -131,9 +131,9 @@ void GPUContext::PurgeUnlockedResourcesByTag(bool scratchResourcesOnly, const GP
     impl_->PurgeUnlockedResourcesByTag(scratchResourcesOnly, tag);
 }
 
-void GPUContext::PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet)
+bool GPUContext::PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet)
 {
-    impl_->PurgeUnlockedResourcesByPid(scratchResourcesOnly, exitedPidSet);
+    return impl_->PurgeUnlockedResourcesByPid(scratchResourcesOnly, exitedPidSet);
 }
 
 void GPUContext::PurgeUnlockAndSafeCacheGpuResources()

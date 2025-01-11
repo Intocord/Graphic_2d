@@ -203,8 +203,9 @@ public:
      *                                the provided byte count has been reached or we have purged all unlocked resources.
      * @param scratchResourcesOnly    Whether to scratch the resources only or not.
      * @param exitedPidSet            GPU resource exitedPidSet used to purge unlocked resources.
+     * @return                        Purge success or not.
      */
-    void PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet);
+    bool PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet);
 
     /**
      * @brief                       Purge unlocked resources in every frame

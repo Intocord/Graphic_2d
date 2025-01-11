@@ -1812,6 +1812,7 @@ void RSMainThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t
             grContext->Flush();
             SkGraphics::PurgeAllCaches(); // clear cpu cache
             auto pid = *(this->exitedPidSet_.begin());
+            bool res = true;
             if (this->exitedPidSet_.size() == 1 && pid == -1) {  // no exited app, just clear scratch resource
                 if (deeply || this->deviceType_ != DeviceType::PHONE) {
                     MemoryManager::ReleaseUnlockAndSafeCacheGpuResource(grContext);
@@ -1819,13 +1820,17 @@ void RSMainThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t
                     MemoryManager::ReleaseUnlockGpuResource(grContext);
                 }
             } else {
-                MemoryManager::ReleaseUnlockGpuResource(grContext, this->exitedPidSet_);
+                res = MemoryManager::ReleaseUnlockGpuResource(grContext, this->exitedPidSet_);
             }
             grContext->FlushAndSubmit(true);
             this->clearMemoryFinished_ = true;
-            this->exitedPidSet_.clear();
-            this->clearMemDeeply_ = false;
-            this->SetClearMoment(ClearMemoryMoment::NO_CLEAR);
+            if (res) {
+                this->exitedPidSet_.clear();
+                this->SetClearMoment(ClearMemoryMoment::NO_CLEAR);
+            } else {
+                this->SetClearMoment(ClearMemoryMoment::PROCESS_EXIT);
+            }
+                this->clearMemDeeply_ = false;
         };
     auto refreshRate = GetRefreshRate();
     if (refreshRate > 0) {
