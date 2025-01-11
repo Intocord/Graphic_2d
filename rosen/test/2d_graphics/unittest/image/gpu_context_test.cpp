@@ -632,6 +632,19 @@ HWTEST_F(GpuContextTest, SuppressGpuCacheBelowCertainRatioTest001, TestSize.Leve
     gpuContext->SuppressGpuCacheBelowCertainRatio(nullptr);
 }
 
+/**
+ * @tc.name: GetEnabledFeaturesTest001
+ * @tc.desc: Test gpu enabled features.
+ * @tc.type: FUNC
+ * @tc.require: #IAUCZ7
+ */
+HWTEST_F(GpuContextTest, GetEnabledFeaturesTest001, TestSize.Level1)
+{
+    std::unique_ptr<GPUContext> gpuContext = std::make_unique<GPUContext>();
+    ASSERT_TRUE(gpuContext != nullptr);
+    ASSERT_EQ(gpuContext->GetEnabledFeatures(), static_cast<uint32_t>(Drawing::EnabledFeatures::NONE));
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

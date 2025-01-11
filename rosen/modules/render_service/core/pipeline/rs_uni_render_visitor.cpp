@@ -201,6 +201,9 @@ RSUniRenderVisitor::RSUniRenderVisitor()
     if (renderEngine_ && renderEngine_->GetRenderContext()) {
         auto subThreadManager = RSSubThreadManager::Instance();
         subThreadManager->Start(renderEngine_->GetRenderContext().get());
+        auto gpuContext = renderEngine_->GetRenderContext()->GetSharedDrGPUContext();
+        isGpuOverDrawFeatureSupported_ =
+            gpuContext && (gpuContext->GetEnabledFeatures() & static_cast<int>(Drawing::EnabledFeatures::OVERDRAW));
     }
 #endif
     isUIFirstDebugEnable_ = RSSystemProperties::GetUIFirstDebugEnabled();
@@ -1022,7 +1025,8 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     // Update whether leash window's visible region is empty after prepare children
     UpdateLeashWindowVisibleRegionEmpty(node);
 
-    if (node.IsLeashWindow() && RSSystemProperties::GetGpuOverDrawBufferOptimizeEnabled()) {
+    if (isGpuOverDrawFeatureSupported_ && node.IsLeashWindow() &&
+        RSSystemProperties::GetGpuOverDrawBufferOptimizeEnabled()) {
         CheckIsGpuOverDrawBufferOptimizeNode(node);
     }
     PostPrepare(node, !isSubTreeNeedPrepare);

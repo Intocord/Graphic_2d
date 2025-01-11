@@ -42,6 +42,11 @@ enum class PathRenderers : uint32_t {
     DEFAULT           = ALL & ~COVERAGECOUNTING
 };
 
+enum class EnabledFeatures : uint32_t {
+    NONE     = 0,
+    OVERDRAW = 1 << 0,
+};
+
 struct GPUResourceTag {
     GPUResourceTag()
         : fPid(0), fTid(0), fWid(0), fFid(0) {}
@@ -300,6 +305,11 @@ public:
      * @brief                   Defragment or clear Vma Cache if needed
      */
     void VmaDefragment();
+
+    /**
+     * @brief                   GPU supported features.
+     */
+    uint32_t GetEnabledFeatures();
 private:
     std::shared_ptr<GPUContextImpl> impl_;
 };
