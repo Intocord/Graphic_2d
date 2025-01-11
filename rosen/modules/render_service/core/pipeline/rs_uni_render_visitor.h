@@ -315,9 +315,7 @@ private:
     void CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node);
     void MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> node) const;
 
-    std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
     bool isCompleteRenderEnabled_ = false;
-    std::shared_ptr<RSBaseRenderEngine> renderEngine_;
     bool doAnimate_ = false;
     bool isDirty_ = false;
     bool dirtyFlag_ { false };
@@ -325,49 +323,17 @@ private:
     bool isRegionDebugEnabled_ = false;
     bool ancestorNodeHasAnimation_ = false;
     bool curDirty_ = false;
-    uint64_t currentFocusedNodeId_ = 0;
-    uint64_t focusedLeashWindowId_ = 0;
-    std::shared_ptr<RSDirtyRegionManager> curSurfaceDirtyManager_;
-    std::shared_ptr<RSDirtyRegionManager> curDisplayDirtyManager_;
-    std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode_;
-    ScreenId currentVisitDisplay_ = INVALID_SCREEN_ID;
-    std::map<ScreenId, bool> displayHasSecSurface_;
-    std::map<ScreenId, bool> displayHasSkipSurface_;
-    std::map<ScreenId, bool> displayHasSnapshotSkipSurface_;
-    std::map<ScreenId, bool> displayHasProtectedSurface_;
-    std::map<ScreenId, bool> displaySpecailSurfaceChanged_;
-    std::map<ScreenId, bool> hasCaptureWindow_;
-    std::map<ScreenId, bool> hasFingerprint_;
-    std::shared_ptr<RSDisplayRenderNode> curDisplayNode_;
-    // record nodes which has transparent clean filter
-    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentCleanFilter_;
-    // record nodes which has transparent dirty filter
-    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentDirtyFilter_;
-    // record DRM nodes
-    std::vector<std::weak_ptr<RSSurfaceRenderNode>> drmNodes_;
-    sptr<RSScreenManager> screenManager_;
-    ScreenInfo screenInfo_;
-    RectI screenRect_;
-    Occlusion::Region accumulatedOcclusionRegion_;
-    Occlusion::Region occlusionRegionWithoutSkipLayer_;
     // variable for occlusion
     bool needRecalculateOcclusion_ = false;
     bool displayNodeRotationChanged_ = false;
     bool hasAccumulatedClip_ = false;
     // if display node has skip layer except capsule window
     bool hasSkipLayer_ = false;
-    float curAlpha_ = 1.f;
-    float globalZOrder_ = 0.0f;
     bool isScreenRotationAnimating_ = false;
     // added for judge if drawing cache changes
     bool isDrawingCacheEnabled_ = false;
     bool unchangeMarkEnable_ = false;
     bool unchangeMarkInApp_ = false;
-    // vector of Appwindow nodes ids not contain subAppWindow nodes ids in current frame
-    std::queue<NodeId> curMainAndLeashWindowNodesIds_;
-    RectI prepareClipRect_{0, 0, 0, 0}; // renderNode clip rect used in Prepare
-    Vector4f curCornerRadius_{ 0.f, 0.f, 0.f, 0.f };
-    Drawing::Matrix parentSurfaceNodeMatrix_;
     // visible filter in transparent surface or display must prepare
     bool filterInGlobal_ = true;
     // opinc feature
@@ -377,19 +343,6 @@ private:
     bool curContainerDirty_ = false;
     bool isOcclusionEnabled_ = false;
     bool hasMirrorDisplay_ = false;
-    Drawing::Rect boundsRect_ {};
-    Gravity frameGravity_ = Gravity::DEFAULT;
-    // vector of current displaynode mainwindow surface visible info
-    VisibleData dstCurVisVec_;
-    std::vector<RectI> globalSurfaceBounds_;
-    // record container nodes which need filter
-    FilterRectISet containerFilter_;
-    // record nodes in surface which has filter may influence globalDirty
-    OcclusionRectISet globalFilter_;
-    // record filter in current surface when there is no below dirty
-    OcclusionRectISet curSurfaceNoBelowDirtyFilter_;
-    // vector of current frame mainwindow surface visible info
-    VisibleData allDstCurVisVec_;
     bool hasDisplayHdrOn_ = false;
     bool hasVisitCrossNode_ = false;
     bool isDirtyRegionDfxEnabled_ = false; // dirtyRegion DFX visualization
@@ -404,18 +357,69 @@ private:
     bool isVirtualDirtyDfxEnabled_ = false;
     bool isExpandScreenDirtyEnabled_ = false;
     bool needRequestNextVsync_ = true;
+    bool isTargetUIFirstDfxEnabled_ = false;
+    bool zoomStateChange_ = false;
+    // anco RSSurfaceNode process
+    bool ancoHasGpu_ = false;
+    float curAlpha_ = 1.f;
+    float globalZOrder_ = 0.0f;
+    Gravity frameGravity_ = Gravity::DEFAULT
     CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
     DirtyRegionDebugType dirtyRegionDebugType_;
-    std::vector<std::string> dfxTargetSurfaceNames_;
-
-    std::stack<std::shared_ptr<RSDirtyRegionManager>> surfaceDirtyManager_;
     int32_t offsetX_ { 0 };
     int32_t offsetY_ { 0 };
-    bool isTargetUIFirstDfxEnabled_ = false;
-    std::vector<std::string> dfxUIFirstSurfaceNames_;
     PartialRenderType partialRenderType_;
     SurfaceRegionDebugType surfaceRegionDebugType_;
     uint32_t threadIndex_ = UNI_MAIN_THREAD_INDEX;
+    uint32_t layerNum_ = 0;
+    uint64_t currentFocusedNodeId_ = 0;
+    uint64_t focusedLeashWindowId_ = 0;
+    ScreenId currentVisitDisplay_ = INVALID_SCREEN_ID;
+    std::shared_ptr<RSBaseRenderEngine> renderEngine_;
+    std::shared_ptr<RSDirtyRegionManager> curSurfaceDirtyManager_;
+    std::shared_ptr<RSDirtyRegionManager> curDisplayDirtyManager_;
+    std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode_;
+    std::shared_ptr<RSDisplayRenderNode> curDisplayNode_;
+    sptr<RSScreenManager> screenManager_;
+    std::shared_ptr<RsHdrCollection> rsHdrCollection_ = RsHdrCollection::GetInstance();
+    RectI screenRect_;
+    RectI prepareClipRect_{0, 0, 0, 0}; // renderNode clip rect used in Prepare
+    Vector4f curCornerRadius_{ 0.f, 0.f, 0.f, 0.f };
+    Drawing::Rect boundsRect_ {};
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
+    std::map<ScreenId, bool> displayHasSecSurface_;
+    std::map<ScreenId, bool> displayHasSkipSurface_;
+    std::map<ScreenId, bool> displayHasSnapshotSkipSurface_;
+    std::map<ScreenId, bool> displayHasProtectedSurface_;
+    std::map<ScreenId, bool> displaySpecailSurfaceChanged_;
+    std::map<ScreenId, bool> hasCaptureWindow_;
+    std::map<ScreenId, bool> hasFingerprint_;
+    // record nodes which has transparent clean filter
+    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentCleanFilter_;
+    // record nodes which has transparent dirty filter
+    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentDirtyFilter_;
+    // record DRM nodes
+    std::vector<std::weak_ptr<RSSurfaceRenderNode>> drmNodes_;
+    ScreenInfo screenInfo_;
+    Occlusion::Region accumulatedOcclusionRegion_;
+    Occlusion::Region occlusionRegionWithoutSkipLayer_;
+    // vector of Appwindow nodes ids not contain subAppWindow nodes ids in current frame
+    std::queue<NodeId> curMainAndLeashWindowNodesIds_;
+    Drawing::Matrix parentSurfaceNodeMatrix_;
+    // vector of current displaynode mainwindow surface visible info
+    VisibleData dstCurVisVec_;
+    std::vector<RectI> globalSurfaceBounds_;
+    // record container nodes which need filter
+    FilterRectISet containerFilter_;
+    // record nodes in surface which has filter may influence globalDirty
+    OcclusionRectISet globalFilter_;
+    // record filter in current surface when there is no below dirty
+    OcclusionRectISet curSurfaceNoBelowDirtyFilter_;
+    // vector of current frame mainwindow surface visible info
+    VisibleData allDstCurVisVec_;
+    std::vector<std::string> dfxTargetSurfaceNames_;
+    std::stack<std::shared_ptr<RSDirtyRegionManager>> surfaceDirtyManager_;
+    std::vector<std::string> dfxUIFirstSurfaceNames_;
     // vector of Appwindow nodes ids not contain subAppWindow nodes ids in last frame
     static inline std::queue<NodeId> preMainAndLeashWindowNodesIds_;
     // vector of last frame mainwindow surface visible info
@@ -426,14 +430,7 @@ private:
     void UpdateSurfaceRenderNodeScale(RSSurfaceRenderNode& node);
     // use for hardware compose disabled reason collection
     HwcDisabledReasonCollection& hwcDisabledReasonCollection_ = HwcDisabledReasonCollection::GetInstance();
-    std::shared_ptr<RsHdrCollection> rsHdrCollection_ = RsHdrCollection::GetInstance();
-
-    bool zoomStateChange_ = false;
-
-    // anco RSSurfaceNode process
-    bool ancoHasGpu_ = false;
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
-    uint32_t layerNum_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
