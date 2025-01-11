@@ -2388,12 +2388,9 @@ bool RSScreenManager::GetDisplayPropertyForHardCursor(uint32_t screenId)
     return screensIt->second->GetDisplayPropertyForHardCursor();
 }
 
-void RSScreenManager::SetScreenSwitchStatus(bool flag, ScreenId id)
+void RSScreenManager::SetScreenSwitchStatus(bool flag)
 {
     isScreenSwitching_ = flag;
-    if (isScreenSwitching_) {
-        RSDisplayRenderNode::SetSwitchedScreenId(id);
-    }
 }
 
 bool RSScreenManager::GetScreenSwitchStatus() const

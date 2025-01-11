@@ -519,9 +519,7 @@ public:
 
     static void SetScreenStatusNotifyTask(ScreenStatusNotifyTask task);
 
-    static void SetSwitchedScreenId(uint64_t screenId);
-
-    void CheckTargetScreenSwitched(uint64_t screenId);
+    void NotifyScreenNotSwitching();
 
 protected:
     void OnSync() override;
@@ -613,7 +611,6 @@ private:
     HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;
     bool hasHdrVideo_ = false;
     static inline ScreenStatusNotifyTask screenStatusNotifyTask_ = nullptr;
-    static inline uint64_t switchedScreenId_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

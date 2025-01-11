@@ -255,7 +255,7 @@ public:
 
     virtual bool IsScreenPoweringOn() const = 0;
 
-    virtual void SetScreenSwitchStatus(bool flag, ScreenId id) = 0;
+    virtual void SetScreenSwitchStatus(bool flag) = 0;
 
     virtual bool GetScreenSwitchStatus() const = 0;
 };
@@ -500,7 +500,7 @@ public:
         return isScreenPoweringOn_;
     }
 
-    void SetScreenSwitchStatus(bool flag, ScreenId id) override;
+    void SetScreenSwitchStatus(bool flag) override;
 
     bool GetScreenSwitchStatus() const override;
 
