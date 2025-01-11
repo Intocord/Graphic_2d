@@ -66,6 +66,11 @@ static const Drawing::Rect& CastToRect(const OH_Drawing_Rect& cRect)
     return reinterpret_cast<const Drawing::Rect&>(cRect);
 }
 
+static const Drawing::Rect* CastToRect(const OH_Drawing_Rect* cRect)
+{
+    return reinterpret_cast<const Drawing::Rect*>(cRect);
+}
+
 static const Point& CastToPoint(const OH_Drawing_Point& cPoint)
 {
     return reinterpret_cast<const Point&>(cPoint);
@@ -84,6 +89,11 @@ static const Point3& CastToPoint3(OH_Drawing_Point3D& cPoint3)
 static const RoundRect& CastToRoundRect(const OH_Drawing_RoundRect& cRoundRect)
 {
     return reinterpret_cast<const RoundRect&>(cRoundRect);
+}
+
+static const RoundRect* CastToRoundRect(const OH_Drawing_RoundRect* cRoundRect)
+{
+    return reinterpret_cast<const RoundRect*>(cRoundRect);
 }
 
 static const TextBlob* CastToTextBlob(const OH_Drawing_TextBlob* cTextBlob)
@@ -494,6 +504,21 @@ void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect*
     canvas->DrawArc(CastToRect(*cRect), startAngle, sweepAngle);
 }
 
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawArcWithCenter(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    float startAngle, float sweepAngle, bool useCenter)
+{
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Drawing::Rect* rect = CastToRect(cRect);
+    if (rect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    canvas->DrawArc(*rect, startAngle, sweepAngle, useCenter);
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* cRoundRect)
 {
     if (cRoundRect == nullptr) {
@@ -506,6 +531,25 @@ void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing
         return;
     }
     canvas->DrawRoundRect(CastToRoundRect(*cRoundRect));
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawNestedRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* outer,
+    const OH_Drawing_RoundRect* inner)
+{
+    const RoundRect* roundRectOuter = CastToRoundRect(outer);
+    if (roundRectOuter == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const RoundRect* roundRectInner = CastToRoundRect(inner);
+    if (roundRectInner == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    canvas->DrawNestedRoundRect(*roundRectOuter, *roundRectInner);
+    return OH_DRAWING_SUCCESS;
 }
 
 OH_Drawing_ErrorCode OH_Drawing_CanvasDrawSingleCharacter(OH_Drawing_Canvas* cCanvas, const char* str,
@@ -888,5 +932,47 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas,
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
     canvas->DrawRecordCmd(recordCmdHandle->value);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectPath(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Path* cPath,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cPath == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToPath(*cPath));
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToRect(*cRect));
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas* cCanvas, const OH_Drawing_PixelMap* pixelMap,
+    OH_Drawing_Rect* center, OH_Drawing_Rect* dst, OH_Drawing_FilterMode filterMode)
+{
+    if (pixelMap == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    // *quickReject = canvas->QuickReject(CastToRect(*cRect));
     return OH_DRAWING_SUCCESS;
 }

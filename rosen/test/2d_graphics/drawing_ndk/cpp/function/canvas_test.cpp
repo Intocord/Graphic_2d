@@ -464,3 +464,78 @@ void FunctionCanvasClipRegion::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_BrushDestroy(brush);
 }
+
+void FunctionCanvasQuickRejectPath::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    bool quickReject = false;
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 5, 5);
+    OH_Drawing_PathLineTo(path, 10, 10);
+    OH_Drawing_ErrorCode code = OH_Drawing_CanvasQuickRejectPath(canvas, path, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code);
+    DRAWING_LOGI("quickReject = %{public}d", quickReject);
+    
+    OH_Drawing_Path* path1 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path1, 5, 5);
+    OH_Drawing_PathLineTo(path1, 10, 10);
+    OH_Drawing_ErrorCode code1 = OH_Drawing_CanvasQuickRejectPath(canvas, path1, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code1);
+    DRAWING_LOGI("quickReject = %{public}d", quickReject);
+    
+    OH_Drawing_Path* path2 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path2, 5, 5);
+    OH_Drawing_PathLineTo(path2, 10, 10);
+    OH_Drawing_ErrorCode code2 = OH_Drawing_CanvasQuickRejectPath(canvas, path2, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code2);
+    DRAWING_LOGI("quickReject = %{public}d", quickReject);
+    
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 5, 5);
+    OH_Drawing_PathLineTo(path, 10, 10);
+    OH_Drawing_ErrorCode code = OH_Drawing_CanvasQuickRejectPath(canvas, path, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code);
+    DRAWING_LOGI("quickReject = %{public}d", quickReject);
+}
+
+void FunctionCanvasQuickRejectRect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    bool quickReject = false;
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(20, 20, 20, 20); // 20, 20, 20, 20 创建矩形
+    OH_Drawing_CanvasDrawRect(canvas, rect1);
+    OH_Drawing_ErrorCode code = OH_Drawing_CanvasQuickRejectRect(canvas, rect1, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code);
+    DRAWING_LOGI("quickReject = %{public}d", quickReject);
+}
+
+void FunctionCanvasDrawArcWithCenter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, OH_Drawing_ColorSetArgb(0xFF, 0x45, 0x71, 0xC4));
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f;
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(20, 20, 120, 120);
+    OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, 0.f, 180.f, false);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_PenDestory(pen);
+}
+
+void FunctionCanvasDrawNestedRoundRect::OnTestFunction(OH_Drawing_Canvas *canvas) {
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, OH_Drawing_ColorSetArgb(0xFF, 0x45, 0x71, 0xC4));
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f;
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100,100, 300, 300); // 100, 100, 300, 300 创建矩形
+    OH_Drawing_RoundRect* outer = OH_Drawing_RoundRectCreate(rect, 10, 10);
+    OH_Drawing_Rect *rect1 = OH_Drawing_RectCreate(120, 120, 280, 280); // 120, 120, 280, 280 创建矩形
+    OH_Drawing_RoundRect* inner = OH_Drawing_RoundRectCreate(rect1, 10, 10);
+    OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, inner);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RoundRectDestory(outer);
+    OH_Drawing_RoundRectDestory(inner);
+    OH_Drawing_PenDestory(pen);
+}
