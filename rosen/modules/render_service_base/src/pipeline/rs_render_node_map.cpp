@@ -188,20 +188,19 @@ bool RSRenderNodeMap::RegisterDisplayRenderNode(const std::shared_ptr<RSDisplayR
 void RSRenderNodeMap::UnregisterRenderNode(NodeId id)
 {
     pid_t pid = ExtractPid(id);
-    auto it = surfaceNodeMap_.find(id);
-    if (it != surfaceNodeMap_.end()) {
-        if (it->second->GetName().find("ShellAssistantAnco") == std::string::npos) {
-            renderNodeMap_[pid].erase(id);
-        }
-        RemoveUIExtensionSurfaceNode(it->second);
-        surfaceNodeMap_.erase(id);
-    }
     auto iter = renderNodeMap_.find(pid);
     if (iter != renderNodeMap_.end()) {
-        iter->second.erase(id);
-        if (iter->second.empty()) {
+        auto& subMap = iter->second;
+        subMap.erase(id);
+        if (subMap.empty()) {
             renderNodeMap_.erase(iter);
         }
+    }
+
+    auto it = surfaceNodeMap_.find(id);
+    if (it != surfaceNodeMap_.end()) {
+        RemoveUIExtensionSurfaceNode(it->second);
+        surfaceNodeMap_.erase(it);
     }
     residentSurfaceNodeMap_.erase(id);
     displayNodeMap_.erase(id);
