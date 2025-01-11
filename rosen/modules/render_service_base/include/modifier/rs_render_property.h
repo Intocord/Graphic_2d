@@ -30,6 +30,7 @@ namespace OHOS {
 namespace Rosen {
 class RSRenderNode;
 enum class ForegroundColorStrategyType;
+enum class Gravity;
 
 enum PropertyUpdateType : int8_t {
     UPDATE_TYPE_OVERWRITE,       // overwrite by given value
