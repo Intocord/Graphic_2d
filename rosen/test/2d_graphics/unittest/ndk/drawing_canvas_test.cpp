@@ -1713,6 +1713,104 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawRecordCmd001
     EXPECT_EQ(code, OH_DRAWING_SUCCESS);
     OH_Drawing_CanvasDestroy(recordCanvas);
 }
+
+/*
+ * @tc.name: NativeOH_Drawing_CanvasQuickRejectPath046
+ * @tc.desc: test for OH_Drawing_CanvasQuickRejectPath.
+ * @tc.type: FUNC
+ * @tc.require: IAYTC9
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeOH_Drawing_CanvasQuickRejectPath046, TestSize.Level1)
+{
+    bool quickReject = false;
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    auto result = OH_Drawing_CanvasQuickRejectRect(nullptr, path, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, nullptr, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, path, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, path, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_PathDestroy(path);
+}
+
+/*
+ * @tc.name: NativeOH_Drawing_CanvasQuickRejectRect047
+ * @tc.desc: test for OH_Drawing_CanvasQuickRejectRect.
+ * @tc.type: FUNC
+ * @tc.require: IAYTC9
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeOH_Drawing_CanvasQuickRejectRect047, TestSize.Level1)
+{
+    bool quickReject = false;
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(10, 10, 10, 10);
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    auto result = OH_Drawing_CanvasQuickRejectRect(nullptr, rect, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, nullptr, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, rect, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_CanvasQuickRejectRect(canvas, rect, &quickReject);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(quickReject);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_CanvasDrawArcWithCenter048
+ * @tc.desc: test for OH_Drawing_CanvasDrawArcWithCenter.
+ * @tc.type: FUNC
+ * @tc.require: IAZHEN
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawArcWithCenter048, TestSize.Level1)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(20, 20, 120, 120);
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    EXPECT_EQ(OH_Drawing_CanvasDrawArcWithCenter(nullptr, rect, 0, 180, false),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_CanvasDrawArcWithCenter(canvas, nullptr, 0, 180, false),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, 0, 180, true),
+        OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, 0, 180, false),
+        OH_DRAWING_SUCCESS);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_CanvasDrawNestedRoundRect049
+ * @tc.desc: test for OH_Drawing_CanvasDrawNestedRoundRect.
+ * @tc.type: FUNC
+ * @tc.require: IAZHEN
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawNestedRoundRect049, TestSize.Level1)
+{
+    OH_Drawing_Rect* rectOuter = OH_Drawing_RectCreate(100, 100, 300, 300);
+    OH_Drawing_RoundRect* outer = OH_Drawing_RoundRectCreate(rectOuter, 10, 10);
+    OH_Drawing_Rect* rectInner = OH_Drawing_RectCreate(120, 120, 280, 280);
+    OH_Drawing_RoundRect* inner = OH_Drawing_RoundRectCreate(rectInner, 10, 10);
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreate();
+    EXPECT_EQ(OH_Drawing_CanvasDrawNestedRoundRect(nullptr, outer, inner),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_CanvasDrawNestedRoundRect(canvas, nullptr, inner),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, nullptr),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, inner),
+        OH_DRAWING_SUCCESS);
+    OH_Drawing_CanvasDestroy(canvas);
+    OH_Drawing_RectDestroy(rectOuter);
+    OH_Drawing_RectDestroy(rectInner);
+    OH_Drawing_RoundRectDestroy(outer);
+    OH_Drawing_RoundRectDestroy(inner);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
