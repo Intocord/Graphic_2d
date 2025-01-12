@@ -44,7 +44,7 @@ void RSModifiersDrawTest::TearDown() {}
 #ifdef RS_ENABLE_HYBRID_RENDER
 /**
  * @tc.name: DmaMemAllocTest001
- * @tc.desc: test result of DmaMemAlloc
+ * @tc.desc: test results of DmaMemAlloc
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -59,7 +59,7 @@ HWTEST_F(RSModifiersDrawTest, DmaMemAllocTest001, TestSize.Level1)
 
 /**
  * @tc.name: DmaMemAllocTest002
- * @tc.desc: test result of DmaMemAlloc
+ * @tc.desc: test results of DmaMemAlloc
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -74,7 +74,7 @@ HWTEST_F(RSModifiersDrawTest, DmaMemAllocTest002, TestSize.Level1)
 
 /**
  * @tc.name: CreateSurfaceTest001
- * @tc.desc: test result of CreateSurface
+ * @tc.desc: test results of CreateSurface
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -89,7 +89,7 @@ HWTEST_F(RSModifiersDrawTest, CreateSurfaceTest001, TestSize.Level1)
 
 /**
  * @tc.name: CreateSurfaceTest002
- * @tc.desc: test result of CreateSurface
+ * @tc.desc: test results of CreateSurface
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -103,12 +103,12 @@ HWTEST_F(RSModifiersDrawTest, CreateSurfaceTest002, TestSize.Level1)
 }
 
 /**
- * @tc.name: Playback
- * @tc.desc: test result of Playback
+ * @tc.name: PlaybackTest
+ * @tc.desc: test results of Playback
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSModifiersDrawTest, Playback, TestSize.Level1)
+HWTEST_F(RSModifiersDrawTest, PlaybackTest, TestSize.Level1)
 {
     NodeId nodeId = 1;
     int32_t width = 100;
@@ -127,7 +127,7 @@ HWTEST_F(RSModifiersDrawTest, Playback, TestSize.Level1)
 
 /**
  * @tc.name: AddPixelMapDrawOpTest
- * @tc.desc: test result of AddPixelMapDrawOp
+ * @tc.desc: test results of AddPixelMapDrawOp
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -142,12 +142,12 @@ HWTEST_F(RSModifiersDrawTest, AddPixelMapDrawOpTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: InvalidateSurfaceCache001
- * @tc.desc: test result of InvalidateSurfaceCache
+ * @tc.name: InvalidateSurfaceCacheTest001
+ * @tc.desc: test results of InvalidateSurfaceCache
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCache001, TestSize.Level1)
+HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCacheTest001, TestSize.Level1)
 {
     auto pixelMap = std::make_shared<Media::PixelMap>();
     RSModifiersDraw::InvalidateSurfaceCache(pixelMap);
@@ -155,12 +155,12 @@ HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCache001, TestSize.Level1)
 }
 
 /**
- * @tc.name: InvalidateSurfaceCache002
- * @tc.desc: test result of InvalidateSurfaceCache
+ * @tc.name: InvalidateSurfaceCacheTest002
+ * @tc.desc: test results of InvalidateSurfaceCache
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCache002, TestSize.Level1)
+HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCacheTest002, TestSize.Level1)
 {
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
     RSModifiersDraw::InvalidateSurfaceCache(pixelMap);
@@ -169,7 +169,7 @@ HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCache002, TestSize.Level1)
 
 /**
  * @tc.name: MakePixelMapDrawCmdListTest
- * @tc.desc: test result of MakePixelMapDrawCmdList
+ * @tc.desc: test results of MakePixelMapDrawCmdList
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -185,7 +185,7 @@ HWTEST_F(RSModifiersDrawTest, MakePixelMapDrawCmdListTest, TestSize.Level1)
 
 /**
  * @tc.name: TargetCommadTest001
- * @tc.desc: test result of TargetCommad
+ * @tc.desc: test results of TargetCommad
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -195,14 +195,14 @@ HWTEST_F(RSModifiersDrawTest, TargetCommadTest001, TestSize.Level1)
     auto cmdList = std::make_shared<Drawing::DrawCmdList>();
     cmdList->SetHybridRenderType(Drawing::DrawCmdList::HybridRenderType::CANVAS);
     uint64_t propertyId = 1;
-    auto type = PropertyUpdateTye::UPDATE_TYPE_OVERWRITE;
+    auto type = PropertyUpdateType::UPDATE_TYPE_OVERWRITE;
     auto command = std::make_unique<RSUpdatePropertyDrawCmdList>(nodeId, cmdList, propertyId, type);
     ASSERT_TRUE(RSModifiersDraw::TargetCommad(std::move(command)));
 }
 
 /**
  * @tc.name: TargetCommadTest002
- * @tc.desc: test result of TargetCommad
+ * @tc.desc: test results of TargetCommad
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -218,7 +218,7 @@ HWTEST_F(RSModifiersDrawTest, TargetCommadTest002, TestSize.Level1)
 
 /**
  * @tc.name: TargetCommadTest003
- * @tc.desc: test result of TargetCommad
+ * @tc.desc: test results of TargetCommad
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -234,7 +234,7 @@ HWTEST_F(RSModifiersDrawTest, TargetCommadTest003, TestSize.Level1)
 
 /**
  * @tc.name: ConvertTransactionTest001
- * @tc.desc: test result of ConvertTransaction
+ * @tc.desc: test results of ConvertTransaction
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -253,7 +253,7 @@ HWTEST_F(RSModifiersDrawTest, ConvertTransactionTest001, TestSize.Level1)
 
 /**
  * @tc.name: ConvertTransactionTest002
- * @tc.desc: test result of ConvertTransaction
+ * @tc.desc: test results of ConvertTransaction
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -272,7 +272,7 @@ HWTEST_F(RSModifiersDrawTest, ConvertTransactionTest002, TestSize.Level1)
 
 /**
  * @tc.name: ConvertTransactionTest003
- * @tc.desc: test result of ConvertTransaction
+ * @tc.desc: test results of ConvertTransaction
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -280,12 +280,12 @@ HWTEST_F(RSModifiersDrawTest, ConvertTransactionTest003, TestSize.Level1)
 {
     std::unique_ptr<RSTransactionData> transactionData = nullptr;
     RSModifiersDraw::ConvertTransaction(transactionData);
-    ASSERT_NE(transactionData, nullptr);
+    ASSERT_EQ(transactionData, nullptr);
 }
 
 /**
  * @tc.name: CreatePixelMapTest001
- * @tc.desc: test result of CreatePixelMap
+ * @tc.desc: test results of CreatePixelMap
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -299,7 +299,7 @@ HWTEST_F(RSModifiersDrawTest, CreatePixelMapTest001, TestSize.Level1)
 
 /**
  * @tc.name: CreatePixelMapTest002
- * @tc.desc: test result of CreatePixelMap
+ * @tc.desc: test results of CreatePixelMap
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -313,7 +313,7 @@ HWTEST_F(RSModifiersDrawTest, CreatePixelMapTest002, TestSize.Level1)
 
 /**
  * @tc.name: GetSurfaceAndPixelMapByNodeIdTest001
- * @tc.desc: test result of GetSurfaceAndPixelMapByNodeId
+ * @tc.desc: test results of GetSurfaceAndPixelMapByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -334,7 +334,7 @@ HWTEST_F(RSModifiersDrawTest, GetSurfaceAndPixelMapByNodeIdTest001, TestSize.Lev
 
 /**
  * @tc.name: GetSurfaceAndPixelMapByNodeIdTest002
- * @tc.desc: test result of GetSurfaceAndPixelMapByNodeId
+ * @tc.desc: test results of GetSurfaceAndPixelMapByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -348,7 +348,7 @@ HWTEST_F(RSModifiersDrawTest, GetSurfaceAndPixelMapByNodeIdTest002, TestSize.Lev
 
 /**
  * @tc.name: GetPixelMapByNodeIdTest001
- * @tc.desc: test result of GetPixelMapByNodeId
+ * @tc.desc: test results of GetPixelMapByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -368,7 +368,7 @@ HWTEST_F(RSModifiersDrawTest, GetPixelMapByNodeIdTest001, TestSize.Level1)
 
 /**
  * @tc.name: GetPixelMapByNodeIdTest002
- * @tc.desc: test result of GetPixelMapByNodeId
+ * @tc.desc: test results of GetPixelMapByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -381,7 +381,7 @@ HWTEST_F(RSModifiersDrawTest, GetPixelMapByNodeIdTest002, TestSize.Level1)
 
 /**
  * @tc.name: RemoveSurfaceByNodeIdTest001
- * @tc.desc: test result of RemoveSurfaceByNodeId
+ * @tc.desc: test results of RemoveSurfaceByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -401,7 +401,7 @@ HWTEST_F(RSModifiersDrawTest, RemoveSurfaceByNodeIdTest001, TestSize.Level1)
 
 /**
  * @tc.name: RemoveSurfaceByNodeIdTest002
- * @tc.desc: test result of RemoveSurfaceByNodeId
+ * @tc.desc: test results of RemoveSurfaceByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -422,7 +422,7 @@ HWTEST_F(RSModifiersDrawTest, RemoveSurfaceByNodeIdTest002, TestSize.Level1)
 
 /**
  * @tc.name: ResetSurfaceByNodeIdTest001
- * @tc.desc: test result of ResetSurfaceByNodeId
+ * @tc.desc: test results of ResetSurfaceByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -444,7 +444,7 @@ HWTEST_F(RSModifiersDrawTest, ResetSurfaceByNodeIdTest001, TestSize.Level1)
 
 /**
  * @tc.name: ResetSurfaceByNodeIdTest002
- * @tc.desc: test result of ResetSurfaceByNodeId
+ * @tc.desc: test results of ResetSurfaceByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -460,7 +460,7 @@ HWTEST_F(RSModifiersDrawTest, ResetSurfaceByNodeIdTest002, TestSize.Level1)
 
 /**
  * @tc.name: ResetSurfaceByNodeIdTest003
- * @tc.desc: test result of ResetSurfaceByNodeId
+ * @tc.desc: test results of ResetSurfaceByNodeId
  * @tc.type:FUNC
  * @tc.require:
  */

@@ -177,8 +177,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     paintHandle.blenderEnabled = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
     Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
-    cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(
-        objectHandle, sampling, paintHandle);
+    cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(objectHandle, sampling, paintHandle);
 }
 
 void RSModifiersDraw::InvalidateSurfaceCache(const std::shared_ptr<Media::PixelMap>& pixelMap)
@@ -226,7 +225,7 @@ void RSModifiersDraw::MakePixelMapDrawCmdList(const std::shared_ptr<Drawing::Dra
         if (surface == nullptr || pixelMap == nullptr) {
             RS_LOGE("%{public}s Create surface or pixelMap fail, surface null: %{public}d, pixelMap null: %{public}d, "
                 "Ops: %{public}s", __func__, surface == nullptr, pixelMap == nullptr, opsDesc);
-                return;
+            return;
         }
         Playback(surface, cmdList, true);
         // InvalidateSurfaceCache must be called when reusing DMA buffer, otherwise it will cause incorrect display.
@@ -343,7 +342,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
 void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
 {
     if (postTask) {
-        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RSModifiersDraw::RemoveSurfaceByNodeId(nodeId, false); });
+        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RemoveSurfaceByNodeId(nodeId, false); });
         return;
     }
     std::lock_guard<std::mutex> lock(surfaceMutex_);
@@ -357,7 +356,7 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
 {
     if (postTask) {
         RSModifiersDrawThread::Instance().PostTask(
-            [width, height, nodeId]() { RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, false); });
+            [width, height, nodeId]() { ResetSurfaceByNodeId(width, height, nodeId, false); });
         return true;
     }
     RemoveSurfaceByNodeId(nodeId);
