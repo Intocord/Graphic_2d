@@ -42,15 +42,15 @@ public:
 using OnCompletedCallback = std::function<void(uint32_t bufferSeqNum, int32_t releaseFence)>;
 using CleanCacheCallback = std::function<void(bool isCleanAll)>;
 using GoBackgroundCallback = std::function<void()>;
-struct SurfaceBufferCallbackFuncs {
+struct TransactionCallbackFuncs {
     OnCompletedCallback;
     CleanCacheCallback;
     GoBackgroundCallback;
 }
 
-class RSB_EXPORT RSDefaultTransactionCallback : public RSISurfaceBufferCallback {
+class RSB_EXPORT RSDefaultTransactionCallback : public RSITransactionCallback {
 public:
-    RSDefaultTransactionCallback(SurfaceBufferCallbackFuncs funcs);
+    RSDefaultTransactionCallback(TransactionCallbackFuncs funcs);
     ~RSDefaultTransactionCallback() noexcept override = default;
 
     GSError OnCompleted(uint32_t bufferSeqNum, int32_t releaseFence) override;

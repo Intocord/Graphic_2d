@@ -23,14 +23,17 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSTransactionProxy : public IRemoteProxy<RSITransactionCallback> {
+class RSTransactionCallbackProxy : public IRemoteProxy<RSITransactionCallback> {
 public:
-    explicit RSTransactionProxy(const sptr<IRemoteObject>& impl);
-    virtual ~RSTransactionProxy() noexcept = default;
+    explicit RSTransactionCallbackProxy(const sptr<IRemoteObject>& impl);
+    virtual ~RSTransactionCallbackProxy() noexcept = default;
 
     GSError OnCompleted(int32_t bufferSeqNum, int32_t syncFence) override;
     GSError GoBackground() override;
     GSError CleanCache(bool cleanAll) override;
+    GSError RegisterTransactionListener()
+private:
+    static inline BrokerDelegator<RSTransactionCallbackProxy> delegator_;
 };
 } // namespace Rosen
 } // namespace OHOS

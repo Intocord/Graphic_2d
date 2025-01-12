@@ -18,7 +18,7 @@
 
 namespace OHOS {
 namespace Rosen {
-RSDefaultTransactionCallback::RSDefaultTransactionCallback(SurfaceBufferCallbackFuncs funcs)
+RSDefaultTransactionCallback::RSDefaultTransactionCallback(TransactionCallbackFuncs funcs)
     :onCompletedCallback_(funcs.OnCompletedCallback), cleanCacheCallback_(funcs.CleanCacheCallback),
     goBackgroundCallback_(funcs.GoBackgroundCallback)
 {

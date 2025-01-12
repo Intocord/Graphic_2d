@@ -19,39 +19,57 @@
 namespace OHOS {
 namespace Rosen {
 
-/**
- * RSTransaction 析构函数
- */
-RSTransaction::~RSTransaction() {
-    // 资源释放逻辑（如有需要）
+RSTransactionManager(uint32_t maxQueueSize, sprt<RSITransactionCallback> transactionCallback)
+    :transactionCallback_(transactionCallback), maxQueueSize_(maxQueueSize)
+{
+    if (transactionCallback == nullptr) {
+        throw std::invalid_argument("transactionCallback cannot be nullptr");
+    }
+    pendingTransactionQueue_.reserve(maxQueueSize_ - 1);
 }
 
 /**
  * RSTransactionManager 析构函数
  */
-RSTransactionManager::~RSTransactionManager() {
-    // 清理回调或队列资源（如有需要）
+RSTransactionManager::~RSTransactionManager()
+{   
 }
 
-uint32_t GetTransactionQueueSize()
+uint32_t RSTransactionManager::GetTransactionQueueSize()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    return mPendingTransactionQueue_.size();
+    return pendingTransactionQueue_.size();
+}
+
+GSError RSTransactionManager::CleanCache(bool isCleanAll)
+{
+    if (transactionCallback_ == nullptr) {
+        return GSERROR_INTERNAL;
+    }
+    return transactionCallback_->CleanCache();
+}
+
+GSError RSTransactionManager::GoBackground()
+{
+    if (transactionCallback_ == nullptr) {
+        return GSERROR_INTERNAL;
+    }
+    return transactionCallback_->GoBackground();
 }
 
 /**
  * 将Transaction添加到队列
  */
-void RSTransactionManager::queueTransaction(const RSTransaction& transaction)
+void RSTransactionManager::QueueTransaction(const RSTransaction& transaction)
 {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
-    if (mPendingTransactionQueue_.size() + 1 >= maxQueueSize_) { //要确保
+    if (pendingTransactionQueue_.size() + 1 >= maxQueueSize_) { //要确保
         // 超过最大队列大小，移除最早的Transaction
-        sptr<RSTransaction> transaction = dequeueTransactionLocked();
+        sptr<RSTransaction> transaction = DequeueTransactionLocked();
         OnCompleted(transaction->bufferSeqNum_);
     }
-    mPendingTransactionQueue_.push_back(transaction);
+    pendingTransactionQueue_.push_back(transaction);
 
     transactionListener_->OnBufferAvailable();
 }
@@ -59,30 +77,30 @@ void RSTransactionManager::queueTransaction(const RSTransaction& transaction)
 /**
  * 从队列中取出一个Transaction
  */
-sptr<RSTransaction> RSTransactionManager::dequeueTransaction() {
+sptr<RSTransaction> RSTransactionManager::DequeueTransaction() {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
-    return dequeueTransactionLocked();
+    return DequeueTransactionLocked();
 }
 
-sptr<RSTransaction> RSTransactionManager::dequeueTransactionLocked()
+sptr<RSTransaction> RSTransactionManager::DequeueTransactionLocked()
 {
-    if (mPendingTransactionQueue_.empty()) {
+    if (pendingTransactionQueue_.empty()) {
         return nullptr;
     }
 
-    sptr<RSTransaction> transaction = mPendingTransactionQueue_.front();
-    mPendingTransactionQueue_.erase(mPendingTransactionQueue_.begin());
+    sptr<RSTransaction> transaction = pendingTransactionQueue_.front();
+    pendingTransactionQueue_.erase(pendingTransactionQueue_.begin());
     return transaction;
 }
 
 /**
  * 查找特定序列号的Transaction
  */
-sptr<RSTransaction> RSTransactionManager::findTransaction(int32_t bufferSeqNum) {
+sptr<RSTransaction> RSTransactionManager::FindTransaction(int32_t bufferSeqNum) {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
-    for (const auto& transaction : mPendingTransactionQueue_) {
-        if (transaction->bufferSeqNum_ == bufferSeqNum) { // 假设存在公开的 bufferSeqNum_ 获取方式
+    for (const auto& transaction : pendingTransactionQueue_) {
+        if (transaction->bufferSeqNum_ == bufferSeqNum) { 
             return transaction;
         }
     }
@@ -92,37 +110,40 @@ sptr<RSTransaction> RSTransactionManager::findTransaction(int32_t bufferSeqNum) 
 
 /**
  * 清空Transaction队列
+ * 方案一：cleanCache + clear()
+ * 方案二：遍历执行onComplete
  */
-void RSTransactionManager::clearTransactionQueue() {
+void RSTransactionManager::ClearTransactionQueue() {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
-    mPendingTransactionQueue_.clear();
+    pendingTransactionQueue_.clear();
+    CleanCache();
 }
 
 /**
  * 删除特定序列号的Transaction
  */
-void RSTransactionManager::removeTransaction(int32_t bufferSeqNum) {
+void RSTransactionManager::RemoveTransaction(int32_t bufferSeqNum) {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
-    auto it = std::remove_if(mPendingTransactionQueue_.begin(), mPendingTransactionQueue_.end(),
+    auto it = std::remove_if(pendingTransactionQueue_.begin(), pendingTransactionQueue_.end(),
                              [bufferSeqNum](const RSTransaction& transaction) {
                                  return transaction.bufferSeqNum_ == bufferSeqNum;
                              });
-    if (it != mPendingTransactionQueue_.end()) {
-        mPendingTransactionQueue_.erase(it, mPendingTransactionQueue_.end());
+    if (it != pendingTransactionQueue_.end()) {
+        pendingTransactionQueue_.erase(it, pendingTransactionQueue_.end());
     }
 }
 
 /**
  * Transaction完成时的回调触发逻辑
  */
-void RSTransactionManager::OnCompleted(int32_t bufferSeqNum) {
+GSError RSTransactionManager::OnCompleted(int32_t bufferSeqNum, int32_t syncFence) {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
-    if (OnCompletedCallbackfunc_) {
-        OnCompletedCallbackfunc_(bufferSeqNum); // 调用回调函数
+    if (transactionCallback_) {
+        transactionCallback_->OnCompleted(bufferSeqNum, syncFence); // 调用回调函数
     } else {
-        std::cerr << "No OnCompleted callback function set!" << std::endl;
+        std::cerr << "RSTransactionManager::OnCompleted no transaction callback function set!" << std::endl;
     }
 }
 

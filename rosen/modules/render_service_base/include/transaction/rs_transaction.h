@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,7 +26,7 @@ namespace Rosen {
 class RSB_EXPORT RSTransaction : public Parcelable {
 public:
     RSTransaction() = default;
-    ~RSTransaction() override;
+    ~RSTransaction() = default;
 
 private:
     sptr<SurfaceBuffer> buffer_;
@@ -37,26 +37,29 @@ private:
     Rect damage_;
     int64_t presentTimestamp_;
 };
+
+
 class RSB_EXPORT RSTransactionManager : public Parcelable {
 public:
-    RSTransactionManager() = default;
+    RSTransactionManager(sprt<RSITransactionCallback> transactionCallback_);
     ~RSTransactionManager() override;
-    void queueTransaction(sptr<RSTransaction> transaction);
-    sptr<RSTransaction> dequeueTransaction();
-    sptr<RSTransaction> findTransaction(int32_t bufferSeqNum);
+    void QueueTransaction(sptr<RSTransaction> transaction);
+    sptr<RSTransaction> DequeueTransaction();
+    sptr<RSTransaction> FindTransaction(int32_t bufferSeqNum);
     void ClearTransactionQueue();
     void RemoveTransaction(int32_t bufferSeqNum);
-    void OnCompleted(int32_t bufferSeqNum);
-    void RegisterTransactionListener(IBufferConsumerListener transactionListener);
+    GSError OnCompleted(int32_t bufferSeqNum);
+    GSError RegisterTransactionListener(IBufferConsumerListener transactionListener);
     uint32_t GetTransactionQueueSize();
-    void GoBackground();
+    GSError CleanCache(bool isCleanAll);
+    GSError GoBackground();
 private:
     std::mutex mutex_;
     int64_t uniqueId_ = 0;
     uint32_t maxQueueSize_ = 5;
-    sptr<IBufferConsumerListener> transactionListener_;
-    std::vector<sptr<RSTransaction>> mPendingTransactionQueue_;
-    OnCompletedCallback OnCompletedCallbackfunc_;
+    sptr<IBufferConsumerListener> transactionListener_ = nullptr;
+    std::vector<sptr<RSTransaction>> pendingTransactionQueue_;
+    sptr<RSITransactionCallback> transactionCallback_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS
