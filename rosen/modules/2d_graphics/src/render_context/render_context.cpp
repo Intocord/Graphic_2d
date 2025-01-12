@@ -506,6 +506,17 @@ std::shared_ptr<Drawing::ColorSpace> RenderContext::ConvertColorGamutToColorSpac
     return colorSpace;
 }
 
+#if defined(RS_ENABLE_VK)
+bool RenderContext::CheckShaderCacheOverSoftLimit() const
+{
+    if(mHandler_) {
+        return mHandler_->CheckShaderCacheOverSoftLimit();
+    }
+    LOGD("CheckShaderCacheOverSoftLimit no shader cache");
+    return false;
+}
+#endif
+
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
 std::string RenderContext::GetShaderCacheSize() const
 {

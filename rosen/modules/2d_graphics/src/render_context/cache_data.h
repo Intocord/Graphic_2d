@@ -80,6 +80,10 @@ public:
 
     void DumpAbnormalCacheToFile(uint8_t *buffer, size_t bufferSize);
 
+    bool CheckShaderCacheOverSoftLimit() const;
+
+    void PurgeShaderCacheAfterAnimate(const std::function<bool(void)>& nextFrameHasArrived);
+
 private:
     CacheData(const CacheData&);
     void operator=(const CacheData&);
@@ -90,8 +94,10 @@ private:
     bool IfSizeValidate(const size_t newSize, const size_t addedSize) const;
     bool IfSkipClean(const size_t addedSize) const;
     bool IfCleanFinished();
+    bool StepClean();
     void RandClean(const size_t cleanThreshold);
     size_t Clean(const size_t removeIndex);
+    bool CleanInit();
 
     static inline size_t Align4(size_t size)
     {
