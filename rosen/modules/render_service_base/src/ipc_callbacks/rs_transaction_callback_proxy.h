@@ -31,7 +31,7 @@ public:
     GSError OnCompleted(int32_t bufferSeqNum, int32_t syncFence) override;
     GSError GoBackground() override;
     GSError CleanCache(bool cleanAll) override;
-    GSError RegisterTransactionListener()
+    GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener) override;
 private:
     static inline BrokerDelegator<RSTransactionCallbackProxy> delegator_;
 };

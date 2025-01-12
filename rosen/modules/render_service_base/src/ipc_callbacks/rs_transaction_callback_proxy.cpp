@@ -87,5 +87,23 @@ void RSTransactionCallbackProxy::GoBackground()
         ROSEN_LOGE("RSTransactionCallbackProxy::GoBackground Remote()->SendRequest() error");
     }
 }
+
+void RSTransactionCallbackProxy::RegisterTransactionListener(
+        sptr<RSITransactionListenerCallback> transactionListenerCallback)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteRemoteObject(transactionListenerCallback->AsObject())) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::RegisterTransactionListener: write RemoteObject val err.");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::REGISTER_TRANSACTION_LISTENER);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::RegisterTransactionListener Remote()->SendRequest() error");
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

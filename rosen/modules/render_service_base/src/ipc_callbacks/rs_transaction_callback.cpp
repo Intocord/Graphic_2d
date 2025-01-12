@@ -19,12 +19,14 @@
 namespace OHOS {
 namespace Rosen {
 RSDefaultTransactionCallback::RSDefaultTransactionCallback(TransactionCallbackFuncs funcs)
-    :onCompletedCallback_(funcs.OnCompletedCallback), cleanCacheCallback_(funcs.CleanCacheCallback),
-    goBackgroundCallback_(funcs.GoBackgroundCallback)
+    :onCompletedCallback_(funcs.OnCompletedCallback),
+    cleanCacheCallback_(funcs.CleanCacheCallback),
+    goBackgroundCallback_(funcs.GoBackgroundCallback),
+    registerTransactionListenerCallback_(RegisterTransactionListenerCallbackFunc)
 {
 }
 
-GSError RSDefaultSurfaceBufferCallback::OnCompleted(int32_t bufferSeqNum, int32_t syncFence)
+GSError RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, int32_t syncFence)
 {
     if (onCompletedCallback_) {
         return std::invoke(onCompletedCallback_, bufferSeqNum, syncFence);
@@ -32,7 +34,7 @@ GSError RSDefaultSurfaceBufferCallback::OnCompleted(int32_t bufferSeqNum, int32_
     return GSERROR_OK;
 }
 
-GSError RSDefaultSurfaceBufferCallback::CleanCache(bool isCleanAll)
+GSError RSDefaultTransactionCallback::CleanCache(bool isCleanAll)
 {
     if (afterAcquireBufferCallback_) {
         return std::invoke(afterAcquireBufferCallback_, isCleanAll);
@@ -40,7 +42,7 @@ GSError RSDefaultSurfaceBufferCallback::CleanCache(bool isCleanAll)
     return GSERROR_OK;
 }
 
-GSError RSDefaultSurfaceBufferCallback::GoBackground()
+GSError RSDefaultTransactionCallback::GoBackground()
 {
     if (afterAcquireBufferCallback_) {
         return std::invoke(afterAcquireBufferCallback_, isCleanAll);
@@ -48,7 +50,16 @@ GSError RSDefaultSurfaceBufferCallback::GoBackground()
     return GSERROR_OK;
 }
 
-sptr<IRemoteObject> RSDefaultSurfaceBufferCallback::AsObject()
+GSError RSDefaultTransactionCallback::RegisterTransactionListener(
+    sptr<IBufferConsumerListener> transactionListener)
+{
+    if (afterAcquireBufferCallback_) {
+        return std::invoke(afterAcquireBufferCallback_, isCleanAll);
+    }
+    return GSERROR_OK;
+}
+
+sptr<IRemoteObject> RSDefaultTransactionCallback::AsObject()
 {
     return nullptr;
 }

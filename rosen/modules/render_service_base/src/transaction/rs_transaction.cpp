@@ -35,6 +35,16 @@ RSTransactionManager::~RSTransactionManager()
 {   
 }
 
+GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener)
+{
+    GSError ret = transactionCallback->RegisterTransactionListener(transactionListener);
+    if (ret != GSERROR_OK) {
+        return ret;
+    }
+    transactionListener_ = transactionListener; //是否有必要？
+    return GSERROR_OK;
+}
+
 uint32_t RSTransactionManager::GetTransactionQueueSize()
 {
     std::lock_guard<std::mutex> lock(mutex_);

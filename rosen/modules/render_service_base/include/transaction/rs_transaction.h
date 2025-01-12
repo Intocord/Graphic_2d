@@ -49,7 +49,7 @@ public:
     void ClearTransactionQueue();
     void RemoveTransaction(int32_t bufferSeqNum);
     GSError OnCompleted(int32_t bufferSeqNum);
-    GSError RegisterTransactionListener(IBufferConsumerListener transactionListener);
+    GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener);
     uint32_t GetTransactionQueueSize();
     GSError CleanCache(bool isCleanAll);
     GSError GoBackground();

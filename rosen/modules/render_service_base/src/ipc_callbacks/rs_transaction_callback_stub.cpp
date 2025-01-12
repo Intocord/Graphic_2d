@@ -70,6 +70,26 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
             reply.WriteInt32(ret);
             break;
         }
+        case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::REGISTER_TRANSACTION_LISTENER) : {
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSTransactionCallbackStub transactionListenerCallback == nullptr");
+                break;
+            }
+            sptr<RSITransactionListenerCallback> transactionListenerCallback =
+                iface_cast<RSITransactionListenerCallback>(remoteObject);
+            if (transactionListenerCallback == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSTransactionCallbackStub transactionListenerCallback cast error");
+                break;
+            }
+            RegisterSurfaceBufferCallback(pid, uid, callback);
+            GSError ret = RegisterTransactionListener();
+            
+            reply.WriteInt32(ret);
+            break;
+        }
         default: {
             ROSEN_LOGE("RSTransactionCallbackStub: Unhandled enumeration value");
             ret = IPCObjectStub::OnRemoteRequest(code, data, reply, option);
