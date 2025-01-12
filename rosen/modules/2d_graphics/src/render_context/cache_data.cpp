@@ -30,6 +30,8 @@ const char* RS_CACHE_MAGIC_HEAD = "OHRS";
 const int RS_CACHE_MAGIC_HEAD_LEN = 4;
 const int RS_CACHE_HEAD_LEN = 8;
 const int RS_BYTE_SIZE = 8;
+const float SHADER_CACHE_SOFT_LIMIT = 0.95;
+const int SHADER_CACHE_CLEAR_LEVEL = 2;
 namespace Rosen {
 CacheData::CacheData(const size_t maxKeySize, const size_t maxValueSize,
     const size_t maxTotalSize, const std::string& fileName)
@@ -463,38 +465,37 @@ void CacheData::RandClean(const size_t cleanThreshold)
         return;
     }
     if (cleanThreshold_ == 0) {
-        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-        if (now < 0) {
-            LOGD("abandon, illegal negative now value");
+        if (!CleanInit()) {
             return;
-        }
-        unsigned long currentTime = static_cast<unsigned long>(now);
-        for (int indexRand = 0; indexRand < randLength_; ++indexRand) {
-            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
-            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
-            cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
         }
     }
     cleanThreshold_ = cleanThreshold;
-
     while (totalSize_ > cleanThreshold_) {
-        long int randIndex = nrand48(cleanInit_);
-        if (randIndex < 0) {
-            LOGD("abandon, illegal negative randIndex value");
-            break;
-        }
-        size_t sizeRandIndex = static_cast<size_t>(randIndex);
-        size_t currentSize = shaderPointers_.size();
-        if (currentSize == 0) {
-            LOGD("abandon, shader is empty, nothing to clean");
-            break;
-        }
-        size_t removeIndex = sizeRandIndex % (currentSize);
-        if (!Clean(removeIndex)) {
-            LOGD("abandon, cleaned nothing");
+        if (!StepClean()) {
             break;
         }
     }
+}
+
+bool CacheData::StepClean()
+{
+    long int randIndex = nrand48(cleanInit_);
+    if (randIndex < 0) {
+        LOGD("abandon, illegal negative randIndex value");
+        return false;
+    }
+    size_t sizeRandIndex = static_cast<size_t>(randIndex);
+    size_t currentSize = shaderPointers_.size();
+    if (currentSize == 0) {
+        LOGD("abandon, shader is empty, nothing to clean");
+        return false;
+    }
+    size_t removeIndex = sizeRandIndex % (currentSize);
+    if (!Clean(removeIndex)) {
+        LOGD("abandon, cleaned nothing");
+        return false;
+    }
+    return true;
 }
 
 size_t CacheData::Clean(const size_t removeIndex)
@@ -508,6 +509,46 @@ size_t CacheData::Clean(const size_t removeIndex)
     totalSize_ -= reducedSize;
     shaderPointers_.erase(shaderPointers_.begin() + removeIndex);
     return reducedSize;
+}
+
+bool CacheData::CheckShaderCacheOverSoftLimit() const
+{
+    if (!maxTotalSize_) {
+        LOGD("illegal shader cache totalSize,not ready to check");
+        return false;
+    }
+    return totalSize_ >= SHADER_CACHE_SOFT_LIMIT * maxTotalSize_;
+}
+
+void CacheData::PurgeShaderCacheAfterAnimate(const std::function<bool(void)>& nextFrameHasArrived)
+{
+    if (!CleanInit()) {
+        LOGD("CleanInit failed");
+        return;
+    }
+    const size_t cleanTraget = maxTotalSize_ / SHADER_CACHE_CLEAR_LEVEL;
+    int cleanTimes = 0;
+    while (totalSize_ > cleanTraget && (cleanTimes % 10 != 0 || !nextFrameHasArrived)) {
+        if (!StepClean()) {
+            break;
+        }
+        cleanTimes++;
+    }
+}
+
+bool CacheData::CleanInit() {
+    auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+    if (now < 0) {
+        LOGD("abandon, illegal negative now value");
+        return false;
+    }
+    unsigned long currentTime = static_cast<unsigned long>(now);
+    for (int indexRand = 0; indexRand < randLength_; ++indexRand) {
+        cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
+        cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
+        cleanInit_[indexRand] = (currentTime >> (indexRand * randShift_)) & 0xFFFF;
+    }
+    return true;
 }
 
 CacheData::DataPointer::DataPointer(const void *data, size_t size, bool ifOccupy)

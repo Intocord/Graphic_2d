@@ -60,5 +60,14 @@ std::string MemoryHandler::ClearShader()
     cache.CleanAllShaders();
     return "All shaders are cleaned, RAM freed: 0";
 }
+
+bool MemoryHandler::CheckShaderCacheOverSoftLimit()
+{
+    const auto& cache = ShaderCache::Instance();
+    if (!cache.IfInitialized()) {
+        LOGD("Checking ShaderCache is not intialized.");
+    }
+    return cache.CheckShaderCacheOverSoftLimit();
+}
 }   // namespace Rosen
 }   // namespace OHOS
