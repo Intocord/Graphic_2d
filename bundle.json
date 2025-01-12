@@ -110,7 +110,9 @@
           "libpng",
           "ffrt",
           "libxml2",
-          "skia"
+          "skia",
+          "graphic_2d_ext",
+          "freetype"
         ],
         "third_party": [
           "skia"
