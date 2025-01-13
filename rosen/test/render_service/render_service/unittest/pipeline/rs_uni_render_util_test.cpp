@@ -21,6 +21,7 @@
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_main_thread.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_surface_capture_task_parallel.h"
 #include "pipeline/rs_uni_render_util.h"
 #include "pixel_map.h"
@@ -34,6 +35,13 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS::Rosen {
+namespace {
+static const auto Destructor = [](RSRenderNodeDrawableAdapter* ptr) {
+    // Remove from cache before deleting
+    DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(ptr->nodeId_);
+    RSRenderNodeGC::DrawableDestructor(ptr);
+};
+}
 class RSUniRenderUtilTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -2273,6 +2281,96 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam010, TestSize.Level2)
         ASSERT_EQ(param.dstRect.GetWidth(), buffer->GetSurfaceBufferWidth());
         ASSERT_EQ(param.dstRect.GetHeight(), buffer->GetSurfaceBufferHeight());
     }
+}
+
+/**
+ * @tc.name: CreateBufferDrawParam011
+ * @tc.desc: test results of CreateBufferDrawParam(node) with if parameters are invalid and useRenderParams is true
+ * @tc.type: FUNC
+ * @tc.require: #IBEM0S
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam011, TestSize.Level1)
+{
+    bool forceCPU = false;
+    uint32_t threadIndex = 100;
+    bool useRenderParams = true;
+    NodeId defaultSurfaceId = 10;
+    auto surfacenode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    surfacenode->renderDrawable_ = nullptr;
+    // if no drawable
+    auto ret = RSUniRenderUtil::CreateBufferDrawParam(*surfacenode, forceCPU, threadIndex, useRenderParams);
+    EXPECT_EQ(ret.threadIndex, UNI_MAIN_THREAD_INDEX);
+
+    // invalid nodeParams
+    RSRenderNodeDrawableAdapter* adapter = RSSurfaceRenderNodeDrawable::OnGenerate(surfacenode);
+    auto drawable = std::shared_ptr<RSRenderNodeDrawableAdapter>(adapter, Destructor);
+    drawable->renderParams_ = nullptr;
+    surfacenode->renderDrawable_ = drawable;
+    ret = RSUniRenderUtil::CreateBufferDrawParam(*surfacenode, forceCPU, threadIndex, useRenderParams);
+    EXPECT_EQ(ret.threadIndex, UNI_MAIN_THREAD_INDEX);
+}
+
+/**
+ * @tc.name: CreateBufferDrawParam012
+ * @tc.desc: test results of CreateBufferDrawParam(node) for invalid consumer and useRenderParams is true
+ * @tc.type: FUNC
+ * @tc.require: #IBEM0S
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam012, TestSize.Level1)
+{
+    bool forceCPU = false;
+    uint32_t threadIndex = 100;
+    bool useRenderParams = true;
+    NodeId defaultSurfaceId = 10;
+    auto surfacenode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    surfacenode->surfaceHandler_ = nullptr;
+    RSRenderNodeDrawableAdapter* adapter = RSSurfaceRenderNodeDrawable::OnGenerate(surfacenode);
+    auto drawable = std::shared_ptr<RSRenderNodeDrawableAdapter>(adapter, Destructor);
+    surfacenode->renderDrawable_ = drawable;
+    ASSERT_NE(surfacenode->renderDrawable_, nullptr);
+
+    // invalid param buffer
+    std::unique_ptr<RSSurfaceRenderParams> params = std::make_unique<RSSurfaceRenderParams>(defaultSurfaceId);
+    params->buffer_ = nullptr;
+    surfacenode->renderDrawable_->renderParams_ = std::move(params);
+    ASSERT_NE(surfacenode->renderDrawable_->renderParams_, nullptr);
+    auto ret = RSUniRenderUtil::CreateBufferDrawParam(*surfacenode, forceCPU, threadIndex, useRenderParams);
+    EXPECT_EQ(ret.buffer, nullptr);
+    
+    // valid param buffer but invalid consumer
+    std::unique_ptr<RSSurfaceRenderParams> paramsValid = std::make_unique<RSSurfaceRenderParams>(defaultSurfaceId);
+    sptr<SurfaceBuffer> buffer;
+    paramsValid->buffer_ = buffer;
+    surfacenode->renderDrawable_->renderParams_ = std::move(paramsValid);
+    ret = RSUniRenderUtil::CreateBufferDrawParam(*surfacenode, forceCPU, threadIndex, useRenderParams);
+    EXPECT_EQ(ret.buffer, buffer);
+}
+
+/**
+ * @tc.name: CreateBufferDrawParam013
+ * @tc.desc: test results of CreateBufferDrawParam(node) if useRenderParams is false
+ * @tc.type: FUNC
+ * @tc.require: #IBEM0S
+ */
+HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam013, TestSize.Level1)
+{
+    bool forceCPU = false;
+    uint32_t threadIndex = 100;
+    bool useRenderParams = true;
+    NodeId defaultSurfaceId = 10;
+    auto surfacenode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    RSRenderNodeDrawableAdapter* adapter = RSSurfaceRenderNodeDrawable::OnGenerate(surfacenode);
+    auto drawable = std::shared_ptr<RSRenderNodeDrawableAdapter>(adapter, Destructor);
+    surfacenode->renderDrawable_ = drawable;
+    ASSERT_NE(surfacenode->renderDrawable_, nullptr);
+
+    // valid node buffer
+    sptr<SurfaceBuffer> buffer;
+    sptr<SyncFence> fence;
+    Rect rect{0, 0, 10, 10};
+    surfacenode->GetRSSurfaceHandler()->SetBuffer(buffer, fence, rect, 0);
+    auto ret = RSUniRenderUtil::CreateBufferDrawParam(*surfacenode, forceCPU, threadIndex, useRenderParams);
+    EXPECT_EQ(ret.buffer, buffer);
 }
 
 /*
