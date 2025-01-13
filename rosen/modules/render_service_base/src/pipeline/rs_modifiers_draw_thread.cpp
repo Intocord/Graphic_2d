@@ -48,7 +48,7 @@ void RSModifiersDrawThread::SetCacheDir(const std::string& path)
     shaderCacheDir_ = path;
 }
 
-const std::string RSModifiersDrawThread::GetCacheDir()
+const std::string& RSModifiersDrawThread::GetCacheDir()
 {
     return shaderCacheDir_;
 }
