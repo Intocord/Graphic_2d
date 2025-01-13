@@ -237,6 +237,14 @@ void RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_
     }
 
     if (IsRecording()) {
+        if (code == static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::COMMIT_TRANSACTION) &&
+            parcel.GetDataSize() >= 4) {
+            const uint32_t *data = reinterpret_cast<const uint32_t*>(parcel.GetData());
+            if (data && *data) {
+                // ashmem parcel - don't save
+                return;
+            }
+        }
         const pid_t pid = GetConnectionPid(connection);
         const auto& pids = g_recordFile.GetHeaderPids();
         if (std::find(std::begin(pids), std::end(pids), pid) != std::end(pids)) {
