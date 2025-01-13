@@ -375,12 +375,14 @@ public:
 
     void AddToUnmappedCacheSet(uint32_t seqNum)
     {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
         unmappedCacheSet_.insert(seqNum);
     }
 
-    std::set<uint32_t>& GetUnmappedCacheSet()
+    void AddToUnUnmappedCacheSet(const std::set<uint32_t>& seqNumSet)
     {
-        return unmappedCacheSet_;
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(seqNumSet.begin(), seqNumSet.end());
     }
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
@@ -502,6 +504,8 @@ private:
 
     // Used for CommitAndReleaseLayers task
     void SetFrameInfo(uint64_t frameCount);
+
+    void HandleCleanCacheSet();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;

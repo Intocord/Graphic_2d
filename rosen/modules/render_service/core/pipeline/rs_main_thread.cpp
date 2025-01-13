@@ -1930,6 +1930,13 @@ void RSMainThread::ProcessUiCaptureTasks()
     }
 }
 
+void RSMainThread::HandleCleanCacheSet()
+{
+    std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+    renderThreadParams_->unmappedCacheSet_.insert(unmappedCacheSet_.begin(), unmappedCacheSet_.end());
+    unmappedCacheSet_.clear();
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
     if (isAccessibilityConfigChanged_) {
@@ -1969,6 +1976,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
             }
             WaitUntilUploadTextureTaskFinishedForGL();
             renderThreadParams_->hardCursorDrawables_ = RSPointerWindowManager::Instance().GetHardCursorDrawables();
+            HandleCleanCacheSet();
             return;
         }
     }
@@ -1990,10 +1998,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         rootNode->QuickPrepare(uniVisitor);
         uniVisitor->SurfaceOcclusionCallbackToWMS();
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
-        {
-            std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
-            renderThreadParams_->unmappedCacheSet_ = std::move(unmappedCacheSet_);
-        }
+        HandleCleanCacheSet();
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->hardCursorDrawables_ = RSPointerWindowManager::Instance().GetHardCursorDrawables();
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;
