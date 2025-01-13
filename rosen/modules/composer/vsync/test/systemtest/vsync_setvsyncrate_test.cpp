@@ -101,7 +101,7 @@ void SetVsyncRateTest::Process1()
         timestamp += 8333333; // 8333333ns
         count++;
     }
-    vsyncController = new VSyncController(vsyncGenerator, 0);
+    vsyncController = new VSyncController(vsyncGenerator, 0, "test");
     vsyncDistributor = new VSyncDistributor(vsyncController, "test");
     vsyncConnection = new VSyncConnection(vsyncDistributor, "test");
     vsyncDistributor->AddConnection(vsyncConnection);

@@ -40,7 +40,7 @@ public:
 void VSyncControllerTest::SetUpTestCase()
 {
     vsyncGenerator_ = CreateVSyncGenerator();
-    vsyncController_ = new VSyncController(vsyncGenerator_, 0);
+    vsyncController_ = new VSyncController(vsyncGenerator_, 0, "test");
 }
 
 void VSyncControllerTest::TearDownTestCase()

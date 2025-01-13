@@ -905,7 +905,7 @@ HWTEST_F(RSMainThreadTest, ProcessCommandForUniRender, TestSize.Level1)
     mainThread->effectiveTransactionDataIndexMap_[0].first = 0;
     if (mainThread->rsVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "rs");
         mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
         vsyncGenerator->SetRSDistributor(mainThread->rsVSyncDistributor_);
     }

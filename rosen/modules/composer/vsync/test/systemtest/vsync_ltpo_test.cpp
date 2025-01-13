@@ -144,8 +144,8 @@ void VSyncLTPOTest::Process1()
     }
     vsyncGenerator->SetVSyncMode(VSYNC_MODE_LTPO);
     std::cout << "pulse:" << vsyncGenerator->GetVSyncPulse() << std::endl;
-    appController = new VSyncController(vsyncGenerator, 0);
-    rsController = new VSyncController(vsyncGenerator, 0);
+    appController = new VSyncController(vsyncGenerator, 0, "app");
+    rsController = new VSyncController(vsyncGenerator, 0, "rs");
     appDistributor = new VSyncDistributor(appController, "app");
     rsDistributor = new VSyncDistributor(rsController, "rs");
     sptr<VSyncConnection> connServerApp = new VSyncConnection(appDistributor, "app", nullptr, 1); // id:1

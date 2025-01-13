@@ -54,8 +54,8 @@ public:
 void VSyncGeneratorTest::SetUpTestCase()
 {
     vsyncGenerator_ = CreateVSyncGenerator();
-    appController = new VSyncController(vsyncGenerator_, 0);
-    rsController = new VSyncController(vsyncGenerator_, 0);
+    appController = new VSyncController(vsyncGenerator_, 0, "app");
+    rsController = new VSyncController(vsyncGenerator_, 0, "rs");
     appDistributor = new VSyncDistributor(appController, "app");
     rsDistributor = new VSyncDistributor(rsController, "rs");
     vsyncGenerator_->SetRSDistributor(rsDistributor);
@@ -715,7 +715,7 @@ HWTEST_F(VSyncGeneratorTest, UpdateMode003, Function | MediumTest| Level0)
 HWTEST_F(VSyncGeneratorTest, AddListener001, Function | MediumTest| Level0)
 {
     sptr<VSyncGeneratorTestCallback> callback1 = new VSyncGeneratorTestCallback;
-    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback1), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback1, "test"), VSYNC_ERROR_OK);
 }
 
 /*
@@ -727,7 +727,7 @@ HWTEST_F(VSyncGeneratorTest, AddListener001, Function | MediumTest| Level0)
  */
 HWTEST_F(VSyncGeneratorTest, AddListener002, Function | MediumTest| Level0)
 {
-    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, nullptr), VSYNC_ERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, nullptr, "test"), VSYNC_ERROR_INVALID_ARGUMENTS);
 }
 
 /*
@@ -742,7 +742,7 @@ HWTEST_F(VSyncGeneratorTest, AddListener003, Function | MediumTest| Level0)
     VSyncGeneratorTest::vsyncGenerator_->SetVSyncMode(VSYNC_MODE_LTPO);
     VSyncGeneratorTest::vsyncGenerator_->UpdateMode(2, 0, 0);
     sptr<VSyncGeneratorTestCallback> callback = new VSyncGeneratorTestCallback;
-    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback), VSYNC_ERROR_OK);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback, "test"), VSYNC_ERROR_OK);
 }
 
 /*
@@ -755,7 +755,7 @@ HWTEST_F(VSyncGeneratorTest, AddListener003, Function | MediumTest| Level0)
 HWTEST_F(VSyncGeneratorTest, RemoveListener001, Function | MediumTest| Level0)
 {
     sptr<VSyncGeneratorTestCallback> callback2 = new VSyncGeneratorTestCallback;
-    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback2);
+    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback2, "test");
     ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback2), VSYNC_ERROR_OK);
 }
 
@@ -781,7 +781,7 @@ HWTEST_F(VSyncGeneratorTest, RemoveListener002, Function | MediumTest| Level0)
 HWTEST_F(VSyncGeneratorTest, RemoveListener003, Function | MediumTest| Level0)
 {
     sptr<VSyncGeneratorTestCallback> callback3 = new VSyncGeneratorTestCallback;
-    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback3);
+    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback3, "test");
     sptr<VSyncGeneratorTestCallback> callback4 = new VSyncGeneratorTestCallback;
     ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback4), VSYNC_ERROR_INVALID_ARGUMENTS);
 }
@@ -796,7 +796,7 @@ HWTEST_F(VSyncGeneratorTest, RemoveListener003, Function | MediumTest| Level0)
 HWTEST_F(VSyncGeneratorTest, ChangePhaseOffset001, Function | MediumTest| Level0)
 {
     sptr<VSyncGeneratorTestCallback> callback5 = new VSyncGeneratorTestCallback;
-    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback5);
+    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback5, "test");
     ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->ChangePhaseOffset(callback5, 1), VSYNC_ERROR_OK);
 }
 
@@ -822,7 +822,7 @@ HWTEST_F(VSyncGeneratorTest, ChangePhaseOffset002, Function | MediumTest| Level0
 HWTEST_F(VSyncGeneratorTest, ChangePhaseOffset003, Function | MediumTest| Level0)
 {
     sptr<VSyncGeneratorTestCallback> callback6 = new VSyncGeneratorTestCallback;
-    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback6);
+    VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback6, "test");
     sptr<VSyncGeneratorTestCallback> callback7 = new VSyncGeneratorTestCallback;
     ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->ChangePhaseOffset(callback7, 1), VSYNC_ERROR_INVALID_OPERATING);
 }

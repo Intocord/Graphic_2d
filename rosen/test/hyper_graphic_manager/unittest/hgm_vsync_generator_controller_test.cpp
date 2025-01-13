@@ -30,8 +30,8 @@ namespace OHOS {
 namespace Rosen {
 namespace {
     sptr<VSyncGenerator> vsyncGenerator = CreateVSyncGenerator();
-    sptr<VSyncController> rsController = new VSyncController(vsyncGenerator, 0);
-    sptr<VSyncController> appController = new VSyncController(vsyncGenerator, 0);
+    sptr<VSyncController> rsController = new VSyncController(vsyncGenerator, 0, "test");
+    sptr<VSyncController> appController = new VSyncController(vsyncGenerator, 0, "test");
     std::shared_ptr<HgmVSyncGeneratorController> controller =
         std::make_shared<HgmVSyncGeneratorController>(rsController, appController, vsyncGenerator);
 }

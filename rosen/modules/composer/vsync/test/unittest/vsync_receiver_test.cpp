@@ -54,7 +54,7 @@ void VsyncReceiverTest::OnVSync2(int64_t now, void* data)
 void VsyncReceiverTest::SetUpTestCase()
 {
     vsyncGenerator = CreateVSyncGenerator();
-    vsyncController = new VSyncController(vsyncGenerator, 0);
+    vsyncController = new VSyncController(vsyncGenerator, 0, "VsyncReceiverTest");
     vsyncDistributor = new VSyncDistributor(vsyncController, "VsyncReceiverTest");
     conn = new VSyncConnection(vsyncDistributor, "VsyncReceiverTest");
     vsyncReceiver = new VSyncReceiver(conn);

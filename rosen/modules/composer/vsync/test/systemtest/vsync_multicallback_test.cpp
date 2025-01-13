@@ -111,7 +111,7 @@ void VSyncMultiCallbackTest::Process1()
         timestamp += 16666667; // 16666667ns
         count++;
     }
-    vsyncController = new VSyncController(vsyncGenerator, 0);
+    vsyncController = new VSyncController(vsyncGenerator, 0, "test");
     vsyncDistributor = new VSyncDistributor(vsyncController, "test");
     vsyncConnection = new VSyncConnection(vsyncDistributor, "test");
     vsyncDistributor->AddConnection(vsyncConnection);

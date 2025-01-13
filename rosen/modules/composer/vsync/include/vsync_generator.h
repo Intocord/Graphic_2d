@@ -55,7 +55,7 @@ public:
     VSyncGenerator() = default;
     virtual ~VSyncGenerator() noexcept = default;
     virtual VsyncError UpdateMode(int64_t period, int64_t phase, int64_t referenceTime) = 0;
-    virtual VsyncError AddListener(int64_t phase, const sptr<Callback>& cb) = 0;
+    virtual VsyncError AddListener(int64_t phase, const sptr<Callback>& cb, std::string name) = 0;
     virtual VsyncError RemoveListener(const sptr<Callback>& cb) = 0;
     virtual VsyncError ChangePhaseOffset(const sptr<Callback>& cb, int64_t offset) = 0;
     virtual bool IsEnable() = 0;
@@ -86,6 +86,8 @@ public:
     virtual VsyncError RemoveDVSyncListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) = 0;
     virtual VsyncError AddDVSyncListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) = 0;
     // End of DVSync
+    virtual void EnableVsyncLog() = 0;
+    virtual void PrintGeneratorStatus() = 0;
 };
 
 sptr<VSyncGenerator> CreateVSyncGenerator();
@@ -103,7 +105,8 @@ public:
     VSyncGenerator(const VSyncGenerator &) = delete;
     VSyncGenerator &operator=(const VSyncGenerator &) = delete;
     VsyncError UpdateMode(int64_t period, int64_t phase, int64_t referenceTime) override;
-    VsyncError AddListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
+    VsyncError AddListener(
+        int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb, std::string name) override;
     VsyncError RemoveListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
     VsyncError ChangePhaseOffset(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb, int64_t offset) override;
     bool IsEnable() override;
@@ -135,6 +138,8 @@ public:
     VsyncError RemoveDVSyncListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
     VsyncError AddDVSyncListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
     // End of DVSync
+    void EnableVsyncLog() override;
+    void PrintGeneratorStatus() override;
 private:
     friend class OHOS::Rosen::VSyncGenerator;
 
@@ -143,6 +148,7 @@ private:
         sptr<OHOS::Rosen::VSyncGenerator::Callback> callback_;
         int64_t lastTime_;
         int64_t lastTimeRecord_;
+        std::string name_;
     };
 
     VSyncGenerator();
@@ -232,6 +238,7 @@ private:
     int64_t dvsyncPeriodRecord_ = 0;
     Listener dvsyncListener_ = {0, nullptr, 0, 0};
     // End of DVSync
+    std::atomic<bool> vsyncLogEnabled_ = false;
 };
 } // impl
 } // namespace Rosen

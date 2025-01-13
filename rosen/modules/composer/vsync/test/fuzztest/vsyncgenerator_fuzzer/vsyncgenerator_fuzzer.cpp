@@ -81,7 +81,7 @@ namespace OHOS {
         bool frameRateChanging = GetData<bool>();
         // test
         sptr<Rosen::impl::VSyncGenerator> vsyncGenerator = new Rosen::impl::VSyncGenerator();
-        sptr<Rosen::VSyncController> vsyncController = new Rosen::VSyncController(vsyncGenerator, offset);
+        sptr<Rosen::VSyncController> vsyncController = new Rosen::VSyncController(vsyncGenerator, offset, "Fuzz");
         sptr<Rosen::VSyncDistributor> vsyncDistributor = new Rosen::VSyncDistributor(vsyncController, "Fuzz");
         vsyncController->SetEnable(enable, enable);
         vsyncGenerator->ChangeListenerOffsetInternal();
