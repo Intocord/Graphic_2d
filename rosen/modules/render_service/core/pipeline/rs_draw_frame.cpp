@@ -18,6 +18,7 @@
 #include <hitrace_meter.h>
 #include <parameters.h>
 
+#include "common/rs_perfmonitor_reporter.h"
 #include "rs_trace.h"
 
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
@@ -74,6 +75,7 @@ void RSDrawFrame::RenderFrame()
     unirenderInstance_.MemoryManagementBetweenFrames();
     MemoryManager::MemoryOverCheck(unirenderInstance_.GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
     JankStatsRenderFrameEnd(doJankStats);
+    RSPerfMonitorReporter::GetInstance().ReportAtRsFrameEnd();
 }
 
 void RSDrawFrame::NotifyClearGpuCache()
