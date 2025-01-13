@@ -86,6 +86,9 @@ public:
     virtual VsyncError RemoveDVSyncListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) = 0;
     virtual VsyncError AddDVSyncListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) = 0;
     // End of DVSync
+    virtual void SetVsyncLogEnabled(bool enabled) = 0;
+    virtual bool GetVsyncLogEnabled() = 0;
+    virtual void PrintGeneratorStatus() = 0;
 };
 
 sptr<VSyncGenerator> CreateVSyncGenerator();
@@ -135,6 +138,9 @@ public:
     VsyncError RemoveDVSyncListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
     VsyncError AddDVSyncListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb) override;
     // End of DVSync
+    void SetVsyncLogEnabled(bool enabled) override;
+    bool GetVsyncLogEnabled() override;
+    void PrintGeneratorStatus() override;
 private:
     friend class OHOS::Rosen::VSyncGenerator;
 
@@ -232,6 +238,8 @@ private:
     int64_t dvsyncPeriodRecord_ = 0;
     Listener dvsyncListener_ = {0, nullptr, 0, 0};
     // End of DVSync
+    bool vsyncLogEnabled_ = false;
+    std::mutex vsyncLogEnabledMutex_;
 };
 } // impl
 } // namespace Rosen

@@ -38,6 +38,14 @@
 #include "dvsync.h"
 #endif
 
+#define VSYNC_LOGI(fmt, ...)                                      \
+    do {                                                          \
+        std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_); \
+        if (vsyncLogEnabled_) {                                   \
+            VLOGI(fmt, ##__VA_ARGS__);                            \
+        }                                                         \
+    } while (0)
+
 namespace OHOS {
 namespace Rosen {
 namespace impl {
@@ -150,8 +158,11 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
     }
     RS_TRACE_NAME_FMT("GenerateVsyncCount:%lu, period:%ld, currRefreshRate_:%u, vsyncMode_:%d",
         listeners.size(), periodRecord_, currRefreshRate_, vsyncMode_);
+    VSYNC_LOGI("GenerateVsyncCount:%{public}u, period:" VPUBI64 ", vsyncMode_:%{public}d",
+        static_cast<uint32_t>(listeners.size()), periodRecord_, vsyncMode_);
     for (uint32_t i = 0; i < listeners.size(); i++) {
         RS_TRACE_NAME_FMT("listener phase is %ld", listeners[i].phase_);
+        VSYNC_LOGI("listener phase is " VPUBI64 ", vsyncTime:" VPUBI64 "", listeners[i].phase_, listeners[i].lastTime_);
         if (listeners[i].callback_ != nullptr) {
             listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_,
                 periodRecord_, currRefreshRate_, vsyncMode_, vsyncMaxRefreshRate);
@@ -1086,6 +1097,25 @@ void VSyncGenerator::Dump(std::string &result)
     result += "\nreferenceTime:" + std::to_string(referenceTime_);
     result += "\nvsyncMode:" + std::to_string(vsyncMode_);
     result += "\nperiodCheckCounter_:" + std::to_string(periodCheckCounter_);
+}
+
+void VSyncGenerator::SetVsyncLogEnabled(bool enabled)
+{
+    std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_);
+    vsyncLogEnabled_ = enabled;
+}
+
+bool VSyncGenerator::GetVsyncLogEnabled()
+{
+    std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_);
+    return vsyncLogEnabled_;
+}
+
+void VSyncGenerator::PrintGeneratorStatus()
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    VLOGI("PrintGeneratorStatus, period:" VPUBI64 ", phase:" VPUBI64 ", referenceTime:" VPUBI64
+        ", vsyncMode:%{public}d", period_, phase_, referenceTime_, vsyncMode_);
 }
 } // namespace impl
 sptr<VSyncGenerator> CreateVSyncGenerator()

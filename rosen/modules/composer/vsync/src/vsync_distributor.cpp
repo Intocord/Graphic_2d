@@ -40,6 +40,14 @@
 #include "dvsync_controller.h"
 #endif
 
+#define VSYNC_LOGI(fmt, ...)                                      \
+    do {                                                          \
+        std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_); \
+        if (vsyncLogEnabled_) {                                   \
+            VLOGI(fmt, ##__VA_ARGS__);                            \
+        }                                                         \
+    } while (0)
+
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -134,10 +142,12 @@ VsyncError VSyncConnection::RequestNextVSync(const std::string &fromWhom, int64_
             return VSYNC_ERROR_API_FAILED;
         }
         if (distributor_ == nullptr) {
+            VLOGE("%{public}s distributor_ is null, name:%{public}s.", __func__, info_.name_.c_str());
             return VSYNC_ERROR_NULLPTR;
         }
         distributor = distributor_.promote();
         if (distributor == nullptr) {
+            VLOGE("%{public}s distributor is null, name:%{public}s.", __func__, info_.name_.c_str());
             return VSYNC_ERROR_NULLPTR;
         }
         if (isFirstRequestVsync_) {
@@ -195,10 +205,10 @@ int32_t VSyncConnection::PostEvent(int64_t now, int64_t period, int64_t vsyncCou
     int32_t ret = socketPair->SendData(data, sizeof(data));
     if (ret == ERRNO_EAGAIN) {
         RS_TRACE_NAME("remove the earlies data and SendData again.");
-        VLOGW("vsync signal is not processed in time, please check pid:%{public}d", proxyPid_);
         int64_t receiveData[3];
         socketPair->ReceiveData(receiveData, sizeof(receiveData));
         ret = socketPair->SendData(data, sizeof(data));
+        VLOGW("vsync signal is not processed in time, please check pid:%{public}d, ret:%{public}d", proxyPid_, ret);
     }
     if (ret > -1) {
         ScopedDebugTrace successful("successful");
@@ -621,6 +631,8 @@ void VSyncDistributor::DisableVSync()
 void VSyncDistributor::OnDVSyncTrigger(int64_t now, int64_t period,
     uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate)
 {
+    VSYNC_LOGI("OnDVSyncTrigger, now:" VPUBI64 ", period:" VPUBI64 ", vsyncMode:%{public}d, name:%{public}s",
+        now, period, vsyncMode, name_.c_str());
     std::unique_lock<std::mutex> locker(mutex_);
     vsyncMode_ = vsyncMode;
     dvsync_->RuntimeSwitch();
@@ -664,6 +676,8 @@ void VSyncDistributor::OnDVSyncTrigger(int64_t now, int64_t period,
 void VSyncDistributor::OnVSyncTrigger(int64_t now, int64_t period,
     uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate)
 {
+    VSYNC_LOGI("OnVSyncTrigger, now:" VPUBI64 ", period:" VPUBI64 ", vsyncMode:%{public}d, name:%{public}s",
+        now, period, vsyncMode, name_.c_str());
     std::vector<sptr<VSyncConnection>> conns;
     uint32_t generatorRefreshRate;
     int64_t vsyncCount;
@@ -892,6 +906,10 @@ void VSyncDistributor::CollectConnections(bool &waitForVSync, int64_t timestamp,
             ", rate_:%d, timestamp:%ld, vsyncCount:%ld", connections_[i]->info_.name_.c_str(),
             connections_[i]->proxyPid_, connections_[i]->highPriorityState_,
             connections_[i]->highPriorityRate_, connections_[i]->rate_, timestamp, vsyncCount);
+        VSYNC_LOGI("CollectConnections name:%{public}s, proxyPid:%{public}d, highPriorityState_:%{public}d"
+            ", highPriorityRate_:%{public}d, rate_:%{public}d, timestamp:" VPUBI64 ", vsyncCount:" VPUBI64,
+            connections_[i]->info_.name_.c_str(), connections_[i]->proxyPid_, connections_[i]->highPriorityState_,
+            connections_[i]->highPriorityRate_, connections_[i]->rate_, timestamp, vsyncCount);
 
         if (connections_[i]->rate_ == 0) {  // for SetHighPriorityVSyncRate with RequestNextVSync
             waitForVSync = true;
@@ -923,9 +941,13 @@ void VSyncDistributor::CollectConnectionsLTPO(bool &waitForVSync, int64_t timest
         }
 #endif
         SCOPED_DEBUG_TRACE_FMT("CollectConnectionsLTPO, i:%d, name:%s, rate:%d, vsyncPulseFreq:%u"
-            ", referencePulseCount:%ld, vsyncCount:%d, highPriorityRate_:%d", i, connections_[i]->info_.name_.c_str(),
+            ", referencePulseCount:%ld, vsyncCount:%ld, highPriorityRate_:%d", i, connections_[i]->info_.name_.c_str(),
             connections_[i]->rate_, connections_[i]->vsyncPulseFreq_, connections_[i]->referencePulseCount_,
             vsyncCount, connections_[i]->highPriorityRate_);
+        VSYNC_LOGI("CollectConnectionsLTPO, i:%{public}d, name:%{public}s, rate:%{public}d, vsyncPulseFreq:%{public}u"
+            ", referencePulseCount:" VPUBI64 ", vsyncCount:" VPUBI64 ", highPriorityRate_:%{public}d",
+            i, connections_[i]->info_.name_.c_str(), connections_[i]->rate_, connections_[i]->vsyncPulseFreq_,
+            connections_[i]->referencePulseCount_, vsyncCount, connections_[i]->highPriorityRate_);
         // Start of DVSync
         if (DVSyncNeedSkipUi(connections_[i])) {
             waitForVSync = true;
@@ -1008,6 +1030,7 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
     }
 
     RS_TRACE_NAME_FMT("%s_RequestNextVSync", connection->info_.name_.c_str());
+    VSYNC_LOGI("%{public}s_RequestNextVSync", connection->info_.name_.c_str());
     bool NeedPreexecute = false;
     int64_t timestamp = 0;
     int64_t period = 0;
@@ -1032,7 +1055,9 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
         ConnPostEvent(connection, timestamp, period, vsyncCount);
     }
     // End of DVSync
-    VLOGD("conn name:%{public}s, rate:%{public}d", connection->info_.name_.c_str(), connection->rate_);
+    VSYNC_LOGI("RequestNextVSync, conn name:%{public}s, rate:%{public}d, highPriorityRate:%{public}d"
+        ", vsyncPulseFreq:%{public}u", connection->info_.name_.c_str(), connection->rate_,
+        connection->highPriorityRate_, connection->vsyncPulseFreq_);
     return VSYNC_ERROR_OK;
 }
 
@@ -1545,6 +1570,18 @@ bool VSyncDistributor::DVSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnecti
 #else
     return false;
 #endif
+}
+
+void VSyncDistributor::SetVsyncLogEnabled(bool enabled)
+{
+    std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_);
+    vsyncLogEnabled_ = enabled;
+}
+
+bool VSyncDistributor::GetVsyncLogEnabled()
+{
+    std::unique_lock<std::mutex> lock(vsyncLogEnabledMutex_);
+    return vsyncLogEnabled_;
 }
 }
 }

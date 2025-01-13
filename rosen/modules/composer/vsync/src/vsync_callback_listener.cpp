@@ -59,6 +59,7 @@ VsyncError VSyncCallBackListener::ReadFdInternal(int32_t fd, int64_t (&data)[3],
 {
     std::lock_guard<std::mutex> locker(fdMutex_);
     if (fdClosed_) {
+        VLOGW("fd:%{public}d has been closed, read fd failed.", fd);
         return VSYNC_ERROR_API_FAILED;
     }
     ssize_t ret = 0;
