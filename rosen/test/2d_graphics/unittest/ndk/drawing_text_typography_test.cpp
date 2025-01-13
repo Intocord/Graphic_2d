@@ -381,12 +381,6 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest010, TestSize.Level
 #else
     EXPECT_EQ(ConvertToOriginalText(txtStyle)->decoration, TextDecoration::NONE);
 #endif
-    OH_Drawing_SetTextStyleDecoration(txtStyle, TEXT_DECORATION_UNDERLINE | TEXT_DECORATION_LINE_THROUGH);
-#ifndef USE_GRAPHIC_TEXT_GINE
-    EXPECT_EQ(ConvertToOriginalText(txtStyle)->decoration_, TextDecoration::UNDERLINE | TextDecoration::LINE_THROUGH);
-#else
-    EXPECT_EQ(ConvertToOriginalText(txtStyle)->decoration, TextDecoration::UNDERLINE | TextDecoration::LINE_THROUGH);
-#endif
 }
 
 /*
@@ -1739,6 +1733,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest051, TestSize.Level
     OH_Drawing_TextStyleSetBackgroundRect(txtStyle, &rectStyleInfo, styleId);
     uint32_t symbol = 2; // 2 means symbol for test
     OH_Drawing_TypographyHandlerAddSymbol(handler, symbol);
+    OH_Drawing_TypographyHandlerAddSymbol(nullptr, symbol);
     const char* key1 = "宋体";
     int value1 = 1; // 1 for test
     OH_Drawing_TextStyleAddFontFeature(nullptr, key1, value1);
@@ -2510,18 +2505,6 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest086, TestSize.Level
     double maxWidth = 300.0;
     OH_Drawing_TypographyLayout(typography, maxWidth);
     EXPECT_EQ(maxWidth, OH_Drawing_TypographyGetMaxWidth(typography));
-}
-
-/*
- * @tc.name: OH_Drawing_TypographyTest088
- * @tc.desc: test for setting indents for text typography
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest088, TestSize.Level1)
-{
-    // {1.2, 3.4} for unit test
-    const float indents[] = {1.2, 3.4};
-    OH_Drawing_TypographySetIndents(nullptr, 0, indents);
 }
 
 /*

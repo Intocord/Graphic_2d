@@ -255,6 +255,7 @@ ohos_source_set("render_service_base_src") {
 
     #render
     "src/render/rs_aibar_shader_filter.cpp",
+    "src/render/rs_attraction_effect_filter.cpp",
     "src/render/rs_blur_filter.cpp",
     "src/render/rs_border.cpp",
     "src/render/rs_color_extract.cpp",
@@ -450,10 +451,6 @@ ohos_source_set("render_service_base_src") {
 
   if (current_os == "ohos") {
     defines += [ "IS_OHOS" ]
-    sources += [
-      "src/benchmarks/file_utils.cpp",
-      "src/benchmarks/rs_recording_thread.cpp",
-    ]
   }
 
   include_dirs = [

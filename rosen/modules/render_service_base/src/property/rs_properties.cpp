@@ -39,6 +39,7 @@
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_maskcolor_shader_filter.h"
 #include "render/rs_spherize_effect_filter.h"
+#include "render/rs_attraction_effect_filter.h"
 #include "src/core/SkOpts.h"
 #include "render/rs_water_ripple_shader_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
@@ -62,6 +63,7 @@ constexpr int32_t INDEX_18 = 18;
 const Vector4f Vector4fZero { 0.f, 0.f, 0.f, 0.f };
 const auto EMPTY_RECT = RectF();
 constexpr float SPHERIZE_VALID_EPSILON = 0.001f; // used to judge if spherize valid
+constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
 constexpr uint8_t BORDER_TYPE_NONE = (uint32_t)BorderStyle::NONE;
 constexpr int BORDER_NUM = 4;
 constexpr int16_t BORDER_TRANSPARENT = 255;
@@ -201,6 +203,8 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetForegroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT); }, // FOREGROUND_BLUR_COLORMODE
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusX(0.f); },     // FOREGROUND_BLUR_RADIUS_X
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusY(0.f); },     // FOREGROUND_BLUR_RADIUS_Y
+    [](RSProperties* prop) { prop->SetAttractionFraction(0.f); },        // ATTRACTION_FRACTION
+    [](RSProperties* prop) { prop->SetAttractionDstPoint({}); },         // ATTRACTION_DSTPOINT
 };
 
 // Check if g_propertyResetterLUT size match and is fully initialized (the last element should never be nullptr)
@@ -209,7 +213,6 @@ static_assert(g_propertyResetterLUT.back() != nullptr);
 } // namespace
 
 // Only enable filter cache when uni-render is enabled and filter cache is enabled
-
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 #ifndef ROSEN_ARKUI_X
 const bool RSProperties::FilterCacheEnabled =
@@ -2017,6 +2020,7 @@ void RSProperties::SetShadowColorStrategy(int shadowColorStrategy)
     contentDirty_ = true;
 }
 
+
 const Color& RSProperties::GetShadowColor() const
 {
     static const auto DEFAULT_SPOT_COLOR_VALUE = Color::FromArgbInt(DEFAULT_SPOT_COLOR);
@@ -2401,6 +2405,67 @@ float RSProperties::GetSpherize() const
 bool RSProperties::IsSpherizeValid() const
 {
     return isSpherizeValid_;
+}
+
+void RSProperties::CreateSphereEffectFilter()
+{
+    auto spherizeEffectFilter = std::make_shared<RSSpherizeEffectFilter>(spherizeDegree_);
+    if (IS_UNI_RENDER) {
+        foregroundFilterCache_ = spherizeEffectFilter;
+    } else {
+        foregroundFilter_ = spherizeEffectFilter;
+    }
+}
+
+void RSProperties::CreateAttractionEffectFilter()
+{
+    float canvasWidth = GetBoundsRect().GetWidth();
+    float canvasHeight = GetBoundsRect().GetHeight();
+    Vector2f destinationPoint = GetAttractionDstPoint();
+    float windowLeftPoint = GetFramePositionX();
+    float windowTopPoint = GetFramePositionY();
+    auto attractionEffectFilter = std::make_shared<RSAttractionEffectFilter>(attractFraction_);
+    attractionEffectFilter->CalculateWindowStatus(canvasWidth, canvasHeight, destinationPoint);
+    attractionEffectFilter->UpdateDirtyRegion(windowLeftPoint, windowTopPoint);
+    attractionEffectCurrentDirtyRegion_ = attractionEffectFilter->GetAttractionDirtyRegion();
+    foregroundFilter_ = attractionEffectFilter;
+}
+
+RectI RSProperties::GetAttractionEffectCurrentDirtyRegion() const
+{
+    return attractionEffectCurrentDirtyRegion_;
+}
+
+float RSProperties::GetAttractionFraction() const
+{
+    return attractFraction_;
+}
+
+void RSProperties::SetAttractionDstPoint(Vector2f dstPoint)
+{
+    attractDstPoint_ = dstPoint;
+}
+
+Vector2f  RSProperties::GetAttractionDstPoint() const
+{
+    return attractDstPoint_;
+}
+
+void RSProperties::SetAttractionFraction(float fraction)
+{
+    attractFraction_ = fraction;
+    isAttractionValid_ = attractFraction_ > ATTRACTION_VALID_EPSILON;
+    if (isAttractionValid_) {
+        isDrawn_ = true;
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::IsAttractionValid() const
+{
+    return isAttractionValid_;
 }
 
 void RSProperties::CreateFlyOutShaderFilter()
@@ -3113,7 +3178,6 @@ int RSProperties::GetUseEffectType() const
 void RSProperties::SetNeedDrawBehindWindow(bool needDrawBehindWindow)
 {
     needDrawBehindWindow_ = needDrawBehindWindow;
-    UpdateFilter();
 }
 
 bool RSProperties::GetNeedDrawBehindWindow() const
@@ -3804,6 +3868,28 @@ std::string RSProperties::Dump() const
         dumpInfo.append(buffer);
     }
 
+    // AttractFraction
+    ret = memset_s(buffer, UINT8_MAX, 0, UINT8_MAX);
+    if (ret != EOK) {
+        return "Failed to memset_s for AttractFraction, ret=" + std::to_string(ret);
+    }
+    if (!ROSEN_EQ(GetAttractionFraction(), 0.f) &&
+        sprintf_s(buffer, UINT8_MAX, ", MiniFraction[%.1f]",  GetAttractionFraction()) != -1) {
+        dumpInfo.append(buffer);
+    }
+
+    // Attraction Destination Position
+    ret = memset_s(buffer, UINT8_MAX, 0, UINT8_MAX);
+    if (ret != EOK) {
+        return "Failed to memset_s for MiniDstpoint, ret=" + std::to_string(ret);
+    }
+    Vector2f attractionDstpoint = GetAttractionDstPoint();
+    if ((!ROSEN_EQ(attractionDstpoint[0], 0.f) || !ROSEN_EQ(attractionDstpoint[1], 0.f)) &&
+        sprintf_s(buffer, UINT8_MAX, ", AttractionFraction DstPointY[%.1f,%.1f]",
+        attractionDstpoint[0], attractionDstpoint[1]) != -1) {
+        dumpInfo.append(buffer);
+    }
+
     // blendmode
     ret = memset_s(buffer, UINT8_MAX, 0, UINT8_MAX);
     if (ret != EOK) {
@@ -4259,12 +4345,9 @@ void RSProperties::UpdateForegroundFilter()
             foregroundFilter_ = foregroundEffectFilter;
         }
     } else if (IsSpherizeValid()) {
-        auto spherizeEffectFilter = std::make_shared<RSSpherizeEffectFilter>(spherizeDegree_);
-        if (IS_UNI_RENDER) {
-            foregroundFilterCache_ = spherizeEffectFilter;
-        } else {
-            foregroundFilter_ = spherizeEffectFilter;
-        }
+        CreateSphereEffectFilter();
+    } else if (IsAttractionValid()) {
+        CreateAttractionEffectFilter();
     } else if (IsFlyOutValid()) {
         CreateFlyOutShaderFilter();
     } else if (GetShadowMask()) {

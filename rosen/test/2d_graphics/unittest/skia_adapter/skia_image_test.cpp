@@ -151,10 +151,13 @@ HWTEST_F(SkiaImageTest, BuildFromTexture001, TestSize.Level1)
     TextureInfo textureInfo;
     textureInfo.SetWidth(10);
     BitmapFormat bitmapFormat { COLORTYPE_RGBA_8888, ALPHATYPE_OPAQUE };
-    skiaImage->BuildFromTexture(context, textureInfo, TextureOrigin::TOP_LEFT, bitmapFormat, nullptr, nullptr, nullptr);
+    bool ret1 = skiaImage->BuildFromTexture(context, textureInfo, TextureOrigin::TOP_LEFT,
+        bitmapFormat, nullptr, nullptr, nullptr);
+    ASSERT_FALSE(ret1);
     auto colorSpace = std::make_shared<ColorSpace>(ColorSpace::ColorSpaceType::NO_TYPE);
-    skiaImage->BuildFromTexture(
+    bool ret2 = skiaImage->BuildFromTexture(
         context, textureInfo, TextureOrigin::TOP_LEFT, bitmapFormat, colorSpace, nullptr, nullptr);
+    ASSERT_FALSE(ret2);
 }
 
 /**
@@ -452,9 +455,9 @@ HWTEST_F(SkiaImageTest, ReadPixels001, TestSize.Level1)
 {
     std::shared_ptr<SkiaImage> skiaImage = std::make_shared<SkiaImage>();
     Pixmap pixmap;
-    skiaImage->ReadPixels(pixmap, 0, 0);
+    ASSERT_FALSE(skiaImage->ReadPixels(pixmap, 0, 0));
     ImageInfo dstInfo = ImageInfo::MakeN32Premul(100, 100); // 100: width, height
-    skiaImage->ReadPixels(dstInfo, nullptr, 100, 100, 100); // 100: dstRowBytes, srcX, srcY
+    ASSERT_FALSE(skiaImage->ReadPixels(dstInfo, nullptr, 100, 100, 100)); // 100: dstRowBytes, srcX, srcY
 }
 
 /**
