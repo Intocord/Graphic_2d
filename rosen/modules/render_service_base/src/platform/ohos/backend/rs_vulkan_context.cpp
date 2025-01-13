@@ -438,7 +438,7 @@ GrVkGetProc RsVulkanInterface::CreateSkiaGetProc() const
 }
 
 std::shared_ptr<Drawing::GPUContext> RsVulkanInterface::CreateDrawingContext(bool independentContext, bool isProtected,
-    std::string.cacheDir)
+    std::string cacheDir)
 {
     std::unique_lock<std::mutex> lock(vkMutex_);
     if (independentContext) {
