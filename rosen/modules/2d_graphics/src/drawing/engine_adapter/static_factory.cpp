@@ -401,6 +401,51 @@ void StaticFactory::SetVmaCacheStatus(bool flag)
     }
 #endif
 }
+
+void StaticFactory::ResetStatsData()
+{
+    GrPerfMonitorReporter::GetInstance().resetStatsData();
+}
+
+void StaticFactory::ResetPerfEventData()
+{
+    GrPerfMonitorReporter::GetInstance().resetPerfEventData();
+}
+
+std::map<std::string, std::vector<uint16_t>> StaticFactory::GetBlurStatsData()
+{
+    return GrPerfMonitorReporter::GetInstance().getBlurStatsData();
+}
+
+std::map<std::string, BlurEvent> StaticFactory::GetBlurPerfEventData()
+{
+    return GrPerfMonitorReporter::GetInstance().getBlurPerfEventData();
+}
+
+std::map<std::string, std::vector<uint16_t>> StaticFactory::GetTextureStatsData()
+{
+    return GrPerfMonitorReporter::GetInstance().getTextureStatsData();
+}
+
+std::map<std::string, TextureEvent> StaticFactory::GetTexturePerfEventData()
+{
+    return GrPerfMonitorReporter::GetInstance().getTexturePerfEventData();
+}
+
+int16_t StaticFactory::GetSplitRange(int64_t duration)
+{
+    return GrPerfMonitorReporter::getSplitRange(duration);
+}
+
+bool StaticFactory::IsOpenPerf()
+{
+    return GrPerfMonitorReporter::GetInstance().isOpenPerf();
+}
+
+int64_t StaticFactory::GetCurrentTime()
+{
+    return GrPerfMonitorReporter::getCurrentTime();
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

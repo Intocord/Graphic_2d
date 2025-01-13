@@ -25,6 +25,7 @@
 #include "effect/blender.h"
 #include "image/pixmap.h"
 #include "image/yuv_info.h"
+#include "src/gpu/GrPerfMonitorReporter.h"
 #include "text/font_style_set.h"
 #include "text/text_blob.h"
 #include "text/typeface.h"
@@ -92,6 +93,15 @@ public:
         DrawingCommonSubType commonSubType = DrawingCommonSubType::DOWN);
     static std::shared_ptr<Blender> CreateWithBlendMode(BlendMode mode);
     static void SetVmaCacheStatus(bool flag);
+    static void ResetStatsData();
+    static void ResetPerfEventData();
+    static std::map<std::string, std::vector<uint16_t>> GetBlurStatsData();
+    static std::map<std::string, BlurEvent> GetBlurPerfEventData();
+    static std::map<std::string, std::vector<uint16_t>> GetTextureStatsData();
+    static std::map<std::string, TextureEvent> GetTexturePerfEventData();
+    static int16_t GetSplitRange(int64_t duration);
+    static bool IsOpenPerf();
+    static int64_t GetCurrentTime();
 };
 } // namespace Drawing
 } // namespace Rosen
