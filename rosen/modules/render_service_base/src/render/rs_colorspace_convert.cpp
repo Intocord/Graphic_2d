@@ -27,6 +27,7 @@ namespace Rosen {
 
 namespace {
 constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
+constexpr uint32_t DEFAULT_DYNAMIC_METADATA_SIZE = 50;
 }; // namespace
 
 RSColorSpaceConvert::RSColorSpaceConvert()
@@ -142,22 +143,26 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         RS_LOGD("bhdr GetHDRStaticMetadata failed with %{public}u.", ret);
     }
 
+    ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
+    }
+
     float scaler = DEFAULT_SCALER;
     auto& rsLuminance = RSLuminanceControl::Get();
     if (parameter.staticMetadata.size() != sizeof(HdrStaticMetadata)) {
         RS_LOGD("bhdr parameter.staticMetadata size is invalid");
     } else {
         const auto& data = *reinterpret_cast<HdrStaticMetadata*>(parameter.staticMetadata.data());
-        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
+        uint32_t dynamicMetadataSize = DEFAULT_DYNAMIC_METADATA_SIZE;
+        if (ret == GSERROR_OK) {
+            dynamicMetadataSize = parameter.dynamicMetadata.size();
+        }
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel, dynamicMetadataSize);
     }
 
     if (!rsLuminance.IsHdrPictureOn() || dynamicRangeMode == DynamicRangeMode::STANDARD) {
         scaler = 1.0f;
-    }
-
-    ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
-    if (ret != GSERROR_OK) {
-        RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
