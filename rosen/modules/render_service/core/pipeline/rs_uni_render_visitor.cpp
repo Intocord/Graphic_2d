@@ -498,14 +498,15 @@ void RSUniRenderVisitor::HandlePixelFormat(RSDisplayRenderNode& node, const sptr
     ScreenId screenId = node.GetScreenId();
     bool hasUniRenderHdrSurface = node.GetHasUniRenderHdrSurface();
     RSLuminanceControl::Get().SetHdrStatus(screenId, hasUniRenderHdrSurface);
-    RSLuminanceControl::Get().SetHdrStatus(screenId, node.GetHdrVideo(), node.GetHdrVideoType());
+    RSLuminanceControl::Get().SetHdrStatus(screenId, node.GetHdrVideo(), HDR_TYPE::VIDEO);
+    RSLuminanceControl::Get().SetHdrStatus(screenId, node.GetAiHdrVideo(), HDR_TYPE::AIHDR_VIDEO);
     bool isHdrOn = RSLuminanceControl::Get().IsHdrOn(screenId);
     rsHdrCollection_->HandleHdrState(isHdrOn);
     float brightnessRatio = RSLuminanceControl::Get().GetHdrBrightnessRatio(screenId, 0);
     RS_TRACE_NAME_FMT("HDR:%d, in Unirender:%d brightnessRatio:%f", isHdrOn, hasUniRenderHdrSurface, brightnessRatio);
     RS_LOGD("RSUniRenderVisitor::HandlePixelFormat HDRService isHdrOn:%{public}d hasUniRenderHdrSurface:%{public}d "
-        "hdrVideo: %{public}d brightnessRatio:%{public}f screenId: %{public}" PRIu64 "", isHdrOn,
-        hasUniRenderHdrSurface, node.GetHdrVideo(), brightnessRatio, screenId);
+        "hdrVideo:%{public}d aiHdrVideo:%{public}d brightnessRatio:%{public}f screenId:%{public}" PRIu64 "", isHdrOn,
+        hasUniRenderHdrSurface, node.GetHdrVideo(), node.GetAiHdrVideo(), brightnessRatio, screenId);
     if (!hasUniRenderHdrSurface) {
         isHdrOn = false;
     }

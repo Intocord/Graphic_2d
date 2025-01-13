@@ -766,15 +766,15 @@ HWTEST_F(RSDisplayRenderNodeTest, HdrVideoTest, TestSize.Level1)
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
     displayNode->SetHdrVideo(true, HDR_TYPE::VIDEO);
     EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
+    EXPECT_EQ(displayNode->GetAiHdrVideo(), false);
     displayNode->SetHdrVideo(false, HDR_TYPE::VIDEO);
     EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
+    EXPECT_EQ(displayNode->GetAiHdrVideo(), false);
     displayNode->SetHdrVideo(true, HDR_TYPE::AIHDR_VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), false);
+    EXPECT_EQ(displayNode->GetAiHdrVideo(), true);
     displayNode->SetHdrVideo(false, HDR_TYPE::AIHDR_VIDEO);
     EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
+    EXPECT_EQ(displayNode->GetAiHdrVideo(), false);
 }
 } // namespace OHOS::Rosen
