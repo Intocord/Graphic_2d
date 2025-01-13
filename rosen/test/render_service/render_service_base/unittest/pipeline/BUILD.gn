@@ -1580,6 +1580,8 @@ group("unittest") {
     ":RSTaskDispatcherTest",
     ":RSUniRenderJudgementTest",
     ":SKResourceManagerTest",
-	":RSModifiersDrawThreadTest",
   ]
+  if (graphic_2d_feature_enable_hybrid_render) {
+	deps += [ ":RSModifiersDrawThreadTest" ]
+  }
 }
