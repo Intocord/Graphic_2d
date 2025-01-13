@@ -140,6 +140,8 @@ public:
     bool IsSkippingFrame() const;
     bool IsAIBarFilter() const;
     bool IsAIBarCacheValid();
+    bool WouldDrawLargeAreaBlur();
+    bool WouldDrawLargeAreaBlurPrecisely();
 
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
@@ -193,6 +195,8 @@ protected:
     bool stagingIsSkipFrame_  = false;
     bool isFilterCacheValid_ = false; // catch status in current frame
     bool pendingPurge_ = false;
+    int stagingUpdateInterval_ = 0;
+    FilterCacheType stagingLastCacheType_ = FilterCacheType::NONE;
     uint32_t stagingCachedFilterHash_ = 0;
     RSFilter::FilterType filterType_ = RSFilter::NONE;
     int cacheUpdateInterval_ = 0;

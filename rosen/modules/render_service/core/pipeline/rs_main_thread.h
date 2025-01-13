@@ -411,6 +411,8 @@ private:
     RSMainThread& operator=(const RSMainThread&&) = delete;
 
     void OnVsync(uint64_t timestamp, uint64_t frameCount, void* data);
+    void GetCurrentFrameDrawLargeAreaBlurPredictively();
+    void GetCurrentFrameDrawLargeAreaBlurPrecisely();
     void ProcessCommand();
     void UpdateSubSurfaceCnt();
     void Animate(uint64_t timestamp);
@@ -585,12 +587,15 @@ private:
     bool needCreateVkPipeline_ = true;
 #endif
     std::atomic<bool> isDirty_ = false;
+    bool prevHdrSwitchStatus_ = true;
     std::atomic<bool> screenPowerOnChanged_ = false;
     std::atomic_bool doWindowAnimate_ = false;
     std::atomic<bool> isGlobalDarkColorMode_ = false;
     // for statistic of jank frames
     std::atomic_bool discardJankFrames_ = false;
     std::atomic_bool skipJankAnimatorFrame_ = false;
+    bool predictBegin_ = false;
+    std::pair<bool, bool> predictDrawLargeAreaBlur_ = {false, false};
     pid_t lastCleanCachePid_ = -1;
     int preHardwareTid_ = -1;
     int32_t unmarshalFinishedCount_ = 0;
