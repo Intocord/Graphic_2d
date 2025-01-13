@@ -1977,6 +1977,10 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         rootNode->QuickPrepare(uniVisitor);
         uniVisitor->SurfaceOcclusionCallbackToWMS();
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
+        {
+            std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+            renderThreadParams_->unmappedCacheSet_ = std::move(unmappedCacheSet_);
+        }
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;
         renderThreadParams_->isDrawingCacheDfxEnabled_ = isDrawingCacheDfxEnabledOfCurFrame_;
