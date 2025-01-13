@@ -393,9 +393,16 @@ public:
         return curTime_;
     }
 
-    std::set<uint32_t>& GetUnmappedCacheSet()
+    void AddToUnUnmappedCacheSet(uint32_t bufferId)
     {
-        return unmappedCacheSet_;
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(bufferId);
+    }
+
+    void AddToUnUnmappedCacheSet(const std::set<uint32_t>& seqNumSet)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(seqNumSet.begin(), seqNumSet.end());
     }
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
@@ -524,6 +531,8 @@ private:
     // Used for CommitAndReleaseLayers task
     void SetFrameInfo(uint64_t frameCount, bool forceRefreshFlag);
 
+    void HandleCleanCacheSet();
+
     void ReportRSFrameDeadline(OHOS::Rosen::HgmCore& hgmCore, bool forceRefreshFlag);
 
     // Used for closing HDR in PC multidisplay becauseof performance
@@ -556,6 +565,7 @@ private:
      * removed from the GPU cache.
      */
     std::set<uint32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
 
     uint64_t curTime_ = 0;
     uint64_t timestamp_ = 0;
