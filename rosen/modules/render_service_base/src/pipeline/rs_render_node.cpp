@@ -289,7 +289,7 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
             isOnTheTree_);
         }
     }
-    SetContentDirty();
+    SetParentSubTreeDirty();
     isFullChildrenListValid_ = false;
 }
 
@@ -348,7 +348,7 @@ void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
     if (child->GetBootAnimation()) {
         SetContainBootAnimation(false);
     }
-    SetContentDirty();
+    SetParentSubTreeDirty();
     isFullChildrenListValid_ = false;
 }
 
@@ -688,7 +688,11 @@ void RSRenderNode::ResetParent()
             }
         }
         parentNode->hasRemovedChild_ = true;
-        parentNode->SetContentDirty();
+        auto geoPtr = GetRenderProperties().GetBoundsGeometry();
+        RectF removedChildrenRect = selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>());
+        RectI mappedRect = geoPtr->MapRect(removedChildrenRect, geoPtr->GetMatrix());
+        parentNode->removedChildrenRect_ = removedChildrenRect_.JoinRect(mappedRect);
+        parentNode->SetParentSubTreeDirty();
         AddSubSurfaceUpdateInfo(nullptr, parentNode);
     }
     SetIsOnTheTree(false);
@@ -3844,6 +3848,10 @@ bool RSRenderNode::HasRemovedChild() const
 {
     return hasRemovedChild_;
 }
+RectI RSRenderNode::GetRemovedChildrenRect() const
+{
+    return removedChildrenRect_;
+}
 RectI RSRenderNode::GetChildrenRect() const
 {
     return childrenRect_;
@@ -4420,6 +4428,7 @@ void RSRenderNode::ResetChangeState()
 {
     srcOrClipedAbsDrawRectChangeFlag_ = false;
     geometryChangeNotPerceived_ = false;
+    removedChildrenRect_.Clear();
 }
 
 void RSRenderNode::UpdateSrcOrClipedAbsDrawRectChangeState(const RectI& clipRect)
