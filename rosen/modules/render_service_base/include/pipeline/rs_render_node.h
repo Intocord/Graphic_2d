@@ -258,6 +258,7 @@ public:
     {
         childrenRect_.Clear();
     }
+    RectI GetRemovedChildrenRect() const;
     RectI GetChildrenRect() const;
 
     bool ChildHasVisibleFilter() const;
@@ -1020,6 +1021,7 @@ private:
     float globalAlpha_ = 1.0f;
     RectI oldDirty_;
     RectI oldDirtyInSurface_;
+    RectI removedChildrenRect_;
     RectI childrenRect_;
     RectI oldChildrenRect_;
     RectI oldClipRect_;
