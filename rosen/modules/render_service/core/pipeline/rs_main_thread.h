@@ -397,6 +397,17 @@ public:
     {
         return unmappedCacheSet_;
     }
+
+    bool GetMultiDisplayChange() const
+    {
+        return isMultiDisplayChange_;
+    }
+
+    bool GetMultiDisplayStatus() const
+    {
+        return isMultiDisplayPre_;
+    }
+
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -528,6 +539,8 @@ private:
 
     // Used for closing HDR in PC multidisplay becauseof performance
     void CloseHdrWhenMultiDisplayInPC(bool isMultiDisplay);
+
+    void MultiDisplayChange(bool isMultiDisplay);
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
@@ -772,6 +785,9 @@ private:
     bool isForceRefresh_ = false;
 
     // record multidisplay status change
+    bool isMultiDisplayPre_ = false;
+
+    bool isMultiDisplayChange_ = false;
     bool isMultiDisplayPre_ = false;
     
     // render start hardware task count
