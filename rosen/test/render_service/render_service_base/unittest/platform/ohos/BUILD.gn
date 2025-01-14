@@ -1262,7 +1262,6 @@ group("unittest") {
     ":RSJankStatsTest",
     ":RSLogTest",
     ":RSMarshallingHelperTest",
-    ":RSModifiersDrawTest",
     ":RSNodeStatsTest",
     ":RSProxyTest",
     ":RSRenderServiceConnectHubTest",
@@ -1272,4 +1271,8 @@ group("unittest") {
     ":RSSystemPropertiesTest",
     ":RSVsyncClientTest",
   ]
+
+  if (graphic_2d_feature_enable_hybrid_render) {
+    deps += [ ":RSModifiersDrawTest" ]
+  }
 }

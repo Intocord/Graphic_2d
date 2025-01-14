@@ -202,55 +202,55 @@ void RSModifiersDraw::InvalidateSurfaceCache(const std::shared_ptr<Media::PixelM
     }
 }
 
-void RSModifiersDraw::MakePixelMapDrawCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId)
+void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId)
 {
-    bool isCanvasType = cmdList->GetHybridRenderType() == Drawing::DrawCmdList::HybridRenderType::CANVAS;
-    // Empty cmdList only used for canvas component
-    if (!isCanvasType && cmdList->IsEmpty()) {
-        return;
-    }
-
     auto width = cmdList->GetWidth();
     auto height = cmdList->GetHeight();
-    auto opsDesc = cmdList->GetOpsWithDesc().c_str();
-    std::unique_ptr<Media::PixelMap> opPixelMap = nullptr;
-    if (isCanvasType) {
-        auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
-        if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {
-            ResetSurfaceByNodeId(width, height, nodeId);
-            surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
-        }
-        auto surface = surfaceAndPixelMap.first;
-        auto pixelMap = surfaceAndPixelMap.second;
-        if (surface == nullptr || pixelMap == nullptr) {
-            RS_LOGE("%{public}s Create surface or pixelMap fail, surface null: %{public}d, pixelMap null: %{public}d, "
-                "Ops: %{public}s", __func__, surface == nullptr, pixelMap == nullptr, opsDesc);
-            return;
-        }
-        Playback(surface, cmdList, true);
-        // InvalidateSurfaceCache must be called when reusing DMA buffer, otherwise it will cause incorrect display.
-        InvalidateSurfaceCache(pixelMap);
-        Media::InitializationOptions opts;
-        opts.useDMA = true;
-        opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
-        opPixelMap = Media::PixelMap::Create(*pixelMap.get(), opts);
-        if (opPixelMap == nullptr) {
-            RS_LOGE("%{public}s Clone pixelMap fail, %{public}s", __func__, opsDesc);
-            return;
-        }
-    } else {
-        opPixelMap = CreatePixelMap(width, height);
-        if (opPixelMap == nullptr) {
-            RS_LOGE("%{public}s Create pixelMap fail, Ops: %{public}s", __func__, opsDesc);
-            return;
-        }
-        auto surface = CreateSurface(opPixelMap, width, height);
-        if (surface == nullptr) {
-            RS_LOGE("%{public}s Create surface fail, Ops: %{public}s", __func__, opsDesc);
-            return;
-        }
-        Playback(surface, cmdList, false);
+    auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
+    if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {
+        ResetSurfaceByNodeId(width, height, nodeId);
+        surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     }
+    auto surface = surfaceAndPixelMap.first;
+    auto pixelMap = surfaceAndPixelMap.second;
+    if (surface == nullptr || pixelMap == nullptr) {
+        RS_LOGE("%{public}s Create surface or pixelMap fail, surface null: %{public}d, pixelMap null: %{public}d, "
+            "Ops: %{public}s", __func__, surface == nullptr, pixelMap == nullptr, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    Playback(surface, cmdList, true);
+    // InvalidateSurfaceCache must be called when reusing DMA buffer, otherwise it will cause incorrect display.
+    InvalidateSurfaceCache(pixelMap);
+    Media::InitializationOptions opts;
+    opts.useDMA = true;
+    opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
+    auto opPixelMap = Media::PixelMap::Create(*pixelMap.get(), opts);
+    if (opPixelMap == nullptr) {
+        RS_LOGE("%{public}s Clone pixelMap fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    cmdList->ClearOp();
+    AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height);
+}
+
+void RSModifiersDraw::ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
+{
+    if (cmdList->IsEmpty()) {
+        return;
+    }
+    auto width = cmdList->GetWidth();
+    auto height = cmdList->GetHeight();
+    auto opPixelMap = CreatePixelMap(width, height);
+    if (opPixelMap == nullptr) {
+        RS_LOGE("%{public}s Create pixelMap fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    auto surface = CreateSurface(opPixelMap, width, height);
+    if (surface == nullptr) {
+        RS_LOGE("%{public}s Create surface fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    Playback(surface, cmdList, false);
     cmdList->ClearOp();
     AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height);
 }
@@ -303,11 +303,14 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
             hybridRenderType, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
         switch (hybridRenderType) {
             case Drawing::DrawCmdList::HybridRenderType::CANVAS:
-                MakePixelMapDrawCmdList(drawCmdList, command->GetNodeId());
+                ConvertCmdListForCanvas(drawCmdList, command->GetNodeId());
                 break;
+            case Drawing::DrawCmdList::HybridRenderType::TEXT:
+            case Drawing::DrawCmdList::HybridRenderType::SVG:
+            case Drawing::DrawCmdList::HybridRenderType::HMSYMBOL:
             default:
-                ffrt::submit([cmdList = std::move(drawCmdList), nodeId = command->GetNodeId()]() {
-                    MakePixelMapDrawCmdList(cmdList, nodeId);
+                ffrt::submit([cmdList = std::move(drawCmdList)]() {
+                    ConvertCmdList(cmdList);
                     }, {}, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
                 needWait = true;
                 break;

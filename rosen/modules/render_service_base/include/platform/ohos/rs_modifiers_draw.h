@@ -33,8 +33,6 @@ class RSModifiersDraw {
 public:
     static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
 
-    static void MakePixelMapDrawCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);
-
     static void RemoveSurfaceByNodeId(NodeId nodeId, bool postTask = false);
 
     static bool ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask = false);
@@ -49,6 +47,10 @@ private:
 
     static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
         int32_t width, int32_t height);
+
+    static void ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);
+
+    static void ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
     static void Playback(const std::shared_ptr<Drawing::Surface>& surface,
         const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);

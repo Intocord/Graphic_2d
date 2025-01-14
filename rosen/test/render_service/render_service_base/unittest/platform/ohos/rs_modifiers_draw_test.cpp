@@ -41,7 +41,6 @@ void RSModifiersDrawTest::TearDownTestCase() {}
 void RSModifiersDrawTest::SetUp() {}
 void RSModifiersDrawTest::TearDown() {}
 
-#ifdef RS_ENABLE_HYBRID_RENDER
 /**
  * @tc.name: DmaMemAllocTest001
  * @tc.desc: test results of DmaMemAlloc
@@ -168,18 +167,33 @@ HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCacheTest002, TestSize.Level1)
 }
 
 /**
- * @tc.name: MakePixelMapDrawCmdListTest
- * @tc.desc: test results of MakePixelMapDrawCmdList
+ * @tc.name: ConvertCmdListForCanvasTest
+ * @tc.desc: test results of ConvertCmdListForCanvas
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSModifiersDrawTest, MakePixelMapDrawCmdListTest, TestSize.Level1)
+HWTEST_F(RSModifiersDrawTest, ConvertCmdListForCanvasTest, TestSize.Level1)
 {
     NodeId nodeId = 1;
     int32_t width = 100;
     int32_t height = 100;
     auto cmdList = std::make_shared<Drawing::DrawCmdList>(width, height);
-    RSModifiersDraw::MakePixelMapDrawCmdList(cmdList, nodeId);
+    RSModifiersDraw::ConvertCmdListForCanvas(cmdList, nodeId);
+    ASSERT_NE(cmdList, nullptr);
+}
+
+/**
+ * @tc.name: ConvertCmdListTest
+ * @tc.desc: test results of ConvertCmdList
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSModifiersDrawTest, ConvertCmdListTest, TestSize.Level1)
+{
+    int32_t width = 100;
+    int32_t height = 100;
+    auto cmdList = std::make_shared<Drawing::DrawCmdList>(width, height);
+    RSModifiersDraw::ConvertCmdList(cmdList);
     ASSERT_NE(cmdList, nullptr);
 }
 
@@ -472,6 +486,5 @@ HWTEST_F(RSModifiersDrawTest, ResetSurfaceByNodeIdTest003, TestSize.Level1)
     bool postTask = false;
     ASSERT_FALSE(RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, postTask));
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS
