@@ -4649,5 +4649,16 @@ void RSMainThread::CloseHdrWhenMultiDisplayInPC(bool isMultiDisplay)
     RSLuminanceControl::Get().ForceCloseHdr(CLOSEHDR_SCENEID::MULTI_DISPLAY, isMultiDisplay);
     isMultiDisplayPre_ = isMultiDisplay;
 }
+
+void RSMainThread::MultiDisplayChange(bool isMultiDisplay)
+{
+    if (isMultiDisplay == isMultiDisplayPre_) {
+        isMultiDisplayChange_ = false;
+        return;
+    }
+    isMultiDisplayChange_ = true;
+    isMultiDisplayPre_ = isMultiDisplay;
+}
+
 } // namespace Rosen
 } // namespace OHOS
