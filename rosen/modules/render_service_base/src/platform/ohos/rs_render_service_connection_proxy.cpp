@@ -1355,7 +1355,7 @@ void RSRenderServiceConnectionProxy::RegisterApplicationAgent(uint32_t pid, sptr
 
 void RSRenderServiceConnectionProxy::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
     const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
-    RSSurfaceCapturePermissions /* permissions */)
+    const Drawing::Rect& specifiedAreaRect, RSSurfaceCapturePermissions /* permissions */)
 {
     if (callback == nullptr) {
         ROSEN_LOGE("%{public}s callback == nullptr", __func__);
@@ -1380,6 +1380,10 @@ void RSRenderServiceConnectionProxy::TakeSurfaceCapture(NodeId id, sptr<RSISurfa
     }
     if (!WriteSurfaceCaptureBlurParam(blurParam, data)) {
         ROSEN_LOGE("%{public}s write blurParam failed", __func__);
+        return;
+    }
+    if (!WriteSurfaceCaptureAreaRect(specifiedAreaRect, data)) {
+        ROSEN_LOGE("%{public}s write specifiedAreaRect failed", __func__);
         return;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TAKE_SURFACE_CAPTURE);
@@ -1447,6 +1451,16 @@ bool RSRenderServiceConnectionProxy::WriteSurfaceCaptureBlurParam(
     const RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data)
 {
     if (!data.WriteBool(blurParam.isNeedBlur) || !data.WriteFloat(blurParam.blurRadius)) {
+        return false;
+    }
+    return true;
+}
+
+bool RSRenderServiceConnectionProxy::WriteSurfaceCaptureAreaRect(
+    const Drawing::Rect& specifiedAreaRect, MessageParcel& data)
+{
+    if (!data.WriteFloat(specifiedAreaRect.GetLeft()) || !data.WriteFloat(specifiedAreaRect.GetTop()) ||
+        !data.WriteFloat(specifiedAreaRect.GetRight()) || !data.WriteFloat(specifiedAreaRect.GetBottom())) {
         return false;
     }
     return true;

@@ -991,6 +991,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             RSSurfaceCaptureConfig captureConfig;
             RSSurfaceCaptureBlurParam blurParam;
+            Drawing::Rect specifiedAreaRect;
             if (!ReadSurfaceCaptureConfig(captureConfig, data)) {
                 ret = ERR_INVALID_DATA;
                 RS_LOGE("RSRenderServiceConnectionStub::TakeSurfaceCapture read captureConfig failed");
@@ -1001,6 +1002,11 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 RS_LOGE("RSRenderServiceConnectionStub::TakeSurfaceCapture read blurParam failed");
                 break;
             }
+            if (!ReadSurfaceCaptureAreaRect(specifiedAreaRect, data)) {
+                ret = ERR_INVALID_DATA;
+                RS_LOGE("RSRenderServiceConnectionStub::TakeSurfaceCapture read specifiedAreaRect failed");
+                break;
+            }
             RSSurfaceCapturePermissions permissions;
             permissions.screenCapturePermission = accessible;
             permissions.isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
@@ -1009,7 +1015,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             // we temporarily add a white list to avoid abnormal functionality or abnormal display.
             // The white list will be removed after GetCallingPid interface can return real PID.
             permissions.selfCapture = (ExtractPid(id) == callingPid || callingPid == 0);
-            TakeSurfaceCapture(id, cb, captureConfig, blurParam, permissions);
+            TakeSurfaceCapture(id, cb, captureConfig, blurParam, specifiedAreaRect, permissions);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WINDOW_FREEZE_IMMEDIATELY): {
@@ -2626,6 +2632,24 @@ bool RSRenderServiceConnectionStub::ReadSurfaceCaptureBlurParam(
     if (!data.ReadBool(blurParam.isNeedBlur) || !data.ReadFloat(blurParam.blurRadius)) {
         return false;
     }
+    return true;
+}
+
+bool RSRenderServiceConnectionStub::ReadSurfaceCaptureAreaRect(
+    Drawing::Rect& specifiedAreaRect, MessageParcel& data)
+{
+    float left{0.f};
+    float top{0.f};
+    float right{0.f};
+    float bottom{0.f};
+    if (!data.ReadFloat(left) || !data.ReadFloat(top) ||
+        !data.ReadFloat(right) || !data.ReadFloat(bottom)) {
+        return false;
+    }
+    specifiedAreaRect.SetLeft(left);
+    specifiedAreaRect.SetTop(top);
+    specifiedAreaRect.SetRight(right);
+    specifiedAreaRect.SetBottom(bottom);
     return true;
 }
 
