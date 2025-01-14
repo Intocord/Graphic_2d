@@ -48,7 +48,7 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
     canvas.Save();
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
-        RegisterDeleteBufferListener(surfaceDrawable.GetConsumerOnDraw());
+        // RegisterDeleteBufferListener(surfaceDrawable.GetConsumerOnDraw());
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);
@@ -184,7 +184,7 @@ void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, cons
 {
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
-        RegisterDeleteBufferListener(layer->GetSurface(), true);
+        // RegisterDeleteBufferListener(layer->GetSurface(), true);
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);

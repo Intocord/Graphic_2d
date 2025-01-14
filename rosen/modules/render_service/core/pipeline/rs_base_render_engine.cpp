@@ -405,7 +405,7 @@ void RSBaseRenderEngine::DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, 
             return;
         }
         auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
-        RegisterDeleteBufferListener(displayDrawable->GetRSSurfaceHandlerOnDraw()->GetConsumer());
+        // RegisterDeleteBufferListener(displayDrawable->GetRSSurfaceHandlerOnDraw()->GetConsumer());
         DrawImage(canvas, params);
     }
 #endif
@@ -417,7 +417,7 @@ void RSBaseRenderEngine::DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, 
     if (drawParam.useCPU) {
         DrawBuffer(canvas, drawParam);
     } else {
-        RegisterDeleteBufferListener(surfaceHandler.GetConsumer());
+        // RegisterDeleteBufferListener(surfaceHandler.GetConsumer());
         DrawImage(canvas, drawParam);
     }
 }
@@ -851,7 +851,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
+        auto regUnMapVkImageFunc = [this, isForUniRedraw](uint32_t bufferId) {
             if (vkImageManager_) {
                 vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
             }

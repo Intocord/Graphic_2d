@@ -292,8 +292,7 @@ public:
     {
         if (bufferDeleteCb != nullptr) {
             std::lock_guard<std::mutex> lock(mutex_);
-            buffer_.RegisterDeleteBufferListener(bufferDeleteCb);
-            preBuffer_.RegisterDeleteBufferListener(bufferDeleteCb);
+            consumer_->RegisterDeleteBufferListener(bufferDeleteCb);
         }
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);

@@ -1040,7 +1040,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     if (!renderEngine) {
         return true;
     }
-    renderEngine->RegisterDeleteBufferListener(surfaceHandler);
+    // renderEngine->RegisterDeleteBufferListener(surfaceHandler);
     return true;
 #else
     return true;
