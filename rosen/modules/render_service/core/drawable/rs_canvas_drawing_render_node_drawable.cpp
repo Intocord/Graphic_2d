@@ -1081,7 +1081,7 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceWithTexture(int width, int h
 }
 #endif
 
-Drawing::TextureOrigin GetTextureOrigin()
+Drawing::TextureOrigin RSCanvasDrawingRenderNodeDrawable::GetTextureOrigin()
 {
 #if defined(RS_ENABLE_GL)
     return Drawing::TextureOrigin::BOTTOM_LEFT;
@@ -1089,7 +1089,7 @@ Drawing::TextureOrigin GetTextureOrigin()
     return Drawing::TextureOrigin::TOP_LEFT;
 }
 
-void DrawRegionForDfx(Drawing::Canvas& canvas, const Drawing::Rect& bounds)
+void RSCanvasDrawingRenderNodeDrawable::DrawRegionForDfx(Drawing::Canvas& canvas, const Drawing::Rect& bounds)
 {
     if (!RSSystemParameters::GetCanvasDrawingNodeRegionEnabled()) {
         return;
