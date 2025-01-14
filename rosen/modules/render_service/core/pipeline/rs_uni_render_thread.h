@@ -79,6 +79,7 @@ public:
     void DefaultClearMemoryCache();
     void PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean);
     void MemoryManagementBetweenFrames();
+    void PurgeShaderCacheAfterAnimate();
     void FlushGpuMemoryInWaitQueueBetweenFrames();
     void SuppressGpuCacheBelowCertainRatioBetweenFrames();
     void ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids, bool isDoDirectComposition = false);
@@ -202,6 +203,10 @@ public:
         return wallpaperTranslate_;
     }
 
+    void SetIsAnimationEmpty(bool isAnimationEmpty) {
+        isAnimationEmpty_ = isAnimationEmpty;
+    }
+
     void ClearGPUCompositionCache();
 private:
     RSUniRenderThread();
@@ -244,6 +249,8 @@ private:
     std::set<pid_t> exitedPidSet_;
     ClearMemoryMoment clearMoment_;
     bool isDefaultCleanTaskFinished_ = true;
+    bool isAnimationEmpty_ = true;
+    bool hasPurgeShaderCacheTask = false;
 
     std::vector<Callback> imageReleaseTasks_;
     std::mutex imageReleaseMutex_;

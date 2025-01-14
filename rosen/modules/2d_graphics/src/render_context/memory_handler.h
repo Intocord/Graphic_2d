@@ -30,6 +30,7 @@ public:
     static void ClearRedundantResources(Drawing::GPUContext* gpuContext);
     static std::string QuerryShader();
     static std::string ClearShader();
+    bool CheckShaderCacheOverSoftLimit() const;
 private:
     inline static const std::string mUniRenderCacheDir = "/data/service/el0/render_service";
 };
