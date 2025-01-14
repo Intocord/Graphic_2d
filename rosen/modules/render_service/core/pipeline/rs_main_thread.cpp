@@ -152,6 +152,7 @@ using namespace OHOS::AccessibilityConfig;
 namespace OHOS {
 namespace Rosen {
 namespace {
+constexpr uint32_t VSYNC_LOG_ENABLED_TIMES_THRESHOLD = 500;
 constexpr uint32_t REQUEST_VSYNC_NUMBER_LIMIT = 10;
 constexpr uint64_t REFRESH_PERIOD = 16666667;
 constexpr int32_t PERF_MULTI_WINDOW_REQUESTED_CODE = 10026;
@@ -2913,6 +2914,11 @@ void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSy
     if (receiver_ != nullptr) {
         requestNextVsyncNum_++;
         if (requestNextVsyncNum_ > REQUEST_VSYNC_NUMBER_LIMIT) {
+            if (requestNextVsyncNum_ > VSYNC_LOG_ENABLED_TIMES_THRESHOLD) {
+                vsyncGenerator_->PrintGeneratorStatus();
+                vsyncGenerator_->SetVsyncLogEnabled(true);
+                rsVSyncDistributor_->SetVsyncLogEnabled(true);
+            }
             RS_LOGD("RSMainThread::RequestNextVSync too many times:%{public}d", requestNextVsyncNum_.load());
             if (requestNextVsyncNum_ > REQUEST_VSYNC_DUMP_NUMBER) {
                 RS_LOGW("RSMainThread::RequestNextVSync EventHandler is idle: %{public}d", handler_->IsIdle());
@@ -2957,6 +2963,12 @@ void RSMainThread::OnVsync(uint64_t timestamp, uint64_t frameCount, void* data)
     RS_PROFILER_PATCH_TIME(timestamp_);
     RS_PROFILER_PATCH_TIME(curTime_);
     requestNextVsyncNum_ = 0;
+    if (vsyncGenerator_->GetVsyncLogEnabled()) {
+        vsyncGenerator_->SetVsyncLogEnabled(false);
+    }
+    if (rsVSyncDistributor_->GetVsyncLogEnabled()) {
+        rsVSyncDistributor_->SetVsyncLogEnabled(false);
+    }
     vsyncId_ = frameCount;
     frameCount_++;
     if (isUniRender_) {
