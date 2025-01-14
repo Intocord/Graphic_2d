@@ -501,13 +501,22 @@ public:
 
     // HDR Video
     void SetHdrVideo(bool hasHdrVideo, HDR_TYPE hdrVideoType) {
-        hasHdrVideo_ = hasHdrVideo;
-        hdrVideoType_ = hdrVideoType;
+        if (!hasHdrVideo) {
+            hasHdrVideo_ = false;
+            hasAiHdrVideo_ = false;
+        }
+        if (!hasHdrVideo_ && hdrVideoType == HDR_TYPE::VIDEO) {
+            hasHdrVideo_ = true;
+            return;
+        }
+        if (!hasAiHdrVideo_ && hdrVideoType == HDR_TYPE::AIHDR_VIDEO) {
+            hasAiHdrVideo_ = true;
+        }
     }
 
-    HDR_TYPE GetHdrVideoType() const
+    bool GetAiHdrVideo() const
     {
-        return hdrVideoType_;
+        return hasAiHdrVideo_;
     }
 
     bool GetHdrVideo() const
@@ -610,8 +619,8 @@ private:
     static ReleaseDmaBufferTask releaseScreenDmaBufferTask_;
 
     // HDR Video
-    HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;
     bool hasHdrVideo_ = false;
+    bool hasAiHdrVideo_ = false;
     static inline ScreenStatusNotifyTask screenStatusNotifyTask_ = nullptr;
     static inline uint64_t switchedScreenId_ = 0;
 };
