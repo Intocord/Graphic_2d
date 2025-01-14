@@ -384,6 +384,15 @@ public:
 
     uint64_t GetRealTimeOffsetOfDvsync(int64_t time);
 
+    bool GetMultiDisplayChange() const
+    {
+        return isMultiDisplayChange_;
+    }
+    bool GetMultiDisplayStatus() const
+    {
+        return isMultiDisplayPre_;
+    }
+
     bool HasWiredMirrorDisplay()
     {
         return hasWiredMirrorDisplay_;
@@ -524,10 +533,10 @@ private:
     // Used for CommitAndReleaseLayers task
     void SetFrameInfo(uint64_t frameCount, bool forceRefreshFlag);
 
-    void ReportRSFrameDeadline(OHOS::Rosen::HgmCore& hgmCore, bool forceRefreshFlag);
+    // Record change status of multi or single display
+    void MultiDisplayChange(bool isMultiDisplay);
 
-    // Used for closing HDR in PC multidisplay becauseof performance
-    void CloseHdrWhenMultiDisplayInPC(bool isMultiDisplay);
+    void ReportRSFrameDeadline(OHOS::Rosen::HgmCore& hgmCore, bool forceRefreshFlag);
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
@@ -772,6 +781,7 @@ private:
     bool isForceRefresh_ = false;
 
     // record multidisplay status change
+    bool isMultiDisplayChange_ = false;
     bool isMultiDisplayPre_ = false;
     
     // render start hardware task count
