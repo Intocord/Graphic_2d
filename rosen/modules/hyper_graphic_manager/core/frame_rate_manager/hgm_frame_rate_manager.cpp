@@ -334,21 +334,18 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     Reset();
 
     auto& hgmCore = HgmCore::Instance();
-    FrameRateRange finalRange;
-    if (curRefreshRateMode_ == HGM_REFRESHRATE_MODE_AUTO) {
-        finalRange = rsFrameRateLinker->GetExpectedRange();
-        bool needCheckAceAnimatorStatus = true;
-        for (auto linker : appFrameRateLinkers) {
-            if (!multiAppStrategy_.CheckPidValid(ExtractPid(linker.first))) {
-                continue;
-            }
-            SetAceAnimatorVote(linker.second, needCheckAceAnimatorStatus);
-            auto expectedRange = linker.second->GetExpectedRange();
-            HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange);
-            finalRange.Merge(expectedRange);
+    FrameRateRange finalRange = rsFrameRateLinker->GetExpectedRange();
+    bool needCheckAceAnimatorStatus = true;
+    for (auto linker : appFrameRateLinkers) {
+        if (!multiAppStrategy_.CheckPidValid(ExtractPid(linker.first))) {
+            continue;
         }
-        ProcessLtpoVote(finalRange, idleTimerExpired);
+        SetAceAnimatorVote(linker.second, needCheckAceAnimatorStatus);
+        auto expectedRange = linker.second->GetExpectedRange();
+        HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange);
+        finalRange.Merge(expectedRange);
     }
+    ProcessLtpoVote(finalRange, idleTimerExpired);
 
     UpdateGuaranteedPlanVote(timestamp);
     idleDetector_.ResetAceAnimatorExpectedFrameRate();
