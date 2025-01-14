@@ -2719,11 +2719,11 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest112
+ * @tc.name: OH_Drawing_TypographyTest113
  * @tc.desc: test for hyphen break
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
 {
     constexpr const char* LOCALE_EN_US = "en_us";
     constexpr const double FONT_SIZE = 30;
