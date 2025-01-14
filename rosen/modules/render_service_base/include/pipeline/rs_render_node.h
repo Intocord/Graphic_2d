@@ -101,6 +101,20 @@ public:
     void RemoveCrossParentChild(const SharedPtr& child, const WeakPtr& newParent);
     void SetIsCrossNode(bool isCrossNode);
 
+    // Only used in PC extend screen
+    void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
+    void RemoveCrossScreenChild(const SharedPtr& child);
+
+    WeakPtr GetSourceCrossNode() const
+    {
+        return sourceCrossNode_;
+    }
+
+    bool IsCloneCrossNode() const
+    {
+        return isCloneCrossNode_;
+    }
+
     virtual void CollectSurface(const std::shared_ptr<RSRenderNode>& node,
                                 std::vector<RSRenderNode::SharedPtr>& vec,
                                 bool isUniRender,
@@ -310,6 +324,7 @@ public:
     void UpdateAbsDrawRect();
 
     void ResetChangeState();
+    void NodeDrawLargeAreaBlur(std::pair<bool, bool>& nodeDrawLargeAreaBlur);
     bool UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManager, bool accumGeoDirty, const RectI& clipRect,
         const Drawing::Matrix& parentSurfaceMatrix);
     void UpdateDirtyRegionInfoForDFX(RSDirtyRegionManager& dirtyManager);
@@ -364,6 +379,8 @@ public:
     void RemoveModifier(const PropertyId& id);
     void RemoveAllModifiers();
     std::shared_ptr<RSRenderModifier> GetModifier(const PropertyId& id);
+
+    size_t GetAllModifierSize();
 
     bool IsShadowValidLastFrame() const;
     void SetShadowValidLastFrame(bool isShadowValidLastFrame)
@@ -829,6 +846,18 @@ public:
     virtual void AddChildBlurBehindWindow(NodeId id) {}
     virtual void RemoveChildBlurBehindWindow(NodeId id) {}
     virtual void CalDrawBehindWindowRegion() {}
+    virtual RectI GetBehindWindowRegion() const { return {}; };
+
+    void SetAbsRotation(float degree)
+    {
+        absRotation_ = degree;
+    }
+
+    float GetAbsRotation() const
+    {
+        return absRotation_;
+    }
+
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -919,6 +948,9 @@ private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
     int32_t crossScreenNum_ = 0;
+    bool isCloneCrossNode_ = false;
+    WeakPtr sourceCrossNode_;
+    std::vector<SharedPtr> cloneCrossNodeVec_;
     // shadowRectOffset means offset between shadowRect and absRect of node
     int shadowRectOffsetX_ = 0;
     int shadowRectOffsetY_ = 0;
@@ -1096,6 +1128,8 @@ private:
     NodeId displayNodeId_ = INVALID_NODEID;
     // for blur effct count
     static std::unordered_map<pid_t, size_t> blurEffectCounter_;
+    // The angle at which the node rotates about the Z-axis
+    float absRotation_ = 0.f;
     void UpdateBlurEffectCounter(int deltaCount);
     int GetBlurEffectDrawbleCount();
 
@@ -1142,6 +1176,8 @@ private:
     void UpdateDrawableVecInternal(std::unordered_set<RSPropertyDrawableSlot> dirtySlots);
     void UpdateDisplayList();
     void UpdateShadowRect();
+
+    void RecordCloneCrossNode(SharedPtr node);
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
     // purge resource

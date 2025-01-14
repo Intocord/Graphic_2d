@@ -210,6 +210,50 @@ void RSFilterDrawable::OnSync()
     stagingIsEffectNode_ = false;
     stagingIsSkipFrame_ = false;
     needSync_ = false;
+    stagingUpdateInterval_ = cacheUpdateInterval_;
+    stagingLastCacheType_ = lastCacheType_;
+}
+
+bool RSFilterDrawable::WouldDrawLargeAreaBlur()
+{
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlur stagingIsLargeArea:%d canSkipFrame:%d"
+        " stagingUpdateInterval:%d stagingFilterInteractWithDirty:%d stagingNodeId[%llu]",
+        stagingIsLargeArea_, canSkipFrame_, stagingUpdateInterval_, stagingFilterInteractWithDirty_, stagingNodeId_);
+    if (stagingIsLargeArea_) {
+        if (!canSkipFrame_) {
+            return true;
+        }
+        return stagingUpdateInterval_ == 1 && stagingFilterInteractWithDirty_;
+    }
+    return false;
+}
+
+bool RSFilterDrawable::WouldDrawLargeAreaBlurPrecisely()
+{
+    RS_TRACE_NAME_FMT("wouldDrawLargeAreaBlurPrecisely stagingIsLargeArea:%d stagingForceClearCache:%d"
+        " canSkipFrame:%d stagingFilterHashChanged:%d stagingFilterInteractWithDirty:%d stagingFilterRegionChanged:%d"
+        " stagingUpdateInterval:%d stagingLastCacheType:%d stagingNodeId[%llu]", stagingIsLargeArea_,
+        stagingForceClearCache_, canSkipFrame_, stagingFilterHashChanged_, stagingFilterInteractWithDirty_,
+        stagingFilterRegionChanged_, stagingUpdateInterval_, stagingLastCacheType_, stagingNodeId_);
+    if (!stagingIsLargeArea_) {
+        return false;
+    }
+    if (stagingForceClearCache_) {
+        return true;
+    }
+    if (!canSkipFrame_ && !stagingFilterHashChanged_) {
+        return true;
+    }
+    if (!stagingFilterInteractWithDirty_ && !stagingFilterHashChanged_ && !stagingFilterRegionChanged_) {
+        return false;
+    }
+    if (stagingUpdateInterval_ == 0) {
+        return true;
+    }
+    if (stagingLastCacheType_ == FilterCacheType::FILTERED_SNAPSHOT && stagingFilterHashChanged_) {
+        return true;
+    }
+    return false;
 }
 
 Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
@@ -219,13 +263,19 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
         if (ptr->needDrawBehindWindow_) {
             RS_TRACE_NAME_FMT("RSFilterDrawable::CreateDrawFunc DrawBehindWindow node[%llu] ", ptr->renderNodeId_);
             auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
-            if (!paintFilterCanvas) {
+            if (!paintFilterCanvas || !canvas->GetSurface()) {
+                RS_LOGE("RSFilterDrawable::CreateDrawFunc DrawBehindWindow canvas:[%{public}d], surface:[%{public}d]",
+                    paintFilterCanvas != nullptr, canvas->GetSurface() != nullptr);
                 return;
             }
             Drawing::AutoCanvasRestore acr(*canvas, true);
             paintFilterCanvas->ClipRect(*rect);
-            Drawing::RectI bounds(ptr->drawBehindWindowRegion_.GetLeft(), ptr->drawBehindWindowRegion_.GetTop(),
+            Drawing::Rect absRect(0.0, 0.0, 0.0, 0.0);
+            Drawing::Rect relativeBounds(ptr->drawBehindWindowRegion_.GetLeft(), ptr->drawBehindWindowRegion_.GetTop(),
                 ptr->drawBehindWindowRegion_.GetRight(), ptr->drawBehindWindowRegion_.GetBottom());
+            canvas->GetTotalMatrix().MapRect(absRect, relativeBounds);
+            Drawing::RectI bounds(std::ceil(absRect.GetLeft()), std::ceil(absRect.GetTop()),
+                std::ceil(absRect.GetRight()), std::ceil(absRect.GetBottom()));
             auto deviceRect = Drawing::RectI(0, 0, canvas->GetSurface()->Width(), canvas->GetSurface()->Height());
             bounds.Intersect(deviceRect);
             RSPropertyDrawableUtils::DrawBackgroundEffect(paintFilterCanvas, ptr->filter_, ptr->cacheManager_,
@@ -312,6 +362,16 @@ void RSFilterDrawable::MarkNeedClearFilterCache()
         "forceClearCacheWithLastFrame:%d, rotationChanged:%d",
         stagingNodeId_, stagingForceUseCache_, stagingForceClearCache_, stagingFilterHashChanged_,
         stagingFilterRegionChanged_, stagingFilterInteractWithDirty_,
+        lastCacheType_, cacheUpdateInterval_, canSkipFrame_, stagingIsLargeArea_,
+        filterType_, pendingPurge_, stagingForceClearCacheForLastFrame_, stagingRotationChanged_);
+    
+    ROSEN_LOGD("RSFilterDrawable::MarkNeedClearFilterCache nodeId[%{public}lld], forceUseCache_:%{public}d,"
+        "forceClearCache_:%{public}d, hashChanged:%{public}d, regionChanged_:%{public}d, belowDirty_:%{public}d,"
+        "lastCacheType:%{public}hhu, cacheUpdateInterval_:%{public}d, canSkip:%{public}d, isLargeArea:%{public}d,"
+        "filterType_:%{public}d, pendingPurge_:%{public}d,"
+        "forceClearCacheWithLastFrame:%{public}d, rotationChanged:%{public}d",
+        static_cast<long long>(stagingNodeId_), stagingForceUseCache_, stagingForceClearCache_,
+        stagingFilterHashChanged_, stagingFilterRegionChanged_, stagingFilterInteractWithDirty_,
         lastCacheType_, cacheUpdateInterval_, canSkipFrame_, stagingIsLargeArea_,
         filterType_, pendingPurge_, stagingForceClearCacheForLastFrame_, stagingRotationChanged_);
 

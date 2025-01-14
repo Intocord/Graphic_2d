@@ -452,16 +452,6 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
     return cacheEnabledForRotation_;
 }
 
-void RSSystemProperties::SetScreenSwitchStatus(bool flag)
-{
-    isScreenSwitching_ = flag;
-}
-
-bool RSSystemProperties::GetScreenSwitchStatus()
-{
-    return isScreenSwitching_;
-}
-
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
 {
     static ParallelRenderingType systemPropertiePrepareType = static_cast<ParallelRenderingType>(
@@ -620,9 +610,8 @@ void RSSystemProperties::SetForceHpsBlurDisabled(bool flag)
 
 float RSSystemProperties::GetHpsBlurNoiseFactor()
 {
-    static bool deviceHpsType = RSSystemProperties::IsPcType();
-    static float noiseFactor = deviceHpsType ?
-        std::atof((system::GetParameter("persist.sys.graphic.HpsBlurNoiseFactor", "1.75")).c_str()) : 0.f;
+    static float noiseFactor =
+        std::atof((system::GetParameter("persist.sys.graphic.HpsBlurNoiseFactor", "1.75")).c_str());
     return noiseFactor;
 }
 
@@ -638,6 +627,20 @@ bool RSSystemProperties::GetMESABlurFuzedEnabled()
     static bool blurPixelStretchEnabled =
         std::atoi((system::GetParameter("persist.sys.graphic.mesaBlurFuzedEnable", "1")).c_str()) != 0;
     return blurPixelStretchEnabled;
+}
+
+int RSSystemProperties::GetSimplifiedMesaEnabled()
+{
+    static int simplifiedMesaEnabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.simplifiedMesaEnable", "0")).c_str());
+    return simplifiedMesaEnabled;
+}
+
+bool RSSystemProperties::GetForceKawaseDisabled()
+{
+    static bool kawaseDisabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.kawaseDisable", "0")).c_str()) != 0;
+    return kawaseDisabled;
 }
 
 float RSSystemProperties::GetKawaseRandomColorFactor()
@@ -755,6 +758,12 @@ bool RSSystemProperties::GetUIFirstDebugEnabled()
 {
     static bool debugEnable = system::GetIntParameter("persist.sys.graphic.uifirstDebugEnabled", 0) != 0;
     return debugEnable;
+}
+
+bool RSSystemProperties::GetSingleDrawableLockerEnabled()
+{
+    static bool lockerEnable = system::GetIntParameter("persist.sys.graphic.singleDrawableLocker.enable", 1) != 0;
+    return lockerEnable;
 }
 
 bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames)

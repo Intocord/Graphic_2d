@@ -110,6 +110,11 @@ int32_t RSInterfaces::SetVirtualScreenSecurityExemptionList(
     return renderServiceClient_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
+int32_t RSInterfaces::SetScreenSecurityMask(ScreenId id, const std::shared_ptr<Media::PixelMap> securityMask)
+{
+    return renderServiceClient_->SetScreenSecurityMask(id, std::move(securityMask));
+}
+
 int32_t RSInterfaces::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)
 {
     return renderServiceClient_->SetMirrorScreenVisibleRect(id, mainScreenRect);
@@ -764,7 +769,8 @@ void RSInterfaces::DisableCacheForRotation()
 
 void RSInterfaces::SetScreenSwitching(bool flag)
 {
-    renderServiceClient_->SetScreenSwitchStatus(flag);
+    ScreenId id{INVALID_SCREEN_ID};
+    renderServiceClient_->NotifyScreenSwitched(id);
 }
 
 void RSInterfaces::SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback)
@@ -881,6 +887,11 @@ bool RSInterfaces::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
 void RSInterfaces::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
     renderServiceClient_->SetLayerTop(nodeIdStr, isTop);
+}
+
+void RSInterfaces::NotifyScreenSwitched(ScreenId id)
+{
+    renderServiceClient_->NotifyScreenSwitched(id);
 }
 } // namespace Rosen
 } // namespace OHOS

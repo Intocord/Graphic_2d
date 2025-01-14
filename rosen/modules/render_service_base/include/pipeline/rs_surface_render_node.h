@@ -603,7 +603,9 @@ public:
         srcRect_ = rect;
     }
 
-    void NeedClearBufferCache();
+    void NeedClearBufferCache(std::set<uint32_t>& bufferCacheSet);
+
+    void NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet);
 
     const RectI& GetSrcRect() const
     {
@@ -950,7 +952,7 @@ public:
     void ResetSurfaceContainerRegion(const RectI& screeninfo, const RectI& absRect,
         const ScreenRotation screenRotation);
     bool CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
-        const bool isFocusWindow, const Vector4<int>& cornerRadius);
+        const bool isFocusWindow, const Vector4<int>& cornerRadius) const;
     void SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
         const bool isFocusWindow, const Vector4<int>& cornerRadius);
     bool IsStartAnimationFinished() const;
@@ -1189,6 +1191,7 @@ public:
     bool GetHasSharedTransitionNode() const;
     void SetHasSharedTransitionNode(bool hasSharedTransitionNode);
     Vector2f GetGravityTranslate(float imgWidth, float imgHeight);
+    void UpdateTransparentSurface();
     bool GetHasTransparentSurface() const;
     void UpdatePartialRenderParams();
     // This function is used for extending visibleRegion by dirty blurfilter node half-obscured
@@ -1351,6 +1354,7 @@ public:
     void RemoveChildBlurBehindWindow(NodeId id) override;
     void CalDrawBehindWindowRegion() override;
     RectI GetFilterRect() const override;
+    RectI GetBehindWindowRegion() const override;
     void SetUifirstStartingFlag(bool flag);
     void UpdateCrossNodeSkippedDisplayOffset(NodeId displayId, int32_t offsetX, int32_t offsetY)
     {
@@ -1565,7 +1569,7 @@ private:
         // rrect means content region, including padding to left and top, inner radius;
         void Update(bool hasContainer, RRect rrect);
 
-        bool operator==(const ContainerConfig& config)
+        bool operator==(const ContainerConfig& config) const
         {
             return hasContainerWindow_ == config.hasContainerWindow_ &&
                 outR_ == config.outR_ &&

@@ -404,25 +404,18 @@ void RSScreenManager::OnHwcDeadEvent()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto &[id, screen] : screens_) {
-        if (!screen) {
-            continue;
-        }
-        // In sceneboard, we should not notify the WMS to remove node from RSTree
-        if (screen->IsVirtual()) {
-            continue;
-        }
-        for (auto& cb : screenChangeCallbacks_) {
-            cb->OnScreenChanged(id, ScreenEvent::DISCONNECTED);
-        }
+        if (screen) {
+            // In sceneboard, we should not notify the WMS to remove node from RSTree
+            if (screen->IsVirtual()) {
+                continue;
+            } else {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
+                RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
+            }
+        }
 #endif
     }
     isHwcDead_ = true;
-    pendingHotPlugEvents_.clear();
-    screenPowerStatus_.clear();
-    screenBacklight_.clear();
-    screenCorrection_.clear();
     screens_.clear();
     defaultScreenId_ = INVALID_SCREEN_ID;
 }
@@ -524,8 +517,11 @@ void RSScreenManager::ProcessScreenHotPlugEvents()
         }
     }
     for (auto id : connectedIds_) {
-        for (auto& cb : screenChangeCallbacks_) {
-            cb->OnScreenChanged(id, ScreenEvent::CONNECTED);
+        for (auto &cb : screenChangeCallbacks_) {
+            if (!isHwcDead_) {
+                cb->OnScreenChanged(id, ScreenEvent::CONNECTED);
+                continue;
+            }
         }
         auto screenIt = screens_.find(id);
         if (screenIt == screens_.end() || screenIt->second == nullptr) {
@@ -1172,6 +1168,38 @@ const std::vector<uint64_t> RSScreenManager::GetVirtualScreenSecurityExemptionLi
     return virtualScreen->second->GetSecurityExemptionList();
 }
 
+int32_t RSScreenManager::SetScreenSecurityMask(ScreenId id,
+    const std::shared_ptr<Media::PixelMap> securityMask)
+{
+    if (id == INVALID_SCREEN_ID) {
+        RS_LOGW("RSScreenManager %{public}s: INVALID_SCREEN_ID.", __func__);
+        return INVALID_ARGUMENTS;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto iter = screens_.find(id);
+    if (iter == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+
+    if (iter->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    return iter->second->SetSecurityMask(std::move(securityMask));
+}
+
+std::shared_ptr<Media::PixelMap> RSScreenManager::GetScreenSecurityMask(ScreenId id) const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto iter = screens_.find(id);
+    if (iter == screens_.end() || iter->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return nullptr;
+    }
+    return iter->second->GetSecurityMask();
+}
+
 int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)
 {
     if (id == INVALID_SCREEN_ID) {
@@ -1427,7 +1455,11 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
         RS_LOGW("[UL_POWER]RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
         return;
     }
+
+    isScreenPoweringOn_ =
+        (status == ScreenPowerStatus::POWER_STATUS_ON || status == ScreenPowerStatus::POWER_STATUS_ON_ADVANCED);
     screensIt->second->SetPowerStatus(static_cast<uint32_t>(status));
+    isScreenPoweringOn_ = false;
 
     /*
      * If app adds the first frame when power on the screen, delete the code
@@ -2350,6 +2382,19 @@ bool RSScreenManager::GetDisplayPropertyForHardCursor(uint32_t screenId)
         return false;
     }
     return screensIt->second->GetDisplayPropertyForHardCursor();
+}
+
+void RSScreenManager::SetScreenSwitchStatus(bool flag, ScreenId id)
+{
+    isScreenSwitching_ = flag;
+    if (isScreenSwitching_) {
+        RSDisplayRenderNode::SetSwitchedScreenId(id);
+    }
+}
+
+bool RSScreenManager::GetScreenSwitchStatus() const
+{
+    return isScreenSwitching_;
 }
 } // namespace impl
 

@@ -31,6 +31,10 @@
 #include "command/rs_surface_node_command.h"
 #include "common/rs_background_thread.h"
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
+#include "feature/capture/rs_uni_ui_capture.h"
+#include "feature/capture/rs_surface_capture_task.h"
+#include "feature/capture/rs_ui_capture_task_parallel.h"
+#include "feature/capture/rs_surface_capture_task_parallel.h"
 #include "include/gpu/GrDirectContext.h"
 #include "info_collection/rs_hdr_collection.h"
 #ifdef RS_ENABLE_GPU
@@ -47,14 +51,10 @@
 #include "pipeline/rs_render_node_map.h"
 #include "pipeline/rs_render_service_listener.h"
 #include "pipeline/rs_surface_buffer_callback_manager.h"
-#include "pipeline/rs_surface_capture_task.h"
-#include "pipeline/rs_surface_capture_task_parallel.h"
-#include "pipeline/rs_ui_capture_task_parallel.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/rs_uni_render_judgement.h"
-#include "pipeline/rs_uni_ui_capture.h"
 #include "pipeline/rs_unmarshal_thread.h"
 #include "pixel_map_from_surface.h"
 #include "platform/common/rs_log.h"
@@ -63,7 +63,7 @@
 #include "render/rs_typeface_cache.h"
 
 #ifdef TP_FEATURE_ENABLE
-#include "touch_screen/touch_screen.h"
+#include "screen_manager/touch_screen.h"
 #endif
 
 #ifdef RS_ENABLE_VK
@@ -318,6 +318,13 @@ void RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<RSS
 {
     if (task == nullptr || mainThread_ == nullptr) {
         RS_LOGW("RSRenderServiceConnection::ExecuteSynchronousTask, task or main thread is null!");
+        return;
+    }
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager && screenManager->IsScreenPoweringOn() && task->GetType() == RS_NODE_SYNCHRONOUS_READ_PROPERTY) {
+        RS_LOGI("RSRenderServiceConnection::ExecuteSynchronousTask, when screen is powering on, the task is executed "
+                "in the IPC thread");
+        task->Process(mainThread_->GetContext());
         return;
     }
     // After a synchronous task times out, it will no longer be executed.
@@ -627,6 +634,15 @@ int32_t RSRenderServiceConnection::SetVirtualScreenSecurityExemptionList(
         return StatusCode::SCREEN_NOT_FOUND;
     }
     return screenManager_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+}
+
+int32_t RSRenderServiceConnection::SetScreenSecurityMask(ScreenId id,
+    const std::shared_ptr<Media::PixelMap> securityMask)
+{
+    if (!screenManager_) {
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    return screenManager_->SetScreenSecurityMask(id, std::move(securityMask));
 }
 
 int32_t RSRenderServiceConnection::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)
@@ -1953,11 +1969,12 @@ uint32_t RSRenderServiceConnection::SetScreenActiveRect(
         .h = activeRect.h,
     };
     auto result = screenManager_->SetScreenActiveRect(id, dstActiveRect);
-    if (result == StatusCode::SUCCESS) {
-        HgmTaskHandleThread::Instance().PostTask([id, dstActiveRect]() {
-            OHOS::Rosen::HgmCore::Instance().NotifyScreenRectFrameRateChange(id, dstActiveRect);
-        });
+    if (result != StatusCode::SUCCESS) {
+        RS_LOGE("SetScreenActiveRect Fail with result: %{public}d", result);
     }
+    HgmTaskHandleThread::Instance().PostTask([id, dstActiveRect]() {
+            OHOS::Rosen::HgmCore::Instance().NotifyScreenRectFrameRateChange(id, dstActiveRect);
+    });
     return result;
 }
 
@@ -2297,13 +2314,6 @@ void RSRenderServiceConnection::SetCacheEnabledForRotation(bool isEnabled)
     mainThread_->PostTask(task);
 }
 
-void RSRenderServiceConnection::SetScreenSwitchStatus(bool flag)
-{
-    RS_LOGD("RSRenderServiceConnection::SetScreenSwitchStatus %{public}d", flag);
-    RS_TRACE_NAME_FMT("SetScreenSwitchStatus %d", flag);
-    RSSystemProperties::SetScreenSwitchStatus(flag);
-}
-
 std::vector<ActiveDirtyRegionInfo> RSRenderServiceConnection::GetActiveDirtyRegionInfo()
 {
 #ifdef RS_ENABLE_GPU
@@ -2518,6 +2528,18 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::NotifyScreenSwitched(ScreenId id)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        RS_LOGE("RSRenderServiceConnection::NotifyScreenSwitched screenManager_ is nullptr");
+        return;
+    }
+    RS_LOGD("RSRenderServiceConnection::NotifyScreenSwitched ScreenId: %{public}" PRIu64, id);
+    RS_TRACE_NAME_FMT("NotifyScreenSwitched, ScreenId: %" PRIu64, id);
+    screenManager_->SetScreenSwitchStatus(true, id);
 }
 } // namespace Rosen
 } // namespace OHOS

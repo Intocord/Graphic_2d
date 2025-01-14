@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -77,7 +77,6 @@ constexpr int64_t COMMIT_DELTA_TIME = 2; // 2ms
 constexpr int64_t MAX_DELAY_TIME = 100; // 100ms
 constexpr int64_t NS_MS_UNIT_CONVERSION = 1000000;
 constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = 3300000; // 3.3ms
-constexpr int64_t PERIOD_60_HZ = 16666666;
 }
 
 static int64_t SystemTime()
@@ -153,6 +152,16 @@ void RSHardwareThread::PostDelayTask(const std::function<void()>& task, int64_t 
 uint32_t RSHardwareThread::GetunExecuteTaskNum()
 {
     return unExecuteTaskNum_.load();
+}
+
+void RSHardwareThread::ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds)
+{
+    std::weak_ptr<RSBaseRenderEngine> uniRenderEngine = uniRenderEngine_;
+    PostTask([uniRenderEngine, bufferIds]() {
+        if (auto engine = uniRenderEngine.lock()) {
+            engine->ClearCacheSet(bufferIds);
+        }
+    });
 }
 
 void RSHardwareThread::RefreshRateCounts(std::string& dumpString)
@@ -295,7 +304,7 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
     std::string surfaceName = "SurfaceName: [";
     bool isFirst = true;
     for (const auto& layer : layers) {
-        if (layer == nullptr) {
+        if (layer == nullptr || layer->GetSurface() == nullptr) {
             continue;
         }
         if (isFirst) {
@@ -359,8 +368,10 @@ void RSHardwareThread::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refresh
 {
     int64_t frameOffset = 0;
     int64_t vsyncOffset = 0;
+    int64_t idealPipelineOffset = 0;
     int64_t pipelineOffset = 0;
     int64_t expectCommitTime = 0;
+    int64_t periodNum = 0;
     int64_t idealPeriod = hgmCore.GetIdealPeriod(currentRate);
     int64_t period  = CreateVSyncSampler()->GetHardwarePeriod();
     uint64_t dvsyncOffset = RSMainThread::Instance()->GetRealTimeOffsetOfDvsync(param.frameTimestamp);
@@ -371,11 +382,18 @@ void RSHardwareThread::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refresh
         // 2 period for draw and composition, pipelineOffset = 2 * period
         frameOffset = 2 * period + vsyncOffset;
     } else {
-        if (idealPeriod == PERIOD_60_HZ) {
-            vsyncOffset = CreateVSyncGenerator()->GetVSyncOffset();
-        }
+        idealPipelineOffset = hgmCore.GetIdealPipelineOffset();
         pipelineOffset = hgmCore.GetPipelineOffset();
-        frameOffset = pipelineOffset + vsyncOffset + static_cast<int64_t>(dvsyncOffset);
+        vsyncOffset = CreateVSyncGenerator()->GetVSyncOffset();
+        periodNum = idealPeriod == 0 ? 0 : idealPipelineOffset / idealPeriod;
+
+        if (vsyncOffset >= period) {
+            vsyncOffset = 0;
+        }
+        if (periodNum * idealPeriod + vsyncOffset + IDEAL_PULSE < idealPipelineOffset) {
+            periodNum = periodNum + 1;
+        }
+        frameOffset = periodNum * idealPeriod + vsyncOffset + static_cast<int64_t>(dvsyncOffset);
     }
     expectCommitTime = param.actualTimestamp + frameOffset - compositionTime - RESERVE_TIME;
     int64_t diffTime = expectCommitTime - currTime;
@@ -385,9 +403,9 @@ void RSHardwareThread::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refresh
     RS_TRACE_NAME_FMT("CalculateDelayTime pipelineOffset: %" PRId64 ", actualTimestamp: %" PRId64 ", " \
         "expectCommitTime: %" PRId64 ", currTime: %" PRId64 ", diffTime: %" PRId64 ", delayTime: %" PRId64 ", " \
         "frameOffset: %" PRId64 ", dvsyncOffset: %" PRIu64 ", vsyncOffset: %" PRId64 ", idealPeriod: %" PRId64 ", " \
-        "period: %" PRId64 "",
+        "period: %" PRId64 ", idealPipelineOffset: %" PRId64 "",
         pipelineOffset, param.actualTimestamp, expectCommitTime, currTime, diffTime, delayTime_,
-        frameOffset, dvsyncOffset, vsyncOffset, idealPeriod, period);
+        frameOffset, dvsyncOffset, vsyncOffset, idealPeriod, period, idealPipelineOffset);
     RS_LOGD_IF(DEBUG_PIPELINE,
         "RSHardwareThread::CalculateDelayTime period:%{public}" PRId64 " delayTime:%{public}" PRId64 "", period,
         delayTime_);
@@ -576,7 +594,8 @@ GSError RSHardwareThread::ClearFrameBuffers(OutputPtr output)
         uniRenderEngine_->ResetCurrentContext();
     }
 #ifdef RS_ENABLE_VK
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN) {
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
         auto frameBufferSurface = std::static_pointer_cast<RSSurfaceOhosVulkan>(frameBufferSurfaceOhos_);
         if (frameBufferSurface) {
             frameBufferSurface->WaitSurfaceClear();
@@ -595,7 +614,8 @@ std::shared_ptr<RSSurfaceOhos> RSHardwareThread::CreateFrameBufferSurfaceOhos(co
     }
 #endif
 #if (defined RS_ENABLE_VK)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN) {
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
         rsSurface = std::make_shared<RSSurfaceOhosVulkan>(surface);
     }
 #endif

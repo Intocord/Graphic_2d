@@ -83,6 +83,8 @@ public:
     int32_t SetVirtualScreenSecurityExemptionList(
         ScreenId id, const std::vector<NodeId>& securityExemptionList) override;
 
+    int32_t SetScreenSecurityMask(ScreenId id, const std::shared_ptr<Media::PixelMap> securityMask) override;
+
     int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) override;
 
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
@@ -278,8 +280,6 @@ public:
 
     void SetCacheEnabledForRotation(bool isEnabled) override;
 
-    void SetScreenSwitchStatus(bool flag) override;
-
     void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) override;
 
     void RunOnRemoteDiedCallback() override;
@@ -315,6 +315,8 @@ public:
         sptr<RSISurfaceBufferCallback> callback) override;
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
+
+    void NotifyScreenSwitched(ScreenId id) override;
 
 private:
     bool FillParcelWithTransactionData(
