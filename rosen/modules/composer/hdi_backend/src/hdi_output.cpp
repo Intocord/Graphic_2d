@@ -25,6 +25,7 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
+#include "common/rs_common_hook.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
@@ -53,6 +54,7 @@ HdiOutput::HdiOutput(uint32_t screenId) : screenId_(screenId)
     arsrPreEnabled_ = system::GetBoolParameter("const.display.enable_arsr_pre", true);
     arsrPreEnabledForVm_ = system::GetBoolParameter("const.display.enable_arsr_pre_for_vm", false);
     vmArsrWhiteList_ = system::GetParameter("const.display.vmlayer.whitelist", "unknown");
+    SplitString(system::GetParameter("const.display.arsr_pre.whitelist", "unknown"), arsrPreWhiteList_, ';');
 }
 
 HdiOutput::~HdiOutput()
@@ -223,7 +225,8 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
     }
 
     if ((arsrPreEnabledForVm_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPreForVm(layerInfo)) ||
-        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo))) {
+        (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo)) ||
+        CheckIfDoArsrPreForGameLayer(layerInfo)) {
         const std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
         if (device_->SetLayerPerFrameParameter(screenId_,
             layerId, GENERIC_METADATA_KEY_ARSR_PRE_NEEDED, valueBlob) != GRAPHIC_DISPLAY_SUCCESS) {
@@ -421,6 +424,25 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
     if (((yuvFormats.count(static_cast<GraphicPixelFormat>(layerInfo->GetBuffer()->GetFormat())) > 0) ||
         (videoLayers.count(layerInfo->GetSurface()->GetName()) > 0)) && layerInfo->GetLayerArsr()) {
         return true;
+    }
+
+    return false;
+}
+
+bool HdiOutput::CheckIfDoArsrPreForGameLayer(const LayerInfoPtr &layerInfo)
+{
+    if (arsrPreWhiteList_.empty()) {
+        return false;
+    }
+
+    std::string appName = RsCommonHook::Instance().GetCurrentPkgName();
+    if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr || layerInfo->GetBuffer() == nullptr ||
+        appName.empty()) {
+        return false;
+    }
+
+    if (arsrPreWhiteList_.count(appName + '_' + layerInfo->GetSurface()->GetName()) > 0) {
+        return layerInfo->GetLayerArsr();
     }
 
     return false;
