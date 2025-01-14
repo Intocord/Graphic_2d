@@ -336,6 +336,10 @@ public:
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
 
     void NotifyScreenSwitched(ScreenId id);
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    int32_t SetOverlayDisplayMode(int32_t mode);
+#endif
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

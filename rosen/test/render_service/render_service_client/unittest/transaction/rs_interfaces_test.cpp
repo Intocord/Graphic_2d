@@ -504,4 +504,36 @@ HWTEST_F(RSInterfacesTest, UnregisterSurfaceBufferCallback001, TestSize.Level1)
     bool res = instance.UnregisterSurfaceBufferCallback(1, 1);
     EXPECT_FALSE(res);
 }
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+/**
+ * @tc.name: SetOverlayDisplayMode001
+ * @tc.desc: test results of SetOverlayDisplayMode
+ * @tc.type: FUNC
+ * @tc.require: issueIBHTL0
+ */
+HWTEST_F(RSInterfacesTest, SetOverlayDisplayMode001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    int32_t mode = 0;
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+    bool res = instance.SetOverlayDisplayMode(mode);
+    EXPECT_TRUE(res);
+}
+
+/**
+ * @tc.name: SetOverlayDisplayMode002
+ * @tc.desc: test results of SetOverlayDisplayMode
+ * @tc.type: FUNC
+ * @tc.require: issueIBHTL0
+ */
+HWTEST_F(RSInterfacesTest, SetOverlayDisplayMode002, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    int32_t mode = 1;
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+    bool res = instance.SetOverlayDisplayMode(mode);
+    EXPECT_TRUE(res);
+}
+#endif
 } // namespace OHOS::Rosen

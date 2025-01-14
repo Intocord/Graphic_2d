@@ -893,5 +893,13 @@ void RSInterfaces::NotifyScreenSwitched(ScreenId id)
 {
     renderServiceClient_->NotifyScreenSwitched(id);
 }
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+int32_t RSInterfaces::SetOverlayDisplayMode(int32_t mode)
+{
+    ROSEN_LOGI("RSInterfaces::SetOverlayDisplayMode enter.");
+    return renderServiceClient_->SetOverlayDisplayMode(mode);
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS
