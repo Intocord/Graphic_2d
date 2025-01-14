@@ -814,6 +814,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     SendRcdMessage(node);
     UpdateVirtualScreenInfo(node);
     ancestorNodeHasAnimation_ = false;
+    ancestorNodeShouldPaint_ = true;
     displayNodeRotationChanged_ = node.IsRotationChanged();
     dirtyFlag_ = isDirty_ || displayNodeRotationChanged_ || zoomStateChange_ ||
         curDisplayDirtyManager_->IsActiveSurfaceRectChanged();
@@ -1101,6 +1102,7 @@ void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
         }
         node.isTargetUIFirstDfxEnabled_ = isTargetUIFirstDfxSurface;
     }
+    RSUifirstManager::Instance().UpdateAncestorNodeShouldPaintState(ancestorNodeShouldPaint_);
     RSUifirstManager::Instance().UpdateUifirstNodes(node, ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation());
     RSUifirstManager::Instance().UpdateUIFirstNodeUseDma(node, globalSurfaceBounds_);
     if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::LEASH_WINDOW &&
@@ -1416,6 +1418,8 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
     }
     bool animationBackup = ancestorNodeHasAnimation_;
     ancestorNodeHasAnimation_ = ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation();
+    bool nodeShouldPaintBackup = ancestorNodeShouldPaint_;
+    ancestorNodeShouldPaint_ = ancestorNodeShouldPaint_ && node.ShouldPaint();
     node.ResetChildRelevantFlags();
     node.ResetChildUifirstSupportFlag();
     auto children = node.GetSortedChildren();
@@ -1444,6 +1448,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
         });
     }
     ancestorNodeHasAnimation_ = animationBackup;
+    ancestorNodeShouldPaint_ = nodeShouldPaintBackup;
     node.ResetGeoUpdateDelay();
 }
 
