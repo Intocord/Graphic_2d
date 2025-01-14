@@ -150,7 +150,7 @@ void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     DrawForeground(canvas, bounds);
 
     // Draw bounds rect for dfx.
-    DrawRegionForDfx(canvas, bounds); 
+    DrawRegionForDfx(canvas, bounds);
 }
 
 void CanvasDrawingDumpToPngImpl(std::shared_ptr<Drawing::Bitmap> bitmap, std::string debugNodeId)
