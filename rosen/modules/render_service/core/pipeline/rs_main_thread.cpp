@@ -1919,6 +1919,13 @@ void RSMainThread::ProcessUiCaptureTasks()
     }
 }
 
+void RSMainThread::HandleCleanCacheSet()
+{
+    std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+    renderThreadParams_->unmappedCacheSet_.insert(unmappedCacheSet_.begin(), unmappedCacheSet_.end());
+    unmappedCacheSet_.clear();
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
     if (isAccessibilityConfigChanged_) {
@@ -1959,6 +1966,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
                 }
             }
             WaitUntilUploadTextureTaskFinishedForGL();
+            HandleCleanCacheSet();
             return;
         }
     }
@@ -1985,6 +1993,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
             rootNode->Prepare(uniVisitor);
         }
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
+        HandleCleanCacheSet();
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;
         isAccessibilityConfigChanged_ = false;

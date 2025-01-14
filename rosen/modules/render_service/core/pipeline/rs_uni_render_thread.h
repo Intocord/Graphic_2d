@@ -190,6 +190,7 @@ public:
         return whiteList_;
     }
 
+    void ClearGPUCompositionCache();
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
