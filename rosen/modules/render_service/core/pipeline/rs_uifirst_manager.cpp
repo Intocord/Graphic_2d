@@ -1271,8 +1271,18 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
 
 bool RSUifirstManager::ForceUpdateUifirstNodes(RSSurfaceRenderNode& node)
 {
-    // surfaceNode should not assign to subThread if it contains DRM children
-    if (node.isForceFlag_ && node.IsLeashWindow() && !node.GetHasProtectedLayer()) {
+    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag() || node.GetHasProtectedLayer() ||
+        node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_DISABLE) {
+        UifirstStateChange(node, MultiThreadCacheType::NONE);
+        if (!node.isUifirstNode_) {
+            node.isUifirstDelay_++;
+            if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
+                node.isUifirstNode_ = true;
+            }
+        }
+        return true;
+    }
+    if (node.isForceFlag_ && node.IsLeashWindow()) {
         RS_OPTIONAL_TRACE_NAME_FMT("ForceUpdateUifirstNodes: isUifirstEnable: %d", node.isUifirstEnable_);
         if (!node.isUifirstEnable_) {
             UifirstStateChange(node, MultiThreadCacheType::NONE);
@@ -1310,16 +1320,6 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         node.GetHDRPresent(), RSMainThread::Instance()->IsSingleDisplay(), isUiFirstOn_, node.GetHasProtectedLayer());
     if (ForceUpdateUifirstNodes(node)) {
         return;
-    }
-    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag() || node.GetHasProtectedLayer()) {
-        UifirstStateChange(node, MultiThreadCacheType::NONE);
-        if (!node.isUifirstNode_) {
-            node.isUifirstDelay_++;
-            if (node.isUifirstDelay_ > EVENT_STOP_TIMEOUT) {
-                node.isUifirstNode_ = true;
-            }
-            return;
-        }
     }
     if (RSMainThread::Instance()->IsSingleDisplay() && (node.GetHDRPresent() || node.GetHdrVideo())) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
