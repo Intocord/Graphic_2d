@@ -40,8 +40,11 @@ constexpr int DEFAULT_ANIMATION_IDLE_DURATION = 2000;
 
 HgmEnergyConsumptionPolicy::HgmEnergyConsumptionPolicy()
 {
-    RsCommonHook::Instance().RegisterStartNewAnimationListener(
-        std::bind(&HgmEnergyConsumptionPolicy::StartNewAnimation, this));
+    RsCommonHook::Instance().RegisterStartNewAnimationListener([this]() {
+        if (isAnimationEnergyConsumptionAssuranceMode_) {
+            HgmTaskHandleThread::Instance().PostTask([this]() { StartNewAnimation(); });
+        }
+    });
 }
 
 HgmEnergyConsumptionPolicy& HgmEnergyConsumptionPolicy::Instance()
