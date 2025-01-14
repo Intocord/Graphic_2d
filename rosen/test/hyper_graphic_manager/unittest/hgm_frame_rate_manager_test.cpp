@@ -143,8 +143,8 @@ void HgmFrameRateMgrTest::InitHgmFrameRateManager(HgmFrameRateManager &frameRate
 {
     int64_t offset = 0;
     auto vsyncGenerator = CreateVSyncGenerator();
-    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset);
-    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset);
+    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset, "test");
+    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset, "test");
     frameRateMgr.Init(nullptr, nullptr, nullptr);
     frameRateMgr.Init(rsController, appController, vsyncGenerator);
 
@@ -274,9 +274,9 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
 
     HgmFrameRateManager frameRateMgr;
     auto vsyncGenerator = CreateVSyncGenerator();
-    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset);
+    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset, "test");
     ASSERT_NE(rsController, nullptr);
-    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset);
+    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset, "test");
     ASSERT_NE(appController, nullptr);
     frameRateMgr.Init(rsController, appController, vsyncGenerator);
 

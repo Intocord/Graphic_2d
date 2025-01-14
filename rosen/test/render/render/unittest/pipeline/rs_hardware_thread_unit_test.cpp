@@ -94,7 +94,7 @@ void RsHardwareThreadTest::SetUp()
     auto mainThread = RSMainThread::Instance();
     if (mainThread->rsVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "rs");
         mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
         vsyncGenerator->SetRSDistributor(mainThread->rsVSyncDistributor_);
     }

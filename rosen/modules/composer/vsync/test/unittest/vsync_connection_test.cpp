@@ -37,7 +37,7 @@ public:
 void VSyncConnectionTest::SetUpTestCase()
 {
     vsyncGenerator = CreateVSyncGenerator();
-    vsyncController = new VSyncController(vsyncGenerator, 0);
+    vsyncController = new VSyncController(vsyncGenerator, 0, "VSyncConnection");
     vsyncDistributor = new VSyncDistributor(vsyncController, "VSyncConnection");
     vsyncConnection = new VSyncConnection(vsyncDistributor, "VSyncConnection");
 }

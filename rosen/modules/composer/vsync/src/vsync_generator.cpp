@@ -38,6 +38,13 @@
 #include "dvsync.h"
 #endif
 
+#define VSYNC_LOGI(fmt, ...)           \
+    do {                               \
+        if (vsyncLogEnabled_.load()) { \
+            VLOGI(fmt, ##__VA_ARGS__); \
+        }                              \
+    } while (0)
+
 namespace OHOS {
 namespace Rosen {
 namespace impl {
@@ -150,13 +157,18 @@ void VSyncGenerator::ListenerVsyncEventCB(int64_t occurTimestamp, int64_t nextTi
     }
     RS_TRACE_NAME_FMT("GenerateVsyncCount:%lu, period:%ld, currRefreshRate_:%u, vsyncMode_:%d",
         listeners.size(), periodRecord_, currRefreshRate_, vsyncMode_);
+    VSYNC_LOGI("GenerateVsyncCount:%{public}u, period:" VPUBI64 ", vsyncMode_:%{public}d",
+        static_cast<uint32_t>(listeners.size()), periodRecord_, vsyncMode_);
     for (uint32_t i = 0; i < listeners.size(); i++) {
-        RS_TRACE_NAME_FMT("listener phase is %ld", listeners[i].phase_);
+        RS_TRACE_NAME_FMT("listener phase is %ld, name:%s", listeners[i].phase_, listeners[i].name_.c_str());
+        VSYNC_LOGI("listener phase is " VPUBI64 ", vsyncTime:" VPUBI64 ", name:%{public}s",
+            listeners[i].phase_, listeners[i].lastTime_, listeners[i].name_.c_str());
         if (listeners[i].callback_ != nullptr) {
             listeners[i].callback_->OnVSyncEvent(listeners[i].lastTime_,
                 periodRecord_, currRefreshRate_, vsyncMode_, vsyncMaxRefreshRate);
         }
     }
+    vsyncLogEnabled_.store(false);
 }
 
 void VSyncGenerator::ThreadLoop()
@@ -669,7 +681,8 @@ VsyncError VSyncGenerator::UpdateMode(int64_t period, int64_t phase, int64_t ref
     return VSYNC_ERROR_OK;
 }
 
-VsyncError VSyncGenerator::AddListener(int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb)
+VsyncError VSyncGenerator::AddListener(
+    int64_t phase, const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb, std::string name)
 {
     ScopedBytrace func("AddListener");
     std::lock_guard<std::mutex> locker(mutex_);
@@ -680,6 +693,7 @@ VsyncError VSyncGenerator::AddListener(int64_t phase, const sptr<OHOS::Rosen::VS
     listener.phase_ = phase;
     listener.callback_ = cb;
     listener.lastTime_ = SystemTime() - period_ + phase_;
+    listener.name_ = name;
 
     listeners_.push_back(listener);
 
@@ -1086,6 +1100,18 @@ void VSyncGenerator::Dump(std::string &result)
     result += "\nreferenceTime:" + std::to_string(referenceTime_);
     result += "\nvsyncMode:" + std::to_string(vsyncMode_);
     result += "\nperiodCheckCounter_:" + std::to_string(periodCheckCounter_);
+}
+
+void VSyncGenerator::EnableVsyncLog()
+{
+    vsyncLogEnabled_.store(true);
+}
+
+void VSyncGenerator::PrintGeneratorStatus()
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    VLOGI("PrintGeneratorStatus, period:" VPUBI64 ", phase:" VPUBI64 ", referenceTime:" VPUBI64 ", vsyncMode:%{public}d",
+        period_, phase_, referenceTime_, vsyncMode_);
 }
 } // namespace impl
 sptr<VSyncGenerator> CreateVSyncGenerator()

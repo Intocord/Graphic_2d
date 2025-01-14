@@ -905,7 +905,7 @@ HWTEST_F(RSMainThreadTest, ProcessCommandForUniRender, TestSize.Level1)
     mainThread->effectiveTransactionDataIndexMap_[0].first = 0;
     if (mainThread->rsVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "rs");
         mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
         vsyncGenerator->SetRSDistributor(mainThread->rsVSyncDistributor_);
     }
@@ -2963,7 +2963,7 @@ HWTEST_F(RSMainThreadTest, SetVSyncRateByVisibleLevel001, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -2994,7 +2994,7 @@ HWTEST_F(RSMainThreadTest, SetVSyncRateByVisibleLevel002, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3025,7 +3025,7 @@ HWTEST_F(RSMainThreadTest, SetVSyncRateByVisibleLevel003, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3056,7 +3056,7 @@ HWTEST_F(RSMainThreadTest, SetVSyncRateByVisibleLevel004, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3089,7 +3089,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes004, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3121,7 +3121,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes005, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3153,7 +3153,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes006, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3185,7 +3185,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes007, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3217,7 +3217,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes008, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -3249,7 +3249,7 @@ HWTEST_F(RSMainThreadTest, SetSystemAnimatedScenes009, TestSize.Level1)
     ASSERT_NE(mainThread->systemAnimatedScenesList_.empty(), true);
     if (mainThread->appVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
         mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     }
     auto& vsyncDistributor = mainThread->appVSyncDistributor_;
@@ -4058,7 +4058,7 @@ HWTEST_F(RSMainThreadTest, SetFrameIsRender002, TestSize.Level2)
     ASSERT_NE(mainThread, nullptr);
 
     auto vsyncGenerator = CreateVSyncGenerator();
-    auto vsyncController = new VSyncController(vsyncGenerator, 0);
+    auto vsyncController = new VSyncController(vsyncGenerator, 0, "rs");
     mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
     mainThread->SetFrameIsRender(true);
 }
@@ -4551,7 +4551,7 @@ HWTEST_F(RSMainThreadTest, SetVsyncInfo, TestSize.Level2)
     auto receiver = mainThread->receiver_;
     if (mainThread->rsVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();
-        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        auto vsyncController = new VSyncController(vsyncGenerator, 0, "rs");
         mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
     }
     sptr<VSyncConnection> conn = new VSyncConnection(mainThread->rsVSyncDistributor_, "rs");
@@ -4654,7 +4654,7 @@ HWTEST_F(RSMainThreadTest, ProcessHgmFrameRate, TestSize.Level2)
     mainThread->ProcessHgmFrameRate(timestamp);
 
     auto vsyncGenerator = CreateVSyncGenerator();
-    auto vsyncController = new VSyncController(vsyncGenerator, 0);
+    auto vsyncController = new VSyncController(vsyncGenerator, 0, "WMVSyncConnection");
     mainThread->appVSyncDistributor_ = new VSyncDistributor(vsyncController, "WMVSyncConnection");
     mainThread->ProcessHgmFrameRate(timestamp);
 

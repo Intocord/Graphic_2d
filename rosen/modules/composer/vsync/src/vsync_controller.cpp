@@ -19,9 +19,9 @@
 
 namespace OHOS {
 namespace Rosen {
-VSyncController::VSyncController(const sptr<VSyncGenerator> &geng, int64_t offset)
+VSyncController::VSyncController(const sptr<VSyncGenerator> &geng, int64_t offset, std::string name)
     : generator_(geng), callbackMutex_(), callback_(nullptr),
-    offsetMutex_(), phaseOffset_(offset), enabled_(false)
+    offsetMutex_(), phaseOffset_(offset), enabled_(false), name_(name)
 {
 }
 
@@ -49,7 +49,7 @@ VsyncError VSyncController::SetEnable(bool enable, bool& isGeneratorEnable)
         // We need to tell the distributor to use the software vsync
         isGeneratorEnable = generator->IsEnable();
         if (isGeneratorEnable) {
-            ret = generator->AddListener(phaseOffset, this);
+            ret = generator->AddListener(phaseOffset, this, name_);
         } else {
             ret = VSYNC_ERROR_API_FAILED;
         }

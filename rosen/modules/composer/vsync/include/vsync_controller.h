@@ -40,7 +40,7 @@ public:
         virtual void OnConnsRefreshRateChanged(const std::vector<std::pair<uint64_t, uint32_t>> &refreshRates) = 0;
     };
 
-    VSyncController(const sptr<VSyncGenerator> &geng, int64_t offset);
+    VSyncController(const sptr<VSyncGenerator> &geng, int64_t offset, std::string name);
     ~VSyncController();
 
     // nocopyable
@@ -65,6 +65,7 @@ private:
     std::mutex offsetMutex_;
     int64_t phaseOffset_;
     bool enabled_;
+    std::string name_;
 };
 } // namespace Rosen
 } // namespace OHOS
