@@ -51,12 +51,14 @@ add_library(entry SHARED
     function/brush_null_test.cpp
     function/canvas_test.cpp
     function/filter_test.cpp
+    function/path_effect_test.cpp
     function/path_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
+    interface/path_effect_test.cpp
     interface/path_test.cpp
     interface/bitmap_test.cpp
     interface/color_test.cpp
@@ -147,12 +149,14 @@ add_library(myxnode SHARED
     function/brush_null_test.cpp
     function/canvas_test.cpp
     function/filter_test.cpp
+    function/path_effect_test.cpp
     function/path_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
+    interface/path_effect_test.cpp
     interface/path_test.cpp
     interface/bitmap_test.cpp
     interface/color_test.cpp

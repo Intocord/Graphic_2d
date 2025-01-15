@@ -47,6 +47,7 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/path_effect_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -55,6 +56,7 @@
 #include "interface/mask_filter_test.h"
 #include "interface/matrix_test.h"
 #include "interface/memory_stream_test.h"
+#include "interface/path_effect_test.h"
 #include "interface/path_test.h"
 #include "interface/pen_test.h"
 #include "interface/sample_option_test.h"
@@ -139,6 +141,27 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // patheffect
+    { "function_path_effect_createCornerPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateCornerPathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_path_effect_createDiscretePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateDiscretePathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_path_effect_createComposePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateComposePathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_path_effect_createPathDashEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreatePathDashEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_path_effect_createSumPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPathEffectCreateSumPathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
@@ -352,6 +375,27 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
                 TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
         } },
 
+    // patheffect
+    { "path_effect_createCornerPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathEffectCreateCornerPathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "path_effect_createDiscretePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathEffectCreateDiscretePathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "path_effect_createComposePathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathEffectCreateComposePathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "path_effect_createPathDashEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathEffectCreatePathDashEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "path_effect_createSumPathEffect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<PathEffectCreateSumPathEffect>(TestBase::DRAW_STYLE_NONE);
+        } },
     // textblob
     { "textblob_createbuilder",
         []() -> std::shared_ptr<TestBase> {
