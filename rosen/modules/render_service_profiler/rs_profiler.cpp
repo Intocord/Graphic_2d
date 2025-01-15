@@ -242,8 +242,8 @@ void RSProfiler::OnCreateConnection(pid_t pid)
     }
 }
 
-uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code, MessageParcel& parcel,
-    MessageParcel& /*reply*/, MessageOption& option)
+uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code,
+    MessageParcel& parcel, MessageParcel& /*reply*/, MessageOption& opt)
 {
     if (!IsEnabled()) {
         return 0;
@@ -278,9 +278,9 @@ uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uin
             stream.write(reinterpret_cast<const char*>(&dataSize), sizeof(dataSize));
             stream.write(reinterpret_cast<const char*>(parcel.GetData()), dataSize);
 
-            const int32_t flags = option.GetFlags();
+            const int32_t flags = opt.GetFlags();
             stream.write(reinterpret_cast<const char*>(&flags), sizeof(flags));
-            const int32_t waitTime = option.GetWaitTime();
+            const int32_t waitTime = opt.GetWaitTime();
             stream.write(reinterpret_cast<const char*>(&waitTime), sizeof(waitTime));
             g_recordParcelNumber++;
             stream.write(reinterpret_cast<const char*>(&g_recordParcelNumber), sizeof(g_recordParcelNumber));
@@ -1054,12 +1054,12 @@ void RSProfiler::RecordUpdate()
     const double timeSinceRecordStart = currentTime - g_recordStartTime;
     const uint64_t recordStartTimeNano = Utils::ToNanoseconds(g_recordStartTime);
     double timeSinceRecordStartToSync;
-    if (g_frameSyncTimestamp > recordStartTimeNano){
+    if (g_frameSyncTimestamp > recordStartTimeNano) {
         timeSinceRecordStartToSync = Utils::ToSeconds(g_frameSyncTimestamp - recordStartTimeNano);
     } else {
         timeSinceRecordStartToSync = -Utils::ToSeconds(recordStartTimeNano - g_frameSyncTimestamp);
     }
-    
+
     if (timeSinceRecordStart > 0.0) {
         RSCaptureData captureData;
         captureData.SetTime(timeSinceRecordStart);
