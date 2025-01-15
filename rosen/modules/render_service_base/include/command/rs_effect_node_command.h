@@ -22,8 +22,10 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSEffectNodeCommandType : uint16_t {
-    EFFECT_NODE_CREATE,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSEffectNodeCommandType : uint16_t {
+    EFFECT_NODE_CREATE = 0,
 };
 
 class RSB_EXPORT EffectNodeCommandHelper {

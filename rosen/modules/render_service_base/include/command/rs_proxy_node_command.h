@@ -22,10 +22,12 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSProxyNodeCommandType : uint16_t {
-    PROXY_NODE_CREATE,
-    PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE,
-    REMOVE_MODIFIERS,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSProxyNodeCommandType : uint16_t {
+    PROXY_NODE_CREATE = 0,
+    PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE = 1,
+    REMOVE_MODIFIERS = 2,
 };
 
 class RSB_EXPORT ProxyNodeCommandHelper {

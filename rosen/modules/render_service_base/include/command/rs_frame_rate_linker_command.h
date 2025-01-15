@@ -23,9 +23,11 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSFrameRateLinkerCommandType : uint16_t {
-    FRAME_RATE_LINKER_DESTROY,
-    FRAME_RATE_LINKER_UPDATE_RANGE,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSFrameRateLinkerCommandType : uint16_t {
+    FRAME_RATE_LINKER_DESTROY = 0,
+    FRAME_RATE_LINKER_UPDATE_RANGE = 1,
 };
 
 class RSB_EXPORT RSFrameRateLinkerCommandHelper {
