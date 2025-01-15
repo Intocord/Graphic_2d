@@ -2738,7 +2738,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level
     OH_Drawing_TypographyCreate* handler =
         OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
     EXPECT_NE(handler, nullptr);
-    OH_Drawing_SetTextStyleLocale(textstyle, LOCALE_EN_US);
+    OH_Drawing_SetTextStyleLocale(txtStyle, LOCALE_EN_US);
     OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
     const char* text = "American English is the official language of the United States. It is one of the most widely "
                        "used variants of English in the world, with significant influence globally.";
@@ -2752,8 +2752,8 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level
     EXPECT_EQ(static_cast<size_t>(metrics[2].width), 444);
     EXPECT_EQ(static_cast<size_t>(metrics[3].width), 446);
     EXPECT_EQ(static_cast<size_t>(metrics[4].width), 392);
-    OH_Drawing_DestroyTextStyle(textstyle);
-    textstyle = nullptr;
+    OH_Drawing_DestroyTextStyle(txtStyle);
+    txtStyle = nullptr;
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     typoStyle = nullptr;
     OH_Drawing_DestroyTypographyHandler(handler);
