@@ -125,7 +125,9 @@ public:
         preBuffer_.Reset();
         preBuffer_ = buffer_;
         buffer_.buffer = buffer;
-        buffer_.seqNum = buffer->GetSeqNum();
+        if (buffer != nullptr) {
+            buffer_.seqNum = buffer->GetSeqNum();
+        }
         buffer_.acquireFence = acquireFence;
         buffer_.damageRect = damage;
         buffer_.timestamp = timestamp;
