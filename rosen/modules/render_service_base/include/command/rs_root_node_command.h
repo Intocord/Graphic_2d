@@ -22,12 +22,14 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSRootNodeCommandType : uint16_t {
-    ROOT_NODE_CREATE,
-    ROOT_NODE_ATTACH,
-    ATTACH_TO_UNI_SURFACENODE,
-    SET_ENABLE_RENDER,
-    UPDATE_SUGGESTED_BUFFER_SIZE,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSRootNodeCommandType : uint16_t {
+    ROOT_NODE_CREATE = 0,
+    ROOT_NODE_ATTACH = 1,
+    ATTACH_TO_UNI_SURFACENODE = 2,
+    SET_ENABLE_RENDER = 3,
+    UPDATE_SUGGESTED_BUFFER_SIZE = 4,
 };
 
 class RSB_EXPORT RootNodeCommandHelper {

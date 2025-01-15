@@ -25,15 +25,17 @@ namespace OHOS {
 namespace Rosen {
 class RSRenderPropertyBase;
 
-enum RSNodeShowingCommandType : uint16_t {
-    GET_RENDER_PROPERTY,
-    GET_RENDER_PROPERTIES,
-    GET_VALUE_FRACTION,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSNodeShowingCommandType : uint16_t {
+    GET_RENDER_PROPERTY = 0,
+    GET_RENDER_PROPERTIES = 1,
+    GET_VALUE_FRACTION = 2,
 };
 
 class RSB_EXPORT RSNodeGetShowingPropertyAndCancelAnimation : public RSSyncTask {
-    constexpr static uint16_t commandType = RS_NODE_SYNCHRONOUS_READ_PROPERTY;
-    constexpr static uint16_t commandSubType = GET_RENDER_PROPERTY;
+    constexpr static uint16_t commandType = RSCommandType::RS_NODE_SYNCHRONOUS_READ_PROPERTY;
+    constexpr static uint16_t commandSubType = RSCommandType::GET_RENDER_PROPERTY;
 
 public:
     explicit RSNodeGetShowingPropertyAndCancelAnimation(
@@ -72,8 +74,8 @@ private:
 };
 
 class RSB_EXPORT RSNodeGetShowingPropertiesAndCancelAnimation : public RSSyncTask {
-    constexpr static uint16_t commandType = RS_NODE_SYNCHRONOUS_READ_PROPERTY;
-    constexpr static uint16_t commandSubType = GET_RENDER_PROPERTIES;
+    constexpr static uint16_t commandType = RSCommandType::RS_NODE_SYNCHRONOUS_READ_PROPERTY;
+    constexpr static uint16_t commandSubType = RSCommandType::GET_RENDER_PROPERTIES;
 
 public:
     using PropertiesMap = std::map<std::pair<NodeId, PropertyId>,
@@ -110,8 +112,8 @@ private:
 };
 
 class RSB_EXPORT RSNodeGetAnimationsValueFraction: public RSSyncTask {
-    constexpr static uint16_t commandType = RS_NODE_SYNCHRONOUS_GET_VALUE_FRACTION;
-    constexpr static uint16_t commandSubType = GET_VALUE_FRACTION;
+    constexpr static uint16_t commandType = RSCommandType::RS_NODE_SYNCHRONOUS_GET_VALUE_FRACTION;
+    constexpr static uint16_t commandSubType = RSCommandType::GET_VALUE_FRACTION;
 
 public:
     explicit RSNodeGetAnimationsValueFraction(uint64_t timeoutNS, NodeId nodeId, AnimationId animationId)

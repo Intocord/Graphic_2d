@@ -26,28 +26,32 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSCommandType : uint16_t {
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSCommandType : uint16_t {
     // node commands
-    BASE_NODE,
-    RS_NODE,     // formerly RSPropertyNode
-    CANVAS_NODE, // formerly RSNode
-    SURFACE_NODE,
-    PROXY_NODE,
-    ROOT_NODE,
-    DISPLAY_NODE,
-    EFFECT_NODE,
-    CANVAS_DRAWING_NODE,
+    BASE_NODE = 0,
+    RS_NODE = 1,     // formerly RSPropertyNode
+    CANVAS_NODE = 2, // formerly RSNode
+    SURFACE_NODE = 3,
+    PROXY_NODE = 4,
+    ROOT_NODE = 5,
+    DISPLAY_NODE = 6,
+    EFFECT_NODE = 7,
+    CANVAS_DRAWING_NODE = 8,
     // animation commands
-    ANIMATION,
+    ANIMATION = 9,
     // read showing properties (deprecated, will be removed later)
-    RS_NODE_SYNCHRONOUS_READ_PROPERTY,
-    RS_NODE_SYNCHRONOUS_GET_VALUE_FRACTION,
-    FRAME_RATE_LINKER,
+    RS_NODE_SYNCHRONOUS_READ_PROPERTY = 10,
+    RS_NODE_SYNCHRONOUS_GET_VALUE_FRACTION = 11,
+    FRAME_RATE_LINKER = 12,
 };
 
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
 enum RSCommandPermissionType : uint16_t {
-    PERMISSION_APP,
-    PERMISSION_SYSTEM,
+    PERMISSION_APP = 0,
+    PERMISSION_SYSTEM = 1,
 };
 
 // [attention]

@@ -22,9 +22,11 @@
 namespace OHOS {
 namespace Rosen {
 
-enum RSCanvasDrawingNodeCommandType : uint16_t {
-    CANVAS_DRAWING_NODE_CREATE,
-    CANVAS_DRAWING_NODE_RESET_SURFACE,
+//Each field should have an explicit ID
+//And the ID should be changed only if necessary
+enum class RSCanvasDrawingNodeCommandType : uint16_t {
+    CANVAS_DRAWING_NODE_CREATE = 0,
+    CANVAS_DRAWING_NODE_RESET_SURFACE = 1,
 };
 
 class RSB_EXPORT RSCanvasDrawingNodeCommandHelper {

@@ -321,7 +321,7 @@ void RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<RSS
         return;
     }
     auto screenManager = CreateOrGetScreenManager();
-    if (screenManager && screenManager->IsScreenPoweringOn() && task->GetType() == RS_NODE_SYNCHRONOUS_READ_PROPERTY) {
+    if (screenManager && screenManager->IsScreenPoweringOn() && task->GetType() == RSCommandType::RS_NODE_SYNCHRONOUS_READ_PROPERTY) {
         RS_LOGI("RSRenderServiceConnection::ExecuteSynchronousTask, when screen is powering on, the task is executed "
                 "in the IPC thread");
         task->Process(mainThread_->GetContext());
