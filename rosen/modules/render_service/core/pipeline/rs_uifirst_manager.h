@@ -326,8 +326,12 @@ public:
         }
     }
     // return false when timeout
-    static void NotifyAll()
+    static inline void NotifyAll(std::function<void()> condChange)
     {
+        std::unique_ptr<std::mutex> lock(notifyMutex_);
+        if (LIKELY(condChange)) {
+            condChange();
+        }
         notifyCv_.notify_all();
     }
     static bool CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch = true);
