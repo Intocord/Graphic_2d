@@ -255,9 +255,13 @@ public:
 
     virtual bool IsScreenPoweringOn() const = 0;
 
+<<<<<<< HEAD
+    virtual void SetScreenSwitchStatus(bool flag) = 0;
+=======
     virtual void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) = 0;
 
     virtual void SetScreenSwitchStatus(bool flag, ScreenId id) = 0;
+>>>>>>> fe9e01cfaf591d23eb1d0927912d15716dddace3
 
     virtual bool GetScreenSwitchStatus() const = 0;
 };

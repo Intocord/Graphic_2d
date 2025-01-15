@@ -2557,9 +2557,9 @@ void RSRenderServiceConnection::NotifyScreenSwitched(ScreenId id)
         RS_LOGE("RSRenderServiceConnection::NotifyScreenSwitched screenManager_ is nullptr");
         return;
     }
-    RS_LOGD("RSRenderServiceConnection::NotifyScreenSwitched ScreenId: %{public}" PRIu64, id);
-    RS_TRACE_NAME_FMT("NotifyScreenSwitched, ScreenId: %" PRIu64, id);
-    screenManager_->SetScreenSwitchStatus(true, id);
+    RS_LOGI("RSRenderServiceConnection::NotifyScreenSwitched SetScreenSwitchStatus true");
+    RS_TRACE_NAME_FMT("NotifyScreenSwitched");
+    screenManager_->SetScreenSwitchStatus(true);
 }
 } // namespace Rosen
 } // namespace OHOS

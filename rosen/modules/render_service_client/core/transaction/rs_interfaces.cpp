@@ -782,12 +782,6 @@ void RSInterfaces::DisableCacheForRotation()
     renderServiceClient_->SetCacheEnabledForRotation(false);
 }
 
-void RSInterfaces::SetScreenSwitching(bool flag)
-{
-    ScreenId id{INVALID_SCREEN_ID};
-    renderServiceClient_->NotifyScreenSwitched(id);
-}
-
 void RSInterfaces::SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback)
 {
     renderServiceClient_->SetOnRemoteDiedCallback(callback);
