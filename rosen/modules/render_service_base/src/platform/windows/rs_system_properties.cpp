@@ -556,5 +556,17 @@ bool RSSystemProperties::GetDrmMarkedFilterEnabled()
 {
     return false;
 }
+
+#ifdef RS_ENABLE_HYBRID_RENDER
+bool RSSystemProperties::GetHybridRenderEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
+{
+    return false;
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS

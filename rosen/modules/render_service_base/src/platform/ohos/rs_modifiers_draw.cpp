@@ -61,8 +61,8 @@ sptr<SurfaceBuffer> RSModifiersDraw::DmaMemAlloc(
     return surfaceBuffer;
 }
 
-std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
-    int32_t width, int32_t height)
+std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromGpuContext(
+    const std::unique_ptr<Media::PixelMap>& pixelMap, int32_t width, int32_t height)
 {
     sptr<SurfaceBuffer> surfaceBufferTmp = DmaMemAlloc(width, height, pixelMap);
     if (!surfaceBufferTmp) {
@@ -116,6 +116,41 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
     }
     DestroyNativeWindowBuffer(nativeWindowBufferTmp);
     return drawingSurface;
+}
+
+std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromCpuContext(
+    const std::unique_ptr<Media::PixelMap>& pixelMap)
+{
+    auto address = const_cast<uint32_t*>(pixelMap->GetPixel32(0, 0));
+    if (address == nullptr) {
+        RS_LOGE("%{public}s PixelMap address null.", __func__);
+        return nullptr;
+    }
+    Drawing::ImageInfo info =
+        Drawing::ImageInfo { pixelMap->GetWidth(), pixelMap->GetHeight(), Drawing::ColorType::COLORTYPE_RGBA_8888,
+            Drawing::AlphaType::ALPHATYPE_PREMUL, Drawing::ColorSpace::CreateSRGB() };
+    auto surface = Drawing::Surface::MakeRasterDirect(info, address, pixelMap->GetRowBytes());
+    if (surface == nullptr) {
+        RS_LOGE("%{public}s Create surface by MakeRasterDirect fail.", __func__);
+    }
+    return surface;
+}
+
+std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(std::unique_ptr<Media::PixelMap>& pixelMap,
+    int32_t width, int32_t height)
+{
+    auto surface = CreateSurfaceFromGpuContext(pixelMap, width, height);
+    if (surface == nullptr) {
+        RS_LOGW("%{public}s Create surface from cpu context, width=%{public}d, height=%{public}d",
+            __func__, width, height);
+        pixelMap = CreatePixelMap(width, height);
+        if (pixelMap == nullptr) {
+            RS_LOGE("%{public}s Create pixelMap fail.", __func__);
+            return nullptr;
+        }
+        surface = CreateSurfaceFromCpuContext(pixelMap);
+    }
+    return surface;
 }
 
 std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(int32_t width, int32_t height)
@@ -264,7 +299,9 @@ bool RSModifiersDraw::TargetCommad(const std::unique_ptr<RSCommand>& cmd)
     bool targetCmd = false;
     switch (cmd->GetType()) {
         case RSCommandType::RS_NODE:
-            if (cmd->GetSubType() == OHOS::Rosen::RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST) {
+            if (cmd->GetSubType() == OHOS::Rosen::RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
+                // ADD_MODIFIER may contains drawing content and cannot be ignored.
+                cmd->GetSubType() == OHOS::Rosen::RSNodeCommandType::ADD_MODIFIER) {
                 targetCmd = true;
             }
             break;
@@ -298,8 +335,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         }
 
         auto hybridRenderType = drawCmdList->GetHybridRenderType();
-        RS_OPTIONAL_TRACE_NAME_FMT(
-            "RSModifiersDraw hybridRenderType=%{public}d, width=%{public}d, height=%{public}d, nodeId=%{public}" PRId64,
+        RS_OPTIONAL_TRACE_NAME_FMT("RSModifiersDraw hybridRenderType=%d, width=%d, height=%d, nodeId=%" PRId64,
             hybridRenderType, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
         switch (hybridRenderType) {
             case Drawing::DrawCmdList::HybridRenderType::CANVAS:

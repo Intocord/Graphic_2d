@@ -45,7 +45,13 @@ private:
     static sptr<SurfaceBuffer> DmaMemAlloc(
         int32_t width, int32_t height, const std::unique_ptr<Media::PixelMap>& pixelMap);
 
-    static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
+    static std::shared_ptr<Drawing::Surface> CreateSurfaceFromGpuContext(
+        const std::unique_ptr<Media::PixelMap>& pixelMap, int32_t width, int32_t height);
+
+    static std::shared_ptr<Drawing::Surface> CreateSurfaceFromCpuContext(
+        const std::unique_ptr<Media::PixelMap>& pixelMap);
+
+    static std::shared_ptr<Drawing::Surface> CreateSurface(std::unique_ptr<Media::PixelMap>& pixelMap,
         int32_t width, int32_t height);
 
     static void ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);

@@ -72,6 +72,64 @@ HWTEST_F(RSModifiersDrawTest, DmaMemAllocTest002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CreateSurfaceFromGpuContextTest001
+ * @tc.desc: test results of CreateSurfaceFromGpuContext
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromGpuContextTest001, TestSize.Level1)
+{
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    int32_t width = 100;
+    int32_t height = 100;
+    auto result = RSModifiersDraw::CreateSurfaceFromGpuContext(pixelMap, width, height);
+    ASSERT_NE(result, nullptr);
+}
+
+/**
+ * @tc.name: CreateSurfaceFromGpuContextTest002
+ * @tc.desc: test results of CreateSurfaceFromGpuContext
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromGpuContextTest002, TestSize.Level1)
+{
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    int32_t width = 0;
+    int32_t height = 0;
+    auto result = RSModifiersDraw::CreateSurfaceFromGpuContext(pixelMap, width, height);
+    ASSERT_EQ(result, nullptr);
+}
+
+/**
+ * @tc.name: CreateSurfaceFromCpuContextTest001
+ * @tc.desc: test results of CreateSurfaceFromCpuContext
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromCpuContextTest001, TestSize.Level1)
+{
+    int32_t width = 100;
+    int32_t height = 100;
+    auto pixelMap = RSModifiersDraw::CreatePixelMap(width, height);
+    auto result = RSModifiersDraw::CreateSurfaceFromCpuContext(pixelMap);
+    ASSERT_NE(result, nullptr);
+}
+
+/**
+ * @tc.name: CreateSurfaceFromCpuContextTest002
+ * @tc.desc: test results of CreateSurfaceFromCpuContext
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromCpuContextTest002, TestSize.Level1)
+{
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    auto result = RSModifiersDraw::CreateSurfaceFromCpuContext(pixelMap);
+    ASSERT_EQ(result, nullptr);
+}
+
+/**
  * @tc.name: CreateSurfaceTest001
  * @tc.desc: test results of CreateSurface
  * @tc.type:FUNC
