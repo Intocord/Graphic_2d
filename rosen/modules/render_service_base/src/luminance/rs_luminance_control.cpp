@@ -205,9 +205,22 @@ bool RSLuminanceControl::LoadTmoControl()
     return true;
 }
 
-bool RSLuminanceControl::SetHdrStatus(ScreenId screenId, bool isHdrOn, int32_t type)
+bool RSLuminanceControl::SetHdrStatus(ScreenId screenId, HdrVideoStatus hdrstatus, int32_t type)
 {
-    return (initStatus_ && setHdrStatus_ != nullptr) ? setHdrStatus_(screenId, isHdrOn, type) : false;
+    if (!initStatus_ || setHdrStatus_ == nullptr) {
+        RS_LOGE("LumCtr::SetHdrStatus: not init or setHdrStatus_ is null!");
+        return false;
+    }
+    if (type == HDR_TYPE::PHOTO) {
+        return setHdrStatus_(screenId, static_cast<bool>(hdrstatus), type);
+    }
+
+    bool hasHdrVideo = static_cast<bool>(hdrstatus & HdrVideoStatus::HDR_VIDEO);
+    bool hasAiHdrVideo = static_cast<bool>(hdrstatus & HdrVideoStatus::AI_HDR_VIDEO);
+    RS_LOGD("LumCtr::HandleHdrVideo: hasHdrVideo:%{public}d hasAiHdrVideo:%{public}d screenId:%{public}" PRIu64 "",
+        hasHdrVideo, hasAiHdrVideo, screenId);
+    return setHdrStatus_(screenId, hasHdrVideo, HDR_TYPE::VIDEO) && setHdrStatus_(screenId, hasAiHdrVideo,
+        HDR_TYPE::AIHDR_VIDEO);
 }
 
 bool RSLuminanceControl::IsHdrOn(ScreenId screenId)

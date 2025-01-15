@@ -2292,14 +2292,15 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGW("RSMainThread::DoDirectComposition: hardwareThread task has too many to Execute");
     }
 #ifdef RS_ENABLE_GPU
-    bool hasHdrVideo = false;
-    HDR_TYPE hdrVideoType = HDR_TYPE::VIDEO;
     uint32_t screenId = displayNode->GetScreenId();
     for (auto& surfaceNode : hardwareEnabledNodes_) {
+        if (surfaceNode == nullptr) {
+            RS_LOGE("RSMainThread::DoDirectComposition: surfaceNode is null!");
+            return false;
+        }
         auto surfaceHandler = surfaceNode->GetRSSurfaceHandler();
         if (surfaceNode->GetHdrVideo()) {
-            hasHdrVideo = true;
-            hdrVideoType = surfaceNode->GetHdrVideoType();
+            displayNode->SetHdrVideo(true, surfaceNode->GetHdrVideoType());
         }
         if (!surfaceNode->IsHardwareForcedDisabled()) {
             auto params = static_cast<RSSurfaceRenderParams*>(surfaceNode->GetStagingRenderParams().get());
@@ -2312,9 +2313,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
             params->SetBufferSynced(true);
         }
     }
-    RS_LOGD("RSMainThread::DoDirectComposition: has hdr video: %{public}d, hdr video type: %{public}d,"
-        " screenId: %{public}u", hasHdrVideo, hdrVideoType, screenId);
-    RSLuminanceControl::Get().SetHdrStatus(screenId, hasHdrVideo, hdrVideoType);
+    RSLuminanceControl::Get().SetHdrStatus(screenId, displayNode->GetHdrVideo(), HDR_TYPE::VIDEO);
 #endif
 #ifdef RS_ENABLE_GPU
     RSPointerWindowManager::Instance().HardCursorCreateLayerForDirect(processor);
