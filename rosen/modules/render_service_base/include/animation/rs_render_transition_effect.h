@@ -28,6 +28,15 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+enum RSTransitionEffectType : uint16_t {
+    FADE = 1,
+    SCALE,
+    TRANSLATE,
+    ROTATE,
+    UNDEFINED,
+};
+} // namespace
 class RSB_EXPORT RSRenderTransitionEffect : public Parcelable {
 public:
     RSRenderTransitionEffect() = default;
