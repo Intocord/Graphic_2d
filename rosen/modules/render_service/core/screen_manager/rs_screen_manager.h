@@ -84,7 +84,7 @@ public:
     virtual const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const = 0;
 
     virtual int32_t SetScreenSecurityMask(ScreenId id,
-        const std::shared_ptr<Media::PixelMap> securityMask) = 0;
+        std::shared_ptr<Media::PixelMap> securityMask) = 0;
 
     virtual std::shared_ptr<Media::PixelMap> GetScreenSecurityMask(ScreenId id) const = 0;
 
@@ -255,7 +255,13 @@ public:
 
     virtual bool IsScreenPoweringOn() const = 0;
 
+<<<<<<< HEAD
     virtual void SetScreenSwitchStatus(bool flag) = 0;
+=======
+    virtual void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) = 0;
+
+    virtual void SetScreenSwitchStatus(bool flag, ScreenId id) = 0;
+>>>>>>> fe9e01cfaf591d23eb1d0927912d15716dddace3
 
     virtual bool GetScreenSwitchStatus() const = 0;
 };
@@ -315,7 +321,7 @@ public:
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
 
-    int32_t SetScreenSecurityMask(ScreenId id, const std::shared_ptr<Media::PixelMap> securityMask) override;
+    int32_t SetScreenSecurityMask(ScreenId id, std::shared_ptr<Media::PixelMap> securityMask) override;
         
     std::shared_ptr<Media::PixelMap> GetScreenSecurityMask(ScreenId id) const override;
 
@@ -500,7 +506,8 @@ public:
         return isScreenPoweringOn_;
     }
 
-    void SetScreenSwitchStatus(bool flag) override;
+    void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) override;
+    void SetScreenSwitchStatus(bool flag, ScreenId id) override;
 
     bool GetScreenSwitchStatus() const override;
 
