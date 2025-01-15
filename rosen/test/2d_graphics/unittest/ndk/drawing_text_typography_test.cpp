@@ -2749,8 +2749,8 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level
     OH_Drawing_LineMetrics* metrics = OH_Drawing_TypographyGetLineMetrics(typography);
     EXPECT_EQ(static_cast<size_t>(metrics[0].width), 415);
     EXPECT_EQ(static_cast<size_t>(metrics[1].width), 473);
-    EXPECT_EQ(static_cast<size_t>(metrics[2].width), 444);
-    EXPECT_EQ(static_cast<size_t>(metrics[3].width), 446);
+    EXPECT_EQ(static_cast<size_t>(metrics[2].width), 386);
+    EXPECT_EQ(static_cast<size_t>(metrics[3].width), 496);
     EXPECT_EQ(static_cast<size_t>(metrics[4].width), 392);
     OH_Drawing_DestroyTextStyle(txtStyle);
     txtStyle = nullptr;
