@@ -34,7 +34,7 @@ ohos_unittest("RSAibarShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -49,7 +49,7 @@ ohos_unittest("RSAibarShaderFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -86,7 +86,7 @@ ohos_unittest("RSBorderTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -101,7 +101,7 @@ ohos_unittest("RSBorderTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -141,7 +141,7 @@ ohos_unittest("RSColorExtractTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -156,7 +156,7 @@ ohos_unittest("RSColorExtractTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -202,7 +202,7 @@ ohos_unittest("RSColorfulShadowFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -217,7 +217,7 @@ ohos_unittest("RSColorfulShadowFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -257,7 +257,7 @@ ohos_unittest("RSImageCacheTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -272,7 +272,7 @@ ohos_unittest("RSImageCacheTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -309,7 +309,7 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -324,7 +324,7 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -361,7 +361,7 @@ ohos_unittest("RSHpsBlurTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -376,7 +376,7 @@ ohos_unittest("RSHpsBlurTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -458,7 +458,7 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -473,7 +473,7 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -510,7 +510,7 @@ ohos_unittest("RSLightUpEffectFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -525,7 +525,7 @@ ohos_unittest("RSLightUpEffectFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -567,7 +567,7 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -582,7 +582,7 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -624,7 +624,7 @@ ohos_unittest("RSMaterialFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -639,7 +639,7 @@ ohos_unittest("RSMaterialFilterTest") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -684,7 +684,7 @@ ohos_unittest("RSPixelMapUtilTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -701,7 +701,7 @@ ohos_unittest("RSPixelMapUtilTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]
@@ -738,7 +738,7 @@ ohos_unittest("RSColorspaceConvertTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_public_config",
   ]
 
   include_dirs = [
@@ -755,7 +755,7 @@ ohos_unittest("RSColorspaceConvertTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest_main",
   ]

@@ -26,7 +26,7 @@ ohos_unittest("RSCanvasDrawingNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -35,7 +35,7 @@ ohos_unittest("RSCanvasDrawingNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -56,7 +56,7 @@ ohos_unittest("RSCanvasNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -65,7 +65,7 @@ ohos_unittest("RSCanvasNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -86,7 +86,7 @@ ohos_unittest("RSDisplayNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -95,7 +95,7 @@ ohos_unittest("RSDisplayNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -116,7 +116,7 @@ ohos_unittest("RSEffectNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -125,7 +125,7 @@ ohos_unittest("RSEffectNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -146,7 +146,7 @@ ohos_unittest("RSExtNodeOperationTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -155,7 +155,7 @@ ohos_unittest("RSExtNodeOperationTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -176,7 +176,7 @@ ohos_unittest("RSFrameRateLinkerTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -185,7 +185,7 @@ ohos_unittest("RSFrameRateLinkerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -206,7 +206,7 @@ ohos_unittest("RSFrameRatePolicyTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -215,7 +215,7 @@ ohos_unittest("RSFrameRatePolicyTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -236,7 +236,7 @@ ohos_unittest("RSNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -245,7 +245,7 @@ ohos_unittest("RSNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -266,7 +266,7 @@ ohos_unittest("RSProxyNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -275,7 +275,7 @@ ohos_unittest("RSProxyNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -296,7 +296,7 @@ ohos_unittest("RSRootNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -305,7 +305,7 @@ ohos_unittest("RSRootNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -326,7 +326,7 @@ ohos_unittest("RSSurfaceExtractorTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -335,7 +335,7 @@ ohos_unittest("RSSurfaceExtractorTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -356,7 +356,7 @@ ohos_unittest("RSSurfaceNodeTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -365,7 +365,7 @@ ohos_unittest("RSSurfaceNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -387,7 +387,7 @@ ohos_unittest("RSTextureExportTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -396,7 +396,7 @@ ohos_unittest("RSTextureExportTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -417,7 +417,7 @@ ohos_unittest("RSUIDirectorTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -426,7 +426,7 @@ ohos_unittest("RSUIDirectorTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
@@ -447,7 +447,7 @@ ohos_unittest("RSUIDisplaySoloistTest") {
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_pubilc_config",
   ]
 
   cflags = [
@@ -456,7 +456,7 @@ ohos_unittest("RSUIDisplaySoloistTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
     "//third_party/googletest:gtest_main",
   ]
 
