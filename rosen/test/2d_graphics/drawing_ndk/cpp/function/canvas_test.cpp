@@ -25,6 +25,7 @@
 #include <native_drawing/drawing_path.h>
 #include <native_drawing/drawing_path_effect.h>
 #include <native_drawing/drawing_pen.h>
+#include <native_drawing/drawing_pixel_map.h>
 #include <native_drawing/drawing_point.h>
 #include <native_drawing/drawing_region.h>
 #include <native_drawing/drawing_round_rect.h>
@@ -463,4 +464,176 @@ void FunctionCanvasClipRegion::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_RectDestroy(rect);
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_BrushDestroy(brush);
+}
+
+void FunctionCanvasQuickRejectPath::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f; // 3.f 画笔宽度
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    bool quickReject = false;
+    OH_Drawing_Path* path1 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path1, 50, 50);   // 50, 50 坐标
+    OH_Drawing_PathLineTo(path1, 100, 100); // 100, 100 坐标
+    OH_Drawing_CanvasDrawPath(canvas, path1);
+    OH_Drawing_ErrorCode code = OH_Drawing_CanvasQuickRejectPath(canvas, path1, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code);
+    if (quickReject) {
+        DRAWING_LOGI("canvas and path1 do not intersect.");
+    } else {
+        DRAWING_LOGI("canvas and path1 intersect.");
+    }
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    OH_Drawing_CanvasClipRect(canvas, rect, OH_Drawing_CanvasClipOp::INTERSECT, false);
+    OH_Drawing_Path* path2 = OH_Drawing_PathCreate();
+    bool quickReject2 = false;
+    OH_Drawing_PathMoveTo(path2, 150, 150); // 150, 150 坐标
+    OH_Drawing_PathLineTo(path2, 200, 200); // 200, 200 坐标
+    OH_Drawing_CanvasDrawPath(canvas, path2);
+    OH_Drawing_ErrorCode code2 = OH_Drawing_CanvasQuickRejectPath(canvas, path2, &quickReject2);
+    DRAWING_LOGI("code2 = %{public}d", code2);
+    if (quickReject2) {
+        DRAWING_LOGI("canvas and path2 do not intersect.");
+    } else {
+        DRAWING_LOGI("canvas and path2 intersect.");
+    }
+    OH_Drawing_PathDestroy(path1);
+    OH_Drawing_PathDestroy(path2);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_PenDestroy(pen);
+}
+
+void FunctionCanvasQuickRejectRect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f; // 3.f 画笔宽度
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    bool quickReject = false;
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(20, 20, 50, 50); // 20, 20, 50, 50 创建矩形
+    OH_Drawing_CanvasDrawRect(canvas, rect1);
+    OH_Drawing_ErrorCode code = OH_Drawing_CanvasQuickRejectRect(canvas, rect1, &quickReject);
+    DRAWING_LOGI("code = %{public}d", code);
+    if (quickReject) {
+        DRAWING_LOGI("canvas and rect1 do not intersect.");
+    } else {
+        DRAWING_LOGI("canvas and rect1 intersect.");
+    }
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    OH_Drawing_CanvasClipRect(canvas, rect, OH_Drawing_CanvasClipOp::INTERSECT, false);
+    bool quickReject2 = false;
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(110, 110, 200, 200); // 110, 110, 200, 200 创建矩形
+    OH_Drawing_ErrorCode code2 = OH_Drawing_CanvasQuickRejectRect(canvas, rect2, &quickReject2);
+    DRAWING_LOGI("code2 = %{public}d", code2);
+    if (quickReject2) {
+        DRAWING_LOGI("canvas and rect2 do not intersect.");
+    } else {
+        DRAWING_LOGI("canvas and rect2 intersect.");
+    }
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RectDestroy(rect2);
+    OH_Drawing_PenDestroy(pen);
+}
+
+void FunctionCanvasDrawArcWithCenter::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f; // 3.f 画笔宽度
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(20, 20, 120, 120);     // 20, 20, 120, 120 创建矩形
+    OH_Drawing_CanvasDrawArcWithCenter(canvas, rect, 0.f, 180.f, false); // 0.f, 180.f 角度
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_PenDestroy(pen);
+}
+
+void FunctionCanvasDrawNestedRoundRect::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f; // 3.f 画笔宽度
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100, 100, 300, 300);       // 100, 100, 300, 300 创建矩形
+    OH_Drawing_RoundRect* outer = OH_Drawing_RoundRectCreate(rect, 10, 10);  // 10, 10 圆角半径
+    OH_Drawing_Rect* rect1 = OH_Drawing_RectCreate(120, 120, 280, 280);      // 120, 120, 280, 280 创建矩形
+    OH_Drawing_RoundRect* inner = OH_Drawing_RoundRectCreate(rect1, 10, 10); // 10, 10 圆角半径
+    OH_Drawing_CanvasDrawNestedRoundRect(canvas, outer, inner);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect1);
+    OH_Drawing_RoundRectDestroy(outer);
+    OH_Drawing_RoundRectDestroy(inner);
+    OH_Drawing_PenDestroy(pen);
+}
+
+void FunctionCanvasDrawPixelMapNine::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    OH_Pixelmap_InitializationOptions* createOps = nullptr;
+    auto ret = OH_PixelmapInitializationOptions_Create(&createOps);
+    if (ret != IMAGE_SUCCESS || !createOps) {
+        DRAWING_LOGE("FunctionCanvasDrawPixelMapNine:: OH_PixelmapInitializationOptions_Create"
+                     " failed %{public}d", ret);
+        return;
+    }
+    int32_t imageWidth = 100;  // 100 图片宽度
+    int32_t imageHeight = 100; // 100 图片高度
+    OH_PixelmapInitializationOptions_SetWidth(createOps, imageWidth);
+    OH_PixelmapInitializationOptions_SetHeight(createOps, imageHeight);
+    OH_PixelmapInitializationOptions_SetPixelFormat(createOps, 3);    // 3 is RGBA fromat
+    OH_PixelmapInitializationOptions_SetSrcPixelFormat(createOps, 3); // 3 is RGBA fromat
+    OH_PixelmapInitializationOptions_SetAlphaType(createOps, 2);      // 2 is ALPHA_FORMAT_PREMUL
+    size_t bufferSize = imageWidth * imageHeight * 4;                 // 4 for test
+    void* bitmapAddr = malloc(bufferSize);
+    if (bitmapAddr == nullptr) {
+        OH_PixelmapInitializationOptions_Release(createOps);
+        return;
+    }
+    for (int i = 0; i < imageWidth * imageHeight; i++) {
+        // 3 for test
+        if (i < imageWidth * imageHeight / 3) {
+            ((uint32_t*)bitmapAddr)[i] = 0xFFFF0000;
+            // 2，3 for test
+        } else if (i < imageWidth * imageHeight * 2 / 3) {
+            ((uint32_t*)bitmapAddr)[i] = 0xFF00FF00;
+        } else {
+            ((uint32_t*)bitmapAddr)[i] = 0xFF0000FF;
+        }
+    }
+    OH_PixelmapNative* pixelMapNative = nullptr;
+    OH_Drawing_SamplingOptions* samplingOptions = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST,
+        MIPMAP_MODE_NEAREST);
+    OH_PixelmapNative_CreatePixelmap((uint8_t*)bitmapAddr, bufferSize, createOps, &pixelMapNative);
+    OH_Drawing_PixelMap* pixelMap = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMapNative);
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_PenSetAntiAlias(pen, true);
+    float penWidth = 3.f; // 3.f 画笔宽度
+    OH_Drawing_PenSetWidth(pen, penWidth);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0, 0, 100, 100); // 0, 0, 100, 100 创建矩形
+    OH_Drawing_CanvasDrawPixelMapRect(canvas, pixelMap, rect, rect, samplingOptions);
+    OH_Drawing_Rect* center = OH_Drawing_RectCreate(30, 50, 60, 80);   // 30, 50, 60, 80 创建矩形
+    OH_Drawing_Rect* dst = OH_Drawing_RectCreate(10, 130, 150, 400);   // 10, 130, 150, 400 创建矩形
+    OH_Drawing_Rect* dst1 = OH_Drawing_RectCreate(300, 100, 500, 800); // 300, 100, 500, 800 创建矩形
+    OH_Drawing_CanvasDrawPixelMapNine(canvas, pixelMap, center, dst, OH_Drawing_FilterMode::FILTER_MODE_NEAREST);
+    OH_Drawing_CanvasDrawPixelMapNine(canvas, pixelMap, center, dst1, OH_Drawing_FilterMode::FILTER_MODE_NEAREST);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(center);
+    OH_Drawing_RectDestroy(dst);
+    OH_Drawing_RectDestroy(dst1);
+    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
+    OH_Drawing_PixelMapDissolve(pixelMap);
+    OH_PixelmapNative_Release(pixelMapNative);
+    free(bitmapAddr);
+    OH_PixelmapInitializationOptions_Release(createOps);
+    OH_Drawing_PenDestroy(pen);
 }

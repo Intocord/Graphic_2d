@@ -466,4 +466,66 @@ public:
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
 };
+
+class CanvasQuickRejectPath : public TestBase {
+public:
+    explicit CanvasQuickRejectPath(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasQuickRejectPath";
+    };
+
+    ~CanvasQuickRejectPath() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasQuickRejectRect : public TestBase {
+public:
+    explicit CanvasQuickRejectRect(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasQuickRejectRect";
+    };
+
+    ~CanvasQuickRejectRect() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawArcWithCenter : public TestBase {
+public:
+    explicit CanvasDrawArcWithCenter(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawArcWithCenter";
+    };
+    ~CanvasDrawArcWithCenter() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawNestedRoundRect : public TestBase {
+public:
+    explicit CanvasDrawNestedRoundRect(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawNestedRoundRect";
+    };
+    ~CanvasDrawNestedRoundRect() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class CanvasDrawPixelMapNine : public TestBase {
+public:
+    explicit CanvasDrawPixelMapNine(int type) : TestBase(type)
+    {
+        fileName_ = "CanvasDrawPixelMapNine";
+    };
+    ~CanvasDrawPixelMapNine() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
 #endif // INTERFACE_CANVAS_TEST_H
