@@ -302,6 +302,8 @@ public:
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
     bool GetHdrOn() const;
     void SetHdrOn(bool isHdrOn);
+    bool GetIsWindowFreezeCapture() const;
+    void SetIsWindowFreezeCapture(bool isWindowFreezeCapture);
 
 protected:
     using Env = struct {
@@ -371,6 +373,7 @@ private:
     bool recordDrawable_ = false;
     bool multipleScreen_ = false;
     bool isHdrOn_ = false;
+    bool isWindowFreezeCapture_ = false;
 };
 
 // Helper class similar to SkAutoCanvasRestore, but also restores alpha and/or env
