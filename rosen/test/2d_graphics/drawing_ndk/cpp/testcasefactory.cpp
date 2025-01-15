@@ -47,6 +47,7 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/canvas_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -139,6 +140,28 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // canvas
+    { "function_canvas_quickRejectPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionCanvasQuickRejectPath>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_canvas_quickRejectRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionCanvasQuickRejectRect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionCanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionCanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "function_canvas_drawPixelMapNine",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionCanvasDrawPixelMapNine>(TestBase::DRAW_STYLE_NONE);
+        } },
+
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
@@ -264,6 +287,26 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasGetHeight>(TestBase::DRAW_STYLE_COMPLEX); } },
     { "canvas_getwidth",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<CanvasGetWidth>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "canvas_quickRejectPath",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasQuickRejectPath>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "canvas_quickRejectRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasQuickRejectRect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasDrawArcWithCenter>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasDrawNestedRoundRect>(TestBase::DRAW_STYLE_NONE);
+        } },
+    { "canvas_drawPixelMapNine",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<CanvasDrawPixelMapNine>(TestBase::DRAW_STYLE_NONE);
+        } },
 
     // path
     { "path_create",
