@@ -26,10 +26,8 @@
 
 namespace OHOS {
 namespace Rosen {
-
 std::mutex RSModifiersDraw::surfaceMutex_;
-std::unordered_map<NodeId, std::pair<std::shared_ptr<Drawing::Surface>,
-    std::shared_ptr<Media::PixelMap>>> RSModifiersDraw::surfaceMap_;
+std::unordered_map<NodeId, RSModifiersDraw::SurfaceAndPixelMap> RSModifiersDraw::surfaceMap_;
 
 sptr<SurfaceBuffer> RSModifiersDraw::DmaMemAlloc(
     int32_t width, int32_t height, const std::unique_ptr<Media::PixelMap>& pixelMap)
@@ -120,6 +118,28 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurface(const std::uniq
     return drawingSurface;
 }
 
+std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(int32_t width, int32_t height)
+{
+    Media::InitializationOptions options;
+    options.size.width = width;
+    options.size.height = height;
+    options.srcPixelFormat = Media::PixelFormat::RGBA_8888;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+    options.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
+    // If one of the width and height is 0, PixelMap::Create return nullptr.
+    return Media::PixelMap::Create(options);
+}
+
+RSModifiersDraw::SurfaceAndPixelMap RSModifiersDraw::GetSurfaceAndPixelMapByNodeId(NodeId nodeId)
+{
+    std::lock_guard<std::mutex> lock(surfaceMutex_);
+    auto it = surfaceMap_.find(nodeId);
+    if (it != surfaceMap_.end()) {
+        return it->second;
+    }
+    return std::make_pair(nullptr, nullptr);
+}
+
 void RSModifiersDraw::Playback(const std::shared_ptr<Drawing::Surface>& surface,
     const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType)
 {
@@ -157,78 +177,82 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     paintHandle.blenderEnabled = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
     Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
-    cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(
-        objectHandle, sampling, paintHandle);
+    cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(objectHandle, sampling, paintHandle);
 }
 
 void RSModifiersDraw::InvalidateSurfaceCache(const std::shared_ptr<Media::PixelMap>& pixelMap)
 {
-    if (pixelMap == nullptr) {
-        RS_LOGE("%{public}s PixelMap null", __func__);
+    if (pixelMap == nullptr || pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC) {
+        RS_LOGE("%{public}s PixelMap null or not DMA", __func__);
         return;
     }
     SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
-    if (surfaceBuffer == nullptr) {
-        RS_LOGE("%{public}s SurfaceBuffer null", __func__);
+    if (surfaceBuffer == nullptr || !(surfaceBuffer->GetUsage() & BUFFER_USAGE_MEM_MMZ_CACHE)) {
+        RS_LOGE("%{public}s SurfaceBuffer null or no usage BUFFER_USAGE_MEM_MMZ_CACHE", __func__);
         return;
     }
-    auto error = surfaceBuffer->InvalidateCache();
+    auto error = surfaceBuffer->Map();
+    if (error != GSERROR_OK) {
+        RS_LOGE("%{public}s Map failed, error=%{public}d", __func__, error);
+        return;
+    }
+    error = surfaceBuffer->InvalidateCache();
     if (error != GSERROR_OK) {
         RS_LOGE("%{public}s InvalidateCache failed, error=%{public}d", __func__, error);
     }
 }
 
-void RSModifiersDraw::CanvasDraw(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId)
+void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId)
 {
-    int32_t width = cmdList->GetWidth();
-    int32_t height = cmdList->GetHeight();
+    auto width = cmdList->GetWidth();
+    auto height = cmdList->GetHeight();
     auto surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     if (surfaceAndPixelMap.first == nullptr || surfaceAndPixelMap.second == nullptr) {
         ResetSurfaceByNodeId(width, height, nodeId);
         surfaceAndPixelMap = GetSurfaceAndPixelMapByNodeId(nodeId);
     }
-    if (surfaceAndPixelMap.second == nullptr) {
-        RS_LOGE("%{public}s Create pixelMap fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+    auto surface = surfaceAndPixelMap.first;
+    auto pixelMap = surfaceAndPixelMap.second;
+    if (surface == nullptr || pixelMap == nullptr) {
+        RS_LOGE("%{public}s Create surface or pixelMap fail, surface null: %{public}d, pixelMap null: %{public}d, "
+            "Ops: %{public}s", __func__, surface == nullptr, pixelMap == nullptr, cmdList->GetOpsWithDesc().c_str());
         return;
     }
-    if (surfaceAndPixelMap.first == nullptr) {
-        RS_LOGE("%{public}s Create surface fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
-        return;
-    }
-    Playback(surfaceAndPixelMap.first, cmdList, true);
-    InvalidateSurfaceCache(surfaceAndPixelMap.second);
+    Playback(surface, cmdList, true);
+    // InvalidateSurfaceCache must be called when reusing DMA buffer, otherwise it will cause incorrect display.
+    InvalidateSurfaceCache(pixelMap);
     Media::InitializationOptions opts;
     opts.useDMA = true;
     opts.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
-    auto pixelMap = Media::PixelMap::Create(*surfaceAndPixelMap.second.get(), opts);
-    if (pixelMap == nullptr) {
+    auto opPixelMap = Media::PixelMap::Create(*pixelMap.get(), opts);
+    if (opPixelMap == nullptr) {
         RS_LOGE("%{public}s Clone pixelMap fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
         return;
     }
     cmdList->ClearOp();
-    AddPixelMapDrawOp(cmdList, std::move(pixelMap), width, height);
+    AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height);
 }
 
-void RSModifiersDraw::ContentDraw(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
+void RSModifiersDraw::ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
 {
     if (cmdList->IsEmpty()) {
         return;
     }
-    int32_t width = cmdList->GetWidth();
-    int32_t height = cmdList->GetHeight();
-    auto pixelMap = CreatePixelMap(width, height);
-    if (pixelMap == nullptr) {
-        RS_LOGE("%{public}s Create pixelMap fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+    auto width = cmdList->GetWidth();
+    auto height = cmdList->GetHeight();
+    auto opPixelMap = CreatePixelMap(width, height);
+    if (opPixelMap == nullptr) {
+        RS_LOGE("%{public}s Create pixelMap fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
         return;
     }
-    auto surface = CreateSurface(pixelMap, width, height);
+    auto surface = CreateSurface(opPixelMap, width, height);
     if (surface == nullptr) {
-        RS_LOGE("%{public}s Create surface fail, %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        RS_LOGE("%{public}s Create surface fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
         return;
     }
     Playback(surface, cmdList, false);
     cmdList->ClearOp();
-    AddPixelMapDrawOp(cmdList, std::move(pixelMap), width, height);
+    AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height);
 }
 
 bool RSModifiersDraw::TargetCommad(const std::unique_ptr<RSCommand>& cmd)
@@ -272,45 +296,30 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
         if (!TargetCommad(command)) {
             continue;
         }
-        bool isCanvas = drawCmdList->GetHybridRenderType() == Drawing::DrawCmdList::HybridRenderType::CANVAS;
-        RS_OPTIONAL_TRACE_NAME_FMT("RSModifiersDraw isCanvas=%{public}d, width=%{public}d, height=%{public}d, nodeId=%{public}" PRId64,
-            isCanvas, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
-        if (isCanvas) {
-            CanvasDraw(drawCmdList, command->GetNodeId());
-        } else {
-            ffrt::submit([cmdList = std::move(drawCmdList)]() {
-                ContentDraw(cmdList);
-            }, {}, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
-            needWait = true;
+
+        auto hybridRenderType = drawCmdList->GetHybridRenderType();
+        RS_OPTIONAL_TRACE_NAME_FMT(
+            "RSModifiersDraw hybridRenderType=%{public}d, width=%{public}d, height=%{public}d, nodeId=%{public}" PRId64,
+            hybridRenderType, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
+        switch (hybridRenderType) {
+            case Drawing::DrawCmdList::HybridRenderType::CANVAS:
+                ConvertCmdListForCanvas(drawCmdList, command->GetNodeId());
+                break;
+            case Drawing::DrawCmdList::HybridRenderType::TEXT:
+            case Drawing::DrawCmdList::HybridRenderType::SVG:
+            case Drawing::DrawCmdList::HybridRenderType::HMSYMBOL:
+            default:
+                ffrt::submit([cmdList = std::move(drawCmdList)]() {
+                    ConvertCmdList(cmdList);
+                    }, {}, {}, ffrt::task_attr().qos(ffrt::qos_user_interactive));
+                needWait = true;
+                break;
         }
     }
     if (needWait) {
         ffrt::wait();
     }
     return transactionData;
-}
-
-std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(int32_t width, int32_t height)
-{
-    Media::InitializationOptions options;
-    options.size.width = width;
-    options.size.height = height;
-    options.srcPixelFormat = Media::PixelFormat::RGBA_8888;
-    options.pixelFormat = Media::PixelFormat::RGBA_8888;
-    options.alphaType = Media::AlphaType::IMAGE_ALPHA_TYPE_PREMUL;
-    // If one of the width and height is 0, PixelMap::Create return nullptr.
-    return Media::PixelMap::Create(options);
-}
-
-std::pair<std::shared_ptr<Drawing::Surface>,
-    std::shared_ptr<Media::PixelMap>> RSModifiersDraw::GetSurfaceAndPixelMapByNodeId(NodeId nodeId)
-{
-    std::lock_guard<std::mutex> lock(surfaceMutex_);
-    auto it = surfaceMap_.find(nodeId);
-    if (it != surfaceMap_.end()) {
-        return it->second;
-    }
-    return std::make_pair(nullptr, nullptr);
 }
 
 std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nodeId, bool useDMA)
@@ -336,7 +345,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
 void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
 {
     if (postTask) {
-        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RSModifiersDraw::RemoveSurfaceByNodeId(nodeId); });
+        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RemoveSurfaceByNodeId(nodeId, false); });
         return;
     }
     std::lock_guard<std::mutex> lock(surfaceMutex_);
@@ -350,7 +359,7 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
 {
     if (postTask) {
         RSModifiersDrawThread::Instance().PostTask(
-            [width, height, nodeId]() { RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId); });
+            [width, height, nodeId]() { ResetSurfaceByNodeId(width, height, nodeId, false); });
         return true;
     }
     RemoveSurfaceByNodeId(nodeId);

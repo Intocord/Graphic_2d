@@ -75,7 +75,7 @@ RSCanvasNode::~RSCanvasNode()
         RSHDRManager::Instance().ReduceHDRNum();
     }
 #ifdef RS_ENABLE_HYBRID_RENDER
-    if (GetHybridRender() && RSSystemProperties::GetHybridRenderEnabled()) {
+    if (GetHybridRender()) {
         RSModifiersDraw::RemoveSurfaceByNodeId(GetId(), true);
     }
 #endif

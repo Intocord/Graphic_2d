@@ -29,16 +29,9 @@
 
 namespace OHOS {
 namespace Rosen {
-
-class MemoryHandler;
-
 class RSModifiersDraw {
 public:
     static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
-
-    static void CanvasDraw(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);
-
-    static void ContentDraw(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
     static void RemoveSurfaceByNodeId(NodeId nodeId, bool postTask = false);
 
@@ -47,11 +40,17 @@ public:
     static std::unique_ptr<Media::PixelMap> GetPixelMapByNodeId(NodeId nodeId, bool useDMA = false);
 
 private:
+    using SurfaceAndPixelMap = std::pair<std::shared_ptr<Drawing::Surface>, std::shared_ptr<Media::PixelMap>>;
+
     static sptr<SurfaceBuffer> DmaMemAlloc(
         int32_t width, int32_t height, const std::unique_ptr<Media::PixelMap>& pixelMap);
 
     static std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelMap,
         int32_t width, int32_t height);
+
+    static void ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);
+
+    static void ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
     static void Playback(const std::shared_ptr<Drawing::Surface>& surface,
         const std::shared_ptr<Drawing::DrawCmdList>& cmdList, bool isCanvasType);
@@ -65,11 +64,9 @@ private:
 
     static std::unique_ptr<Media::PixelMap> CreatePixelMap(int32_t width, int32_t height);
 
-    static std::pair<std::shared_ptr<Drawing::Surface>,
-        std::shared_ptr<Media::PixelMap>> GetSurfaceAndPixelMapByNodeId(NodeId nodeId);
+    static SurfaceAndPixelMap GetSurfaceAndPixelMapByNodeId(NodeId nodeId);
 
-    static std::unordered_map<NodeId, std::pair<std::shared_ptr<Drawing::Surface>,
-        std::shared_ptr<Media::PixelMap>>> surfaceMap_;
+    static std::unordered_map<NodeId, SurfaceAndPixelMap> surfaceMap_;
 
     static std::mutex surfaceMutex_;
 };
