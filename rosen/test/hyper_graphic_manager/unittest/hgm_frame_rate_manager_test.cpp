@@ -48,6 +48,8 @@ namespace {
     constexpr int32_t errorVelocity = -1;
     constexpr int32_t strategy3 = 3;
     const std::string testScene = "TestScene";
+    static constexptr char XML_CONTENT[] = R"(<Params name='refreshRate_strategy_config'>
+        <Strategy name= '8' min='60' max='90' dynamicMode='1'>)";
     const GraphicIRect rectF {
         .x = 0,
         .y = 0,
@@ -313,6 +315,10 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
             frameRateMgr.HandleRefreshRateMode(1);
             frameRateMgr.HandleRefreshRateMode(2);
             frameRateMgr.HandleRefreshRateMode(3);
+
+            // HandleXmlModify
+            frameRateMgr.HandleXmlModify(i, "");
+            frameRateMgr.HandleXmlModify(i, XML_CONTENT);
 
             // HandleScreenPowerStatus
             frameRateMgr.HandleScreenPowerStatus(i, ScreenPowerStatus::POWER_STATUS_ON);

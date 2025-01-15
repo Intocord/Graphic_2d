@@ -33,6 +33,7 @@ public:
     void Destroy();
 
     explicit XMLParser() : xmlDocument_(nullptr) {}
+    explicit XMLParser(xmlDoc* doc) : xmlDocument_(doc) {}
 
     ~XMLParser()
     {

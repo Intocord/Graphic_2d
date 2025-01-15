@@ -936,7 +936,23 @@ void HgmFrameRateManager::HandleIdleEvent(bool isIdle)
         DeliverRefreshRateVote({"VOTER_IDLE"}, REMOVE_VOTE);
     }
 }
+void HgmFrameRateManager::HandleXmlModify(pid_t pid, const std::string xmlContent)
+{
+    if (xmlContent.empty()) {
+        HGM_LOGI("HandleXmlModify xmlContent is valid");
+        return;
+    }
 
+    if (pid != DEAFAULT_PID) {
+        cleanPidCallback_[pid].insert(CleanPidCallbackType::XML_MODIFY);
+    }
+    std::unique_ptr<XMLParser> parser =
+        std::make_unique<XMLParser>(xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0));
+    if (parser->Parser() != EXEC_SUCCESS) {
+        HGM_LOGI("HandleXmlModify failed");
+        return;
+    }
+}
 void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
 {
     HGM_LOGI("HandleRefreshRateMode curMode:%{public}d", refreshRateMode);
@@ -1602,6 +1618,9 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
                     break;
                 case CleanPidCallbackType::GAMES:
                     DeliverRefreshRateVote({"VOTER_GAMES"}, false);
+                    break;
+                case CleanPidCallbackType::XML_MODIFY:
+                    HandleXmlModify(DEFAULT_PID, "");
                     break;
                 default:
                     break;

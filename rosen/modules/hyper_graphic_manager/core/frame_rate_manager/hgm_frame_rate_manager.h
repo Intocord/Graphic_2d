@@ -60,6 +60,7 @@ enum CleanPidCallbackType : uint32_t {
     PACKAGE_EVENT,
     TOUCH_EVENT,
     GAMES,
+    XML_MODIFY,
 };
 
 struct VoteInfo {
@@ -128,6 +129,7 @@ public:
     void HandleRefreshRateEvent(pid_t pid, const EventInfo& eventInfo);
     void HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt);
     void HandleDynamicModeEvent(bool enableDynamicModeEvent);
+    viod HandleXmlModify(pid_t pid, const std::string xmlContent);
 
     void CleanVote(pid_t pid);
     int32_t GetCurRefreshRateMode() const { return curRefreshRateMode_; };
