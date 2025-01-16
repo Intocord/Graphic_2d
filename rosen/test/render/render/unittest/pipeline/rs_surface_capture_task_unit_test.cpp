@@ -32,7 +32,7 @@
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_uni_render_judgement.h"
-#include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "platform/common/rs_system_properties.h"
 
 using namespace testing::ext;

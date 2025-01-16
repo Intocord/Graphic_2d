@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "pipeline/rs_render_engine.h"
+#include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/rs_divided_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "string_utils.h"

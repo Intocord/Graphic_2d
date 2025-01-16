@@ -19,7 +19,7 @@
 #include "pipeline/rs_main_thread.h"
 #include "frame_report.h"
 #include "sync_fence.h"
-#include "pipeline/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {

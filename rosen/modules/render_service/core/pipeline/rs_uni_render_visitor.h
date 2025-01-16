@@ -30,7 +30,7 @@
 #include "pipeline/rs_dirty_region_manager.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_pointer_window_manager.h"
-#include "pipeline/rs_uni_hwc_prevalidate_util.h"
+#include "pipeline/hwc/rs_uni_hwc_prevalidate_util.h"
 #include "platform/ohos/overdraw/rs_overdraw_controller.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "visitor/rs_node_visitor.h"

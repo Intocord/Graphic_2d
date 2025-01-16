@@ -18,7 +18,7 @@
 
 #include "iconsumer_surface.h"
 #include "surface.h"
-#include "pipeline/rs_base_render_util.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/rs_render_service_listener.h"
 
 namespace OHOS {

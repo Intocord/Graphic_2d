@@ -17,7 +17,7 @@
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_uni_render_composer_adapter.h"
 #include "rs_test_util.h"
-#include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "mock/mock_hdi_device.h"
 
 using namespace testing;

@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "pipeline/rs_divided_render_util.h"
-#include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "platform/common/rs_system_properties.h"
 #include "recording/recording_canvas.h"
 #include "rs_test_util.h"

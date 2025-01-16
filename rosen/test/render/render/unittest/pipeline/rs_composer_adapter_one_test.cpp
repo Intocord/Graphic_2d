@@ -20,7 +20,7 @@
 #include "mock/mock_hdi_device.h"
 #include "transaction/rs_interfaces.h"
 #include "pipeline/rs_hardware_thread.h"
-#include "pipeline/rs_composer_adapter.h"
+#include "pipeline/render_thread/rs_composer_adapter.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "drawable/rs_display_render_node_drawable.h"
 

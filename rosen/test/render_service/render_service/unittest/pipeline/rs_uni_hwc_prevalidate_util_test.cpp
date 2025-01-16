@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "pipeline/rs_uni_hwc_prevalidate_util.h"
+#include "pipeline/hwc/rs_uni_hwc_prevalidate_util.h"
 #include "rs_test_util.h"
 
 using namespace testing;

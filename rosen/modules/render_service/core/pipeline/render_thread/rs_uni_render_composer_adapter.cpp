@@ -23,7 +23,7 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "params/rs_render_params.h"
-#include "pipeline/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_uni_render_listener.h"
 #include "platform/common/rs_log.h"
 #include "rs_divided_render_util.h"

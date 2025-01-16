@@ -20,8 +20,8 @@
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_uifirst_manager.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "skia_adapter/skia_surface.h"
 
 using namespace testing;

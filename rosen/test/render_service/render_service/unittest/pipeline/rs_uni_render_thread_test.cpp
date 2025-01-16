@@ -15,9 +15,9 @@
 
 #include "gtest/gtest.h"
 
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_base_render_engine.h"
-#include "pipeline/rs_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/rs_main_thread.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_hardware_thread.h"

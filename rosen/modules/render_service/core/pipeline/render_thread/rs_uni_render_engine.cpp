@@ -16,8 +16,8 @@
 #include "common/rs_singleton.h"
 #include "info_collection/rs_layer_compose_collection.h"
 #include "luminance/rs_luminance_control.h"
-#include "pipeline/rs_uni_render_engine.h"
-#include "pipeline/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #ifdef RS_ENABLE_GPU
 #include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
 #endif

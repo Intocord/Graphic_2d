@@ -24,7 +24,7 @@
 
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_render_node.h"
-#include "pipeline/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "platform/ohos/rs_jank_stats.h"
 
 namespace OHOS {

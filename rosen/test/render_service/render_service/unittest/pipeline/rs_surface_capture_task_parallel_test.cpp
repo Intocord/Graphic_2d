@@ -19,7 +19,7 @@
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
-#include "pipeline/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "rs_test_util.h"
 
 using namespace testing;
