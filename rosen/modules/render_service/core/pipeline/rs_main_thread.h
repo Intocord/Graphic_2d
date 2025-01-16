@@ -533,10 +533,10 @@ private:
     // Used for CommitAndReleaseLayers task
     void SetFrameInfo(uint64_t frameCount, bool forceRefreshFlag);
 
-    // Record change status of multi or single display
-    void MultiDisplayChange(bool isMultiDisplay);
-
     void ReportRSFrameDeadline(OHOS::Rosen::HgmCore& hgmCore, bool forceRefreshFlag);
+
+        // Record change status of multi or single display
+    void MultiDisplayChange(bool isMultiDisplay);
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
