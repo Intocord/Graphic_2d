@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -32,14 +32,16 @@ void RSDrawable::Purge()
 
 // ==========================================================================
 
-void RSRenderModifier::AttachProperty(RSModifierType type, const std::shared_ptr<RSRenderPropertyBase>& property)
+std::map<RSModifierType, RSRenderModifier::Constructor> RSRenderModifier::ConstructorLUT_;
+
+void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property)
 {
     auto [it, isInserted] = properties_.try_emplace(type, property);
     if (!isInserted) {
         //
     }
 }
-void RSRenderModifier::DetachProperty(RSModifierType type)
+void RSRenderModifier::DetachProperty(RSPropertyType type)
 {
     properties_.erase(type);
 }
@@ -55,27 +57,6 @@ void RSRenderModifier::Apply(RSModifierContext& context)
 void RSRenderModifier::Purge()
 {
     needApply_ = true;
-}
-
-// ===========================================================================
-
-//
-void RSTransformModifier::onApply(RSModifierContext& context)
-{
-    if (!needApply_) {
-        return;
-    }
-    needApply_ = false;
-    needSync_ = true;
-    // collect transform from properties to staging matrix
-}
-void RSTransformModifier::onSync()
-{
-    std::swap(stagingMatrix_, renderMatrix_);
-}
-void RSTransformModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
-{
-    canvas.ConcatMatrix(renderMatrix_);
 }
 
 // ===========================================================================
@@ -98,13 +79,42 @@ void RSDisplayListRenderModifier::Purge()
     needApply_ = true;
     needSync_ = true;
 }
-// ===========================================================================
-void RSBorderRenderModifier::onApply(RSModifierContext& context) {}
-// ===========================================================================
 
-void RSCustomRenderModifier::onApply(RSModifierContext& context)
-{
-    stagingDrawCmd_ = std::make_shared<Drawing::DrawCmdList>();
+
+bool RSRenderModifier::Marshalling(Parcel& parcel) const {
+    return RSMarshallingHelper::Marshalling(parcel, GetType()) && RSMarshallingHelper::Marshalling(parcel, id_) && 
+           RSMarshallingHelper::Marshalling(parcel, properties_);
 }
 
+RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
+    RSModifierType type = RSModifierType::INVALID;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
+        return nullptr;
+    }
+    auto it = ConstructorLUT_.find(type);
+    if (it == ConstructorLUT_.end()) {
+        return nullptr;
+    }
+    RSRenderModifier* ret = it->second();
+    if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) || !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
+        delete ret;
+        return nullptr;
+    }
+    for (auto& [type, property]: ret->properties_) {
+        // Attach property to RSRenderModifier
+        (void)type;
+        // property->Attach(ret)
+    }
+    return ret;
+}
+
+// ===========================================================================
+template<RSModifierType type>
+void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
+{
+    // TODO: map RSModifierType to RSPropertyType
+    auto drawCmdType = RSPropertyType::CONTENT_STYLE;
+
+    stagingDrawCmd_ = Getter<std::shared_ptr<RSDrawable>>(drawCmdType, nullptr);
+}
 } // namespace OHOS::Rosen::ModifierNG

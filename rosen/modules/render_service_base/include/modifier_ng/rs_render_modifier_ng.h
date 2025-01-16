@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -21,6 +21,7 @@
 #include "common/rs_macros.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_render_property.h"
+#include "modifier_ng/rs_render_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -62,20 +63,57 @@ public:
     void Apply(RSModifierContext& context);
     void Purge() override;
 
-    void AttachProperty(RSModifierType type, const std::shared_ptr<RSRenderPropertyBase>& property);
-    void DetachProperty(RSModifierType type);
+    void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
+    void DetachProperty(RSPropertyType type);
+
+    virtual ModifierNG::RSModifierType GetType() const = 0;
+
+    bool Marshalling(Parcel& parcel) const;
+    [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
 
 protected:
     RSRenderModifier() = default;
     ~RSRenderModifier() override = default;
 
-    // only accept properties on white list ?
-    std::map<RSModifierType, std::shared_ptr<RSRenderPropertyBase>> properties_;
-
     virtual void onApply(RSModifierContext& context) = 0;
-    ModifierId id_;
 
+    // only accept properties on white list ?
+    ModifierId id_;
     bool needApply_ = true;
+
+    // sub-class should not directly access properties_, use GetPropertyValue instead
+    std::map<RSPropertyType, std::shared_ptr<RSRenderPropertyBase>> properties_;
+
+    template <typename T>
+    inline T Getter(RSPropertyType type, T defaultValue) const {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return defaultValue;
+        }
+        auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
+        return property->Get();
+    }
+    template<template<typename> class PropertyType, typename T>
+    inline void Setter(RSPropertyType type, T value)
+    {
+        auto it = properties_.find(type);
+        if (it != properties_.end()) {
+            std::static_pointer_cast<PropertyType<T>>(it->second);
+        } else {
+            // should not happen
+        }
+    }
+
+    using Constructor = std::function<RSRenderModifier*()>;
+    struct ConstructorRegister {
+        ConstructorRegister(RSModifierType type, Constructor constructor) {
+            ConstructorLUT_.emplace(type, constructor);
+        }
+    };
+
+private:
+    static std::map<RSModifierType, Constructor> ConstructorLUT_;
+    friend class RSModifier;
 };
 
 // =============================================
@@ -98,41 +136,19 @@ protected:
     friend class RSDisplayListModifierUpdater;
 };
 
-// =============================================
-// matrix
-class RSB_EXPORT RSTransformModifier : public RSRenderModifier {
-public:
-    RSTransformModifier() = default;
-    ~RSTransformModifier() override = default;
-
-    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
-
-private:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
-
-    // Staging Value
-    Drawing::Matrix stagingMatrix_;
-    // Render Value
-    Drawing::Matrix renderMatrix_;
-};
-
-class RSB_EXPORT RSBorderRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSBorderRenderModifier() = default;
-
-private:
-    void onApply(RSModifierContext& context) override;
-};
-
 // Holds DrawCmdList
+template<RSModifierType type>
 class RSB_EXPORT RSCustomRenderModifier : public RSDisplayListRenderModifier {
 public:
-    RSCustomRenderModifier(std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> cmdList)
-    {}
+    RSCustomRenderModifier() = default;
+    ~RSCustomRenderModifier() override = default;
+
+    static inline constexpr auto Type = type;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
 
 private:
     void onApply(RSModifierContext& context) override;
 };
+
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_H

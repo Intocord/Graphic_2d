@@ -19,6 +19,7 @@
 #include "common/rs_macros.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "modifier/rs_property.h"
+#include "modifier_ng/rs_render_modifier_ng_type.h"
 
 namespace OHOS::Rosen::ModifierNG
 {
@@ -29,20 +30,44 @@ public:
 
     ModifierId GetId() const { return id_; }
 
-    void AttachProperty(RSModifierType type, std::shared_ptr<RSPropertyBase> property);
-    void DetachProperty(RSModifierType type);
-
     void onAttach(RSNode& node);
     void onDetach();
+
+    void AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
+    void DetachProperty(ModifierNG::RSPropertyType type);
+
+    virtual ModifierNG::RSModifierType GetType() const = 0;
 
 protected:
     RSModifier() = default;
     ~RSModifier() = default;
 
-    virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier();
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier();
+
+    template<typename T>
+    inline T Getter(RSPropertyType type, T defaultValue) const
+    {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return defaultValue;
+        }
+        auto property = std::static_pointer_cast<RSProperty<T>>(it->second);
+        return property->Get();
+    }
+    template<template<typename> class PropertyType = RSAnimatableProperty, typename T>
+    inline void Setter(RSPropertyType type, T value)
+    {
+        auto it = properties_.find(type);
+        if (it != properties_.end()) {
+            std::static_pointer_cast<PropertyType<T>>(it->second);
+        } else {
+            std::shared_ptr<RSPropertyBase> property = std::make_shared<PropertyType<T>>(value);
+            AttachProperty(type, property);
+        }
+    }
 
     // only accept properties on white list ?
-    std::map<RSModifierType, std::shared_ptr<RSPropertyBase>> properties_;
+    std::map<ModifierNG::RSPropertyType, std::shared_ptr<RSPropertyBase>> properties_;
     ModifierId id_;
 
     std::weak_ptr<RSNode> node_;
@@ -50,13 +75,7 @@ protected:
     friend class OHOS::Rosen::RSNode;
 };
 
-class RSC_EXPORT RSBorderModifier : public RSModifier {
-public: 
-    RSBorderModifier() = default;
 
-protected:
-    std::shared_ptr<RSRenderModifier> CreateRenderModifier() override;
-};
 } // namespace OHOS::Rosen::ModifierNG
 
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H

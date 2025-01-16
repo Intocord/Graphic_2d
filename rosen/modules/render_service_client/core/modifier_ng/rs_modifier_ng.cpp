@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,9 +22,14 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSModifier::AttachProperty(RSModifierType type, std::shared_ptr<RSPropertyBase> property)
+void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property)
 {
+    // replace existing property if any
+    // TODO: maybe we should do this in a additive way?
     properties_[type] = property;
+    // actually do the detach
+    // property->AttachModifier(shared_from_this());
+
     auto node = node_.lock();
     if (!node) {
         // not attached yet
@@ -40,9 +45,11 @@ void RSModifier::AttachProperty(RSModifierType type, std::shared_ptr<RSPropertyB
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
-void RSModifier::DetachProperty(RSModifierType type)
+void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
 {
     properties_.erase(type);
+    // actually do the detach
+    // property->DetachModifier(shared_from_this());
     
     auto node = node_.lock();
     if (!node) {
@@ -62,16 +69,34 @@ void RSModifier::DetachProperty(RSModifierType type)
 void RSModifier::onAttach(RSNode& node)
 {
     node_ = node.weak_from_this();
+    // todo
 }
 
 void RSModifier::onDetach()
 {
     node_.reset();
+    // todo
 }
 
-std::shared_ptr<RSRenderModifier> RSBorderModifier::CreateRenderModifier()
+std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
 {
-    // TODO: create render modifier from *this*, with all the properties
-    return std::make_shared<RSBorderRenderModifier>();
+    auto it = RSRenderModifier::ConstructorLUT_.find(GetType());
+    if (it == RSRenderModifier::ConstructorLUT_.end()) {
+        return nullptr;
+    }
+    auto rawPointer = it->second();
+    if (rawPointer == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<RSRenderModifier> renderModifier(
+        rawPointer, [](RSRenderModifier* rawPointer) { delete rawPointer; });
+    // renderModifier.reset(rawPointer);
+    renderModifier->id_ = id_;
+    for (auto& [type, property]: properties_) {
+        renderModifier->properties_.emplace(type, property->GetRenderProperty());
+    }
+    // this function is only called before marshalling, no need to actually attach properties
+    return renderModifier;
 }
+
 } // namespace OHOS::Rosen::ModifierNG

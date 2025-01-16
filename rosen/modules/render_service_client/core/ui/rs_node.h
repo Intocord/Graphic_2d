@@ -196,6 +196,9 @@ public:
     template<typename ModifierName, typename PropertyName, typename T>
     void SetProperty(RSModifierType modifierType, T value);
 
+    template<typename ModifierType, auto setter, typename T>
+    void SetPropertyNG(RSModifierType modifierType, T value);
+
     virtual void SetBounds(const Vector4f& bounds);
     virtual void SetBounds(float positionX, float positionY, float width, float height);
     virtual void SetBoundsWidth(float width);

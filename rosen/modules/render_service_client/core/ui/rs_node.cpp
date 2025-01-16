@@ -620,6 +620,8 @@ void RSNode::SetProperty(RSModifierType modifierType, T value)
     AddModifier(propertyModifier);
 }
 
+
+
 // alpha
 void RSNode::SetAlpha(float alpha)
 {

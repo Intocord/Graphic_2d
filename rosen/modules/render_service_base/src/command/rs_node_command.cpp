@@ -215,7 +215,8 @@ void RSNodeCommandHelper::RemoveModifierNG(RSContext& context, NodeId nodeId, Mo
         // node->RemoveModifier(propertyId);
     }
 }
-void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext &context, NodeId nodeId, ModifierId modifierId, RSModifierType type, std::shared_ptr<RSRenderPropertyBase> prop)
+void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
+    ModifierNG::RSPropertyType type, std::shared_ptr<RSRenderPropertyBase> prop)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
@@ -229,7 +230,8 @@ void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext &context, NodeId no
     // modifier->AttachProperty(type, prop);
 }
 
-void RSNodeCommandHelper::ModifierNGDetachProperty(RSContext &context, NodeId nodeId, ModifierId modifierId, RSModifierType type)
+void RSNodeCommandHelper::ModifierNGDetachProperty(
+    RSContext& context, NodeId nodeId, ModifierId modifierId, ModifierNG::RSPropertyType type)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
