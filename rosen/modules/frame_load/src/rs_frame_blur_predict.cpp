@@ -84,9 +84,7 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPredictively()
     }
     RS_TRACE_NAME_FMT("predict current %d frame", predictDrawLargeAreaBlur_.first);
     if (predictDrawLargeAreaBlur_.first) {
-        
     } else {
-
     }
     predictDrawLargeAreaBlur_.first = false;
 }
@@ -97,7 +95,6 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPrecisely()
     if (predictDrawLargeAreaBlur_.second) {
         predictBegin_.store(true);
     } else {
-
     }
     predictDrawLargeAreaBlur_.second = false;
 }
