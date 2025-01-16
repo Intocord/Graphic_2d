@@ -63,6 +63,38 @@ namespace OHOS {
         return str;
     }
 
+    void HdiBackendFuzzTest001(){
+        // get data
+        void* data1 = static_cast<void*>(GetStringFromData(STR_LEN).data());
+        uint32_t deviceId = GetData<uint32_t>();
+        int64_t period = GetData<int64_t>();
+        int64_t timestamp = GetData<int64_t>();
+        bool enabled = GetData<bool>();
+        uint32_t screenId = GetData<uint32_t>();
+        HdiDevice* hdiDevice = HdiDevice::GetInstance();
+        HdiBackend* hdiBackend_ = HdiBackend::GetInstance();
+
+        // test
+        hdiBackend_->RegScreenHotplug(nullptr, nullptr);
+        hdiBackend_->RegScreenRefresh(nullptr, nullptr);
+        hdiBackend_->RegHwcDeadListener(nullptr, nullptr);
+        hdiBackend_->SetPendingMode(nullptr, period, timestamp);
+        hdiBackend_->Repaint(nullptr);
+        hdiBackend_->StartSample(nullptr);
+        hdiBackend_->SetVsyncSamplerEnabled(nullptr, false);
+        hdiBackend_->GetVsyncSamplerEnabled(nullptr);
+        if (enabled) {
+            hdiBackend_->OnHdiBackendRefreshEvent(deviceId, data1);
+        } else {
+            hdiBackend_->OnHdiBackendRefreshEvent(deviceId, nullptr);
+        }
+        hdiBackend_->OnHdiBackendHotPlugEvent(deviceId, enabled, nullptr);
+        hdiBackend_->OnScreenHotplug(screenId, false);
+        hdiBackend_->OnScreenHotplug(screenId, true);
+        hdiBackend_->SetHdiBackendDevice(nullptr);
+        hdiBackend_->SetHdiBackendDevice(hdiDevice);
+    }
+
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     {
         if (data == nullptr) {
@@ -116,6 +148,7 @@ namespace OHOS {
         hdiBackend_->ResetDevice();
         hdiBackend_->SetHdiBackendDevice(hdiDevice);
 
+        HdiBackendFuzzTest001();
         return true;
     }
 }
