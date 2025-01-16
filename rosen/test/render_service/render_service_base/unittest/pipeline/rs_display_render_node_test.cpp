@@ -764,17 +764,16 @@ HWTEST_F(RSDisplayRenderNodeTest, SetColorSpaceTest, TestSize.Level1)
 HWTEST_F(RSDisplayRenderNodeTest, HdrVideoTest, TestSize.Level1)
 {
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
-    displayNode->SetHdrVideo(true, HDR_TYPE::VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
-    displayNode->SetHdrVideo(false, HDR_TYPE::VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
-    displayNode->SetHdrVideo(true, HDR_TYPE::AIHDR_VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
-    displayNode->SetHdrVideo(false, HDR_TYPE::AIHDR_VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
+    displayNode->SetHdrVideo(false, HdrStatus::HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), HdrStatus::HDR_VIDEO);
+    displayNode->SetHdrVideo(true, HdrStatus::HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), HdrStatus::NO_HDR);
+    displayNode->SetHdrVideo(false, HdrStatus::AI_HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), HdrStatus::AI_HDR_VIDEO);
+    displayNode->SetHdrVideo(true, HdrStatus::AI_HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), HdrStatus::NO_HDR);
+    displayNode->SetHdrVideo(false, HdrStatus::HDR_VIDEO);
+    displayNode->SetHdrVideo(false, HdrStatus::AI_HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetHdrVideo(), HdrStatus::HDR_VIDEO | HdrStatus::AI_HDR_VIDEO);
 }
 } // namespace OHOS::Rosen
