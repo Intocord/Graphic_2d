@@ -73,6 +73,7 @@ constexpr int MIN_OVERLAP = 2;
 constexpr float DEFAULT_HDR_RATIO = 1.0f;
 constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
 constexpr float GAMMA2_2 = 2.2f;
+constexpr uint32_t DEFAULT_DYNAMIC_METADATA_SIZE = 50;
 constexpr uint32_t API14 = 14;
 constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
 
@@ -162,7 +163,14 @@ void UpdateSurfaceNodeNit(const sptr<SurfaceBuffer>& surfaceBuffer, RSSurfaceRen
         scaler = surfaceNode.GetHDRBrightness() * (scaler - 1.0f) + 1.0f;
     } else {
         const auto& data = *reinterpret_cast<HdrStaticMetadata*>(hdrStaticMetadataVec.data());
-        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel, surfaceNode.GetHDRBrightness());
+        uint32_t dynamicMetadataSize = DEFAULT_DYNAMIC_METADATA_SIZE;
+        std::vector<uint8_t> hdrDynamicMetadataVec;
+        GSError ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, hdrDynamicMetadataVec);
+        if (ret == GSERROR_OK) {
+            dynamicMetadataSize = hdrDynamicMetadataVec.size();
+        }
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel, dynamicMetadataSize,
+            surfaceNode.GetHDRBrightness());
     }
 
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
