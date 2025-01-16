@@ -27,6 +27,7 @@
 #include "vsync_type.h"
 #include "vsync_generator.h"
 #include <rs_trace.h>
+#include <vector>
 #include "scoped_trace_fmt.h"
 
 #ifdef COMPOSER_SCHED_ENABLE
@@ -1166,6 +1167,25 @@ constexpr pid_t VSyncDistributor::ExtractPid(uint64_t id)
     constexpr uint32_t bits = 32u;
     return static_cast<pid_t>(id >> bits);
 }
+
+std::vector<uint64_t> VSyncDistributor::GetSurfaceNodeLinkerIds(uint64_t windowNodeId)
+{
+    std::lock_guard<std::mutex> locker(mutex_);
+    auto iter = connectionsMap_.find(windowNodeId);
+    if (iter == connectionsMap_.end()) {
+        return {};
+    }
+
+    std::vector<uint64_t> connectionLinkerIds {};
+    for (auto& connection : iter->second) {
+        if (connection != nullptr) {
+            connectionLinkerIds.push_back(connection->id_);
+        }
+    }
+
+    return connectionLinkerIds;
+}
+
 
 VsyncError VSyncDistributor::SetQosVSyncRate(uint64_t windowNodeId, int32_t rate, bool isSystemAnimateScene)
 {

@@ -19,6 +19,7 @@
 #include <ratio>
 #include <thread>
 #include <unordered_set>
+#include <vector>
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "pipeline/rs_main_thread.h"
@@ -243,9 +244,13 @@ void RSVsyncRateReduceManager::NotifyVRates()
     }
     linkersRateMap_.clear();
     for (const auto& [nodeId, rate]: vSyncRateMap_) {
-        uint64_t linkerId = windowLinkerMap_[nodeId];
+        std::vector<uint64_t> linkerIds = appVSyncDistributor_->GetSurfaceNodeLinkerIds(nodeId);
         if (rate != 0) {
-            linkersRateMap_.emplace(linkerId, rate);
+            for (auto linkerId : linkerIds) {
+                linkersRateMap_.emplace(linkerId, rate);
+                RS_OPTIONAL_TRACE_NAME_FMT("NotifyVRates nodeId=%" PRIu64 " rate=%d isSysAnimate=%d", nodeId, rate,
+                    isSystemAnimatedScenes_);
+            }
         }
         auto iter = lastVSyncRateMap_.find(nodeId);
         if (iter != lastVSyncRateMap_.end() && iter->second == rate) {
@@ -253,8 +258,6 @@ void RSVsyncRateReduceManager::NotifyVRates()
         }
         needPostTask_.exchange(true);
         appVSyncDistributor_->SetQosVSyncRate(nodeId, rate, isSystemAnimatedScenes_);
-        RS_OPTIONAL_TRACE_NAME_FMT("NotifyVRates nodeId=%" PRIu64 " rate=%d isSysAnimate=%d", nodeId, rate,
-            isSystemAnimatedScenes_);
     }
 
     lastVSyncRateMap_ = vSyncRateMap_;

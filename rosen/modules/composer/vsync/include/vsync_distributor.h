@@ -147,6 +147,8 @@ public:
     void SetHasNativeBuffer();
     void PrintConnectionsStatus();
 
+    // used by VRate
+    std::vector<uint64_t> GetSurfaceNodeLinkerIds(uint64_t windowNodeId);
 private:
 
     // check, add more info
