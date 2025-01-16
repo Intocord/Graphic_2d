@@ -1465,9 +1465,9 @@ HWTEST_F(RSSurfaceRenderNodeUniTest, UpdateSurfaceDefaultSizeTest001, TestSize.L
  * @tc.name: NeedClearBufferCacheTest001
  * @tc.desc: Test NeedClearBufferCache with buffer and preBuffer
  * @tc.type: FUNC
- * @tc.require: issueIBF44R
+ * @tc.require:
  */
-HWTEST_F(RSSurfaceRenderNodeUnitTest, NeedClearBufferCacheTest001, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeUniTest, NeedClearBufferCacheTest001, TestSize.Level1)
 {
     auto testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
     ASSERT_NE(testNode, nullptr);
@@ -1532,7 +1532,7 @@ HWTEST_F(RSSurfaceRenderNodeUnitTest, NeedClearBufferCacheTest003, TestSize.Leve
  * @tc.name: RegisterBufferAvailableListenerTest001
  * @tc.desc: test results of RegisterBufferAvailableListener
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issueIBF44R
  */
 HWTEST_F(RSSurfaceRenderNodeUniTest, RegisterBufferAvailableListenerTest001, TestSize.Level1)
 {
