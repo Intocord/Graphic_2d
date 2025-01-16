@@ -26,6 +26,7 @@ namespace Rosen {
 #undef LOG_TAG
 #define LOG_TAG "OHOS::RS"
 #define LOGI(fmt, ...) HILOG_INFO(LOG_CORE, fmt, ##__VA_ARGS__)
+#define LOGD(fmt, ...) HILOG_INFO(LOG_CORE, fmt, ##__VA_ARGS__)
 #define LOGE(fmt, ...) HILOG_ERROR(LOG_CORE, fmt, ##__VA_ARGS__)
 RsFrameBlurPredict& RsFrameBlurPredict::GetInstance()
 {
@@ -50,7 +51,7 @@ void RsFrameBlurPredict::AdjustCurrentFrameDrawLargeAreaBlurFrequencyPredictivel
     }
 }
 
-bool RsFrameBlurPredict::UpdateCurrentFrameDrawLargeAreaBlurFrequencyPrecisely()
+void RsFrameBlurPredict::UpdateCurrentFrameDrawLargeAreaBlurFrequencyPrecisely()
 {
     if (isValidBlurFrame_.load()) {
         GetCurrentFrameDrawLargeAreaBlurPrecisely();
