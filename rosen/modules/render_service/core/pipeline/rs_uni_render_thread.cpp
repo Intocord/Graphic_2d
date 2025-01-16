@@ -774,7 +774,7 @@ void RSUniRenderThread::DumpMem(DfxString& log)
     });
 }
 
-void ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache)
+void RSUniRenderThread::ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache)
 {
     std::weak_ptr<RSUniRenderEngine> weakUniRenderEngine = uniRenderEngine_;
     PostTask([weakUniRenderEngine, unmappedCache]() {
