@@ -36,6 +36,12 @@ enum CLOSEHDR_SCENEID : uint32_t {
     CLOSEHDR_SCENEID_MAX
 };
 
+enum HdrStatus : uint32_t {
+    NO_HDR = 0,
+    HDR_VIDEO,
+    AI_HDR_VIDEO
+};
+
 class RSB_EXPORT RSLuminanceControl {
 public:
     RSLuminanceControl(const RSLuminanceControl&) = delete;
@@ -46,7 +52,8 @@ public:
     RSB_EXPORT static RSLuminanceControl& Get();
     RSB_EXPORT void Init();
 
-    RSB_EXPORT bool SetHdrStatus(ScreenId screenId, bool isHdrOn, int32_t type = HDR_TYPE::PHOTO);
+    RSB_EXPORT bool SetHdrStatus(ScreenId screenId, HdrStatus hdrstatus,
+        int32_t type = HDR_TYPE::PHOTO);
     RSB_EXPORT bool IsHdrOn(ScreenId screenId);
     RSB_EXPORT bool IsDimmingOn(ScreenId screenId);
     RSB_EXPORT void DimmingIncrease(ScreenId screenId);

@@ -500,17 +500,16 @@ public:
     void HandleCurMainAndLeashSurfaceNodes();
 
     // HDR Video
-    void SetHdrVideo(bool hasHdrVideo, HDR_TYPE hdrVideoType) {
-        hasHdrVideo_ = hasHdrVideo;
-        hdrVideoType_ = hdrVideoType;
-    }
-
-    HDR_TYPE GetHdrVideoType() const
+    void SetHdrVideo(bool isNeedResetStatus, HdrStatus hdrVideoStatus)
     {
-        return hdrVideoType_;
+        if (isNeedResetStatus) {
+            hasHdrVideo_ = HdrStatus::NO_HDR;
+            return;
+        }
+        hasHdrVideo_ = static_cast<HdrStatus>(hasHdrVideo_ | hdrVideoStatus);
     }
 
-    bool GetHdrVideo() const
+    HdrStatus GetHdrVideo() const
     {
         return hasHdrVideo_;
     }
@@ -550,7 +549,6 @@ private:
     mutable bool isNeedWaitNewScbPid_ = false;
     bool curZoomState_ = false;
     bool preZoomState_ = false;
-    bool hasHdrVideo_ = false;
     CompositeType compositeType_ { HARDWARE_COMPOSITE };
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     ScreenRotation originScreenRotation_ = ScreenRotation::ROTATION_0;
@@ -562,7 +560,8 @@ private:
     int32_t currentScbPid_ = -1;
     int32_t lastScbPid_ = -1;
     // HDR Video
-    HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;
+    HdrStatus hasHdrVideo_ = HdrStatus::NO_HDR;
+
     uint64_t screenId_ = 0;
     // Use in MultiLayersPerf
     size_t surfaceCountForMultiLayersPerf_ = 0;
