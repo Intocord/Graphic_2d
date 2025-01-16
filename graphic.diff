@@ -1,0 +1,193 @@
+diff --git a/rosen/modules/render_service/BUILD.gn b/rosen/modules/render_service/BUILD.gn
+index 8ac87e0817..081626e341 100644
+--- a/rosen/modules/render_service/BUILD.gn
++++ b/rosen/modules/render_service/BUILD.gn
+@@ -129,6 +129,9 @@ ohos_shared_library("librender_service") {
+     "core/feature_cfg/xml_parser/xml_parser_base.cpp",
+   ]
+ 
++  #blurPredict
++  sources += [ "$rosen_root/modules/frame_load/src/rs_frame_blur_predict.cpp", ]
++
+   #dfx
+   sources += [ "core/drawable/dfx/rs_skp_capture_dfx.cpp" ]
+ 
+@@ -233,6 +236,7 @@ ohos_shared_library("librender_service") {
+     "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
+     "$graphic_2d_root/rosen/modules/create_pixelmap_surface/include",
+     "$graphic_2d_root/rosen/modules/graphics_effect/include",
++    "$graphic_2d_root/rosen/modules/frame_load/include",
+   ]
+   if (use_video_processing_engine) {
+     include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+diff --git a/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp b/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
+index 8f941ae8d5..ea94edcee9 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp
+@@ -142,6 +142,8 @@
+ 
+ // cpu boost
+ #include "c/ffrt_cpu_boost.h"
++// blur predict
++#include "rs_frame_blur_predict.h"
+ 
+ using namespace FRAME_TRACE;
+ static const std::string RS_INTERVAL_NAME = "renderservice";
+@@ -428,6 +430,7 @@ void RSMainThread::Init()
+         ClearNeedDropframePidList();
+         WaitUntilUnmarshallingTaskFinished();
+         ProcessCommand();
++        RsFrameBlurPredict::GetInstance().AdjustCurrentFrameDrawLargeAreaBlurFrequencyPredictively();
+         UpdateSubSurfaceCnt();
+         Animate(timestamp_);
+         CollectInfoForHardwareComposer();
+@@ -440,6 +443,7 @@ void RSMainThread::Init()
+         ffrt_cpu_boost_start(CPUBOOST_START_POINT);
+         // may mark rsnotrendering
+         Render(); // now render is traverse tree to prepare
++        RsFrameBlurPredict::GetInstance().UpdateCurrentFrameDrawLargeAreaBlurFrequencyPrecisely();
+         // cpu boost feature end
+         ffrt_cpu_boost_end(CPUBOOST_START_POINT);
+         TraverseCanvasDrawingNodesNotOnTree();
+@@ -877,31 +881,6 @@ void RSMainThread::Start()
+     }
+ }
+ 
+-void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPredictively()
+-{
+-    if (!predictBegin_) {
+-        RS_TRACE_NAME("prediction invalid frame");
+-        return;
+-    }
+-    if (predictDrawLargeAreaBlur_.first) {
+-        RS_TRACE_NAME("prediction current long frame");
+-    } else {
+-        RS_TRACE_NAME("prediction current short frame");
+-    }
+-    predictDrawLargeAreaBlur_.first = false;
+-}
+-
+-void RSMainThread::GetCurrentFrameDrawLargeAreaBlurPrecisely()
+-{
+-    if (predictDrawLargeAreaBlur_.second) {
+-        RS_TRACE_NAME("precise current long frame");
+-        predictBegin_ = true;
+-    } else {
+-        RS_TRACE_NAME("precise current short frame");
+-    }
+-    predictDrawLargeAreaBlur_.second = false;
+-}
+-
+ void RSMainThread::ProcessCommand()
+ {
+     RSUnmarshalThread::Instance().ClearTransactionDataStatistics();
+@@ -2222,8 +2201,6 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
+         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
+         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
+         rootNode->QuickPrepare(uniVisitor);
+-        uniVisitor->GetPredictDrawLargeAreaBlur(predictDrawLargeAreaBlur_);
+-        uniVisitor->ResetPredictDrawLargeAreaBlur();
+         if (deviceType_ != DeviceType::PHONE) {
+             RSUniRenderUtil::MultiLayersPerf(uniVisitor->GetLayerNum());
+         }
+diff --git a/rosen/modules/render_service/core/pipeline/rs_main_thread.h b/rosen/modules/render_service/core/pipeline/rs_main_thread.h
+index 2329d3f87c..635862f469 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_main_thread.h
++++ b/rosen/modules/render_service/core/pipeline/rs_main_thread.h
+@@ -411,8 +411,6 @@ private:
+     RSMainThread& operator=(const RSMainThread&&) = delete;
+ 
+     void OnVsync(uint64_t timestamp, uint64_t frameCount, void* data);
+-    void GetCurrentFrameDrawLargeAreaBlurPredictively();
+-    void GetCurrentFrameDrawLargeAreaBlurPrecisely();
+     void ProcessCommand();
+     void UpdateSubSurfaceCnt();
+     void Animate(uint64_t timestamp);
+@@ -594,8 +592,6 @@ private:
+     // for statistic of jank frames
+     std::atomic_bool discardJankFrames_ = false;
+     std::atomic_bool skipJankAnimatorFrame_ = false;
+-    bool predictBegin_ = false;
+-    std::pair<bool, bool> predictDrawLargeAreaBlur_ = {false, false};
+     pid_t lastCleanCachePid_ = -1;
+     int preHardwareTid_ = -1;
+     int32_t unmarshalFinishedCount_ = 0;
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
+index 03e26af5f4..7270fe0630 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.cpp
+@@ -63,6 +63,9 @@
+ #include "rs_profiler_capture_recorder.h"
+ #endif
+ 
++// blur predict
++#include "rs_frame_blur_predict.h"
++
+ namespace OHOS {
+ namespace Rosen {
+ namespace {
+@@ -1447,14 +1450,6 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
+     return IsLeashAndHasMainSubNode(node);
+ }
+ 
+-void RSUniRenderVisitor::PredictDrawLargeAreaBlur(RSRenderNode& node, std::pair<bool, bool>& predictDrawLargeAreaBlur)
+-{
+-    std::pair<bool, bool> nodeDrawLargeAreaBlur = {false, false};
+-    node.NodeDrawLargeAreaBlur(nodeDrawLargeAreaBlur);
+-    predictDrawLargeAreaBlur.first = predictDrawLargeAreaBlur.first || nodeDrawLargeAreaBlur.first;
+-    predictDrawLargeAreaBlur.second = predictDrawLargeAreaBlur.second || nodeDrawLargeAreaBlur.second;
+-}
+-
+ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
+ {
+     MergeRemovedChildDirtyRegion(node, true);
+@@ -2862,7 +2857,7 @@ void RSUniRenderVisitor::CheckMergeDisplayDirtyByTransparentFilter(
+                 globalFilter_.insert(*it);
+             }
+             filterNode->PostPrepareForBlurFilterNode(*(curDisplayNode_->GetDirtyManager()), needRequestNextVsync_);
+-            PredictDrawLargeAreaBlur(*filterNode, predictDrawLargeAreaBlur_);
++            RsFrameBlurPredict::GetInstance().PredictDrawLargeAreaBlur(*filterNode);
+         }
+     }
+ }
+@@ -3508,7 +3503,7 @@ void RSUniRenderVisitor::CollectFilterInfoAndUpdateDirty(RSRenderNode& node,
+     }
+     if (curSurfaceNode_ && !isNodeAddedToTransparentCleanFilters) {
+         node.PostPrepareForBlurFilterNode(dirtyManager, needRequestNextVsync_);
+-        PredictDrawLargeAreaBlur(node, predictDrawLargeAreaBlur_);
++        RsFrameBlurPredict::GetInstance().PredictDrawLargeAreaBlur(node);
+     }
+ }
+ 
+diff --git a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
+index be25016581..e3b2d44120 100644
+--- a/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
++++ b/rosen/modules/render_service/core/pipeline/rs_uni_render_visitor.h
+@@ -132,19 +132,6 @@ public:
+         screenInfo_ = screenInfo;
+     }
+ 
+-    void PredictDrawLargeAreaBlur(RSRenderNode& node, std::pair<bool, bool>& predictDrawLargeAreaBlur);
+-    void GetPredictDrawLargeAreaBlur(std::pair<bool, bool>& predictDrawLargeAreaBlur)
+-    {
+-        predictDrawLargeAreaBlur.first = predictDrawLargeAreaBlur_.first;
+-        predictDrawLargeAreaBlur.second = predictDrawLargeAreaBlur_.second;
+-    }
+-
+-    void ResetPredictDrawLargeAreaBlur()
+-    {
+-        predictDrawLargeAreaBlur_.first = false;
+-        predictDrawLargeAreaBlur_.second = false;
+-    }
+-
+     // Use in updating hwcnode hardware state with background alpha
+     void UpdateHardwareStateByHwcNodeBackgroundAlpha(const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes);
+ 
+@@ -448,7 +435,6 @@ private:
+     bool ancoHasGpu_ = false;
+     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
+     uint32_t layerNum_ = 0;
+-    std::pair<bool, bool> predictDrawLargeAreaBlur_ = {false, false};
+ 
+     NodeId clonedSourceNodeId_ = INVALID_NODEID;
+ };
