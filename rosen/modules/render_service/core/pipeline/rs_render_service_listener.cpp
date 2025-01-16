@@ -119,7 +119,7 @@ void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
         surfaceHandler->ResetBufferAvailableCount();
         std::set<uint32_t> tmpSet;
         node->NeedClearPreBuffer(tmpSet);
-        RSMainThread::Instance()->AddToUnUnmappedCacheSet(tmpSet);
+        RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);
     });
 }
 
@@ -136,7 +136,7 @@ void RSRenderServiceListener::OnGoBackground()
         RS_LOGD("RsDebug RSRenderServiceListener::OnGoBackground node id:%{public}" PRIu64, node->GetId());
         std::set<uint32_t> tmpSet;
         node->NeedClearBufferCache(tmpSet);
-        RSMainThread::Instance()->AddToUnUnmappedCacheSet(tmpSet);
+        RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);
         surfaceHandler->ResetBufferAvailableCount();
         surfaceHandler->CleanCache();
         node->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);

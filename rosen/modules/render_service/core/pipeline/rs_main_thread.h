@@ -397,13 +397,13 @@ public:
 
     void EndGPUDraw();
 
-    struct GPUCompositorCache {
-        GPUImageCache()
+    struct GPUCompositonCacheGuard {
+        GPUCompositonCacheGuard()
         {
             RSMainThread::Instance()->StartGPUDraw();
         }
 
-        ~GPUCompositorCache()
+        ~GPUCompositonCacheGuard()
         {
             RSMainThread::Instance()->EndGPUDraw();
         }
@@ -442,6 +442,7 @@ private:
     void ConsumeAndUpdateAllNodes();
     void CollectInfoForHardwareComposer();
     void ReleaseAllNodesBuffer();
+    void ClearUnmappedCache();
     void Render();
     void OnUniRenderDraw();
     void SetDeviceType();
@@ -688,6 +689,14 @@ private:
      * removed from the GPU cache.
      */
     std::set<uint32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
+
+    /**
+     * @brief An atomic integer to keep track of the GPU draw count.
+     * 
+     * This variable is used to safely increment and decrement the count of GPU draw operations
+     * across multiple threads without causing data races.
+     */
     std::atomic<int> gpuDrawCount_ = 0;
 
     std::string transactionFlags_ = "";
