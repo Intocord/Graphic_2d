@@ -488,6 +488,7 @@ void RSMainThread::Init()
             });
         }
 #endif
+
         RS_PROFILER_ON_FRAME_END();
     };
     static std::function<void (std::shared_ptr<Drawing::Image> image)> holdDrawingImagefunc =
@@ -2156,17 +2157,27 @@ void RSMainThread::EndGPUDraw()
 {
     if (gpuDrawCount_.fetch_sub(1, std::memory_order_relaxed) == 1) {
         // gpuDrawCount_ is now 0
-        std::set<uint32_t> bufferIds;
-        {
-            std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
-            bufferIds.swap(unmappedCacheSet_);
-        }
-        if (bufferIds.empty()) {
-            return;
-        }
-        RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
-        RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
+        ClearUnmappedCache();
     }
+}
+
+RSMainThread::NeedClearUnmappedCache() const
+{
+    return gpuDrawCount_.load(std::memory_order_acquire) == 0;
+}
+
+void RSMainThread::ClearUnmappedCache()
+{
+    std::set<uint32_t> bufferIds;
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        bufferIds.swap(unmappedCacheSet_);
+    }
+    if (bufferIds.empty()) {
+        return;
+    }
+    RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
+    RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
 }
 
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)

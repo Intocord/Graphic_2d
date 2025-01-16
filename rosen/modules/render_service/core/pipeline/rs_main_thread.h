@@ -397,13 +397,13 @@ public:
 
     void EndGPUDraw();
 
-    struct GPUCompositorCache {
-        GPUImageCache()
+    struct GPUCompositonCacheGuard {
+        GPUCompositonCacheGuard()
         {
             RSMainThread::Instance()->StartGPUDraw();
         }
 
-        ~GPUCompositorCache()
+        ~GPUCompositonCacheGuard()
         {
             RSMainThread::Instance()->EndGPUDraw();
         }
@@ -420,6 +420,8 @@ public:
         std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
         unmappedCacheSet_.insert(seqNumSet.begin(), seqNumSet.end());
     }
+    void ClearUnmappedCache();
+    bool NeedClearUnmappedCache() const;
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -688,6 +690,14 @@ private:
      * removed from the GPU cache.
      */
     std::set<uint32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
+
+    /**
+     * @brief An atomic integer to keep track of the GPU draw count.
+     * 
+     * This variable is used to safely increment and decrement the count of GPU draw operations
+     * across multiple threads without causing data races.
+     */
     std::atomic<int> gpuDrawCount_ = 0;
 
     std::string transactionFlags_ = "";

@@ -67,6 +67,8 @@ public:
     GSError ClearFrameBuffers(OutputPtr output);
     void OnScreenVBlankIdleCallback(ScreenId screenId, uint64_t timestamp);
     void ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds);
+    std::string GetEventQueueDump() const;
+    void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
 private:
     RSHardwareThread() = default;
     ~RSHardwareThread() = default;

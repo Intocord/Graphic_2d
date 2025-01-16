@@ -415,6 +415,9 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     } else {
         RSHardwareThread::Instance().PostTask(releaseBufferTask);
     }
+    if (RSMainThread::Instance()->NeedClearUnmappedCache()) {
+        RSMainThread::Instance()->ClearUnmappedCache();
+    }
 }
 
 void RSUniRenderThread::ReleaseSurface()
@@ -776,12 +779,14 @@ void RSUniRenderThread::DumpMem(DfxString& log)
 
 void RSUniRenderThread::ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache)
 {
-    std::weak_ptr<RSUniRenderEngine> weakUniRenderEngine = uniRenderEngine_;
-    PostTask([weakUniRenderEngine, unmappedCache]() {
+    std::weak_ptr<RSBaseRenderEngine> weakUniRenderEngine = uniRenderEngine_;
+    auto task = [weakUniRenderEngine, unmappedCache]() {
         if (auto uniRenderEngine = weakUniRenderEngine.lock()) {
             uniRenderEngine->ClearCacheSet(unmappedCache);
         }
-    });
+    };
+    PostTask(task);
+    RSSubThreadManager::Instance()->ClearGPUCompositionCache(task);
 }
 
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
