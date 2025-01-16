@@ -73,10 +73,12 @@ OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length);
 OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, const char* name, unsigned int length);
 
 /**
- * @brief Delete the NativeVsync instance.
+ * @brief Destroys an <b>OH_NativeVSync</b> instance.
+ * Once the <b>OH_NativeVSync</b> pointer is destroyed, it must not be used to prevent dangling pointer problems.
+ * Pay special attention to the management of the <b>OH_NativeVSync</b> pointer in concurrent multithreaded scenarios.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a <b>NativeVsync</b> instance.
+ * @param nativeVsync Pointer to an <b>OH_NativeVSync</b> instance.
  * @since 9
  * @version 1.0
  */
@@ -116,9 +118,12 @@ int OH_NativeVSync_RequestFrameWithMultiCallback(
     OH_NativeVSync* nativeVsync, OH_NativeVSync_FrameCallback callback, void* data);
 
 /**
- * @brief Get vsync period.
- * This interface uses a prerequisite that the OH_NativeVSync object in the input parameter
- * has called OH_NativeVSync_RequestFrame() and received a signal callback.
+ * @brief Obtains the VSync period.
+ * The VSync period is refreshed only when the <b>OH_NativeVSync_FrameCallback</b> callback is received
+ * following a request for a VSync signal via <b>OH_NativeVSync_RequestFrame</b>.
+ * To obtain the VSync period for the first time using this function,
+ * you need to call <b>OH_NativeVSync_RequestFrame</b> to request a VSync signal.
+ * Once the <b>OH_NativeVSync_FrameCallback</b> callback is received, the vsync period can be obtained.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
  * @param nativeVsync Indicates the pointer to a NativeVsync.
