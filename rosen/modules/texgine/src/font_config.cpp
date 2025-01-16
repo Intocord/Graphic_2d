@@ -244,13 +244,13 @@ void FontConfigJson::AnalyseFont(const cJSON* root)
     FontJson fontJson;
     while (item != nullptr) {
         if (strcmp(item->string, "type") == 0 && cJSON_IsNumber(item)) {
-            fontJson.type = item->valueint;
+            fontJson.type = static_cast<uint32_t>item->valueint;
         } else if (strcmp(item->string, "alias") == 0 && cJSON_IsString(item)) {
             fontJson.alias = item->valuestring;
         } else if (strcmp(item->string, "family") == 0 && cJSON_IsString(item)) {
             fontJson.family = item->valuestring;
         } else if (strcmp(item->string, "weight") == 0 && cJSON_IsNumber(item)) {
-            fontJson.weight = item->valueint;
+            fontJson.weight = static_cast<uint32_t>item->valueint;
         } else if (strcmp(item->string, "lang") == 0  && cJSON_IsString(item)) {
             fontJson.lang = item->valuestring;
         }
