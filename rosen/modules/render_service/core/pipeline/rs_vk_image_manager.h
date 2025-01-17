@@ -66,6 +66,15 @@ public:
         threadIndex_ = threadIndex;
     }
 
+    sptr<OHOS::SurfaceBuffer> GetBuffer() const
+    {
+        if (mNativeWindowBuffer == nullptr) {
+            return nullptr;
+        }
+        OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(mNativeWindowBuffer);
+        return sptr<OHOS::SurfaceBuffer>(NativeBufferToSurfaceBuffer(nativeBuffer));
+    }
+
 private:
     NativeWindowBuffer* mNativeWindowBuffer;
     Drawing::BackendTexture mBackendTexture_;
@@ -80,8 +89,9 @@ public:
 
     std::shared_ptr<NativeVkImageRes> MapVkImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence, pid_t threadIndex);
-    void UnMapVkImageFromSurfaceBuffer(int32_t seqNum);
+    void UnMapVkImageFromSurfaceBuffer(uint32_t seqNum);
     void ShrinkCachesIfNeeded();
+    void CleanVkImageIfSingleRef(uint32_t sequence);
     std::shared_ptr<NativeVkImageRes> CreateImageCacheFromBuffer(sptr<OHOS::SurfaceBuffer> buffer,
         const sptr<SyncFence>& acquireFence);
 
@@ -90,8 +100,8 @@ private:
         const sptr<OHOS::SurfaceBuffer>& buffer, pid_t threadIndex);
 
     mutable std::mutex opMutex_;
-    std::queue<int32_t> cacheQueue_; // fifo, size restricted by MAX_CACHE_SIZE
-    std::unordered_map<int32_t, std::shared_ptr<NativeVkImageRes>> imageCacheSeqs_; // guarded by opMutex_
+    std::queue<uint32_t> cacheQueue_; // fifo, size restricted by MAX_CACHE_SIZE
+    std::unordered_map<uint32_t, std::shared_ptr<NativeVkImageRes>> imageCacheSeqs_; // guarded by opMutex_
 };
 
 } // namespace Rosen

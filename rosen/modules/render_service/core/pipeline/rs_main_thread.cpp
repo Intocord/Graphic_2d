@@ -489,6 +489,7 @@ void RSMainThread::Init()
             });
         }
 #endif
+        CleanVkImageIfNeeded();
         RS_PROFILER_ON_FRAME_END();
     };
     static std::function<void (std::shared_ptr<Drawing::Image> image)> holdDrawingImagefunc =
@@ -705,6 +706,49 @@ void RSMainThread::Init()
 #endif
 }
 
+
+void RSMainThread::CleanVkImageIfNeeded()
+{
+    std::vector<uint32_t> sequences;
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        sequences.assign(unmappedCacheSet_.begin(), unmappedCacheSet_.end());
+        unmappedCacheSet_.clear();
+    }
+
+    if (sequences.empty()) {
+        return;
+    }
+    auto hardwareTask = [sequences]() {
+        if (auto engine = RSHardwareThread::Instance().GetRenderEngine()) {
+            auto& vkImageManager = engine->GetVkImageManager();
+            for (const auto& seq : sequences) {
+                vkImageManager->CleanVkImageIfSingleRef(seq);
+            }
+        }
+    };
+    RSHardwareThread::Instance().PostTask(hardwareTask);
+    if (isUniRender_) {
+#ifdef RS_ENABLE_GPU
+        auto renderTask = [sequences]() {
+            if (auto engine = RSUniRenderThread::Instance().GetRenderEngine()) {
+                auto& vkImageManager = engine->GetVkImageManager();
+                for (const auto& seq : sequences) {
+                    vkImageManager->CleanVkImageIfSingleRef(seq);
+                }
+            }
+        };
+        RSUniRenderThread::Instance().PostTask(renderTask);
+#endif
+    } else {
+        if (renderEngine_) {
+            auto& vkImageManager = renderEngine_->GetVkImageManager();
+            for (const auto& seq : sequences) {
+                vkImageManager->CleanVkImageIfSingleRef(seq);
+            }
+        }
+    }
+}
 
 void RSMainThread::UpdateGpuContextCacheSize()
 {
@@ -2157,6 +2201,13 @@ void RSMainThread::CheckBlurEffectCountStatistics(std::shared_ptr<RSRenderNode> 
     }
 }
 
+void RSMainThread::HandleCleanCacheSet()
+{
+    // std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+    // renderThreadParams_->unmappedCacheSet_.insert(unmappedCacheSet_.begin(), unmappedCacheSet_.end());
+    // unmappedCacheSet_.clear();
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
 #ifdef RS_ENABLE_GPU
@@ -2202,9 +2253,9 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
             }
             WaitUntilUploadTextureTaskFinishedForGL();
             renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
-            renderThreadParams_->unmappedCacheSet_ = std::move(unmappedCacheSet_);
             renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
             renderThreadParams_->hardCursorDrawableMap_ = RSPointerWindowManager::Instance().GetHardCursorDrawableMap();
+            HandleCleanCacheSet();
             RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
             return;
         }
@@ -2236,7 +2287,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SurfaceOcclusionCallbackToWMS();
         rsVsyncRateReduceManager_.SetUniVsync();
         renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
-        renderThreadParams_->unmappedCacheSet_ = std::move(unmappedCacheSet_);
+        HandleCleanCacheSet();
         renderThreadParams_->hardCursorDrawableMap_ = RSPointerWindowManager::Instance().GetHardCursorDrawableMap();
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;

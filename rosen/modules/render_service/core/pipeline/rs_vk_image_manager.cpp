@@ -37,6 +37,7 @@ void WaitAcquireFence(const sptr<SyncFence>& acquireFence)
 }
 
 constexpr size_t MAX_CACHE_SIZE = 16;
+constexpr int32_t SINGLE_REFERENCE = 2;
 }
 
 NativeVkImageRes::~NativeVkImageRes()
@@ -126,13 +127,13 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
 void RSVkImageManager::ShrinkCachesIfNeeded()
 {
     while (cacheQueue_.size() > MAX_CACHE_SIZE) {
-        const int32_t id = cacheQueue_.front();
+        const uint32_t id = cacheQueue_.front();
         UnMapVkImageFromSurfaceBuffer(id);
         cacheQueue_.pop();
     }
 }
 
-void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
+void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(uint32_t seqNum)
 {
     pid_t threadIndex = UNI_RENDER_THREAD_INDEX;
     {
@@ -152,6 +153,18 @@ void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
         }
     };
     RSTaskDispatcher::GetInstance().PostTask(threadIndex, func);
+}
+
+void RSVkImageManager::CleanVkImageIfSingleRef(uint32_t sequence)
+{
+    std::lock_guard<std::mutex> lock(opMutex_);
+    if (imageCacheSeqs_.find(sequence) != imageCacheSeqs_.end()) {
+        auto buffer = imageCacheSeqs_[sequence]->GetBuffer();
+        if (buffer != nullptr && buffer->GetSptrRefCount() == SINGLE_REFERENCE) {
+            ROSEN_LOGD("RSVkImageManager::CleanVkImageIfSingleRef clean vkImage for buffer %{public}d", sequence);
+            UnMapVkImageFromSurfaceBuffer(sequence);
+        }
+    }
 }
 
 } // namespace Rosen
