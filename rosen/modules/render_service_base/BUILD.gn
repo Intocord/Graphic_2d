@@ -492,6 +492,7 @@ ohos_source_set("render_service_base_src") {
   external_deps = [
     "graphic_surface:surface_headers",
     "hilog:libhilog",
+    "lz4:liblz4_shared",
   ]
 
   if (rosen_is_ohos) {
