@@ -17,6 +17,7 @@
 
 #include "hilog/log.h"
 #include "rs_trace.h"
+#include "rs_frame_report.h"
 
 namespace OHOS {
 namespace Rosen {
