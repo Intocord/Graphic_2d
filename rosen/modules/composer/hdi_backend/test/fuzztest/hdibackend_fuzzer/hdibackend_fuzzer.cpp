@@ -63,7 +63,8 @@ namespace OHOS {
         return str;
     }
 
-    void HdiBackendFuzzTest001(){
+    void HdiBackendFuzzTest001()
+    {
         // get data
         void* data1 = static_cast<void*>(GetStringFromData(STR_LEN).data());
         void* data2 = static_cast<void*>(GetStringFromData(STR_LEN).data());
