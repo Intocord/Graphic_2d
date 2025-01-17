@@ -157,5 +157,19 @@ HWTEST_F(RSRenderAnimationTest, GetTargetName001, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "RSRenderAnimationTest GetTargetName001 end";
 }
+
+/**
+ * @tc.name: IsParticleAnimation001
+ * @tc.desc: Verify the IsParticleAnimation
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderAnimationTest, IsParticleAnimation001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderAnimationTest IsParticleAnimation001 start";
+    auto renderAnimation = std::make_shared<RSRenderAnimationMock>();
+    auto result = renderAnimation->IsParticleAnimation();
+    EXPECT_TRUE(result == false);
+    GTEST_LOG_(INFO) << "RSRenderAnimationTest IsParticleAnimation001 end";
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -584,5 +584,21 @@ HWTEST_F(RSRenderParticleAnimationTest, Unmarshalling001, TestSize.Level1)
     EXPECT_TRUE(renderParticleAnimation != nullptr);
     GTEST_LOG_(INFO) << "RSRenderParticleAnimationTest Unmarshalling001 end";
 }
+
+/**
+ * @tc.name: IsParticleAnimation001
+ * @tc.desc: Verify the IsParticleAnimation
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderParticleAnimationTest, IsParticleAnimation001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderParticleAnimationTest IsParticleAnimation001 start";
+    auto renderParticleAnimation =
+        std::make_shared<RSRenderParticleAnimation>(ANIMATION_ID, PROPERTY_ID, particlesRenderParams);
+    ASSERT_TRUE(renderParticleAnimation != nullptr);
+    auto result = renderParticleAnimation->IsParticleAnimation();
+    EXPECT_TRUE(result == true);
+    GTEST_LOG_(INFO) << "RSRenderParticleAnimationTest IsParticleAnimation001 end";
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -60,6 +60,11 @@ public:
     void DumpAnimation(std::string& out) const;
     virtual void DumpAnimationInfo(std::string& out) const;
 
+    virtual bool IsParticleAnimation() const
+    {
+        return false;
+    }
+
     void SetAnimationId(AnimationId id)
     {
         id_ = id;

@@ -157,7 +157,7 @@ std::tuple<bool, bool, bool> RSAnimationManager::Animate(int64_t time, bool node
         auto& animation = iter.second;
         // infinite iteration animation out of the tree or in the background does not request vsync
         if ((!nodeIsOnTheTree || abilityState == RSSurfaceNodeAbilityState::BACKGROUND) &&
-            animation->GetRepeatCount() == -1) {
+            (animation->GetRepeatCount() == -1 || animation->IsParticleAnimation())) {
             hasRunningAnimation = animation->IsRunning() || hasRunningAnimation;
             return false;
         }

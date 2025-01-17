@@ -855,6 +855,7 @@ namespace OHOS {
         animation->IsRunning();
         animation->IsPaused();
         animation->IsFinished();
+        animation->IsParticleAnimation();
         animation->GetPropertyId();
         animation->GetTargetName();
         animation->Detach(bForceDetach);

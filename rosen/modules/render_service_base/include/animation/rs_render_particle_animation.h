@@ -52,6 +52,11 @@ public:
         return particleSystem_;
     }
 
+    bool IsParticleAnimation() const override
+    {
+        return true;
+    }
+
 protected:
     void OnAttach() override;
     void OnDetach() override;
