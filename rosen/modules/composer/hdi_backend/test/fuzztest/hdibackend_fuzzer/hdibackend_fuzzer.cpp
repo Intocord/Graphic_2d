@@ -66,6 +66,7 @@ namespace OHOS {
     void HdiBackendFuzzTest001()
     {
         // get data
+
         void* data1 = static_cast<void*>(GetStringFromData(STR_LEN).data());
         void* data2 = static_cast<void*>(GetStringFromData(STR_LEN).data());
         void* data3 = static_cast<void*>(GetStringFromData(STR_LEN).data());
@@ -83,6 +84,7 @@ namespace OHOS {
         HdiBackend* hdiBackend_ = HdiBackend::GetInstance();
 
         // test
+        
         OutputPtr outputptr = HdiOutput::CreateHdiOutput(screenId);
         outputptr->Init();
 
