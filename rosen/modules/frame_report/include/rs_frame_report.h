@@ -37,6 +37,9 @@ enum class FrameSchedEvent {
     RS_UNBLOCK_MAINTHREAD = 10010,
     RS_POST_AND_WAIT = 10011,
     RS_BEGIN_FLUSH = 10012,
+    RS_BLUR_PREDICT_INVALID = 10013,
+    RS_BLUR_PREDICT_LONG = 10014,
+    RS_BLUR_PREDICT_SHORT = 10015,
 };
 using FrameGetEnableFunc = int (*)();
 using ReportSchedEventFunc = void (*)(FrameSchedEvent, const std::unordered_map<std::string, std::string>&);

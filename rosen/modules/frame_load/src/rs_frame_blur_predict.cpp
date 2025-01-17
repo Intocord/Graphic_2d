@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -81,11 +81,14 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPredictively()
 {
     if (!predictBegin_.load()) {
         RS_TRACE_NAME("predict invalid frame");
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_INVALID, {});
         return;
     }
     RS_TRACE_NAME_FMT("predict current %d frame", predictDrawLargeAreaBlur_.first);
     if (predictDrawLargeAreaBlur_.first) {
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_LONG, {});
     } else {
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_SHORT, {});
     }
     predictDrawLargeAreaBlur_.first = false;
 }
@@ -95,7 +98,9 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPrecisely()
     RS_TRACE_NAME_FMT("precise current %d frame", predictDrawLargeAreaBlur_.second);
     if (predictDrawLargeAreaBlur_.second) {
         predictBegin_.store(true);
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_LONG, {});
     } else {
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_SHORT, {});
     }
     predictDrawLargeAreaBlur_.second = false;
 }
