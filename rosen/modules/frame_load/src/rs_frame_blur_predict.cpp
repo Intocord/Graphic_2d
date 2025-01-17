@@ -80,29 +80,34 @@ void RsFrameBlurPredict::PredictDrawLargeAreaBlur(RSRenderNode& node)
 
 void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPredictively()
 {
+    std::unordered_map<std::string, std::string> param = {};
     if (!predictBegin_.load()) {
         RS_TRACE_NAME("predict invalid frame");
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_INVALID, {});
+        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_INVALID);
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
         return;
     }
     RS_TRACE_NAME_FMT("predict current %d frame", predictDrawLargeAreaBlur_.first);
     if (predictDrawLargeAreaBlur_.first) {
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_LONG, {});
+        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_LONG);
     } else {
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_SHORT, {});
+        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_SHORT);
     }
+    RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
     predictDrawLargeAreaBlur_.first = false;
 }
 
 void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPrecisely()
 {
     RS_TRACE_NAME_FMT("precise current %d frame", predictDrawLargeAreaBlur_.second);
+    std::unordered_map<std::string, std::string> param = {};
     if (predictDrawLargeAreaBlur_.second) {
         predictBegin_.store(true);
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_LONG, {});
+        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_LONG);
     } else {
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT_SHORT, {});
+        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_SHORT);
     }
+    RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
     predictDrawLargeAreaBlur_.second = false;
 }
 

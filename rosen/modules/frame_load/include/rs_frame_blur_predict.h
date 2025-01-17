@@ -22,6 +22,12 @@
 namespace OHOS {
 namespace Rosen {
 
+enum class FrameBlurPredict {
+    RS_BLUR_PREDICT_INVALID,
+    RS_BLUR_PREDICT_LONG,
+    RS_BLUR_PREDICT_SHORT,
+};
+
 class RsFrameBlurPredict {
 public:
     static RsFrameBlurPredict& GetInstance();
