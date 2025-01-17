@@ -27,6 +27,12 @@ class RSAnimationLog;
 
 class RSB_EXPORT RSRenderPropertyAnimation : public RSRenderAnimation {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::PROPERTY_ANIMATION;
+    virtual RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     virtual ~RSRenderPropertyAnimation() = default;
 
     void DumpAnimationInfo(std::string& out) const override;

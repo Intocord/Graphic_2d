@@ -25,6 +25,12 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSRenderTransition : public RSRenderAnimation {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::TRANSITION_ANIMATION;
+    RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+    
     RSRenderTransition(
         AnimationId id, const std::vector<std::shared_ptr<RSRenderTransitionEffect>>& effects, bool isTransitionIn);
 

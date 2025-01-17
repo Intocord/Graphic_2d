@@ -557,6 +557,18 @@ HWTEST_F(RSRenderSpringAnimationTest, DumpAnimationInfo002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetType001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderSpringAnimationTest, GetType001, TestSize.Level1)
+{
+    RSRenderSpringAnimation animation;
+    auto type = animation.GetType();
+    EXPECT_EQ(type, RSRenderAnimationType::SPRING_ANIMATION);
+}
+
+/**
  * @tc.name: InheritSpringAnimation001
  * @tc.desc: Verify the InheritSpringAnimation
  * @tc.type:FUNC

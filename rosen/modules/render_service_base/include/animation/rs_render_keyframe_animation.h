@@ -25,6 +25,12 @@ class RSInterpolator;
 
 class RSB_EXPORT RSRenderKeyframeAnimation : public RSRenderPropertyAnimation {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::KEYFRAME_ANIMATION;
+    RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     RSRenderKeyframeAnimation(AnimationId id, const PropertyId& propertyId,
         const std::shared_ptr<RSRenderPropertyBase>& originValue);
     ~RSRenderKeyframeAnimation() {}

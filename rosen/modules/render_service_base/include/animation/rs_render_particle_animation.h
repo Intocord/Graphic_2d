@@ -29,6 +29,12 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSRenderParticleAnimation : public RSRenderPropertyAnimation {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::PARTICLE_ANIMATION;
+    RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     RSRenderParticleAnimation(AnimationId id, const PropertyId& propertyId,
         const std::vector<std::shared_ptr<ParticleRenderParams>>& particlesRenderParams);
 

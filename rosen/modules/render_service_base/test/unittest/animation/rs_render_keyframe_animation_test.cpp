@@ -408,6 +408,18 @@ HWTEST_F(RSRenderKeyframeAnimationTest, DumpAnimationInfo002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetType001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderKeyframeAnimationTest, GetType001, TestSize.Level1)
+{
+    RSRenderKeyframeAnimation animation;
+    auto type = animation.GetType();
+    EXPECT_EQ(type, RSRenderAnimationType::KEYFRAME_ANIMATION);
+}
+
+/**
  * @tc.name: ParseParam001
  * @tc.desc: Verify the ParseParam
  * @tc.type:FUNC
