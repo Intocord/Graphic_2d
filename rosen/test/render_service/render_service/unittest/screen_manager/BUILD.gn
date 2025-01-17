@@ -68,7 +68,6 @@ ohos_unittest("RSScreenManagerTest") {
   ]
 }
 
-
 ##############################  TouchScreenTest  ##################################
 ohos_unittest("TouchScreenTest") {
   module_out_path = module_output_path
@@ -160,9 +159,9 @@ config("screen_manager_test") {
 ###############################################################################
 config("touch_screen_test") {
   #visibility = [ ":*" ]
-  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service/core" ]
+  include_dirs =
+      [ "//foundation/graphic/graphic_2d/rosen/modules/render_service/core" ]
 }
-
 
 ###############################################################################
 config("screen_test") {
