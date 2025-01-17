@@ -83,15 +83,15 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPredictively()
     std::unordered_map<std::string, std::string> param = {};
     if (!predictBegin_.load()) {
         RS_TRACE_NAME("predict invalid frame");
-        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_INVALID);
+        param["frameBlurPredict"] = RS_BLUR_PREDICT_INVALID;
         RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
         return;
     }
     RS_TRACE_NAME_FMT("predict current %d frame", predictDrawLargeAreaBlur_.first);
     if (predictDrawLargeAreaBlur_.first) {
-        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_LONG);
+        param["frameBlurPredict"] = RS_BLUR_PREDICT_LONG;
     } else {
-        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_SHORT);
+        param["frameBlurPredict"] = RS_BLUR_PREDICT_SHORT;
     }
     RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
     predictDrawLargeAreaBlur_.first = false;
@@ -103,9 +103,9 @@ void RsFrameBlurPredict::GetCurrentFrameDrawLargeAreaBlurPrecisely()
     std::unordered_map<std::string, std::string> param = {};
     if (predictDrawLargeAreaBlur_.second) {
         predictBegin_.store(true);
-        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_LONG);
+        param["frameBlurPredict"] = RS_BLUR_PREDICT_LONG;
     } else {
-        param["frameBlurPredict"] = std::to_string(FrameBlurPredict::RS_BLUR_PREDICT_SHORT);
+        param["frameBlurPredict"] = RS_BLUR_PREDICT_SHORT;
     }
     RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BLUR_PREDICT, param);
     predictDrawLargeAreaBlur_.second = false;

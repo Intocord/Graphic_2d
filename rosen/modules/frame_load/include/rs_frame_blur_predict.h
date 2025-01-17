@@ -16,17 +16,13 @@
 #ifndef ROSEN_MODULE_RS_FRAME_BLUR_PREDICT_H
 #define ROSEN_MODULE_RS_FRAME_BLUR_PREDICT_H
 
+#include <string>
+
 #include "pipeline/rs_render_node.h"
 #include "variable_frame_rate/rs_variable_frame_rate.h"
 
 namespace OHOS {
 namespace Rosen {
-
-enum class FrameBlurPredict {
-    RS_BLUR_PREDICT_INVALID,
-    RS_BLUR_PREDICT_LONG,
-    RS_BLUR_PREDICT_SHORT,
-};
 
 class RsFrameBlurPredict {
 public:
@@ -46,6 +42,9 @@ private:
     std::atomic<bool> isValidBlurFrame_{false};
     std::atomic<bool> predictBegin_{false};
     std::pair<bool, bool> predictDrawLargeAreaBlur_ = {false, false};
+    std::string RS_BLUR_PREDICT_INVALID = "0";
+    std::string RS_BLUR_PREDICT_LONG = "1";
+    std::string RS_BLUR_PREDICT_SHORT = "2";
 };
 } // namespace Rosen
 } // namespace OHOS
