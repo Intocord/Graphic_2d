@@ -593,12 +593,12 @@ void RSImageBase::BindPixelMapToDrawingImage(Drawing::Canvas& canvas)
         }
         if (imageCache) {
             image_ = imageCache;
-        } else {
-            image_ = MakeFromTextureForVK(canvas, reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
-            if (image_) {
-                SKResourceManager::Instance().HoldResource(image_);
-                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
-            }
+            return;
+        }
+        image_ = MakeFromTextureForVK(canvas, reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
+        if (!pixelMap_->IsEditable() && image_) {
+            SKResourceManager::Instance().HoldResource(image_);
+            RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
         }
     }
 }
