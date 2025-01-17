@@ -140,6 +140,9 @@ RSNode::~RSNode()
         command = std::make_unique<RSBaseNodeDestroy>(id_);
         transactionProxy->AddCommand(command, !IsRenderServiceNode());
     }
+    if (rootNode_) {
+        rootNode_->DeleteDrawByFrameId(frameNodeId_);
+    }
 }
 
 void RSNode::OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
@@ -361,6 +364,7 @@ void RSNode::AddAnimationInner(const std::shared_ptr<RSAnimation>& animation)
     std::unique_lock<std::recursive_mutex> lock(animationMutex_);
     animations_.emplace(animation->GetId(), animation);
     animatingPropertyNum_[animation->GetPropertyId()]++;
+    SetDrawNode();
 }
 
 void RSNode::RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation)
@@ -622,6 +626,9 @@ void RSNode::SetProperty(RSModifierType modifierType, T value)
 void RSNode::SetAlpha(float alpha)
 {
     SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, alpha);
+    if (alpha < 1.) {
+        SetDrawNode();
+    }
 }
 
 void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
@@ -634,6 +641,9 @@ void RSNode::SetBounds(const Vector4f& bounds)
 {
     SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
     OnBoundsSizeChanged();
+    if (GetStagingProperties().GetBounds().x_ != 0 || GetStagingProperties().GetBounds().y_ != 0 ) {
+        SetDrawNode();
+    }
 }
 
 void RSNode::SetBounds(float positionX, float positionY, float width, float height)
@@ -689,6 +699,10 @@ void RSNode::SetBoundsHeight(float height)
 void RSNode::SetFrame(const Vector4f& bounds)
 {
     SetProperty<RSFrameModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::FRAME, bounds);
+    if (GetStagingProperties().GetFrame().x_ - GetStagingProperties().GetBounds().x_ != 0.
+        || GetStagingProperties().GetFrame().y_ - GetStagingProperties().GetBounds().y_ != 0.) {
+        SetDrawNode();
+    }
 }
 
 void RSNode::SetFrame(float positionX, float positionY, float width, float height)
@@ -715,6 +729,9 @@ void RSNode::SetFramePositionX(float positionX)
     auto frame = property->Get();
     frame.x_ = positionX;
     property->Set(frame);
+    if (GetStagingProperties().GetFrame().x_ - GetStagingProperties().GetBounds().x_ != 0.) {
+        SetDrawNode();
+    }
 }
 
 void RSNode::SetFramePositionY(float positionY)
@@ -736,6 +753,7 @@ void RSNode::SetFramePositionY(float positionY)
     auto frame = property->Get();
     frame.y_ = positionY;
     property->Set(frame);
+    SetDrawNode();
 }
 
 void RSNode::SetSandBox(std::optional<Vector2f> parentPosition)
@@ -754,6 +772,10 @@ void RSNode::SetSandBox(std::optional<Vector2f> parentPosition)
 
 void RSNode::SetPositionZ(float positionZ)
 {
+    if (childPositionZCallback_) {
+        childPositionZCallback_(shared_from_this());
+    }
+
     SetProperty<RSPositionZModifier, RSAnimatableProperty<float>>(RSModifierType::POSITION_Z, positionZ);
 }
 
@@ -1204,6 +1226,9 @@ void RSNode::SetBackgroundColor(uint32_t colorValue)
 {
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSBackgroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::BACKGROUND_COLOR, color);
+    if (color.GetAlpha() > 0) {
+        SetDrawNode();
+    }
 }
 
 void RSNode::SetBackgroundShader(const std::shared_ptr<RSShader>& shader)
@@ -2158,6 +2183,14 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
     if (modifier->GetModifierType() == RSModifierType::NODE_MODIFIER) {
         return;
     }
+    if (modifier->GetModifierType() > RSModifierType::FRAME &&
+        modifier->GetModifierType() != RSModifierType::BACKGROUND_COLOR &&
+        modifier->GetModifierType() != RSModifierType::ALPHA &&
+        modifier->GetModifierType() != RSModifierType::CORNER_RADIUS) {
+
+        SetDrawNode();
+    }
+    ROSEN_LOGD("RSNode:Id: %{public}" PRIu64 ", AddModifier:%{public}d", id_, (int16_t)modifier->GetModifierType());
     std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifier>(GetId(), modifier->CreateRenderModifier());
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
@@ -2241,6 +2274,16 @@ const std::shared_ptr<RSModifier> RSNode::GetModifier(const PropertyId& property
     }
 
     return {};
+}
+void RSNode::SetRootNode(const std::shared_ptr<Rosen::RSNode>& rootNode) {
+    if (rootNode_ != nullptr) {
+        return;
+    }
+    rootNode_ = rootNode;
+
+    if (isDrawNode_ || !animations_.empty()) {
+        rootNode_->AddDrawByFrameId(frameNodeId_);
+    }
 }
 
 void RSNode::UpdateModifierMotionPathOption()
@@ -2363,6 +2406,12 @@ void RSNode::MarkNodeGroup(bool isNodeGroup, bool isForced, bool includeProperty
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode());
     }
+    if (isNodeGroup_) {
+        SetDrawNode();
+        if (GetParent()) {
+            GetParent()->SetDrawNode();
+        }
+    }
 }
 
 void RSNode::MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer)
@@ -2390,6 +2439,12 @@ void RSNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode());
     }
+    if (isSuggestOpincNode_) {
+        SetDrawNode();
+        if (GetParent()) {
+            GetParent()->SetDrawNode();
+        }
+    }
 }
 
 void RSNode::MarkUifirstNode(bool isUifirstNode)
@@ -2404,7 +2459,7 @@ void RSNode::MarkUifirstNode(bool isUifirstNode)
         transactionProxy->AddCommand(command, IsRenderServiceNode());
     }
 }
- 
+
 void RSNode::MarkUifirstNode(bool isForceFlag, bool isUifirstEnable)
 {
     if (isForceFlag == isForceFlag_ && isUifirstEnable_ == isUifirstEnable) {
@@ -2521,6 +2576,17 @@ void RSNode::SetColorBlend(uint32_t colorValue)
     SetProperty<RSColorBlendModifier, RSAnimatableProperty<Color>>(RSModifierType::COLOR_BLEND, colorBlend);
 }
 
+void RSNode::SetDrawNode()
+{
+    if (isDrawNode_ ) {
+        return;
+    }
+    isDrawNode_ = true;
+    if (rootNode_) {
+        rootNode_->AddDrawByFrameId(frameNodeId_);
+    }
+}
+
 int32_t RSNode::CalcExpectedFrameRate(const std::string& scene, float speed)
 {
     auto preferredFps = RSFrameRatePolicy::GetInstance()->GetPreferredFps(scene, speed);
@@ -2594,6 +2660,9 @@ void RSNode::AddChild(SharedPtr child, int index)
     if (child->GetType() == RSUINodeType::DISPLAY_NODE) {
         // Disallow to add display node as child.
         return;
+    }
+    if (frameNodeId_ < 0) {
+        child->SetDrawNode();
     }
     NodeId childId = child->GetId();
     if (child->parent_ != 0) {
@@ -2931,6 +3000,10 @@ void RSNode::SetParent(NodeId parentId)
     parent_ = parentId;
 }
 
+bool RSNode::GetIsDrawn() {
+    return isDrawNode_;
+}
+
 RSNode::SharedPtr RSNode::GetParent()
 {
     return RSNodeMap::Instance().GetNode(parent_);
@@ -3050,5 +3123,12 @@ void RSNode::SetInstanceId(int32_t instanceId)
     RSNodeMap::MutableInstance().RegisterNodeInstanceId(id_, instanceId_);
 }
 
+ChildPositionZCallback RSNode::childPositionZCallback_ = nullptr;
+void RSNode::SetChildPositionZCallback(ChildPositionZCallback callback)
+{
+    if (childPositionZCallback_)
+        return;
+    childPositionZCallback_ = callback;
+}
 } // namespace Rosen
 } // namespace OHOS

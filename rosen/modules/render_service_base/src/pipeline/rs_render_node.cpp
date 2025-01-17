@@ -881,6 +881,9 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
                " expected count: " + std::to_string(sortedChildren->size());
     } else if (!sortedChildren->empty()) {
         out += ", sortedChildren: " + std::to_string(sortedChildren->size());
+        for (auto& childTemp : *sortedChildren) {
+            out +=" / " + std::to_string(childTemp->GetId());
+        }
     }
     if (!disappearingChildren_.empty()) {
         out += ", disappearingChildren: " + std::to_string(disappearingChildren_.size());

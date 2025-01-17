@@ -51,6 +51,7 @@ using DrawFunc = std::function<void(std::shared_ptr<Drawing::Canvas>)>;
 using PropertyCallback = std::function<void()>;
 using BoundsChangedCallback = std::function<void (const Rosen::Vector4f&)>;
 using ExportTypeChangedCallback = std::function<void(bool)>;
+using ChildPositionZCallback = std::function<void(std::shared_ptr<RSNode> rsNode)>;
 class RSAnimation;
 class RSCommand;
 class RSImplicitAnimParam;
@@ -463,6 +464,8 @@ public:
 
     int32_t GetFrameNodeId();
 
+    bool GetIsDrawn();
+
     std::string GetFrameNodeTag();
 
     virtual void SetBoundsChangedCallback(BoundsChangedCallback callback){};
@@ -506,6 +509,33 @@ public:
     {
         return nodeName_;
     }
+
+    static ChildPositionZCallback childPositionZCallback_;
+    static void SetChildPositionZCallback(ChildPositionZCallback callback);
+    void SetRootNode(const std::shared_ptr<Rosen::RSNode>& rootNode);
+
+    void AddDrawByFrameId(int32_t id) {
+        isDrawNode_ = true;
+        drawFrameIds_.insert(id);
+    }
+
+    std::set<int32_t> GetDrawFrameIdList() {
+        return drawFrameIds_;
+    }
+
+    void ClearDrawFrameIdList() {
+        drawFrameIds_.clear();
+    }
+    void DeleteDrawByFrameId(int32_t id) {
+        auto it = std::find(drawFrameIds_.begin(), drawFrameIds_.end(), id);
+        if (it != drawFrameIds_.end()) {
+            drawFrameIds_.erase(it);
+        }
+        isDrawNode_ = false;
+    }
+
+    void SetDrawNode();
+
 protected:
     explicit RSNode(bool isRenderServiceNode, bool isTextureExportNode = false);
     explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false);
@@ -608,6 +638,11 @@ private:
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;
     bool isUifirstEnable_ = false;
+    bool isDrawNode_ = false;
+
+    std::shared_ptr<Rosen::RSNode> rootNode_;
+
+    std::set<int32_t> drawFrameIds_;
     RSUIFirstSwitch uiFirstSwitch_ = RSUIFirstSwitch::NONE;
 
     RSModifierExtractor stagingPropertiesExtractor_;
