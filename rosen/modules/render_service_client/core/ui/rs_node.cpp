@@ -3022,6 +3022,31 @@ std::string RSNode::DumpNode(int depth) const
     return ss.str();
 }
 
+std::string RSNode::DumpSimplifyNode() const
+{
+    auto it = RSUINodeTypeStrs.find(GetType());
+    if (it == RSUINodeTypeStrs.end()) {
+        return "";
+    }
+    std::string result("{");
+    result.append("\"Id\":\"").append(std::to_string(id_)).append("\"");
+    result.append(",\"Type\":\"").append(it->second).append("\"");
+    if (!children_.empty()) {
+        result.append(",\"Children\":[");
+        for (auto child : children_) {
+            result.append("\"").append(std::to_string(child)).append("\"").append(",");
+        }
+        result.pop_back();
+        result.append("]");
+    }
+    std::string properties = GetStagingProperties().DumpSimplify();
+    if (!properties.empty()) {
+        result.append(",\"StagingProperties\":").append(properties);
+    }
+    result.append("}");
+    return result;
+}
+
 bool RSNode::IsInstanceOf(RSUINodeType type) const
 {
     auto targetType = static_cast<uint32_t>(type);

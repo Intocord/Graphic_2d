@@ -28,6 +28,7 @@ namespace OHOS {
 namespace Rosen {
 RSModifierExtractor::RSModifierExtractor(NodeId id) : id_(id) {}
 constexpr uint32_t DEBUG_MODIFIER_SIZE = 20;
+constexpr int32_t DEFAULT_PRECISION = 2;
 #define GET_PROPERTY_FROM_MODIFIERS(T, propertyType, defaultValue, operator)                                        \
     do {                                                                                                            \
         auto node = RSNodeMap::Instance().GetNode<RSNode>(id_);                                                     \
@@ -526,6 +527,47 @@ std::string RSModifierExtractor::Dump() const
         dumpInfo.append(", IsVisible[false]");
     }
     return dumpInfo;
+}
+
+std::string RSModifierExtractor::DumpSimplify() const
+{
+    std::string dumpInfo("{");
+    char buffer[UINT8_MAX] = { 0 };
+    auto bounds = GetBounds();
+    auto frame = GetFrame();
+    Vector4f defaultVector(0.0, 0.0, 0.0, 0.0);
+    bool removeLastComma = false;
+    std::stringstream stream;
+    stream << "{" << std::fixed << std::setprecision(DEFAULT_PRECISION);
+    if (bounds != defaultVector) {
+        removeLastComma = true;
+        stream << "\"Bounds\":\"[" << bounds.x_ << "," << bounds.y_ << "," << bounds.z_ << "," << bounds.w_ << "]\",";
+    }
+    if (frame != defaultVector) {
+        removeLastComma = true;
+        stream << "\"Frame\":\"[" << frame.x_ << "," << frame.y_ << "," << frame.z_ << "," << frame.w_ << "]\",";
+    }
+    if (!ROSEN_EQ(GetBackgroundColor(), RgbPalette::Transparent()) &&
+        sprintf_s(buffer, UINT8_MAX, "#%08X", GetBackgroundColor().AsArgbInt()) != -1) {
+        removeLastComma = true;
+        stream << "\"BackgroundColor\":\"" << buffer << ",";
+    }
+    if (!ROSEN_EQ(GetAlpha(), 1.f)) {
+        removeLastComma = true;
+        stream << "\"Alpha\":" << GetAlpha() << "\",";
+    }
+    if (!GetVisible()) {
+        removeLastComma = true;
+        stream << "\"Visible\":false}";
+        return stream.str();
+    }
+    if (removeLastComma) {
+        std::string result = stream.str();
+        result.pop_back();
+        result.append("}");
+        return result;
+    }
+    return "";
 }
 } // namespace Rosen
 } // namespace OHOS

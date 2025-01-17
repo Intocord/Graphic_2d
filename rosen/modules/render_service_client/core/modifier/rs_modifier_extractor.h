@@ -127,6 +127,7 @@ public:
     float GetBloom() const;
 
     std::string Dump() const;
+    std::string DumpSimplify() const;
 private:
     NodeId id_;
 };
