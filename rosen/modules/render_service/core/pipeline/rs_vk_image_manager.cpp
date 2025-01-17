@@ -118,6 +118,7 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
     if (buffer->GetUsage() & BUFFER_USAGE_PROTECTED) {
         return imageCache;
     }
+    RS_LOGD("RSVkImageManager::NewImageCacheFromBuffer %{public}u", bufferId);
     imageCacheSeqs_.emplace(bufferId, imageCache);
     cacheQueue_.push(bufferId);
     return imageCache;
@@ -126,13 +127,13 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::NewImageCacheFromBuffer(
 void RSVkImageManager::ShrinkCachesIfNeeded()
 {
     while (cacheQueue_.size() > MAX_CACHE_SIZE) {
-        const int32_t id = cacheQueue_.front();
+        const uint32_t id = cacheQueue_.front();
         UnMapVkImageFromSurfaceBuffer(id);
         cacheQueue_.pop();
     }
 }
 
-void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
+void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(uint32_t seqNum)
 {
     pid_t threadIndex = UNI_RENDER_THREAD_INDEX;
     {
@@ -148,6 +149,7 @@ void RSVkImageManager::UnMapVkImageFromSurfaceBuffer(int32_t seqNum)
             if (imageCacheSeqs_.count(seqNum) == 0) {
                 return;
             }
+            RS_LOGD("RSVkImageManager::UnMapVkImageFromSurfaceBuffer %{public}u", seqNum);
             (void)imageCacheSeqs_.erase(seqNum);
         }
     };
