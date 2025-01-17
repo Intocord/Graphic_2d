@@ -160,7 +160,7 @@ config("screen_manager_test") {
 config("touch_screen_test") {
   #visibility = [ ":*" ]
   include_dirs =
-      [ "//foundation/graphic/graphic_2d/rosen/modules/render_service/core" ]
+      [ "$graphic_2d_root/rosen/modules/render_service/core" ]
 }
 
 ###############################################################################
