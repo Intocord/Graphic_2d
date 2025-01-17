@@ -673,6 +673,15 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw processor init failed!");
             return;
         }
+
+        if ((params->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_MIRROR_COMPOSITE ||
+            params->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE)) {
+            auto virtualProcesser = RSProcessor::ReinterpretCast<RSUniRenderVirtualProcessor>(processor);
+            if (virtualProcesser && DrawCurtainScreen(virtualProcesser->GetCanvas())) {
+                return;
+            }
+        }
+
         if (mirrorParams) {
             enableVisibleRect_ = screenManager->QueryScreenInfo(paramScreenId).enableVisibleRect;
             if (enableVisibleRect_) {
@@ -728,7 +737,6 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             uniParam->SetOpDropped(isOpDropped);
         }
-        DrawCurtainScreen();
         processor->PostProcess();
         SetDrawSkipType(DrawSkipType::MIRROR_DRAWABLE_SKIP);
         return;
@@ -849,7 +857,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             RSRenderNodeDrawable::OnDraw(*curCanvas_);
             // cpu boost feature end
             ffrt_cpu_boost_end(CPUBOOST_START_POINT + 1);
-            DrawCurtainScreen();
+            DrawCurtainScreen(curCanvas_);
             if (needOffscreen) {
                 if (canvasBackup_ != nullptr) {
                     Drawing::AutoCanvasRestore acr(*canvasBackup_, true);
@@ -1329,7 +1337,7 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
         curCanvas_->ConcatMatrix(mirrorParams->GetMatrix());
         RSRenderParams::SetParentSurfaceMatrix(curCanvas_->GetTotalMatrix());
         mirroredDrawable.RSRenderNodeDrawable::OnDraw(*curCanvas_);
-        DrawCurtainScreen();
+        DrawCurtainScreen(curCanvas_);
         DrawWatermarkIfNeed(*mirrorParams, *curCanvas_);
         SwitchColorFilter(*curCanvas_, 1.f); // 1.f: wired screen not use hdr, use default value 1.f
     }
@@ -1862,13 +1870,14 @@ void RSDisplayRenderNodeDrawable::DrawWatermarkIfNeed(RSDisplayRenderParams& par
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawCurtainScreen() const
+bool RSDisplayRenderNodeDrawable::DrawCurtainScreen(std::shared_ptr<RSPaintFilterCanvas> canvas) const
 {
-    if (!RSUniRenderThread::Instance().IsCurtainScreenOn() || !curCanvas_) {
-        return;
+    if (!RSUniRenderThread::Instance().IsCurtainScreenOn() || !canvas) {
+        return false;
     }
     RS_TRACE_FUNC();
     curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
+    return true;
 }
 
 void RSDisplayRenderNodeDrawable::ClearTransparentBeforeSaveLayer()

@@ -162,7 +162,7 @@ private:
     void DrawMirrorCopy(RSDisplayRenderNodeDrawable& mirrorDrawable, RSDisplayRenderParams& params,
         std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSRenderThreadParams& uniParam);
     void DrawExpandScreen(RSUniRenderVirtualProcessor& processor);
-    void DrawCurtainScreen() const;
+    bool DrawCurtainScreen(std::shared_ptr<RSPaintFilterCanvas> canvas) const;
     void InitTranslateForWallpaper();
     void RemoveClearMemoryTask() const;
     void PostClearMemoryTask() const;

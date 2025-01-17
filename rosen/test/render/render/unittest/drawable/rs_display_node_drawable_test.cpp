@@ -231,11 +231,12 @@ HWTEST_F(RSDisplayNodeDrawableTest, DrawWatermarkIfNeedExt, TestSize.Level1)
 HWTEST_F(RSDisplayNodeDrawableTest, DrawCurtainScreenExt, TestSize.Level1)
 {
     ASSERT_NE(displayDrawable_, nullptr);
-    displayDrawable_->DrawCurtainScreen();
+    ASSERT_NE(displayDrawable_->curCanvas_, nullptr);
+    displayDrawable_->DrawCurtainScreen(displayDrawable_->curCanvas_);
     ASSERT_TRUE(!RSUniRenderThread::Instance().IsCurtainScreenOn());
 
     RSUniRenderThread::Instance().GetRSRenderThreadParams()->isCurtainScreenOn_ = true;
-    displayDrawable_->DrawCurtainScreen();
+    displayDrawable_->DrawCurtainScreen(displayDrawable_->curCanvas_);
     ASSERT_TRUE(RSUniRenderThread::Instance().IsCurtainScreenOn());
     RSUniRenderThread::Instance().GetRSRenderThreadParams()->isCurtainScreenOn_ = false;
 }
