@@ -26,6 +26,7 @@
 #include "sync_fence.h"
 
 #include "common/rs_obj_abs_geometry.h"
+#include "drawable/dfx/rs_dirty_rects_dfx.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/rs_base_render_engine.h"
@@ -41,6 +42,10 @@ namespace OHOS {
 namespace Rosen {
 class RSUniRenderUtil {
 public:
+    static std::vector<RectI> MergeDirtyHistory(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+        int32_t bufferAge, ScreenInfo& screenInfo, RSDirtyRectsDfx& rsDirtyRectsDfx, RSDisplayRenderParams& params);
+    static std::vector<RectI> MergeDirtyHistoryInVirtual(
+        DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, int32_t bufferAge, ScreenInfo& screenInfo);
     // merge history dirty region of current display node and its child surfacenode(app windows)
     // for mirror display, call this function twice will introduce additional dirtyhistory in dirtymanager
     static void MergeDirtyHistoryForDrawable(DrawableV2::RSDisplayRenderNodeDrawable& drawable, int32_t bufferAge,
