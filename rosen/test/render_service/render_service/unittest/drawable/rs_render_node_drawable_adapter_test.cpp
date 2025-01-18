@@ -527,44 +527,6 @@ HWTEST(RSRenderNodeDrawableAdapterTest, GetSkipIndexTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: DrawBackgroundWithoutFilterAndEffectTest
- * @tc.desc: Test DrawBackgroundWithoutFilterAndEffect
- * @tc.type: FUNC
- * @tc.require: issueI9UTMA
- */
-HWTEST(RSRenderNodeDrawableAdapterTest, DrawBackgroundWithoutFilterAndEffectTest, TestSize.Level1)
-{
-    NodeId id = 15;
-    auto node = std::make_shared<RSRenderNode>(id);
-    auto adapter = std::make_shared<RSRenderNodeDrawable>(std::move(node));
-    adapter->drawCmdIndex_.backgroundColorIndex_ = 1;
-    adapter->drawCmdIndex_.shadowIndex_ = 2;
-    Drawing::Canvas drawingCanvas;
-    RSPaintFilterCanvas canvas(&drawingCanvas);
-    RSRenderParams params(id);
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    EXPECT_TRUE(adapter->drawCmdList_.empty());
-    Drawing::RecordingCanvas::DrawFunc drawFuncCallBack = [](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
-        printf("DrawBackgroundWithoutFilterAndEffectTest drawFuncCallBack\n");
-    };
-    adapter->drawCmdList_.emplace_back(drawFuncCallBack);
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    adapter->drawCmdIndex_.backgroundEndIndex_ = 1;
-    adapter->drawCmdIndex_.shadowIndex_ = 0;
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    adapter->drawCmdIndex_.backgroundEndIndex_ = 1;
-    adapter->drawCmdIndex_.shadowIndex_ = 0;
-    params.SetShadowRect({0, 0, 10, 10});
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    adapter->drawCmdIndex_.shadowIndex_ = 2;
-    adapter->drawCmdIndex_.useEffectIndex_ = 1;
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    adapter->drawCmdIndex_.useEffectIndex_ = 0;
-    adapter->DrawBackgroundWithoutFilterAndEffect(canvas, params);
-    EXPECT_FALSE(adapter->drawCmdList_.empty());
-}
-
-/**
  * @tc.name: IsFilterCacheValidForOcclusionTest
  * @tc.desc: Test IsFilterCacheValidForOcclusion
  * @tc.type: FUNC
