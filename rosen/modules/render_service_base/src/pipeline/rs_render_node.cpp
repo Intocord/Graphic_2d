@@ -250,6 +250,23 @@ RSRenderNode::RSRenderNode(
       id_(id), context_(context)
 {}
 
+void RSRenderNode::AddUIExtensionChild(SharedPtr child)
+{
+    auto realParent = child->GetInstanceRootNode();
+    if (!realParent) {
+        return;
+    }
+    realParent->children_.emplace_back(child);
+    realParent->disappearingChildren_.remove_if(
+        [&child](const auto& pair) -> bool { return pair.first == child; });
+}
+
+static bool IsUnobscuredUIExtensionSurfaceNode(std::shared_ptr<RSSurfaceRenderNode> surfaceRenderNode)
+{
+    return surfaceRenderNode && surfaceRenderNode->GetSurfaceNodeType() == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE
+        && surfaceRenderNode->GetUIExtensionUnObscured();
+}
+
 void RSRenderNode::AddChild(SharedPtr child, int index)
 {
     // sanity check, avoid loop
@@ -270,13 +287,18 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
 
     // Set parent-child relationship
     child->SetParent(weak_from_this());
-    if (index < 0 || index >= static_cast<int>(children_.size())) {
-        children_.emplace_back(child);
+    auto surfaceRenderNode = child->ReinterpretCastTo<RSSurfaceRenderNode>();
+    if (!IsUnobscuredUIExtensionSurfaceNode(surfaceRenderNode)) {
+        if (index < 0 || index >= static_cast<int>(children_.size())) {
+            children_.emplace_back(child);
+        } else {
+            children_.emplace(std::next(children_.begin(), index), child);
+        }
+        disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
     } else {
-        children_.emplace(std::next(children_.begin(), index), child);
+        AddUIExtensionChild(child);
     }
-
-    disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
+    
     // A child is not on the tree until its parent is on the tree
     if (isOnTheTree_) {
         child->SetIsOnTheTree(true, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
@@ -293,10 +315,37 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
     isFullChildrenListValid_ = false;
 }
 
+std::shared_ptr<RSRenderNode> RSRenderNode::GetInstanceRootNode()
+{
+    auto context = GetContext().lock();
+    if (!context) {
+        ROSEN_LOGE("RSRenderNode::GetFirstLevelNode: Invalid context");
+        return nullptr;
+    }
+    return context->GetNodeMap().GetRenderNode(instanceRootNodeId_);
+}
+
 void RSRenderNode::SetContainBootAnimation(bool isContainBootAnimation)
 {
     isContainBootAnimation_ = isContainBootAnimation;
     isFullChildrenListValid_ = false;
+}
+
+void RSRenderNode::MoveUIExtensionChild(SharedPtr child)
+{
+    auto realParent = child->GetInstanceRootNode();
+    if (!realParent) {
+        return;
+    }
+    auto it = std::find_if(realParent->children_.begin(), realParent->children_.end(),
+            [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
+        if (it == realParent->children_.end()) {
+            return;
+        }
+
+    // Reset parent-child relationship
+    realParent->children_.emplace_back(child);
+    realParent->children_.erase(it);
 }
 
 void RSRenderNode::MoveChild(SharedPtr child, int index)
@@ -304,21 +353,52 @@ void RSRenderNode::MoveChild(SharedPtr child, int index)
     if (child == nullptr || child->GetParent().lock().get() != this) {
         return;
     }
-    auto it = std::find_if(children_.begin(), children_.end(),
-        [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
-    if (it == children_.end()) {
-        return;
-    }
+    auto surfaceRenderNode = child->ReinterpretCastTo<RSSurfaceRenderNode>();
+    if (!IsUnobscuredUIExtensionSurfaceNode(surfaceRenderNode)) {
+        auto it = std::find_if(children_.begin(), children_.end(),
+            [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
+        if (it == children_.end()) {
+            return;
+        }
 
-    // Reset parent-child relationship
-    if (index < 0 || index >= static_cast<int>(children_.size())) {
-        children_.emplace_back(child);
+        // Reset parent-child relationship
+        if (index < 0 || index >= static_cast<int>(children_.size())) {
+            children_.emplace_back(child);
+        } else {
+            children_.emplace(std::next(children_.begin(), index), child);
+        }
+        children_.erase(it);
     } else {
-        children_.emplace(std::next(children_.begin(), index), child);
+        MoveUIExtensionChild(child);
     }
-    children_.erase(it);
     SetContentDirty();
     isFullChildrenListValid_ = false;
+}
+
+void RSRenderNode::RemoveUIExtensionChild(SharedPtr child, bool skipTransition)
+{
+    auto realParent = child->GetInstanceRootNode();
+    if (!realParent) {
+        return;
+    }
+    auto it = std::find_if(realParent->children_.begin(), realParent->children_.end(),
+            [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
+        if (it == realParent->children_.end()) {
+            return;
+        }
+    // avoid duplicate entry in disappearingChildren_ (this should not happen)
+    realParent->disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
+    // if child has disappearing transition, add it to disappearingChildren_
+    if (skipTransition == false && child->HasDisappearingTransition(true)) {
+        ROSEN_LOGD("RSRenderNode::RemoveChild %{public}" PRIu64 " move child(id %{public}" PRIu64 ") into"
+            " disappearingChildren", GetId(), child->GetId());
+        // keep shared_ptr alive for transition
+        uint32_t origPos = static_cast<uint32_t>(std::distance(realParent->children_.begin(), it));
+        realParent->disappearingChildren_.emplace_back(child, origPos);
+    } else {
+        child->ResetParent();
+    }
+    realParent->children_.erase(it);
 }
 
 void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
@@ -327,24 +407,29 @@ void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
         return;
     }
     // break parent-child relationship
-    auto it = std::find_if(children_.begin(), children_.end(),
-        [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
-    if (it == children_.end()) {
-        return;
-    }
-    // avoid duplicate entry in disappearingChildren_ (this should not happen)
-    disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
-    // if child has disappearing transition, add it to disappearingChildren_
-    if (skipTransition == false && child->HasDisappearingTransition(true)) {
-        ROSEN_LOGD("RSRenderNode::RemoveChild %{public}" PRIu64 " move child(id %{public}" PRIu64 ") into"
-            " disappearingChildren", GetId(), child->GetId());
-        // keep shared_ptr alive for transition
-        uint32_t origPos = static_cast<uint32_t>(std::distance(children_.begin(), it));
-        disappearingChildren_.emplace_back(child, origPos);
+    auto surfaceRenderNode = child->ReinterpretCastTo<RSSurfaceRenderNode>();
+    if (!IsUnobscuredUIExtensionSurfaceNode(surfaceRenderNode)) {
+        auto it = std::find_if(children_.begin(), children_.end(),
+            [&](WeakPtr& ptr) -> bool { return ROSEN_EQ<RSRenderNode>(ptr, child); });
+        if (it == children_.end()) {
+            return;
+        }
+        // avoid duplicate entry in disappearingChildren_ (this should not happen)
+        disappearingChildren_.remove_if([&child](const auto& pair) -> bool { return pair.first == child; });
+        // if child has disappearing transition, add it to disappearingChildren_
+        if (skipTransition == false && child->HasDisappearingTransition(true)) {
+            ROSEN_LOGD("RSRenderNode::RemoveChild %{public}" PRIu64 " move child(id %{public}" PRIu64 ") into"
+                " disappearingChildren", GetId(), child->GetId());
+            // keep shared_ptr alive for transition
+            uint32_t origPos = static_cast<uint32_t>(std::distance(children_.begin(), it));
+            disappearingChildren_.emplace_back(child, origPos);
+        } else {
+            child->ResetParent();
+        }
+        children_.erase(it);
     } else {
-        child->ResetParent();
+        RemoveUIExtensionChild(child, skipTransition);
     }
-    children_.erase(it);
     if (child->GetBootAnimation()) {
         SetContainBootAnimation(false);
     }

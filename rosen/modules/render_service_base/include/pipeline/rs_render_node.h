@@ -273,6 +273,8 @@ public:
     {
         return instanceRootNodeId_;
     }
+    std::shared_ptr<RSRenderNode> GetInstanceRootNode();
+
     const std::shared_ptr<RSRenderNode> GetInstanceRootNode() const;
     inline NodeId GetFirstLevelNodeId() const
     {
@@ -889,6 +891,9 @@ protected:
     virtual void OnSync();
     virtual void ClearResource() {};
     virtual void ClearNeverOnTree() {};
+    void AddUIExtensionChild(SharedPtr child);
+    void MoveUIExtensionChild(SharedPtr child);
+    void RemoveUIExtensionChild(SharedPtr child, bool skipTransition);
 
     void UpdateDrawableVecV2();
 

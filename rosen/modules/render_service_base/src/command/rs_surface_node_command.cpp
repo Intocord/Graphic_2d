@@ -45,7 +45,8 @@ void SurfaceNodeCommandHelper::Create(RSContext& context, NodeId id, RSSurfaceNo
 }
 
 void SurfaceNodeCommandHelper::CreateWithConfig(
-    RSContext& context, NodeId nodeId, std::string name, uint8_t type, enum SurfaceWindowType windowType)
+    RSContext& context, NodeId nodeId, std::string name, uint8_t type, enum SurfaceWindowType windowType,
+    bool unobscured)
 {
     RSSurfaceRenderNodeConfig config = {
         .id = nodeId, .name = name,
@@ -58,6 +59,7 @@ void SurfaceNodeCommandHelper::CreateWithConfig(
     }
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
         context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    node->SetUIExtensionUnObscured(unobscured);
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 

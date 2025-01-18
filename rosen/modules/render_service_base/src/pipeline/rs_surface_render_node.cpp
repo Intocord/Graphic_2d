@@ -2775,10 +2775,10 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
         firstLevelNodeId = GetId();
         auto parentNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetParent().lock());
         if (parentNode && parentNode->GetFirstLevelNodeId() != INVALID_NODEID) {
-            firstLevelNodeId = parentNode->GetFirstLevelNodeId ();
+            firstLevelNodeId = parentNode->GetFirstLevelNodeId();
         }
     }
-    if (IsSecureUIExtension()) {
+    if (IsSecureUIExtension() || IsUnObscuredUIExtension()) {
         if (onTree) {
             secUIExtensionNodes_.insert(std::pair<NodeId, NodeId>(GetId(), instanceRootNodeId));
         } else {
@@ -2798,6 +2798,16 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
             firstLevelNode->SetFirstLevelNodeColorGamut(true);
         }
     }
+}
+
+void RSSurfaceRenderNode::SetUIExtensionUnObscured(bool obscured)
+{
+    UIExtensionUnObscured_ = obscured;
+}
+
+bool RSSurfaceRenderNode::GetUIExtensionUnObscured() const
+{
+    return UIExtensionUnObscured_;
 }
 
 CacheProcessStatus RSSurfaceRenderNode::GetCacheSurfaceProcessedStatus() const

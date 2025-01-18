@@ -56,7 +56,7 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
 }
 
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfaceNodeConfig,
-    RSSurfaceNodeType type, bool isWindow)
+    RSSurfaceNodeType type, bool isWindow, bool unobscured)
 {
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
@@ -97,7 +97,7 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
     // create node in RT if is TextureExport node
     if (!node->IsRenderServiceNode()) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreate>(node->GetId(),
-            config.nodeType, surfaceNodeConfig.isTextureExportNode);
+            config.nodeType, surfaceNodeConfig.isTextureExportNode, unobscured);
         if (surfaceNodeConfig.isTextureExportNode) {
             transactionProxy->AddCommand(command, false);
             node->SetSurfaceIdToRenderNode();
@@ -167,7 +167,8 @@ void RSSurfaceNode::CreateNodeInRenderThread()
 
     // create node in RT (only when in divided render and isRenderServiceNode_ == false)
     if (!IsRenderServiceNode()) {
-        command = std::make_unique<RSSurfaceNodeCreate>(GetId(), RSSurfaceNodeType::ABILITY_COMPONENT_NODE, false);
+        command = std::make_unique<RSSurfaceNodeCreate>(GetId(), RSSurfaceNodeType::ABILITY_COMPONENT_NODE, false,
+            false);
         transactionProxy->AddCommand(command, false);
 
         command = std::make_unique<RSSurfaceNodeConnectToNodeInRenderService>(GetId());
@@ -360,7 +361,7 @@ void RSSurfaceNode::CreateRenderNodeForTextureExportSwitch()
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeCreate>(GetId(),
-        RSSurfaceNodeType::SELF_DRAWING_NODE, isTextureExportNode_);
+        RSSurfaceNodeType::SELF_DRAWING_NODE, isTextureExportNode_, false);
     transactionProxy->AddCommand(command, IsRenderServiceNode());
     if (!IsRenderServiceNode()) {
         hasCreateRenderNodeInRT_ = true;

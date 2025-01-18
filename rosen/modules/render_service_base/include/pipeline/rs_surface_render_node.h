@@ -1293,6 +1293,11 @@ public:
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
     }
 
+    bool IsUnObscuredUIExtension() const
+    {
+        return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE && GetUIExtensionUnObscured();
+    }
+
     bool IsUIExtension() const
     {
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE ||
@@ -1406,6 +1411,8 @@ public:
 
     void ResetIsBufferFlushed();
 
+    bool GetUIExtensionUnObscured() const;
+
 protected:
     void OnSync() override;
 
@@ -1424,6 +1431,7 @@ private:
     bool IsHistoryOccludedDirtyRegionNeedSubmit();
     void ClearHistoryUnSubmittedDirtyInfo();
     void UpdateHistoryUnsubmittedDirtyInfo();
+    void SetUIExtensionUnObscured(bool obscured);
     inline bool IsHardwareDisabledBySrcRect() const
     {
         return isHardwareForcedDisabledBySrcRect_;
@@ -1436,7 +1444,6 @@ private:
     void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
     bool IsCurFrameSwitchToPaint();
-
     bool isSecurityLayer_ = false;
     bool isSkipLayer_ = false;
     bool isSnapshotSkipLayer_ = false;
@@ -1536,6 +1543,7 @@ private:
     bool arsrTag_ = true;
     bool subThreadAssignable_ = false;
     bool oldNeedDrawBehindWindow_ = false;
+    bool UIExtensionUnObscured_ = false;
     std::atomic<bool> isNotifyRTBufferAvailable_ = false;
     std::atomic<bool> isNotifyUIBufferAvailable_ = true;
     std::atomic_bool isBufferAvailable_ = false;
