@@ -162,8 +162,23 @@ static std::vector<RectI> MergeDirtyHistory(RSDisplayRenderNodeDrawable& display
         }
     }
     Occlusion::Region globalDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
-    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(curAllSurfaceDrawables,
-        dirtyRegion.Or(globalDirtyRegion));
+    if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
+        Occlusion::Region allDirtyRegion{dirtyRegion.Or(globalDirtyRegion)};
+        Occlusion::Region expandedAllDirtyRegion;
+        constexpr int expandSizeByFloatRounding{1}; // Float rounding will additionally expand by 1 pixel
+        int expandSize = static_cast<int>(std::ceil(
+            (screenInfo.samplingDistance + expandSizeByFloatRounding) / screenInfo.samplingScale));
+        for (auto rect : allDirtyRegion.GetRegionRects()) {
+            rect.Expand(expandSize, expandSize, expandSize, expandSize);
+            Occlusion::Region expandedRegion{rect};
+            expandedAllDirtyRegion.OrSelf(expandedRegion);
+        }
+        RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(curAllSurfaceDrawables,
+            expandedAllDirtyRegion);
+    } else {
+        RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(curAllSurfaceDrawables,
+            dirtyRegion.Or(globalDirtyRegion));
+    }
 
     // DFX START
     rsDirtyRectsDfx.SetDirtyRegion(dirtyRegion);
@@ -776,7 +791,21 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     std::vector<RectI> damageRegionrects;
     Drawing::Region clipRegion;
     if (uniParam->IsPartialRenderEnabled()) {
-        damageRegionrects = MergeDirtyHistory(*this, renderFrame->GetBufferAge(), screenInfo, rsDirtyRectsDfx, *params);
+        auto srcDamageRegionrects = MergeDirtyHistory(
+            *this, renderFrame->GetBufferAge(), screenInfo, rsDirtyRectsDfx, *params);
+        if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
+            for (const auto& rect : srcDamageRegionrects) {
+                Drawing::Matrix scaleMatrix;
+                scaleMatrix.SetScaleTranslate(screenInfo.samplingScale, screenInfo.samplingScale,
+                    screenInfo.samplingTranslateX, screenInfo.samplingTranslateY);
+                RectI mappedRect = RSObjAbsGeometry::MapRect(rect.ConvertTo<float>(), scaleMatrix);
+                const Vector4<int> expandSize{screenInfo.samplingDistance, screenInfo.samplingDistance,
+                    screenInfo.samplingDistance, screenInfo.samplingDistance};
+                damageRegionrects.emplace_back(mappedRect.MakeOutset(expandSize));
+            }
+        } else {
+            damageRegionrects = srcDamageRegionrects;
+        }
         uniParam->Reset();
         clipRegion = GetFlippedRegion(damageRegionrects, screenInfo);
         RS_TRACE_NAME_FMT("SetDamageRegion damageRegionrects num: %zu, info: %s",
@@ -852,6 +881,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             RSRenderNodeDrawable::OnDraw(*curCanvas_);
             // cpu boost feature end
             ffrt_cpu_boost_end(CPUBOOST_START_POINT + 1);
+            rsDirtyRectsDfx.OnDraw(*curCanvas_);
             DrawCurtainScreen();
             if (needOffscreen) {
                 if (canvasBackup_ != nullptr) {
@@ -888,7 +918,6 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 curCanvas_->Restore();
             }
         }
-        rsDirtyRectsDfx.OnDraw(*curCanvas_);
         if ((RSSystemProperties::IsFoldScreenFlag() || RSSystemProperties::IsTabletType())
             && !params->IsRotationChanged()) {
             offscreenSurface_ = nullptr;

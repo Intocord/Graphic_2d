@@ -385,6 +385,20 @@ void RSScreen::SetResolution(uint32_t width, uint32_t height)
     RS_LOGD_IF(DEBUG_SCREEN, "RSScreen set resolution, w * h: [%{public}u * %{public}u]", width, height);
     width_ = width;
     height_ = height;
+    if (!IsVirtual()) {
+        isSamplingOn_ = (width_ > phyWidth_ && height_ > phyHeight_);
+        if (isSamplingOn_) {
+            constexpr int defaultSamplingDistance{1};
+            samplingDistance_ = defaultSamplingDistance;
+            samplingScale_ = std::min(static_cast<float>(phyWidth_) / width_,
+                static_cast<float>(phyHeight_) / height_);
+            samplingTranslateX_ = (phyWidth_ - width_ * samplingScale_) / 2.f;
+            samplingTranslateY_ = (phyHeight_ - height_ * samplingScale_) / 2.f;
+            RS_LOGI("RSScreen %{public}s: sampling is enable. distance: %{public}d, "
+                "scale: %{public}f, translateX: %{public}f, translateY: %{public}f",
+                __func__, samplingDistance_, samplingScale_, samplingTranslateX_, samplingTranslateY_);
+        }
+    }
 }
 
 int32_t RSScreen::GetActiveModePosByModeId(int32_t modeId) const
