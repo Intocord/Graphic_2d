@@ -52,6 +52,7 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace001, TestSize.Level
 
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
     RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationCancelTrace(NODE_NAME, PROPERTY_ID, false);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -77,6 +78,7 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace002, TestSize.Level
     system("param set persist.rosen.animationtrace.enabled 1");
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
     RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationCancelTrace(NODE_NAME, PROPERTY_ID, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -103,6 +105,7 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace003, TestSize.Level
     RSAnimationTraceUtils::GetInstance().isDebugOpen_ = true;
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
     RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationCancelTrace(NODE_NAME, PROPERTY_ID, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(

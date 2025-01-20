@@ -111,7 +111,7 @@ void RSImplicitAnimator::ProcessEmptyAnimations(const std::shared_ptr<AnimationF
     if (finishCallback.use_count() != 1) {
         return;
     }
-    RSAnimationTraceUtils::GetInstance().addAnimationNameTrace("ProcessEmptyAnimations");
+    RS_TRACE_FUNC();
     auto protocol = std::get<RSAnimationTimingProtocol>(globalImplicitParams_.top());
     // we are the only one who holds the finish callback, if the callback is NOT timing sensitive, we need to
     // execute it asynchronously, in order to avoid timing issues.
@@ -591,6 +591,8 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
                 animation = curveImplicitParam->CreateEmptyAnimation(property, startValue, endValue);
                 break;
             }
+            RSAnimationTraceUtils::GetInstance().addAnimationCancelTrace(
+                "CancelAnimationByProperty", property->GetId(), true);
 
             // Create animation with CANCEL type will cancel all running animations of the given property and target.
             // Note: We are currently in the process of refactoring and accidentally changed the order of animation
