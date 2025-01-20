@@ -602,7 +602,9 @@ void RSProfiler::AwakeRenderServiceThreadResetCaches()
             if (surfaceNode == nullptr) {
                 return;
             }
-            surfaceNode->NeedClearBufferCache();
+            std::set<uint32_t> tmpSet;
+            surfaceNode->NeedClearBufferCache(tmpSet);
+            RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);
             surfaceNode->GetRSSurfaceHandler()->ResetBufferAvailableCount();
             surfaceNode->GetRSSurfaceHandler()->CleanCache();
             surfaceNode->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);

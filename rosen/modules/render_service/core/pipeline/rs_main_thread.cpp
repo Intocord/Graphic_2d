@@ -1941,6 +1941,33 @@ void RSMainThread::ProcessUiCaptureTasks()
     }
 }
 
+void RSMainThread::StartGPUDraw()
+{
+    gpuDrawCount_.fetch_add(1, std::memory_order_relaxed);
+}
+
+void RSMainThread::EndGPUDraw()
+{
+    if (gpuDrawCount_.fetch_sub(1, std::memory_order_relaxed) == 1) {
+        // gpuDrawCount_ is now 0
+        ClearUnmappedCache();
+    }
+}
+
+void RSMainThread::ClearUnmappedCache()
+{
+    std::set<uint32_t> bufferIds;
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        bufferIds.swap(unmappedCacheSet_);
+    }
+    if (bufferIds.empty()) {
+        return;
+    }
+    RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
+    RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
+}
+
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 {
     if (isAccessibilityConfigChanged_) {
