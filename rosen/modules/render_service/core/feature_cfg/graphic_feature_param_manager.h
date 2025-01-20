@@ -29,6 +29,8 @@
 #include "hdr_param.h"
 #include "hwc_param_parse.h"
 #include "hwc_param.h"
+#include "rcd_param_parse.h"
+#include "rcd_param.h"
 
 namespace OHOS::Rosen {
 class GraphicFeatureParamManager : public RefBase {
