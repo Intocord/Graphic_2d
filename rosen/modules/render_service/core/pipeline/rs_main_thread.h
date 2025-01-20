@@ -396,7 +396,7 @@ public:
 
     bool HasWiredMirrorDisplay()
     {
-        return hasWiredMirrorDisplay_;
+        return hasWiredMirrorDisplay_.load();
     }
     uint64_t GetCurrentVsyncTime() const
     {
@@ -574,7 +574,7 @@ private:
     bool vsyncControlEnabled_ = true;
     bool systemAnimatedScenesEnabled_ = false;
     bool isFoldScreenDevice_ = false;
-    mutable bool hasWiredMirrorDisplay_ = false;
+    mutable std::atomic_bool hasWiredMirrorDisplay_ = false;
     // used for hardware enabled case
     bool doDirectComposition_ = true;
 #ifdef RS_ENABLE_GPU
