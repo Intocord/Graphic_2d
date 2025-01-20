@@ -15,6 +15,9 @@
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
+#include "modifier_ng/rs_render_modifier_ng_overlay.h"
+#include "pipeline/rs_render_node.h"
+
 namespace OHOS::Rosen::ModifierNG {
 
 void RSDrawable::Sync()
@@ -31,8 +34,68 @@ void RSDrawable::Purge()
 }
 
 // ==========================================================================
+std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+    RSRenderModifier::ConstructorLUT_ = {
+        nullptr, // SAVE_ALL = 0,
 
-std::map<RSModifierType, RSRenderModifier::Constructor> RSRenderModifier::ConstructorLUT_;
+        nullptr, // TRANSFORM,
+        nullptr, // ALPHA
+
+        // Bounds Geometry
+        nullptr, // MASK,
+        nullptr, // TRANSITION,
+        nullptr, // ENV_FOREGROUND_COLOR,
+        nullptr, // SHADOW,
+        nullptr, // FOREGROUND_FILTER,
+        nullptr, // OUTLINE,
+
+        // BG properties in Bounds Clip
+        nullptr, // BG_SAVE_BOUNDS,
+        nullptr, // CLIP_TO_BOUNDS,
+        nullptr, // BLENDER,
+        nullptr, // BACKGROUND_COLOR,
+        nullptr, // BACKGROUND_SHADER,
+        nullptr, // BACKGROUND_IMAGE,
+        nullptr, // BACKGROUND_FILTER,
+        nullptr, // USE_EFFECT,
+        nullptr, // BACKGROUND_STYLE,
+        nullptr, // DYNAMIC_LIGHT_UP,
+        nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
+        nullptr, // BG_RESTORE_BOUNDS,
+
+        // Frame Geometry
+        nullptr, // SAVE_FRAME,
+        nullptr, // FRAME_OFFSET,
+        nullptr, // CLIP_TO_FRAME,
+        nullptr, // CUSTOM_CLIP_TO_FRAME,
+        nullptr, // CONTENT_STYLE,
+        nullptr, // CHILDREN,
+        nullptr, // FOREGROUND_STYLE,
+        nullptr, // RESTORE_FRAME,
+
+        // FG properties in Bounds clip
+        nullptr, // FG_SAVE_BOUNDS,
+        nullptr, // FG_CLIP_TO_BOUNDS,
+        nullptr, // BINARIZATION,
+        nullptr, // COLOR_FILTER,
+        nullptr, // LIGHT_UP_EFFECT,
+        nullptr, // DYNAMIC_DIM,
+        nullptr, // COMPOSITING_FILTER,
+        nullptr, // FOREGROUND_COLOR,
+        nullptr, // FG_RESTORE_BOUNDS,
+
+        // No clip (unless ClipToBounds is set)
+        nullptr,                               // POINT_LIGHT,
+        [] { return new RSBorderRenderModifier(); }, // BORDER,
+        nullptr,                               // OVERLAY,
+        nullptr,                               // PARTICLE_EFFECT,
+        nullptr,                               // PIXEL_STRETCH,
+
+        // Restore state
+        nullptr, // RESTORE_BLENDER,
+        nullptr, // RESTORE_FOREGROUND_FILTER,
+        nullptr, // RESTORE_ALL,
+    };
 
 void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property)
 {
@@ -57,6 +120,27 @@ void RSRenderModifier::Apply(RSModifierContext& context)
 void RSRenderModifier::Purge()
 {
     needApply_ = true;
+}
+bool RSRenderModifier::IsAttached() const
+{
+    return !target_.expired();
+}
+void RSRenderModifier::OnAttach(RSRenderNode& node)
+{
+    for (auto& [type, property]: properties_) {
+        node.properties_.emplace(property->GetId(), property);
+    }
+    target_ = node.weak_from_this();
+}
+void RSRenderModifier::OnDetach() {
+    auto target = target_.lock();
+    if (target == nullptr) {
+        return;
+    }
+    for (auto& [type, property]: properties_) {
+        target->properties_.erase(property->GetId());
+    }
+    target_.reset();
 }
 
 // ===========================================================================
@@ -87,15 +171,15 @@ bool RSRenderModifier::Marshalling(Parcel& parcel) const {
 }
 
 RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
-    RSModifierType type = RSModifierType::INVALID;
+    RSModifierType type = RSModifierType::MAX;
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return nullptr;
     }
-    auto it = ConstructorLUT_.find(type);
-    if (it == ConstructorLUT_.end()) {
+    auto constructor = ConstructorLUT_[static_cast<uint8_t>(type)];
+    if (constructor == nullptr) {
         return nullptr;
     }
-    RSRenderModifier* ret = it->second();
+    RSRenderModifier* ret = constructor();
     if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) || !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
         delete ret;
         return nullptr;

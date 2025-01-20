@@ -16,19 +16,26 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H
 
+#include <map>
+#include <memory>
+
+#include "common/rs_common_def.h"
 #include "common/rs_macros.h"
-#include "common/rs_obj_abs_geometry.h"
 #include "modifier/rs_property.h"
 #include "modifier_ng/rs_render_modifier_ng_type.h"
 
-namespace OHOS::Rosen::ModifierNG
-{
+namespace OHOS::Rosen {
+class RSNode;
+
+namespace ModifierNG {
 class RSRenderModifier;
 
 class RSC_EXPORT RSModifier : public std::enable_shared_from_this<RSModifier> {
 public:
-
-    ModifierId GetId() const { return id_; }
+    ModifierId GetId() const
+    {
+        return id_;
+    }
 
     void onAttach(RSNode& node);
     void onDetach();
@@ -40,12 +47,16 @@ public:
 
 protected:
     RSModifier() = default;
-    ~RSModifier() = default;
+    virtual ~RSModifier() = default;
+
+    // only accept properties on white list ?
+    std::map<ModifierNG::RSPropertyType, std::shared_ptr<RSPropertyBase>> properties_;
+    ModifierId id_;
+    std::weak_ptr<RSNode> node_;
 
     std::shared_ptr<RSRenderModifier> CreateRenderModifier();
-
     template<typename T>
-    inline T Getter(RSPropertyType type, T defaultValue) const
+    inline T Getter(RSPropertyType type, const T& defaultValue) const
     {
         auto it = properties_.find(type);
         if (it == properties_.end()) {
@@ -55,7 +66,7 @@ protected:
         return property->Get();
     }
     template<template<typename> class PropertyType = RSAnimatableProperty, typename T>
-    inline void Setter(RSPropertyType type, T value)
+    inline void Setter(RSPropertyType type, const T& value)
     {
         auto it = properties_.find(type);
         if (it != properties_.end()) {
@@ -66,16 +77,15 @@ protected:
         }
     }
 
-    // only accept properties on white list ?
-    std::map<ModifierNG::RSPropertyType, std::shared_ptr<RSPropertyBase>> properties_;
-    ModifierId id_;
+    using Constructor = std::function<RSModifier*()>;
 
-    std::weak_ptr<RSNode> node_;
-
+private:
+    static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+        ConstructorLUT_; // <ModifierNG::RSModifierType::MAX> ConstructorLUT_;
     friend class OHOS::Rosen::RSNode;
 };
 
-
-} // namespace OHOS::Rosen::ModifierNG
+} // namespace ModifierNG
+} // namespace OHOS::Rosen
 
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H

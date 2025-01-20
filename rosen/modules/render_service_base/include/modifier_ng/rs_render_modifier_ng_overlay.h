@@ -30,7 +30,6 @@ public:
 
 private:
     void onApply(RSModifierContext& context) override;
-    static ConstructorRegister constructorRegister_;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

@@ -19,11 +19,11 @@
 #include <cstdint>
 
 namespace OHOS::Rosen::ModifierNG {
-enum class RSModifierType : int8_t {
-    INVALID = -1,
+enum class RSModifierType : uint8_t {
     SAVE_ALL = 0,
 
     TRANSFORM,
+    ALPHA,
 
     // Bounds Geometry
     MASK,

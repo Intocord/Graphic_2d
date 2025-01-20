@@ -40,8 +40,6 @@ private:
     Drawing::Matrix stagingMatrix_;
     // Render Value
     Drawing::Matrix renderMatrix_;
-
-    static ConstructorRegister constructorRegister_;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

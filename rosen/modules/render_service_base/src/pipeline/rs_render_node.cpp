@@ -22,6 +22,8 @@
 #include <set>
 #include <utility>
 
+#include "offscreen_render/rs_offscreen_render_thread.h"
+#include "rs_profiler.h"
 #include "rs_trace.h"
 
 #include "animation/rs_render_animation.h"
@@ -32,16 +34,16 @@
 #include "drawable/rs_property_drawable_foreground.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "modifier/rs_modifier_type.h"
-#include "offscreen_render/rs_offscreen_render_thread.h"
+#include "modifier_ng/rs_render_modifier_ng.h"
 #include "params/rs_render_params.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
-#include "pipeline/rs_render_node_gc.h"
 #include "pipeline/sk_resource_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
@@ -51,7 +53,6 @@
 #include "render/rs_foreground_effect_filter.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "visitor/rs_node_visitor.h"
-#include "rs_profiler.h"
 
 #ifdef RS_ENABLE_VK
 #include "include/gpu/GrBackendSurface.h"
@@ -1143,11 +1144,9 @@ void RSRenderNode::ForceMergeSubTreeDirtyRegion(RSDirtyRegionManager& dirtyManag
 {
     // prepare skip -> quick prepare, old dirty do not update
     if (geoUpdateDelay_) {
-        if (auto& geoPtr = GetRenderProperties().GetBoundsGeometry()) {
-            auto absChildrenRect = geoPtr->MapRect(oldChildrenRect_.ConvertTo<float>(), oldAbsMatrix_);
-            subTreeDirtyRegion_ = absChildrenRect.IntersectRect(oldClipRect_);
-            dirtyManager.MergeDirtyRect(subTreeDirtyRegion_);
-        }
+        auto absChildrenRect = RSObjAbsGeometry::MapRect(oldChildrenRect_.ConvertTo<float>(), oldAbsMatrix_);
+        subTreeDirtyRegion_ = absChildrenRect.IntersectRect(oldClipRect_);
+        dirtyManager.MergeDirtyRect(subTreeDirtyRegion_);
     }
     lastFrameSubTreeSkipped_ = false;
 }
@@ -5064,5 +5063,66 @@ size_t RSRenderNode::GetAllModifierSize()
 
     return totalSize;
 }
+void RSRenderNode::AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier)
+{
+    if (modifier == nullptr) {
+        return;
+    }
+    if (modifier->IsAttached()) {
+        // other cleanup
+        modifier->OnDetach();
+    }
+    modifiersNG_[static_cast<uint8_t>(modifier->GetType())].emplace_back(modifier);
+    modifier->OnAttach(*this);
+}
+void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
+{
+    auto& slot = modifiersNG_[static_cast<uint8_t>(type)];
+    auto it = std::find_if (slot.begin(), slot.end(),
+        [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
+    if (it == slot.end()) {
+        return;
+    }
+    (*it)->OnDetach();
+    slot.erase(it);
+}
+void RSRenderNode::RemoveAllModifiersNG()
+{
+    for (auto& slot : modifiersNG_) {
+        for (auto& modifier : slot) {
+            modifier->OnDetach();
+        }
+        slot.clear();
+    }
+}
+std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(ModifierNG::RSModifierType type, ModifierId id)
+{
+    auto& slot = modifiersNG_[static_cast<uint8_t>(type)];
+    auto it =
+        std::find_if(slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
+    if (it == slot.end()) {
+        return nullptr;
+    }
+    return *it;
+}
+std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(PropertyId id)
+{
+    auto property = GetProperty(id);
+    if (property == nullptr) {
+        return nullptr;
+    }
+    // return property->GetTarget();
+    return nullptr;
+}
+
+std::shared_ptr<RSRenderPropertyBase> RSRenderNode::GetProperty(PropertyId id)
+{
+    auto it = properties_.find(id);
+    if (it == properties_.end()) {
+        return nullptr;
+    }
+    return it->second;
+}
+
 } // namespace Rosen
 } // namespace OHOS

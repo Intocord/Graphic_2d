@@ -66,7 +66,12 @@ public:
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
     void DetachProperty(RSPropertyType type);
 
+    bool IsAttached() const;
+    void OnAttach(RSRenderNode& node);
+    void OnDetach();
+
     virtual ModifierNG::RSModifierType GetType() const = 0;
+    ModifierId GetId() const { return id_; }
 
     bool Marshalling(Parcel& parcel) const;
     [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
@@ -80,6 +85,7 @@ protected:
     // only accept properties on white list ?
     ModifierId id_;
     bool needApply_ = true;
+    std::weak_ptr<RSRenderNode> target_;
 
     // sub-class should not directly access properties_, use GetPropertyValue instead
     std::map<RSPropertyType, std::shared_ptr<RSRenderPropertyBase>> properties_;
@@ -105,15 +111,11 @@ protected:
     }
 
     using Constructor = std::function<RSRenderModifier*()>;
-    struct ConstructorRegister {
-        ConstructorRegister(RSModifierType type, Constructor constructor) {
-            ConstructorLUT_.emplace(type, constructor);
-        }
-    };
 
 private:
-    static std::map<RSModifierType, Constructor> ConstructorLUT_;
+    static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)> ConstructorLUT_; // <ModifierNG::RSModifierType::MAX> ConstructorLUT_;
     friend class RSModifier;
+    friend class RSRenderNode;
 };
 
 // =============================================

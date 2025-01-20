@@ -19,9 +19,28 @@
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
+class RSC_EXPORT RSAlphaModifier : public RSModifier {
+public:
+    RSAlphaModifier() = default;
+    ~RSAlphaModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::ALPHA;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+    void SetAlpha(float alpha);
+    float GetAlpha() const;
+
+    void SetAlphaOffscreen(bool alphaOffscreen);
+    bool GetAlphaOffscreen() const;
+};
+
 class RSC_EXPORT RSTransformModifier : public RSModifier {
 public:
     RSTransformModifier() = default;
+    ~RSTransformModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::BORDER;
     ModifierNG::RSModifierType GetType() const override
@@ -30,51 +49,41 @@ public:
     };
 
     void SetSandBox(std::optional<Vector2f> parentPosition);
-
     void SetPositionZ(float positionZ);
     void SetPositionZApplicableCamera3D(bool isApplicable);
-
     void SetPivot(const Vector2f& pivot);
-    void SetPivot(float pivotX, float pivotY);
-    void SetPivotX(float pivotX);
-    void SetPivotY(float pivotY);
     void SetPivotZ(float pivotZ);
+    std::optional<Vector2f> GetSandBox() const;
+    float GetPositionZ() const;
+    bool GetPositionZApplicableCamera3D() const;
+    Vector2f GetPivot() const;
+    float GetPivotZ() const;
 
-    void SetCornerRadius(float cornerRadius);
     void SetCornerRadius(const Vector4f& cornerRadius);
+    Vector4f GetCornerRadius() const;
 
-    void SetRotation(const Quaternion& quaternion);
-    void SetRotation(float degreeX, float degreeY, float degreeZ);
+    void SetQuaternion(const Quaternion& quaternion);
     void SetRotation(float degree);
     void SetRotationX(float degree);
     void SetRotationY(float degree);
+    Quaternion GetQuaternion() const;
+    float GetRotation() const;
+    float GetRotationX() const;
+    float GetRotationY() const;
+
     void SetCameraDistance(float cameraDistance);
-
     void SetTranslate(const Vector2f& translate);
-    void SetTranslate(float translateX, float translateY, float translateZ);
-    void SetTranslateX(float translate);
-    void SetTranslateY(float translate);
     void SetTranslateZ(float translate);
+    float GetCameraDistance() const;
+    Vector2f GetTranslate() const;
+    float GetTranslateZ() const;
 
-    void SetScale(float scale);
-    void SetScale(float scaleX, float scaleY);
     void SetScale(const Vector2f& scale);
-    void SetScaleX(float scaleX);
-    void SetScaleY(float scaleY);
-
-    void SetSkew(float skew);
-    void SetSkew(float skewX, float skewY);
     void SetSkew(const Vector2f& skew);
-    void SetSkewX(float skewX);
-    void SetSkewY(float skewY);
-
-    void SetPersp(float persp);
-    void SetPersp(float perspX, float perspY);
     void SetPersp(const Vector2f& persp);
-    void SetPerspX(float perspX);
-    void SetPerspY(float perspY);
-
-protected:
+    Vector2f GetScale() const;
+    Vector2f GetSkew() const;
+    Vector2f GetPersp() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
 

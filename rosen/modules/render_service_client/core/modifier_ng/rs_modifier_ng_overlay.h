@@ -17,26 +17,28 @@
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_OVERLAY_H
 
 #include "modifier_ng/rs_modifier_ng.h"
+#include "render/rs_border.h"
 
 namespace OHOS::Rosen::ModifierNG {
 class RSC_EXPORT RSBorderModifier : public RSModifier {
 public:
     RSBorderModifier() = default;
+    ~RSBorderModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::BORDER;
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
-    void SetBorderColor(uint32_t colorValue);
-    void SetBorderColor(uint32_t left, uint32_t top, uint32_t right, uint32_t bottom);
     void SetBorderColor(const Vector4<Color>& color);
-    void SetBorderWidth(float width);
-    void SetBorderWidth(float left, float top, float right, float bottom);
     void SetBorderWidth(const Vector4f& width);
-    void SetBorderStyle(uint32_t styleValue);
-    void SetBorderStyle(uint32_t left, uint32_t top, uint32_t right, uint32_t bottom);
     void SetBorderStyle(const Vector4<BorderStyle>& style);
     void SetBorderDashWidth(const Vector4f& dashWidth);
     void SetBorderDashGap(const Vector4f& dashGap);
+
+    const Vector4<Color> GetBorderColor() const;
+    const Vector4f GetBorderWidth() const;
+    const Vector4<BorderStyle> GetBorderStyle() const;
+    const Vector4f GetBorderDashWidth() const;
+    const Vector4f GetBorderDashGap() const;
 
 protected:
 };

@@ -35,10 +35,10 @@
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector4.h"
-#include "modifier/rs_modifier.h"
 #include "modifier/rs_property.h"
 #include "modifier/rs_property_modifier.h"
 #include "modifier_ng/rs_modifier_ng.h"
+#include "modifier_ng/rs_modifier_ng_overlay.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_blur_filter.h"
@@ -620,7 +620,20 @@ void RSNode::SetProperty(RSModifierType modifierType, T value)
     AddModifier(propertyModifier);
 }
 
-
+template<typename ModifierType, auto Setter, typename T>
+void RSNode::SetPropertyNG(T value)
+{
+    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+    // auto iter = modifiersNG_.find(type);
+    auto& modifier = modifiersNGCreatedBySetter_[static_cast<uint8_t>(ModifierType::Type)];
+    // Create corresponding modifier if not exist
+    if (modifier == nullptr) {
+        modifier = std::make_shared<ModifierType>();
+        modifier->onAttach(*this);
+    }
+    // Set value to modifier
+    (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
+}
 
 // alpha
 void RSNode::SetAlpha(float alpha)
@@ -639,7 +652,8 @@ void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
 // Bounds
 void RSNode::SetBounds(const Vector4f& bounds)
 {
-    SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
+    // SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
+
     OnBoundsSizeChanged();
     if (GetStagingProperties().GetBounds().x_ != 0 || GetStagingProperties().GetBounds().y_ != 0) {
         SetDrawNode();
@@ -1375,7 +1389,8 @@ void RSNode::SetBorderColor(uint32_t left, uint32_t top, uint32_t right, uint32_
 // set inner border color
 void RSNode::SetBorderColor(const Vector4<Color>& color)
 {
-    SetProperty<RSBorderColorModifier, RSAnimatableProperty<Vector4<Color>>>(RSModifierType::BORDER_COLOR, color);
+    // SetProperty<RSBorderColorModifier, RSAnimatableProperty<Vector4<Color>>>(RSModifierType::BORDER_COLOR, color);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderColor>(color);
 }
 
 // set inner border width
@@ -1394,7 +1409,8 @@ void RSNode::SetBorderWidth(float left, float top, float right, float bottom)
 // set inner border width
 void RSNode::SetBorderWidth(const Vector4f& width)
 {
-    SetProperty<RSBorderWidthModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BORDER_WIDTH, width);
+    // SetProperty<RSBorderWidthModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BORDER_WIDTH, width);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderWidth>(width);
 }
 
 // set inner border style
@@ -1408,29 +1424,28 @@ void RSNode::SetBorderStyle(uint32_t left, uint32_t top, uint32_t right, uint32_
 {
     Vector4<BorderStyle> style(static_cast<BorderStyle>(left), static_cast<BorderStyle>(top),
                                static_cast<BorderStyle>(right), static_cast<BorderStyle>(bottom));
-    SetBorderStyle(style);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderStyle>(style);
 }
 
 // set inner border style
 void RSNode::SetBorderStyle(const Vector4<BorderStyle>& style)
 {
-    Vector4<uint32_t> styles(static_cast<uint32_t>(style.x_), static_cast<uint32_t>(style.y_),
-                             static_cast<uint32_t>(style.z_), static_cast<uint32_t>(style.w_));
-    SetProperty<RSBorderStyleModifier, RSProperty<Vector4<uint32_t>>>(RSModifierType::BORDER_STYLE, styles);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderStyle>(style);
 }
 
 // set dash width for border
 void RSNode::SetBorderDashWidth(const Vector4f& dashWidth)
 {
-    SetProperty<RSBorderDashWidthModifier, RSProperty<Vector4f>>(
-        RSModifierType::BORDER_DASH_WIDTH, dashWidth);
+    // SetProperty<RSBorderDashWidthModifier, RSProperty<Vector4f>>(
+    //     RSModifierType::BORDER_DASH_WIDTH, dashWidth);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderDashWidth>(dashWidth);
 }
 
 // set dash gap for border
 void RSNode::SetBorderDashGap(const Vector4f& dashGap)
 {
-    SetProperty<RSBorderDashGapModifier, RSProperty<Vector4f>>(
-        RSModifierType::BORDER_DASH_GAP, dashGap);
+    // SetProperty<RSBorderDashGapModifier, RSProperty<Vector4f>>(RSModifierType::BORDER_DASH_GAP, dashGap);
+    SetPropertyNG<ModifierNG::RSBorderModifier, &ModifierNG::RSBorderModifier::SetBorderDashGap>(dashGap);
 }
 
 void RSNode::SetOuterBorderColor(const Vector4<Color>& color)
@@ -3202,27 +3217,27 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
             transactionProxy->AddCommand(cmdForRemote, true, GetFollowType(), GetId());
         }
         // ROSEN_LOGD("RSNode::add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
-            // GetId(), modifier->GetModifierTypeString().c_str());
+        // GetId(), modifier->GetModifierTypeString().c_str());
     }
-    
 }
 
 void RSNode::RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
-{   
+{
     modifier->onDetach();
     modifiersNG_.erase(modifier->GetId());
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetId());
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetType(), modifier->GetId());
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
         if (NeedForcedSendToRemote()) {
             std::unique_ptr<RSCommand> cmdForRemote =
-                std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetId());
+                std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetType(), modifier->GetId());
             transactionProxy->AddCommand(cmdForRemote, true, GetFollowType(), GetId());
         }
         // ROSEN_LOGD("RSNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s",
-            // GetId(), modifier->GetModifierTypeString().c_str());
+        // GetId(), modifier->GetModifierTypeString().c_str());
     }
 }
 } // namespace Rosen

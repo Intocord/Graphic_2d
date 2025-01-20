@@ -16,7 +16,28 @@
 #include "modifier_ng/rs_modifier_ng_transition.h"
 
 namespace OHOS::Rosen::ModifierNG {
+// =============================================
+// RSAlphaModifier
+void RSAlphaModifier::SetAlpha(float alpha)
+{
+    Setter(RSPropertyType::ALPHA, alpha);
+}
+float RSAlphaModifier::GetAlpha() const
+{
+    return Getter(RSPropertyType::ALPHA, 1.f);
+}
 
+void RSAlphaModifier::SetAlphaOffscreen(bool alphaOffscreen)
+{
+    Setter(RSPropertyType::ALPHA_OFFSCREEN, alphaOffscreen);
+}
+bool RSAlphaModifier::GetAlphaOffscreen() const
+{
+    return Getter(RSPropertyType::ALPHA_OFFSCREEN, false);
+}
+
+// =============================================
+// RSTransformModifier
 void RSTransformModifier::SetSandBox(std::optional<Vector2f> parentPosition)
 {
     if (!parentPosition.has_value()) {
@@ -25,164 +46,140 @@ void RSTransformModifier::SetSandBox(std::optional<Vector2f> parentPosition)
     }
     Setter(RSPropertyType::SANDBOX, parentPosition.value());
 }
+std::optional<Vector2f> RSTransformModifier::GetSandBox() const
+{
+    auto it = properties_.find(RSPropertyType::SANDBOX);
+    if (it == properties_.end()) {
+        return std::nullopt;
+    }
+    return std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(it->second)->Get();
+}
 
 void RSTransformModifier::SetPositionZ(float positionZ)
 {
     Setter(RSPropertyType::POSITION_Z, positionZ);
 }
+float RSTransformModifier::GetPositionZ() const
+{
+    return Getter(RSPropertyType::POSITION_Z, 0.f);
+}
 void RSTransformModifier::SetPositionZApplicableCamera3D(bool isApplicable)
 {
     Setter(RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, isApplicable);
+}
+bool RSTransformModifier::GetPositionZApplicableCamera3D() const
+{
+    return Getter(RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, true);
 }
 
 void RSTransformModifier::SetPivot(const Vector2f& pivot)
 {
     Setter(RSPropertyType::PIVOT, pivot);
 }
-void RSTransformModifier::SetPivot(float pivotX, float pivotY)
+Vector2f RSTransformModifier::GetPivot() const
 {
-    Setter(RSPropertyType::PIVOT, Vector2f { pivotX, pivotY });
+    return Getter(RSPropertyType::PIVOT, Vector2f { 0.5f, 0.5f });
 }
-void RSTransformModifier::SetPivotX(float pivotX)
-{
-    auto pivot = Getter(RSPropertyType::PIVOT, Vector2f { 0.5f, 0.5f });
-    Setter(RSPropertyType::PIVOT, Vector2f { pivotX, pivot.y_ });
-}
-void RSTransformModifier::SetPivotY(float pivotY)
-{
-    auto pivot = Getter(RSPropertyType::PIVOT, Vector2f { 0.5f, 0.5f });
-    Setter(RSPropertyType::PIVOT, Vector2f { pivot.x_, pivotY });
-}
+
 void RSTransformModifier::SetPivotZ(float pivotZ)
 {
     Setter(RSPropertyType::PIVOT_Z, pivotZ);
 }
-
-void RSTransformModifier::SetCornerRadius(float cornerRadius)
+float RSTransformModifier::GetPivotZ() const
 {
-    Setter(RSPropertyType::CORNER_RADIUS, Vector4f(cornerRadius));
+    return Getter(RSPropertyType::PIVOT_Z, 0.f);
 }
+
 void RSTransformModifier::SetCornerRadius(const Vector4f& cornerRadius)
 {
     Setter(RSPropertyType::CORNER_RADIUS, cornerRadius);
 }
+Vector4f RSTransformModifier::GetCornerRadius() const
+{
+    return Getter(RSPropertyType::CORNER_RADIUS, Vector4f(0.f));
+}
 
-void RSTransformModifier::SetRotation(const Quaternion& quaternion)
+void RSTransformModifier::SetQuaternion(const Quaternion& quaternion)
 {
     Setter(RSPropertyType::QUATERNION, quaternion);
 }
-void RSTransformModifier::SetRotation(float degreeX, float degreeY, float degreeZ)
-{
-    SetRotationX(degreeX);
-    SetRotationY(degreeY);
-    SetRotation(degreeZ);
-}
+
 void RSTransformModifier::SetRotation(float degree)
 {
     Setter(RSPropertyType::ROTATION, degree);
+}
+float RSTransformModifier::GetRotation() const
+{
+    return Getter(RSPropertyType::ROTATION, 0.f);
 }
 void RSTransformModifier::SetRotationX(float degree)
 {
     Setter(RSPropertyType::ROTATION_X, degree);
 }
+float RSTransformModifier::GetRotationX() const
+{
+    return Getter(RSPropertyType::ROTATION_X, 0.f);
+}
 void RSTransformModifier::SetRotationY(float degree)
 {
     Setter(RSPropertyType::ROTATION_Y, degree);
 }
+float RSTransformModifier::GetRotationY() const
+{
+    return Getter(RSPropertyType::ROTATION_Y, 0.f);
+}
 void RSTransformModifier::SetCameraDistance(float cameraDistance)
 {
     Setter(RSPropertyType::CAMERA_DISTANCE, cameraDistance);
+}
+float RSTransformModifier::GetCameraDistance() const
+{
+    return Getter(RSPropertyType::CAMERA_DISTANCE, 0.f);
 }
 
 void RSTransformModifier::SetTranslate(const Vector2f& translate)
 {
     Setter(RSPropertyType::TRANSLATE, translate);
 }
-void RSTransformModifier::SetTranslate(float translateX, float translateY, float translateZ)
+Vector2f RSTransformModifier::GetTranslate() const
 {
-    Setter(RSPropertyType::TRANSLATE, Vector2f(translateX, translateY));
-    Setter(RSPropertyType::TRANSLATE_Z, translateZ);
+    return Getter(RSPropertyType::TRANSLATE, Vector2f());
 }
-void RSTransformModifier::SetTranslateX(float translate)
-{
-    auto trans = Getter(RSPropertyType::TRANSLATE, Vector2f { 0.f, 0.f });
-    Setter(RSPropertyType::TRANSLATE, Vector2f { translate, trans.y_ });
-}
-void RSTransformModifier::SetTranslateY(float translate)
-{
-    auto trans = Getter(RSPropertyType::TRANSLATE, Vector2f { 0.f, 0.f });
-    Setter(RSPropertyType::TRANSLATE, Vector2f { trans.x_, translate });
-}
+
 void RSTransformModifier::SetTranslateZ(float translate)
 {
     Setter(RSPropertyType::TRANSLATE_Z, translate);
 }
+float RSTransformModifier::GetTranslateZ() const
+{
+    return Getter(RSPropertyType::TRANSLATE_Z, 0.f);
+}
 
-void RSTransformModifier::SetScale(float scale)
-{
-    Setter(RSPropertyType::SCALE, Vector2f { scale, scale });
-}
-void RSTransformModifier::SetScale(float scaleX, float scaleY)
-{
-    Setter(RSPropertyType::SCALE, Vector2f { scaleX, scaleY });
-}
 void RSTransformModifier::SetScale(const Vector2f& scale)
 {
     Setter(RSPropertyType::SCALE, scale);
 }
-void RSTransformModifier::SetScaleX(float scaleX)
+Vector2f RSTransformModifier::GetScale() const
 {
-    auto scale = Getter(RSPropertyType::SCALE, Vector2f { 1.f, 1.f });
-    Setter(RSPropertyType::SCALE, Vector2f { scaleX, scale.y_ });
-}
-void RSTransformModifier::SetScaleY(float scaleY)
-{
-    auto scale = Getter(RSPropertyType::SCALE, Vector2f { 1.f, 1.f });
-    Setter(RSPropertyType::SCALE, Vector2f { scale.x_, scaleY });
+    return Getter(RSPropertyType::SCALE, Vector2f());
 }
 
-void RSTransformModifier::SetSkew(float skew)
-{
-    Setter(RSPropertyType::SKEW, Vector2f { skew, skew });
-}
-void RSTransformModifier::SetSkew(float skewX, float skewY)
-{
-    Setter(RSPropertyType::SKEW, Vector2f { skewX, skewY });
-}
 void RSTransformModifier::SetSkew(const Vector2f& skew)
 {
     Setter(RSPropertyType::SKEW, skew);
 }
-void RSTransformModifier::SetSkewX(float skewX)
+Vector2f RSTransformModifier::GetSkew() const
 {
-    auto skew = Getter(RSPropertyType::SKEW, Vector2f { 0.f, 0.f });
-    Setter(RSPropertyType::SKEW, Vector2f { skewX, skew.y_ });
-}
-void RSTransformModifier::SetSkewY(float skewY)
-{
-    auto skew = Getter(RSPropertyType::SKEW, Vector2f { 0.f, 0.f });
-    Setter(RSPropertyType::SKEW, Vector2f { skew.x_, skewY });
+    return Getter(RSPropertyType::SKEW, Vector2f());
 }
 
-void RSTransformModifier::SetPersp(float persp)
-{
-    Setter(RSPropertyType::PERSP, Vector2f { persp, persp });
-}
-void RSTransformModifier::SetPersp(float perspX, float perspY)
-{
-    Setter(RSPropertyType::PERSP, Vector2f { perspX, perspY });
-}
 void RSTransformModifier::SetPersp(const Vector2f& persp)
 {
     Setter(RSPropertyType::PERSP, persp);
 }
-void RSTransformModifier::SetPerspX(float perspX)
+Vector2f RSTransformModifier::GetPersp() const
 {
-    auto persp = Getter(RSPropertyType::PERSP, Vector2f { 0.f, 0.f });
-}
-void RSTransformModifier::SetPerspY(float perspY)
-{
-    auto persp = Getter(RSPropertyType::PERSP, Vector2f { 0.f, 0.f });
+    return Getter(RSPropertyType::PERSP, Vector2f());
 }
 
 } // namespace OHOS::Rosen::ModifierNG

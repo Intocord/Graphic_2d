@@ -14,6 +14,8 @@
  */
 
 #include "command/rs_node_command.h"
+
+#include "modifier_ng/rs_render_modifier_ng.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -203,46 +205,48 @@ void RSNodeCommandHelper::AddModifierNG(RSContext& context, NodeId nodeId,
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (node) {
-        // node->AddModifier(modifier);
+        node->AddModifier(modifier);
     }
 }
 
-void RSNodeCommandHelper::RemoveModifierNG(RSContext& context, NodeId nodeId, ModifierId id)
+void RSNodeCommandHelper::RemoveModifierNG(
+    RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (node) {
-        // node->RemoveModifier(propertyId);
+        node->RemoveModifier(type, id);
     }
 }
-void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
-    ModifierNG::RSPropertyType type, std::shared_ptr<RSRenderPropertyBase> prop)
+void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext& context, NodeId nodeId,
+    ModifierNG::RSModifierType modifierType, ModifierId modifierId, ModifierNG::RSPropertyType propertyType,
+    std::shared_ptr<RSRenderPropertyBase> prop)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (!node) {
         return;
     }
-    auto modifier = node->GetModifier(modifierId);
+    auto modifier = node->GetModifierNG(modifierType, modifierId);
     if (!modifier) {
         return;
     }
-    // modifier->AttachProperty(type, prop);
+    modifier->AttachProperty(propertyType, prop);
 }
 
-void RSNodeCommandHelper::ModifierNGDetachProperty(
-    RSContext& context, NodeId nodeId, ModifierId modifierId, ModifierNG::RSPropertyType type)
+void RSNodeCommandHelper::ModifierNGDetachProperty(RSContext& context, NodeId nodeId,
+    ModifierNG::RSModifierType modifierType, ModifierId modifierId, ModifierNG::RSPropertyType propertyType)
 {
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (!node) {
         return;
     }
-    auto modifier = node->GetModifier(modifierId);
+    auto modifier = node->GetModifierNG(modifierType, modifierId);
     if (!modifier) {
         return;
     }
-    // modifier->DetachProperty(type, prop);
+    modifier->DetachProperty(propertyType);
 }
 } // namespace Rosen
 } // namespace OHOS

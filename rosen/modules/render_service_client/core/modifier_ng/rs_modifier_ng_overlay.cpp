@@ -18,49 +18,44 @@
 namespace OHOS::Rosen::ModifierNG {
 // ===========================================================================
 // RSBorderModifier
-void RSBorderModifier::SetBorderColor(uint32_t colorValue)
-{
-    Setter(RSPropertyType::BORDER_COLOR, colorValue);
-}
-void RSBorderModifier::SetBorderColor(uint32_t left, uint32_t top, uint32_t right, uint32_t bottom)
-{
-    Setter(RSPropertyType::BORDER_COLOR, Vector4<uint32_t>(left, top, right, bottom));
-}
 void RSBorderModifier::SetBorderColor(const Vector4<Color>& color)
 {
     Setter(RSPropertyType::BORDER_COLOR, color);
 }
-void RSBorderModifier::SetBorderWidth(float width)
+const Vector4<Color> RSBorderModifier::GetBorderColor() const
 {
-    SetBorderWidth(width, width, width, width);
-}
-void RSBorderModifier::SetBorderWidth(float left, float top, float right, float bottom)
-{
-    Setter(RSPropertyType::BORDER_WIDTH, Vector4f(left, top, right, bottom));
+    return Getter(RSPropertyType::BORDER_COLOR, Vector4<Color>(RgbPalette::Transparent()));
 }
 void RSBorderModifier::SetBorderWidth(const Vector4f& width)
 {
     Setter(RSPropertyType::BORDER_WIDTH, width);
 }
-void RSBorderModifier::SetBorderStyle(uint32_t styleValue)
+const Vector4f RSBorderModifier::GetBorderWidth() const
 {
-    SetBorderStyle(styleValue, styleValue, styleValue, styleValue);
-}
-void RSBorderModifier::SetBorderStyle(uint32_t left, uint32_t top, uint32_t right, uint32_t bottom)
-{
-    Setter<RSProperty>(RSPropertyType::BORDER_STYLE, Vector4<uint32_t>(left, top, right, bottom));
+    return Getter(RSPropertyType::BORDER_WIDTH, Vector4f(0.f));
 }
 void RSBorderModifier::SetBorderStyle(const Vector4<BorderStyle>& style)
 {
-    SetBorderStyle(static_cast<uint32_t>(style.x_), static_cast<uint32_t>(style.y_), static_cast<uint32_t>(style.z_),
-        static_cast<uint32_t>(style.w_));
+    Setter<RSProperty>(RSPropertyType::BORDER_STYLE, style);
+}
+const Vector4<BorderStyle> RSBorderModifier::GetBorderStyle() const
+{
+    return Getter(RSPropertyType::BORDER_STYLE, Vector4<BorderStyle>(BorderStyle::NONE));
 }
 void RSBorderModifier::SetBorderDashWidth(const Vector4f& dashWidth)
 {
     Setter(RSPropertyType::BORDER_DASH_WIDTH, dashWidth);
 }
+const Vector4f RSBorderModifier::GetBorderDashWidth() const
+{
+    return Getter(RSPropertyType::BORDER_DASH_WIDTH, Vector4f(0.f));
+}
 void RSBorderModifier::SetBorderDashGap(const Vector4f& dashGap)
 {
     Setter(RSPropertyType::BORDER_DASH_GAP, dashGap);
+}
+const Vector4f RSBorderModifier::GetBorderDashGap() const
+{
+    return Getter(RSPropertyType::BORDER_DASH_GAP, Vector4f(0.f));
 }
 } // namespace OHOS::Rosen::ModifierNG

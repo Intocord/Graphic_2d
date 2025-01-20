@@ -17,8 +17,6 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-RSRenderModifier::ConstructorRegister RSBorderRenderModifier::constructorRegister_(
-    ModifierNG::RSModifierType::TRANSFORM, []() -> RSRenderModifier* { return new RSBorderRenderModifier(); });
 void RSBorderRenderModifier::onApply(RSModifierContext& context) {}
 
 } // namespace OHOS::Rosen::ModifierNG

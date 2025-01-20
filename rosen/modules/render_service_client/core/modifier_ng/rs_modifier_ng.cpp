@@ -15,12 +15,76 @@
 
 #include "modifier_ng/rs_modifier_ng.h"
 
-#include "modifier_ng/rs_render_modifier_ng.h"
-
 #include "command/rs_node_command.h"
+#include "modifier/rs_property.h"
+#include "modifier_ng/rs_modifier_ng_overlay.h"
+#include "modifier_ng/rs_render_modifier_ng.h"
 #include "ui/rs_node.h"
 
 namespace OHOS::Rosen::ModifierNG {
+
+std::array<RSModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+    RSModifier::ConstructorLUT_ = {
+        nullptr, // SAVE_ALL = 0,
+
+        nullptr, // TRANSFORM,
+        nullptr, // ALPHA,
+
+        // Bounds Geometry
+        nullptr, // MASK,
+        nullptr, // TRANSITION,
+        nullptr, // ENV_FOREGROUND_COLOR,
+        nullptr, // SHADOW,
+        nullptr, // FOREGROUND_FILTER,
+        nullptr, // OUTLINE,
+
+        // BG properties in Bounds Clip
+        nullptr, // BG_SAVE_BOUNDS,
+        nullptr, // CLIP_TO_BOUNDS,
+        nullptr, // BLENDER,
+        nullptr, // BACKGROUND_COLOR,
+        nullptr, // BACKGROUND_SHADER,
+        nullptr, // BACKGROUND_IMAGE,
+        nullptr, // BACKGROUND_FILTER,
+        nullptr, // USE_EFFECT,
+        nullptr, // BACKGROUND_STYLE,
+        nullptr, // DYNAMIC_LIGHT_UP,
+        nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
+        nullptr, // BG_RESTORE_BOUNDS,
+
+        // Frame Geometry
+        nullptr, // SAVE_FRAME,
+        nullptr, // FRAME_OFFSET,
+        nullptr, // CLIP_TO_FRAME,
+        nullptr, // CUSTOM_CLIP_TO_FRAME,
+        nullptr, // CONTENT_STYLE,
+        nullptr, // CHILDREN,
+        nullptr, // FOREGROUND_STYLE,
+        nullptr, // RESTORE_FRAME,
+
+        // FG properties in Bounds clip
+        nullptr, // FG_SAVE_BOUNDS,
+        nullptr, // FG_CLIP_TO_BOUNDS,
+        nullptr, // BINARIZATION,
+        nullptr, // COLOR_FILTER,
+        nullptr, // LIGHT_UP_EFFECT,
+        nullptr, // DYNAMIC_DIM,
+        nullptr, // COMPOSITING_FILTER,
+        nullptr, // FOREGROUND_COLOR,
+        nullptr, // FG_RESTORE_BOUNDS,
+
+        // No clip (unless ClipToBounds is set)
+        nullptr,                               // POINT_LIGHT,
+        [] { return new RSBorderModifier(); }, // BORDER,
+        nullptr,                               // OVERLAY,
+        nullptr,                               // PARTICLE_EFFECT,
+        nullptr,                               // PIXEL_STRETCH,
+
+        // Restore state
+        nullptr, // RESTORE_BLENDER,
+        nullptr, // RESTORE_FOREGROUND_FILTER,
+        nullptr, // RESTORE_ALL,
+    };
 
 void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property)
 {
@@ -40,8 +104,8 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
     if (transactionProxy == nullptr) {
         return;
     }
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSModifierNGAttachProperty>(node->GetId(), id_, type, property->GetRenderProperty());
+    std::unique_ptr<RSCommand> command = std::make_unique<RSModifierNGAttachProperty>(
+        node->GetId(), GetType(), id_, type, property->GetRenderProperty());
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
@@ -62,7 +126,7 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
         return;
     }
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSModifierNGDetachProperty>(node->GetId(), id_, type);
+        std::make_unique<RSModifierNGDetachProperty>(node->GetId(), GetType(), id_, type);
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
@@ -80,11 +144,11 @@ void RSModifier::onDetach()
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
 {
-    auto it = RSRenderModifier::ConstructorLUT_.find(GetType());
-    if (it == RSRenderModifier::ConstructorLUT_.end()) {
+    const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(GetType())];
+    if (constructor == nullptr) {
         return nullptr;
     }
-    auto rawPointer = it->second();
+    auto rawPointer = constructor();
     if (rawPointer == nullptr) {
         return nullptr;
     }

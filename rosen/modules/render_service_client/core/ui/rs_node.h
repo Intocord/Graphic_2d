@@ -60,6 +60,7 @@ class RSModifier;
 class RSObjAbsGeometry;
 namespace ModifierNG {
 class RSModifier;
+enum class RSModifierType : uint8_t;
 }
 
 class RSC_EXPORT RSNode : public std::enable_shared_from_this<RSNode> {
@@ -196,8 +197,8 @@ public:
     template<typename ModifierName, typename PropertyName, typename T>
     void SetProperty(RSModifierType modifierType, T value);
 
-    template<typename ModifierType, auto setter, typename T>
-    void SetPropertyNG(RSModifierType modifierType, T value);
+    template<typename ModifierType, auto Setter, typename T>
+    void SetPropertyNG(T value);
 
     virtual void SetBounds(const Vector4f& bounds);
     virtual void SetBounds(float positionX, float positionY, float width, float height);
@@ -640,6 +641,8 @@ private:
     std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
 
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
+    std::array<std::shared_ptr<ModifierNG::RSModifier>, 45> modifiersNGCreatedBySetter_;
+
     std::shared_ptr<RectF> drawRegion_;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
 

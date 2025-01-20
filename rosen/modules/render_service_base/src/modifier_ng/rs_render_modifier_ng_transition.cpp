@@ -17,8 +17,6 @@
 
 namespace OHOS::Rosen::ModifierNG {
 // RSModifier::RSTransformRenderModifier
-RSRenderModifier::ConstructorRegister RSTransformRenderModifier::constructorRegister_(
-    RSTransformRenderModifier::Type, []() -> RSRenderModifier* { return new RSTransformRenderModifier(); });
 //
 void RSTransformRenderModifier::onApply(RSModifierContext& context)
 {
