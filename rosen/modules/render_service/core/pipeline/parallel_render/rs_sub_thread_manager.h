@@ -45,6 +45,7 @@ public:
     void ForceReleaseResource();
     void DumpMem(DfxString& log);
     float GetAppGpuMemoryInMB();
+    void ClearGPUCompositionCache(const std::function<void()>& task);
     void ReleaseSurface(uint32_t threadIndex) const;
     void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface, uint32_t threadIndex);
     std::unordered_map<uint32_t, pid_t> GetReThreadIndexMap() const;
