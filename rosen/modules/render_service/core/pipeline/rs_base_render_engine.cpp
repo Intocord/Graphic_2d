@@ -877,7 +877,9 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this](int32_t bufferId) {
-            RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
+            if (vkImageManager_ != nullptr) {
+                vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
+            }
         };
         handler.RegisterDeleteBufferListener(regUnMapVkImageFunc);
         return;
@@ -885,8 +887,10 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    auto regUnMapEglImageFunc = [this](int32_t bufferId) {
-        RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
+    auto regUnMapEglImageFunc = [this](uint32_t bufferId) {
+        if (eglImageManager_ != nullptr) {
+            eglImageManager_->UnMapEglImageFromSurfaceBuffer(bufferId);
+        }
     };
     handler.RegisterDeleteBufferListener(regUnMapEglImageFunc);
 #endif // #ifdef RS_ENABLE_EGLIMAGE
