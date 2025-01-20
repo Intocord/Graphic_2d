@@ -31,5 +31,4 @@ public:
 }
 }
 } // namespace OHOS
-
 #endif // SPTEXT_STRING_UTIL
