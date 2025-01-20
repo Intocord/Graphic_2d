@@ -31,6 +31,9 @@ public:
     void addAnimationNameTrace(const std::string str) const;
     void addAnimationFinishTrace(
         const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const;
+
+    void addAnimationCancelTrace(const std::string info, const uint64_t propertyId, bool isAddLogInfo) const;
+
     void addAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t propertyId,
         const uint64_t animationId, const int animationType, const int propertyType,
         const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue,

@@ -591,6 +591,8 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
                 animation = curveImplicitParam->CreateEmptyAnimation(property, startValue, endValue);
                 break;
             }
+            RSAnimationTraceUtils::GetInstance().addAnimationCancelTrace(
+                "CancelAnimationByProperty", property->GetId(), false);
 
             // Create animation with CANCEL type will cancel all running animations of the given property and target.
             // Note: We are currently in the process of refactoring and accidentally changed the order of animation
