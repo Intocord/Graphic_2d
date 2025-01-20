@@ -15,6 +15,7 @@
 
 #include "rs_screen_manager.h"
 
+#include <hdf_base.h>
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
@@ -731,7 +732,10 @@ void RSScreenManager::RegSetScreenVsyncEnabledCallbackForMainThread(ScreenId vsy
                 enabled, vsyncEnabledScreenId);
                 return;
             }
-            screensIt->second->SetScreenVsyncEnabled(enabled);
+            int32_t ret = screensIt->second->SetScreenVsyncEnabled(enabled);
+            if (ret != HDF_SUCCESS) {
+                CreateVSyncSampler()->SetHardwareVSyncStatus(false);
+            }
         });
     });
 }
@@ -754,7 +758,10 @@ void RSScreenManager::RegSetScreenVsyncEnabledCallbackForHardwareThread(ScreenId
                     enabled, vsyncEnabledScreenId);
                 return;
             }
-            screensIt->second->SetScreenVsyncEnabled(enabled);
+            int32_t ret = screensIt->second->SetScreenVsyncEnabled(enabled);
+            if (ret != HDF_SUCCESS) {
+                CreateVSyncSampler()->SetHardwareVSyncStatus(false);
+            }
         });
     });
 #endif
