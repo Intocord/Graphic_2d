@@ -385,6 +385,35 @@ public:
     {
         return isMultiDisplayPre_;
     }
+
+    void StartGPUDraw();
+
+    void EndGPUDraw();
+
+    struct GPUCompositonCacheGuard {
+        GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->StartGPUDraw();
+        }
+
+        ~GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->EndGPUDraw();
+        }
+    };
+
+    void AddToUnmappedCacheSet(uint32_t bufferId)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(bufferId);
+    }
+
+    void AddToUnmappedCacheSet(const std::set<uint32_t>& seqNumSet)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(seqNumSet.begin(), seqNumSet.end());
+    }
+    void ClearUnmappedCache();
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -528,6 +557,25 @@ private:
     TransactionDataIndexMap effectiveTransactionDataIndexMap_;
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
+
+    /**
+     * @brief A set to store buffer IDs of images that are about to be unmapped from GPU cache.
+     *
+     * This set is used to track images that are no longer needed and should be removed from the GPU cache.
+     * When an image is unmapped, its buffer ID is added to this set. During the rendering process,
+     * if an image is found in this set, it means that the image is no longer needed and can be safely
+     * removed from the GPU cache.
+     */
+    std::set<uint32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
+
+    /**
+     * @brief An atomic integer to keep track of the GPU draw count.
+     *
+     * This variable is used to safely increment and decrement the count of GPU draw operations
+     * across multiple threads without causing data races.
+     */
+    std::atomic<int> gpuDrawCount_ = 0;
 
     uint64_t curTime_ = 0;
     uint64_t timestamp_ = 0;

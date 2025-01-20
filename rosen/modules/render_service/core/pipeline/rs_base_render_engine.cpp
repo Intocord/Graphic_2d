@@ -730,6 +730,7 @@ std::shared_ptr<Drawing::ColorSpace> RSBaseRenderEngine::ConvertColorGamutToDraw
 void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params)
 {
     RS_TRACE_NAME_FMT("RSBaseRenderEngine::DrawImage(GPU) targetColorGamut=%d", params.targetColorGamut);
+    RSMainThread::GPUCompositonCacheGuard guard;
     auto image = std::make_shared<Drawing::Image>();
     if (!RSBaseRenderUtil::IsBufferValid(params.buffer)) {
         RS_LOGE("RSBaseRenderEngine::DrawImage invalid buffer!");
@@ -891,10 +892,8 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
-            if (vkImageManager_) {
-                vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
-            }
+        auto regUnMapVkImageFunc = [this, isForUniRedraw](uint32_t bufferId) {
+            RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         if (consumer == nullptr ||
             (consumer->RegisterDeleteBufferListener(regUnMapVkImageFunc, isForUniRedraw) != GSERROR_OK)) {
@@ -905,12 +904,8 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 #endif // #ifdef RS_ENABLE_VK
 
 #ifdef RS_ENABLE_EGLIMAGE
-    auto regUnMapEglImageFunc = [this, isForUniRedraw](int32_t bufferId) {
-        if (isForUniRedraw) {
-            eglImageManager_->UnMapEglImageFromSurfaceBufferForUniRedraw(bufferId);
-        } else {
-            eglImageManager_->UnMapEglImageFromSurfaceBuffer(bufferId);
-        }
+    auto regUnMapEglImageFunc = [this, isForUniRedraw](uint32_t bufferId) {
+        RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     if (consumer == nullptr ||
         (consumer->RegisterDeleteBufferListener(regUnMapEglImageFunc, isForUniRedraw) != GSERROR_OK)) {
@@ -923,10 +918,8 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this](int32_t bufferId) {
-            if (vkImageManager_) {
-                vkImageManager_->UnMapVkImageFromSurfaceBuffer(bufferId);
-            }
+        auto regUnMapVkImageFunc = [this](uint32_t bufferId) {
+            RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         handler.RegisterDeleteBufferListener(regUnMapVkImageFunc);
         return;
@@ -934,8 +927,8 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #endif // #ifdef RS_ENABLE_VK
 
 #ifdef RS_ENABLE_EGLIMAGE
-    auto regUnMapEglImageFunc = [this](int32_t bufferId) {
-        eglImageManager_->UnMapEglImageFromSurfaceBuffer(bufferId);
+    auto regUnMapEglImageFunc = [this](uint32_t bufferId) {
+        RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     handler.RegisterDeleteBufferListener(regUnMapEglImageFunc);
 #endif // #ifdef RS_ENABLE_EGLIMAGE
@@ -959,7 +952,7 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 #endif // RS_ENABLE_EGLIMAGE
 }
 
-void RSBaseRenderEngine::ClearCacheSet(const std::set<int32_t> unmappedCache)
+void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
