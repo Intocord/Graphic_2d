@@ -522,16 +522,20 @@ std::shared_ptr<Drawing::Image> RSImageBase::MakeFromTextureForVK(
 void RSImageBase::BindPixelMapToDrawingImage(Drawing::Canvas& canvas)
 {
     if (pixelMap_ && !pixelMap_->IsAstc()) {
+        std::shared_ptr<Drawing::Image> imageCache = nullptr;
         if (!pixelMap_->IsEditable()) {
-            image_ = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
+            imageCache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
         }
-        if (!image_) {
-            image_ = MakeFromTextureForVK(canvas, reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
-            if (!pixelMap_->IsEditable() && image_) {
-                SKResourceManager::Instance().HoldResource(image_);
-                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
-            }
+        if (imageCache) {
+            image_ = imageCache;
+            return;
         }
+        image_ = MakeFromTextureForVK(canvas, reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
+        if (!pixelMap_->IsEditable() && image_) {
+            SKResourceManager::Instance().HoldResource(image_);
+            RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
+        }
+        
     }
 }
 #endif
