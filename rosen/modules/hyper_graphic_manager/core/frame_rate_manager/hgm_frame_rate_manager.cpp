@@ -634,9 +634,11 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     }
     // End of DVSync
     isNeedUpdateAppOffset_ = false;
-    pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
-    if (forceUpdateCallback_ != nullptr) {
-        forceUpdateCallback_(false, true);
+    if (currRefreshRate_ != lastRefreshRate) {
+        pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
+        if (forceUpdateCallback_ != nullptr) {
+            forceUpdateCallback_(false, true);
+        }
     }
     changeGeneratorRateValid_.store(false);
 }
