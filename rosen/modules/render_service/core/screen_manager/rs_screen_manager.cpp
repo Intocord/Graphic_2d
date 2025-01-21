@@ -16,6 +16,7 @@
 #include "rs_screen_manager.h"
 
 #include "hgm_core.h"
+#include "color_temp/rs_color_temp.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_hardware_thread.h"
@@ -1498,6 +1499,7 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
 
         RS_LOGI("[UL_POWER]RSScreenManager %{public}s: PowerStatus %{public}d, request a frame", __func__, status);
     }
+    RSColorTemp::Get().UpdateScreenStatus(id, status);
     screenPowerStatus_[id] = status;
 }
 
