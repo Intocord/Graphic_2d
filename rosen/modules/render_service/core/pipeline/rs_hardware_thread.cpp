@@ -156,14 +156,9 @@ uint32_t RSHardwareThread::GetunExecuteTaskNum()
 
 void RSHardwareThread::ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds)
 {
-    std::weak_ptr<RSBaseRenderEngine> uniRenderEngine = uniRenderEngine_;
-    PostDelayTask(
-        [uniRenderEngine, bufferIds]() {
-            if (auto engine = uniRenderEngine.lock()) {
-                engine->ClearCacheSet(bufferIds);
-            }
-        },
-        delayTime_);
+    if (uniRenderEngine_) {
+        uniRenderEngine_->ClearCacheSet(bufferIds);
+    }
 }
 
 void RSHardwareThread::RefreshRateCounts(std::string& dumpString)
@@ -206,8 +201,10 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 #ifdef RES_SCHED_ENABLE
     ResschedEventListener::GetInstance()->ReportFrameToRSS();
 #endif
+    auto submittedFrameCount = RSUniRenderThread::Instance().GetFrameCount();
+    auto guard = std::make_shared<RSMainThread::GPUCompositonCacheGuard>(submittedFrameCount);
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
-        currentRate = currentRate, hasGameScene = hasGameScene]() {
+        currentRate = currentRate, hasGameScene = hasGameScene, guard]() {
 #ifdef HIPERF_TRACE_ENABLE
         RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
