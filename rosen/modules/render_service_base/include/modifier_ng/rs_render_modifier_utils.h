@@ -22,12 +22,6 @@ namespace OHOS::Rosen {
 class ExtendRecordingCanvas;
 
 namespace ModifierNG {
-struct RSModifierContext {
-    Rect frame_;
-    Rect bounds_;
-    Vector4f borderRadius_;
-};
-
 class RSDisplayListModifierUpdater {
 public:
     // not copyable and moveable

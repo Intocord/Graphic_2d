@@ -25,7 +25,11 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 
 namespace OHOS::Rosen::ModifierNG {
-struct RSModifierContext;
+struct RSModifierContext {
+    Rect frame_;
+    Rect bounds_;
+    Vector4f borderRadius_;
+};
 
 class RSB_EXPORT RSDrawable {
 public:
@@ -90,8 +94,21 @@ protected:
     // sub-class should not directly access properties_, use GetPropertyValue instead
     std::map<RSPropertyType, std::shared_ptr<RSRenderPropertyBase>> properties_;
 
+    inline bool HasProperty(RSPropertyType type) const
+    {
+        return properties_.count(type);
+    };
     template <typename T>
-    inline T Getter(RSPropertyType type, T defaultValue) const {
+    inline T Getter(RSPropertyType type) const {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return {};
+        }
+        auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
+        return property->Get();
+    }
+    template <typename T>
+    inline T Getter(RSPropertyType type, const T& defaultValue) const {
         auto it = properties_.find(type);
         if (it == properties_.end()) {
             return defaultValue;
@@ -100,7 +117,7 @@ protected:
         return property->Get();
     }
     template<template<typename> class PropertyType, typename T>
-    inline void Setter(RSPropertyType type, T value)
+    inline void Setter(RSPropertyType type, const T& value)
     {
         auto it = properties_.find(type);
         if (it != properties_.end()) {

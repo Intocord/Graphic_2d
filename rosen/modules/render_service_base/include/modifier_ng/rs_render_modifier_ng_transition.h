@@ -36,6 +36,9 @@ private:
     void onApply(RSModifierContext& context) override;
     void onSync() override;
 
+    void UpdateMatrix2D(RSModifierContext& context);
+    void UpdateMatrix3D(RSModifierContext& context);
+
     // Staging Value
     Drawing::Matrix stagingMatrix_;
     // Render Value
