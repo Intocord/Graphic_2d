@@ -105,6 +105,7 @@ ohos_shared_library("text_napi_impl") {
     "hilog:libhilog",
     "napi:ace_napi",
     "resource_management:global_resmgr",
+    "harfbuzz:harfbuzz_static",
   ]
 
   if (current_os == "ohos" || current_os == "ohos_ng") {

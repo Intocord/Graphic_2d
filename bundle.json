@@ -111,6 +111,7 @@
           "ffrt",
           "libxml2",
           "skia",
+          "harfbuzz",
           "graphic_2d_ext"
         ],
         "third_party": [
