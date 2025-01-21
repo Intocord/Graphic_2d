@@ -862,17 +862,17 @@ bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
     return false;
 }
 
-BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenInfo& screenInfo, bool isPhysical,
+BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenInfo& screenInfo,
     bool isProtected, GraphicColorGamut colorGamut, GraphicPixelFormat pixelFormat)
 {
     BufferRequestConfig config {};
-    const auto width = isPhysical ? screenInfo.width : screenInfo.GetRotatedWidth();
-    const auto height = isPhysical ? screenInfo.height : screenInfo.GetRotatedHeight();
+    auto width = screenInfo.isSamplingOn ? screenInfo.phyWidth : screenInfo.width;
+    auto height = screenInfo.isSamplingOn ? screenInfo.phyHeight : screenInfo.height;
     config.width = static_cast<int32_t>(width);
     config.height = static_cast<int32_t>(height);
     config.strideAlignment = 0x8; // default stride is 8 Bytes.
-    config.colorGamut = isPhysical ? colorGamut : static_cast<GraphicColorGamut>(screenInfo.colorGamut);
-    config.format = isPhysical ? pixelFormat : screenInfo.pixelFormat;
+    config.colorGamut = colorGamut;
+    config.format = pixelFormat;
     config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_MEM_FB;
     if (isProtected) {
         config.usage |= BUFFER_USAGE_PROTECTED | BUFFER_USAGE_DRM_REDRAW; // for redraw frameBuffer mem reservation
@@ -1504,7 +1504,8 @@ bool RSBaseRenderUtil::CreateNewColorGamutBitmap(sptr<OHOS::SurfaceBuffer> buffe
 
 pid_t RSBaseRenderUtil::lastSendingPid_ = 0;
 
-std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(MessageParcel& parcel)
+std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(
+    MessageParcel& parcel, uint32_t parcelNumber)
 {
     RS_TRACE_NAME("UnMarsh RSTransactionData: data size:" + std::to_string(parcel.GetDataSize()));
     auto transactionData = parcel.ReadParcelable<RSTransactionData>();
@@ -1514,6 +1515,7 @@ std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(Messag
         return nullptr;
     }
     lastSendingPid_ = transactionData->GetSendingPid();
+    transactionData->ProfilerPushOffsets(parcel, parcelNumber);
     RS_TRACE_NAME("UnMarsh RSTransactionData: recv data from " + std::to_string(lastSendingPid_));
     std::unique_ptr<RSTransactionData> transData(transactionData);
     return transData;

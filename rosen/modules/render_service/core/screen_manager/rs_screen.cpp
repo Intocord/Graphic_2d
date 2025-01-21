@@ -259,6 +259,26 @@ uint32_t RSScreen::PhyHeight() const
     return phyHeight_;
 }
 
+bool RSScreen::IsSamplingOn() const
+{
+    return isSamplingOn_;
+}
+
+float RSScreen::GetSamplingTranslateX() const
+{
+    return samplingTranslateX_;
+}
+
+float RSScreen::GetSamplingTranslateY() const
+{
+    return samplingTranslateY_;
+}
+
+float RSScreen::GetSamplingScale() const
+{
+    return samplingScale_;
+}
+
 RectI RSScreen::GetActiveRect() const
 {
     return activeRect_;
@@ -375,16 +395,23 @@ void RSScreen::SetRogResolution(uint32_t width, uint32_t height)
 	    __func__, id_, width_, height_, phyWidth_, phyHeight_);
 }
 
-
 void RSScreen::SetResolution(uint32_t width, uint32_t height)
 {
-    if (!IsVirtual()) {
-        RS_LOGW("RSScreen %{public}s: physical screen not support SetResolution.", __func__);
-        return;
-    }
-    RS_LOGD_IF(DEBUG_SCREEN, "RSScreen set resolution, w * h: [%{public}u * %{public}u]", width, height);
+    RS_LOGI("RSScreen set resolution [%{public}u * %{public}u]", width, height);
     width_ = width;
     height_ = height;
+    if (!IsVirtual()) {
+        isSamplingOn_ = width_ > phyWidth_ || height_ > phyHeight_;
+        if (isSamplingOn_ && width_ > 0 && height_ > 0) {
+            samplingScale_ = std::min(static_cast<float>(phyWidth_) / width_,
+                static_cast<float>(phyHeight_) / height_);
+            samplingTranslateX_ = (phyWidth_ - width_ * samplingScale_) / 2.f;
+            samplingTranslateY_ = (phyHeight_ - height_ * samplingScale_) / 2.f;
+            RS_LOGI("RSScreen %{public}s: sampling is enable. "
+                "scale: %{public}f, translateX: %{public}f, translateY: %{public}f",
+                __func__, samplingScale_, samplingTranslateX_, samplingTranslateY_);
+        }
+    }
 }
 
 int32_t RSScreen::GetActiveModePosByModeId(int32_t modeId) const
@@ -1204,7 +1231,7 @@ const std::vector<uint64_t>& RSScreen::GetSecurityExemptionList() const
     return securityExemptionList_;
 }
 
-int32_t RSScreen::SetSecurityMask(const std::shared_ptr<Media::PixelMap> securityMask)
+int32_t RSScreen::SetSecurityMask(std::shared_ptr<Media::PixelMap> securityMask)
 {
     if (!IsVirtual()) {
         RS_LOGW("RSScreen::SetSecurityMask not virtual screen");
@@ -1252,6 +1279,16 @@ void RSScreen::SetDisplayPropertyForHardCursor()
 bool RSScreen::GetDisplayPropertyForHardCursor()
 {
     return isHardCursorSupport_;
+}
+
+void RSScreen::SetHasProtectedLayer(bool hasProtectedLayer)
+{
+    hasProtectedLayer_ = hasProtectedLayer;
+}
+
+bool RSScreen::GetHasProtectedLayer()
+{
+    return hasProtectedLayer_;
 }
 } // namespace impl
 } // namespace Rosen

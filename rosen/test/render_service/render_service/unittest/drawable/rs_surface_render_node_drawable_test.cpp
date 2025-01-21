@@ -23,6 +23,7 @@
 #include "pipeline/rs_uni_render_thread.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_uni_render_engine.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -1026,6 +1027,27 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnGeneralProcessTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RecordTimestamp
+ * @tc.desc: Test RecordTimestamp
+ * @tc.type: FUNC
+ * @tc.require: IBE7GI
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, RecordTimestamp, TestSize.Level1)
+{
+    uint32_t seqNum = 0;
+    uint64_t currentTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    std::string name("surfacefps");
+    auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
+    EXPECT_FALSE(surfaceFpsManager.RecordPresentTime(DEFAULT_ID, currentTime, seqNum));
+    surfaceFpsManager.RegisterSurfaceFps(DEFAULT_ID, name);
+    EXPECT_FALSE(surfaceFpsManager.RecordPresentTime(DEFAULT_ID, currentTime, seqNum));
+    seqNum = 1;
+    EXPECT_TRUE(surfaceFpsManager.RecordPresentTime(DEFAULT_ID, currentTime, seqNum));
+    surfaceFpsManager.UnregisterSurfaceFps(DEFAULT_ID);
+}
+
+/**
  * @tc.name: CheckIfSurfaceSkipInMirror001
  * @tc.desc: Test CheckIfSurfaceSkipInMirror for main screen
  * @tc.type: FUNC
@@ -1282,6 +1304,25 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DealWithSelfDrawingNodeBufferTest001, 
     surfaceDrawable_->surfaceNodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
     surfaceDrawable_->name_ = "pointer window";
     surfaceDrawable_->DealWithSelfDrawingNodeBuffer(canvas, *surfaceParams);
+}
+
+/**
+ * @tc.name: DrawCloneNode
+ * @tc.desc: Test DrawCloneNode
+ * @tc.type: FUNC
+ * @tc.require: issueIBH7WD
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawCloneNode, TestSize.Level1)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
+    ASSERT_NE(surfaceParams, nullptr);
+    surfaceParams->isCloneNode_ = false;
+    RSRenderThreadParams uniParams;
+    auto result = surfaceDrawable_->DrawCloneNode(canvas, uniParams, *surfaceParams, false);
+    ASSERT_TRUE(result);
 }
 
 /**

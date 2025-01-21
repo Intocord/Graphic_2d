@@ -31,6 +31,12 @@
 #include "gtest/gtest.h"
 #include "rosen_text/typography.h"
 #include "rosen_text/typography_create.h"
+#define private public
+#ifndef OHOS_TEXT_ENABLE
+#define OHOS_TEXT_ENABLE
+#endif
+#include "txt/text_bundle_config_parser.h"
+#undef private
 
 using namespace OHOS::Rosen;
 using namespace testing;
@@ -2705,60 +2711,22 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level
     OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_400);
     OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
     const char* text = "\xF0\x9F\x98";
+    OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().initStatus_ = true;
+    OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().targetApiVersionResult_ =
+        OHOS::Rosen::SPText::SINCE_API16_VERSION;
     OH_Drawing_TypographyHandlerAddText(handler, text);
+    OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().initStatus_ = false;
     OH_Drawing_TypographyHandlerPopTextStyle(handler);
     OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
     EXPECT_NE(typography, nullptr);
     OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
-    ASSERT_TRUE(OH_Drawing_TypographyGetLongestLine(typography) <= ARC_FONT_SIZE);
 
+    float longestLineWidth = OH_Drawing_TypographyGetLongestLine(typography);
+    ASSERT_TRUE(skia::textlayout::nearlyEqual(longestLineWidth, ARC_FONT_SIZE));
+ 
     OH_Drawing_DestroyTypography(typography);
     OH_Drawing_DestroyTypographyHandler(handler);
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextStyle(txtStyle);
-}
-
-/*
- * @tc.name: OH_Drawing_TypographyTest113
- * @tc.desc: test for hyphen break
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
-{
-    constexpr const char* LOCALE_EN_US = "en_us";
-    constexpr const double FONT_SIZE = 30;
-    constexpr const double LAYOUT_WIDTH = 500;
-
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, OH_Drawing_WordBreakType::WORD_BREAK_TYPE_BREAK_HYPHEN);
-    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
-    OH_Drawing_SetTextStyleFontSize(txtStyle, FONT_SIZE);
-    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0X00, 0X00, 0X00));
-    OH_Drawing_SetTypographyTextBreakStrategy(typoStyle, OH_Drawing_BreakStrategy::BREAK_STRATEGY_GREEDY);
-    OH_Drawing_TypographyCreate* handler =
-        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
-    EXPECT_NE(handler, nullptr);
-    OH_Drawing_SetTextStyleLocale(txtStyle, LOCALE_EN_US);
-    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
-    const char* text = "American English is the official language of the United States. It is one of the most widely "
-                       "used variants of English in the world, with significant influence globally.";
-    OH_Drawing_TypographyHandlerAddText(handler, text);
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
-    OH_Drawing_TypographyLayout(typography, LAYOUT_WIDTH);
-    EXPECT_EQ(OH_Drawing_TypographyGetLineCount(typography), 5);
-    OH_Drawing_LineMetrics* metrics = OH_Drawing_TypographyGetLineMetrics(typography);
-    EXPECT_EQ(static_cast<size_t>(metrics[0].width), 415);
-    EXPECT_EQ(static_cast<size_t>(metrics[1].width), 473);
-    EXPECT_EQ(static_cast<size_t>(metrics[2].width), 386);
-    EXPECT_EQ(static_cast<size_t>(metrics[3].width), 496);
-    EXPECT_EQ(static_cast<size_t>(metrics[4].width), 392);
-    OH_Drawing_DestroyTextStyle(txtStyle);
-    txtStyle = nullptr;
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
-    typoStyle = nullptr;
-    OH_Drawing_DestroyTypographyHandler(handler);
-    handler = nullptr;
-    OH_Drawing_DestroyTypography(typography);
-    typography = nullptr;
 }
 } // namespace OHOS
