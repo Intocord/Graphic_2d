@@ -295,6 +295,13 @@ public:
     {
         return multiSelfOwnedScreenEnable_.load();
     }
+
+    void IsApsMode(bool apsJudge, pid_t pid, std::string xmlContent)
+    {
+        apsJudge_ = apsJudge;
+        pid_ = pid;
+        xmlContent_ = xmlContent;
+    }
 private:
     HgmCore();
     ~HgmCore() = default;
@@ -352,6 +359,9 @@ private:
     bool enableDynamicMode_ = true;
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
+    bool apsJudge = false;
+    pid_t pid_ =0;
+    std::string xmlContent_ = "";
 };
 } // namespace OHOS::Rosen
 #endif // HGM_CORE_H

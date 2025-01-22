@@ -938,6 +938,7 @@ void HgmFrameRateManager::HandleIdleEvent(bool isIdle)
 }
 void HgmFrameRateManager::HandleXmlModify(pid_t pid, const std::string xmlContent)
 {
+    HgmCore::Instance().IsApsMode(true, pid, xmlContent);
     if (xmlContent.empty()) {
         HGM_LOGI("HandleXmlModify xmlContent is valid");
         return;
@@ -946,8 +947,8 @@ void HgmFrameRateManager::HandleXmlModify(pid_t pid, const std::string xmlConten
     if (pid != DEAFAULT_PID) {
         cleanPidCallback_[pid].insert(CleanPidCallbackType::XML_MODIFY);
     }
-    std::unique_ptr<XMLParser> parser =
-        std::make_unique<XMLParser>(xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0));
+    xmlDoc* doc = xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0);
+    std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>(doc);
     if (parser->Parser() != EXEC_SUCCESS) {
         HGM_LOGI("HandleXmlModify failed");
         return;
