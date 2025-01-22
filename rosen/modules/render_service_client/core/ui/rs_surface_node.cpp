@@ -718,16 +718,11 @@ void RSSurfaceNode::SetForceHardwareAndFixRotation(bool flag)
     }
 #ifdef ROSEN_OHOS
     std::lock_guard<std::mutex> lock(apiInitMutex_);
-    static bool apiCompatibleVersionInitialized = false;
-    if (apiCompatibleVersionInitialized) {
-        return;
-    }
     uint32_t apiCompatibleVersion = RSRenderThreadUtil::GetApiCompatibleVersion();
     if (apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION && transactionProxy != nullptr) {
         std::unique_ptr<RSCommand> command =
             std::make_unique<RSSurfaceNodeSetApiCompatibleVersion>(GetId(), apiCompatibleVersion);
         transactionProxy->AddCommand(command, true);
-        apiCompatibleVersionInitialized = true;
     }
 #endif
 }
@@ -947,6 +942,17 @@ void RSSurfaceNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
 RSSurfaceNodeAbilityState RSSurfaceNode::GetAbilityState() const
 {
     return abilityState_;
+}
+
+void RSSurfaceNode::SetApiCompatibleVersion(uint32_t version)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSurfaceNodeSetApiCompatibleVersion>(GetId(), version);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, true);
+        RS_LOGD(
+            "RSSurfaceNode::SetApiCompatibleVersion: Node: %{public}" PRIu64 ", version: %{public}u", GetId(), version);
+    }
 }
 } // namespace Rosen
 } // namespace OHOS
