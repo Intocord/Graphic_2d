@@ -63,6 +63,8 @@ class VulkanCleanupHelper;
 }
 struct SharedTransitionParam;
 
+struct CurFrameInfoDetail;
+
 class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode>  {
 public:
     using WeakPtr = std::weak_ptr<RSRenderNode>;
@@ -868,6 +870,11 @@ public:
         return absRotation_;
     }
 
+    CurFrameInfoDetail& GetCurFrameInfoDetail()
+    {
+        return curFrameInfoDetail_; 
+    }
+
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -953,6 +960,8 @@ protected:
     RectI filterRegion_;
     ModifierDirtyTypes dirtyTypes_;
     ModifierDirtyTypes curDirtyTypes_;
+
+    CurFrameInfoDetail curFrameInfoDetail_;
 private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
@@ -1244,6 +1253,14 @@ private:
     };
     NodeHierarchyRelation relation_ = NodeHierarchyRelation::UNKNOWN;
     bool crossApplication_ = false;
+};
+
+struct CurFrameInfoDetail {
+    uint32_t curFramePrepareSeqNum;
+    uint32_t curFramePostPrepareSeqNum;
+    uint64_t curFramevsyncId;
+    bool curFrameSubTreeSkipped;
+    bool curFrameReverseChildren;
 };
 } // namespace Rosen
 } // namespace OHOS

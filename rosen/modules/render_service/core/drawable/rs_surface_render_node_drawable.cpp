@@ -1076,6 +1076,11 @@ void RSSurfaceRenderNodeDrawable::ClipHoleForSelfDrawingNode(RSPaintFilterCanvas
     canvas.ClipRect({std::round(bounds.GetLeft()), std::round(bounds.GetTop()),
         std::round(bounds.GetRight()), std::round(bounds.GetBottom())});
     canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
+    RS_TRACE_NAME_FMT("hwc debug: clipHole: [%f,%f,%f,%f], totalMatrix:[[%f,%f,%f],[%f,%f,%f],[%f,%f,%f]]",
+        bounds.GetLeft(), bounds.GetTop(), bounds.GetRight(), bounds.GetBottom(),
+        canvas.GetTotalMatrix().Get(0), canvas.GetTotalMatrix().Get(1), canvas.GetTotalMatrix().Get(2),
+        canvas.GetTotalMatrix().Get(3), canvas.GetTotalMatrix().Get(4), canvas.GetTotalMatrix().Get(5),
+        canvas.GetTotalMatrix().Get(6), canvas.GetTotalMatrix().Get(7), canvas.GetTotalMatrix().Get(8));
 }
 
 void RSSurfaceRenderNodeDrawable::DrawBufferForRotationFixed(RSPaintFilterCanvas& canvas,
