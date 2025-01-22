@@ -431,6 +431,12 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
         if (!subSurfaceNodePtr) {
             continue;
         }
+        RS_TRACE_NAME_FMT("surfaceNode name:%s skipFrameDirty_:%d",
+            subSurfaceNodePtr->GetName().c_str(), subSurfaceNodePtr->skipFrameDirty_);
+        if (subSurfaceNodePtr->skipFrameDirty_) {
+            subSurfaceNodePtr->skipFrameDirty_ = false;
+            hasSurfaceVisibleDirtyRegion = true;
+        }
         hasSurfaceVisibleDirtyRegion =
             hasSurfaceVisibleDirtyRegion || CurSurfaceHasVisibleDirtyRegion(subSurfaceNodePtr);
     }

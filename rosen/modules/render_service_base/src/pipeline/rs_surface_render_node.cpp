@@ -2247,6 +2247,14 @@ void RSSurfaceRenderNode::OnSync()
 #endif
 }
 
+void RSSurfaceRenderNode::OnSkipSync()
+{
+    if (!dirtyManager_->GetCurrentFrameDirtyRegion().IsEmpty()) {
+        skipFrameDirty_ = true;
+    }
+    RSRenderNode::OnSkipSync();
+}
+
 bool RSSurfaceRenderNode::CheckIfOcclusionReusable(std::queue<NodeId>& surfaceNodesIds) const
 {
     if (surfaceNodesIds.empty()) {
