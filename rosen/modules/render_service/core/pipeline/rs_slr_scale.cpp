@@ -83,7 +83,7 @@ static std::shared_ptr<uint32_t[]> GetSLRWeights(float coeff, int width, int dst
             weights[j] = f;
             sum += f;
         }
-        if (sum <= FLT_EPSILON) {
+        if (std::abs(sum) < 1e-16) {
             return nullptr;
         }
         for (auto j = 0; j < width; ++j) {
@@ -111,6 +111,10 @@ std::shared_ptr<Drawing::ShaderEffect> GetSLRShaderEffect(float coeff, int dstWi
     bitmap.Build(width, dstWidth, format, width * sizeof(uint32_t));
  
     auto weightW = GetSLRWeights(coeff, 2 * minBound, dstWidth, minBound);
+    if (weightW == nullptr) {
+        RS_LOGE("RSSLRScaleFunction GetSLRShaderEffect is nullptr");
+        return nullptr;
+    }
     Drawing::ImageInfo imageInfo(width, dstWidth,
         Drawing::ColorType::COLORTYPE_N32, Drawing::AlphaType::ALPHATYPE_OPAQUE);
     bitmap.InstallPixels(imageInfo, weightW.get(), width * sizeof(uint32_t));
@@ -136,13 +140,12 @@ void RSSLRScaleFunction::RefreshScreenData()
     dstHeight_ = scaleNum_ * srcHeight_;
     alpha_ = (SLR_SCALE_THR_LOW < scaleNum_ && scaleNum_ < SLR_SCALE_THR_HIGH) ?
         SLR_ALPHA_LOW :SLR_ALPHA_HIGH;
-    isSLRCopy_ = !(scaleNum_ >= SLR_SCALE_THR_HIGH);
-
-    widthEffect_ = GetSLRShaderEffect(scaleNum_, dstWidth_);
-    heightEffect_ = GetSLRShaderEffect(scaleNum_, dstHeight_);
-
     float tao = 1.0f / scaleNum_;
     kernelSize_ = std::min(std::max(SLR_TAO_MAX_SIZE, static_cast<int>(std::floor(tao))), SLR_WIN_BOUND);
+    
+    widthEffect_ = GetSLRShaderEffect(scaleNum_, dstWidth_);
+    heightEffect_ = GetSLRShaderEffect(scaleNum_, dstHeight_);
+    isSLRCopy_ = scaleNum_ < SLR_SCALE_THR_HIGH && widthEffect_ && heightEffect_;
 }
 
 void RSSLRScaleFunction::CanvasScale(RSPaintFilterCanvas& canvas)
