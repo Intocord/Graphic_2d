@@ -315,4 +315,36 @@ HWTEST_F(ParagraphTest, ParagraphTest014, TestSize.Level1)
         }
     }
 }
+
+/*
+ * @tc.name: ParagraphTest015
+ * @tc.desc: test for text add hyphen
+ * @tc.type: FUNC
+ */
+HWTEST_F(ParagraphTest, ParagraphTest015, TestSize.Level1)
+{
+    OHOS::Rosen::SPText::TextStyle style;
+    style.locale = "en-gb";
+    style.fontSize = 50;
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = 10;
+    paragraphStyle.spTextStyle = style;
+    paragraphStyle.customSpTextStyle = true;
+    paragraphStyle.wordBreakType = OHOS::Rosen::SPText::WordBreakType::BREAK_HYPHEN;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    ASSERT_NE(fontCollection, nullptr);
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    ASSERT_NE(paragraphBuilder, nullptr);
+    std::u16string text = u"British English is the official language of the United Kingdom. It has some differences in "
+                          u"spelling, pronunciation, and vocabulary compared to American English.";
+    paragraphBuilder->AddText(text);
+    paragraph_ = paragraphBuilder->Build();
+    ASSERT_NE(paragraph_, nullptr);
+    paragraph_->Layout(693);
+    std::vector<size_t> hyphenPos = paragraph_->GetLineHyphenPos();
+    size_t lineCount = paragraph_->GetLineCount();
+    ASSERT_EQ(lineCount, 7);
+    ASSERT_GT(hyphenPos[4], 0);
+}
 } // namespace txt
