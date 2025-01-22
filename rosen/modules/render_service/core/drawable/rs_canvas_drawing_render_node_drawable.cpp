@@ -28,6 +28,7 @@
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "platform/common/rs_log.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
+#include "include/gpu/vk/GrVkGraphicCoreTrace.h"
 
 #ifdef RS_PROFILER_ENABLED
 #include "rs_profiler_capture_recorder.h"
@@ -77,6 +78,8 @@ RSRenderNodeDrawable::Ptr RSCanvasDrawingRenderNodeDrawable::OnGenerate(std::sha
 
 void RSCanvasDrawingRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
+    RECORD_VKIMAGE_CORETRACE_CALLER(GraphicCoreTrace::CoreFunction::
+        RENDERSERVICE_RSCANVASRENDERNODEDRAWABLE_ONDRAW);
     SetDrawSkipType(DrawSkipType::NONE);
     std::unique_lock<std::recursive_mutex> lock(drawableMutex_);
     if (!ShouldPaint()) {
