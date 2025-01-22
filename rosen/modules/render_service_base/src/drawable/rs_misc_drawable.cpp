@@ -89,8 +89,6 @@ bool RSChildrenDrawable::OnSharedTransition(const RSRenderNode::SharedPtr& node)
 {
     auto nodeId = node->GetId();
     const auto& sharedTransitionParam = node->GetSharedTransitionParam();
-    // Test if this node is lower in the hierarchy
-    bool isLower = sharedTransitionParam->UpdateHierarchyAndReturnIsLower(nodeId);
 
     auto pairedNode = sharedTransitionParam->GetPairedNode(nodeId);
     if (!pairedNode || !pairedNode->IsOnTheTree()) {
@@ -114,6 +112,15 @@ bool RSChildrenDrawable::OnSharedTransition(const RSRenderNode::SharedPtr& node)
         return false;
     }
 
+    // Relation will be set in QuickPrepare
+    if (!sharedTransitionParam->HasRelation()) {
+        sharedTransitionParam->SetNeedGenerateDrawable(true);
+        return true;
+    }
+    sharedTransitionParam->SetNeedGenerateDrawable(false);
+
+    // Test if this node is lower in the hierarchy
+    bool isLower = sharedTransitionParam->UpdateHierarchyAndReturnIsLower(nodeId);
     if (isLower) {
         // for lower hierarchy node, we skip it here
         return true;

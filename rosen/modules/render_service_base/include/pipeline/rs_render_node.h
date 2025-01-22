@@ -1225,13 +1225,18 @@ struct SharedTransitionParam {
         return !crossApplication_;
     }
     void InternalUnregisterSelf();
+    RSRenderNode::SharedPtr GetNode(const NodeId nodeId) const;
+    bool HasRelation();
+    void SetNeedGenerateDrawable(const bool needGenerateDrawable);
     RSB_EXPORT std::string Dump() const;
     RSB_EXPORT void ResetRelation();
+    RSB_EXPORT void GenerateDrawable(const NodeId nodeId);
 
     std::weak_ptr<RSRenderNode> inNode_;
     std::weak_ptr<RSRenderNode> outNode_;
     NodeId inNodeId_;
     NodeId outNodeId_;
+    bool needGenerateDrawable_ = false;
 
     RSB_EXPORT static std::map<NodeId, std::weak_ptr<SharedTransitionParam>> unpairedShareTransitions_;
     bool paired_ = true; // treated as paired by default, until we fail to pair them
