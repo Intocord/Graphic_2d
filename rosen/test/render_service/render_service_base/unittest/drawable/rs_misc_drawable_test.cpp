@@ -132,7 +132,7 @@ HWTEST_F(RSChildrenDrawableTest, RSChildrenDrawable002, TestSize.Level1)
     outNode->renderDrawable_ = nodeDrawable;
     sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode);
     node->sharedTransitionParam_ = sharedTransitionParam;
-    ASSERT_FALSE(childrenDrawable.OnSharedTransition(node));
+    ASSERT_TRUE(childrenDrawable.OnSharedTransition(node));
 }
 
 /**

@@ -2647,6 +2647,10 @@ void RSRenderNode::ApplyModifiers()
     RS_LOGI_IF(DEBUG_NODE, "RSRenderNode::apply modifiers isFullChildrenListValid_:%{public}d"
         " isChildrenSorted_:%{public}d childrenHasSharedTransition_:%{public}d",
         isFullChildrenListValid_, isChildrenSorted_, childrenHasSharedTransition_);
+    if (const auto& sharedTransitionParam = GetSharedTransitionParam()) {
+        (void)sharedTransitionParam->UpdateHierarchyAndReturnIsLower(GetId());
+        SharedTransitionParam::UpdateUnpairedSharedTransitionMap(sharedTransitionParam);
+    }
     if (UNLIKELY(!isFullChildrenListValid_)) {
         GenerateFullChildrenList();
         AddDirtyType(RSModifierType::CHILDREN);
@@ -4776,6 +4780,54 @@ void RSRenderNode::SetChildrenHasUIExtension(bool childrenHasUIExtension)
     auto parent = GetParent().lock();
     if (parent && parent->ChildrenHasUIExtension() != childrenHasUIExtension) {
         parent->SetChildrenHasUIExtension(childrenHasUIExtension);
+    }
+}
+
+RSRenderNode::SharedPtr SharedTransitionParam::GetNode(const NodeId nodeId) const
+{
+    if (inNodeId_ == nodeId) {
+        return inNode_.lock();
+    }
+    if (outNodeId_ == nodeId) {
+        return outNode_.lock();
+    }
+    return nullptr;
+}
+
+bool SharedTransitionParam::HasRelation()
+{
+    return relation_ != NodeHierarchyRelation::UNKNOWN;
+}
+
+void SharedTransitionParam::SetNeedGenerateDrawable(const bool needGenerateDrawable)
+{
+    needGenerateDrawable_ = needGenerateDrawable;
+}
+
+void SharedTransitionParam::GenerateDrawable(const NodeId nodeId)
+{
+    if (!needGenerateDrawable_ || !HasRelation() || UpdateHierarchyAndReturnIsLower(nodeId)) {
+        return;
+    }
+    auto node = GetNode(nodeId);
+    if (!node) {
+        return;
+    }
+    if (auto parent = node->GetParent().lock()) {
+        parent->ApplyModifiers();
+    }
+}
+
+void SharedTransitionParam::UpdateUnpairedSharedTransitionMap(const std::shared_ptr<SharedTransitionParam>& param)
+{
+    if (auto it = unpairedShareTransitions_.find(param->inNodeId_);
+        it != unpairedShareTransitions_.end()) {
+        // remove successfully paired share transition
+        unpairedShareTransitions_.erase(it);
+        param->paired_ = true;
+    } else {
+        // add unpaired share transition
+        unpairedShareTransitions_.emplace(param->inNodeId_, param);
     }
 }
 
