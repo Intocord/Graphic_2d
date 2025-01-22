@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "../../rs_demo_test_ext.h"
+#include "../../dtk_test_ext.h"
 #include "text/font.h"
 #include "recording/mem_allocator.h"
 #include "text/font_mgr.h"
@@ -33,7 +33,7 @@ namespace Rosen {
 
 void DrawFontStylesetmatchstyle(std::shared_ptr<Drawing::FontMgr> font_mgr,
     std::string name, TestPlaybackCanvas* playbackCanvas,
-    Drawing::FontStyle a, Drawing::FontStyle b, Drawing::FontStyle c)
+    Drawing::FontStyle::Weight a, Drawing::FontStyle::Width b, Drawing::FontStyle::Slant c)
 {
     std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(
         name.empty()
@@ -57,20 +57,20 @@ void DrawFontStylesetmatchstyle(std::shared_ptr<Drawing::FontMgr> font_mgr,
         std::shared_ptr<Drawing::TextBlob> textBlob =
             Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font);
         Drawing::Brush brush;
-        playbackCanvas_->AttachBrush(brush);
-        playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
+        playbackCanvas->AttachBrush(brush);
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
         line += interval;
-        playbackCanvas_->DetachBrush();
+        playbackCanvas->DetachBrush();
         Drawing::Pen pen;
-        playbackCanvas_->AttachPen(pen);
-        playbackCanvas_->DrawTextBlob(textBlob.get(), interval, line);
+        playbackCanvas->AttachPen(pen);
+        playbackCanvas->DrawTextBlob(textBlob.get(), interval, line);
         line += interval;
-        playbackCanvas_->DetachPen();
+        playbackCanvas->DetachPen();
     }
 }
 
 //对应用例 FontStyleSet_MatchStyle_3001
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 1)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 1)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -78,7 +78,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 1)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3002
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 2)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 2)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -86,7 +86,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 2)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3003
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 3)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 3)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -94,7 +94,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 3)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3004
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 4)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 4)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -102,7 +102,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 4)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3005
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 5)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 5)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -110,7 +110,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 5)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3006
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 6)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 6)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -118,7 +118,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 6)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3007
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 7)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 7)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -126,7 +126,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 7)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3008
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 8)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 8)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -134,7 +134,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 8)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3009
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 9)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 9)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -142,7 +142,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 9)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3010
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 10)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 10)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -150,7 +150,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 10)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3011
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 11)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 11)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -158,7 +158,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 11)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3012
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 12)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 12)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -166,7 +166,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 12)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3013
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 13)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 13)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -174,7 +174,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 13)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3014
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 14)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 14)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -182,7 +182,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 14)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3015
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 15)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 15)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -190,7 +190,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 15)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3016
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 16)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 16)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -198,7 +198,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 16)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3017
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 17)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 17)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -206,7 +206,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 17)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3018
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 18)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 18)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -214,7 +214,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 18)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3019
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 19)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 19)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -222,7 +222,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 19)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3020
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 20)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 20)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -230,7 +230,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 20)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3021
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 21)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 21)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -238,7 +238,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 21)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3022
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 22)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 22)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -246,7 +246,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 22)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3023
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 23)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 23)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -254,7 +254,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 23)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3024
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 24)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 24)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -262,7 +262,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 24)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3025
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 25)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 25)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -270,7 +270,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 25)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3026
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 26)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 26)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -278,7 +278,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 26)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3027
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 27)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 27)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -286,7 +286,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 27)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3028
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 28)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 28)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -294,7 +294,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 28)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3029
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 29)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 29)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -302,7 +302,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 29)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3030
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 30)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 30)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -310,7 +310,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 30)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3031
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 31)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 31)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -318,7 +318,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 31)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3032
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 32)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 32)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -326,7 +326,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 32)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3033
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 33)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 33)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -334,7 +334,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 33)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3034
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 34)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 34)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -342,7 +342,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 34)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3035
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 35)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 35)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -350,7 +350,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 35)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3036
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 36)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 36)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -358,7 +358,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 36)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3037
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 37)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 37)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -366,23 +366,15 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 37)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3038
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 38)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 38)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
     Drawing::FontStyle::UPRIGHT_SLANT);
 }
 
-//对应用例 FontStyleSet_MatchStyle_3039
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 39)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
-    playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
-    Drawing::FontStyle::OBLIQUE_SLANT);
-}
-
 //对应用例 FontStyleSet_MatchStyle_3040
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 40)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 40)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -390,7 +382,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 40)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3041
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 41)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 41)
 {
     std::shared_ptr<Drawing::FontMgr> font_mgr(Drawing::FontMgr::CreateDefaultFontMgr());
     std::string name = "HarmonyOS Sans";
@@ -407,7 +399,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 41)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3042
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 42)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 42)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -415,7 +407,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 42)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3043
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 43)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 43)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -423,7 +415,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 43)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3044
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 44)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 44)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -431,7 +423,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 44)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3045
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 45)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 45)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -439,7 +431,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 45)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3046
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 46)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 46)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -447,7 +439,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 46)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3047
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 47)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 47)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -455,7 +447,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 47)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3048
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 48)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 48)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -463,7 +455,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 48)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3049
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 49)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 49)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -471,7 +463,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 49)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3050
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 50)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 50)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDefaultFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -479,7 +471,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 50)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3051
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 51)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 51)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -487,7 +479,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 51)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3052
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 52)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 52)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "HarmonyOS Sans",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -495,7 +487,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 52)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3053
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 53)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 53)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -503,7 +495,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 53)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3054
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 54)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 54)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -511,7 +503,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 54)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3055
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 55)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 55)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -519,7 +511,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 55)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3056
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 56)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 56)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::INVISIBLE_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -527,87 +519,18 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 56)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3057
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 57)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 57)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
     Drawing::FontStyle::ITALIC_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3058
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 58)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
-    Drawing::FontStyle::OBLIQUE_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3059
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 59)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
-    Drawing::FontStyle::UPRIGHT_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3060
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 60)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
-    Drawing::FontStyle::OBLIQUE_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3061
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 61)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::THIN_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
-    Drawing::FontStyle::UPRIGHT_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3062
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 62)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
-    Drawing::FontStyle::UPRIGHT_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3063
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 63)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
-    Drawing::FontStyle::ITALIC_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3064
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 64)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
-    Drawing::FontStyle::UPRIGHT_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3065
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 65)
-{
-    DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
-    playbackCanvas_, Drawing::FontStyle::EXTRA_LIGHT_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
-    Drawing::FontStyle::OBLIQUE_SLANT);
-}
-
-//对应用例 FontStyleSet_MatchStyle_3066
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 66)
-{
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
     Drawing::FontStyle::OBLIQUE_SLANT);
 }
 
 //对应用例 FontStyleSet_MatchStyle_3067
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 67)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 67)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -615,7 +538,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 67)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3068
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 68)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 68)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -623,7 +546,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 68)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3069
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 69)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 69)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::LIGHT_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -631,7 +554,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 69)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3070
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 70)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 70)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -639,7 +562,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 70)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3071
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 71)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 71)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -647,7 +570,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 71)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3072
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 72)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 72)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::NORMAL_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -655,7 +578,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 72)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3073
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 73)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 73)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -663,7 +586,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 73)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3074
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 74)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 74)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -671,7 +594,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 74)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3075
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 75)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 75)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -679,7 +602,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 75)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3076
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 76)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 76)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -687,7 +610,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 76)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3077
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 77)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 77)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::MEDIUM_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -695,7 +618,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 77)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3078
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 78)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 78)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -703,7 +626,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 78)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3079
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 79)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 79)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -711,7 +634,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 79)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3080
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 80)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 80)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -719,7 +642,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 80)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3081
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 81)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 81)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::SEMI_BOLD_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -727,7 +650,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 81)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3082
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 82)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 82)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -735,7 +658,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 82)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3083
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 83)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 83)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -743,7 +666,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 83)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3084
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 84)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 84)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -751,7 +674,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 84)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3085
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 85)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 85)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
@@ -759,7 +682,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 85)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3086
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 86)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 86)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BOLD_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -767,7 +690,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 86)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3087
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 87)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 87)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -775,7 +698,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 87)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3088
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 88)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 88)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -783,7 +706,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 88)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3089
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 89)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 89)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -791,7 +714,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 89)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3090
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 90)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 90)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BOLD_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -799,7 +722,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 90)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3091
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 91)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 91)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
@@ -807,7 +730,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 91)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3092
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 92)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 92)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::CONDENSED_WIDTH,
@@ -815,7 +738,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 92)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3093
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 93)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 93)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::SEMI_EXPANDED_WIDTH,
@@ -823,7 +746,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 93)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3094
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 94)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 94)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::EXTRA_EXPANDED_WIDTH,
@@ -831,7 +754,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 94)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3095
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 95)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 95)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::BLACK_WEIGHT, Drawing::FontStyle::ULTRA_EXPANDED_WIDTH,
@@ -839,7 +762,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 95)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3096
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 96)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 96)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::EXTRA_CONDENSED_WIDTH,
@@ -847,7 +770,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 96)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3097
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 97)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 97)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::SEMI_CONDENSED_WIDTH,
@@ -855,7 +778,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 97)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3098
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 98)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 98)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::NORMAL_WIDTH,
@@ -863,7 +786,7 @@ DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 98)
 }
 
 //对应用例 FontStyleSet_MatchStyle_3099
-DEF_RSDEMO(fontstyleset_matchstyle, TestLevel::L1, 99)
+DEF_DTK(fontstyleset_matchstyle, TestLevel::L1, 99)
 {
     DrawFontStylesetmatchstyle(Drawing::FontMgr::CreateDynamicFontMgr(), "",
     playbackCanvas_, Drawing::FontStyle::EXTRA_BLACK_WEIGHT, Drawing::FontStyle::EXPANDED_WIDTH,
