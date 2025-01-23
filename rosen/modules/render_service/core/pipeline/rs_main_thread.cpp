@@ -1425,7 +1425,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
 #ifdef RS_ENABLE_VK
         if ((RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
             RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && RSSystemProperties::GetDrmEnabled() &&
-            deviceType_ != DeviceType::PC && (surfaceHandler->GetBufferUsage() & BUFFER_USAGE_PROTECTED)) {
+            (surfaceHandler->GetBufferUsage() & BUFFER_USAGE_PROTECTED)) {
             if (!surfaceNode->GetProtectedLayer()) {
                 surfaceNode->SetProtectedLayer(true);
             }
@@ -3971,16 +3971,7 @@ void RSMainThread::UpdateUIFirstSwitch()
         RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
         return;
     }
-    if (deviceType_ != DeviceType::PC) {
-        if (hasProtectedLayer_) {
-            isUiFirstOn_ = false;
-        } else {
-            isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
-        }
-        RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
-        return;
-    }
-    isUiFirstOn_ = false;
+    isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
     if (IsSingleDisplay() || HasMirrorDisplay()) {
         uint32_t LeashWindowCount = 0;
         displayNode->CollectSurfaceForUIFirstSwitch(LeashWindowCount, UIFIRST_MINIMUM_NODE_NUMBER);
