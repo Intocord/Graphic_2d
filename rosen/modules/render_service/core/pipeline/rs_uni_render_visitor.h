@@ -470,7 +470,7 @@ private:
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
     uint32_t layerNum_ = 0;
 
-    NodeId clonedSourceNodeId_ = INVALID_NODEID;  
+    NodeId clonedSourceNodeId_ = INVALID_NODEID;
 
     bool isDumpRsTreeDetailEnabled_ = false;
 };

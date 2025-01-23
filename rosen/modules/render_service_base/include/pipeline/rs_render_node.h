@@ -872,7 +872,7 @@ public:
 
     CurFrameInfoDetail& GetCurFrameInfoDetail()
     {
-        return curFrameInfoDetail_; 
+        return curFrameInfoDetail_;
     }
 
 protected:
