@@ -150,14 +150,14 @@ public:
         return isDumpRsTreeDetailEnabled_;
     }
 
-    std::atomic<uint32_t> nodePreparedSeqNum_ = 0;
+    uint32_t nodePreparedSeqNum_ = 0;
 
     uint32_t IncreasePrepareSeq()
     {
         return ++nodePreparedSeqNum_;
     }
 
-    std::atomic<uint32_t> nodePostPreparedSeqNum_ = 0;
+    uint32_t nodePostPreparedSeqNum_ = 0;
 
     uint32_t IncreasePostPrepareSeq()
     {

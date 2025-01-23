@@ -1787,8 +1787,6 @@ void RSUniRenderVisitor::UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node)
             if (node.GetIsHwcPendingDisabled()) {
                 RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by IsHwcPendingDisabled",
                     node.GetName().c_str(), node.GetId());
-                Rs_LOGD("hwc debu: name:%s id:%{public}" PRIu64 " disabled by IsHwcPendingDisabled",
-                    node.GetName().c_str(), node.GetId());
             }
             node.SetIsHwcPendingDisabled(false);
         }
@@ -2390,7 +2388,7 @@ void RSUniRenderVisitor::UpdateTopLayersDirtyStatus(const std::vector<std::share
                 RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by toplayers dirty status, "
                     "IsHardwareComposerEnabled[%d],TopLayerShouldPaint[%d],HasUniRenderHdrSurface[%d],DrmNodesEmpty[%d]"
                     topLayer.GetName().c_str(), topLayer.GetId(), IsHardwareComposerEnabled(), topLayer->ShouldPaint(),
-                    curDisplayNode_->GetHasUniRenderHdrSurface(), drmNodes_.empty(), drmNodes_.empty());
+                    curDisplayNode_->GetHasUniRenderHdrSurface(), drmNodes_.empty());
             }
             auto transform = RSUniRenderUtil::GetLayerTransform(*topLayer, screenInfo_);
             topLayer->UpdateHwcNodeLayerInfo(transform);
