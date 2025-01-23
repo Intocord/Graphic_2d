@@ -49,7 +49,7 @@ GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Skew_Test_1)
         testNode->SetPivot(Vector2f(0.0, 0.0));
         // try to cover all SetSkew funcitons
         if (i < 2) {
-            testNode->SetSkew({ skewValues[i][0], skewValues[i][1] });
+            testNode->SetSkew({ skewValues[i][0], skewValues[i][1], 0.0});
         } else if (i < 4) {
             testNode->SetSkew(skewValues[i][0], skewValues[i][1]);
         } else if (i < 6) {
@@ -58,6 +58,40 @@ GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Skew_Test_1)
         } else {
             testNode->SetSkew(skewValues[i][0]);
         }
+        GetRootNode()->AddChild(testNode);
+        RegisterNode(testNode);
+    }
+}
+
+GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Skew_Test_2)
+{
+    std::vector<std::vector<float> >  skewValues= {
+        { 0.5, 0},
+        { 0, 0.5},
+        { 0.5, 0.5},
+    };
+    for (int i = 0; i < skewValues.size(); ++i) {
+        auto testNode =
+            SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { 110, i * 420 + 110, 200, 200 });
+        testNode->SetPivot(Vector2f(0.0, 0.0));
+        testNode->SetSkew(skewValues[i][0], skewValues[i][1], 1.0);
+        GetRootNode()->AddChild(testNode);
+        RegisterNode(testNode);
+    }
+}
+
+GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Skew_Test_3)
+{
+    std::vector<std::vector<float> >  skewValues= {
+        { 1.5, 0},
+        { 0, 1.5},
+        { 1.5, 1.5},
+    };
+    for (int i = 0; i < skewValues.size(); ++i) {
+        auto testNode =
+            SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { 110, i * 420 + 110, 200, 200 });
+        testNode->SetPivot(Vector2f(0.5, 0.5));
+        testNode->SetSkew(skewValues[i][0], skewValues[i][1], 1.0);
         GetRootNode()->AddChild(testNode);
         RegisterNode(testNode);
     }

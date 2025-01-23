@@ -70,7 +70,7 @@ GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Persp_Test_3)
         auto testNode = SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { 380, (i - 1) * 680 + 40, 600, 600 });
         testNode->SetPivot(Vector2f(0.5, 0.5));
         testNode->SetRotation(45.0, 0, 45.0);
-        testNode->SetPersp({ xList[i], yList[i] });
+        testNode->SetPersp({ xList[i], yList[i], 0.0, 1.0});
         GetRootNode()->AddChild(testNode);
         RegisterNode(testNode);
     }
@@ -89,4 +89,30 @@ GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Persp_Test_4)
     }
 }
 
+GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Persp_Test_5)
+{
+    float persp[] = { 0.8, 1.0 };
+    for (int i = 0; i < 2; i++) {
+        auto testNode = SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { 380, i * 880 + 200, 600, 600 });
+        testNode->SetPivot(Vector2f(0.5, 0.5));
+        testNode->SetRotation(0.0, 0, 45.0);
+        testNode->SetPerspW(persp[i]);
+        GetRootNode()->AddChild(testNode);
+        RegisterNode(testNode);
+    }
+}
+
+GRAPHIC_TEST(GeometryTest, CONTENT_DISPLAY_TEST, Geometry_Persp_Test_6)
+{
+    float perspz[] = { 0.8, 0.2 };
+    float perspw[] = { 0.8, 1.0 };
+    for (int i = 0; i < 2; i++) {
+        auto testNode = SetUpNodeBgImage("/data/local/tmp/geom_test.jpg", { 380, i * 880 + 200, 600, 600 });
+        testNode->SetRotation(Quaternion(0.0, 0.0, 0.382, 0.923));
+        testNode->SetPerspZ(perspz[i]);
+        testNode->SetPerspW(perspw[i]);
+        GetRootNode()->AddChild(testNode);
+        RegisterNode(testNode);
+    }
+}
 } // namespace OHOS::Rosen
