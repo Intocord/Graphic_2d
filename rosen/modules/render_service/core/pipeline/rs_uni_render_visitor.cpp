@@ -822,15 +822,15 @@ void RSUniRenderVisitor::UpdateVirtualScreenVisibleRectSecurity(RSDisplayRenderN
     node.SetHasSecLayerInVisibleRect(hasSecLayerInVisibleRect);
 }
 
-void RSUniRenderVisitor::SetCurFrameInfoDetail(RsRenderNode& node, bool subTreeSkipped, bool isPostPrepare)
+void RSUniRenderVisitor::SetCurFrameInfoDetail(RSRenderNode& node, bool subTreeSkipped, bool isPostPrepare)
 {
     if (GetDumpRsTreeDetailEnabled()) {
-        auto curFrameInfoDetail = node.GetCurFrameInfoDetail();
-        curFrameInfoDetail.cuFrameVsyncId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
-        curFrameInfoDetail.curFramePreparedSeqNum = IncreasePreparedSeq();
+        auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
+        curFrameInfoDetail.curFrameVsyncId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+        curFrameInfoDetail.curFramePrepareSeqNum = IncreasePrepareSeq();
         curFrameInfoDetail.curFrameSubTreeSkipped = subTreeSkipped;
         if (isPostPrepare) {
-            curFrameInfoDetail.curFramePostPrepareSeqNum = IncreasePostPreparedSeq();
+            curFrameInfoDetail.curFramePostPrepareSeqNum = IncreasePostPrepareSeq();
         }
     }
 }
@@ -1521,7 +1521,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
     if (NeedPrepareChindrenInReverseOrder(node)) {
         auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
         curFrameInfoDetail.curFrameReverseChildren = true;
-        RS_LOG("RSUniRenderVisitor::QuickPrepareChildren NeedPrepareChindrenInReverseOrder nodeId: %{public}lu",
+        RS_LOGD("RSUniRenderVisitor::QuickPrepareChildren NeedPrepareChindrenInReverseOrder nodeId: %{public}lu",
             node.GetId());
         std::for_each(
             (*children).rbegin(), (*children).rend(), [this, &node](const std::shared_ptr<RSRenderNode>& child) {
@@ -2386,9 +2386,9 @@ void RSUniRenderVisitor::UpdateTopLayersDirtyStatus(const std::vector<std::share
             topLayer->SetHardwareForcedDisabledState(disabled);
             if (disabled) {
                 RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by toplayers dirty status, "
-                    "IsHardwareComposerEnabled[%d],TopLayerShouldPaint[%d],HasUniRenderHdrSurface[%d],DrmNodesEmpty[%d]"
-                    topLayer.GetName().c_str(), topLayer.GetId(), IsHardwareComposerEnabled(), topLayer->ShouldPaint(),
-                    curDisplayNode_->GetHasUniRenderHdrSurface(), drmNodes_.empty());
+                    "IsHardwareComposerEnabled[%d],TopLayerShouldPaint[%d],HasUniRenderHdrSurface[%d],DrmNodeEmpty[%d]",
+                    topLayer->GetName().c_str(), topLayer->GetId(), IsHardwareComposerEnabled(),
+                    topLayer->ShouldPaint(), curDisplayNode_->GetHasUniRenderHdrSurface(), drmNodes_.empty());
             }
             auto transform = RSUniRenderUtil::GetLayerTransform(*topLayer, screenInfo_);
             topLayer->UpdateHwcNodeLayerInfo(transform);

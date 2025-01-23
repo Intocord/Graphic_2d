@@ -1354,7 +1354,7 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
             // disable HWC, to prevent the rect of self-drawing nodes in cache from becoming transparent
             node.SetHwcChildrenDisabledState();
             RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: namne:%s id:%" PRIu64 " children disabled by uifirst first frame",
-                node.GetName(), node.GetId());
+                node.GetName().c_str(), node.GetId());
         } else {
             UifirstStateChange(node, MultiThreadCacheType::NONFOCUS_WINDOW);
         }
@@ -1380,9 +1380,9 @@ void RSUifirstManager::UpdateUIFirstNodeUseDma(RSSurfaceRenderNode& node, const 
         }
     }
     node.SetHardwareForcedDisabledState(intersect);
-    if (Intersect) {
+    if (intersect) {
         RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: namne:%s id:%" PRIu64 " disabled by uifirstNodeUseDma",
-            node.GetName(), node.GetId());
+            node.GetName().c_str(), node.GetId());
     }
     Drawing::Matrix totalMatrix;
     float alpha = 1.f;

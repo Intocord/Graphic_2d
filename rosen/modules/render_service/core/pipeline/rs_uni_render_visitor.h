@@ -164,7 +164,7 @@ public:
         return ++nodePostPreparedSeqNum_;
     }
 
-    void SetCurFrameInfoDetail(RsRenderNode& node, bool subTreeSkipped = false, bool isPostPrepare = false);
+    void SetCurFrameInfoDetail(RSRenderNode& node, bool subTreeSkipped = false, bool isPostPrepare = false);
 
 private:
     const std::unordered_set<NodeId> GetCurrentBlackList() const;
@@ -225,10 +225,10 @@ private:
         RSSurfaceRenderNode& hwcNodePtr);
     void UpdateHwcNodeEnableByFilterRect(
         std::shared_ptr<RSSurfaceRenderNode>& node,
-        const RectI& filterRect, nodeId filterNodeId, bool isReverseOrder = false);
+        const RectI& filterRect, NodeId filterNodeId, bool isReverseOrder = false);
     void CalcHwcNodeEnableByFilterRect(
         std::shared_ptr<RSSurfaceRenderNode>& node,
-        const RectI& filterRect, nodeId filterNodeId, bool isReverseOrder = false);
+        const RectI& filterRect, NodeId filterNodeId, bool isReverseOrder = false);
     // This function is used for solving display problems caused by dirty blurfilter node half-obscured.
     void UpdateDisplayDirtyAndExtendVisibleRegion();
     // This function is used to update global dirty and visibleRegion

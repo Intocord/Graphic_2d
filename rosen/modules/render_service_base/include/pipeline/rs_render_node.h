@@ -1258,7 +1258,7 @@ private:
 struct CurFrameInfoDetail {
     uint32_t curFramePrepareSeqNum;
     uint32_t curFramePostPrepareSeqNum;
-    uint64_t curFramevsyncId;
+    uint64_t curFrameVsyncId;
     bool curFrameSubTreeSkipped;
     bool curFrameReverseChildren;
 };
