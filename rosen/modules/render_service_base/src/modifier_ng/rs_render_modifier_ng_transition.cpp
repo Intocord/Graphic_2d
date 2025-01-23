@@ -14,10 +14,12 @@
  */
 
 #include "modifier_ng/rs_render_modifier_ng_transition.h"
+#include "utils/camera3d.h"
 
 namespace OHOS::Rosen::ModifierNG {
-// RSModifier::RSTransformRenderModifier
-//
+constexpr float INCH_TO_PIXEL = 72;
+constexpr float DEGREE_TO_RADIAN = M_PI / 180;
+
 void RSTransformRenderModifier::onApply(RSModifierContext& context)
 {
     stagingMatrix_.Reset();
@@ -47,9 +49,10 @@ void RSTransformRenderModifier::UpdateMatrix2D(RSModifierContext& context)
     auto pivot = Getter<Vector2f>(RSPropertyType::PIVOT, Vector2f(0.5f, 0.5f));
     auto mappedPivot = Vector2f(pivot.x_ * bounds.w, pivot.y_ * bounds.h);
 
+    stagingMatrix_.PreTranslate(bounds.x, bounds.y);
     if (HasProperty(RSPropertyType::TRANSLATE)) {
         auto translate = Getter<Vector2f>(RSPropertyType::TRANSLATE);
-        stagingMatrix_.PreTranslate(bounds.x + translate.x_, bounds.y + translate.y_);
+        stagingMatrix_.PreTranslate(translate.x_, translate.y_);
     }
     if (HasProperty(RSPropertyType::PERSP)) {
         auto persp = Getter<Vector3f>(RSPropertyType::PERSP);
@@ -69,6 +72,111 @@ void RSTransformRenderModifier::UpdateMatrix2D(RSModifierContext& context)
         auto scale = Getter<Vector2f>(RSPropertyType::SCALE);
         stagingMatrix_.PreScale(scale.x_, scale.y_, mappedPivot.x_, mappedPivot.y_);
     }
+}
+
+void RSTransformRenderModifier::UpdateMatrix3D(RSModifierContext& context)
+{
+    const auto & bounds = context.bounds_;
+    auto pivot = Getter<Vector2f>(RSPropertyType::PIVOT, Vector2f(0.5f, 0.5f));
+    auto mappedPivot = Vector2f(pivot.x_ * bounds.w, pivot.y_ * bounds.h);
+
+    Drawing::Matrix44 matrix3D;
+    auto quaternion = Getter<Quaternion>(RSPropertyType::QUATERNION);
+
+    // Pivot
+    matrix3D.Translate(mappedPivot.x_, mappedPivot.y_, 0.0f);
+
+    // Persp
+    // ApplyPerspToMatrix44
+
+    // Translate
+    auto isZApplicableCamera3D = Getter<bool>(RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, true);
+    auto positionZ = isZApplicableCamera3D ? Getter<float>(RSPropertyType::TRANSLATE_Z, 0.0f) : 0.0f;
+    auto translate = Getter<Vector2f>(RSPropertyType::TRANSLATE, Vector2f(0.0f, 0.0f));
+    auto translateZ = Getter<float>(RSPropertyType::TRANSLATE_Z, 0.0f);
+    matrix3D.Translate(bounds.x + translate.x_, bounds.y + translate.y_, positionZ + translateZ);
+
+    // Rotate
+    if (HasProperty(RSPropertyType::QUATERNION)) {
+        matrix3D = matrix3D * RotateByQuaternion();
+    } else if (HasProperty(RSPropertyType::ROTATION) || HasProperty(RSPropertyType::ROTATION_X) || 
+        HasProperty(RSPropertyType::ROTATION_Y)) {
+        // matrix3D = matrix3D * RotateByEulerAngle(context);
+    }
+
+    // Skew
+    // ApplySkewToMatrix44(trans_.value(), matrix3D, false);
+
+    // Scale
+    if (HasProperty(RSPropertyType::SCALE)) {
+        auto scale = Getter<Vector2f>(RSPropertyType::SCALE, Vector2f(1.0f, 1.0f));
+        matrix3D.PreScale(scale.x_, scale.y_, 1.0f);
+    }
+
+    // Pivot
+    matrix3D.Translate(-mappedPivot.x_, -mappedPivot.y_, 0.0f);
+
+    // Concatenate the 3D matrix with the 2D matrix
+    stagingMatrix_.PreConcat(matrix3D);
+}
+
+Drawing::Matrix RSTransformRenderModifier::RotateByEulerAngle(RSModifierContext& context) const
+{
+    auto rotationZ = Getter<float>(RSPropertyType::ROTATION, 0.0f);
+    auto rotationX = Getter<float>(RSPropertyType::ROTATION_X, 0.0f);
+    auto rotationY = Getter<float>(RSPropertyType::ROTATION_Y, 0.0f);
+    if (ROSEN_EQ(rotationZ, 0.0f) && ROSEN_EQ(rotationX, 0.0f) && ROSEN_EQ(rotationY, 0.0f)) {
+        return {};
+    }
+
+    Drawing::Camera3D camera;
+    Drawing::Matrix matrix3D;
+
+    // Set camera distance
+    auto cameraDistance = Getter<float>(RSPropertyType::CAMERA_DISTANCE, 0.0f);
+    if (ROSEN_EQ(cameraDistance, 0.0f)) {
+        const auto& bounds = context.bounds_;
+        float zOffSet = sqrt(bounds.h * bounds.h + bounds.w * bounds.w) / 2;
+        camera.SetCameraPos(0, 0, camera.GetCameraPosZ() - zOffSet / INCH_TO_PIXEL);
+    } else {
+        camera.SetCameraPos(0, 0, cameraDistance);
+    }
+
+    auto pivotZ = Getter<float>(RSPropertyType::PIVOT_Z, 0.0f);
+    // Rotate
+    if (!ROSEN_EQ(pivotZ, 0.f, EPSILON)) {
+        camera.Translate(-sin(rotationY * DEGREE_TO_RADIAN) * pivotZ, -sin(rotationX * DEGREE_TO_RADIAN) * pivotZ,
+            (1 - cos(rotationX * DEGREE_TO_RADIAN) * cos(rotationY * DEGREE_TO_RADIAN)) * pivotZ);
+    }
+
+    camera.RotateXDegrees(rotationX);
+    camera.RotateYDegrees(rotationY);
+    camera.RotateZDegrees(rotationZ);
+    camera.ApplyToMatrix(matrix3D);
+
+    return matrix3D;
+}
+
+Drawing::Matrix44 RSTransformRenderModifier::RotateByQuaternion() const
+{
+    auto quaternion = Getter<Quaternion>(RSPropertyType::QUATERNION);
+    if (quaternion.IsIdentity()) {
+        return {};
+    }
+    // Rotate
+    float x = quaternion[0];
+    float y = quaternion[1];
+    float z = quaternion[2];
+    float w = quaternion[3];
+    Drawing::Matrix44::Buffer buffer = { 1.f - 2.f * (y * y + z * z), 2.f * (x * y + z * w), 2.f * (x * z - y * w),
+        0,                                                                            // m00 ~ m30
+        2.f * (x * y - z * w), 1.f - 2.f * (x * x + z * z), 2.f * (y * z + x * w), 0, // m01 ~ m31
+        2.f * (x * z + y * w), 2.f * (y * z - x * w), 1.f - 2.f * (x * x + y * y), 0, // m02 ~ m32
+        0, 0, 0, 1 };                                                                 // m03 ~ m33
+    Drawing::Matrix44 matrix4;
+    matrix4.SetMatrix44ColMajor(buffer);
+
+    return matrix4;
 }
 
 } // namespace OHOS::Rosen::ModifierNG

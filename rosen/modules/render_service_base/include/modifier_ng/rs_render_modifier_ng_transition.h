@@ -39,6 +39,9 @@ private:
     void UpdateMatrix2D(RSModifierContext& context);
     void UpdateMatrix3D(RSModifierContext& context);
 
+    Drawing::Matrix RotateByEulerAngle(RSModifierContext& context) const;
+    Drawing::Matrix44 RotateByQuaternion() const;
+
     // Staging Value
     Drawing::Matrix stagingMatrix_;
     // Render Value
