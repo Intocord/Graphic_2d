@@ -143,6 +143,9 @@ public:
     VsyncError SetNativeDVSyncSwitch(bool dvsyncSwitch, const sptr<VSyncConnection> &connection);
     void SetHasNativeBuffer();
 
+    // used by V Rate
+    std::vector<uint64_t> GetSurfaceNodeLinkerIds(uint64_t windowNodeId);
+
 private:
 
     // check, add more info
