@@ -63,7 +63,13 @@ class VulkanCleanupHelper;
 }
 struct SharedTransitionParam;
 
-struct CurFrameInfoDetail;
+struct CurFrameInfoDetail {
+    uint32_t curFramePrepareSeqNum;
+    uint32_t curFramePostPrepareSeqNum;
+    uint64_t curFrameVsyncId;
+    bool curFrameSubTreeSkipped;
+    bool curFrameReverseChildren;
+};
 
 class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode>  {
 public:
@@ -1253,14 +1259,6 @@ private:
     };
     NodeHierarchyRelation relation_ = NodeHierarchyRelation::UNKNOWN;
     bool crossApplication_ = false;
-};
-
-struct CurFrameInfoDetail {
-    uint32_t curFramePrepareSeqNum;
-    uint32_t curFramePostPrepareSeqNum;
-    uint64_t curFrameVsyncId;
-    bool curFrameSubTreeSkipped;
-    bool curFrameReverseChildren;
 };
 } // namespace Rosen
 } // namespace OHOS
