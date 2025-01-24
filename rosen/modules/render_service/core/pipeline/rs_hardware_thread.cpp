@@ -235,8 +235,11 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
         AddRefreshRateCount(output);
         output->SetLayerInfo(layers);
+        RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before output->IsDeviceValid");
         if (output->IsDeviceValid()) {
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before Repaint");
             hdiBackend_->Repaint(output);
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before RecordTimestamp");
             RecordTimestamp(layers);
         }
         output->ReleaseLayers(releaseFence_);
@@ -321,18 +324,20 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
 
 void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
 {
+    RS_LOGI("mcc RSHardwareThread::RecordTimestamp enter RecordTimestamp");
     uint64_t currentTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
     for (auto& layer : layers) {
         if (layer == nullptr) {
-                continue;
-            }
-            uint64_t id = layer->GetNodeId();
-            auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
-            if (layer->GetBuffer() == nullptr) {
-                continue;
-            }
-            surfaceFpsManager.RecordPresentTime(id, currentTime, layer->GetBuffer()->GetSeqNum());
+            continue;
+        }
+        RS_LOGI("mcc RSHardwareThread::RecordTimestamp layer : %{public}s", layer->GetSurface()->GetName());
+        uint64_t id = layer->GetNodeId();
+        auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
+        if (layer->GetBuffer() == nullptr) {
+            continue;
+        }
+        surfaceFpsManager.RecordPresentTime(id, currentTime, layer->GetBuffer()->GetSeqNum());
     }
 }
 
