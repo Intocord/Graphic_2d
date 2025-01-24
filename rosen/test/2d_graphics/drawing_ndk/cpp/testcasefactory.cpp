@@ -47,6 +47,8 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/matrix_test.h"
+#include "function/region_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -139,6 +141,76 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // martix
+    { "function_matrix_setSinCos",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixSetSinCos>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_setSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixSetSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_rectStaysRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixRectStaysRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_isAffine",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixIsAffine>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_preSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixPreSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_postSkew",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixPostSkew>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_matrix_mapRadius",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionMatrixMapRadius>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // region
+    { "function_region_isComplex",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionIsComplex>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_quickReject",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionQuickReject>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_isRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionIsRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_isEmpty",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRegionIsEmpty>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "function_region_setRegion",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRegionSetRegion>(TestBase::DRAW_STYLE_COMPLEX); } },
+    { "function_region_isEqual",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionIsEqual>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_getBounds",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionGetBounds>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_opWithRect",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionOpWithRect>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_quickContains",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionQuickContains>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_quickRejectWithRegion",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionQuickRejectWithRegion>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_region_translate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRegionTranslate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {
