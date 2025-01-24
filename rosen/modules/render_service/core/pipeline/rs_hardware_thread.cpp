@@ -327,6 +327,7 @@ void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
     RS_LOGI("mcc RSHardwareThread::RecordTimestamp enter RecordTimestamp");
     uint64_t currentTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
+    RS_LOGI("mcc RSHardwareThread::RecordTimestamp commit %{public}s layers", std::to_string(layers.size()).c_str());
     for (auto& layer : layers) {
         if (layer == nullptr) {
             continue;

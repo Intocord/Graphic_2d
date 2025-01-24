@@ -28,6 +28,7 @@ RSSurfaceFpsManager& RSSurfaceFpsManager::GetInstance()
 bool RSSurfaceFpsManager::RegisterSurfaceFps(NodeId id, std::string name)
 {
     std::unique_lock<std::shared_mutex> lock(smtx);
+    RS_LOGI("mcc RSSurfaceFpsManager::RegisterSurfaceFps register id :%{public}s, name:%{public}s", std::to_string(id).c_str(), name.c_str());
     if (surfaceFpsMap_.find(id) != surfaceFpsMap_.end()) {
         return false;
     }
@@ -71,7 +72,7 @@ bool RSSurfaceFpsManager::RecordPresentTime(NodeId id, uint64_t timestamp, int32
 {
     const auto& surfaceFps = GetSurfaceFps(id);
     if (surfaceFps == nullptr) {
-        RS_LOGD("RSSurfaceFpsManager::RecordPresentTime surfaceFps is nullptr.");
+        RS_LOGI("mcc RSSurfaceFpsManager::RecordPresentTime surfaceFps is nullptr.");
         return false;
     }
     return surfaceFps->RecordPresentTime(timestamp, seqNum);
