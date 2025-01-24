@@ -324,12 +324,14 @@ void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
     uint64_t currentTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
     for (auto& layer : layers) {
-        if (layer == nullptr ||
-            layer->GetUniRenderFlag()) {
+        if (layer == nullptr) {
                 continue;
             }
             uint64_t id = layer->GetNodeId();
             auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
+            if (layer->GetBuffer() == nullptr) {
+                continue;
+            }
             surfaceFpsManager.RecordPresentTime(id, currentTime, layer->GetBuffer()->GetSeqNum());
     }
 }
