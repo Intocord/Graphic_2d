@@ -333,3 +333,19 @@ export class PathConstructor extends TestBase {
     canvas.drawTextBlob(blob, 10, 100);
   }
 }
+
+export class FunctionPathGetPathIterator extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    {
+      let path: drawing.Path = new drawing.Path();
+      path.moveTo(0, 0);
+      let iter = path.getPathIterator();
+      let verb = iter.peek();
+      console.log("PathGetPathIterator: verb = ", verb);
+    }
+  }
+}
