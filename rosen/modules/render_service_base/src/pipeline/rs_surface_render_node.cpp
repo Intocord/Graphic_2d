@@ -224,8 +224,7 @@ bool RSSurfaceRenderNode::ShouldPrepareSubnodes()
 
 void RSSurfaceRenderNode::StoreMustRenewedInfo()
 {
-    mustRenewedInfo_ = RSRenderNode::HasMustRenewedInfo() || GetHasSecurityLayer() ||
-        GetHasSkipLayer() || GetHasSnapshotSkipLayer() || GetHasProtectedLayer();
+    mustRenewedInfo_ = RSRenderNode::HasMustRenewedInfo() || specialLayerManager_.Find(HAS_GENERAL_SPECIAL);
 }
 
 std::string RSSurfaceRenderNode::DirtyRegionDump() const
@@ -424,11 +423,9 @@ void RSSurfaceRenderNode::OnTreeStateChanged()
     OnSubSurfaceChanged();
 
     // sync skip & security info
-    SyncSecurityInfoToFirstLevelNode();
-    SyncSkipInfoToFirstLevelNode();
-    SyncSnapshotSkipInfoToFirstLevelNode();
-    SyncProtectedInfoToFirstLevelNode();
+    UpdateSpecialLayerInfoByOnTreeStateChange();
     SyncPrivacyContentInfoToFirstLevelNode();
+    SyncColorGamutInfoToFirstLevelNode();
 }
 
 bool RSSurfaceRenderNode::HasSubSurfaceNodes() const
@@ -887,20 +884,19 @@ void RSSurfaceRenderNode::SetHidePrivacyContent(bool needHidePrivacyContent)
 
 void RSSurfaceRenderNode::SetSecurityLayer(bool isSecurityLayer)
 {
-    if (isSecurityLayer_ == isSecurityLayer) {
+    if (specialLayerManager_.Find(SpecialLayerType::SECURITY) == isSecurityLayer) {
         return;
     }
-    specialLayerChanged_ = true;
-    isSecurityLayer_ = isSecurityLayer;
+    specialLayerChanged_ = specialLayerManager_.Set(SpecialLayerType::SECURITY, isSecurityLayer);
     SetDirty();
     if (isSecurityLayer) {
-        securityLayerIds_.insert(GetId());
+        specialLayerManager_.AddIds(SpecialLayerType::SECURITY, GetId());
     } else {
-        securityLayerIds_.erase(GetId());
+        specialLayerManager_.RemoveIds(SpecialLayerType::SECURITY, GetId());
     }
     ROSEN_LOGI("RSSurfaceRenderNode::SetSecurityLayer, Node id: %{public}" PRIu64 ", SecurityLayer:%{public}d",
         GetId(), isSecurityLayer);
-    SyncSecurityInfoToFirstLevelNode();
+    UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SECURITY, isSecurityLayer);
 }
 
 void RSSurfaceRenderNode::SetLeashPersistentId(NodeId leashPersistentId)
@@ -918,18 +914,17 @@ void RSSurfaceRenderNode::SetLeashPersistentId(NodeId leashPersistentId)
 
 void RSSurfaceRenderNode::SetSkipLayer(bool isSkipLayer)
 {
-    if (isSkipLayer_ == isSkipLayer) {
+    if (specialLayerManager_.Find(SpecialLayerType::SKIP) == isSkipLayer) {
         return;
     }
-    specialLayerChanged_ = true;
-    isSkipLayer_ = isSkipLayer;
+    specialLayerChanged_ = specialLayerManager_.Set(SpecialLayerType::SKIP, isSkipLayer);
     SetDirty();
     if (isSkipLayer) {
-        skipLayerIds_.insert(GetId());
+        specialLayerManager_.AddIds(SpecialLayerType::SKIP, GetId());
     } else {
-        skipLayerIds_.erase(GetId());
+        specialLayerManager_.RemoveIds(SpecialLayerType::SKIP, GetId());
     }
-    SyncSkipInfoToFirstLevelNode();
+    UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SKIP, isSkipLayer);
 }
 
 LeashPersistentId RSSurfaceRenderNode::GetLeashPersistentId() const
@@ -939,75 +934,32 @@ LeashPersistentId RSSurfaceRenderNode::GetLeashPersistentId() const
 
 void RSSurfaceRenderNode::SetSnapshotSkipLayer(bool isSnapshotSkipLayer)
 {
-    if (isSnapshotSkipLayer_ == isSnapshotSkipLayer) {
+    if (specialLayerManager_.Find(SpecialLayerType::SNAPSHOT_SKIP) == isSnapshotSkipLayer) {
         return;
     }
-    specialLayerChanged_ = true;
-    isSnapshotSkipLayer_ = isSnapshotSkipLayer;
+    specialLayerChanged_ = specialLayerManager_.Set(SpecialLayerType::SNAPSHOT_SKIP, isSnapshotSkipLayer);
     SetDirty();
     if (isSnapshotSkipLayer) {
-        snapshotSkipLayerIds_.insert(GetId());
+        specialLayerManager_.AddIds(SpecialLayerType::SNAPSHOT_SKIP, GetId());
     } else {
-        snapshotSkipLayerIds_.erase(GetId());
+        specialLayerManager_.RemoveIds(SpecialLayerType::SNAPSHOT_SKIP, GetId());
     }
-    SyncOnTheTreeInfoToFirstLevelNode();
+    UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SNAPSHOT_SKIP, isSnapshotSkipLayer);
 }
 
 void RSSurfaceRenderNode::SetProtectedLayer(bool isProtectedLayer)
 {
-    if (isProtectedLayer_ == isProtectedLayer) {
+    if (specialLayerManager_.Find(SpecialLayerType::PROTECTED) == isProtectedLayer) {
         return;
     }
-    specialLayerChanged_ = true;
-    isProtectedLayer_ = isProtectedLayer;
+    specialLayerChanged_ = specialLayerManager_.Set(SpecialLayerType::PROTECTED, isProtectedLayer);
     SetDirty();
     if (isProtectedLayer) {
-        protectedLayerIds_.insert(GetId());
+        specialLayerManager_.AddIds(SpecialLayerType::PROTECTED, GetId());
     } else {
-        protectedLayerIds_.erase(GetId());
+        specialLayerManager_.RemoveIds(SpecialLayerType::PROTECTED, GetId());
     }
-    SyncProtectedInfoToFirstLevelNode();
-}
-
-bool RSSurfaceRenderNode::GetSecurityLayer() const
-{
-    return isSecurityLayer_;
-}
-
-
-bool RSSurfaceRenderNode::GetSkipLayer() const
-{
-    return isSkipLayer_;
-}
-
-bool RSSurfaceRenderNode::GetSnapshotSkipLayer() const
-{
-    return isSnapshotSkipLayer_;
-}
-
-bool RSSurfaceRenderNode::GetProtectedLayer() const
-{
-    return isProtectedLayer_;
-}
-
-bool RSSurfaceRenderNode::GetHasSecurityLayer() const
-{
-    return securityLayerIds_.size() != 0;
-}
-
-bool RSSurfaceRenderNode::GetHasSkipLayer() const
-{
-    return skipLayerIds_.size() != 0;
-}
-
-bool RSSurfaceRenderNode::GetHasSnapshotSkipLayer() const
-{
-    return !snapshotSkipLayerIds_.empty();
-}
-
-bool RSSurfaceRenderNode::GetHasProtectedLayer() const
-{
-    return protectedLayerIds_.size() != 0;
+    UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::PROTECTED, isProtectedLayer);
 }
 
 bool RSSurfaceRenderNode::GetHasPrivacyContentLayer() const
@@ -1015,35 +967,7 @@ bool RSSurfaceRenderNode::GetHasPrivacyContentLayer() const
     return privacyContentLayerIds_.size() != 0;
 }
 
-void RSSurfaceRenderNode::SyncSecurityInfoToFirstLevelNode()
-{
-    auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-    // firstLevelNode is the nearest app window / leash node
-    if (firstLevelNode && GetFirstLevelNodeId() != GetId()) {
-        if (isSecurityLayer_ && IsOnTheTree()) {
-            firstLevelNode->securityLayerIds_.insert(GetId());
-        } else {
-            firstLevelNode->securityLayerIds_.erase(GetId());
-        }
-        firstLevelNode->specialLayerChanged_ = specialLayerChanged_;
-    }
-}
-
-void RSSurfaceRenderNode::SyncSkipInfoToFirstLevelNode()
-{
-    auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-    // firstLevelNode is the nearest app window / leash node
-    if (firstLevelNode && GetFirstLevelNodeId() != GetId()) {
-        if (isSkipLayer_ && IsOnTheTree()) {
-            firstLevelNode->skipLayerIds_.insert(GetId());
-        } else {
-            firstLevelNode->skipLayerIds_.erase(GetId());
-        }
-        firstLevelNode->specialLayerChanged_ = specialLayerChanged_;
-    }
-}
-
-void RSSurfaceRenderNode::SyncOnTheTreeInfoToFirstLevelNode()
+void RSSurfaceRenderNode::UpdateSpecialLayerInfoByTypeChange(uint32_t type, bool isSpecialLayer)
 {
     if (!IsOnTheTree() || GetFirstLevelNodeId() == GetId()) {
         return;
@@ -1051,47 +975,35 @@ void RSSurfaceRenderNode::SyncOnTheTreeInfoToFirstLevelNode()
     auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
     // firstLevelNode is the nearest app window / leash node
     if (firstLevelNode) {
-        if (isSnapshotSkipLayer_) {
-            firstLevelNode->snapshotSkipLayerIds_.insert(GetId());
+        if (type == SpecialLayerType::PROTECTED) {
+            firstLevelNode->SetDirty();
+        }
+        if (isSpecialLayer) {
+            firstLevelNode->specialLayerManager_.AddIds(type, GetId());
         } else {
-            firstLevelNode->snapshotSkipLayerIds_.erase(GetId());
+            firstLevelNode->specialLayerManager_.RemoveIds(type, GetId());
         }
         firstLevelNode->specialLayerChanged_ = specialLayerChanged_;
     }
 }
 
-void RSSurfaceRenderNode::SyncSnapshotSkipInfoToFirstLevelNode()
+void RSSurfaceRenderNode::UpdateSpecialLayerInfoByOnTreeStateChange()
 {
-    if (isSnapshotSkipLayer_ == false || GetFirstLevelNodeId() == GetId()) {
+    if (specialLayerManager_.Find(IS_GENERAL_SPECIAL) == false || GetFirstLevelNodeId() == GetId()) {
         return;
     }
     auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
     // firstLevelNode is the nearest app window / leash node
     if (firstLevelNode) {
+        if (specialLayerManager_.Find(SpecialLayerType::PROTECTED)) {
+            firstLevelNode->SetDirty();
+        }        
         if (IsOnTheTree()) {
-            firstLevelNode->snapshotSkipLayerIds_.insert(GetId());
+            firstLevelNode->specialLayerManager_.AddIds(specialLayerManager_.Get(), GetId());
         } else {
-            firstLevelNode->snapshotSkipLayerIds_.erase(GetId());
+            firstLevelNode->specialLayerManager_.RemoveIds(specialLayerManager_.Get(), GetId());
         }
         firstLevelNode->specialLayerChanged_ = specialLayerChanged_;
-    }
-}
-
-void RSSurfaceRenderNode::SyncProtectedInfoToFirstLevelNode()
-{
-    if (isProtectedLayer_) {
-        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-        // firstLevelNode is the nearest app window / leash node
-        if (firstLevelNode && GetFirstLevelNodeId() != GetId()) {
-            firstLevelNode->SetDirty();
-            // should always sync protectedLayerIds_ to firstLevelNode
-            if (isProtectedLayer_ && IsOnTheTree()) {
-                firstLevelNode->protectedLayerIds_.insert(GetId());
-            } else {
-                firstLevelNode->protectedLayerIds_.erase(GetId());
-            }
-            firstLevelNode->specialLayerChanged_ = specialLayerChanged_;
-        }
     }
 }
 
@@ -1104,6 +1016,16 @@ void RSSurfaceRenderNode::SyncPrivacyContentInfoToFirstLevelNode()
             firstLevelNode->privacyContentLayerIds_.insert(GetId());
         } else {
             firstLevelNode->privacyContentLayerIds_.erase(GetId());
+        }
+    }
+}
+
+void RSSurfaceRenderNode::SyncColorGamutInfoToFirstLevelNode()
+{
+    if (GetColorSpace() != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
+        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
+        if (firstLevelNode) {
+            firstLevelNode->SetFirstLevelNodeColorGamut(IsOnTheTree());
         }
     }
 }
@@ -1745,7 +1667,8 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     } else {
         layer.layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     }
-    isHardwareForcedDisabled_ = isProtectedLayer_ ? false : isHardwareForcedDisabled_;
+    isHardwareForcedDisabled_ = specialLayerManager_.Find(SpecialLayerType::PROTECTED) ?
+        false : isHardwareForcedDisabled_;
 #ifndef ROSEN_CROSS_PLATFORM
     auto buffer = surfaceHandler_->GetBuffer();
     RS_LOGD("RSSurfaceRenderNode::UpdateHwcNodeLayerInfo: name:%{public}s id:%{public}" PRIu64 ", bufferFormat:%d,"
@@ -2782,12 +2705,6 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
     RS_TRACE_NAME_FMT("RSSurfaceRenderNode:SetIsOnTheTree, node:[name: %s, id: %" PRIu64 "], "
         "on tree: %d, nodeType: %d", GetName().c_str(), GetId(), onTree, static_cast<int>(nodeType_));
     instanceRootNodeId = IsLeashOrMainWindow() ? GetId() : instanceRootNodeId;
-    if (!onTree && isOnTheTree_ && colorSpace_ != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
-        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-        if (firstLevelNode) {
-            firstLevelNode->SetFirstLevelNodeColorGamut(false);
-        }
-    }
     if (IsLeashWindow()) {
         firstLevelNodeId = GetId();
     } else if (IsAppWindow()) {
@@ -2811,12 +2728,6 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
     // in case prepare stage upper cacheRoot cannot specify dirty subnode
     RSBaseRenderNode::SetIsOnTheTree(onTree, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
         INVALID_NODEID, displayNodeId);
-    if (onTree && !isOnTheTree_ && colorSpace_ != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
-        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-        if (firstLevelNode) {
-            firstLevelNode->SetFirstLevelNodeColorGamut(true);
-        }
-    }
 }
 
 CacheProcessStatus RSSurfaceRenderNode::GetCacheSurfaceProcessedStatus() const
@@ -2864,11 +2775,11 @@ bool RSSurfaceRenderNode::QuerySubAssignable(bool isRotation)
     RS_TRACE_NAME_FMT("SubThreadAssignable node[%lld] hasTransparent: %d, childHasVisibleFilter: %d, "
         "hasFilter: %d, isRotation: %d & %d globalAlpha[%f], hasProtectedLayer: %d", GetId(), hasTransparentSurface_,
         ChildHasVisibleFilter(), HasFilter(), isRotation, RSSystemProperties::GetCacheOptimizeRotateEnable(),
-        GetGlobalAlpha(), GetHasProtectedLayer());
+        GetGlobalAlpha(), GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED));
     bool rotateOptimize = RSSystemProperties::GetCacheOptimizeRotateEnable() ?
         !(isRotation && ROSEN_EQ(GetGlobalAlpha(), 0.0f)) : !isRotation;
     return !(hasTransparentSurface_ && ChildHasVisibleFilter()) && !HasFilter() && rotateOptimize &&
-        !GetHasProtectedLayer();
+        !GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED);
 }
 
 void RSSurfaceRenderNode::UpdateTransparentSurface()
@@ -3032,16 +2943,9 @@ void RSSurfaceRenderNode::UpdateRenderParams()
     surfaceParams->isAppWindow_ = IsAppWindow();
     surfaceParams->isCloneNode_ = isCloneNode_;
     surfaceParams->SetAncestorDisplayNode(ancestorDisplayNode_);
-    surfaceParams->isSecurityLayer_ = isSecurityLayer_;
-    surfaceParams->isSkipLayer_ = isSkipLayer_;
-    surfaceParams->isSnapshotSkipLayer_ = isSnapshotSkipLayer_;
-    surfaceParams->isProtectedLayer_ = isProtectedLayer_;
+    surfaceParams->specialLayerManager_ = specialLayerManager_;
     surfaceParams->animateState_ = animateState_;
     surfaceParams->isRotating_ = isRotating_;
-    surfaceParams->skipLayerIds_= skipLayerIds_;
-    surfaceParams->snapshotSkipLayerIds_= snapshotSkipLayerIds_;
-    surfaceParams->securityLayerIds_= securityLayerIds_;
-    surfaceParams->protectedLayerIds_= protectedLayerIds_;
     surfaceParams->privacyContentLayerIds_ = privacyContentLayerIds_;
     surfaceParams->name_= name_;
     surfaceParams->positionZ_ = properties.GetPositionZ();
@@ -3393,7 +3297,7 @@ RectI RSSurfaceRenderNode::GetFilterRect() const
     auto geoPtr = GetRenderProperties().GetBoundsGeometry();
     auto surfaceAbsMatrix = geoPtr->GetAbsMatrix();
     RectF regionF(drawBehindWindowRegion_.GetLeft(), drawBehindWindowRegion_.GetTop(),
-        drawBehindWindowRegion_.GetRight(), drawBehindWindowRegion_.GetBottom());
+        drawBehindWindowRegion_.GetWidth(), drawBehindWindowRegion_.GetHeight());
     return geoPtr->MapRect(regionF, surfaceAbsMatrix);
 }
 

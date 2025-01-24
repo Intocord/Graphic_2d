@@ -27,6 +27,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
+#include "common/rs_special_layer_manager.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "hgm_core.h"
 #include "memory/rs_tag_tracker.h"
@@ -35,7 +36,7 @@
 #include "feature/anco_manager/rs_anco_manager.h"
 #include "feature/round_corner_display/rs_rcd_render_manager.h"
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
-#include "pipeline/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -44,9 +45,9 @@
 #include "pipeline/rs_surface_handler.h"
 #include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/rs_uni_render_listener.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
-#include "pipeline/rs_uni_render_virtual_processor.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
 #include "pipeline/sk_resource_manager.h"
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "pipeline/magic_pointer_render/rs_magic_pointer_render_manager.h"
@@ -120,7 +121,7 @@ void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::un
         RSSingleton<RoundCornerDisplayManager>::GetInstance().RunHardwareTask(id,
             [id, &processor, &rcdInfo](void) {
                 auto hardInfo = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetHardwareInfo(id, true);
-                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer,
+                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer, hardInfo.displayRect,
                     hardInfo.resourceChanged};
                 RSRcdRenderManager::GetInstance().DoProcessRenderTask(id, rcdInfo->processInfo);
             });
@@ -373,9 +374,8 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     }
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d], DumpInfo:%{public}s",
-            RSHardwareThread::Instance().GetunExecuteTaskNum(),
-            RSHardwareThread::Instance().GetEventQueueDump().c_str());
+                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
+        RSHardwareThread::Instance().DumpEventQueue();
     }
     processor->ProcessDisplaySurfaceForRenderThread(*this);
 
@@ -396,9 +396,12 @@ void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
         unirenderThread.DefaultClearMemoryCache(); //default clean with no rendering in 5s
         unirenderThread.SetDefaultClearMemoryFinished(false);
     }
-    if (unirenderThread.IsReclaimMemoryFinished()) {
-        unirenderThread.ReclaimMemory();
-        unirenderThread.SetReclaimMemoryFinished(false);
+    // Preferentially open in wearable
+    if (system::GetParameter("const.product.devicetype", "pc") == "wearable") {
+        if (unirenderThread.IsReclaimMemoryFinished()) {
+            unirenderThread.ReclaimMemory();
+            unirenderThread.SetReclaimMemoryFinished(false);
+        }
     }
 }
 
@@ -867,9 +870,8 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d], DumpInfo:%{public}s",
-            RSHardwareThread::Instance().GetunExecuteTaskNum(),
-            RSHardwareThread::Instance().GetEventQueueDump().c_str());
+                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
+        RSHardwareThread::Instance().DumpEventQueue();
     }
 
     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable CommitLayer");
@@ -961,14 +963,17 @@ void RSDisplayRenderNodeDrawable::UpdateDisplayDirtyManager(int32_t bufferage, b
 int32_t RSDisplayRenderNodeDrawable::GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisibleRect)
 {
     auto& uniRenderThread = RSUniRenderThread::Instance();
-    auto hasGeneralSpecialLayer = (params.HasSecurityLayer() && isSecLayerInVisibleRect) || params.HasSkipLayer() ||
-        params.HasProtectedLayer() || params.GetHDRPresent() || uniRenderThread.IsColorFilterModeOn();
-    RS_LOGD("RSDisplayRenderNodeDrawable::GetSpecialLayerType, SecurityLayer:%{public}d, SkipLayer:%{public}d,"
-        "ProtectedLayer:%{public}d, CurtainScreen:%{public}d, HDRPresent:%{public}d, ColorFilter:%{public}d",
-        params.HasSecurityLayer(), params.HasSkipLayer(), params.HasProtectedLayer(),
+    const auto& specialLayerManager = params.GetSpecialLayerMgr();
+    bool hasGeneralSpecialLayer = (specialLayerManager.Find(SpecialLayerType::HAS_SECURITY) &&
+        isSecLayerInVisibleRect) || specialLayerManager.Find(SpecialLayerType::HAS_SKIP) ||
+        specialLayerManager.Find(SpecialLayerType::HAS_PROTECTED) ||
+        params.GetHDRPresent() || uniRenderThread.IsColorFilterModeOn();
+    RS_LOGD("RSDisplayRenderNodeDrawable::SpecialLayer:%{public}" PRIu32 ", CurtainScreen:%{public}d, "
+        "HDRPresent:%{public}d, ColorFilter:%{public}d", specialLayerManager.Get(),
         uniRenderThread.IsCurtainScreenOn(), params.GetHDRPresent(), uniRenderThread.IsColorFilterModeOn());
     if (RSUniRenderThread::GetCaptureParam().isSnapshot_) {
-        hasGeneralSpecialLayer |= (params.HasSnapshotSkipLayer() || uniRenderThread.IsCurtainScreenOn());
+        hasGeneralSpecialLayer |= (specialLayerManager.Find(SpecialLayerType::HAS_SNAPSHOT_SKIP) ||
+            uniRenderThread.IsCurtainScreenOn());
         return hasGeneralSpecialLayer ? HAS_SPECIAL_LAYER :
             (params.HasCaptureWindow() ? CAPTURE_WINDOW : NO_SPECIAL_LAYER);
     }
@@ -1054,9 +1059,9 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     // for HDR
     curCanvas_->SetOnMultipleScreen(true);
     curCanvas_->SetDisableFilterCache(true);
-    auto mirroedDisplayParams = static_cast<RSDisplayRenderParams*>(mirroredParams.get());
-    auto hasSecSurface = mirroedDisplayParams->GetDisplayHasSecSurface();
-    if (hasSecSurface[mirroredParams->GetScreenId()] && !uniParam.GetSecExemption()) {
+    auto hasSecSurface = static_cast<RSDisplayRenderParams*>
+        (mirroredParams.get())->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
+    if (hasSecSurface && !uniParam.GetSecExemption()) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
         auto screenManager = CreateOrGetScreenManager();
@@ -1227,7 +1232,8 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
     auto& mirroredParams = static_cast<RSDisplayRenderParams&>(*mirroredDrawable->GetRenderParams());
     auto isRedraw = RSSystemParameters::GetDebugMirrorOndrawEnabled() ||
         (RSSystemParameters::GetWiredScreenOndrawEnabled() &&
-        (mirroredParams.GetHDRPresent() || !currentBlackList_.empty() || mirroredParams.HasSecurityLayer()));
+        (mirroredParams.GetHDRPresent() || !currentBlackList_.empty() ||
+            mirroredParams.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY)));
     if (isRedraw) {
         isMirrorSLRCopy_ = false;
     } else {
@@ -1306,8 +1312,8 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
     curCanvas_->SetOnMultipleScreen(true);
     curCanvas_->SetDisableFilterCache(true);
     if (RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) {
-        auto hasSecSurface = mirroredParams->GetDisplayHasSecSurface();
-        if (hasSecSurface[mirroredParams->GetScreenId()]) {
+        auto hasSecSurface = mirroredParams->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
+        if (hasSecSurface) {
             curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
             RS_LOGI("RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw, "
                 "set canvas to black because of security layer.");

@@ -25,7 +25,8 @@ RSScreenChangeCallbackProxy::RSScreenChangeCallbackProxy(const sptr<IRemoteObjec
 {
 }
 
-void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event)
+void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event,
+    ScreenChangeReason reason)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -42,6 +43,10 @@ void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event
     }
     if (!data.WriteUint8(ECast(event))) {
         ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteUint8 failed");
+        return;
+    }
+    if (!data.WriteUint8(ECast(reason))) {
+        ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteUint8 reason failed");
         return;
     }
 
