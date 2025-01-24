@@ -81,6 +81,7 @@ public:
     void ReclaimMemory();
     void PostClearMemoryTask(ClearMemoryMoment moment, bool deeply, bool isDefaultClean);
     void MemoryManagementBetweenFrames();
+    void PurgeShaderCacheAfterAnimate();
     void FlushGpuMemoryInWaitQueueBetweenFrames();
     void SuppressGpuCacheBelowCertainRatioBetweenFrames();
     void ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids, bool isDoDirectComposition = false);
@@ -210,6 +211,11 @@ public:
         return wallpaperTranslate_;
     }
 
+    void SetIsAnimationEmpty(bool isAnimationEmpty)
+    {
+        isAnimationEmpty_ = isAnimationEmpty;
+    }
+
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
@@ -223,6 +229,8 @@ private:
     bool clearMemDeeply_ = false;
     DeviceType deviceType_ = DeviceType::PHONE;
     bool isDefaultCleanTaskFinished_ = true;
+    bool isAnimationEmpty_ = true;
+    bool hasPurgeShaderCacheTask_ = false;
     bool postImageReleaseTaskFlag_ = false;
     bool isReclaimMemoryFinished_ = true;
     bool isTimeToReclaim_ = false;
