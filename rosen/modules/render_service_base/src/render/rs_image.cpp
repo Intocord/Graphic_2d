@@ -561,6 +561,12 @@ void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
         std::swap(repeat_x, repeat_y);
     }
     if (repeat_x == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
+        if (dstRect_.width_ < std::numeric_limits<float>::min() &&
+            (dstRect_.left_ + minX * dstRect_.width_ > left + eps ||
+            dstRect_.left_ + maxX * dstRect_.width_ < right - eps)) {
+            RS_LOGW("RSImage::CalcRepeatBounds image dst rect width <= 0, can't calculate x repeat count");
+            return;
+        }
         while (dstRect_.left_ + minX * dstRect_.width_ > left + eps) {
             --minX;
         }
@@ -569,6 +575,12 @@ void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
         }
     }
     if (repeat_y == imageRepeat_ || ImageRepeat::REPEAT == imageRepeat_) {
+        if (dstRect_.height_ < std::numeric_limits<float>::min() &&
+            (dstRect_.top_ + minY * dstRect_.height_ > top + eps ||
+            dstRect_.top_ + maxY * dstRect_.height_ < bottom - eps)) {
+            RS_LOGW("RSImage::CalcRepeatBounds image dst rect height <= 0, can't calculate y repeat count");
+            return;
+        }
         while (dstRect_.top_ + minY * dstRect_.height_ > top + eps) {
             --minY;
         }
