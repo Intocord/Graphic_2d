@@ -55,6 +55,11 @@ add_library(entry SHARED
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp
+    function/color_filter_test.cpp
+    function/mask_filter_test.cpp
+    function/path_effect_test.cpp
+    function/shader_effect_test.cpp
+    function/image_filter_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
@@ -151,6 +156,11 @@ add_library(myxnode SHARED
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp
+    function/color_filter_test.cpp
+    function/mask_filter_test.cpp
+    function/path_effect_test.cpp
+    function/shader_effect_test.cpp
+    function/image_filter_test.cpp
     interface/canvas_test.cpp
     interface/text_blob_test.cpp
     interface/path_test.cpp
