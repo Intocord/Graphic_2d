@@ -52,6 +52,8 @@ add_library(entry SHARED
     function/canvas_test.cpp
     function/filter_test.cpp
     function/path_test.cpp
+    function/point_test.cpp
+    function/typeface_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp
@@ -148,6 +150,8 @@ add_library(myxnode SHARED
     function/canvas_test.cpp
     function/filter_test.cpp
     function/path_test.cpp
+    function/point_test.cpp
+    function/typeface_test.cpp
     function/font_measure_text_test.cpp
     function/function_path_test.cpp
     function/function_pen_test.cpp

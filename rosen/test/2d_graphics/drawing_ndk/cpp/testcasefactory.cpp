@@ -47,6 +47,10 @@
 #include "dm/skbug_8955.h"
 #include "dm/stroke_rect_shader.h"
 #include "dm/strokes.h"
+#include "function/canvas_test.h"
+#include "function/point_test.h"
+#include "function/rect_test.h"
+#include "function/typeface_test.h"
 #include "interface/bitmap_test.h"
 #include "interface/brush_test.h"
 #include "interface/canvas_test.h"
@@ -139,6 +143,62 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
         []() -> std::shared_ptr<TestBase> {
             return std::make_shared<Anisotropic>();
         } }, // 该用例OH_Drawing_SamplingOptionsCreate接口mode对应内容未开放,无法实现
+    // point
+    { "function_point_equals",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPointEquals>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_point_offset",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPointOffset>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_point_length",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPointLength>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_point_negate",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionPointNegate>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // rect
+    { "function_rect_round",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRectRound>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_rect_roundOut",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRectRoundOut>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_rect_offSet",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRectOffSet>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_rect_isEmpty",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRectIsEmpty>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_rect_sort",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionRectSort>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    { "function_rect_equals",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionRectEquals>(false); } },
+    // typeface
+    { "function_typeface_isEqual",
+        []() -> std::shared_ptr<TestBase> {
+            return std::make_shared<FunctionTypefaceIsEqual>(TestBase::DRAW_STYLE_COMPLEX);
+        } },
+    // canvas
+    { "function_canvas_isOpaque",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasIsOpaque>(false); } },
+    { "function_canvas_quickRejectByPath",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasQuickRejectByPath>(false); } },
+    { "function_canvas_quickRejectByRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasQuickRejectByRect>(false); } },
+    { "function_canvas_drawArcWithCenter",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawArcWithCenter>(false); } },
+    { "function_canvas_drawNestedRoundRect",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionCanvasDrawNestedRoundRect>(false); } },
 };
 
 std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> PerformanceCpuMap = {

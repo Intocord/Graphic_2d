@@ -255,4 +255,67 @@ public:
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
 };
+
+class FunctionCanvasIsOpaque : public TestBase {
+public:
+    explicit FunctionCanvasIsOpaque(int type) : TestBase(type)
+    {
+        fileName_ = "FunctionCanvasIsOpaque";
+    };
+
+    ~FunctionCanvasIsOpaque() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+class FunctionCanvasQuickRejectByPath : public TestBase {
+public:
+    explicit FunctionCanvasQuickRejectByPath(int type) : TestBase(type)
+    {
+        fileName_ = "FunctionCanvasQuickRejectByPath";
+    };
+
+    ~FunctionCanvasQuickRejectByPath() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+class FunctionCanvasQuickRejectByRect : public TestBase {
+public:
+    explicit FunctionCanvasQuickRejectByRect(int type) : TestBase(type)
+    {
+        fileName_ = "FunctionCanvasQuickRejectByRect";
+    };
+
+    ~FunctionCanvasQuickRejectByRect() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+class FunctionCanvasDrawArcWithCenter : public TestBase {
+public:
+    explicit FunctionCanvasDrawArcWithCenter(int type) : TestBase(type)
+    {
+        fileName_ = "FunctionCanvasDrawArcWithCenter";
+    };
+    ~FunctionCanvasDrawArcWithCenter() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+class FunctionCanvasDrawNestedRoundRect : public TestBase {
+public:
+    explicit FunctionCanvasDrawNestedRoundRect(int type) : TestBase(type)
+    {
+        fileName_ = "FunctionCanvasDrawNestedRoundRect";
+    };
+    ~FunctionCanvasDrawNestedRoundRect() override{};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas *canvas) override;
+};
 #endif // FUNCTION_CANVAS_TEST_H
