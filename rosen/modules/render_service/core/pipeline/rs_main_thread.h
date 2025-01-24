@@ -408,34 +408,32 @@ public:
         return curTime_;
     }
 
-    void StartGPUDraw();
+    void StartGPUDraw(uint64_t frameCount);
 
-    void EndGPUDraw();
+    void EndGPUDraw(uint64_t frameCount);
 
-    struct GPUCompositonCacheGuard {
-        GPUCompositonCacheGuard()
-        {
-            RSMainThread::Instance()->StartGPUDraw();
-        }
+    class GPUCompositonCacheGuard {
+        public:
+            GPUCompositonCacheGuard(uint64_t frameCount) : frameCount_(frameCount)
+            {
+                auto instance = RSMainThread::Instance();
+                instance->StartGPUDraw(frameCount_);
+            }
 
-        ~GPUCompositonCacheGuard()
-        {
-            RSMainThread::Instance()->EndGPUDraw();
-        }
+            ~GPUCompositonCacheGuard()
+            {
+                auto instance = RSMainThread::Instance();
+                instance->EndGPUDraw(frameCount_);
+            }
+
+        private:
+            uint64_t frameCount_;
     };
 
-    void AddToUnmappedCacheSet(uint32_t bufferId)
-    {
-        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
-        unmappedCacheSet_.insert(bufferId);
-    }
+    void AddToUnmappedCacheSet(uint32_t bufferId);
 
-    void AddToUnmappedCacheSet(const std::set<uint32_t>& seqNumSet)
-    {
-        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
-        unmappedCacheSet_.insert(seqNumSet.begin(), seqNumSet.end());
-    }
-    void ClearUnmappedCache();
+    void AddToUnmappedCacheSet(const std::set<uint32_t>& seqNumSet);
+    void ClearUnmappedCache(uint64_t frameCount);
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -694,23 +692,26 @@ private:
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
 
     /**
-     * @brief A set to store buffer IDs of images that are about to be unmapped from GPU cache.
+     * @brief A map to store buffer IDs that need to be unmapped for each frame
      *
-     * This set is used to track images that are no longer needed and should be removed from the GPU cache.
-     * When an image is unmapped, its buffer ID is added to this set. During the rendering process,
-     * if an image is found in this set, it means that the image is no longer needed and can be safely
-     * removed from the GPU cache.
+     * Key: frameCount - Identifies different frames
+     * Value: Set of buffer IDs that need to be unmapped for the corresponding frame
      */
-    std::set<uint32_t> unmappedCacheSet_ = {};
+    std::unordered_map<uint64_t, std::set<uint32_t>> unmappedCacheMap_;
     std::mutex unmappedCacheSetMutex_;
 
     /**
-     * @brief An atomic integer to keep track of the GPU draw count.
+     * @brief A map to track GPU draw operations for each frame.
      *
-     * This variable is used to safely increment and decrement the count of GPU draw operations
-     * across multiple threads without causing data races.
+     * Key: frameCount - Identifies different frames
+     * Value: Reference count of GPU draw operations for the corresponding frame
+     *
+     * Each frame maintains its own independent counter. When all GPU draw operations
+     * for a frame are completed (counter reaches zero), the associated resources
+     * will be cleaned up and the frame's entry will be removed from the map.
      */
-    std::atomic<int> gpuDrawCount_ = 0;
+    std::unordered_map<uint64_t, int> gpuDrawCountMap_;
+    std::mutex gpuDrawCountMutex_;
 
     std::string transactionFlags_ = "";
     std::unordered_map<uint32_t, sptr<IApplicationAgent>> applicationAgentMap_;

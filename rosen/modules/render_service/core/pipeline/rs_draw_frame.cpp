@@ -52,11 +52,12 @@ void RSDrawFrame::RenderFrame()
 {
     HitracePerfScoped perfTrace(RSDrawFrame::debugTraceEnabled_, HITRACE_TAG_GRAPHIC_AGP, "OnRenderFramePerfCount");
     RS_TRACE_NAME_FMT("RenderFrame");
-    // The destructor of GPUCompositonCacheGuard, a memory release check will be performed
-    RSMainThread::GPUCompositonCacheGuard guard;
     RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_START, {});
     JankStatsRenderFrameStart();
     unirenderInstance_.IncreaseFrameCount();
+    // The destructor of GPUCompositonCacheGuard, a memory release check will be performed
+    uint64_t currentFrameCount = unirenderInstance_.GetFrameCount();
+    RSMainThread::GPUCompositonCacheGuard guard(currentFrameCount);
     RSUifirstManager::Instance().ProcessSubDoneNode();
     Sync();
     const bool doJankStats = IsUniRenderAndOnVsync();

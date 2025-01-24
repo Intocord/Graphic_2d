@@ -209,6 +209,7 @@ constexpr const char* MEM_GPU_TYPE = "gpu";
 constexpr size_t MEMUNIT_RATE = 1024;
 constexpr size_t MAX_GPU_CONTEXT_CACHE_SIZE = 1024 * MEMUNIT_RATE * MEMUNIT_RATE;   // 1G
 constexpr uint32_t REQUEST_VSYNC_DUMP_NUMBER = 1000;
+constexpr uint64_t MAX_FRAME_GAP = 20;
 
 const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 1, 10021 },
@@ -2137,31 +2138,69 @@ void RSMainThread::CheckBlurEffectCountStatistics(std::shared_ptr<RSRenderNode> 
     }
 }
 
-void RSMainThread::StartGPUDraw()
+void RSMainThread::StartGPUDraw(uint64_t frameCount) 
 {
-    gpuDrawCount_.fetch_add(1, std::memory_order_relaxed);
+    std::lock_guard<std::mutex> lock(gpuDrawCountMutex_);
+    gpuDrawCountMap_[frameCount]++;
 }
 
-void RSMainThread::EndGPUDraw()
+void RSMainThread::EndGPUDraw(uint64_t frameCount)
 {
-    if (gpuDrawCount_.fetch_sub(1, std::memory_order_relaxed) == 1) {
-        // gpuDrawCount_ is now 0
-        ClearUnmappedCache();
+    std::lock_guard<std::mutex> lock(gpuDrawCountMutex_);
+    auto it = gpuDrawCountMap_.find(frameCount);
+    if (it != gpuDrawCountMap_.end()) {
+        if (--(it->second) == 0) {
+            ClearUnmappedCache(frameCount);
+            gpuDrawCountMap_.erase(it);
+        }
     }
 }
 
-void RSMainThread::ClearUnmappedCache()
+void RSMainThread::AddToUnmappedCacheSet(uint32_t bufferId)
+{
+    std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+    uint64_t currentFrameCount = RSUniRenderThread::Instance().GetFrameCount();
+    unmappedCacheMap_[currentFrameCount].insert(bufferId);
+}
+
+void RSMainThread::AddToUnmappedCacheSet(const std::set<uint32_t>& seqNumSet)
+{
+    std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+    uint64_t currentFrameCount = RSUniRenderThread::Instance().GetFrameCount();
+    unmappedCacheMap_[currentFrameCount].insert(seqNumSet.begin(), seqNumSet.end());
+}
+
+void RSMainThread::ClearUnmappedCache(uint64_t frameCount)
 {
     std::set<uint32_t> bufferIds;
     {
         std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
-        bufferIds.swap(unmappedCacheSet_);
+        
+        auto it = unmappedCacheMap_.find(frameCount);
+        if (it != unmappedCacheMap_.end()) {
+            bufferIds.insert(it->second.begin(), it->second.end());
+            unmappedCacheMap_.erase(it);
+        }
+        
+        // clear stale frame cache
+        auto currentIt = unmappedCacheMap_.begin();
+        while (currentIt != unmappedCacheMap_.end()) {
+            if (frameCount > currentIt->first && 
+                frameCount - currentIt->first > MAX_FRAME_GAP) {
+                RS_LOGW("Found stale frame cache, frameCount: %lu, stale frame: %lu", 
+                    frameCount, currentIt->first);
+                bufferIds.insert(currentIt->second.begin(), currentIt->second.end());
+                currentIt = unmappedCacheMap_.erase(currentIt);
+            } else {
+                ++currentIt;
+            }
+        }
     }
-    if (bufferIds.empty()) {
-        return;
+
+    if (!bufferIds.empty()) {
+        RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
+        RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
     }
-    RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
-    RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
 }
 
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
