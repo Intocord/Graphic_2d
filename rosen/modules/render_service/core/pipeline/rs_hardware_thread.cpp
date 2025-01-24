@@ -260,7 +260,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         uint32_t missedFrames = frameTime / REFRESH_PERIOD;
         uint16_t frameRate = currentRate;
         if (missedFrames >= HARD_JANK_TWO_TIME &&
-            endTime - intervalTimePoints_ > REPORT_LOAD_WARNING_INTERVAL_TIME) {
+            (endTime - intervalTimePoints_ > REPORT_LOAD_WARNING_INTERVAL_TIME)) {
             RS_LOGI("RSHardwareThread::CommitAndReleaseLayers report load event frameTime: %{public}" PRIu64
                 " missedFrame: %{public}" PRIu32 " frameRate:%{public}" PRIu16 " %{public}s",
                 frameTime, missedFrames, frameRate, surfaceName.c_str());

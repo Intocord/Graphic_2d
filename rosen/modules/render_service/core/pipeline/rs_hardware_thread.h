@@ -87,7 +87,6 @@ private:
     void RecordTimestamp(const std::vector<LayerInfoPtr>& layers);
     int64_t GetCurTimeCount();
     bool IsInAdaptiveMode(const OutputPtr &output);
-
     RefreshRateParam GetRefreshRateParam();
     bool IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         const OutputPtr& output, bool hasGameScene);
