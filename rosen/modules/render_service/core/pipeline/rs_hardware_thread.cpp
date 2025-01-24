@@ -332,7 +332,7 @@ void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
         if (layer == nullptr) {
             continue;
         }
-        RS_LOGI("mcc RSHardwareThread::RecordTimestamp layer : %{public}s", layer->GetSurface()->GetName());
+        RS_LOGI("mcc RSHardwareThread::RecordTimestamp layer : %{public}s", layer->GetSurface()->GetName().c_str());
         uint64_t id = layer->GetNodeId();
         auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
         if (layer->GetBuffer() == nullptr) {
