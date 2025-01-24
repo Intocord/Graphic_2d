@@ -1410,7 +1410,31 @@ uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& a
         RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
         return SCREEN_NOT_FOUND;
     }
-    return screensIt->second->SetScreenActiveRect(activeRect);
+    if (screensIt->second->SetScreenActiveRect(activeRect) == StatusCode::SUCCESS) {
+        auto task = [weakScreenManager = wptr<RSScreenManager>(this), id]() {
+            sptr<RSScreenManager> screenManager = weakScreenManager.promote();
+            if (!screenManager) {
+                return;
+            }
+            screenManager->SetScreenActiveRectToDss(id);
+        }
+        RSHardwareThread::Instance().PostTask(task);
+        return StatusCode::SUCCESS;
+    }
+    return StatusCode::INVALID_ARGUMENTS;
+}
+
+void RSScreenManager::SetScreenActiveRectToDss(ScreenId id)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    auto screensIt = screens_.find(id);
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return;
+    }
+    screensIt->second->SetScreenActiveRect();
+    return;
 }
 
 int32_t RSScreenManager::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)
@@ -1735,6 +1759,8 @@ ScreenInfo RSScreenManager::QueryScreenInfoLocked(ScreenId id) const
     info.whiteList = screen->GetWhiteList();
     info.enableVisibleRect = screen->GetEnableVisibleRect();
     info.activeRect = screen->GetActiveRect();
+    info.maskRect = screen->GetMaskRect();
+    info.reviseRect = screen->GetReviseRect();
     return info;
 }
 
