@@ -2050,7 +2050,11 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
 
             AlignedMessageParcel parcel;
             parcel.parcel.SetMaxCapacity(dataSize + 1);
-            parcel.parcel.WriteBuffer(data, dataSize);
+            if (!parcel.parcel.WriteBuffer(data, dataSize)) {
+                delete[] data;
+                RS_LOGE("RSProfiler::PlaybackUpdate WriteBuffer failed");
+                return false;
+            }
 
             delete[] data;
 

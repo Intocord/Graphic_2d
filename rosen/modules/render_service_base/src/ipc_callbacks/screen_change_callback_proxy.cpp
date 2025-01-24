@@ -32,11 +32,18 @@ void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event
     MessageOption option;
 
     if(!data.WriteInterfaceToken(RSIScreenChangeCallback::GetDescriptor())) {
+        ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteInterfaceToken failed");
         return;
     }
 
-    data.WriteUint64(id);
-    data.WriteUint8(ECast(event));
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteUint64 failed");
+        return;
+    }
+    if (!data.WriteUint8(ECast(event))) {
+        ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteUint8 failed");
+        return;
+    }
 
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIScreenChangeCallbackInterfaceCode::ON_SCREEN_CHANGED);
