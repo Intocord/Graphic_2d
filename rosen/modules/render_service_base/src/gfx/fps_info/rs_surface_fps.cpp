@@ -15,12 +15,14 @@
 
 #include "gfx/fps_info/rs_surface_fps.h"
 #include "rs_trace.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen {
 bool RSSurfaceFps::RecordPresentTime(uint64_t timestamp, uint32_t seqNum)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    RS_LOGI("mcc RSSurfaceFps::RecordPresentTime timestamp:%{public}s, seqNum:%{public}s", std::to_string(timestamp).c_str(), std::to_string(seqNum).c_str());
+    RS_LOGI("mcc RSSurfaceFps::RecordPresentTime timestamp:%{public}s, seqNum:%{public}s",
+        std::to_string(timestamp).c_str(), std::to_string(seqNum).c_str());
     if (seqNum == presentTimeRecords_[(count_ - 1 + FRAME_RECORDS_NUM) % FRAME_RECORDS_NUM].seqNum) {
         return false;
     }
