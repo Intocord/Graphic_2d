@@ -115,7 +115,7 @@ public:
     {
         bool flag = parcel.ReadString(val);
         if (!flag) {
-            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadString failed");
+            RS_LOGE("RSMarshallingHelper::Unmarshalling ReadString failed");
         }
         return flag;
     }
@@ -128,7 +128,7 @@ public:
         }
         bool flag = parcel.WriteUnpadBuffer(val, count * sizeof(T));
         if (!flag) {
-            ROSEN_LOGE("RSMarshallingHelper::MarshallingArray WriteUnpadBuffer failed");
+            RS_LOGE("RSMarshallingHelper::MarshallingArray WriteUnpadBuffer failed");
         }
         return flag;
     }
@@ -315,7 +315,7 @@ public:
     static bool Marshalling(Parcel& parcel, const std::map<T, P>& val)
     {
         if (!parcel.WriteUint32(val.size())) {
-            ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteUint32 1 failed");
+            RS_LOGE("RSMarshallingHelper::Marshalling WriteUint32 1 failed");
             return false;
         }
         for (const auto& [key, value] : val) {
@@ -356,7 +356,7 @@ public:
             success = success && Marshalling(parcel, item);
         }
         if (!success) {
-            ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteUint32 2 failed");
+            RS_LOGE("RSMarshallingHelper::Marshalling WriteUint32 2 failed");
         }
         return success;
     }
@@ -385,12 +385,12 @@ public:
     {
         if (!val.has_value()) {
             if (!parcel.WriteBool(false)) {
-                ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteBool 1 failed");
+                RS_LOGE("RSMarshallingHelper::Marshalling WriteBool 1 failed");
             }
             return true;
         }
         if (!parcel.WriteBool(true)) {
-            ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteBool 2 failed");
+            RS_LOGE("RSMarshallingHelper::Marshalling WriteBool 2 failed");
         }
         return Marshalling(parcel, val.value());
     }
@@ -398,7 +398,7 @@ public:
     static bool Unmarshalling(Parcel& parcel, std::optional<T>& val)
     {
         if (!parcel.ReadBool()) {
-            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadBool failed");
+            RS_LOGE("RSMarshallingHelper::Unmarshalling ReadBool failed");
             val.reset();
             return true;
         }
