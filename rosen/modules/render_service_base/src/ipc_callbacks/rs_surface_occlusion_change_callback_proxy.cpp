@@ -34,7 +34,8 @@ void RSSurfaceOcclusionChangeCallbackProxy::OnSurfaceOcclusionVisibleChanged(flo
     MessageOption option;
 
     if (!data.WriteInterfaceToken(RSISurfaceOcclusionChangeCallback::GetDescriptor())) {
-        ROSEN_LOGE("RSSurfaceOcclusionChangeCallbackProxy::OnSurfaceOcclusionVisibleChanged WriteInterfaceToken failed");
+        ROSEN_LOGE("RSSurfaceOcclusionChangeCallbackProxy::OnSurfaceOcclusionVisibleChanged "
+                   "WriteInterfaceToken failed");
         return;
     }
 

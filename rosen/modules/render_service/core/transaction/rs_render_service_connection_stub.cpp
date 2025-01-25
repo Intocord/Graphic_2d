@@ -463,7 +463,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             RS_PROFILER_PATCH_NODE_ID(data, nodeId);
             string surfaceName;
-            if(!data.ReadString(surfaceName)) {
+            if (!data.ReadString(surfaceName)) {
                 RS_LOGE("CREATE_NODE ReadString surfaceName err.");
                 return ERR_INVALID_DATA;
             }
@@ -506,7 +506,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 return ERR_INVALID_DATA;
             }
             uint8_t surfaceWindowType{static_cast<uint8_t>(SurfaceWindowType::DEFAULT)};
-            if (!data.ReadUint8(surfaceWindowType)){
+            if (!data.ReadUint8(surfaceWindowType)) {
                 RS_LOGE("CREATE_NODE_AND_SURFACE ReadUint8 surfaceWindowType err.");
                 return ERR_INVALID_DATA;
             }
@@ -553,8 +553,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (!data.ReadString(abilityName)) {
                 RS_LOGE("SET_FOCUS_APP_INFO ReadString abilityName err.");
                 ret = ERR_INVALID_DATA;
-                break;                
-            }            
+                break;
+            }
             uint64_t focusNodeId{0};
             if (!data.ReadUint64(focusNodeId)) {
                 RS_LOGE("SET_FOCUS_APP_INFO ReadUint64 focusNodeId err.");

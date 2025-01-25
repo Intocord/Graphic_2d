@@ -767,8 +767,8 @@ RSRenderTransitionEffect* RSTransitionTranslate::Unmarshalling(Parcel& parcel)
 
 bool RSTransitionRotate::Marshalling(Parcel& parcel) const
 {
-    bool flag = parcel.WriteUint16(RSTransitionEffectType::ROTATE) && parcel.WriteFloat(dx_) && parcel.WriteFloat(dy_) &&
-           parcel.WriteFloat(dz_) && parcel.WriteFloat(radian_);
+    bool flag = parcel.WriteUint16(RSTransitionEffectType::ROTATE) && parcel.WriteFloat(dx_) &&
+                parcel.WriteFloat(dy_) && parcel.WriteFloat(dz_) && parcel.WriteFloat(radian_);
     if (!flag) {
         ROSEN_LOGE("RSTransitionRotate::Marshalling, ParseParam failed");
     }
