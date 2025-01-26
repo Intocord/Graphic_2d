@@ -21,6 +21,7 @@
 #include "utils/point.h"
 #include "utils/rect.h"
 #include <parcel.h>
+#include "ge_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -49,14 +50,17 @@ struct RotateEffectParams {
     bool Marshalling(Parcel& parcel)
     {
         if (!parcel.WriteUint32((uint32_t)pathDirection_)) {
+            GE_LOGE("RotateEffectParams Marshalling WriteUint32 1 failed");
             return false;
         }
         auto size = (uint32_t)effectColors_.size();
         if (!parcel.WriteUint32(size)) {
+            GE_LOGE("RotateEffectParams Marshalling WriteUint32 2 failed");
             return false;
         }
         for (auto color : effectColors_) {
             if (!parcel.WriteUint32((uint32_t)color.CastToColorQuad())) {
+                GE_LOGE("RotateEffectParams Marshalling WriteUint32 3 failed");
                 return false;
             }
         }
@@ -86,35 +90,47 @@ struct RippleEffectParams {
     {
         auto size = (uint32_t)effectColors_.size();
         if (!parcel.WriteUint32(size)) {
+            GE_LOGE("RippleEffectParams Marshalling WriteUint32 1 failed");
             return false;
         }
         for (auto color : effectColors_) {
             if (!parcel.WriteUint32((uint32_t)color.CastToColorQuad())) {
+                GE_LOGE("RippleEffectParams Marshalling WriteUint32 2 failed");
                 return false;
             }
         }
 
         size = (uint32_t)colorFractions_.size();
         if (!parcel.WriteUint32(size)) {
+            GE_LOGE("RippleEffectParams Marshalling WriteUint32 3 failed");
             return false;
         }
         for (auto colorFraction : colorFractions_) {
             if (!parcel.WriteFloat(colorFraction)) {
+                GE_LOGE("RippleEffectParams Marshalling WriteFloat 1 failed");
                 return false;
             }
         }
 
         size = startPoints_.size();
         if (!parcel.WriteUint32(size)) {
+            GE_LOGE("RippleEffectParams Marshalling WriteUint32 4 failed");
             return false;
         }
         for (auto startPoint : startPoints_) {
             if (!parcel.WriteFloat(startPoint.GetX()) || !parcel.WriteFloat(startPoint.GetY())) {
+                GE_LOGE("RippleEffectParams Marshalling WriteFloat 2 failed");
                 return false;
             }
         }
+        if (!parcel.WriteFloat(pathWidth_)) {
+            GE_LOGE("RippleEffectParams Marshalling WriteFloat 3 failed");
+        }
+        if (!parcel.WriteBool(inverseEffect_)) {
+            GE_LOGE("RippleEffectParams Marshalling WriteBool failed");
+        }
 
-        return parcel.WriteFloat(pathWidth_) && parcel.WriteBool(inverseEffect_);
+        return true;
     }
     
     bool Unmarshalling(Parcel& parcel)
@@ -151,12 +167,15 @@ struct DotMatrixNormalParams {
     bool Marshalling(Parcel& parcel)
     {
         if (!parcel.WriteUint32((uint32_t)dotColor_.CastToColorQuad())) {
+            GE_LOGE("DotMatrixNormalParams Marshalling WriteUint32 1 failed");
             return false;
         }
         if (!parcel.WriteFloat(dotSpacing_) || !parcel.WriteFloat(dotRadius_)) {
+            GE_LOGE("DotMatrixNormalParams Marshalling WriteFloat failed");
             return false;
         }
         if (!parcel.WriteUint32(bgColor_.CastToColorQuad())) {
+            GE_LOGE("DotMatrixNormalParams Marshalling WriteUint32 1 failed");
             return false;
         }
         return true;
@@ -181,6 +200,7 @@ struct DotMatrixShaderParams {
     bool Marshalling(Parcel& parcel)
     {
         if (!normalParams_.Marshalling(parcel) || !parcel.WriteUint32((uint32_t)effectType_)) {
+            GE_LOGE("DotMatrixShaderParams Marshalling WriteUint32 failed");
             return false;
         }
 
