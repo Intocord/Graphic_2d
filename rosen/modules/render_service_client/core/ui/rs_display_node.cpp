@@ -78,7 +78,7 @@ void RSDisplayNode::RemoveDisplayNodeFromTree()
 bool RSDisplayNode::Marshalling(Parcel& parcel) const
 {
     bool success = parcel.WriteUint64(GetId()) && parcel.WriteUint64(screenId_) && parcel.WriteBool(isMirroredDisplay_);
-    if !(success) {
+    if (!success) {
         ROSEN_LOGE("RSDisplayNode::Marshalling failed");
     }
     return success;
