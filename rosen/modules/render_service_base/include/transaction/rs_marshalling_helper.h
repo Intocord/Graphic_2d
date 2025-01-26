@@ -27,7 +27,7 @@
 
 #include "image/image.h"
 #include "text/hm_symbol.h"
-
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -113,7 +113,11 @@ public:
     }
     static bool Unmarshalling(Parcel& parcel, std::string& val)
     {
-        return parcel.ReadString(val);
+        bool flag = parcel.ReadString(val);
+        if (!flag) {
+//            RS_LOGE("RSMarshallingHelper::Unmarshalling ReadString failed");
+        }
+        return flag;
     }
 
     template<typename T>
@@ -122,7 +126,11 @@ public:
         if (count <= 0) {
             return true;
         }
-        return parcel.WriteUnpadBuffer(val, count * sizeof(T));
+        bool flag = parcel.WriteUnpadBuffer(val, count * sizeof(T));
+        if (!flag) {
+//            RS_LOGE("RSMarshallingHelper::MarshallingArray WriteUnpadBuffer failed");
+        }
+        return flag;
     }
     template<typename T>
     static bool UnmarshallingArray(Parcel& parcel, T*& val, int count)
@@ -307,6 +315,7 @@ public:
     static bool Marshalling(Parcel& parcel, const std::map<T, P>& val)
     {
         if (!parcel.WriteUint32(val.size())) {
+//            RS_LOGE("RSMarshallingHelper::Marshalling WriteUint32 1 failed");
             return false;
         }
         for (const auto& [key, value] : val) {
@@ -346,6 +355,9 @@ public:
         for (const auto& item : val) {
             success = success && Marshalling(parcel, item);
         }
+        if (!success) {
+//            RS_LOGE("RSMarshallingHelper::Marshalling WriteUint32 2 failed");
+        }
         return success;
     }
     template<typename T>
@@ -372,16 +384,21 @@ public:
     static bool Marshalling(Parcel& parcel, const std::optional<T>& val)
     {
         if (!val.has_value()) {
-            parcel.WriteBool(false);
+            if (!parcel.WriteBool(false)) {
+//                RS_LOGE("RSMarshallingHelper::Marshalling WriteBool 1 failed");
+            }
             return true;
         }
-        parcel.WriteBool(true);
+        if (!parcel.WriteBool(true)) {
+//            RS_LOGE("RSMarshallingHelper::Marshalling WriteBool 2 failed");
+        }
         return Marshalling(parcel, val.value());
     }
     template<typename T>
     static bool Unmarshalling(Parcel& parcel, std::optional<T>& val)
     {
         if (!parcel.ReadBool()) {
+//            RS_LOGE("RSMarshallingHelper::Unmarshalling ReadBool failed");
             val.reset();
             return true;
         }
