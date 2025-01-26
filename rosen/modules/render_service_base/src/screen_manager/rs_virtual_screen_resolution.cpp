@@ -37,7 +37,7 @@ RSVirtualScreenResolution& RSVirtualScreenResolution::operator=(const RSVirtualS
 
 bool RSVirtualScreenResolution::Marshalling(Parcel& parcel) const
 {
-    bool flag = parcel.WriteUint32(width_) && parcel.WriteUint32(height_)
+    bool flag = parcel.WriteUint32(width_) && parcel.WriteUint32(height_);
     if (!flag) {
         ROSEN_LOGE("RSVirtualScreenResolution::Marshalling failed");
     }
