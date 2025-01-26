@@ -20,6 +20,7 @@
 #include <surface_type.h>
 #include <unordered_set>
 
+#include "common/rs_rect.h"
 #include "screen_types.h"
 #include "platform/common/rs_log.h"
 
