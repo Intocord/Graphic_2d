@@ -34,7 +34,7 @@ void RSUIExtensionCallbackProxy::OnUIExtension(std::shared_ptr<RSUIExtensionData
     MessageOption option;
 
     if (!data.WriteInterfaceToken(RSIUIExtensionCallback::GetDescriptor())) {
-        ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension WriteInterfaceToken failed")
+        ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension WriteInterfaceToken failed");
         return;
     }
 
