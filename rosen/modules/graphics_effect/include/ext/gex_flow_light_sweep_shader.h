@@ -19,6 +19,7 @@
 
 #include "draw/color.h"
 #include "ge_shader.h"
+#include "ge_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -35,14 +36,17 @@ struct GEXFlowLightSweepParams {
         }
 
         if (!parcel.WriteUint32(effectColorsSize)) {
+            GE_LOGE("GEXFlowLightSweepParams::Marshalling WriteUint32 1 failed");
             return false;
         }
 
         for (size_t i = 0; i < effectColorsSize; i++) {
             if (!parcel.WriteUint32((uint32_t)effectColors_[i].first.CastToColorQuad())) {
+                GE_LOGE("GEXFlowLightSweepParams::Marshalling WriteUint32 2 failed");
                 return false;
             }
             if (!parcel.WriteFloat(effectColors_[i].second)) {
+                GE_LOGE("GEXFlowLightSweepParams::Marshalling WriteFloat failed");
                 return false;
             }
         }
