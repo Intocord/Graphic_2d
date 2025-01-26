@@ -959,6 +959,8 @@ public:
         const bool isFocusWindow, const Vector4<int>& cornerRadius) const;
     void SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect, const ScreenRotation screenRotation,
         const bool isFocusWindow, const Vector4<int>& cornerRadius);
+    void DealWithDrawBehindWindowTransparentRegion();
+
     bool IsStartAnimationFinished() const;
     void SetStartAnimationFinished();
     // if surfacenode's buffer has been consumed, it should be set dirty
@@ -1296,6 +1298,11 @@ public:
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
     }
 
+    bool IsUnobscuredUIExtensionNode() const
+    {
+        return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE && GetUIExtensionUnobscured();
+    }
+
     bool IsUIExtension() const
     {
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE ||
@@ -1417,9 +1424,11 @@ public:
 
     void ResetIsBufferFlushed();
 
+    bool GetUIExtensionUnobscured() const;
+
 protected:
     void OnSync() override;
-
+    void OnSkipSync() override;
     // rotate corner by rotation degreee. Every 90 degrees clockwise rotation, the vector
     // of corner radius loops one element to the right
     void RotateCorner(int rotationDegree, Vector4<int>& cornerRadius) const;
@@ -1435,6 +1444,7 @@ private:
     bool IsHistoryOccludedDirtyRegionNeedSubmit();
     void ClearHistoryUnSubmittedDirtyInfo();
     void UpdateHistoryUnsubmittedDirtyInfo();
+    void SetUIExtensionUnobscured(bool obscured);
     inline bool IsHardwareDisabledBySrcRect() const
     {
         return isHardwareForcedDisabledBySrcRect_;
@@ -1545,6 +1555,8 @@ private:
     bool arsrTag_ = true;
     bool subThreadAssignable_ = false;
     bool oldNeedDrawBehindWindow_ = false;
+    RectI skipFrameDirtyRect_;
+    bool UIExtensionUnobscured_ = false;
     std::atomic<bool> isNotifyRTBufferAvailable_ = false;
     std::atomic<bool> isNotifyUIBufferAvailable_ = true;
     std::atomic_bool isBufferAvailable_ = false;
@@ -1702,6 +1714,8 @@ private:
         bool hasContainerWindow_ = false;
         Vector4<int> cornerRadius_;
         ContainerConfig containerConfig_;
+        bool needDrawBehindWindow_ = false;
+        RectI absDrawBehindWindowRegion_ = RectI();
     };
 
     //<screenRect, absRect, screenRotation, isFocusWindow, isTransparent, hasContainerWindow>

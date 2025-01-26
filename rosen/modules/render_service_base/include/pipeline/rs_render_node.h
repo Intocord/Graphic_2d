@@ -283,6 +283,7 @@ public:
     {
         return instanceRootNodeId_;
     }
+
     const std::shared_ptr<RSRenderNode> GetInstanceRootNode() const;
     inline NodeId GetFirstLevelNodeId() const
     {
@@ -748,9 +749,7 @@ public:
 
     void SkipSync()
     {
-        lastFrameSynced_ = false;
-        // clear flag: after skips sync, node not in RSMainThread::Instance()->GetContext.pendingSyncNodes_
-        addedToPendingSyncList_ = false;
+        OnSkipSync();
     }
     void Sync()
     {
@@ -897,8 +896,14 @@ protected:
 
     virtual void InitRenderParams();
     virtual void OnSync();
+    virtual void OnSkipSync();
     virtual void ClearResource() {};
     virtual void ClearNeverOnTree() {};
+
+    void AddUIExtensionChild(SharedPtr child);
+    void MoveUIExtensionChild(SharedPtr child);
+    void RemoveUIExtensionChild(SharedPtr child);
+    bool NeedRoutedToUIExtension(SharedPtr child);
 
     void UpdateDrawableVecV2();
 
