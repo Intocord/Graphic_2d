@@ -215,7 +215,7 @@ bool RSEnvForegroundColorRenderModifier::Marshalling(Parcel& parcel)
 {
     auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(property_);
     bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::ENV_FOREGROUND_COLOR)) &&
-            RSMarshallingHelper::Marshalling(parcel, renderProperty)
+            RSMarshallingHelper::Marshalling(parcel, renderProperty);
     if (!flag) {
         ROSEN_LOGE("RSEnvForegroundColorRenderModifier::Marshalling failed");
     }
@@ -555,7 +555,7 @@ const T& Replace(const std::optional<T>& a, T&& b)
     {                                                                                                               \
         auto renderProperty = std::static_pointer_cast<RSRenderProperty<TYPE>>(property_);                          \
         bool flag = parcel.WriteInt16(static_cast<short>(RSModifierType::MODIFIER_TYPE)) &&                         \
-               RSMarshallingHelper::Marshalling(parcel, renderProperty)                                             \
+               RSMarshallingHelper::Marshalling(parcel, renderProperty);                                            \
         if (!flag) {                                                                                                \
             ROSEN_LOGE("NOANIMATABLE_MODIFIER RenderModifier::Marshalling WriteInt16 or Marshalling failed");       \
         }                                                                                                           \
