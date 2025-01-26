@@ -519,6 +519,12 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             auto surfaceWindowType = static_cast<SurfaceWindowType>(oraSurfaceWindowType);
 
+            bool unobscured{false};
+            if (!data.ReadBool(unobscured)) {
+                RS_LOGE("CREATE_NODE_AND_SURFACE ReadBool unobscured err.");
+                return ERR_INVALID_DATA;
+            }
+
             if (!CheckCreateNodeAndSurface(callingPid, type, surfaceWindowType)) {
                 ret = ERR_INVALID_DATA;
                 break;
