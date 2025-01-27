@@ -1171,9 +1171,7 @@ void RSProfiler::WriteParcelData(Parcel& parcel)
         return;
     }
 
-    if (!parcel.WriteUint64(NewAshmemDataCacheId())) {
-        HRPE("Unable to write new_ashmem_data_cache_id");
-    }
+    parcel.WriteUint64(NewAshmemDataCacheId());
 }
 
 const void* RSProfiler::ReadParcelData(Parcel& parcel, size_t size, bool& isMalloc)
@@ -1204,7 +1202,6 @@ bool RSProfiler::SkipParcelData(Parcel& parcel, size_t size)
 {
     bool isClientEnabled = false;
     if (!parcel.ReadBool(isClientEnabled)) {
-        HRPE("Unable to read is_client_enabled");
         return false;
     }
     if (!isClientEnabled) {

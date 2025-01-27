@@ -403,7 +403,6 @@ bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::Pi
 
     const uint64_t id = ImageCache::New();
     if (!parcel.WriteUint64(id) || !map->Marshalling(parcel)) {
-        HRPE("RSProfiler::MarshalPixelMap WriteUint64 or Marshalling failed");
         return false;
     }
 

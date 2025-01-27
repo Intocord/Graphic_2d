@@ -42,26 +42,18 @@ int32_t VSyncConnectionStub::OnRemoteRequest(uint32_t code, MessageParcel &data,
         case IVSYNC_CONNECTION_GET_RECEIVE_FD: {
             int32_t fd = -1;
             int32_t ret = GetReceiveFd(fd);
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_GET_RECEIVE_FD WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             if (ret != VSYNC_ERROR_OK) {
                 // check add log
                 return ret;
             }
-            if (!reply.WriteFileDescriptor(fd)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_GET_RECEIVE_FD WriteFileDescriptor failed");
-            }
+            reply.WriteFileDescriptor(fd);
             break;
         }
         case IVSYNC_CONNECTION_SET_RATE: {
             int32_t rate = data.ReadInt32();
             int32_t ret = SetVSyncRate(rate);
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_SET_RATE WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             if (ret != VSYNC_ERROR_OK) {
                 // check add log
                 return ret;
@@ -70,19 +62,13 @@ int32_t VSyncConnectionStub::OnRemoteRequest(uint32_t code, MessageParcel &data,
         }
         case IVSYNC_CONNECTION_DESTROY: {
             int32_t ret = Destroy();
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_DESTROY WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             return ret;
         }
         case IVSYNC_CONNECTION_SET_UI_DVSYNC_SWITCH: {
             auto dvsyncOn = data.ReadBool();
             int32_t ret = SetUiDvsyncSwitch(dvsyncOn);
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_SET_UI_DVSYNC_SWITCH WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             return ret;
         }
         case IVSYNC_CONNECTION_SET_UI_DVSYNC_CONFIG: {
@@ -91,19 +77,13 @@ int32_t VSyncConnectionStub::OnRemoteRequest(uint32_t code, MessageParcel &data,
             }
             int32_t bufferCount = data.ReadInt32();
             int32_t ret = SetUiDvsyncConfig(bufferCount);
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_SET_UI_DVSYNC_CONFIG WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             return ret;
         }
         case IVSYNC_CONNECTION_SET_NATIVE_DVSYNC_SWITCH: {
             auto dvsyncOn = data.ReadBool();
             int32_t ret = SetNativeDVSyncSwitch(dvsyncOn);
-            if (!reply.WriteInt32(ret)) {
-                VLOGE("OnRemoteRequest IVSYNC_CONNECTION_SET_NATIVE_DVSYNC_SWITCH WriteInt32 failed");
-                break;
-            }
+            reply.WriteInt32(ret);
             return ret;
         }
         default: {
