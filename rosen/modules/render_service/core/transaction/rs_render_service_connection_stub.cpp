@@ -174,6 +174,11 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SURFACE_BUFFER_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_CLEAN_CACHE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE),
 };
 
 void CopyFileDescriptor(MessageParcel& old, MessageParcel& copied)
@@ -2541,6 +2546,39 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP) : {
+            std::string nodeIdStr;
+            bool isTop{false};
+            if (!data.ReadString(nodeIdStr) ||
+                !data.ReadBool(isTop)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetLayerTop(nodeIdStr, isTop);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION) : {
+            std::string nodeIdStr;
+            bool isTop{false};
+            if (!data.ReadString(nodeIdStr) ||
+                !data.ReadBool(isTop)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetLayerTop(nodeIdStr, isTop);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE) : {
+            std::string nodeIdStr;
+            bool isTop{false};
+            if (!data.ReadString(nodeIdStr) ||
+                !data.ReadBool(isTop)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetLayerTop(nodeIdStr, isTop);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND) : {
             std::string nodeIdStr;
             bool isTop{false};
             if (!data.ReadString(nodeIdStr) ||

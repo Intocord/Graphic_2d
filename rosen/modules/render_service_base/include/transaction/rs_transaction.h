@@ -26,18 +26,44 @@ namespace Rosen {
 class RSB_EXPORT RSTransaction : public Parcelable {
 public:
     RSTransaction() = default;
+
+    RSTransaction(const sptr<SurfaceBuffer>& buffer, int32_t bufferSeqNum, int32_t fence,
+                  int32_t scaleMode, int32_t colorSpace, const Rect& damage, int64_t presentTimestamp)
+        : buffer_(buffer), bufferSeqNum_(bufferSeqNum), fence_(fence),
+          scaleMode_(scaleMode), colorSpace_(colorSpace), damage_(damage), presentTimestamp_(presentTimestamp) {}
+
     ~RSTransaction() = default;
 
-private:
-    sptr<SurfaceBuffer> buffer_;
-    int32_t bufferSeqNum_;
-    int32_t fence_;
-    int32_t scaleMode_;
-    int32_t colorSpace_;
-    Rect damage_;
-    int64_t presentTimestamp_;
-};
+    sptr<SurfaceBuffer> GetBuffer() const { return buffer_; }
+    void SetBuffer(const sptr<SurfaceBuffer>& buffer) { buffer_ = buffer; }
 
+    int32_t GetBufferSeqNum() const { return bufferSeqNum_; }
+    void SetBufferSeqNum(int32_t seqNum) { bufferSeqNum_ = seqNum; }
+
+    int32_t GetFence() const { return fence_; }
+    void SetFence(int32_t fence) { fence_ = fence; }
+
+    int32_t GetScaleMode() const { return scaleMode_; }
+    void SetScaleMode(int32_t mode) { scaleMode_ = mode; }
+
+    int32_t GetColorSpace() const { return colorSpace_; }
+    void SetColorSpace(int32_t colorSpace) { colorSpace_ = colorSpace; }
+
+    const Rect& GetDamage() const { return damage_; }
+    void SetDamage(const Rect& damage) { damage_ = damage; }
+
+    int64_t GetPresentTimestamp() const { return presentTimestamp_; }
+    void SetPresentTimestamp(int64_t timestamp) { presentTimestamp_ = timestamp; }
+
+private:
+    sptr<SurfaceBuffer> buffer_ = nullptr;
+    int32_t bufferSeqNum_ = 0;
+    int32_t fence_ = -1;
+    int32_t scaleMode_ = 0;
+    int32_t colorSpace_ = 0;
+    Rect damage_ = new Rect();
+    int64_t presentTimestamp_ = 0;
+};
 
 class RSB_EXPORT RSTransactionManager : public Parcelable {
 public:

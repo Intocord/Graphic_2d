@@ -883,38 +883,40 @@ BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenIn
 
 GSError RSBaseRenderUtil::DropFrameProcess(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen)
 {
-    auto availableBufferCnt = surfaceHandler.GetAvailableBufferCount();
-    const auto surfaceConsumer = surfaceHandler.GetConsumer();
-    if (surfaceConsumer == nullptr) {
-        RS_LOGE("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "): surfaceConsumer is null!",
-            surfaceHandler.GetNodeId());
-        return OHOS::GSERROR_NO_CONSUMER;
-    }
+    (void) surfaceHandler;
+    (void) presentWhen;
+    // auto availableBufferCnt = surfaceHandler.GetAvailableBufferCount();
+    // const auto surfaceConsumer = surfaceHandler.GetConsumer();
+    // if (surfaceConsumer == nullptr) {
+    //     RS_LOGE("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "): surfaceConsumer is null!",
+    //         surfaceHandler.GetNodeId());
+    //     return OHOS::GSERROR_NO_CONSUMER;
+    // }
 
-    // maxDirtyListSize should minus one buffer used for displaying, and another one that has just been acquried.
-    int32_t maxDirtyListSize = static_cast<int32_t>(surfaceConsumer->GetQueueSize()) - 1 - 1;
-    // maxDirtyListSize > 1 means QueueSize >3 too
-    if (maxDirtyListSize > 1 && availableBufferCnt >= maxDirtyListSize) {
-        RS_TRACE_NAME("DropFrame");
-        IConsumerSurface::AcquireBufferReturnValue returnValue;
-        returnValue.fence = SyncFence::InvalidFence();
-        int32_t ret = surfaceConsumer->AcquireBuffer(returnValue, static_cast<int64_t>(presentWhen), false);
-        if (ret != OHOS::SURFACE_ERROR_OK) {
-            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64 "): AcquireBuffer failed("
-                " ret: %{public}d), do nothing ", surfaceHandler.GetNodeId(), ret);
-            return OHOS::GSERROR_NO_BUFFER;
-        }
+    // // maxDirtyListSize should minus one buffer used for displaying, and another one that has just been acquried.
+    // int32_t maxDirtyListSize = static_cast<int32_t>(surfaceConsumer->GetQueueSize()) - 1 - 1;
+    // // maxDirtyListSize > 1 means QueueSize >3 too
+    // if (maxDirtyListSize > 1 && availableBufferCnt >= maxDirtyListSize) {
+    //     RS_TRACE_NAME("DropFrame");
+    //     IConsumerSurface::AcquireBufferReturnValue returnValue;
+    //     returnValue.fence = SyncFence::InvalidFence();
+    //     int32_t ret = surfaceConsumer->AcquireBuffer(returnValue, static_cast<int64_t>(presentWhen), false);
+    //     if (ret != OHOS::SURFACE_ERROR_OK) {
+    //         RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64 "): AcquireBuffer failed("
+    //             " ret: %{public}d), do nothing ", surfaceHandler.GetNodeId(), ret);
+    //         return OHOS::GSERROR_NO_BUFFER;
+    //     }
 
-        ret = surfaceConsumer->ReleaseBuffer(returnValue.buffer, returnValue.fence);
-        if (ret != OHOS::SURFACE_ERROR_OK) {
-            RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64
-                    "): ReleaseBuffer failed(ret: %{public}d), Acquire done ",
-                surfaceHandler.GetNodeId(), ret);
-        }
-        surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(surfaceConsumer->GetAvailableBufferCount()));
-        RS_LOGD("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "), drop one frame",
-            surfaceHandler.GetNodeId());
-    }
+    //     ret = surfaceConsumer->ReleaseBuffer(returnValue.buffer, returnValue.fence);
+    //     if (ret != OHOS::SURFACE_ERROR_OK) {
+    //         RS_LOGW("RSBaseRenderUtil::DropFrameProcess(node: %{public}" PRIu64
+    //                 "): ReleaseBuffer failed(ret: %{public}d), Acquire done ",
+    //             surfaceHandler.GetNodeId(), ret);
+    //     }
+    //     surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(surfaceConsumer->GetAvailableBufferCount()));
+    //     RS_LOGD("RsDebug RSBaseRenderUtil::DropFrameProcess (node: %{public}" PRIu64 "), drop one frame",
+    //         surfaceHandler.GetNodeId());
+    // }
 
     return OHOS::GSERROR_OK;
 }
@@ -954,7 +956,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
     }
-    const auto& consumer = surfaceHandler.GetConsumer();
+    const auto& consumer = surfaceHandler.GetTransactionManager();
     if (consumer == nullptr) {
         RS_LOGE("Consume and update buffer fail for consumer is nullptr");
         return false;
@@ -975,11 +977,12 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     if (surfaceHandler.GetHoldBuffer() == nullptr) {
         IConsumerSurface::AcquireBufferReturnValue returnValue;
         int32_t ret;
-        if (acqiureWithPTSEnable && dropFrameByPidEnable) {
-            ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
-        } else {
-            ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
-        }
+        // if (acqiureWithPTSEnable && dropFrameByPidEnable) {
+        //     ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
+        // } else {
+        //     ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
+        // }
+        sptr<RSTransaction> transaction = consumer->DequeueTransaction();
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
             RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);
@@ -1010,20 +1013,20 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
         // [planning]: Unify the damage's coordinate systems of vk and gl.
         damageAfterMerge.y = surfaceBuffer->buffer->GetHeight() - damageAfterMerge.y - damageAfterMerge.h;
         surfaceBuffer->damageRect = damageAfterMerge;
-        if (consumer->IsBufferHold()) {
-            surfaceHandler.SetHoldBuffer(surfaceBuffer);
-            surfaceBuffer = nullptr;
-            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") set hold buffer",
-                surfaceHandler.GetNodeId());
-            return true;
-        }
+        // if (consumer->IsBufferHold()) {
+        //     surfaceHandler.SetHoldBuffer(surfaceBuffer);
+        //     surfaceBuffer = nullptr;
+        //     RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") set hold buffer",
+        //         surfaceHandler.GetNodeId());
+        //     return true;
+        // }
     }
-    if (consumer->IsBufferHold()) {
-        surfaceBuffer = surfaceHandler.GetHoldBuffer();
-        surfaceHandler.SetHoldBuffer(nullptr);
-        consumer->SetBufferHold(false);
-        RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") consume hold buffer", surfaceHandler.GetNodeId());
-    }
+    // if (consumer->IsBufferHold()) {
+    //     surfaceBuffer = surfaceHandler.GetHoldBuffer();
+    //     surfaceHandler.SetHoldBuffer(nullptr);
+    //     consumer->SetBufferHold(false);
+    //     RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") consume hold buffer", surfaceHandler.GetNodeId());
+    // }
     if (surfaceBuffer == nullptr || surfaceBuffer->buffer == nullptr) {
         RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") no buffer to consume", surfaceHandler.GetNodeId());
         return false;
@@ -1034,7 +1037,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     surfaceBuffer = nullptr;
     surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
     // should drop frame after acquire buffer to avoid drop key frame
-    DropFrameProcess(surfaceHandler, acquireTimeStamp);
+    //DropFrameProcess(surfaceHandler, acquireTimeStamp);
 #ifdef RS_ENABLE_GPU
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (!renderEngine) {
@@ -1153,12 +1156,14 @@ GraphicTransformType RSBaseRenderUtil::GetSurfaceBufferTransformType(
     const sptr<IConsumerSurface>& consumer, const sptr<SurfaceBuffer>& buffer)
 {
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer == nullptr || buffer == nullptr) {
-        return transformType;
-    }
-    if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-        RS_LOGE("RSBaseRenderUtil::GetSurfaceBufferTransformType GetSurfaceBufferTransformType failed");
-    }
+    // if (consumer == nullptr || buffer == nullptr) {
+    //     return transformType;
+    // }
+    // if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
+    //     RS_LOGE("RSBaseRenderUtil::GetSurfaceBufferTransformType GetSurfaceBufferTransformType failed");
+    // }
+    (void) consumer;
+    transformType = buffer->GetSurfaceBufferTransformType();
     return transformType;
 }
 

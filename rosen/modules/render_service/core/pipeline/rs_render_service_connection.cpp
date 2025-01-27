@@ -2526,5 +2526,100 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
     };
     mainThread_->PostTask(task);
 }
+
+void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<RSTransaction> transaction)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), id, transaction]() -> void {
+        sptr<RSRenderServiceConnection> connection = weakThis.promote();
+        if (connection == nullptr || connection->mainThread_ == nullptr) {
+            return;
+        }
+        auto& context = connection->mainThread_->GetContext();
+        auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+        if (node && node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->QueueTransaction(transaction);
+        }
+    };
+    mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::OnTunnelHandleChange(NodeId id)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+        sptr<RSRenderServiceConnection> connection = weakThis.promote();
+        if (connection == nullptr || connection->mainThread_ == nullptr) {
+            return;
+        }
+        auto& context = connection->mainThread_->GetContext();
+        auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+        if (node && node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->OnTunnelHandleChange();
+        }
+    };
+    mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::OnGoBackground(NodeId id)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+        sptr<RSRenderServiceConnection> connection = weakThis.promote();
+        if (connection == nullptr || connection->mainThread_ == nullptr) {
+            return;
+        }
+        auto& context = connection->mainThread_->GetContext();
+        auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+        if (node && node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->OnGoBackground();
+        }
+    };
+    mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::OnCleanCache(NodeId id)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+        sptr<RSRenderServiceConnection> connection = weakThis.promote();
+        if (connection == nullptr || connection->mainThread_ == nullptr) {
+            return;
+        }
+        auto& context = connection->mainThread_->GetContext();
+        auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+        if (node && node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->OnCleanCache();
+        }
+    };
+    mainThread_->PostTask(task);
+}
+
+void RSRenderServiceConnection::OnTransformChange(NodeId id)
+{
+    if (!mainThread_) {
+        return;
+    }
+    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+        sptr<RSRenderServiceConnection> connection = weakThis.promote();
+        if (connection == nullptr || connection->mainThread_ == nullptr) {
+            return;
+        }
+        auto& context = connection->mainThread_->GetContext();
+        auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+        if (node && node->GetRSSurfaceHandler()) {
+            node->GetRSSurfaceHandler()->OnTransformChange();
+        }
+    };
+    mainThread_->PostTask(task);
+}
 } // namespace Rosen
 } // namespace OHOS

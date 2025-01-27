@@ -351,18 +351,13 @@ void RSUniRenderComposerAdapter::SetMetaDataInfoToLayer(const LayerInfoPtr& laye
 
 void RSUniRenderComposerAdapter::GetComposerInfoSrcRect(ComposeInfo &info, const RSSurfaceRenderNode& node)
 {
-    auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
-    if (!consumer || !info.buffer) {
-        RS_LOGE("RSUniRenderComposerAdapter::GetCInfoSrcRect fail, consumer or buffer is nullptr");
-        return;
-    }
     const auto& property = node.GetRenderProperties();
     const auto bufferWidth = info.buffer->GetSurfaceBufferWidth();
     const auto bufferHeight = info.buffer->GetSurfaceBufferHeight();
     auto boundsWidth = property.GetBoundsWidth();
     auto boundsHeight = property.GetBoundsHeight();
     GraphicTransformType transformType = RSBaseRenderUtil::GetRotateTransform(
-        RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, node.GetRSSurfaceHandler()->GetBuffer()));
+        RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, node.GetRSSurfaceHandler()->GetBuffer()));
     if (transformType == GraphicTransformType::GRAPHIC_ROTATE_270 ||
         transformType == GraphicTransformType::GRAPHIC_ROTATE_90) {
         std::swap(boundsWidth, boundsHeight);
@@ -424,7 +419,7 @@ void RSUniRenderComposerAdapter::GetComposerInfoSrcRect(
     ComposeInfo& info, const DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable)
 {
     auto& params = surfaceDrawable.GetRenderParams();
-    if (!params || !info.buffer || !surfaceDrawable.GetConsumerOnDraw()) {
+    if (!params || !info.buffer) {
         RS_LOGE("RSUniRenderComposerAdapter::GetCInfoSrcRect fail, params or buffer or surfaceDrawable's"
             " consumerOnDraw is nullptr");
         return;
@@ -434,7 +429,7 @@ void RSUniRenderComposerAdapter::GetComposerInfoSrcRect(
     auto boundsWidth = params->GetBounds().GetWidth();
     auto boundsHeight = params->GetBounds().GetHeight();
     GraphicTransformType transformType = RSBaseRenderUtil::GetRotateTransform(
-        RSBaseRenderUtil::GetSurfaceBufferTransformType(surfaceDrawable.GetConsumerOnDraw(), info.buffer));
+        RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, info.buffer));
     if (transformType == GraphicTransformType::GRAPHIC_ROTATE_270 ||
         transformType == GraphicTransformType::GRAPHIC_ROTATE_90) {
         std::swap(boundsWidth, boundsHeight);
@@ -642,18 +637,13 @@ void RSUniRenderComposerAdapter::DealWithNodeGravity(
 
 RectI RSUniRenderComposerAdapter::SrcRectRotateTransform(RSSurfaceRenderNode& node)
 {
-    auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
-    if (!consumer) {
-        RS_LOGE("RSUniRenderComposerAdapter::SrcRectDataransform fail, consumer is nullptr");
-        return node.GetSrcRect();
-    }
     RectI srcRect = node.GetSrcRect();
     int left = srcRect.GetLeft();
     int top = srcRect.GetTop();
     int width = srcRect.GetWidth();
     int height = srcRect.GetHeight();
     GraphicTransformType transformType = RSBaseRenderUtil::GetRotateTransform(
-        RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, node.GetRSSurfaceHandler()->GetBuffer()));
+        RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, node.GetRSSurfaceHandler()->GetBuffer()));
     int boundsWidth = static_cast<int>(node.GetRenderProperties().GetBoundsWidth());
     int boundsHeight = static_cast<int>(node.GetRenderProperties().GetBoundsHeight());
     // Left > 0 means move xComponent to the left outside of the screen
@@ -694,11 +684,6 @@ RectI RSUniRenderComposerAdapter::SrcRectRotateTransform(RSSurfaceRenderNode& no
 RectI RSUniRenderComposerAdapter::SrcRectRotateTransform(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable)
 {
     auto& params = surfaceDrawable.GetRenderParams();
-    auto consumer = surfaceDrawable.GetConsumerOnDraw();
-    if (!params || !consumer) {
-        RS_LOGE("RSUniRenderComposerAdapter::SrcRectDataransform fail, params or consumer is nullptr");
-        return {};
-    }
     const auto& srcGraphicRect = params->GetLayerInfo().srcRect;
     RectI srcRect = {srcGraphicRect.x, srcGraphicRect.y, srcGraphicRect.w, srcGraphicRect.h};
     int left = srcRect.GetLeft();
@@ -706,7 +691,7 @@ RectI RSUniRenderComposerAdapter::SrcRectRotateTransform(DrawableV2::RSSurfaceRe
     int width = srcRect.GetWidth();
     int height = srcRect.GetHeight();
     GraphicTransformType transformType = RSBaseRenderUtil::GetRotateTransform(
-        RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, params->GetBuffer()));
+        RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, params->GetBuffer()));
     const auto& bounds = params->GetBounds();
     int boundsWidth = static_cast<int>(bounds.GetWidth());
     int boundsHeight = static_cast<int>(bounds.GetHeight());
@@ -1008,7 +993,7 @@ void RSUniRenderComposerAdapter::LayerScaleDown(const LayerInfoPtr& layer, RSSur
     // ScreenRotation has been processed in SetLayerSize, and do not change the width & height correspondence.
     int surfaceRotation = RSUniRenderUtil::GetRotationFromMatrix(node.GetTotalMatrix()) +
                           RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(
-                              RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+                              RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer)));
     if (surfaceRotation % FLAT_ANGLE != 0) {
         std::swap(dstWidth, dstHeight);
     }
@@ -1076,7 +1061,7 @@ void RSUniRenderComposerAdapter::LayerScaleDown(
     // ScreenRotation has been processed in SetLayerSize, and do not change the width & height correspondence.
     int surfaceRotation = RSUniRenderUtil::GetRotationFromMatrix(params->GetTotalMatrix()) +
                           RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(
-                              RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+                              RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer)));
     if (surfaceRotation % FLAT_ANGLE != 0) {
         std::swap(dstWidth, dstHeight);
     }
@@ -1480,7 +1465,7 @@ static void SetLayerTransform(const LayerInfoPtr& layer, RSSurfaceRenderNode& no
     // screenRotation: anti-clockwise, surfaceNodeRotation: anti-clockwise, surfaceTransform: anti-clockwise
     // layerTransform: clockwise
     int surfaceNodeRotation = GetSurfaceNodeRotation(node);
-    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(layer->GetSurface(), layer->GetBuffer());
+    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, layer->GetBuffer());
     int totalRotation = (RSBaseRenderUtil::RotateEnumToInt(screenRotation) + surfaceNodeRotation +
         RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transform))) % 360;
     GraphicTransformType rotateEnum =
@@ -1494,7 +1479,7 @@ static void SetLayerTransform(const LayerInfoPtr& layer, DrawableV2::RSRenderNod
     // screenRotation: anti-clockwise, surfaceNodeRotation: anti-clockwise, surfaceTransform: anti-clockwise
     // layerTransform: clockwise
     int surfaceNodeRotation = GetSurfaceNodeRotation(drawable);
-    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(layer->GetSurface(), layer->GetBuffer());
+    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, layer->GetBuffer());
     int totalRotation = (RSBaseRenderUtil::RotateEnumToInt(screenRotation) + surfaceNodeRotation +
         RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transform))) % 360;
     GraphicTransformType rotateEnum =

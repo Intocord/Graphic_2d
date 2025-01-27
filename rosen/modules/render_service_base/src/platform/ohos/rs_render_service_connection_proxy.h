@@ -316,6 +316,12 @@ public:
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
+    void QueueTransaction(NodeId id,sptr<RSTransaction> transaction) override;
+    void OnTunnelHandleChange(NodeId id) override;
+    void OnGoBackground(NodeId id) override;
+    void OnCleanCache(NodeId id) override;
+    void OnTransformChange(NodeId id) override;
+
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);

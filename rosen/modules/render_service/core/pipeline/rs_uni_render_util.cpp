@@ -452,7 +452,7 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
         return Drawing::Matrix();
     }
 
-    auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
+    auto consumer = node.GetRSSurfaceHandler()->GetTransactionManager();
     if (consumer == nullptr) {
         return Drawing::Matrix();
     }
@@ -462,7 +462,7 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
     params.srcRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
     const RSProperties& property = node.GetRenderProperties();
     params.dstRect = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
-    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer);
+    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer);
     RectF localBounds = { 0.0f, 0.0f, property.GetBoundsWidth(), property.GetBoundsHeight() };
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, property.GetFrameGravity(), localBounds, params);
     RSBaseRenderUtil::FlipMatrix(transform, params);
@@ -1357,7 +1357,7 @@ GraphicTransformType RSUniRenderUtil::GetRotateTransformForRotationFixed(RSSurfa
     sptr<IConsumerSurface> consumer)
 {
     auto transformType = RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(
-        node.GetRSSurfaceHandler()->GetConsumer(), node.GetRSSurfaceHandler()->GetBuffer()));
+        nullptr, node.GetRSSurfaceHandler()->GetBuffer()));
     int extraRotation = 0;
     auto geoPtr = node.GetRenderProperties().GetBoundsGeometry();
     int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(geoPtr ? geoPtr->GetAbsMatrix() : Drawing::Matrix());
@@ -1423,7 +1423,7 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
         transformType = RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer);
     } else {
         transformType =
-            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
+            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer));
     }
     auto srcRect = SrcRectRotateTransform(node, transformType);
     const auto& property = node.GetRenderProperties();
@@ -1722,7 +1722,7 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Scree
 void RSUniRenderUtil::LayerScaleDown(RSSurfaceRenderNode& node)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
-    const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
+    const auto& surface = node.GetRSSurfaceHandler()->GetTransactionManager();
     if (buffer == nullptr || surface == nullptr) {
         return;
     }
@@ -1742,7 +1742,7 @@ void RSUniRenderUtil::LayerScaleDown(RSSurfaceRenderNode& node)
     // ScreenRotation has been processed in SetLayerSize, and do not change the width & height correspondence.
     int surfaceRotation = RSUniRenderUtil::GetRotationFromMatrix(node.GetTotalMatrix()) +
                           RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(
-                              RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+                              RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer)));
     if (surfaceRotation % FLAT_ANGLE != 0) {
         std::swap(dstWidth, dstHeight);
     }
@@ -1782,7 +1782,7 @@ void RSUniRenderUtil::LayerScaleDown(RSSurfaceRenderNode& node)
 void RSUniRenderUtil::LayerScaleFit(RSSurfaceRenderNode& node)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
-    const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
+    const auto& surface = node.GetRSSurfaceHandler()->GetTransactionManager();
     if (buffer == nullptr || surface == nullptr) {
         return;
     }
@@ -1795,7 +1795,7 @@ void RSUniRenderUtil::LayerScaleFit(RSSurfaceRenderNode& node)
     int surfaceRotation =
         RSUniRenderUtil::GetRotationFromMatrix(node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix()) +
         RSBaseRenderUtil::RotateEnumToInt(
-            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer)));
     if (surfaceRotation % FLAT_ANGLE != 0) {
         std::swap(srcRect.width_, srcRect.height_);
     }

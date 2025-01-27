@@ -23,6 +23,7 @@
 #include "common/rs_macros.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
+#include "transaction/rs_transaction.h"
 #include <iconsumer_surface.h>
 #include <surface.h>
 #include "sync_fence.h"
@@ -102,6 +103,11 @@ public:
     sptr<IConsumerSurface> GetConsumer() const
     {
         return consumer_;
+    }
+
+    sptr<RSTransactionManager> GetTransactionManager() const
+    {
+        return transactionManager_;
     }
 
     void SetHoldBuffer(std::shared_ptr<SurfaceBufferEntry> buffer)
@@ -295,11 +301,19 @@ public:
         }
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
+
+    void QueueTransaction(sptr<RSTransaction> transaction);
+    void OnTunnelHandleChange();
+    void OnGoBackground();
+    void OnCleanCache();
+    void OnTransformChange();
+    void RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener);
 #endif
 
 protected:
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IConsumerSurface> consumer_ = nullptr;
+    sptr<RSTransactionManager> transactionManager_ = nullptr;
 #endif
     bool isCurrentFrameBufferConsumed_ = false;
 
@@ -319,6 +333,7 @@ private:
     bool bufferSizeChanged_ = false;
     bool bufferTransformTypeChanged_ = false;
     std::shared_ptr<SurfaceBufferEntry> holdBuffer_ = nullptr;
+    sptr<IBufferConsumerListener> consumerListener_ = nullptr;
 };
 }
 }

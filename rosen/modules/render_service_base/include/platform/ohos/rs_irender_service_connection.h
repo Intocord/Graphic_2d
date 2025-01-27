@@ -344,6 +344,12 @@ public:
         sptr<RSISurfaceBufferCallback> callback) = 0;
 
     virtual void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) = 0;
+
+    virtual void QueueTransaction(NodeId id,sptr<RSTransaction> transaction) = 0;
+    virtual void OnTunnelHandleChange(NodeId id) = 0;
+    virtual void OnGoBackground(NodeId id) = 0;
+    virtual void OnCleanCache(NodeId id) = 0;
+    virtual void OnTransformChange(NodeId id) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

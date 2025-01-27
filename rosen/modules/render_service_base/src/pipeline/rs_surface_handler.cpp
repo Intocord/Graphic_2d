@@ -75,6 +75,56 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         "buffer[timestamp:%{public}" PRId64 ", seq:%{public}" PRIu32 "]",
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
 }
+
+void QueueTransaction(sptr<RSTransaction> transaction)
+{
+    transactionManager_->QueueTransaction(transaction);
+}
+
+void QueueTransaction(sptr<RSTransaction> transaction)
+{
+    transactionManager_->QueueTransaction(transaction);
+}
+
+void OnTunnelHandleChange()
+{
+    if(consumerListener_ == nullptr){
+        return;
+    }
+    consumerListener_->OnTunnelHandleChange();
+}
+
+void OnGoBackground()
+{
+    if(consumerListener_ == nullptr){
+        return;
+    }
+    consumerListener_->OnGoBackground();
+}
+
+void OnCleanCache()
+{
+    if(consumerListener_ == nullptr){
+        return;
+    }
+    consumerListener_->OnCleanCache();
+}
+
+void OnTransformChange()
+{
+    if(consumerListener_ == nullptr){
+        return;
+    }
+    consumerListener_->OnTransformChange();
+}
+
+void RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener)
+{
+    if(consumerListener_ == nullptr){
+        return;
+    }
+    consumerListener_ = consumerListener;
+}
 #endif
 }
 }
