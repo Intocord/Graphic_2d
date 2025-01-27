@@ -138,6 +138,17 @@ void RSAnimationTraceUtils::addAnimationFinishTrace(
     }
 }
 
+void RSAnimationTraceUtils::addAnimationCancelTrace(
+    const std::string info, const uint64_t propertyId, bool isAddLogInfo) const
+{
+    if (isDebugOpen_) {
+        RS_TRACE_NAME_FMT("%s pro[%llu]", info.c_str(), propertyId);
+        if (isAddLogInfo) {
+            ROSEN_LOGI("%{public}s pro[%{public}" PRIu64 "]", info.c_str(), propertyId);
+        }
+    }
+}
+
 void RSAnimationTraceUtils::addAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName,
     const uint64_t propertyId, const uint64_t animationId, const int animationType, const int propertyType,
     const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue,
