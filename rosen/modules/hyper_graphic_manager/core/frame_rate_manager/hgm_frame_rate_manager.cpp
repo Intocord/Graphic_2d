@@ -229,12 +229,14 @@ void HgmFrameRateManager::InitTouchManager()
             updateTouchToMultiAppStrategy(newState);
             startCheck_.store(false);
             voterTouchEffective_.store(true);
+            UpdateSoftVSync(false);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
             startCheck_.store(false);
             updateTouchToMultiAppStrategy(newState);
             voterTouchEffective_.store(false);
+            UpdateSoftVSync(false);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
@@ -400,16 +402,23 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     const std::map<uint64_t, int>& vRatesMap)
 {
     RS_TRACE_FUNC();
-    Reset();
     timestamp_ = timestamp;
     rsFrameRateLinker_ = rsFrameRateLinker;
     appFrameRateLinkers_ = appFrameRateLinkers;
-
     vRatesMap_ = vRatesMap;
+    UpdateSoftVSync(true);
+}
+
+void HgmFrameRateManager::UpdateSoftVSync(bool followRs)
+{
     auto& hgmCore = HgmCore::Instance();
-    FrameRateRange finalRange = rsFrameRateLinker->GetExpectedRange();
+    if (!hgmCore.IsLTPOSwitchOn()) {
+        return;
+    }
+    Reset();
+    FrameRateRange finalRange = rsFrameRateLinker_->GetExpectedRange();
     idleDetector_.SetAceAnimatorIdleState(true);
-    for (auto linker : appFrameRateLinkers) {
+    for (auto linker : appFrameRateLinkers_) {
         if (!multiAppStrategy_.CheckPidValid(ExtractPid(linker.first))) {
             continue;
         }
@@ -424,13 +433,13 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     }
     HgmEnergyConsumptionPolicy::Instance().PrintEnergyConsumptionLog(finalRange);
     ProcessLtpoVote(finalRange);
-    if (rsFrameRateLinker->GetExpectedRange().IsValid()) {
+    if (rsFrameRateLinker_->GetExpectedRange().IsValid()) {
         voterLtpoTimer_.Start();
     } else {
         voterLtpoTimer_.Stop();
     }
 
-    UpdateGuaranteedPlanVote(timestamp);
+    UpdateGuaranteedPlanVote(timestamp_);
     idleDetector_.ResetAceAnimatorExpectedFrameRate();
     // changeGenerator only once in a single vsync period
     if (!changeGeneratorRateValid_.load()) {
@@ -445,9 +454,9 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
         FrameRateReport();
     }
 
-    bool frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers);
+    bool frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker_, appFrameRateLinkers_);
     if (hgmCore.GetLtpoEnabled() && frameRateChanged) {
-        HandleFrameRateChangeForLTPO(timestamp, true);
+        HandleFrameRateChangeForLTPO(timestamp_, followRs);
     }
     ReportHiSysEvent(lastVoteInfo_);
 }
