@@ -237,6 +237,9 @@ private:
     RSB_EXPORT static void EnableSharedMemory();
     RSB_EXPORT static void DisableSharedMemory();
 
+    RSB_EXPORT static bool BaseSetPlaybackSpeed(double speed);
+    RSB_EXPORT static double BaseGetPlaybackSpeed();
+
     // Beta record
     RSB_EXPORT static void EnableBetaRecord();
     RSB_EXPORT static bool IsBetaRecordSavingTriggered();
@@ -428,6 +431,7 @@ private:
     static void SaveSkp(const ArgList& args);
     static void SaveRdc(const ArgList& args);
     static void DrawingCanvasRedrawEnable(const ArgList& args);
+    static void PlaybackSetSpeed(const ArgList& args);
 
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
