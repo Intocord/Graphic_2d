@@ -310,6 +310,9 @@ bool RenderContext::SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawing
 #endif
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
+        if (isUniRenderMode_) {
+            cacheDir_ = UNIRENDER_CACHE_DIR;
+        }
         if (drawingContext == nullptr) {
             drawingContext = RsVulkanContext::GetSingletonWithCacheDir(cacheDir_).CreateDrawingContext();
         }
