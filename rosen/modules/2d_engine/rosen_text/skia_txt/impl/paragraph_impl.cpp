@@ -276,6 +276,12 @@ Range<size_t> ParagraphImpl::GetEllipsisTextRange()
     return Range<size_t>(range.start, range.end);
 }
 
+std::vector<size_t> ParagraphImpl::GetLineHyphenPos()
+{
+    RecordDifferentPthreadCall(__FUNCTION__);
+    return paragraph_->getLineHyphenPos();
+}
+
 std::vector<skia::textlayout::LineMetrics> ParagraphImpl::GetLineMetrics()
 {
     RecordDifferentPthreadCall(__FUNCTION__);
