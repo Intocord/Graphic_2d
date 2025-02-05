@@ -770,10 +770,11 @@ void RSUniRenderVisitor::SetCurFrameInfoDetail(RSRenderNode& node, bool subTreeS
     if (GetDumpRsTreeDetailEnabled()) {
         auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
         curFrameInfoDetail.curFrameVsyncId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
-        curFrameInfoDetail.curFramePrepareSeqNum = IncreasePrepareSeq();
         curFrameInfoDetail.curFrameSubTreeSkipped = subTreeSkipped;
         if (isPostPrepare) {
             curFrameInfoDetail.curFramePostPrepareSeqNum = IncreasePostPrepareSeq();
+        } else {
+            curFrameInfoDetail.curFramePrepareSeqNum = IncreasePrepareSeq();
         }
     }
 }
