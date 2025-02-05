@@ -18,7 +18,7 @@
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "platform/common/rs_log.h"
 #include "vsync_sampler.h"
 #include <parameter.h>
@@ -520,7 +520,8 @@ void RSScreenManager::ProcessScreenHotPlugEvents()
         for (auto &cb : screenChangeCallbacks_) {
             if (!isHwcDead_) {
                 cb->OnScreenChanged(id, ScreenEvent::CONNECTED);
-                continue;
+            } else if (id != 0 && RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+                cb->OnScreenChanged(id, ScreenEvent::CONNECTED, ScreenChangeReason::HWCDEAD);
             }
         }
         auto screenIt = screens_.find(id);
@@ -1389,16 +1390,16 @@ void RSScreenManager::RemoveVirtualScreenLocked(ScreenId id)
     disableRenderControlScreens_.erase(id);
 }
 
-void RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
+int32_t RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
     auto screensIt = screens_.find(id);
     if (screensIt == screens_.end() || screensIt->second == nullptr) {
         RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return;
+        return StatusCode::SCREEN_NOT_FOUND;
     }
-    screensIt->second->SetActiveMode(modeId);
+    return screensIt->second->SetActiveMode(modeId);
 }
 
 uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect)

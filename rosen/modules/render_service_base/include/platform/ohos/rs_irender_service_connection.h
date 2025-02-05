@@ -62,13 +62,16 @@ public:
 
     virtual bool CreateNode(const RSSurfaceRenderNodeConfig& config) = 0;
     virtual bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) = 0;
-    virtual sptr<Surface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config) = 0;
+    virtual sptr<Surface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false) = 0;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token = nullptr,
                                                          uint64_t id = 0,
                                                          NodeId windowNodeId = 0,
                                                          bool fromXcomponent = false) = 0;
+
+    virtual int32_t GetPixelMapByProcessId(
+        std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid) = 0;
 
     virtual std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface,
         const Rect &srcRect) = 0;
@@ -148,7 +151,9 @@ public:
 
     virtual bool GetShowRefreshRateEnabled() = 0;
 
-    virtual void SetShowRefreshRateEnabled(bool enable) = 0;
+    virtual void SetShowRefreshRateEnabled(bool enabled, int32_t type) = 0;
+
+    virtual uint32_t GetRealtimeRefreshRate(ScreenId screenId) = 0;
 
     virtual std::string GetRefreshInfo(pid_t pid) = 0;
 
@@ -285,7 +290,7 @@ public:
 
     virtual void ReportJankStats() = 0;
 
-    virtual void NotifyLightFactorStatus(bool isSafe) = 0;
+    virtual void NotifyLightFactorStatus(int32_t lightFactorStatus) = 0;
 
     virtual void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
 

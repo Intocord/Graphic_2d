@@ -30,7 +30,7 @@
 #include "common/rs_xcollie.h"
 #include "hgm_frame_rate_manager.h"
 #include "memory/rs_memory_flow_control.h"
-#include "pipeline/rs_base_render_util.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/rs_unmarshal_thread.h"
@@ -79,6 +79,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::MARK_POWER_OFF_NEED_PROCESS_ONE_FRAME),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPAINT_EVERYTHING),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::FORCE_REFRESH_ONE_FRAME_WITH_NEXT_VSYNC),
@@ -477,6 +478,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool isTextureExportNode = data.ReadBool();
             bool isSync = data.ReadBool();
             auto surfaceWindowType = static_cast<SurfaceWindowType>(data.ReadUint8());
+            bool unobscured = data.ReadBool();
             if (!CheckCreateNodeAndSurface(callingPid, type, surfaceWindowType)) {
                 ret = ERR_INVALID_DATA;
                 break;
@@ -485,7 +487,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .id = nodeId, .name = surfaceName, .nodeType = type,
                 .isTextureExportNode = isTextureExportNode, .isSync = isSync,
                 .surfaceWindowType = surfaceWindowType};
-            sptr<Surface> surface = CreateNodeAndSurface(config);
+            sptr<Surface> surface = CreateNodeAndSurface(config, unobscured);
             if (surface == nullptr) {
                 ret = ERR_NULL_OBJECT;
                 break;
@@ -916,19 +918,32 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED): {
-            bool enable = GetShowRefreshRateEnabled();
-            if (!reply.WriteBool(enable)) {
+            bool enabled = GetShowRefreshRateEnabled();
+            if (!reply.WriteBool(enabled)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED): {
-            bool enable{false};
-            if (!data.ReadBool(enable)) {
+            bool enabled{false};
+            int32_t type{0};
+            if (!data.ReadBool(enabled) || !data.ReadInt32(type)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetShowRefreshRateEnabled(enable);
+            SetShowRefreshRateEnabled(enabled, type);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t refreshRate = GetRealtimeRefreshRate(id);
+            if (!reply.WriteUint32(refreshRate)) {
+                ret = ERR_INVALID_REPLY;
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO): {
@@ -1515,6 +1530,24 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
 #endif
             if (!reply.WriteRemoteObject(conn->AsObject())) {
                 ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXELMAP_BY_PROCESSID): {
+            uint64_t pid;
+            if (!data.ReadUint64(pid)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<std::shared_ptr<Media::PixelMap>> pixelMapVector;
+            int32_t result = GetPixelMapByProcessId(pixelMapVector, static_cast<pid_t>(pid));
+            if (!reply.WriteInt32(result)) {
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (!RSMarshallingHelper::MarshallingVec(reply, pixelMapVector)) {
+                ret = ERR_INVALID_REPLY;
+                break;
             }
             break;
         }
@@ -2207,12 +2240,12 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_LIGHT_FACTOR_STATUS) : {
-            bool isSafe{false};
-            if (!data.ReadBool(isSafe)) {
+            int32_t lightFactorStatus{0};
+            if (!data.ReadInt32(lightFactorStatus)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            NotifyLightFactorStatus(isSafe);
+            NotifyLightFactorStatus(lightFactorStatus);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PACKAGE_EVENT) : {
