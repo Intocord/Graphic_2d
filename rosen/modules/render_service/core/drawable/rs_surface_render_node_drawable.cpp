@@ -1080,7 +1080,7 @@ void RSSurfaceRenderNodeDrawable::ClipHoleForSelfDrawingNode(RSPaintFilterCanvas
     canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
     Drawing::RectF absRect;
     canvas.GetTotalMatrix().MapRect(absRect, bounds);
-    RS_TRACE_NAME_FMT("hwc debug: clipHole: [%f,%f,%f,%f], abdRect: [%s]", bounds.GetLeft(), bounds.GetTop(),
+    RS_TRACE_NAME_FMT("hwc debug: clipHole: [%f,%f,%f,%f], absRect: [%s]", bounds.GetLeft(), bounds.GetTop(),
         bounds.GetRight(), bounds.GetBottom(), absRect.ToString().c_str());
 }
 
