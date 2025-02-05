@@ -938,8 +938,8 @@ void HgmFrameRateManager::HandleIdleEvent(bool isIdle)
 }
 void HgmFrameRateManager::HandleXmlModify(const std::vector<std::string> xmlContents)
 {
-    if (xmlContent.empty()) {
-        HGM_LOGI("HandleXmlModify xmlContent is valid");
+    if (xmlContents.empty()) {
+        HGM_LOGI("HandleXmlModify xmlContents is valid");
         return;
     }
     for (auto &param : xmlContents) {
