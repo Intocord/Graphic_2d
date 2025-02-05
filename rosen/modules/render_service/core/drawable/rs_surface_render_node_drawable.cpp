@@ -1078,12 +1078,10 @@ void RSSurfaceRenderNodeDrawable::ClipHoleForSelfDrawingNode(RSPaintFilterCanvas
     canvas.ClipRect({std::round(bounds.GetLeft()), std::round(bounds.GetTop()),
         std::round(bounds.GetRight()), std::round(bounds.GetBottom())});
     canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
-    uint32_t idx = 0;
-    RS_TRACE_NAME_FMT("hwc debug: clipHole: [%f,%f,%f,%f], totalMatrix:[[%f,%f,%f],[%f,%f,%f],[%f,%f,%f]]",
-        bounds.GetLeft(), bounds.GetTop(), bounds.GetRight(), bounds.GetBottom(),
-        canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx++),
-        canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx++),
-        canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx++), canvas.GetTotalMatrix().Get(idx));
+    Drawing::RectF absRect;
+    canvas.GetTotalMatrix().MapRect(absRect, bounds);
+    RS_TRACE_NAME_FMT("hwc debug: clipHole: [%f,%f,%f,%f], abdRect: [%s]", bounds.GetLeft(), bounds.GetTop(),
+        bounds.GetRight(), bounds.GetBottom(), absRect.ToString().c_str());
 }
 
 void RSSurfaceRenderNodeDrawable::DrawBufferForRotationFixed(RSPaintFilterCanvas& canvas,
