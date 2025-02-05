@@ -35,9 +35,9 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
         return true;
     }
 
-    auto consumer = node.GetConsumer();
-    if (consumer == nullptr) {
-        RS_LOGE("RSRcdRenderVisitor no consumer is null!");
+    auto transactionManager = node.GetTransactionManager();
+    if (transactionManager == nullptr) {
+        RS_LOGE("RSRcdRenderVisitor no transactionManager is null!");
         return false;
     }
 
@@ -45,7 +45,7 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
     sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
     int64_t timestamp = 0;
     Rect damage;
-    auto ret = consumer->AcquireBuffer(buffer, acquireFence, timestamp, damage);
+    auto ret = transactionManager->DequeueTransaction(buffer, acquireFence, timestamp, damage);
     if (buffer == nullptr || ret != SURFACE_ERROR_OK) {
         RS_LOGE("RsDebug RSRcdSurfaceRenderNode(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
             node.GetNodeId(), ret);
@@ -131,8 +131,8 @@ bool RSRcdRenderVisitor::ProcessRcdSurfaceRenderNode(
         return false;
     }
     ScalingMode scalingMode = ScalingMode::SCALING_MODE_SCALE_TO_WINDOW;
-    if (node.GetConsumer() && node.GetBuffer()) {
-        node.GetConsumer()->SetScalingMode(node.GetBuffer()->GetSeqNum(), scalingMode);
+    if (node.GetBuffer()) {
+        node.GetBuffer()->SetSurfaceBufferScalingMode(scalingMode);
     }
 
     uniProcessor_->ProcessRcdSurface(node);

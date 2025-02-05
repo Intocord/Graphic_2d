@@ -40,8 +40,8 @@ void RSRenderServiceListener::OnBufferAvailable()
     RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable node id:%{public}" PRIu64, node->GetId());
     auto surfaceHandler = node->GetMutableRSSurfaceHandler();
     surfaceHandler->IncreaseAvailableBuffer();
-    if (auto consumer = surfaceHandler->GetConsumer()) {
-        uint64_t uniqueId = consumer->GetUniqueId();
+    if (auto transactionManager = surfaceHandler->GetTransactionManager()) {
+        uint64_t uniqueId = transactionManager->GetUniqueId();
         bool isActiveGame = FrameReport::GetInstance().IsActiveGameWithUniqueId(uniqueId);
         if (isActiveGame) {
             std::string name = node->GetName();

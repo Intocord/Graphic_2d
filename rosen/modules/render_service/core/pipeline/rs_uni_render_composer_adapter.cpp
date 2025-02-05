@@ -1215,7 +1215,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(
     }
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
-    SetComposeInfoToLayer(layer, info, surfaceDrawable.GetConsumerOnDraw());
+    SetComposeInfoToLayer(layer, info, surfaceDrawable.GetTransactionManagerOnDraw());
     LayerRotate(layer, surfaceDrawable);
     LayerCrop(layer);
     const auto& buffer = layer->GetBuffer();
@@ -1385,9 +1385,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSDisplayRenderNode& node)
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) const
 {
-    const auto& consumer = node.GetRSSurfaceHandler()->GetConsumer();
-    if (consumer == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");
+    const auto& transactionManager = node.GetRSSurfaceHandler()->GetTransactionManager();
+    if (transactionManager == nullptr) {
+        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get transactionManager fail");
         return nullptr;
     }
     return CreateBufferLayer(node);
@@ -1395,9 +1395,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) 
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const
 {
-    const auto consumer = surfaceDrawable.GetConsumerOnDraw();
-    if (consumer == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");
+    const auto transactionManagerOnDraw = surfaceDrawable.GetTransactionManagerOnDraw();
+    if (transactionManagerOnDraw == nullptr) {
+        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get transactionManagerOnDraw fail");
         return nullptr;
     }
     return CreateBufferLayer(surfaceDrawable);

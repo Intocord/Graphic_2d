@@ -383,9 +383,9 @@ void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<Surfac
 }
 
 void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
-    const sptr<IConsumerSurface>& surface, RectF& localBounds)
+    const std::string surfaceName, RectF& localBounds)
 {
-    if (buffer == nullptr || surface == nullptr) {
+    if (buffer == nullptr) {
         return;
     }
     uint32_t newWidth = static_cast<uint32_t>(params.srcRect.GetWidth());
@@ -426,7 +426,7 @@ void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<Surfa
     }
     RS_LOGD("RsDebug RSUniRenderUtil::SrcRectScaleDown name:%{public}s,"
         " srcRect [%{public}f %{public}f %{public}f %{public}f]",
-        surface->GetName().c_str(), params.srcRect.GetLeft(), params.srcRect.GetTop(),
+        surfaceName.c_str(), params.srcRect.GetLeft(), params.srcRect.GetTop(),
         params.srcRect.GetWidth(), params.srcRect.GetHeight());
 }
 
@@ -452,8 +452,8 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
         return Drawing::Matrix();
     }
 
-    auto consumer = node.GetRSSurfaceHandler()->GetTransactionManager();
-    if (consumer == nullptr) {
+    auto transactionManager = node.GetRSSurfaceHandler()->GetTransactionManager();
+    if (transactionManager == nullptr) {
         return Drawing::Matrix();
     }
 
@@ -507,23 +507,21 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     params.buffer = buffer;
     params.acquireFence = useRenderParams ? nodeParams->GetAcquireFence() : surfaceHandler->GetAcquireFence();
     SetSrcRect(params, buffer);
-    auto consumer = useRenderParams ? surfaceDrawable->GetConsumerOnDraw() : surfaceHandler->GetConsumer();
-    if (consumer == nullptr) {
+    auto transactionManager = useRenderParams ? surfaceDrawable->GetTransactionManagerOnDraw()
+        : surfaceHandler->GetTransactionManager();
+    if (transactionManager == nullptr) {
         return params;
     }
-    auto transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer->GetSurfaceBufferTransformType(buffer, &transform) != GSERROR_OK) {
-        RS_LOGE("RSUniRenderUtil::CreateBufferDrawParam GetSurfaceBufferTransformType failed");
-    }
+    auto transform = buffer->GetSurfaceBufferTransformType();
     RectF localBounds = { 0.0f, 0.0f, boundWidth, boundHeight };
     auto gravity = useRenderParams ? nodeParams->GetFrameGravity() : property.GetFrameGravity();
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, gravity, localBounds, params, surfaceParams);
     RSBaseRenderUtil::FlipMatrix(transform, params);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, consumer, localBounds);
+        SrcRectScaleDown(params, buffer, transactionManager->GetName(), localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, consumer, localBounds);
+        SrcRectScaleFit(params, buffer, transactionManager->GetName(), localBounds);
     }
     return params;
 }
@@ -556,15 +554,11 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     params.buffer = buffer;
     params.acquireFence = nodeParams->GetAcquireFence();
     SetSrcRect(params, buffer);
-    auto consumer = surfaceDrawable.GetConsumerOnDraw();
-    if (consumer == nullptr) {
+    auto transactionManager = surfaceDrawable.GetTransactionManager();
+    if (transactionManager == nullptr) {
         return params;
     }
-    auto transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer->GetSurfaceBufferTransformType(buffer, &transform) != GSERROR_OK) {
-        RS_LOGE("RSUniRenderUtil::CreateBufferDrawParam GetSurfaceBufferTransformType failed");
-    }
-    params.preRotation = consumer->GetSurfaceAppFrameworkType() == "fixed-rotation" ? true : false;
+    auto transformType = buffer->GetSurfaceBufferTransformType();
 
     RectF localBounds = { 0.0f, 0.0f, boundWidth, boundHeight };
     auto gravity = nodeParams->GetFrameGravity();
@@ -572,9 +566,9 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     RSBaseRenderUtil::FlipMatrix(transform, params);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, consumer, localBounds);
+        SrcRectScaleDown(params, buffer, transactionManager->GetName(), localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, consumer, localBounds);
+        SrcRectScaleFit(params, buffer, transactionManager->GetName(), localBounds);
     }
     return params;
 }
@@ -750,17 +744,17 @@ BufferDrawParam RSUniRenderUtil::CreateLayerBufferDrawParam(const LayerInfoPtr& 
         // if rotation fixed, no need to calculate scaling mode, it is contained in dstRect
         return params;
     }
-    const auto& surface = layer->GetSurface();
-    if (surface == nullptr) {
-        RS_LOGE("buffer or surface is nullptr");
+    const auto& transactionManager = layer->GetSurface();
+    if (transactionManager == nullptr) {
+        RS_LOGE("buffer or transactionManager is nullptr");
         return params;
     }
 
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, surface, localBounds);
+        SrcRectScaleDown(params, buffer, transactionManager->GetName(), localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, surface, localBounds);
+        SrcRectScaleFit(params, buffer, transactionManager->GetName(), localBounds);
     }
     return params;
 }
@@ -1368,6 +1362,7 @@ GraphicTransformType RSUniRenderUtil::GetRotateTransformForRotationFixed(RSSurfa
     extraRotation = degree - rotationDegree;
     transformType = static_cast<GraphicTransformType>(
         (transformType + extraRotation / RS_ROTATION_90 + SCREEN_ROTATION_NUM) % SCREEN_ROTATION_NUM);
+    (void) consumer;
     return transformType;
 }
 
@@ -1413,14 +1408,14 @@ RectI RSUniRenderUtil::SrcRectRotateTransform(RSSurfaceRenderNode& node, Graphic
 void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& absRect)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
-    auto consumer = surfaceHandler->GetConsumer();
+    auto transactionManager = surfaceHandler->GetTransactionManager();
     auto buffer = surfaceHandler->GetBuffer();
-    if (!consumer || !buffer) {
+    if (!transactionManager || !buffer) {
         return;
     }
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     if (node.GetFixRotationByUser()) {
-        transformType = RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer);
+        transformType = RSUniRenderUtil::GetRotateTransformForRotationFixed(node, nullptr);
     } else {
         transformType =
             RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(nullptr, buffer));
@@ -1475,13 +1470,11 @@ GraphicTransformType RSUniRenderUtil::GetConsumerTransform(const RSSurfaceRender
     if (!surfaceHandler) {
         return GraphicTransformType::GRAPHIC_ROTATE_NONE;
     }
-    auto consumer = surfaceHandler->GetConsumer();
+
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
-    if (consumer != nullptr && buffer != nullptr) {
-        if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-            RS_LOGE("RSUniRenderUtil::GetConsumerTransform GetSurfaceBufferTransformType failed");
-        }
+    if (buffer != nullptr) {
+        transformType = buffer->GetSurfaceBufferTransformType();
     }
     GraphicTransformType consumerTransform = RSBaseRenderUtil::GetRotateTransform(transformType);
     return consumerTransform;
@@ -1623,7 +1616,7 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
     if (!surfaceHandler) {
         return GraphicTransformType::GRAPHIC_ROTATE_NONE;
     }
-    auto consumer = surfaceHandler->GetConsumer();
+
     auto surfaceParams = node.GetStagingRenderParams() == nullptr
                              ? nullptr
                              : static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());
@@ -1632,10 +1625,8 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
         RSUniRenderUtil::GetRotationFromMatrix(node.GetTotalMatrix());
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
-    if (consumer != nullptr && buffer != nullptr) {
-        if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-            RS_LOGE("RSUniRenderUtil::GetLayerTransform GetSurfaceBufferTransformType failed");
-        }
+    if (buffer != nullptr) {
+        transformType = buffer->GetSurfaceBufferTransformType();
     }
     int consumerTransform = RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transformType));
     GraphicTransformType consumerFlip = RSBaseRenderUtil::GetFlipTransform(transformType);

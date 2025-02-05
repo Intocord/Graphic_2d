@@ -19,8 +19,9 @@
 namespace OHOS {
 namespace Rosen {
 
-RSTransactionManager(uint32_t maxQueueSize, sprt<RSITransactionCallback> transactionCallback)
-    :transactionCallback_(transactionCallback), maxQueueSize_(maxQueueSize)
+RSTransactionManager(int64_t uniqueId, std::string name, uint32_t maxQueueSize,
+                     sprt<RSITransactionCallback> transactionCallback)
+    :maxQueueSize_(maxQueueSize), uniqueId_(uniqueId), name_(name), transactionCallback_(transactionCallback)
 {
     if (transactionCallback == nullptr) {
         throw std::invalid_argument("transactionCallback cannot be nullptr");
@@ -92,6 +93,24 @@ sptr<RSTransaction> RSTransactionManager::DequeueTransaction() {
     return DequeueTransactionLocked();
 }
 
+GSError DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+                                       int64_t &timestamp, std::vector<Rect>& damages)
+{
+    sptr<RSTransaction> rsTransaction = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
+        rsTransaction = DequeueTransactionLocked();
+    }
+
+    if (rsTransaction == nullptr) {
+        return GSERROR_NO_BUFFER;
+    }
+    buffer = rsTransaction->GetBuffer();
+    fence = rsTransaction->GetFence();
+    timestamp = rsTransaction->GetUiTimestamp();
+    damages = rsTransaction->GetDamages();
+    return GSERROR_OK;
+}                                       
 sptr<RSTransaction> RSTransactionManager::DequeueTransactionLocked()
 {
     if (pendingTransactionQueue_.empty()) {

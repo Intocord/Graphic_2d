@@ -236,6 +236,12 @@ public:
     {
         return consumerOnDraw_;
     }
+
+    sptr<IConsumerSurface> GetTransactionManagerOnDraw() const
+    {
+        return transactionManager_;
+    }
+
     void RegisterDeleteBufferListenerOnSync(sptr<IConsumerSurface> consumer) override;
 #endif
 
@@ -340,6 +346,7 @@ private:
 
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IConsumerSurface> consumerOnDraw_ = nullptr;
+    sptr<TransactionManager> transactionManager_ = nullptr;
 #endif
 
     // dirty manager

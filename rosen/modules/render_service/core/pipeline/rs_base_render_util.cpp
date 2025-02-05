@@ -956,9 +956,9 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
     }
-    const auto& consumer = surfaceHandler.GetTransactionManager();
-    if (consumer == nullptr) {
-        RS_LOGE("Consume and update buffer fail for consumer is nullptr");
+    const auto& transactionManager = surfaceHandler.GetTransactionManager();
+    if (transactionManager == nullptr) {
+        RS_LOGE("Consume and update buffer fail for transactionManager is nullptr");
         return false;
     }
 
@@ -982,7 +982,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
         // } else {
         //     ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
         // }
-        sptr<RSTransaction> transaction = consumer->DequeueTransaction();
+        sptr<RSTransaction> transaction = transactionManager->DequeueTransaction();
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
             RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);
@@ -990,9 +990,9 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
             return false;
         }
         surfaceBuffer = std::make_shared<RSSurfaceHandler::SurfaceBufferEntry>();
-        surfaceBuffer->buffer = returnValue.buffer;
-        surfaceBuffer->acquireFence = returnValue.fence;
-        surfaceBuffer->timestamp = returnValue.timestamp;
+        surfaceBuffer->buffer = transaction->buffer;
+        surfaceBuffer->acquireFence = transaction->fence;
+        surfaceBuffer->timestamp = transaction->timestamp;
         RS_LOGD_IF(DEBUG_PIPELINE,
             "RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
             "%{public}" PRIu64 ", buffer timestamp = %{public}" PRId64 ", seq = %{public}" PRIu32 ".",
@@ -1002,7 +1002,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
             surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
             surfaceBuffer->buffer->GetSeqNum());
         // The damages of buffer will be merged here, only single damage is supported so far
-        Rect damageAfterMerge = MergeBufferDamages(returnValue.damages);
+        Rect damageAfterMerge = MergeBufferDamages(transaction->damages);
         if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
             RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
                 surfaceHandler.GetNodeId());
@@ -1033,9 +1033,9 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     }
     surfaceHandler.ConsumeAndUpdateBuffer(*surfaceBuffer);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
-        consumer->GetSurfaceSourceType(), surfaceBuffer->buffer);
+        transactionManager->GetSurfaceSourceType(), surfaceBuffer->buffer);
     surfaceBuffer = nullptr;
-    surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
+    surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(transactionManager->GetAvailableBufferCount()));
     // should drop frame after acquire buffer to avoid drop key frame
     //DropFrameProcess(surfaceHandler, acquireTimeStamp);
 #ifdef RS_ENABLE_GPU
@@ -1052,14 +1052,14 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
 
 bool RSBaseRenderUtil::ReleaseBuffer(RSSurfaceHandler& surfaceHandler)
 {
-    auto consumer = surfaceHandler.GetConsumer();
-    if (consumer == nullptr) {
+    auto transactionManager = surfaceHandler.GetTransactionManager();
+    if (transactionManager == nullptr) {
         return false;
     }
 
     auto preBuffer = surfaceHandler.GetPreBuffer();
     if (preBuffer != nullptr) {
-        auto ret = consumer->ReleaseBuffer(preBuffer, surfaceHandler.GetPreBufferReleaseFence());
+        auto ret = transactionManager->OnCompleted(preBuffer, surfaceHandler.GetPreBufferReleaseFence());
         if (ret != OHOS::SURFACE_ERROR_OK) {
             RS_LOGD("RsDebug surfaceHandler(id: %{public}" PRIu64 ") ReleaseBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);
