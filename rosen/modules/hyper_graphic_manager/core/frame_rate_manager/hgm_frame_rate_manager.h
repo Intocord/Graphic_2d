@@ -160,6 +160,7 @@ public:
     bool IsAdaptive() const { return isAdaptive_.load(); };
     void UniProcessDataForLtpo(uint64_t timestamp, std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
         const FrameRateLinkerMap& appFrameRateLinkers, const std::map<uint64_t, int>& vRatesMap);
+    void UpdateSoftVSync(bool followRs);
 
     int32_t GetExpectedFrameRate(const RSPropertyUnit unit, float velocity) const;
     void SetForceUpdateCallback(std::function<void(bool, bool)> forceUpdateCallback)
