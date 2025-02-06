@@ -34,6 +34,7 @@ public:
     void SetScreenSurfaceBounds(const Vector4f& bounds);
     void SetSurfaceColor(const RSColor& color);
     void RegisterNode(std::shared_ptr<RSNode> node);
+    void StartUIAnimation();
 
     // overrides gtest functions
     static void SetUpTestCase();
@@ -53,6 +54,7 @@ private:
     std::vector<std::shared_ptr<RSNode>> nodes_;
     static uint32_t imageWriteId_;
     std::string imageSavePath_ = "";
+    bool isRuningUIAnimation_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

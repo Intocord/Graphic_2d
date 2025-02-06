@@ -19,11 +19,13 @@
 #include "common/rs_rect.h"
 #include "pixel_map.h"
 #include "rs_graphic_rootnode.h"
+#include "rs_graphic_test_vsync.h"
 #include "ui/rs_display_node.h"
 #include "ui/rs_ui_director.h"
 
 namespace OHOS {
 namespace Rosen {
+class VSyncCallback;
 class VSyncWaiter;
 class RSGraphicTestDirector {
 public:
@@ -41,6 +43,10 @@ public:
     void SetScreenSurfaceBounds(const Vector4f& bounds);
     void SetSurfaceColor(const RSColor& color);
 
+    void StartRunUIAnimation();
+    void StopAnimationVsyncThread();
+    bool FlushAnimation(int64_t time);
+
     static RSGraphicTestDirector& Instance();
 
 private:
@@ -52,6 +58,8 @@ private:
     std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner_;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler_;
     std::shared_ptr<VSyncWaiter> vsyncWaiter_;
+    std::shared_ptr<RSGraphicTestVsync> vsyncThread_;
+    std::shared_ptr<VSyncCallback> vsyncCallback_;
 
     friend class RSGraphicTest;
 };

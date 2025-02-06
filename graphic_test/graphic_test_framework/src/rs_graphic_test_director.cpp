@@ -15,6 +15,8 @@
 
 #include "display_manager.h"
 #include "rs_graphic_test_director.h"
+#include "rs_graphic_test_utils.h"
+#include "rs_trace.h"
 #include "rs_parameter_parse.h"
 #include "transaction/rs_interfaces.h"
 #include "ui/rs_root_node.h"
@@ -31,6 +33,7 @@ namespace Rosen {
 namespace {
 constexpr float TOP_LEVEL_Z = 1000000.0f;
 constexpr uint32_t SCREEN_COLOR = 0;
+constexpr int64_t WAIT_ANIMATION_SYNC_TIME_OUT = 100;
 
 class TestSurfaceCaptureCallback : public SurfaceCaptureCallback {
 public:
@@ -98,6 +101,46 @@ private:
     Rosen::VSyncReceiver::FrameCallback frameCallback_;
 };
 
+class VSyncCallback {
+public:
+    void OnVSync(int64_t time)
+    {
+        {
+            std::unique_lock lock(mutex_);
+            ready_ = true;
+            time_ = time_ + ANIMATION_VSYNC_TIME_MS * UNIT_MS_TO_NS;
+        }
+        RS_TRACE_NAME_FMT("VSyncCallback Send OnVSync time is %llu", time_);
+        cv_.notify_all();
+    }
+
+    void WaitForAnimationRunning(int timeout)
+    {
+        bool hasRunningAnimation = true;
+        while (hasRunningAnimation) {
+            hasRunningAnimation = RSGraphicTestDirector::Instance().FlushAnimation(time_);
+            if (hasRunningAnimation) {
+                std::unique_lock lock(mutex_);
+                cv_.wait_for(lock, std::chrono::milliseconds(timeout), [&] { return ready_; });
+                ready_ = false;
+            }
+        }
+    }
+
+    void InitStartTime()
+    {
+        struct timespec ts;
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+        time_ = ts.tv_sec * SEC_TO_NANOSEC + ts.tv_nsec;
+    }
+
+private:
+    std::mutex mutex_;
+    std::condition_variable cv_;
+    bool ready_ = false;
+    int64_t time_;
+};
+
 RSGraphicTestDirector& RSGraphicTestDirector::Instance()
 {
     static RSGraphicTestDirector instance;
@@ -116,11 +159,21 @@ void RSGraphicTestDirector::Run()
     rsUiDirector_ = RSUIDirector::Create();
     rsUiDirector_->Init();
 
-    auto runner = OHOS::AppExecFwk::EventRunner::Create(true);
-    auto handler = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
-    rsUiDirector_->SetUITaskRunner(
-        [handler](const std::function<void()>& task, uint32_t delay) { handler->PostTask(task); });
-    runner->Run();
+    rsUiDirector_->SetUITaskRunner([](const std::function<void()>& task, uint32_t delay) {
+        if (task) {
+            task();
+        }
+    });
+    vsyncCallback_ = std::make_shared<VSyncCallback>();
+    // init vsync thread
+    vsyncThread_ = std::make_shared<RSGraphicTestVsync>();
+    vsyncThread_->Init();
+    auto func = [&](int64_t time, int64_t frameCount) {
+        if (vsyncCallback_) {
+            vsyncCallback_->OnVSync(time);
+        }
+    };
+    vsyncThread_->SetVsyncCallback(func);
 
     screenId_ = RSInterfaces::GetInstance().GetDefaultScreenId();
 
@@ -209,6 +262,31 @@ void RSGraphicTestDirector::WaitForVSync(size_t count)
     if (vsyncWaiter_) {
         vsyncWaiter_->WaitForVSync(count);
     }
+}
+
+void RSGraphicTestDirector::StartRunUIAnimation()
+{
+    if (vsyncThread_ && vsyncCallback_) {
+        vsyncThread_->Start();
+        vsyncCallback_->InitStartTime();
+        vsyncCallback_->WaitForAnimationRunning(WAIT_ANIMATION_SYNC_TIME_OUT);
+    }
+}
+
+void RSGraphicTestDirector::StopAnimationVsyncThread()
+{
+    if (vsyncThread_) {
+        vsyncThread_->Stop();
+    }
+}
+
+bool RSGraphicTestDirector::FlushAnimation(int64_t time)
+{
+    RS_TRACE_NAME_FMT("RSGraphicTestDirector FlushAnimation time is %llu", time);
+    rsUiDirector_->FlushAnimation(time);
+    auto hasRunningAnimation = rsUiDirector_->HasUIRunningAnimation();
+    rsUiDirector_->FlushModifier();
+    return hasRunningAnimation;
 }
 } // namespace Rosen
 } // namespace OHOS

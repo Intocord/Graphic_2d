@@ -38,11 +38,13 @@ ohos_source_set("rs_graphic_test_src") {
   sources = [
     "src/rs_graphic_rootnode.cpp",
     "src/rs_graphic_test.cpp",
+    "src/rs_graphic_test_animation.cpp",
     "src/rs_graphic_test_director.cpp",
     "src/rs_graphic_test_ext.cpp",
     "src/rs_graphic_test_img.cpp",
     "src/rs_graphic_test_text.cpp",
     "src/rs_graphic_test_utils.cpp",
+    "src/rs_graphic_test_vsync.cpp",
     "src/rs_parameter_parse.cpp",
   ]
 
@@ -75,6 +77,7 @@ ohos_source_set("rs_graphic_test_src") {
   public_external_deps = [
     "graphic_surface:surface",
     "hilog:libhilog",
+    "hitrace:hitrace_meter",
     "image_framework:image_native",
     "libpng:libpng",
     "window_manager:libdm",

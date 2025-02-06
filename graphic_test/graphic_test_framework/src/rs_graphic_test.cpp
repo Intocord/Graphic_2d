@@ -92,6 +92,11 @@ void RSGraphicTest::TearDown()
         return;
     }
 
+    if (isRuningUIAnimation_) {
+        isRuningUIAnimation_ = false;
+        RSGraphicTestDirector::Instance().StopAnimationVsyncThread();
+    }
+
     RSGraphicTestDirector::Instance().FlushMessage();
     WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
 
@@ -188,5 +193,10 @@ std::string RSGraphicTest::GetImageSavePath(const std::string path)
     return imagePath;
 }
 
+void RSGraphicTest::StartUIAnimation()
+{
+    isRuningUIAnimation_ = true;
+    RSGraphicTestDirector::Instance().StartRunUIAnimation();
+}
 } // namespace Rosen
 } // namespace OHOS
