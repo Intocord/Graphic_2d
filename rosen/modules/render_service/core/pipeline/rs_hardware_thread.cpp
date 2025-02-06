@@ -318,6 +318,9 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
     }
     auto screenInfo = screenManager->QueryScreenInfo(screenId);
     const RectI& reviseRect = screenInfo.reviseRect;
+    if (reviseRect.width_ <= 0 || reviseRect.height_ <= 0) {
+        return;
+    }
     const RectI& maskRect = screenInfo.maskRect;
     if (maskRect.width_ > 0 && maskRect.height_ > 0) {
         auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
@@ -326,7 +329,7 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
         GraphicIRect dstRect = {maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_};
         solidColorLayer->SetLayerSize(dstRect);
         solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
-        static const bool debugFlag = (system::GetParameter("debug.foldscreen.shaftmask", "0") == "1");
+        bool debugFlag = (system::GetParameter("debug.foldscreen.shaft.color", "0") == "1");
         if (debugFlag) {
             solidColorLayer->SetLayerColor({0, 255, 0, 255});
         } else {
