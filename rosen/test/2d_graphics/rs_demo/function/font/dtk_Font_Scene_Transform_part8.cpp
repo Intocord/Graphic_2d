@@ -424,7 +424,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 293)
     std::vector<std::string> texts = {};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1022,7 +1022,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 305)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1070,7 +1070,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 306)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1409,7 +1409,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 314)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font.SetSubpixel(false);
@@ -1521,7 +1522,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 316)
     std::vector<std::string> texts = {typefacestr, text4};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1549,7 +1550,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 317)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font.SetSubpixel(false);
@@ -1830,7 +1832,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 322)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font1.SetSubpixel(false);
@@ -1919,7 +1922,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 323)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix

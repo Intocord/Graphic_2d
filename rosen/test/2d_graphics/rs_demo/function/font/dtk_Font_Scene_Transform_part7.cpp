@@ -301,7 +301,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 250)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font.SetSubpixel(false);
@@ -671,7 +672,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 258)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font1.SetSubpixel(false);
@@ -754,7 +756,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 259)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -803,7 +805,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 260)
     std::vector<std::string> texts = {typefacestr};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -852,7 +854,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 261)
     std::vector<std::string> texts = {typefacestr, text4};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1131,7 +1133,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 267)
     std::vector<std::string> texts = {text4};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1217,7 +1219,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 269)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font.SetSubpixel(false);
@@ -1251,7 +1254,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 269)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1683,7 +1686,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 279)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font1.SetSubpixel(false);
@@ -1762,8 +1766,6 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 281)
     //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
     std::vector<std::string> texts = {typefacestr, text4};
 
-    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-
     //8.调用Scale,Rotate,ConcatMatrix
     Drawing::Matrix matrix;
     playbackCanvas_->ConcatMatrix(matrix);
@@ -1809,8 +1811,6 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 282)
 
     //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
     std::vector<std::string> texts = {typefacestr, text4};
-
-    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
 
     //8.调用Scale,Rotate,ConcatMatrix
     Drawing::Matrix matrix;
@@ -1864,7 +1864,7 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 284)
     std::vector<std::string> texts = {typefacestr, text2};
 
     //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    auto rect1 = Drawing::RectI(0, 0, 1000, 1000);
     playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
 
     //8.调用Scale,Rotate,ConcatMatrix
@@ -1921,8 +1921,6 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 285)
     //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
     std::vector<std::string> texts = {typefacestr, text2};
 
-    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
-
     //8.调用Scale,Rotate,ConcatMatrix
     playbackCanvas_->Translate(400, 600);
 
@@ -1948,7 +1946,8 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 286)
     ss<<std::hex<<s;
     ss>>a;
     uint32_t tagid = *(uint32_t*)(s.c_str());
-    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    std::string typefacestr = "GetTableData = "
+        + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
     // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
     auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
     font.SetSubpixel(false);
