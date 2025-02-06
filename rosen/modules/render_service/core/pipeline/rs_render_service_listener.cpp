@@ -16,10 +16,10 @@
 #include "pipeline/rs_render_service_listener.h"
 
 #include "platform/common/rs_log.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/rs_main_thread.h"
 #include "frame_report.h"
 #include "sync_fence.h"
-#include "pipeline/rs_uni_render_thread.h"
 #include "rs_trace.h"
 namespace OHOS {
 namespace Rosen {
@@ -116,7 +116,7 @@ void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
             *bufSeqNum = curBuffer->GetSeqNum();
         }
     }
-
+    surfaceHandler->ResetBufferAvailableCount();
     std::weak_ptr<RSSurfaceRenderNode> surfaceNode = surfaceRenderNode_;
     RSMainThread::Instance()->PostTask([surfaceNode]() {
         auto node = surfaceNode.lock();
@@ -131,7 +131,6 @@ void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
         }
         RS_LOGD("RsDebug RSRenderServiceListener::OnCleanCache in mainthread node id:%{public}" PRIu64, node->GetId());
         surfaceHandler->ResetPreBuffer();
-        surfaceHandler->ResetBufferAvailableCount();
         std::set<uint32_t> tmpSet;
         node->NeedClearPreBuffer(tmpSet);
         RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);

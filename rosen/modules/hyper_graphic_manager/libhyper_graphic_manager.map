@@ -60,6 +60,7 @@
       *HgmFrameRateManager::ChangePriority*;
       *HgmFrameRateManager::CleanVote*;
       *HgmFrameRateManager::CollectFrameRateChange*;
+      *HgmFrameRateManager::CollectVRateChange*;
       *HgmFrameRateManager::DeliverRefreshRateVote*;
       *HgmFrameRateManager::FrameRateReport*;
       *HgmFrameRateManager::GetDrawingFrameRate*;
@@ -94,6 +95,8 @@
       *HgmFrameRateManager::UpdateSurfaceTime*;
       *HgmFrameRateManager::UpdateUIFrameworkDirtyNodes*;
       *HgmFrameRateManager::UpdateVoteRule*;
+
+      *HgmHfbcConfig::HandleHfbcConfig*;
 
       *HgmIdleDetector::GetSurfaceIdleState*;
       *HgmIdleDetector::GetTouchUpExpectedFPS*;
