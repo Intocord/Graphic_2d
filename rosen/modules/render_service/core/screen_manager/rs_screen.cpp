@@ -384,14 +384,6 @@ uint32_t RSScreen::SetScreenActiveRect(const GraphicIRect& activeRect)
         RS_LOGW("RSScreen CalculateMaskRect failed or not need");
     }
     reviseRect_ = RectI(reviseRect.x, reviseRect.y, reviseRect.w, reviseRect.h);
-    if (reviseRect_.width_ <= 0 || reviseRect_.width_ > width_ ||
-        reviseRect_.height_ <=0 || reviseRect_.height_ > height_ ||
-        reviseRect_.left_ < 0 || reviseRect_.left_ > width_ || reviseRect_.top_ < 0 || reviseRect_.top_ > height_) {
-        RS_LOGW("RSScreen %{public}s failed:, for reviseRect: "
-            "(%{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ")",
-            __func__, reviseRect_.left_, reviseRect_.top_, reviseRect_.width_, reviseRect_.height_);
-        return StatusCode::INVALID_ARGUMENTS;
-    }
     if (hdiScreen_->SetScreenActiveRect(reviseRect) < 0) {
         RS_LOGE("RSScreen %{public}s failed: hdi SetScreenActiveRect failed, activeRect with revise:"
             "(%{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ")",
