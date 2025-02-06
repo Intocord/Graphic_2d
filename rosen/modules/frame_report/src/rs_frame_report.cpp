@@ -149,6 +149,19 @@ void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, in
     }
 }
 
+void RsFrameReport::SendCommandsStart()
+{
+    if (sendCommandsStartFunc_ == nullptr) {
+        sendCommandsStartFunc_ = (SendCommandsStartFunc)LoadSymbol("SendCommandsStart");
+    }
+
+    if (sendCommandsStartFunc_ != nullptr) {
+        sendCommandsStartFunc_();
+    } else {
+        LOGE("RsFrameReport:[SendCommandsStart]load SendCommandsStart function failed!");
+    }
+}
+
 void RsFrameReport::RenderStart(uint64_t timestamp)
 {
     std::unordered_map<std::string, std::string> payload = {};

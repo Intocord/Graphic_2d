@@ -44,11 +44,15 @@ using InitFunc = void (*)();
 using FrameGetEnableFunc = int (*)();
 using ReportSchedEventFunc = void (*)(FrameSchedEvent, const std::unordered_map<std::string, std::string>&);
 using SetFrameParamFunc = void(*)(int, int, int, int);
+using SendCommandsStartFunc = void(*)();
 class RsFrameReport final {
 public:
     static RsFrameReport& GetInstance();
     void Init();
+    int GetEnable();
+    void ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string> &payload);
     void SetFrameParam(int requestId, int load, int schedFrameNum, int value);
+    void SendCommandsStart();
     void RenderStart(uint64_t timestamp);
     void RenderEnd();
     void UniRenderStart();
@@ -65,8 +69,6 @@ private:
     bool LoadLibrary();
     void CloseLibrary();
     void *LoadSymbol(const char *symName);
-    int GetEnable();
-    void ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string> &payload);
 
     void *frameSchedHandle_ = nullptr;
     bool frameSchedSoLoaded_ = false;
@@ -75,6 +77,7 @@ private:
     FrameGetEnableFunc frameGetEnableFunc_ = nullptr;
     ReportSchedEventFunc reportSchedEventFunc_ = nullptr;
     SetFrameParamFunc setFrameParamFunc_ = nullptr;
+    SendCommandsStartFunc sendCommandsStartFunc_ = nullptr;
 
     int bufferCount_ = 0;
     int hardwareTid_ = 0;
