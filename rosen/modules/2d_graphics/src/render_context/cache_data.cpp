@@ -125,8 +125,14 @@ void CacheData::CacheReadFromFile(const std::string filePath)
         LOGD("abandon, because of empty filename.");
         return;
     }
+    char tmpPath[PATH_MAX] = { 0 };
+    auto ret = realpath(filePath.c_str(), tmpPath);
+    if (ret == nullptr) {
+        LOGD("path to realpath error");
+        return;
+    }
+    int fd = open(tmpPath, O_RDONLY, 0);
 
-    int fd = open(filePath.c_str(), O_RDONLY, 0);
     if (fd == ERR_NUMBER) {
         if (errno != ENOENT) {
             LOGD("abandon, because fail to open file");
