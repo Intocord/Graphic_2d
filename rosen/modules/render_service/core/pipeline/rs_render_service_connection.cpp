@@ -2062,7 +2062,7 @@ uint32_t RSRenderServiceConnection::SetScreenActiveRect(
             return;
         }
         screenManager->SetScreenActiveRect(id, dstActiveRect);
-    }
+    };
     mainThread_->ScheduleTask(task).wait();
 
     HgmTaskHandleThread::Instance().PostTask([id, dstActiveRect]() {

@@ -1417,10 +1417,9 @@ uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& a
         if (screensIt->second->SetScreenActiveRect(activeRect) != StatusCode::SUCCESS) {
             RS_LOGW("RSScreenManager %{public}s: Invalid param", __func__);
         }
-    }
+    };
     RSHardwareThread::Instance().ScheduleTask(task).wait();
     return StatusCode::SUCCESS;
-
 }
 
 int32_t RSScreenManager::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)

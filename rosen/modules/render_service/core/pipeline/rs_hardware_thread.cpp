@@ -324,7 +324,7 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
     const RectI& maskRect = screenInfo.maskRect;
     if (maskRect.width_ > 0 && maskRect.height_ > 0) {
         auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
-        solidColorLayer->GetZorder(INT_MAX - 1);
+        solidColorLayer->SetZorder(INT_MAX - 1);
         solidColorLayer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
         GraphicIRect dstRect = {maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_};
         solidColorLayer->SetLayerSize(dstRect);
