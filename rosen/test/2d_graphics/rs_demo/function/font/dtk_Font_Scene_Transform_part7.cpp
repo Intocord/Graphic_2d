@@ -1720,7 +1720,278 @@ DEF_DTK(Font_Scene_Transform, TestLevel::L2, 279)
     DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
 }
 
+// 用例 Font_Scene_Transform_0281
+DEF_DTK(Font_Scene_Transform, TestLevel::L2, 281)
+{
+    // 1.创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    // 2.组合typeface操作接口
+    typeface->SetHash(100);
+    std::string  typefacestr = "GetHash = " + std::to_string(typeface->GetHash());;
+    // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
+    auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font1.SetSubpixel(false);
+    std::string text0 = "DDGR ddgr 鸿蒙 !@#￥%^&*; : , 。";
+    Drawing::FontMetrics metrics;
+    auto SpaceLine = font1.GetMetrics(&metrics);
+    std::string text4 = "Recommended spacing between lines = " + std::to_string(SpaceLine);
 
+    // 4.创建TextBlob
+    std::string textInfo = "1111111111111111111111111111111111";
+    int maxGlyphCount = font1.CountText(textInfo.c_str(), textInfo.size(), Drawing::TextEncoding::UTF8);
+    Drawing::RSXform xform[maxGlyphCount];
+    for (int i = 0; i < maxGlyphCount; ++i) {
+        xform[i].cos_ = cos(10 * i) + 0.1 * i;
+        xform[i].sin_ = sin(10 * i);
+        xform[i].tx_ = 40 * i + 100;;
+        xform[i].ty_ = 100;
+    }
+    std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromRSXform(
+        textInfo.c_str(), textInfo.size(), &xform[0], font1, Drawing::TextEncoding::UTF8);
+
+    // 5.组合textBlob类接口,如果有返回值则获取上一步创建的textBlob返回值打印
+    std::string textinfo1 = "Deserialize @Hello World";
+    Drawing::TextBlob::Context* Ctx = new (std::nothrow) Drawing::TextBlob::Context(typeface, false);
+    auto data2 = textBlob->Serialize(Ctx);
+    std::shared_ptr<Drawing::TextBlob> infoTextBlob2 =
+        Drawing::TextBlob::Deserialize(data2->GetData(), data2->GetSize(), Ctx);
+
+    //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
+    std::vector<std::string> texts = {typefacestr, text4};
+
+    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
+
+    //8.调用Scale,Rotate,ConcatMatrix
+    Drawing::Matrix matrix;
+    playbackCanvas_->ConcatMatrix(matrix);
+    playbackCanvas_->Scale(0.5, 0.5);
+
+    //9.最终绘制
+    DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
+}
+
+// 用例 Font_Scene_Transform_0282
+DEF_DTK(Font_Scene_Transform, TestLevel::L2, 282)
+{
+    // 1.创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->CreateTypeface(0));
+    // 2.组合typeface操作接口
+    std::string typefacestr = "GetItalic = " + std::to_string(typeface->GetItalic());
+    // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
+    auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font1.SetSubpixel(false);
+    std::string text0 = "DDGR ddgr 鸿蒙 !@#￥%^&*; : , 。";
+    auto glyphsCount = font1.CountText(text0.c_str(), text0.length(), Drawing::TextEncoding::GLYPH_ID);
+    std::string text4 = "glyphsCount = " + std::to_string(glyphsCount);
+
+    // 4.创建TextBlob
+    std::string textInfo = "1111111111111111111111111111111111";
+    int maxGlyphCount = font1.CountText(textInfo.c_str(), textInfo.size(), Drawing::TextEncoding::UTF8);
+    Drawing::RSXform xform[maxGlyphCount];
+    for (int i = 0; i < maxGlyphCount; ++i) {
+        xform[i].cos_ = cos(10 * i) + 0.1 * i;
+        xform[i].sin_ = sin(10 * i);
+        xform[i].tx_ = 40 * i + 100;;
+        xform[i].ty_ = 100;
+    }
+    std::shared_ptr<Drawing::TextBlob> textBlob = Drawing::TextBlob::MakeFromRSXform(
+        textInfo.c_str(), textInfo.size(), &xform[0], font1, Drawing::TextEncoding::UTF8);
+
+    // 5.组合textBlob类接口,如果有返回值则获取上一步创建的textBlob返回值打印
+    auto rect = textBlob->Bounds();
+    playbackCanvas_->DrawRect(*rect);
+
+    //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
+    std::vector<std::string> texts = {typefacestr, text4};
+
+    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
+
+    //8.调用Scale,Rotate,ConcatMatrix
+    Drawing::Matrix matrix;
+    playbackCanvas_->ConcatMatrix(matrix);
+    playbackCanvas_->Rotate(45, 50, 50);
+
+    //9.最终绘制
+    DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
+}
+
+// 用例 Font_Scene_Transform_0284
+DEF_DTK(Font_Scene_Transform, TestLevel::L2, 284)
+{
+    // 1.创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    // 2.组合typeface操作接口
+    std::string typefacestr = "IsCustomTypeface = " + std::to_string(typeface->IsCustomTypeface());
+    // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font.SetSubpixel(false);
+    font.SetSize(100.f);
+    auto font1 = Drawing::Font(typeface, font.GetSize(), 1.0f, 1.0f);
+    font1.SetSubpixel(font.IsSubpixel());
+
+    // 4.创建TextBlob
+    Drawing::TextBlobBuilder builder;
+    auto buffer = builder.AllocRunPos(font1, 20, nullptr);
+    for (int i = 0; i < 20; i++) {
+        buffer.glyphs[i] = font1.UnicharToGlyph(0x9088);
+        buffer.pos[i * 2] = 50.f * i;
+        buffer.pos[i * 2 + 1] = 0;
+    }
+    std::shared_ptr<Drawing::TextBlob> textBlob = builder.Make();
+
+    // 5.组合textBlob类接口,如果有返回值则获取上一步创建的textBlob返回值打印
+    std::vector<Drawing::Point> points;
+    Drawing::TextBlob::GetDrawingPointsForTextBlob(textBlob.get(), points);
+    std::string text2 = "";
+    for (int i = 0; i < points.size(); i++) {
+        text2 += std::to_string(i) + "-- X：" + std::to_string(points[i].GetX())
+                     + "Y：" + std::to_string(points[i].GetY());
+    }
+
+    //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
+    std::vector<std::string> texts = {typefacestr, text2};
+
+    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
+    auto rect1 = Drawing::RectI(0,0,1000,1000);
+    playbackCanvas_->ClipIRect(rect1, Drawing::ClipOp::INTERSECT);
+
+    //8.调用Scale,Rotate,ConcatMatrix
+    playbackCanvas_->Scale(0.5, 0.5);
+    playbackCanvas_->Translate(400, 600);
+
+    //9.最终绘制
+    DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
+}
+
+// 用例 Font_Scene_Transform_0285
+DEF_DTK(Font_Scene_Transform, TestLevel::L2, 285)
+{
+    // 1.创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    // 2.组合typeface操作接口
+    std::string str = "CPAL";
+    reverse(str.begin(), str.end());
+    uint32_t tagid = *(uint32_t*)(str.c_str());
+    std::string typefacestr = "GetTableSize = " + std::to_string(typeface->GetTableSize(tagid));
+    // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font.SetSubpixel(false);
+    font.SetEmbolden(false);
+    auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font1.SetSubpixel(font.IsSubpixel());
+    font1.SetEmbolden(font.IsEmbolden());
+
+    // 4.创建TextBlob
+    Drawing::TextBlobBuilder builder;
+    auto buffer = builder.AllocRunPos(font1, 20, nullptr);
+    for (int i = 0; i < 20; i++) {
+        buffer.glyphs[i] = font1.UnicharToGlyph(0x9088);
+        buffer.pos[i * 2] = 50.f * i;
+        buffer.pos[i * 2 + 1] = 0;
+    }
+    std::shared_ptr<Drawing::TextBlob> textBlob = builder.Make();
+
+    // 5.组合textBlob类接口,如果有返回值则获取上一步创建的textBlob返回值打印
+    std::string text = "harmony_os";
+    std::vector<uint16_t> glyphid;
+    Drawing::TextBlob::GetDrawingGlyphIDforTextBlob(textBlob.get(), glyphid);
+    std::string text2 = "";
+    for (int row = 0; row < text.size() && row < glyphid.size(); row++) {
+        text2 += std::string(1, text[row]) + "：" + std::to_string(glyphid[row]);
+    }
+
+    //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
+    std::vector<std::string> texts = {typefacestr, text2};
+
+    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
+
+    //8.调用Scale,Rotate,ConcatMatrix
+    playbackCanvas_->Translate(400, 600);
+
+    //9.最终绘制
+    DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
+}
+
+// 用例 Font_Scene_Transform_0286
+DEF_DTK(Font_Scene_Transform, TestLevel::L2, 286)
+{
+    // 1.创建typeface
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::shared_ptr<Drawing::FontStyleSet> fontStyleSet(fontMgr->MatchFamily(familyName.c_str()));
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontStyleSet->MatchStyle({
+        Drawing::FontStyle::INVISIBLE_WEIGHT,
+        Drawing::FontStyle::ULTRA_CONDENSED_WIDTH,
+        Drawing::FontStyle::OBLIQUE_SLANT}));
+    // 2.组合typeface操作接口
+    std::string s = "011c50";
+    int a;
+    std::stringstream ss;
+    ss<<std::hex<<s;
+    ss>>a;
+    uint32_t tagid = *(uint32_t*)(s.c_str());
+    std::string typefacestr = "GetTableData = " + std::to_string(typeface->GetTableData(tagid, a, typeface->GetTableSize(tagid), nullptr));
+    // 3.组合Font类接口,如果是操作类有返回值的接口,获取接口返回值加入vector容器
+    auto font = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font.SetSubpixel(false);
+    font.SetBaselineSnap(true);
+    auto font1 = Drawing::Font(typeface, 50.f, 1.0f, 1.0f);
+    font1.SetSubpixel(font.IsSubpixel());
+    font1.SetBaselineSnap(font.IsBaselineSnap());
+
+    // 4.创建TextBlob
+    Drawing::TextBlobBuilder builder;
+    auto buffer = builder.AllocRunRSXform(font1, 20);
+    for (int i = 0; i < 20; i++) {
+        buffer.glyphs[i] = font1.UnicharToGlyph(0x30);
+        buffer.pos[i * 4] = cos(i * 18);
+        buffer.pos[i * 4 + 1] = sin(18 * i);
+        buffer.pos[i * 4 + 2] = 100;
+        buffer.pos[i * 4 + 3] = 100;
+    }
+    std::shared_ptr<Drawing::TextBlob> textBlob = builder.Make();
+
+    // 5.组合textBlob类接口,如果有返回值则获取上一步创建的textBlob返回值打印
+    std::string textinfo1 = "Deserialize @Hello World";
+    Drawing::TextBlob::Context* Ctx = new (std::nothrow) Drawing::TextBlob::Context(typeface, false);
+    auto data2 = textBlob->Serialize(Ctx);
+    std::shared_ptr<Drawing::TextBlob> infoTextBlob2 =
+        Drawing::TextBlob::Deserialize(data2->GetData(), data2->GetSize(), Ctx);
+
+    //6. 得到需要绘制的所有返回值text,全部适应固定的textBlob构造方式打印
+    std::vector<std::string> texts = {typefacestr};
+
+    //7.调用ClipIRect截取(0,0,1000,1000)区域（缺省,默认INTERSECT、不抗锯齿）
+    auto rect1 = Drawing::Rect(0, 0, 600, 600);
+    playbackCanvas_->ClipRect(rect1);
+
+    //8.调用Scale,Rotate,ConcatMatrix
+    Drawing::Matrix matrix;
+    playbackCanvas_->ConcatMatrix(matrix);
+    playbackCanvas_->Rotate(45, 50, 50);
+    playbackCanvas_->Scale(0.5, 0.5);
+
+    //9.最终绘制
+    DrawTextBlob(texts, textBlob, font1, playbackCanvas_);
+}
 
 }
 }
