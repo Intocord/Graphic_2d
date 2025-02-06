@@ -20,10 +20,10 @@
 #include "common/rs_optional_trace.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "params/rs_canvas_drawing_render_params.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_task_dispatcher.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
 #include "pipeline/sk_resource_manager.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "platform/common/rs_log.h"
@@ -1083,9 +1083,9 @@ bool RSCanvasDrawingRenderNodeDrawable::ResetSurfaceWithTexture(int width, int h
 
 Drawing::TextureOrigin RSCanvasDrawingRenderNodeDrawable::GetTextureOrigin()
 {
-#if defined(RS_ENABLE_GL)
-    return Drawing::TextureOrigin::BOTTOM_LEFT;
-#endif
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        return Drawing::TextureOrigin::BOTTOM_LEFT;
+    }
     return Drawing::TextureOrigin::TOP_LEFT;
 }
 

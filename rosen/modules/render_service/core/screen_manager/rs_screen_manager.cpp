@@ -18,7 +18,7 @@
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "platform/common/rs_log.h"
 #include "vsync_sampler.h"
 #include <parameter.h>
@@ -520,7 +520,8 @@ void RSScreenManager::ProcessScreenHotPlugEvents()
         for (auto &cb : screenChangeCallbacks_) {
             if (!isHwcDead_) {
                 cb->OnScreenChanged(id, ScreenEvent::CONNECTED);
-                continue;
+            } else if (id != 0 && RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+                cb->OnScreenChanged(id, ScreenEvent::CONNECTED, ScreenChangeReason::HWCDEAD);
             }
         }
         auto screenIt = screens_.find(id);
@@ -1200,7 +1201,7 @@ std::shared_ptr<Media::PixelMap> RSScreenManager::GetScreenSecurityMask(ScreenId
     return iter->second->GetSecurityMask();
 }
 
-int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect)
+int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect, bool supportRotation)
 {
     if (id == INVALID_SCREEN_ID) {
         RS_LOGD("RSScreenManager %{public}s: INVALID_SCREEN_ID.", __func__);
@@ -1221,9 +1222,10 @@ int32_t RSScreenManager::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mai
     static Rect ZERO = {0, 0, 0, 0};
     mirrorScreen->second->SetEnableVisibleRect(mainScreenRect != ZERO);
     mirrorScreen->second->SetMainScreenVisibleRect(mainScreenRect);
+    mirrorScreen->second->SetVisibleRectSupportRotation(supportRotation);
     RS_LOGD("RSScreenManager %{public}s: mirror screen(id %{public}" PRIu64 "), "
-        "visible rect[%{public}d, %{public}d, %{public}d, %{public}d].",
-        __func__, id, mainScreenRect.x, mainScreenRect.y, mainScreenRect.w, mainScreenRect.h);
+        "visible rect[%{public}d, %{public}d, %{public}d, %{public}d]. supportRotation: %{public}d",
+        __func__, id, mainScreenRect.x, mainScreenRect.y, mainScreenRect.w, mainScreenRect.h, supportRotation);
     return SUCCESS;
 }
 
@@ -1388,16 +1390,16 @@ void RSScreenManager::RemoveVirtualScreenLocked(ScreenId id)
     disableRenderControlScreens_.erase(id);
 }
 
-void RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
+int32_t RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
     auto screensIt = screens_.find(id);
     if (screensIt == screens_.end() || screensIt->second == nullptr) {
         RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return;
+        return StatusCode::SCREEN_NOT_FOUND;
     }
-    screensIt->second->SetActiveMode(modeId);
+    return screensIt->second->SetActiveMode(modeId);
 }
 
 uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect)
@@ -1410,6 +1412,18 @@ uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& a
         return SCREEN_NOT_FOUND;
     }
     return screensIt->second->SetScreenActiveRect(activeRect);
+}
+
+int32_t RSScreenManager::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    auto screensIt = screens_.find(id);
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    return screensIt->second->SetResolution(width, height);
 }
 
 int32_t RSScreenManager::SetVirtualScreenResolution(ScreenId id, uint32_t width, uint32_t height)
@@ -1697,6 +1711,10 @@ ScreenInfo RSScreenManager::QueryScreenInfoLocked(ScreenId id) const
     info.height = screen->Height();
     info.phyWidth = screen->PhyWidth() ? screen->PhyWidth() : screen->Width();
     info.phyHeight = screen->PhyHeight() ? screen->PhyHeight() : screen->Height();
+    info.isSamplingOn = screen->IsSamplingOn();
+    info.samplingTranslateX = screen->GetSamplingTranslateX();
+    info.samplingTranslateY = screen->GetSamplingTranslateY();
+    info.samplingScale = screen->GetSamplingScale();
     auto ret = screen->GetScreenColorGamut(info.colorGamut);
     if (ret != StatusCode::SUCCESS) {
         info.colorGamut = COLOR_GAMUT_SRGB;
@@ -2399,15 +2417,28 @@ void RSScreenManager::SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedL
     screensIt->second->SetHasProtectedLayer(hasProtectedLayer);
 }
 
-void RSScreenManager::SetScreenSwitchStatus(bool flag, ScreenId id)
+bool RSScreenManager::IsVisibleRectSupportRotation(ScreenId id) const
 {
-    isScreenSwitching_ = flag;
-    if (isScreenSwitching_) {
-        RSDisplayRenderNode::SetSwitchedScreenId(id);
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto mirrorScreen = screens_.find(id);
+    if (mirrorScreen == screens_.end()) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return false;
     }
+
+    if (mirrorScreen->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: Null screen for id %{public}" PRIu64 ".", __func__, id);
+        return false;
+    }
+    return mirrorScreen->second->GetVisibleRectSupportRotation();
 }
 
-bool RSScreenManager::GetScreenSwitchStatus() const
+void RSScreenManager::SetScreenSwitchStatus(bool flag)
+{
+    isScreenSwitching_ = flag;
+}
+
+bool RSScreenManager::IsScreenSwitching() const
 {
     return isScreenSwitching_;
 }

@@ -62,7 +62,7 @@ void SurfaceNodeCommandHelper::CreateWithConfig(
 }
 
 std::shared_ptr<RSSurfaceRenderNode> SurfaceNodeCommandHelper::CreateWithConfigInRS(
-    const RSSurfaceRenderNodeConfig& config, RSContext& context)
+    const RSSurfaceRenderNodeConfig& config, RSContext& context, bool unobscured)
 {
     if (!RsCommandVerifyHelper::GetInstance().IsSurfaceNodeCreateCommandVaild(ExtractPid(config.id))) {
         ROSEN_LOGI("SurfaceNodeCommandHelper::CreateWithConfigInRS command is not vaild because there have "
@@ -71,6 +71,7 @@ std::shared_ptr<RSSurfaceRenderNode> SurfaceNodeCommandHelper::CreateWithConfigI
     }
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
         context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    node->SetUIExtensionUnobscured(unobscured);
     return node;
 }
 
@@ -302,6 +303,13 @@ void SurfaceNodeCommandHelper::SetSurfaceId(RSContext& context, NodeId nodeId, S
     }
 }
 
+void SurfaceNodeCommandHelper::SetClonedNodeId(RSContext& context, NodeId nodeId, NodeId cloneNodeId)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetClonedNodeId(cloneNodeId);
+    }
+}
+
 void SurfaceNodeCommandHelper::SetForceUIFirst(RSContext& context, NodeId nodeId, bool forceUIFirst)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
@@ -364,6 +372,62 @@ void SurfaceNodeCommandHelper::SetHardwareEnableHint(RSContext& context, NodeId 
     if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
         node->SetHardwareEnableHint(enable);
     }
+}
+
+void SurfaceNodeCommandHelper::AttachToWindowContainer(RSContext& context, NodeId nodeId, ScreenId screenId)
+{
+    const auto& nodeMap = context.GetNodeMap();
+    auto surfaceRenderNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (surfaceRenderNode == nullptr) {
+        RS_LOGE("SurfaceNodeCommandHelper::AttachToWindowContainer Invalid surfaceRenderNode");
+        return;
+    }
+    nodeMap.TraverseDisplayNodes(
+        [surfaceRenderNode, screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
+            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
+                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation()) {
+                return;
+            }
+            auto windowContainer = displayRenderNode->GetWindowContainer();
+            if (windowContainer == nullptr) {
+                displayRenderNode->AddChild(surfaceRenderNode);
+                RS_LOGD("SurfaceNodeCommandHelper::AttachToWindowContainer %{public}" PRIu64 " attach to %{public}"
+                    PRIu64, surfaceRenderNode->GetId(), displayRenderNode->GetId());
+            } else {
+                windowContainer->AddChild(surfaceRenderNode);
+                RS_LOGD("SurfaceNodeCommandHelper::AttachToWindowContainer %{public}" PRIu64 " attach to %{public}"
+                    PRIu64, surfaceRenderNode->GetId(), windowContainer->GetId());
+            }
+        }
+    );
+}
+
+void SurfaceNodeCommandHelper::DetachFromWindowContainer(RSContext& context, NodeId nodeId, ScreenId screenId)
+{
+    const auto& nodeMap = context.GetNodeMap();
+    auto surfaceRenderNode = nodeMap.GetRenderNode<RSSurfaceRenderNode>(nodeId);
+    if (surfaceRenderNode == nullptr) {
+        RS_LOGE("SurfaceNodeCommandHelper::DetachFromWindowContainer Invalid surfaceRenderNode");
+        return;
+    }
+    nodeMap.TraverseDisplayNodes(
+        [surfaceRenderNode, screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
+            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
+                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation()) {
+                return;
+            }
+            auto windowContainer = displayRenderNode->GetWindowContainer();
+            if (windowContainer == nullptr) {
+                displayRenderNode->RemoveChild(surfaceRenderNode);
+                RS_LOGD("SurfaceNodeCommandHelper::DetachFromWindowContainer %{public}" PRIu64 " detach from %{public}"
+                    PRIu64, surfaceRenderNode->GetId(), displayRenderNode->GetId());
+            } else {
+                windowContainer->RemoveChild(surfaceRenderNode);
+                RS_LOGD("SurfaceNodeCommandHelper::DetachFromWindowContainer %{public}" PRIu64 " detach from %{public}"
+                    PRIu64, surfaceRenderNode->GetId(), windowContainer->GetId());
+            }
+        }
+    );
 }
 } // namespace Rosen
 } // namespace OHOS

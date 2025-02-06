@@ -17,7 +17,7 @@
 
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "pipeline/rs_main_thread.h"
-#include "rs_uni_render_thread.h"
+#include "render_thread/rs_uni_render_thread.h"
 #include "rs_trace.h"
 
 namespace OHOS {
@@ -99,7 +99,7 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
     }
     // Non-CrosNode not cache for uifirst need clear cahce
     if (!surfaceParams.IsCrossNode() && surfaceParams.GetUifirstNodeEnableParam() == MultiThreadCacheType::NONE
-        && !surfaceParams.GetUifirstStartingFlag()) {
+        && !surfaceParams.ClonedSourceNode()) {
         ClearCache();
         return false;
     }
@@ -144,12 +144,7 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
     }
     Drawing::Brush brush;
     canvas.AttachBrush(brush);
-    Drawing::MipmapMode mipmapMode = Drawing::MipmapMode::NONE;
-    // do not use linear on pc to avoid effecting the load and memory.
-    if (RSMainThread::Instance()->GetDeviceType() != DeviceType::PC) {
-        mipmapMode = Drawing::MipmapMode::LINEAR;
-    }
-    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, mipmapMode);
+    auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     auto translateX = gravityMatrix.Get(Drawing::Matrix::TRANS_X);
     auto translateY = gravityMatrix.Get(Drawing::Matrix::TRANS_Y);
     // draw content/children

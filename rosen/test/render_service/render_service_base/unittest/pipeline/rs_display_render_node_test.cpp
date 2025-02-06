@@ -756,25 +756,46 @@ HWTEST_F(RSDisplayRenderNodeTest, SetColorSpaceTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: HdrVideoTest
- * @tc.desc: test results of SetHdrVideo, GetHdrVideo and GetHdrVideoType
+ * @tc.name: HdrStatusTest
+ * @tc.desc: test results of CollectHdrStatus, GetDisplayHdrStatus, ResetDisplayHdrStatus
  * @tc.type: FUNC
  * @tc.require: issuesIBANP9
  */
-HWTEST_F(RSDisplayRenderNodeTest, HdrVideoTest, TestSize.Level1)
+HWTEST_F(RSDisplayRenderNodeTest, HdrStatusTest, TestSize.Level1)
 {
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
-    displayNode->SetHdrVideo(true, HDR_TYPE::VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
-    displayNode->SetHdrVideo(false, HDR_TYPE::VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::VIDEO);
-    displayNode->SetHdrVideo(true, HDR_TYPE::AIHDR_VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), true);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
-    displayNode->SetHdrVideo(false, HDR_TYPE::AIHDR_VIDEO);
-    EXPECT_EQ(displayNode->GetHdrVideo(), false);
-    EXPECT_EQ(displayNode->GetHdrVideoType(), HDR_TYPE::AIHDR_VIDEO);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_VIDEO);
+    displayNode->CollectHdrStatus(HdrStatus::AI_HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::HDR_PHOTO | HdrStatus::HDR_VIDEO |
+        HdrStatus::AI_HDR_VIDEO);
+    displayNode->ResetDisplayHdrStatus();
+    EXPECT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::NO_HDR);
+}
+
+/**
+ * @tc.name: SetWindowContainer
+ * @tc.desc: test results of SetWindowContainer
+ * @tc.type: FUNC
+ * @tc.require: issuesIBIK1X
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetWindowContainer, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    displayNode->SetWindowContainer(nullptr);
+    ASSERT_NE(displayNode, nullptr);
+}
+
+/**
+ * @tc.name: GetWindowContainer
+ * @tc.desc: test results of GetWindowContainer
+ * @tc.type: FUNC
+ * @tc.require: issuesIBIK1X
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetWindowContainer, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    std::ignore = displayNode->GetWindowContainer();
+    ASSERT_NE(displayNode, nullptr);
 }
 } // namespace OHOS::Rosen

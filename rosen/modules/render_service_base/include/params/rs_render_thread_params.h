@@ -185,6 +185,16 @@ public:
         return isForceRefresh_;
     }
 
+    void SetFastComposeTimeStampDiff(uint64_t fastComposeTimeStampDiff)
+    {
+        fastComposeTimeStampDiff_ = fastComposeTimeStampDiff;
+    }
+
+    uint64_t GetFastComposeTimeStampDiff() const
+    {
+        return fastComposeTimeStampDiff_;
+    }
+
     const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetSelfDrawables() const
     {
         return selfDrawables_;
@@ -444,14 +454,9 @@ public:
         currentVisitDisplayDrawableId_ = displayId;
     }
 
-    const std::set<uint32_t> GetUnmappedCacheSet() const
+    bool HasPhysicMirror() const
     {
-        return unmappedCacheSet_;
-    }
-
-    void ClearUnmappedCacheSet()
-    {
-        unmappedCacheSet_.clear();
+        return isMirrorScreen_ && compositeType_ == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
     }
 private:
     // Used by hardware thred
@@ -461,6 +466,7 @@ private:
     bool isForceRefresh_ = false;
     uint32_t pendingScreenRefreshRate_ = 0;
     uint64_t pendingConstraintRelativeTime_ = 0;
+    uint64_t fastComposeTimeStampDiff_ = 0;
     // RSDirtyRectsDfx dfx
     std::vector<std::string> dfxTargetSurfaceNames_;
     bool hasDisplayHdrOn_ = false;
@@ -515,8 +521,6 @@ private:
 
     bool isSecurityExemption_ = false;
     ScreenInfo screenInfo_ = {};
-
-    std::set<uint32_t> unmappedCacheSet_ = {};
 
     friend class RSMainThread;
     friend class RSUniRenderVisitor;

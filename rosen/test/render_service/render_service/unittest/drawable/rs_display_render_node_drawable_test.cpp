@@ -21,12 +21,12 @@
 #include "params/rs_display_render_params.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_display_render_node.h"
-#include "pipeline/rs_hardware_thread.h"
-#include "pipeline/rs_render_engine.h"
+#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/render_thread/rs_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
 #include "pipeline/rs_uifirst_manager.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
-#include "pipeline/rs_uni_render_virtual_processor.h"
 #include "platform/drawing/rs_surface_converter.h"
 
 using namespace testing;
@@ -120,6 +120,64 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CreateDisplayRenderNodeDrawable, TestS
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
     auto drawable = RSDisplayRenderNodeDrawable::OnGenerate(displayNode);
     ASSERT_NE(drawable, nullptr);
+}
+
+/**
+ * @tc.name: UpdateSlrScale001
+ * @tc.desc: Test UpdateSlrScale
+ * @tc.type: FUNC
+ * @tc.require: #IBIOQ4
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, UpdateSlrScale001, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto param = system::GetParameter("rosen.SLRScale.enabled", "");
+    const int32_t width = DEFAULT_CANVAS_SIZE * 2;
+    const int32_t height = DEFAULT_CANVAS_SIZE * 2;
+    ScreenInfo screenInfo = {
+        .phyWidth = DEFAULT_CANVAS_SIZE,
+        .phyHeight = DEFAULT_CANVAS_SIZE,
+        .width = width,
+        .height = height,
+        .isSamplingOn = true,
+    };
+    system::SetParameter("rosen.SLRScale.enabled", "1");
+    displayDrawable_->UpdateSlrScale(screenInfo);
+    ASSERT_NE(displayDrawable_->slrScale_, nullptr);
+    EXPECT_EQ(screenInfo.samplingDistance, displayDrawable_->slrScale_->GetKernelSize());
+
+    system::SetParameter("rosen.SLRScale.enabled", "0");
+    displayDrawable_->UpdateSlrScale(screenInfo);
+    EXPECT_EQ(displayDrawable_->slrScale_, nullptr);
+    system::SetParameter("rosen.SLRScale.enabled", param);
+}
+
+/**
+ * @tc.name: ScaleCanvasIfNeeded
+ * @tc.desc: Test ScaleCanvasIfNeeded
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleCanvasIfNeeded001, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto param = system::GetParameter("rosen.SLRScale.enabled", "");
+    ScreenInfo screenInfo = {
+        .phyWidth = DEFAULT_CANVAS_SIZE,
+        .phyHeight = DEFAULT_CANVAS_SIZE,
+        .width = DEFAULT_CANVAS_SIZE,
+        .height = DEFAULT_CANVAS_SIZE,
+        .isSamplingOn = false,
+    };
+    system::SetParameter("rosen.SLRScale.enabled", "1");
+    displayDrawable_->ScaleCanvasIfNeeded(screenInfo);
+    ASSERT_EQ(displayDrawable_->slrScale_, nullptr);
+
+    screenInfo.isSamplingOn = true;
+    system::SetParameter("rosen.SLRScale.enabled", "0");
+    displayDrawable_->ScaleCanvasIfNeeded(screenInfo);
+    ASSERT_EQ(displayDrawable_->slrScale_, nullptr);
+    system::SetParameter("rosen.SLRScale.enabled", param);
 }
 
 /**
@@ -542,7 +600,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, false);
 
-    RSUifirstManager::Instance().hasDoneNode_ = true;
+    RSUifirstManager::Instance().hasForceUpdateNode_ = true;
     result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, false);
 
@@ -557,7 +615,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
     RSUniRenderThread::Instance().GetRSRenderThreadParams()->isForceCommitLayer_ = false;
     RSMainThread::Instance()->isDirty_ = false;
-    RSUifirstManager::Instance().hasDoneNode_ = false;
+    RSUifirstManager::Instance().hasForceUpdateNode_ = false;
     RSUifirstManager::Instance().pendingPostDrawables_.clear();
 }
 
@@ -1950,21 +2008,6 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByInterval, TestSize.Level1)
     ASSERT_FALSE(res);
     res = displayDrawable_->SkipFrameByInterval(1, 2);
     ASSERT_FALSE(res);
-}
-
-/**
- * @tc.name: UseCanvasSizeTest
- * @tc.desc: Test SetUseCanvasSize and GetUseCanvasSize
- * @tc.type: FUNC
- * @tc.require: issueIAGR5V
- */
-HWTEST_F(RSDisplayRenderNodeDrawableTest, UseCanvasSizeTest, TestSize.Level1)
-{
-    ASSERT_NE(displayDrawable_, nullptr);
-    displayDrawable_->SetUseCanvasSize(true);
-    EXPECT_TRUE(displayDrawable_->GetUseCanvasSize());
-    displayDrawable_->SetUseCanvasSize(false);
-    EXPECT_FALSE(displayDrawable_->GetUseCanvasSize());
 }
 
 /**

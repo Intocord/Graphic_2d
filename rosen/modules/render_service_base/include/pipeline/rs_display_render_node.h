@@ -29,6 +29,7 @@
 
 #include "common/rs_macros.h"
 #include "common/rs_occlusion_region.h"
+#include "common/rs_special_layer_manager.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_handler.h"
@@ -47,10 +48,6 @@ public:
     struct ScreenRenderParams
     {
         ScreenInfo screenInfo;
-        std::map<ScreenId, bool> displayHasSecSurface;
-        std::map<ScreenId, bool> displayHasSkipSurface;
-        std::map<ScreenId, bool> displayHasSnapshotSkipSurface;
-        std::map<ScreenId, bool> displayHasProtectedSurface;
         std::map<ScreenId, bool> displaySpecailSurfaceChanged;
         std::map<ScreenId, bool> hasCaptureWindow;
     };
@@ -246,6 +243,16 @@ public:
     const std::vector<NodeId>& GetSecurityLayerList()
     {
         return securityLayerList_;
+    }
+
+    RSSpecialLayerManager& GetMultableSpecialLayerMgr()
+    {
+        return specialLayerManager_;
+    }
+
+    const RSSpecialLayerManager& GetSpecialLayerMgr() const
+    {
+        return specialLayerManager_;
     }
 
     void SetSecurityExemption(bool isSecurityExemption)
@@ -499,29 +506,30 @@ public:
     bool IsZoomStateChange() const;
     void HandleCurMainAndLeashSurfaceNodes();
 
-    // HDR Video
-    void SetHdrVideo(bool hasHdrVideo, HDR_TYPE hdrVideoType) {
-        hasHdrVideo_ = hasHdrVideo;
-        hdrVideoType_ = hdrVideoType;
-    }
-
-    HDR_TYPE GetHdrVideoType() const
+    void CollectHdrStatus(HdrStatus hdrStatus)
     {
-        return hdrVideoType_;
+        displayTotalHdrStatus_ = static_cast<HdrStatus>(displayTotalHdrStatus_ | hdrStatus);
     }
 
-    bool GetHdrVideo() const
+    void ResetDisplayHdrStatus()
     {
-        return hasHdrVideo_;
+        displayTotalHdrStatus_ = HdrStatus::NO_HDR;
     }
 
-    using ScreenStatusNotifyTask = std::function<void(bool, uint64_t)>;
+    HdrStatus GetDisplayHdrStatus() const
+    {
+        return displayTotalHdrStatus_;
+    }
+
+    using ScreenStatusNotifyTask = std::function<void(bool)>;
 
     static void SetScreenStatusNotifyTask(ScreenStatusNotifyTask task);
 
-    static void SetSwitchedScreenId(uint64_t screenId);
+    void NotifyScreenNotSwitching();
 
-    void CheckTargetScreenSwitched(uint64_t screenId);
+    // Window Container
+    void SetWindowContainer(std::shared_ptr<RSBaseRenderNode> container);
+    std::shared_ptr<RSBaseRenderNode> GetWindowContainer() const;
 
 protected:
     void OnSync() override;
@@ -550,7 +558,6 @@ private:
     mutable bool isNeedWaitNewScbPid_ = false;
     bool curZoomState_ = false;
     bool preZoomState_ = false;
-    bool hasHdrVideo_ = false;
     CompositeType compositeType_ { HARDWARE_COMPOSITE };
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     ScreenRotation originScreenRotation_ = ScreenRotation::ROTATION_0;
@@ -561,8 +568,7 @@ private:
     float lastRotation_ = 0.f;
     int32_t currentScbPid_ = -1;
     int32_t lastScbPid_ = -1;
-    // HDR Video
-    HDR_TYPE hdrVideoType_ = HDR_TYPE::VIDEO;
+    HdrStatus displayTotalHdrStatus_ = HdrStatus::NO_HDR;
     uint64_t screenId_ = 0;
     // Use in MultiLayersPerf
     size_t surfaceCountForMultiLayersPerf_ = 0;
@@ -588,6 +594,7 @@ private:
 
     // Use in virtual screen security exemption
     std::vector<NodeId> securityLayerList_;  // leashPersistentId and surface node id
+    RSSpecialLayerManager specialLayerManager_;
 
     // Use in mirror screen visible rect projection
     std::vector<NodeId> securityVisibleLayerList_;  // surface node id
@@ -609,7 +616,9 @@ private:
 
     friend class DisplayNodeCommandHelper;
     static inline ScreenStatusNotifyTask screenStatusNotifyTask_ = nullptr;
-    static inline uint64_t switchedScreenId_ = 0;
+
+    // Window Container
+    std::shared_ptr<RSBaseRenderNode> windowContainer_;
 };
 } // namespace Rosen
 } // namespace OHOS

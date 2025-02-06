@@ -104,6 +104,7 @@ public:
     // Only used in PC extend screen
     void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
     void RemoveCrossScreenChild(const SharedPtr& child);
+    void ClearCloneCrossNode();
 
     WeakPtr GetSourceCrossNode() const
     {
@@ -113,6 +114,15 @@ public:
     bool IsCloneCrossNode() const
     {
         return isCloneCrossNode_;
+    }
+
+    void SetCurCloneNodeParent(SharedPtr node)
+    {
+        curCloneNodeParent_ = node;
+    }
+    WeakPtr GetCurCloneNodeParent() const
+    {
+        return curCloneNodeParent_;
     }
 
     virtual void CollectSurface(const std::shared_ptr<RSRenderNode>& node,
@@ -273,6 +283,7 @@ public:
     {
         return instanceRootNodeId_;
     }
+
     const std::shared_ptr<RSRenderNode> GetInstanceRootNode() const;
     inline NodeId GetFirstLevelNodeId() const
     {
@@ -738,9 +749,7 @@ public:
 
     void SkipSync()
     {
-        lastFrameSynced_ = false;
-        // clear flag: after skips sync, node not in RSMainThread::Instance()->GetContext.pendingSyncNodes_
-        addedToPendingSyncList_ = false;
+        OnSkipSync();
     }
     void Sync()
     {
@@ -887,8 +896,14 @@ protected:
 
     virtual void InitRenderParams();
     virtual void OnSync();
+    virtual void OnSkipSync();
     virtual void ClearResource() {};
     virtual void ClearNeverOnTree() {};
+
+    void AddUIExtensionChild(SharedPtr child);
+    void MoveUIExtensionChild(SharedPtr child);
+    void RemoveUIExtensionChild(SharedPtr child);
+    bool NeedRoutedToUIExtension(SharedPtr child);
 
     void UpdateDrawableVecV2();
 
@@ -1066,6 +1081,7 @@ private:
     std::shared_ptr<Drawing::Surface> cacheCompletedSurface_ = nullptr;
     std::shared_ptr<RectF> drawRegion_ = nullptr;
     WeakPtr sourceCrossNode_;
+    WeakPtr curCloneNodeParent_;
     std::weak_ptr<RSContext> context_ = {};
     WeakPtr parent_;
     // including enlarged draw region
