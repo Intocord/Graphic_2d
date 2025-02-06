@@ -95,6 +95,7 @@ static int g_nodeListPerfCalcIndex = -1;
 static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 static uint32_t g_recordParcelNumber = 0;
+static bool g_playbackImmediate = false;
 
 #pragma pack(push, 1)
 struct AlignedMessageParcel {
@@ -1254,6 +1255,22 @@ void RSProfiler::DumpDrawingCanvasNodes(const ArgList& args)
     }
 }
 
+void RSProfiler::PlaybackSetImmediate(const ArgList& args)
+{
+    g_playbackImmediate = args.Int64(0) ? true : false;
+    Respond("Playback immediate mode: " + std::to_string(g_playbackImmediate));
+}
+
+void RSProfiler::PlaybackSetSpeed(const ArgList& args)
+{
+    const auto speed = args.Fp64();
+    if (BaseSetPlaybackSpeed(speed)) {
+        Respond("Playback speed: " + std::to_string(speed));
+    } else {
+        Respond("Playback speed: change rejected");
+    }
+}
+
 void RSProfiler::DrawingCanvasRedrawEnable(const ArgList& args)
 {
     const auto enable = args.Uint64(); // 0 - disabled, >0 - enabled
@@ -1947,8 +1964,8 @@ void RSProfiler::PlaybackStart(const ArgList& args)
     const double pauseTime = g_playbackPauseTime;
     if (pauseTime > 0.0) {
         const uint64_t currentTime = RawNowNano();
-        const uint64_t pauseTimeStart = currentTime + Utils::ToNanoseconds(pauseTime);
-        TimePauseAt(currentTime, pauseTimeStart);
+        const uint64_t pauseTimeStart = currentTime + Utils::ToNanoseconds(pauseTime) / BaseGetPlaybackSpeed();
+        TimePauseAt(currentTime, pauseTimeStart, g_playbackImmediate);
     }
 
     AwakeRenderServiceThread();
@@ -2094,7 +2111,7 @@ void RSProfiler::PlaybackPause(const ArgList& args)
 
     const uint64_t currentTime = RawNowNano();
     const double recordPlayTime = Utils::ToSeconds(PatchTime(currentTime)) - g_playbackStartTime;
-    TimePauseAt(g_frameBeginTimestamp, currentTime);
+    TimePauseAt(g_frameBeginTimestamp, currentTime, g_playbackImmediate);
     Respond("OK: " + std::to_string(recordPlayTime));
 
     int64_t vsyncId = g_playbackFile.ConvertTime2VsyncId(recordPlayTime);
@@ -2111,23 +2128,25 @@ void RSProfiler::PlaybackPauseAt(const ArgList& args)
         return;
     }
 
-    double pauseTime;
+    double pauseAtTimeSec;
     if (args.String(0) == "VSYNC") {
         int64_t vsyncId = args.Int64(1);
-        pauseTime = g_playbackFile.ConvertVsyncId2Time(vsyncId);
+        pauseAtTimeSec = g_playbackFile.ConvertVsyncId2Time(vsyncId);
     } else {
-        pauseTime = args.Fp64();
+        pauseAtTimeSec = args.Fp64();
     }
 
-    const uint64_t currentTime = RawNowNano();
-    const double recordPlayTime = Utils::ToSeconds(PatchTime(currentTime)) - g_playbackStartTime;
-    if (recordPlayTime > pauseTime) {
+    const uint64_t currentTimeNano = RawNowNano();
+    const double alreadyPlayedTimeSec = Utils::ToSeconds(PatchTime(currentTimeNano)) - g_playbackStartTime;
+    if (alreadyPlayedTimeSec > pauseAtTimeSec) {
         return;
     }
 
-    const uint64_t pauseTimeStart = currentTime + Utils::ToNanoseconds(pauseTime - recordPlayTime);
+    // set 2nd pause
+    const uint64_t pauseAfterTimeNano = currentTimeNano + Utils::ToNanoseconds(pauseAtTimeSec - alreadyPlayedTimeSec)
+         / BaseGetPlaybackSpeed();
 
-    TimePauseAt(currentTime, pauseTimeStart);
+    TimePauseAt(currentTimeNano, pauseAfterTimeNano, g_playbackImmediate);
     ResetAnimationStamp();
     Respond("OK");
 }

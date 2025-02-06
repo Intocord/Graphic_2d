@@ -105,7 +105,7 @@ void Network::Run()
         } else if (state == SocketState::CREATE) {
             socket->AcceptClient();
         } else if (state == SocketState::CONNECTED) {
-            Ping(*socket);
+            Ping(*socket); // add ping packet to a queue
             Send(*socket);
             Receive(*socket);
         } else if (state == SocketState::SHUTDOWN) {
@@ -364,7 +364,13 @@ void Network::Shutdown(Socket*& socket)
 
 void Network::Receive(Socket& socket)
 {
-    if (!socket.Connected() || !socket.Available()) {
+    if (!socket.Connected()) {
+        return;
+    }
+    constexpr int timeWait = 10;
+    uint64_t startTime = Utils::Now();
+    if (socket.PollReceive(timeWait) == 0) {
+        // no data for 10 ms
         return;
     }
 
