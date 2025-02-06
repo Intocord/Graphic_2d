@@ -902,7 +902,6 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
                 surfaceNode->GetRSSurfaceHandler()->GetBuffer()->GetSurfaceBufferScalingMode());
         }
 #endif
-
     }
     if (sharedTransitionParam_) {
         out += sharedTransitionParam_->Dump();
