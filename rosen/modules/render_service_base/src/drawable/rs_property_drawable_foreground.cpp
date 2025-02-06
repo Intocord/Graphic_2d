@@ -513,11 +513,18 @@ void RSPointLightDrawable::OnSync()
         illuminatedType_ == IlluminatedType::BLEND_BORDER ||
         illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) {
         auto borderRect = rrect.rect_;
-        float borderRadius = rrect.radius_[0].x_;
         // half width and half height requires divide by 2.0f
-        auto borderRRect = RRect(RectF(borderRect.left_ + borderWidth_ / 2.0f, borderRect.top_ + borderWidth_ / 2.0f,
-            borderRect.width_ - borderWidth_, borderRect.height_ - borderWidth_),
-            borderRadius - borderWidth_ / 2.0f, borderRadius - borderWidth_ / 2.0f);
+        auto rect = RectF(borderRect.left_ + borderWidth_ / 2.0f, borderRect.top_ + borderWidth_ / 2.0f,
+            borderRect.width_ - borderWidth_, borderRect.height_ - borderWidth_);
+
+        // 0, 1, 2, 3 represent topleft, topright, bottomRight and bottomLeft index
+        Vector2f borderRadiuses[4] = {
+            { rrect.radius_[0].x_ - borderWidth_ / 2.0f, rrect.radius_[0].y_ - borderWidth_ / 2.0f},
+            { rrect.radius_[1].x_ - borderWidth_ / 2.0f, rrect.radius_[1].y_ - borderWidth_ / 2.0f},
+            { rrect.radius_[2].x_ - borderWidth_ / 2.0f, rrect.radius_[2].y_ - borderWidth_ / 2.0f},
+            { rrect.radius_[3].x_ - borderWidth_ / 2.0f, rrect.radius_[3].y_ - borderWidth_ / 2.0f},
+        };
+        auto borderRRect = RRect(rect, borderRadiuses);
         borderRRect_ = RSPropertyDrawableUtils::RRect2DrawingRRect(borderRRect);
     }
     if (illuminatedType_ == IlluminatedType::BORDER_CONTENT ||
