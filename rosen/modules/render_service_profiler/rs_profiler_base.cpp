@@ -622,7 +622,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
             }
             if (auto commandList = reinterpret_cast<Drawing::DrawCmdList*>(modifier->GetDrawCmdListId())) {
                 std::string allocData = commandList->ProfilerPushAllocators();
-                commandList->MarshallingDrawOps();
+                commandList->ProfilerMarshallingDrawOps();
                 MarshalRenderModifier(*modifier, data);
                 commandList->ProfilerPopAllocators(allocData);
             } else {

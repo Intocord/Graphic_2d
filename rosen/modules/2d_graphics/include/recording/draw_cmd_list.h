@@ -128,6 +128,11 @@ public:
     void MarshallingDrawOps();
 
     /**
+     * @brief   Marshalling Draw Ops Param from vector to contiguous buffers (simplified, used only by Render Profiler)
+     */
+    void ProfilerMarshallingDrawOps();
+
+    /**
      * @brief   Unmarshalling Draw Ops from contiguous buffers to vector
      *          it is only called by Unmarshalling-Thread, the mode should be set to DEFERRED when create.
      */

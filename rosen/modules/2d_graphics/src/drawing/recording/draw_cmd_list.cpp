@@ -183,6 +183,14 @@ void DrawCmdList::Dump(std::string& out)
     }
 }
 
+void DrawCmdList::ProfilerMarshallingDrawOps()
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    for (auto& op : drawOpItems_) {
+        op->Marshalling(*this);
+    }
+}
+
 void DrawCmdList::MarshallingDrawOps()
 {
     if (mode_ == DrawCmdList::UnmarshalMode::IMMEDIATE) {

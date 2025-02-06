@@ -467,6 +467,15 @@ std::string CmdList::ProfilerPushAllocators()
 
         size = imageHandleVec_.size();
         stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
+
+        stream.write(reinterpret_cast<const char*>(&opCnt_), sizeof(opCnt_));
+
+        bool lastOpItemOffsetHasValue = lastOpItemOffset_.has_value();
+        stream.write(reinterpret_cast<const char*>(&lastOpItemOffsetHasValue), sizeof(lastOpItemOffsetHasValue));
+        if (lastOpItemOffsetHasValue) {
+            uint32_t value = lastOpItemOffset_.value();
+            stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
+        }
     }
 
     {
@@ -499,9 +508,9 @@ std::string CmdList::ProfilerPushAllocators()
 void CmdList::ProfilerPopAllocators(const std::string& data)
 {
     std::vector<uint8_t> buffer;
-    size_t bufferSize;
+    size_t bufferSize = 0;
     std::stringstream stream(data);
-    size_t size;
+    size_t size = 0;
 
     {
         std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -523,31 +532,39 @@ void CmdList::ProfilerPopAllocators(const std::string& data)
 
         stream.read(reinterpret_cast<char*>(&size), sizeof(size));
         imageHandleVec_.resize(size);
+
+        stream.read(reinterpret_cast<char*>(&opCnt_), sizeof(opCnt_));
+
+        bool lastOpItemOffsetHasValue = false;
+        stream.read(reinterpret_cast<char*>(&lastOpItemOffsetHasValue), sizeof(lastOpItemOffsetHasValue));
+        if (lastOpItemOffsetHasValue) {
+            uint32_t value = 0u;
+            stream.read(reinterpret_cast<char*>(&value), sizeof(value));
+            lastOpItemOffset_ = value;
+        } else {
+            lastOpItemOffset_ = std::nullopt;
+        }
     }
 
-    {
-        std::lock_guard<std::mutex> lock(imageObjectMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        imageObjectVec_.resize(size);
-    }
+    stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    imageObjectMutex_.lock();
+    imageObjectVec_.resize(size);
+    imageObjectMutex_.unlock();
 
-    {
-        std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        imageBaseObjVec_.resize(size);
-    }
+    stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    imageBaseObjMutex_.lock();
+    imageBaseObjVec_.resize(size);
+    imageBaseObjMutex_.unlock();
 
-    {
-        std::lock_guard<std::mutex> lock(extendObjectMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        extendObjectVec_.resize(size);
-    }
+    stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    extendObjectMutex_.lock();
+    extendObjectVec_.resize(size);
+    extendObjectMutex_.unlock();
 
-    {
-        std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        drawFuncObjVec_.resize(size);
-    }
+    stream.read(reinterpret_cast<char*>(&size), sizeof(size));
+    drawFuncObjMutex_.lock();
+    drawFuncObjVec_.resize(size);
+    drawFuncObjMutex_.unlock();
 }
 
 } // namespace Drawing

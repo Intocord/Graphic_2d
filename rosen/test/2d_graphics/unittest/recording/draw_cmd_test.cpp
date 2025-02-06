@@ -247,6 +247,24 @@ HWTEST_F(DrawCmdTest, GenerateCachedOpItem001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ProfilerMarshallingDrawOps
+ * @tc.desc: Test the ProfilerMarshallingDrawOps function.
+ * @tc.type: FUNC
+ * @tc.require: IAIBB4
+ */
+HWTEST_F(DrawCmdTest, ProfilerMarshallingDrawOps001, TestSize.Level1)
+{
+    auto drawCmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
+    OpDataHandle opDataHandle;
+    uint64_t globalUniqueId = 1;
+    PaintHandle paintHandle;
+    DrawTextBlobOpItem::ConstructorHandle handle{opDataHandle, globalUniqueId, 0, 0, paintHandle};
+    GenerateCachedOpItemPlayer player{*drawCmdList, nullptr, nullptr};
+    player.GenerateCachedOpItem(DrawOpItem::TEXT_BLOB_OPITEM, &handle);
+    drawCmdList->ProfilerMarshallingDrawOps();
+}
+
+/**
  * @tc.name: PatchTypefaceIds
  * @tc.desc: Test the PatchTypefaceIds function.
  * @tc.type: FUNC
