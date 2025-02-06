@@ -894,12 +894,15 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
             std::string(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND ?
             "foreground" : "background");
 
+#if defined(ROSEN_OHOS)
         out += ", FrameGravity: " + std::to_string((static_cast<int>(
             surfaceNode->GetRenderProperties().GetFrameGravity())));
         if (surfaceNode->GetRSSurfaceHandler() && surfaceNode->GetRSSurfaceHandler()->GetBuffer()) {
             out += ", ScalingMode: " + std::to_string(
                 surfaceNode->GetRSSurfaceHandler()->GetBuffer()->GetSurfaceBufferScalingMode());
         }
+#endif
+
     }
     if (sharedTransitionParam_) {
         out += sharedTransitionParam_->Dump();
