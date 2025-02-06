@@ -335,7 +335,6 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
         } else {
             solidColorLayer->SetLayerColor({0, 0, 0, 255});
         }
-
         layers.emplace_back(solidColorLayer);
         RS_LOGD("make fold display black mask x y w h %{public}d %{public}d %{public}d %{public}d",
             maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_);
