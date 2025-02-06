@@ -80,8 +80,8 @@ ohos_unittest("TouchScreenTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "//third_party/googletest:gtest_main",
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
   ]
 
   external_deps = [
