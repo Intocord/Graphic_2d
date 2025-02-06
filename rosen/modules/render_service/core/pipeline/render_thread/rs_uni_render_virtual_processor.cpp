@@ -131,7 +131,7 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::Init, RequestFrame succeed.");
 
     uint64_t pSurfaceUniqueId = producerSurface_->GetUniqueId();
-    auto rsSurface = displayDrawable.GetVirtualSurface(pSurfaceUniqueId);
+    auto rsSurface = std::static_pointer_cast<RSSurfaceOhos>(displayDrawable.GetVirtualSurface(pSurfaceUniqueId));
     if (SetColorSpace(rsSurface->GetColorSpace()) != GSERROR_OK) {
         RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpace failed.");
     }
@@ -242,7 +242,7 @@ GSError RSUniRenderVirtualProcessor::SetColorSpace(GraphicColorGamut colorSpace)
     std::vector<uint8_t> values(sizeof(CM_ColorSpaceInfo), 0);
     CM_ColorSpaceInfo* colorinfo = reinterpret_cast<CM_ColorSpaceInfo*>(values.data());
     colorinfo->range = RANGE_LIMITED;
-    colorinfoo->matrix = MATRIX_BT601_P;
+    colorinfo->matrix = MATRIX_BT601_P;
     colorinfo->transfunc = TRANSFUNC_SRGB;
     switch (colorSpace) {
         case GRAPHIC_COLOR_GAMUT_SRGB:
